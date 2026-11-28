@@ -566,11 +566,8 @@ function Verktyg({
             ))}
           </Select>
         </div>
-        <Button variant="ghost" className="ml-auto text-destructive" disabled={valjer} onClick={onValj}>
-          <Trash2 className="size-4" aria-hidden />
-          Ta bort saker
-        </Button>
-        <div role="group" aria-label="Visning" className="flex w-fit gap-1 rounded-lg bg-muted p-1">
+        <div className="ml-auto flex w-fit items-center gap-1 rounded-lg bg-muted p-1">
+          <div role="group" aria-label="Visning" className="flex gap-1">
           {(
             [
               ['lista', 'Lista', List],
@@ -588,6 +585,19 @@ function Verktyg({
               <span className="sr-only">{namn}</span>
             </button>
           ))}
+          </div>
+          <span className="mx-0.5 h-6 w-px bg-border" aria-hidden />
+          <button
+            type="button"
+            title="Ta bort saker"
+            aria-pressed={valjer}
+            disabled={valjer}
+            onClick={onValj}
+            className={cn('flex size-11 items-center justify-center rounded-md', fokus, valjer ? 'bg-card text-destructive shadow-soft' : 'text-muted-foreground hover:text-destructive')}
+          >
+            <Trash2 className="size-5" aria-hidden />
+            <span className="sr-only">Ta bort saker</span>
+          </button>
         </div>
       </div>
 
@@ -645,7 +655,7 @@ function Kategoridel({ del, sortering, onSaknad, ...radhjalp }: { del: Listdel; 
         className={cn(
           radhjalp.vy === 'lista'
             ? 'divide-y divide-border overflow-hidden rounded-lg border border-border bg-card'
-            : 'grid gap-3 sm:grid-cols-2 2xl:grid-cols-3',
+            : 'grid items-start gap-3 sm:grid-cols-2 2xl:grid-cols-3',
         )}
       >
         {lista.map((sak) => {
@@ -876,8 +886,9 @@ function Utfalld({ sak, alla, onAndra, onAndrad, onTaBort }: { sak: Forradssak; 
   }
 
   return (
-    <div className="space-y-5">
-      <div className="grid gap-5 md:grid-cols-2">
+    <div className="@container space-y-5">
+      {/* Två spalter först när själva raden är bred nog, inte efter skärmen, så att det inte blir trångt i rutnätet. */}
+      <div className="grid gap-5 @xl:grid-cols-2">
         <section aria-labelledby={`${id}-katalog`} className="min-w-0 space-y-2">
           <h3 id={`${id}-katalog`} className="font-sans text-sm font-semibold">
             Från katalogen

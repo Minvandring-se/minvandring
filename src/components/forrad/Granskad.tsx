@@ -28,7 +28,7 @@ export function Granskad({ produkt, className }: { produkt: Granskningsuppgifter
         {/* Nivåerna skiljs med text och ikon. Den högre nivån har dessutom fylld bakgrund, den lägre en ram i primärfärgen (minst 3 till 1 mot bakgrunden). */}
         <span
           className={cn(
-            'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-sm font-medium text-primary',
+            'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-sm font-medium whitespace-nowrap text-primary',
             niva === 'stickprov' ? 'bg-primary-soft group-hover:bg-primary-soft/70' : 'border border-primary group-hover:bg-primary-soft/40',
           )}
         >
