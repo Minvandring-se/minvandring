@@ -26,13 +26,17 @@ export function Valchips({
   val: readonly Valchip[]
   vald: string
   onValj: (nyckel: string) => void
-  /** Mindre knappar, för ett val under ett annat. */
+  /** Ett val under ett annat: mindre knappar på en ljusgrön yta, så att raden ser ut att höra till valet ovanför. */
   liten?: boolean
 }) {
   const knappar: Valchip[] = [{ nyckel: '', namn: alla }, ...val]
   return (
-    <div role="group" aria-label={etikett} className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:overflow-visible sm:px-0">
-      <div className="flex w-max gap-2 sm:w-auto sm:flex-wrap">
+    <div role="group" aria-label={etikett} className={cn(
+        '-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:overflow-visible sm:px-0',
+        liten && 'bg-primary-soft py-1.5 sm:rounded-2xl sm:px-1.5',
+      )}
+    >
+      <div className={cn('flex w-max sm:w-auto sm:flex-wrap', liten ? 'gap-1' : 'gap-2')}>
         {knappar.map((v) => {
           const aktiv = v.nyckel === vald
           return (
@@ -44,7 +48,13 @@ export function Valchips({
               className={cn(
                 'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
                 liten ? 'px-3.5 text-[0.8125rem]' : 'px-4 text-sm',
-                aktiv ? 'border-primary bg-primary font-semibold text-primary-foreground' : 'border-border bg-card text-foreground hover:bg-muted',
+                liten
+                  ? aktiv
+                    ? 'border-primary bg-card font-semibold text-foreground'
+                    : 'border-transparent text-muted-foreground hover:bg-card hover:text-foreground'
+                  : aktiv
+                    ? 'border-primary bg-primary font-semibold text-primary-foreground'
+                    : 'border-border bg-card text-foreground hover:bg-muted',
               )}
             >
               {v.ikon && <span className="flex [&>*]:text-current!">{v.ikon}</span>}
