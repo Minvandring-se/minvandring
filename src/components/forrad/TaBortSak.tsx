@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
  */
 export function TaBortSak({ onTaBort }: { onTaBort: () => void }) {
   return (
-    <Button variant="ghost" className="text-destructive" onClick={onTaBort}>
+    <Button variant="outline" className="text-destructive hover:bg-destructive/10" onClick={onTaBort}>
       <Trash2 className="size-4" aria-hidden />
       Ta bort
     </Button>
