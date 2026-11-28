@@ -17,6 +17,7 @@ import { Sektion } from '@/components/ui/sektion'
 import { Sokruta } from '@/components/ui/sokruta'
 import { Select } from '@/components/ui/select'
 import { Specrutor } from '@/components/ui/specrutor'
+import { Valchips } from '@/components/ui/valchips'
 import { useSidtitel } from '@/hooks/useSidtitel'
 import { arKategori, formateraVikt, KATEGORIER, kategoriFor, produktdetaljer, underkategoriFor, underkategorierFor, type KategoriNyckel } from '@/lib/forrad'
 import { forradsadress } from '@/lib/forradslista'
@@ -243,85 +244,72 @@ export function Utrustningskatalog() {
         placeholder="Till exempel Hilleberg Akto"
       />
       {/*
-        Filtret ligger direkt på sidan, som i Lägg till i förrådet, så att träffarna ändras medan man väljer.
-        På en bred skärm står det i en smal kolumn bredvid träffarna, annars ovanför.
+        Filtret ligger direkt på sidan, så att träffarna ändras medan man väljer: kategorierna som en rad knappar,
+        sorterna i kategorin under, och märket bredvid antalet träffar.
       */}
-      <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
-        <section aria-label="Filter" className="grid content-start gap-4 sm:grid-cols-2 lg:grid-cols-1">
-          <div className="space-y-1">
-            <label htmlFor={`${id}-kategori`} className="block text-sm font-medium">
-              Kategori
+      <section aria-label="Filter" className="space-y-3">
+        <Valchips
+          etikett="Kategori"
+          alla="Alla"
+          val={KATEGORIER.map((k) => ({ nyckel: k.nyckel, namn: k.etikett, ikon: <Kategoriikon kategori={k.nyckel} storlek={18} className="size-4" /> }))}
+          vald={kategori}
+          onValj={(k) => valjKategori(k, '')}
+        />
+        {kategori && underkategorierFor(kategori).length > 1 && (
+          <Valchips
+            etikett={`Sort i ${kategoriFor(kategori).etikett.toLowerCase()}`}
+            alla={`Alla ${kategoriFor(kategori).etikett.toLowerCase()}`}
+            val={underkategorierFor(kategori).map((u) => ({ nyckel: u.nyckel, namn: u.etikett }))}
+            vald={underkategori}
+            onValj={(u) => valjKategori(kategori, u)}
+            liten
+          />
+        )}
+      </section>
+
+      {!sokbar && <p className="text-sm text-muted-foreground">Skriv minst två tecken eller välj en kategori.</p>}
+      {sokbar && !aktuellt && !modeller && (
+        <Laddar text="Hämtar produkter" className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          <Skelett className="h-28 rounded-lg" />
+          <Skelett className="h-28 rounded-lg" />
+        </Laddar>
+      )}
+      {aktuellt && 'fel' in aktuellt && <Laddfel vad="produkterna" onForsokIgen={() => setForsok((n) => n + 1)} />}
+      {!gammal && modeller?.length === 0 && <TomtLage kompakt text={ingaTraffarText({ harText, kategori, underkategori })} />}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div aria-live="polite" className="text-sm">
+          {!gammal && modeller && modeller.length > 0 && <p className="font-medium">{visasText(Math.min(antalVisas, modeller.length), modeller.length)}</p>}
+        </div>
+        {markeslista.length > 1 && (
+          <div className="flex items-center gap-2">
+            <label htmlFor={`${id}-marke`} className="text-sm text-muted-foreground">
+              Märke
             </label>
-            <Select id={`${id}-kategori`} value={kategori} onChange={(e) => valjKategori(e.target.value, '')}>
-              <option value="">Alla kategorier</option>
-              {KATEGORIER.map((k) => (
-                <option key={k.nyckel} value={k.nyckel}>
-                  {k.etikett}
+            <Select id={`${id}-marke`} className="w-auto" value={valtMarke} onChange={(e) => setMarke(e.target.value)}>
+              <option value="">Alla märken</option>
+              {markeslista.map((m) => (
+                <option key={m.marke} value={m.marke}>
+                  {m.marke} ({m.antal})
                 </option>
               ))}
             </Select>
           </div>
-          {kategori && underkategorierFor(kategori).length > 1 && (
-            <div className="space-y-1">
-              <label htmlFor={`${id}-sort`} className="block text-sm font-medium">
-                Sort
-              </label>
-              <Select id={`${id}-sort`} value={underkategori} onChange={(e) => valjKategori(kategori, e.target.value)}>
-                <option value="">Alla i {kategoriFor(kategori).etikett.toLowerCase()}</option>
-                {underkategorierFor(kategori).map((u) => (
-                  <option key={u.nyckel} value={u.nyckel}>
-                    {u.etikett}
-                  </option>
-                ))}
-              </Select>
-            </div>
-          )}
-          {markeslista.length > 0 && (
-            <div className="space-y-1">
-              <label htmlFor={`${id}-marke`} className="block text-sm font-medium">
-                Märke
-              </label>
-              <Select id={`${id}-marke`} value={valtMarke} onChange={(e) => setMarke(e.target.value)}>
-                <option value="">Alla märken</option>
-                {markeslista.map((m) => (
-                  <option key={m.marke} value={m.marke}>
-                    {m.marke} ({m.antal})
-                  </option>
-                ))}
-              </Select>
-            </div>
-          )}
-        </section>
-
-        <div className="min-w-0 space-y-6">
-        {!sokbar && <p className="text-sm text-muted-foreground">Skriv minst två tecken eller välj en kategori.</p>}
-        {sokbar && !aktuellt && !modeller && (
-          <Laddar text="Hämtar produkter" className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
-            <Skelett className="h-28 rounded-lg" />
-            <Skelett className="h-28 rounded-lg" />
-          </Laddar>
         )}
-        {aktuellt && 'fel' in aktuellt && <Laddfel vad="produkterna" onForsokIgen={() => setForsok((n) => n + 1)} />}
-        {!gammal && modeller?.length === 0 && <TomtLage kompakt text={ingaTraffarText({ harText, kategori, underkategori })} />}
-        <div aria-live="polite" className="text-sm">
-          {!gammal && modeller && modeller.length > 0 && <p className="font-medium">{visasText(Math.min(antalVisas, modeller.length), modeller.length)}</p>}
-        </div>
-
-        {synliga && synliga.length > 0 && (
-          <ul aria-busy={gammal} className={cn('grid gap-3 transition-opacity md:grid-cols-2 2xl:grid-cols-3', gammal && 'opacity-60')}>
-            {synliga.map((m) => (
-              <Produktkort key={m.nyckel} modell={m} iForradet={iForradet} onOppna={() => oppna(m.varianter[0].id)} />
-            ))}
-          </ul>
-        )}
-
-        {!gammal && modeller && modeller.length > antalVisas && (
-          <Button variant="outline" onClick={() => setVisas({ nyckel: visningsnyckel, antal: antalVisas + SIDA })}>
-            Visa fler
-          </Button>
-        )}
-        </div>
       </div>
+
+      {synliga && synliga.length > 0 && (
+        <ul aria-busy={gammal} className={cn('grid gap-3 transition-opacity md:grid-cols-2 xl:grid-cols-3', gammal && 'opacity-60')}>
+          {synliga.map((m) => (
+            <Produktkort key={m.nyckel} modell={m} iForradet={iForradet} onOppna={() => oppna(m.varianter[0].id)} />
+          ))}
+        </ul>
+      )}
+
+      {!gammal && modeller && modeller.length > antalVisas && (
+        <Button variant="outline" onClick={() => setVisas({ nyckel: visningsnyckel, antal: antalVisas + SIDA })}>
+          Visa fler
+        </Button>
+      )}
 
       {oppen && (
         <Produktpanel
