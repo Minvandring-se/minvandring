@@ -30,7 +30,7 @@ Filerna här ligger medvetet utanför `supabase/katalog/`, så att `npm run kata
 | Pannlampor | ✓ 2026-11-24 | ✓ 2026-11-24 | ✓ 2026-11-24 | ✓ 2026-11-24 | ✓ 2026-11-24 |
 | Kläder (fleece från Patagonia och Rab 2026-11-26, underställ från Devold och Icebreaker 2026-11-26) | ✓ 2026-11-25 (dunjackor, regnkläder), 2026-11-26 (fleece: Fjällräven, Tierra, Houdini; underställ: Fjällräven, Tierra, Houdini, Woolpower) | – | – | – | – |
 
-Powerbanks och flaskor har gåtts igenom direkt hos tillverkarna 2026-11-27: NITECORE och BioLite (powerbanks) och HydraPak (flaskor och vattensäckar), samt Therm-a-Rest och NEMO (kuddar och sittunderlag). Byxor har gåtts igenom hos Fjällräven, Lundhags, Tierra, Haglöfs och Norrøna 2026-11-28.
+Powerbanks och flaskor har gåtts igenom direkt hos tillverkarna 2026-11-27: NITECORE och BioLite (powerbanks) och HydraPak (flaskor och vattensäckar), samt Therm-a-Rest och NEMO (kuddar och sittunderlag). Byxor har gåtts igenom hos Fjällräven, Lundhags, Tierra, Haglöfs och Norrøna 2026-11-28, och kängor hos Hanwag samma dag.
 
 Kök har också gåtts igenom direkt hos tillverkarna: gaspatroner från Primus, MSR och Jetboil (2026-11-24) och Trangias kokkärl, stekpannor, kokset och kittlar från trangia.se (2026-11-25). Outnorths kastruller, kokset och stekpannor från andra märken gicks igenom samma dag.
 
