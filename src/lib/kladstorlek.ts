@@ -6,7 +6,7 @@ export const MAX_STORLEK = 12
 
 /** Modellnamnet utan M eller W sist, som Fjällräven och Tierra skriver herr och dam: "Keb Fleece Hoodie M" blir "Keb Fleece Hoodie". */
 export function utanKon(modell: string): string {
-  return modell.trim().replace(/\s+[MW]$/, '')
+  return modell.trim().replace(/\s+(M|W|Men|Women)$/, '')
 }
 
 /** "Herr", "Dam" eller "Unisex" ur katalogens egenskaper, eller null. */
