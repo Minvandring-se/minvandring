@@ -15,7 +15,7 @@ import { Dialog } from '@/components/ui/dialog'
 import { KommerSnartEtikett } from '@/components/ui/kommerSnart'
 import { Panel } from '@/components/ui/panel'
 import { Sektion } from '@/components/ui/sektion'
-import { AktivaFilter, Filterpanel, Sokrad, Sokruta, type AktivtFilter } from '@/components/ui/sokruta'
+import { Sokruta } from '@/components/ui/sokruta'
 import { Specrutor } from '@/components/ui/specrutor'
 import { useSidtitel } from '@/hooks/useSidtitel'
 import { arKategori, formateraVikt, KATEGORIER, kategoriFor, produktdetaljer, underkategoriFor, underkategorierFor, type KategoriNyckel } from '@/lib/forrad'
@@ -94,7 +94,6 @@ export function Utrustningskatalog() {
   // En produkt som öppnas från en länk och inte finns i träfflistan hämtas för sig, med sin modells alla storlekar.
   const [direkt, setDirekt] = useState<{ for: string; modeller: Modell<Katalogprodukt>[]; iForradet: IForradetKarta } | null>(null)
 
-  const [filterOppet, setFilterOppet] = useState(false)
   const [parametrar, setParametrar] = useSearchParams()
   const location = useLocation()
   const navigate = useNavigate()
@@ -105,14 +104,6 @@ export function Utrustningskatalog() {
     setKategori(ny)
     setUnderkategori(ny && underkategoriFor(ny, u) ? u : '')
   }
-
-  // Kategorin och underkategorin som etiketter under sökrutan. Kategorin tas bort med sin underkategori.
-  const aktiva: AktivtFilter[] = kategori
-    ? [
-        { nyckel: 'kategori', text: kategoriFor(kategori).etikett, onTaBort: () => valjKategori('', '') },
-        ...(underkategori ? [{ nyckel: 'underkategori', text: underkategorierFor(kategori).find((u) => u.nyckel === underkategori)?.etikett ?? underkategori, onTaBort: () => valjKategori(kategori, '') }] : []),
-      ]
-    : []
 
   const harText = gArAttSoka(text)
   const sokbar = harText || kategori !== ''
@@ -241,15 +232,12 @@ export function Utrustningskatalog() {
         etikett="Sök på märke, modell eller version"
         placeholder="Till exempel Hilleberg Akto"
       />
-      <Sokrad antalFilter={aktiva.length} onFilter={() => setFilterOppet(true)} />
-      <AktivaFilter filter={aktiva} onRensaAllt={() => valjKategori('', '')} />
-      {filterOppet && (
-        <Filterpanel visa="Visa produkterna" onStang={() => setFilterOppet(false)} harFilter={aktiva.length > 0} onRensaAllt={() => valjKategori('', '')}>
-          <Kategorifilter kategorier={KATEGORIER} underkategorier={underkategorierFor(kategori)} kategori={kategori} underkategori={underkategori} onAndra={valjKategori} />
-        </Filterpanel>
-      )}
+      {/* Filtret ligger direkt på sidan, så att träffarna syns ändras medan man väljer. Alla tar bort valet. */}
+      <section aria-label="Filter">
+        <Kategorifilter kategorier={KATEGORIER} underkategorier={underkategorierFor(kategori)} kategori={kategori} underkategori={underkategori} onAndra={valjKategori} />
+      </section>
 
-      {!sokbar && <p className="text-sm text-muted-foreground">Skriv minst två tecken eller välj en kategori under Filter.</p>}
+      {!sokbar && <p className="text-sm text-muted-foreground">Skriv minst två tecken eller välj en kategori.</p>}
       {sokbar && !aktuellt && !modeller && (
         <Laddar text="Hämtar produkter" className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           <Skelett className="h-28 rounded-lg" />
