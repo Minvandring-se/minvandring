@@ -6,7 +6,6 @@ import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { TomtLage } from '@/components/app/TomtLage'
 import { Granskad } from '@/components/forrad/Granskad'
-import { Kategorifilter } from '@/components/forrad/Kategorifilter'
 import { KOLUMNER, PassarMed, type Kokval } from '@/components/forrad/PassarMed'
 import { SakFormular } from '@/components/forrad/SakFormular'
 import { Bricka } from '@/components/ui/bricka'
@@ -15,8 +14,10 @@ import { Dialog } from '@/components/ui/dialog'
 import { KommerSnartEtikett } from '@/components/ui/kommerSnart'
 import { Panel } from '@/components/ui/panel'
 import { Sektion } from '@/components/ui/sektion'
-import { AktivaFilter, Filterpanel, Sokrad, Sokruta, type AktivtFilter } from '@/components/ui/sokruta'
+import { Sokruta } from '@/components/ui/sokruta'
+import { Select } from '@/components/ui/select'
 import { Specrutor } from '@/components/ui/specrutor'
+import { Valchips } from '@/components/ui/valchips'
 import { useSidtitel } from '@/hooks/useSidtitel'
 import { arKategori, formateraVikt, KATEGORIER, kategoriFor, produktdetaljer, underkategoriFor, underkategorierFor, type KategoriNyckel } from '@/lib/forrad'
 import { forradsadress } from '@/lib/forradslista'
@@ -28,6 +29,7 @@ import {
   variantnamn,
   varianterText,
   iForradetText,
+  markenMedAntal,
   ingaTraffarText,
   modellMedProdukt,
   produktnamn,
@@ -76,9 +78,11 @@ async function hamtaIForradet(): Promise<IForradetKarta> {
  */
 export function Utrustningskatalog() {
   useSidtitel('Utrustningskatalog')
+  const id = useId()
   const [text, setText] = useState('')
   const [kategori, setKategori] = useState<KategoriNyckel | ''>('')
   const [underkategori, setUnderkategori] = useState('')
+  const [marke, setMarke] = useState('')
   const [antal, setAntal] = useState<number | null>(null)
   const [lage, setLage] = useState<Lage>(null)
   // Hur många kort som visas, för sökningen i nyckel. En ny sökning börjar om från en sida.
@@ -94,7 +98,6 @@ export function Utrustningskatalog() {
   // En produkt som öppnas från en länk och inte finns i träfflistan hämtas för sig, med sin modells alla storlekar.
   const [direkt, setDirekt] = useState<{ for: string; modeller: Modell<Katalogprodukt>[]; iForradet: IForradetKarta } | null>(null)
 
-  const [filterOppet, setFilterOppet] = useState(false)
   const [parametrar, setParametrar] = useSearchParams()
   const location = useLocation()
   const navigate = useNavigate()
@@ -104,15 +107,9 @@ export function Utrustningskatalog() {
     const ny = arKategori(k) ? k : ''
     setKategori(ny)
     setUnderkategori(ny && underkategoriFor(ny, u) ? u : '')
+    // Märket hör till kategorin och sorten, så det nollställs.
+    setMarke('')
   }
-
-  // Kategorin och underkategorin som etiketter under sökrutan. Kategorin tas bort med sin underkategori.
-  const aktiva: AktivtFilter[] = kategori
-    ? [
-        { nyckel: 'kategori', text: kategoriFor(kategori).etikett, onTaBort: () => valjKategori('', '') },
-        ...(underkategori ? [{ nyckel: 'underkategori', text: underkategorierFor(kategori).find((u) => u.nyckel === underkategori)?.etikett ?? underkategori, onTaBort: () => valjKategori(kategori, '') }] : []),
-      ]
-    : []
 
   const harText = gArAttSoka(text)
   const sokbar = harText || kategori !== ''
@@ -161,9 +158,14 @@ export function Utrustningskatalog() {
 
   const aktuellt = sokbar && lage?.nyckel === nyckel ? lage : null
   // Förra träfflistan ligger kvar, dämpad, tills nästa kommer. Då hoppar inte sidan medan man skriver.
-  const modeller = sokbar && lage && 'modeller' in lage ? lage.modeller : null
+  const allaModeller = sokbar && lage && 'modeller' in lage ? lage.modeller : null
+  // Märkena i träffarna, för märkesvalet. Visas när en kategori är vald, som i Lägg till i förrådet.
+  const markeslista = kategori && allaModeller ? markenMedAntal(allaModeller) : []
+  const valtMarke = markeslista.some((m) => m.marke === marke) ? marke : ''
+  const modeller = allaModeller && valtMarke ? allaModeller.filter((m) => m.marke === valtMarke) : allaModeller
   const gammal = !aktuellt
-  const antalVisas = visas.nyckel === nyckel ? visas.antal : SIDA
+  const visningsnyckel = `${nyckel}|${valtMarke}`
+  const antalVisas = visas.nyckel === visningsnyckel ? visas.antal : SIDA
   const synliga = modeller?.slice(0, antalVisas) ?? null
 
   // Den öppna produkten: ur träfflistan, annars den som hämtades för sig.
@@ -241,15 +243,31 @@ export function Utrustningskatalog() {
         etikett="Sök på märke, modell eller version"
         placeholder="Till exempel Hilleberg Akto"
       />
-      <Sokrad antalFilter={aktiva.length} onFilter={() => setFilterOppet(true)} />
-      <AktivaFilter filter={aktiva} onRensaAllt={() => valjKategori('', '')} />
-      {filterOppet && (
-        <Filterpanel visa="Visa produkterna" onStang={() => setFilterOppet(false)} harFilter={aktiva.length > 0} onRensaAllt={() => valjKategori('', '')}>
-          <Kategorifilter kategorier={KATEGORIER} underkategorier={underkategorierFor(kategori)} kategori={kategori} underkategori={underkategori} onAndra={valjKategori} />
-        </Filterpanel>
-      )}
+      {/*
+        Filtret ligger direkt på sidan, så att träffarna ändras medan man väljer: kategorierna som en rad knappar,
+        sorterna i kategorin under, och märket bredvid antalet träffar.
+      */}
+      <section aria-label="Filter" className="space-y-3">
+        <Valchips
+          etikett="Kategori"
+          alla="Alla"
+          val={KATEGORIER.map((k) => ({ nyckel: k.nyckel, namn: k.etikett, ikon: <Kategoriikon kategori={k.nyckel} storlek={18} className="size-4" /> }))}
+          vald={kategori}
+          onValj={(k) => valjKategori(k, '')}
+        />
+        {kategori && underkategorierFor(kategori).length > 1 && (
+          <Valchips
+            etikett={`Sort i ${kategoriFor(kategori).etikett.toLowerCase()}`}
+            alla={`Alla ${kategoriFor(kategori).etikett.toLowerCase()}`}
+            val={underkategorierFor(kategori).map((u) => ({ nyckel: u.nyckel, namn: u.etikett }))}
+            vald={underkategori}
+            onValj={(u) => valjKategori(kategori, u)}
+            liten
+          />
+        )}
+      </section>
 
-      {!sokbar && <p className="text-sm text-muted-foreground">Skriv minst två tecken eller välj en kategori under Filter.</p>}
+      {!sokbar && <p className="text-sm text-muted-foreground">Skriv minst två tecken eller välj en kategori.</p>}
       {sokbar && !aktuellt && !modeller && (
         <Laddar text="Hämtar produkter" className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           <Skelett className="h-28 rounded-lg" />
@@ -258,8 +276,25 @@ export function Utrustningskatalog() {
       )}
       {aktuellt && 'fel' in aktuellt && <Laddfel vad="produkterna" onForsokIgen={() => setForsok((n) => n + 1)} />}
       {!gammal && modeller?.length === 0 && <TomtLage kompakt text={ingaTraffarText({ harText, kategori, underkategori })} />}
-      <div aria-live="polite" className="text-sm">
-        {!gammal && modeller && modeller.length > 0 && <p className="font-medium">{visasText(Math.min(antalVisas, modeller.length), modeller.length)}</p>}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div aria-live="polite" className="text-sm">
+          {!gammal && modeller && modeller.length > 0 && <p className="font-medium">{visasText(Math.min(antalVisas, modeller.length), modeller.length)}</p>}
+        </div>
+        {markeslista.length > 1 && (
+          <div className="flex items-center gap-2">
+            <label htmlFor={`${id}-marke`} className="text-sm text-muted-foreground">
+              Märke
+            </label>
+            <Select id={`${id}-marke`} className="w-auto" value={valtMarke} onChange={(e) => setMarke(e.target.value)}>
+              <option value="">Alla märken</option>
+              {markeslista.map((m) => (
+                <option key={m.marke} value={m.marke}>
+                  {m.marke} ({m.antal})
+                </option>
+              ))}
+            </Select>
+          </div>
+        )}
       </div>
 
       {synliga && synliga.length > 0 && (
@@ -271,7 +306,7 @@ export function Utrustningskatalog() {
       )}
 
       {!gammal && modeller && modeller.length > antalVisas && (
-        <Button variant="outline" onClick={() => setVisas({ nyckel, antal: antalVisas + SIDA })}>
+        <Button variant="outline" onClick={() => setVisas({ nyckel: visningsnyckel, antal: antalVisas + SIDA })}>
           Visa fler
         </Button>
       )}
