@@ -38,7 +38,7 @@ export function Torkvy({ post, onByt, onStang }: { post: { typ: 'recept'; post: 
         </>
       }
       fot={
-        <div className="flex justify-end">
+        <div className="flex flex-wrap items-center gap-2">
           <SkrivUt />
         </div>
       }

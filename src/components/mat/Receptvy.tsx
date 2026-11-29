@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { DetaljVy } from '@/components/ui/detaljvy'
 import { knappStil } from '@/components/ui/knappStil'
 import { Select } from '@/components/ui/select'
+import { SkrivUt } from '@/components/ui/skrivUt'
 import { sparaEgenRatt } from '@/hooks/useMatplan'
 import { hamtaTurlage, useRedigerbaraTurer, type Turlage } from '@/hooks/useReceptkatalog'
 import { sparaRecept, useRecept } from '@/hooks/useRecept'
@@ -58,7 +59,7 @@ export function Receptvy({ recept, startTur, onByt, onStang }: { recept: Katalog
       rubrik={recept.namn}
       onByt={onByt}
       onStang={onStang}
-      bilder={[<Receptbild key="bild" recept={recept} typ="vy" className="absolute inset-0 size-full" />]}
+      bilder={[<Receptbild key="bild" recept={recept} typ="stor" className="absolute inset-0 size-full" />]}
       ikon={<Ikon namn="middag" storlek={96} />}
       brickor={<Receptbrickor recept={recept} />}
       nyckeltal={[
@@ -99,7 +100,6 @@ export function Receptvy({ recept, startTur, onByt, onStang }: { recept: Katalog
             </li>
           ))}
         </ul>
-        <p className="text-sm font-medium">{kcal === null ? 'Kcal går inte att räkna än.' : `Cirka ${kcal.toLocaleString('sv-SE')} kcal per portion.`}</p>
         <p className="text-sm">
           {allergener.innehaller.length > 0 ? `Innehåller ${uppraknade(allergener.innehaller.map((a) => allergenetikett(a).toLowerCase()))}.` : allergener.okanda === 0 ? 'Ingen av de 14 allergenerna.' : ''}
           {allergener.okanda > 0 && (
@@ -177,7 +177,7 @@ function Steglista({ rubrik, steg }: { rubrik: string; steg: Katalogrecept['steg
 type Lage = { typ: 'vila' } | { typ: 'sparar' } | { typ: 'klart'; text: string; till?: { adress: string; text: string } } | { typ: 'fel'; text: string }
 
 /**
- * Foten: Lägg i en tur, som fäller ut valet av tur, och Spara som eget recept. Båda kopierar receptet, så att katalogen
+ * Foten: Lägg i en tur, som fäller ut valet av tur, Spara som eget recept och Skriv ut. Båda kopierar receptet, så att katalogen
  * aldrig ändras. Kommer man från en tur (?tur= i adressen) är den vald och valet utfällt från början.
  */
 function Receptfot({ recept, startTur, onTurPersoner }: { recept: Katalogrecept; startTur: string; onTurPersoner: (personer: number) => void }) {
@@ -306,6 +306,7 @@ function Receptfot({ recept, startTur, onTurPersoner }: { recept: Katalogrecept;
         <Button variant="outline" disabled={!Array.isArray(egna) || sparar} onClick={() => void sparaSomEget()}>
           Spara som eget recept
         </Button>
+        <SkrivUt />
       </div>
     </div>
   )

@@ -1,4 +1,5 @@
 import { Illustration } from '@/components/illustrationer/Illustration'
+import { STORA_RECEPTBILDER } from '@/lib/receptbilderstora'
 import type { Receptkatalogrecept } from '@/lib/typer'
 import { cn } from '@/lib/utils'
 
@@ -6,28 +7,39 @@ import { cn } from '@/lib/utils'
 const STORLEKAR = {
   kort: { bredder: [600, 1200], sizes: '(min-width: 1280px) 400px, (min-width: 640px) 50vw, 100vw' },
   vy: { bredder: [900, 1800], sizes: '(min-width: 768px) 768px, 100vw' },
+  stor: { bredder: [600, 1200], sizes: '40vw' },
 } as const
 
-const fil = (id: string, typ: 'kort' | 'vy', bredd: number) => `/recept/${id}-${typ}-${bredd}.webp`
+const fil = (id: string, typ: 'kort' | 'vy' | 'stor', bredd: number) => `/recept/${id}-${typ}-${bredd}.webp`
+const srcSet = (id: string, typ: 'kort' | 'vy' | 'stor') => STORLEKAR[typ].bredder.map((b) => `${fil(id, typ, b)} ${b}w`).join(', ')
 
 /**
- * Bilden till ett av MinVandrings recept, på receptkortet (kort) eller överst i receptvyn (vy). I kortbilden (600 × 288)
- * ligger motivet i den övre delen och nederkanten är tom, så kortet visar bilden från överkanten i en ruta som är 5:2
- * (kortets bildKlass): inget klipps upptill och den tomma nederkanten skärs bort. Receptvyn är 5:2 som bilden och
- * visar hela. Recept utan bild visar den tecknade platshållaren.
+ * Bilden till ett av MinVandrings recept, på receptkortet (kort), överst i receptvyn (vy) eller i den stora vyn (stor).
+ * I kortbilden (600 × 288) ligger motivet i den övre delen och nederkanten är tom, så kortet visar bilden från överkanten
+ * i en ruta som är 5:2 (kortets bildKlass): inget klipps upptill och den tomma nederkanten skärs bort. Receptvyn är 5:2
+ * som bilden och visar hela. Den stora vyn har bilden i en hög kolumn från lg: där används den stående bilden
+ * (<id>-stor, 4:5) när den finns, och annars den breda. Under lg är det samma ark som förut, med den breda.
+ * Recept utan bild visar den tecknade platshållaren.
  */
-export function Receptbild({ recept, typ, className }: { recept: Pick<Receptkatalogrecept, 'id' | 'namn' | 'bild'>; typ: 'kort' | 'vy'; className?: string }) {
+export function Receptbild({ recept, typ, className }: { recept: Pick<Receptkatalogrecept, 'id' | 'namn' | 'bild'>; typ: 'kort' | 'vy' | 'stor'; className?: string }) {
   if (!recept.bild) return <Illustration namn={recept.id} className={className} />
-  const { bredder, sizes } = STORLEKAR[typ]
-  return (
+  const bas = typ === 'stor' ? 'vy' : typ
+  const img = (
     <img
-      src={fil(recept.id, typ, bredder[0])}
-      srcSet={bredder.map((b) => `${fil(recept.id, typ, b)} ${b}w`).join(', ')}
-      sizes={sizes}
+      src={fil(recept.id, bas, STORLEKAR[bas].bredder[0])}
+      srcSet={srcSet(recept.id, bas)}
+      sizes={STORLEKAR[bas].sizes}
       alt={recept.namn}
       loading={typ === 'kort' ? 'lazy' : 'eager'}
       decoding="async"
       className={cn('object-cover', typ === 'kort' ? 'object-top' : 'object-center', className)}
     />
+  )
+  if (typ !== 'stor' || !STORA_RECEPTBILDER.has(recept.id)) return img
+  return (
+    <picture>
+      <source media="(min-width: 64rem)" srcSet={srcSet(recept.id, 'stor')} sizes={STORLEKAR.stor.sizes} />
+      {img}
+    </picture>
   )
 }
