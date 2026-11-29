@@ -3,6 +3,7 @@
 import type { Kostinfo } from './kost'
 import { MAX_VARUNAMN } from './mat'
 import type { Varukatalogvara, Varukategori } from './typer'
+import { ord } from './sok'
 
 /** Kategorierna som de visas, till exempel som bricka på ett förslag. */
 export const KATEGORIETIKETT: Record<Varukategori, string> = {
@@ -31,11 +32,6 @@ export function kostinfoForVara(v: Pick<Varukatalogvara, 'vegetarisk' | 'vegansk
   return { vegetarisk: v.vegetarisk, vegansk: v.vegansk, glutenfri: v.glutenfri, laktosfri: v.laktosfri, allergener: v.allergener, spar: v.spar }
 }
 
-const ord = (text: string) =>
-  text
-    .toLowerCase()
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter(Boolean)
 
 /**
  * De bästa förslagen för det man har skrivit: alla ord måste finnas i märket eller namnet. Först varor där märke och

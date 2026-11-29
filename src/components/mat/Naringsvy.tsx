@@ -13,7 +13,6 @@ import { allergentext, kortForLivsmedel, kortForVara, kostbrickor, spartext } fr
 import { forpackningstext, kortbild, livsmedelsbild, naringForLivsmedel, naringForVara, naringsnyckeltal } from '@/lib/naringsvy'
 import { KATEGORIETIKETT } from '@/lib/varukatalog'
 import { FavoritKnapp } from '@/components/ui/favoritKnapp'
-import { } from '@/lib/utils'
 
 const TILLSTAND = { torr: 'Torr', ra: 'Rå', tillagad: 'Tillagad' } as const
 

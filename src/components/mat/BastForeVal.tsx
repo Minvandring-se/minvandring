@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { Select } from '@/components/ui/select'
-import { MANADER, tillatnaAr } from '@/lib/skafferi'
+import { MANADER } from '@/lib/datum'
+import { tillatnaAr } from '@/lib/skafferi'
 
 /**
  * Bäst före som månad och år, i två väljare. Båda tomma betyder inget datum. Felet visas vid fältet och kopplas till

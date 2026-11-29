@@ -4,10 +4,11 @@ import { useId, useState, type FormEvent } from 'react'
 import { Bricka } from '@/components/ui/bricka'
 import { Button } from '@/components/ui/button'
 import { Panel } from '@/components/ui/panel'
-import { ALLERGENER, KOSTVAL, kostsvar, kostsvarText, SAMTYCKE, uppraknade, type Allergen, type Kostval } from '@/lib/kost'
+import { ALLERGENER, KOSTVAL, kostsvar, kostsvarText, SAMTYCKE, type Allergen, type Kostval } from '@/lib/kost'
 import { kanAndraKostbehov } from '@/lib/roller'
 import type { DeltagareRad, Kostbehov as Behovsrad } from '@/lib/typer'
 import { cn } from '@/lib/utils'
+import { uppraknade } from '@/lib/texter'
 
 type Behovsval = Omit<Behovsrad, 'samtycke_tid'>
 

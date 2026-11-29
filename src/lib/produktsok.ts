@@ -4,6 +4,8 @@ import { KATEGORIER, MAX_NAMN, arKategori, forvaldTyp, kategoriForUnder, type Fo
 import { arKlader } from './produktegenskaper'
 import { konEtikett, utanKon } from './kladstorlek'
 import type { Produkt } from './typer'
+import { uppraknade } from './texter'
+import { ord } from './sok'
 
 /** Kortaste söktexten som ger en sökning. */
 export const MIN_SOKLANGD = 2
@@ -14,7 +16,7 @@ const MAX_ORD = 5
  * så "X-Mid 1" blir x, mid och 1. Då kan inget i texten ändra filtret till databasen.
  */
 export function sokord(text: string): string[] {
-  return (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).slice(0, MAX_ORD)
+  return ord(text).slice(0, MAX_ORD)
 }
 
 /** Räcker texten för att söka? */
@@ -171,7 +173,7 @@ function utanStorlek(version: string | null): boolean {
 export function iForradetText(versioner: readonly (string | null)[]): string {
   const storlekar = [...new Set(versioner.filter((v): v is string => !utanStorlek(v)).map((v) => v.trim()))]
   if (storlekar.length === 0) return 'Finns i ditt förråd'
-  const lista = storlekar.length === 1 ? storlekar[0] : `${storlekar.slice(0, -1).join(', ')} och ${storlekar.at(-1)}`
+  const lista = uppraknade(storlekar)
   return `Du har ${lista} i ditt förråd`
 }
 

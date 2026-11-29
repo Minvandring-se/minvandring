@@ -238,7 +238,7 @@ describe('taPaseSjalv', () => {
 
 describe('datumraden i skafferiet', () => {
   it('visar bäst före med kort månad, och gått ut när datumet har passerat', () => {
-    expect(datumrad('2027-03-31', '2026-11-26')).toEqual({ text: 'Bäst före mar 2027', gattUt: false })
+    expect(datumrad('2027-03-31', '2026-11-26')).toEqual({ text: 'Bäst före mars 2027', gattUt: false })
     expect(datumrad('2026-08-31', '2026-11-26')).toEqual({ text: 'Gått ut, aug 2026', gattUt: true })
     expect(datumrad(null, '2026-11-26')).toBeNull()
   })
