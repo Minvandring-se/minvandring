@@ -594,7 +594,7 @@ function Receptlista({ recept, valjer, onValj }: { recept: Receptlage; valjer: b
           )
         })}
       </ul>
-      {traffar.length === 0 && <p className="text-muted-foreground">Inget recept passar sökningen.</p>}
+      {traffar.length === 0 && <TomtLage kompakt text="Inget recept passar sökningen." />}
     </div>
   )
 }

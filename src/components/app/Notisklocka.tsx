@@ -1,6 +1,8 @@
 import { Bell } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router'
+import { Laddfel } from '@/components/app/Laddfel'
+import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Button } from '@/components/ui/button'
 import { svaraVanforfragan } from '@/hooks/useVanner'
 import type { Notiser } from '@/hooks/useNotiser'
@@ -106,9 +108,19 @@ interface Listprops {
 }
 
 function Lista({ notiser, nya, nu, stang, laddaOm }: Listprops) {
-  if (notiser === null) return <p className="px-3 py-3 text-sm text-muted-foreground">Hämtar notiserna …</p>
+  if (notiser === null)
+    return (
+      <Laddar text="Hämtar notiserna" className="px-3 py-3">
+        <Skelett className="h-12 rounded-lg" />
+        <Skelett className="h-12 rounded-lg" />
+      </Laddar>
+    )
   if (notiser === 'fel')
-    return <p className="px-3 py-3 text-sm text-destructive">Det gick inte att hämta notiserna. Kontrollera uppkopplingen och försök igen.</p>
+    return (
+      <div className="px-3 py-3 text-sm">
+        <Laddfel vad="notiserna" onForsokIgen={laddaOm} />
+      </div>
+    )
   if (notiser.length === 0)
     return (
       <p className="px-3 py-3 text-sm text-muted-foreground">Inga notiser än. Här ser du till exempel när någon går med i en av dina turer.</p>

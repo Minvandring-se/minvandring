@@ -1,6 +1,7 @@
 import { Minus, Plus } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router'
+import { Laddfel } from '@/components/app/Laddfel'
 import { Ikon } from '@/components/ikoner/Ikon'
 import { Receptbrickor } from '@/components/mat/Receptbrickor'
 import { ReceptISkafferiet } from '@/components/mat/ReceptISkafferiet'
@@ -250,8 +251,8 @@ function Receptfot({ recept, startTur, onTurPersoner }: { recept: Katalogrecept;
               Lägg i turen
             </Button>
           </div>
-          {turer === 'fel' && <p className="text-sm text-destructive">Det gick inte att hämta dina turer.</p>}
-          {turId && turlage?.turId === turId && turlage.lage === null && <p className="text-sm text-destructive">Det gick inte att hämta turen. Försök igen.</p>}
+          {turer === 'fel' && <Laddfel vad="dina turer" />}
+          {turId && turlage?.turId === turId && turlage.lage === null && <Laddfel vad="turen" />}
           {varningar.length > 0 && (
             <ul aria-label="Gruppens kostbehov" className="space-y-1 text-sm">
               {varningar.map((v) => (

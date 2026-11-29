@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Laddfel } from '@/components/app/Laddfel'
 import { Ikon } from '@/components/ikoner/Ikon'
 import { JamforKnapp } from '@/components/jamfor/JamforKnapp'
 import { Bricka } from '@/components/ui/bricka'
@@ -38,7 +39,7 @@ export function Naringsvy({ del, id, onByt, onStang }: { del: 'varor' | 'livsmed
     if (hamtat === null) return null
     return (
       <DetaljVy id={id} rubrik={del === 'varor' ? 'Varan finns inte' : 'Livsmedlet finns inte'} ikon={<Ikon namn="inkopslista" storlek={96} />} onByt={onByt} onStang={onStang}>
-        <p className="text-muted-foreground">{hamtat === 'fel' ? 'Det gick inte att hämta uppgifterna. Kontrollera uppkopplingen och försök igen.' : 'Adressen kan vara fel, eller så har den tagits bort ur katalogen.'}</p>
+        {hamtat === 'fel' ? <Laddfel vad="uppgifterna" /> : <p className="text-muted-foreground">Adressen kan vara fel, eller så har den tagits bort ur katalogen.</p>}
       </DetaljVy>
     )
   }

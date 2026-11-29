@@ -1,5 +1,6 @@
 import { Check, Plus, X } from 'lucide-react'
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
+import { TomtLage } from '@/components/app/TomtLage'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { KOLUMNER } from '@/components/forrad/PassarMed'
 import { SakPanel } from '@/components/forrad/SakPanel'
@@ -355,7 +356,7 @@ function Produktsok({ sort, utan, onValj, onAvbryt }: { sort: Extract<Jamforsort
             <Skelett className="h-12 rounded-lg" />
           </Laddar>
         ) : lista.length === 0 ? (
-          <p className="text-muted-foreground">Inget passar sökningen.</p>
+          <TomtLage kompakt text="Inget passar sökningen." />
         ) : (
           <ul aria-label="Träffar" className="divide-y divide-border rounded-lg border border-border">
             {lista.map((p) => (
@@ -466,7 +467,7 @@ function Passok({ lista, utan, onValj, onAvbryt }: { lista: Matprodukt[]; utan: 
       onAvbryt={onAvbryt}
       traffar={
         traffar.length === 0 ? (
-          <p className="text-muted-foreground">Inget passar sökningen.</p>
+          <TomtLage kompakt text="Inget passar sökningen." />
         ) : (
           <ul aria-label="Träffar" className="divide-y divide-border rounded-lg border border-border">
             {traffar.map((p) => (
@@ -596,7 +597,7 @@ function Naringssok({ del, utan, onValj, onAvbryt }: { del: 'varor' | 'livsmedel
             <Skelett className="h-12 rounded-lg" />
           </Laddar>
         ) : lista.length === 0 ? (
-          <p className="text-muted-foreground">Inget passar sökningen.</p>
+          <TomtLage kompakt text="Inget passar sökningen." />
         ) : (
           <ul aria-label="Träffar" className="divide-y divide-border rounded-lg border border-border">
             {lista.map((t) => (
