@@ -3,13 +3,9 @@ import { Link, Navigate, Route, Routes, useLocation } from 'react-router'
 import { Felgrans } from '@/components/Felgrans'
 import { Layout } from '@/components/Layout'
 import { RullaUpp } from '@/components/RullaUpp'
-import { useSession } from '@/hooks/useSession'
+import { useSession, GlomtLosenord, LoggaIn, NyttLosenord, SkapaKonto } from '@/moduler/konto'
 import { GaMed } from '@/pages/GaMed'
-import { GlomtLosenord } from '@/pages/GlomtLosenord'
 import { Integritet } from '@/pages/Integritet'
-import { LoggaIn } from '@/pages/LoggaIn'
-import { NyttLosenord } from '@/pages/NyttLosenord'
-import { SkapaKonto } from '@/pages/SkapaKonto'
 import { Start } from '@/pages/Start'
 
 // Sidorna för inloggade ligger i egna JS-filer och hämtas först när de behövs, liksom ramen med sidomenyn
@@ -20,7 +16,7 @@ const Hem = lazy(() => import('@/pages/Hem').then((m) => ({ default: m.Hem })))
 const HittaVandring = lazy(() => import('@/pages/HittaVandring').then((m) => ({ default: m.HittaVandring })))
 const MinaTurer = lazy(() => import('@/pages/MinaTurer').then((m) => ({ default: m.MinaTurer })))
 const Forrad = lazy(() => import('@/pages/Forrad').then((m) => ({ default: m.Forrad })))
-const Profil = lazy(() => import('@/pages/Profil').then((m) => ({ default: m.Profil })))
+const Profil = lazy(() => import('@/moduler/konto/sidor/Profil').then((m) => ({ default: m.Profil })))
 const TurRam = lazy(() => import('@/pages/tur/TurRam').then((m) => ({ default: m.TurRam })))
 const TurOversikt = lazy(() => import('@/pages/tur/TurOversikt').then((m) => ({ default: m.TurOversikt })))
 const TurMat = lazy(() => import('@/pages/tur/TurMat').then((m) => ({ default: m.TurMat })))
@@ -33,7 +29,7 @@ const Packlista = lazy(() => import('@/pages/Packlista').then((m) => ({ default:
 const Startmallsida = lazy(() => import('@/pages/Packlista').then((m) => ({ default: m.Startmallsida })))
 const KomIhag = lazy(() => import('@/moduler/komihag/sidor/KomIhag').then((m) => ({ default: m.KomIhag })))
 const TurKommerSnart = lazy(() => import('@/pages/tur/TurKommerSnart').then((m) => ({ default: m.TurKommerSnart })))
-const Installningar = lazy(() => import('@/pages/Installningar').then((m) => ({ default: m.Installningar })))
+const Installningar = lazy(() => import('@/moduler/konto/sidor/Installningar').then((m) => ({ default: m.Installningar })))
 const Matplanering = lazy(() => import('@/pages/Matplanering').then((m) => ({ default: m.Matplanering })))
 const Matkatalog = lazy(() => import('@/pages/Matkatalog').then((m) => ({ default: m.Matkatalog })))
 const Torkapost = lazy(() => import('@/pages/Torkapost').then((m) => ({ default: m.Torkapost })))

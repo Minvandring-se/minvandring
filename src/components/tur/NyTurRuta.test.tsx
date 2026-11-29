@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 const vanner = vi.hoisted(() => ({ lista: [] as import('@/moduler/vanner').Van[] }))
 vi.mock('@/moduler/vanner/hookar/useVanner', () => ({ useMinaVanner: () => vanner.lista, laggTillVannerITur: async () => null }))
-vi.mock('@/hooks/useProfilbilder', () => ({ useProfilbilder: () => ({}) }))
+vi.mock('@/moduler/konto/hookar/useProfilbilder', () => ({ useProfilbilder: () => ({}) }))
 const grupper = vi.hoisted(() => ({ lista: [] as { id: string; namn: string; medlemmar: string[] }[] }))
 vi.mock('@/moduler/vanner/hookar/useGrupper', () => ({ useGrupper: () => ({ grupper: grupper.lista, laddaOm: async () => {} }) }))
 

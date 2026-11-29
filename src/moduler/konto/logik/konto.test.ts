@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ALLMANT_FEL, authFel, kontrolleraEpost, kontrolleraLosenord, kontrolleraNamn, medVidare, sakerVidare } from './konto'
-import { KONTAKT_MEJL } from './kontakt'
+import { KONTAKT_MEJL } from '@/lib/kontakt'
 
 describe('kontrolleraEpost', () => {
   it('godtar vanliga adresser, även med mellanslag runt', () => {

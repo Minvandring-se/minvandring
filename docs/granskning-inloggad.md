@@ -32,7 +32,7 @@ Känt sedan tidigare: inbjudningslänken visas inte förrän migreringen från P
 - **Kontrollerat** för länken. Vercel-variabeln har jag inte kunnat se.
 
 ### 2. Prova hela inbjudningsresan med ett andra konto
-- **Vad:** En vän får länken, har inget konto, skapar ett, bekräftar mejlet och ska hamna i turen. Koden skickar med turen hela vägen (`src/pages/GaMed.tsx:22`, `src/pages/SkapaKonto.tsx:44` med `emailRedirectTo`), men länken i bekräftelsemejlet fungerar bara om Supabase tillåter adressen `https://www.minvandring.se/ga-med/...` under Redirect URLs.
+- **Vad:** En vän får länken, har inget konto, skapar ett, bekräftar mejlet och ska hamna i turen. Koden skickar med turen hela vägen (`src/pages/GaMed.tsx:22`, `src/moduler/konto/sidor/SkapaKonto.tsx:44` med `emailRedirectTo`), men länken i bekräftelsemejlet fungerar bara om Supabase tillåter adressen `https://www.minvandring.se/ga-med/...` under Redirect URLs.
 - **Varför:** Det här är den första upplevelsen för alla utom den som skapar turen. Om mejllänken leder till startsidan i stället för turen ser det ut som att inbjudan inte fungerade.
 - **Jobb:** Litet att prova. Okänt att rätta, beror på vad som händer.
 - **Läst i koden.** Inte provat.
@@ -72,7 +72,7 @@ Känt sedan tidigare: inbjudningslänken visas inte förrän migreringen från P
 ### 7. Fel som sväljs tyst
 - **Radera turen:** vid fel händer ingenting. `src/pages/Tur.tsx:84`.
 - **Kopiera länk:** `navigator.clipboard.writeText` kan kasta, till exempel utan behörighet. Då visas varken "Kopierad" eller ett fel. `src/components/tur/Inbjudan.tsx:30`.
-- **Profil:** går namnet inte att hämta visas "Inget namn än" och ett tomt fält, som om man saknade namn. `src/pages/Profil.tsx:20-31`. Samma i ramen, `src/components/app/AppSkal.tsx:31-39`.
+- **Profil:** går namnet inte att hämta visas "Inget namn än" och ett tomt fält, som om man saknade namn. `src/moduler/konto/sidor/Profil.tsx:20-31`. Samma i ramen, `src/components/app/AppSkal.tsx:31-39`.
 - **Tomt antal dagar:** raderar man siffran i Vandringsdagar skickas 0, databasen nekar och man får "Det gick inte att spara. Försök igen." utan att förstå varför. `src/components/tur/TurUppgifter.tsx:129`.
 - **Varför:** Användaren vet inte om det är nätet, behörigheten eller ett eget fel.
 - **Jobb:** Litet för var och en.
@@ -180,7 +180,7 @@ Tre saker att känna till:
 - **Jobb:** Mellan. Lättast att göra nu, före packlistan.
 
 ### 19. Sessionen och profilen hämtas på flera ställen
-- `useSession` anropas i `src/App.tsx:31`, `src/components/Layout.tsx:11` och `src/components/app/AppSkal.tsx:24`, och varje anrop hämtar sessionen och lyssnar själv. Profilnamnet hämtas i både `AppSkal.tsx:34` och `src/pages/Profil.tsx:23`.
+- `useSession` anropas i `src/App.tsx:31`, `src/components/Layout.tsx:11` och `src/components/app/AppSkal.tsx:24`, och varje anrop hämtar sessionen och lyssnar själv. Profilnamnet hämtas i både `AppSkal.tsx:34` och `src/moduler/konto/sidor/Profil.tsx:23`.
 - **Jobb:** Litet. En gemensam källa.
 
 ### 20. Typerna skrivs för hand

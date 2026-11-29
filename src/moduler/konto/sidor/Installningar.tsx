@@ -1,7 +1,7 @@
 import { LogOut, UserRound } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
 import { SidRubrik } from '@/components/app/SidRubrik'
-import { Utseende } from '@/components/profil/Utseende'
+import { Utseende } from '@/moduler/konto/komponenter/Utseende'
 import { Button } from '@/components/ui/button'
 import { knappStil } from '@/components/ui/knappStil'
 import { Sektion } from '@/components/ui/sektion'

@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { Laddar, Skelett } from '@/components/app/Laddar'
-import { Felruta, KontoKort, LosenordFalt, Sidlank } from '@/components/konto/KontoDelar'
+import { Felruta, KontoKort, LosenordFalt, Sidlank } from '@/moduler/konto/komponenter/KontoDelar'
 import { Button } from '@/components/ui/button'
-import { useSession } from '@/hooks/useSession'
-import { authFel, kontrolleraLosenord, MINSTA_LOSENORD, STANDARD_VIDARE } from '@/lib/konto'
+import { useSession } from '@/moduler/konto/hookar/useSession'
+import { authFel, kontrolleraLosenord, MINSTA_LOSENORD, STANDARD_VIDARE } from '@/moduler/konto/logik/konto'
 import { supabase } from '@/lib/supabase'
 
 /**

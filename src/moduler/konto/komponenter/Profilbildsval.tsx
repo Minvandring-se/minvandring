@@ -3,8 +3,8 @@ import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react'
 import { Skelett } from '@/components/app/Laddar'
 import { Namnbricka } from '@/components/app/Namnbricka'
 import { Button } from '@/components/ui/button'
-import { arProfilbildHamtad, glomProfilbild, useProfilbilder } from '@/hooks/useProfilbilder'
-import { FILVALJARE_ACCEPT, PROFILBILD_BUCKET, bildsokvag, forminskaBild, kontrolleraFil } from '@/lib/profilbild'
+import { arProfilbildHamtad, glomProfilbild, useProfilbilder } from '@/moduler/konto/hookar/useProfilbilder'
+import { FILVALJARE_ACCEPT, PROFILBILD_BUCKET, bildsokvag, forminskaBild, kontrolleraFil } from '@/moduler/konto/logik/profilbild'
 import { supabase } from '@/lib/supabase'
 
 interface Props {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ADRESS_GILTIG_S, PROFILBILD_BUCKET, behoverHamtas, bildsokvag, type Minnesrad } from '@/lib/profilbild'
+import { ADRESS_GILTIG_S, PROFILBILD_BUCKET, behoverHamtas, bildsokvag, type Minnesrad } from '@/moduler/konto/logik/profilbild'
 import { supabase } from '@/lib/supabase'
 
 // Signerade adresser till profilbilder, delade mellan alla komponenter på sidan.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { TEMA_NYCKEL, aktivtLage, lasTemaval, sparaTemaval, temaAttribut, tolkaTemaval } from '@/lib/tema'
+import { TEMA_NYCKEL, aktivtLage, lasTemaval, sparaTemaval, temaAttribut, tolkaTemaval } from '@/moduler/konto/logik/tema'
 
 /** En enkel lagring i minnet, som localStorage. */
 function minne(start: Record<string, string> = {}) {

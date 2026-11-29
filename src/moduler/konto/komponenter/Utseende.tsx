@@ -1,7 +1,7 @@
 import { Monitor, Moon, Sun, type LucideIcon } from 'lucide-react'
 import { useId } from 'react'
-import { useTema } from '@/hooks/useTema'
-import type { Temaval } from '@/lib/tema'
+import { useTema } from '@/moduler/konto/hookar/useTema'
+import type { Temaval } from '@/moduler/konto/logik/tema'
 
 const VAL: { val: Temaval; namn: string; ikon: LucideIcon; hjalp: string }[] = [
   { val: 'ljus', namn: 'Ljust', ikon: Sun, hjalp: 'Alltid ljust läge.' },

@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import { Namnbricka } from '@/components/app/Namnbricka'
-import { useProfilbilder } from '@/hooks/useProfilbilder'
+import { useProfilbilder } from '@/moduler/konto'
 import type { Van } from '@/moduler/vanner/logik/vanner'
 
 /** Vänner att bocka i, till exempel de som ska med i en tur. Varje rad är minst 44 px hög och hela raden går att trycka på. */

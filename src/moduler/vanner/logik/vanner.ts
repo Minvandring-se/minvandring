@@ -1,6 +1,6 @@
 /** Vänner: typerna från databasens funktioner, texterna på sidan Vänner och felmeddelandena. */
 
-import { kontrolleraEpost } from '@/lib/konto'
+import { kontrolleraEpost } from '@/moduler/konto'
 import { notistid } from '@/moduler/vanner/logik/notiser'
 import { MANADER } from '@/lib/datum'
 

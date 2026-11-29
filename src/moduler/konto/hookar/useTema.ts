@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { TEMAFARG, aktivtLage, lasTemaval, sparaTemaval, temaAttribut, type Lage, type Temaval } from '@/lib/tema'
+import { TEMAFARG, aktivtLage, lasTemaval, sparaTemaval, temaAttribut, type Lage, type Temaval } from '@/moduler/konto/logik/tema'
 
 const MORK_ENHET = '(prefers-color-scheme: dark)'
 

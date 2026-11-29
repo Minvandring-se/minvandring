@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
-import { Falt, Felruta, KontoKort, Sidlank } from '@/components/konto/KontoDelar'
+import { Falt, Felruta, KontoKort, Sidlank } from '@/moduler/konto/komponenter/KontoDelar'
 import { Button } from '@/components/ui/button'
-import { authFel, kontrolleraEpost } from '@/lib/konto'
+import { authFel, kontrolleraEpost } from '@/moduler/konto/logik/konto'
 import { supabase } from '@/lib/supabase'
 
 /** Skickar en länk för att välja nytt lösenord. Länken leder till /nytt-losenord. */

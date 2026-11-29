@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate, useSearchParams } from 'react-router'
-import { Falt, Felruta, KontoKort, LosenordFalt, Sidlank } from '@/components/konto/KontoDelar'
+import { Falt, Felruta, KontoKort, LosenordFalt, Sidlank } from '@/moduler/konto/komponenter/KontoDelar'
 import { Button } from '@/components/ui/button'
-import { useSession } from '@/hooks/useSession'
-import { authFel, kontrolleraEpost, kontrolleraLosenord, kontrolleraNamn, medVidare, MINSTA_LOSENORD, sakerVidare } from '@/lib/konto'
+import { useSession } from '@/moduler/konto/hookar/useSession'
+import { authFel, kontrolleraEpost, kontrolleraLosenord, kontrolleraNamn, medVidare, MINSTA_LOSENORD, sakerVidare } from '@/moduler/konto/logik/konto'
 import { supabase } from '@/lib/supabase'
 
 interface Fel {
