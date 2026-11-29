@@ -151,15 +151,6 @@ export const FORRAD_EXEMPEL = {
     { namn: 'Utlånat', antal: 1 },
     { namn: 'Pensionerat', antal: 0 },
   ],
-  etiketter: ['Delas med Anna', 'Utlånat till Erik', 'Pensioneras?'],
-  detaljer: [
-    { etikett: 'Köpt', varde: 'maj 2024' },
-    { etikett: 'Skick', varde: 'Bra' },
-    { etikett: 'Följt med på', varde: '6 turer, 23 nätter' },
-    { etikett: 'Pris per natt', varde: '38 kr' },
-  ],
-  lattare: { text: '7 liknande produkter i katalogen väger mindre.', spara: 'Jämför och spara upp till 1,2 kg' },
-  knappar: ['Låna ut', 'Pensionera'],
   onskelista: [
     { namn: 'Uppblåsbart liggunderlag', not: 'Saknas i förrådet' },
     { namn: 'Lättare ryggsäck, 60 liter', not: '−1,2 kg' },

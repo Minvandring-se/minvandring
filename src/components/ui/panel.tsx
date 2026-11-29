@@ -1,5 +1,5 @@
 import { X } from 'lucide-react'
-import { useRef, type PointerEvent, type ReactNode } from 'react'
+import { useRef, useState, useSyncExternalStore, type PointerEvent, type ReactNode } from 'react'
 import { Dialog } from '@/components/ui/dialog'
 import { skaStangas } from '@/lib/detaljvy'
 import { cn } from '@/lib/utils'
@@ -105,6 +105,19 @@ const dator = () => window.matchMedia('(min-width: 48rem)').matches
 const storSkarm = () => window.matchMedia('(min-width: 64rem)').matches
 const minskaRorelse = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
+/** Om skärmen är minst lg, och följer med när fönstret ändras. Falskt när sidan ritas utan webbläsare. */
+function useStorSkarm(): boolean {
+  return useSyncExternalStore(
+    (l) => {
+      const m = window.matchMedia('(min-width: 64rem)')
+      m.addEventListener('change', l)
+      return () => m.removeEventListener('change', l)
+    },
+    storSkarm,
+    () => false,
+  )
+}
+
 function Bildpanel({
   etikett,
   rubrik,
@@ -129,7 +142,12 @@ function Bildpanel({
   children: ReactNode
 }) {
   const ark = useRef<HTMLDivElement>(null)
+  const scroll = useRef<HTMLDivElement>(null)
+  const bildyta = useRef<HTMLDivElement>(null)
   const drag = useRef<{ id: number; y: number; t: number; dy: number } | null>(null)
+  // I den stora rutan från lg står bilden fast i en egen kolumn. Annars ligger den i det som scrollar.
+  const bildIKolumn = useStorSkarm() && stor
+  const [forbi, setForbi] = useState(false)
 
   function flytta(dy: number, mjukt: boolean) {
     const el = ark.current
@@ -138,10 +156,28 @@ function Bildpanel({
     el.style.transform = dy > 0 ? `translateY(${dy}px)` : ''
   }
 
-  // Drag nedåt med handtaget eller bilden, bara i mobil. Bildvisningen tar dragen i sidled (touch-action: pan-x),
-  // så att svep mellan bilder och drag för att stänga inte krockar.
+  /**
+   * När man scrollar glider bilden upp med innehållet, tonas ut och krymper lätt (bara med rörelse påslagen). När den
+   * har passerat visas den smala raden med namnet. Högst upp får ett drag nedåt på bilden stänga arket, så då tar
+   * webbläsaren bara drag uppåt och i sidled där. Längre ner scrollar ett drag nedåt tillbaka som vanligt.
+   */
+  function scrollat() {
+    const s = scroll.current
+    const b = bildyta.current
+    if (!s || !b || bildIKolumn) return
+    const hojd = b.offsetHeight
+    const andel = Math.min(1, s.scrollTop / Math.max(1, hojd))
+    if (!minskaRorelse()) {
+      b.style.opacity = String(1 - andel * 0.7)
+      b.style.transform = `scale(${1 - andel * 0.06})`
+    }
+    b.style.touchAction = s.scrollTop <= 0 ? 'pan-x pan-down' : 'pan-x pan-y'
+    setForbi(s.scrollTop > hojd - 56)
+  }
+
+  // Drag nedåt för att stänga, bara i mobil och bara när innehållet står högst upp. Bildvisningen tar dragen i sidled.
   function borja(e: PointerEvent<HTMLDivElement>) {
-    if (dator() || e.button !== 0 || (e.target as HTMLElement).closest('button, a')) return
+    if (dator() || e.button !== 0 || (e.target as HTMLElement).closest('button, a') || (scroll.current?.scrollTop ?? 0) > 0) return
     drag.current = { id: e.pointerId, y: e.clientY, t: e.timeStamp, dy: 0 }
     e.currentTarget.setPointerCapture(e.pointerId)
   }
@@ -163,6 +199,16 @@ function Bildpanel({
     drag.current = null
     flytta(0, true)
   }
+  const dra = { onPointerDown: borja, onPointerMove: rora, onPointerUp: slappa, onPointerCancel: avbryt }
+
+  const bildklass = cn('relative shrink-0 overflow-hidden bg-muted', utanBild ? 'h-[170px] md:h-[240px]' : 'h-[300px] md:h-[360px]')
+  const bilden = bildIKolumn ? (
+    <div className={cn('relative shrink-0 overflow-hidden bg-muted', utanBild ? 'w-[30%]' : 'w-[40%]')}>{bild}</div>
+  ) : (
+    <div ref={bildyta} className={cn(bildklass, 'origin-top touch-pan-x touch-pan-down')} {...dra}>
+      {bild}
+    </div>
+  )
 
   return (
     <Dialog
@@ -171,6 +217,7 @@ function Bildpanel({
       onSlojklick={onSlojklick}
       aterfokus={aterfokus}
       utgang={() => (stor && storSkarm() ? 'tona' : dator() ? 'hoger' : 'ner')}
+      fokusPaDialogen
       className={cn(
         'mx-0 mt-auto mb-0 h-[calc(100dvh-3rem)] max-h-none w-full overflow-visible rounded-none bg-transparent',
         'md:my-3 md:mr-3 md:ml-auto md:h-[calc(100dvh-1.5rem)] md:w-[35rem]',
@@ -184,42 +231,49 @@ function Bildpanel({
           stor && 'lg:flex-row lg:motion-safe:animate-ruta-in',
         )}
       >
-        <div
-          className={cn('relative h-[300px] shrink-0 touch-pan-x overflow-hidden bg-muted md:h-[360px]', stor && (utanBild ? 'lg:h-auto lg:w-[30%]' : 'lg:h-auto lg:w-[40%]'))}
-          onPointerDown={borja}
-          onPointerMove={rora}
-          onPointerUp={slappa}
-          onPointerCancel={avbryt}
-        >
-          {bild}
-          <span aria-hidden className="absolute top-2 left-1/2 h-1.5 w-10 -translate-x-1/2 rounded-full bg-card/85 shadow-soft md:hidden" />
-        </div>
-        {/* Krysset står uppe till höger i rutan: ovanpå bilden i arket och panelen, och i innehållsdelen i den stora rutan. */}
+        {/* Den smala raden med namnet, när bilden har scrollat förbi. Handtaget och krysset ligger ovanpå. */}
+        {!bildIKolumn && (
+          <div
+            aria-hidden
+            {...dra}
+            className={cn(
+              'absolute inset-x-0 top-0 z-10 flex h-14 items-center border-b border-border bg-card/95 pr-16 pl-5 transition-opacity duration-150 sm:pl-7',
+              forbi ? 'opacity-100' : 'pointer-events-none opacity-0',
+            )}
+          >
+            <span className="truncate font-heading text-base font-semibold">{etikett}</span>
+          </div>
+        )}
+        <span aria-hidden {...dra} className="absolute inset-x-0 top-0 z-20 flex h-5 touch-none justify-center pt-2 md:hidden">
+          <span className="h-1.5 w-10 rounded-full bg-muted-foreground/40" />
+        </span>
         <button
           type="button"
           aria-label="Stäng"
           onClick={onStang}
-          className={cn(
-            'absolute top-4 right-4 z-10 flex size-11 items-center justify-center rounded-full bg-card/90 text-foreground shadow-soft transition-colors hover:bg-card',
-            stor && 'lg:border lg:border-border lg:shadow-none lg:hover:bg-muted',
-            fokus,
-          )}
+          className={cn('absolute top-2 right-3 z-20 flex size-11 items-center justify-center rounded-full bg-card/80 text-foreground transition-colors hover:bg-muted', fokus)}
         >
           <X className="size-5" aria-hidden />
         </button>
+        {bildIKolumn && bilden}
         <div className={cn('flex min-h-0 flex-1 flex-col', stor && 'lg:min-w-0')}>
-          <div
-            data-utskrift
-            className={cn(
-              'tunn-scroll min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 py-5 sm:px-7 sm:py-6',
-              // Textraderna hålls läsbara, högst cirka 72 tecken, även när rutan är bred.
-              stor && 'lg:px-10 lg:py-8 lg:[&>*]:max-w-[72ch]',
-            )}
-          >
-            <div className={cn(stor && 'lg:pr-12')}>{rubrik}</div>
-            {children}
+          <div ref={scroll} onScroll={scrollat} className="tunn-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            {!bildIKolumn && bilden}
+            <div
+              data-utskrift
+              className={cn(
+                'space-y-5 px-5 py-5 sm:px-7 sm:py-6',
+                // Textraderna hålls läsbara, högst cirka 72 tecken, även när rutan är bred.
+                stor && 'lg:px-10 lg:py-8 lg:[&>*]:max-w-[72ch]',
+              )}
+            >
+              <div className={cn(bildIKolumn && 'pr-12')}>{rubrik}</div>
+              {children}
+            </div>
           </div>
-          {fot && <div className={cn('border-t border-border bg-card px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-7 sm:py-4', stor && 'lg:px-8')}>{fot}</div>}
+          {fot && (
+            <div className={cn('border-t border-border bg-card px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-7 sm:py-4', stor && 'lg:px-8')}>{fot}</div>
+          )}
         </div>
       </div>
     </Dialog>
