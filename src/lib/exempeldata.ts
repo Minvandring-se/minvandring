@@ -157,5 +157,5 @@ export const FORRAD_EXEMPEL = {
   ],
 }
 
-/** Exempel på turens längd och svårighet, som i skissen. Visas inte förrän etapperna finns. */
+/** Exempeltexten i Karta och höjdprofil på turens översikt, tills GPX-importen finns. */
 export const HOJDPROFIL = 'Importera en GPX-fil så visas leden, etapperna, stugor och vatten längs vägen.'

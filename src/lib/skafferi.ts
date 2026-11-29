@@ -24,12 +24,6 @@ export function bastForeStatus(bastFore: string | null, idag: string): Bastfore 
   return 'ok'
 }
 
-/** Datumet som det visas: "12 mars 2027". */
-export function formateraDatum(datum: string): string {
-  const [ar, manad, dag] = datum.split('-').map(Number)
-  return new Date(Date.UTC(ar, manad - 1, dag)).toLocaleDateString('sv-SE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
-}
-
 /** Hur många av varje påse man har hemma, med påsens id som nyckel. Påsar vars datum har passerat räknas inte. */
 export function hemma(rader: readonly Skafferirad[], idag: string): Map<string, number> {
   return new Map(rader.filter((r) => bastForeStatus(r.bast_fore, idag) !== 'passerat').map((r) => [r.matprodukt_id, r.antal]))

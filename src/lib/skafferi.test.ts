@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { datumrad, sorteraSkafferiEfter, garUtFore, jamforDatum, manadOchAr, nyttAntal, skafferibesked, skafferistatus, tidigasteDatum, tillatnaAr, tolkaBastFore, valFranDatum, bastForeStatus, bokade, bokadText, bokningarFranRader, enManadEfter, formateraDatum, hemma, kopText, ledigaHemma, senastAnvanda, skafferietForst, sorteraSkafferi, turerFore, taPaseSjalv, type Bokningstur } from './skafferi'
+import { datumrad, sorteraSkafferiEfter, garUtFore, jamforDatum, manadOchAr, nyttAntal, skafferibesked, skafferistatus, tidigasteDatum, tillatnaAr, tolkaBastFore, valFranDatum, bastForeStatus, bokade, bokadText, bokningarFranRader, enManadEfter, hemma, kopText, ledigaHemma, senastAnvanda, skafferietForst, sorteraSkafferi, turerFore, taPaseSjalv, type Bokningstur } from './skafferi'
 import type { Skafferirad } from './typer'
 
 const rad = (matprodukt_id: string, antal: number, bast_fore: string | null = null): Skafferirad => ({ id: `r-${matprodukt_id}`, matprodukt_id, antal, bast_fore })
@@ -19,10 +19,6 @@ describe('bäst före', () => {
     expect(bastForeStatus('2026-11-23', idag)).toBe('snart')
     expect(bastForeStatus('2026-12-23', idag)).toBe('snart')
     expect(bastForeStatus('2026-12-24', idag)).toBe('ok')
-  })
-
-  it('visar datumet på svenska', () => {
-    expect(formateraDatum('2027-03-12')).toBe('12 mars 2027')
   })
 })
 

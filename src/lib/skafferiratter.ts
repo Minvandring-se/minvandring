@@ -65,8 +65,6 @@ export interface Receptfavoriter {
   katalog: ReadonlySet<string>
 }
 
-export const INGA_RECEPTFAVORITER: Receptfavoriter = { egna: new Set(), katalog: new Set() }
-
 /** Om receptet har en stjärna. */
 export function arReceptfavorit(favoriter: Receptfavoriter, koppling: Receptkoppling): boolean {
   return 'recept_id' in koppling ? favoriter.egna.has(koppling.recept_id) : favoriter.katalog.has(koppling.receptkatalog_id)

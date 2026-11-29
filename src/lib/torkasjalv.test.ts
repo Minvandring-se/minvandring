@@ -5,13 +5,13 @@ import {
   komIgangAdress,
   sokTork,
   textdelar,
-  torkadress,
   torkadressFor,
   delaSats,
   satsrubrik,
   torkflikFranAdress,
   TORKGUIDER,
   torkpostFor,
+  torkslug,
   TORKRECEPT,
   torktid,
 } from './torkasjalv'
@@ -33,16 +33,16 @@ describe('innehållet i Torka själv', () => {
 
   it('går att nå: varje recept och guide har en sida som hittar tillbaka till rätt post', () => {
     const slug = (adress: string) => new URLSearchParams(adress.split('?')[1]).get('torka') ?? undefined
-    for (const r of TORKRECEPT) expect(torkpostFor(slug(torkadress(r)))?.post).toBe(r)
-    for (const g of TORKGUIDER.filter((x) => !x.recept)) expect(torkpostFor(slug(torkadress(g)))?.post).toBe(g)
+    for (const r of TORKRECEPT) expect(torkpostFor(slug(torkadressFor(torkslug(r))))?.post).toBe(r)
+    for (const g of TORKGUIDER.filter((x) => !x.recept)) expect(torkpostFor(slug(torkadressFor(torkslug(g))))?.post).toBe(g)
     expect(torkpostFor('finns-inte')).toBeNull()
   })
 
   it('öppnar posten i Torka själv, och en råvara med listan över råvaror bakom', () => {
     const r = TORKRECEPT[0]
     const g = TORKGUIDER.find((x) => !x.recept)!
-    expect(torkadress(r)).toBe(`/matplanering/katalog?del=torka&torka=${r.slug}`)
-    expect(torkadress(g)).toBe(`/matplanering/katalog?del=torka&flik=ravaror&torka=${g.slug}`)
+    expect(torkadressFor(torkslug(r))).toBe(`/matplanering/katalog?del=torka&torka=${r.slug}`)
+    expect(torkadressFor(torkslug(g))).toBe(`/matplanering/katalog?del=torka&flik=ravaror&torka=${g.slug}`)
     expect(torkadressFor('finns-inte')).toBe('/matplanering/katalog?del=torka&torka=finns-inte')
   })
 
@@ -51,8 +51,8 @@ describe('innehållet i Torka själv', () => {
     const banan = TORKGUIDER.find((g) => g.id === 'ravara-banana')!
     const r26 = TORKRECEPT.find((r) => r.id === 'recept-026')!
     const r27 = TORKRECEPT.find((r) => r.id === 'recept-027')!
-    expect(torkadress(apple)).toBe(torkadress(r26))
-    expect(torkadress(banan)).toBe(torkadress(r27))
+    expect(torkadressFor(torkslug(apple))).toBe(torkadressFor(torkslug(r26)))
+    expect(torkadressFor(torkslug(banan))).toBe(torkadressFor(torkslug(r27)))
     expect(guideForRecept('recept-026')).toBe(apple)
     expect(guideForRecept('recept-027')).toBe(banan)
     // Guidens egen slug ger ingen andra sida.

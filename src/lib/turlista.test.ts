@@ -8,7 +8,6 @@ import {
   datumrad,
   flerTurer,
   halsning,
-  dagarText,
   datumIntervall,
   delaUppTurer,
   deltagareText,
@@ -93,9 +92,7 @@ describe('texter', () => {
     expect(datumIntervall(null, null)).toBe('Inget datum')
   })
 
-  it('räknar dagar, deltagare och hundar', () => {
-    expect(dagarText(1)).toBe('1 dag')
-    expect(dagarText(5)).toBe('5 dagar')
+  it('räknar deltagare och hundar', () => {
     expect(deltagareText([{ typ: 'person' }])).toBe('1 deltagare')
     expect(deltagareText([{ typ: 'person' }, { typ: 'person' }, { typ: 'hund' }])).toBe('2 deltagare och 1 hund')
     expect(deltagareText([{ typ: 'person' }, { typ: 'hund' }, { typ: 'hund' }])).toBe('1 deltagare och 2 hundar')
