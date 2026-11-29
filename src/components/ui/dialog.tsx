@@ -18,6 +18,7 @@ export function Dialog({
   onSlojklick,
   aterfokus,
   utgang,
+  fokusPaDialogen = false,
   children,
   className,
 }: {
@@ -29,6 +30,11 @@ export function Dialog({
   aterfokus?: () => HTMLElement | null
   /** Hur dialogen lämnar skärmen, räknat när den stängs. Utan den tonas den bort. */
   utgang?: () => Utgang
+  /**
+   * Fokus på själva dialogen när den öppnas, i stället för på det första som går att trycka på (ofta krysset). Då får
+   * krysset ingen fokusring när man öppnar med fingret. Med tangentbordet når man det med Tab.
+   */
+  fokusPaDialogen?: boolean
   children: ReactNode
   className?: string
 }) {
@@ -42,6 +48,8 @@ export function Dialog({
   const senaste = useRef(onStang)
   const senasteAterfokus = useRef(aterfokus)
   const senasteUtgang = useRef(utgang)
+  // Gäller när dialogen öppnas, så det räcker att läsa den en gång.
+  const fokusDialogen = useRef(fokusPaDialogen)
   // Falskt när dialogen tas bort. Då ska stängningen i städningen inte anropa onStang igen.
   const monterad = useRef(false)
   useEffect(() => {
@@ -71,7 +79,9 @@ export function Dialog({
     const forut = tidigareFokus.current
     if (!d.open) d.showModal()
     // Fältet som ska ha fokus när dialogen öppnas. Annars väljer webbläsaren det första som går att fokusera.
-    d.querySelector<HTMLElement>('[data-autofokus]')?.focus()
+    const autofokus = d.querySelector<HTMLElement>('[data-autofokus]')
+    if (autofokus) autofokus.focus()
+    else if (fokusDialogen.current) d.focus()
     document.documentElement.style.overflow = 'hidden'
     // Dialogen stängs inte här: när den tas bort ur sidan försvinner den ändå, och i StrictMode monteras den på nytt.
     return () => {
@@ -88,6 +98,7 @@ export function Dialog({
     <dialog
       ref={ref}
       aria-label={etikett}
+      tabIndex={fokusPaDialogen ? -1 : undefined}
       onCancel={(e) => {
         e.preventDefault()
         stang.current()
@@ -107,7 +118,7 @@ export function Dialog({
         stang.current()
       }}
       className={cn(
-        'm-auto max-h-[calc(100dvh-2rem)] w-[min(100%-2rem,52rem)] max-w-none overflow-y-auto overscroll-contain rounded-lg border-0 bg-transparent p-0 text-foreground backdrop:bg-sloja md:backdrop:backdrop-blur-[5px] motion-safe:backdrop:animate-sloja-in',
+        'm-auto max-h-[calc(100dvh-2rem)] w-[min(100%-2rem,52rem)] max-w-none overflow-y-auto overscroll-contain rounded-lg border-0 bg-transparent p-0 text-foreground outline-none backdrop:bg-sloja md:backdrop:backdrop-blur-[5px] motion-safe:backdrop:animate-sloja-in',
         className,
       )}
     >

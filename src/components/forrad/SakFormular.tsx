@@ -34,6 +34,8 @@ interface Props {
   /** Efter att saken sparats eller tagits bort. En ny sak skickar med sitt id. */
   onKlar: (nySakId?: string) => void
   onAvbryt: () => void
+  /** Tar bort saken med Ångra i stället för att fråga först. Utan den frågar formuläret och tar bort direkt. */
+  onTaBort?: () => void
 }
 
 /** Ett val som ser ut som en knapp men är en radioknapp eller kryssruta, så att det går att nå med tangentbord och skärmläsare. */
@@ -42,7 +44,7 @@ interface Props {
 const valbarKlass =
   'group flex cursor-pointer items-center gap-2 rounded-md border border-border bg-card font-medium transition-colors hover:bg-muted has-checked:border-primary has-checked:bg-primary-soft has-checked:text-primary has-checked:ring-1 has-checked:ring-primary has-checked:ring-inset has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring'
 /** Formuläret för en sak i förrådet: lägga till en egen sak, eller ändra och ta bort en som finns. */
-export function SakFormular({ sak, forval, onKlar, onAvbryt }: Props) {
+export function SakFormular({ sak, forval, onKlar, onAvbryt, onTaBort }: Props) {
   const id = useId()
   const namnFalt = useRef<HTMLInputElement>(null)
   const [falt, setFalt] = useState<SakFalt>(() => faltFran(sak, forval))
@@ -262,12 +264,21 @@ export function SakFormular({ sak, forval, onKlar, onAvbryt }: Props) {
         <Button type="button" variant="outline" disabled={arbetar} onClick={onAvbryt}>
           Avbryt
         </Button>
-        {sak && (
-          <Button type="button" variant="ghost" disabled={arbetar} className="ml-auto text-destructive" onClick={taBort}>
-            Ta bort
-          </Button>
-        )}
       </div>
+
+      {/* Ta bort står för sig längst ner, i röd text, så att den inte förväxlas med Spara. */}
+      {sak && (
+        <div className="border-t border-border pt-2">
+          <button
+            type="button"
+            disabled={arbetar}
+            onClick={onTaBort ?? taBort}
+            className="inline-flex min-h-11 items-center text-sm font-medium text-destructive underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
+          >
+            Ta bort ur förrådet
+          </button>
+        </div>
+      )}
     </form>
   )
 }
