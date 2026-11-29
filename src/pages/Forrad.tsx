@@ -1,6 +1,6 @@
 import { ChartColumn, ChevronDown, ExternalLink, NotebookPen, Pencil, Plus, RotateCcw, Trash2, Undo2, X } from 'lucide-react'
 import { Kategoriikon } from '@/components/forrad/Kategoriikon'
-import { useEffect, useId, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
@@ -134,6 +134,9 @@ export function Forrad() {
   const [parametrar, setParametrar] = useSearchParams()
   const val = valFranAdress(parametrar)
   const setVal = (nytt: Listval) => setParametrar(adressFranVal(nytt), { replace: true })
+  // Söktexten läses från den senaste adressen, inte från den som gällde vid förra renderingen, så att inga tecken
+  // försvinner när man skriver snabbt.
+  const setSok = (sok: string) => setParametrar((forra) => adressFranVal({ ...valFranAdress(forra), sok }), { replace: true })
   const visade = filtrera(alla, val)
   const oppenSak = oppet !== null && 'sakId' in oppet ? oppet.sakId : null
   const radhjalp: Radhjalp = {
@@ -191,7 +194,7 @@ export function Forrad() {
 
       <Forradsdelar antal={alla.length} />
 
-      {alla.length > 0 && <Verktygsrad val={val} onVal={setVal} saker={alla} visas={visade.length} onOversikt={() => setOppet({ oversikt: true })} />}
+      {alla.length > 0 && <Verktygsrad val={val} onVal={setVal} onSok={setSok} saker={alla} visas={visade.length} onOversikt={() => setOppet({ oversikt: true })} />}
 
       {sok && (
         <Panel
@@ -566,9 +569,16 @@ interface Radhjalp {
  * Verktygsraden: sök i förrådet, Filter (kategori och underkategori i en panel), sortering och Viktöversikt. I mobil
  * har sökfältet en egen rad. De aktiva filtren står under raden, och när ett filter är på hur mycket som visas.
  */
-function Verktygsrad({ val, onVal, saker, visas, onOversikt }: { val: Listval; onVal: (val: Listval) => void; saker: Forradssak[]; visas: number; onOversikt: () => void }) {
+function Verktygsrad({ val, onVal, onSok, saker, visas, onOversikt }: { val: Listval; onVal: (val: Listval) => void; onSok: (sok: string) => void; saker: Forradssak[]; visas: number; onOversikt: () => void }) {
   const id = useId()
   const [filterOppet, setFilterOppet] = useState(false)
+  // Söktexten hålls i fältet medan man skriver, eftersom adressen uppdateras efter fältet. Ändras sökningen
+  // utifrån (till exempel Visa hela förrådet) medan fältet inte har fokus följer fältet med.
+  const [text, setText] = useState(val.sok)
+  const sokdel = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!sokdel.current?.contains(document.activeElement)) setText(val.sok)
+  }, [val.sok])
   const rensa = () => onVal(valjKategori(val, '', ''))
   const underetikett = underkategorivalIForradet(saker, val.kategori, val.underkategori).find((u) => u.nyckel === val.underkategori)?.etikett
   const aktiva: AktivtFilter[] = val.kategori
@@ -580,7 +590,18 @@ function Verktygsrad({ val, onVal, saker, visas, onOversikt }: { val: Listval; o
   return (
     <section aria-label="Sök och sortera" className="space-y-2">
       <div className="flex flex-col gap-2 md:flex-row md:items-center">
-        <SokFalt etikett="Sök i förrådet" doldEtikett varde={val.sok} onAndra={(sok) => onVal({ ...val, sok })} placeholder="Sök i förrådet" className="min-w-0 flex-1" />
+        <div ref={sokdel} className="min-w-0 flex-1">
+          <SokFalt
+            etikett="Sök i förrådet"
+            doldEtikett
+            varde={text}
+            onAndra={(t) => {
+              setText(t)
+              onSok(t)
+            }}
+            placeholder="Sök i förrådet"
+          />
+        </div>
         <div className="flex items-center gap-2">
           <Filterknapp antal={aktiva.length} onOppna={() => setFilterOppet(true)} kompakt />
           <label htmlFor={`${id}-sortera`} className="sr-only">
