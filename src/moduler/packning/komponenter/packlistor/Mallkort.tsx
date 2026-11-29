@@ -1,4 +1,4 @@
-import { formateraVikt } from '@/lib/forrad'
+import { formateraVikt } from '@/moduler/utrustning'
 import { sakerText, sammanfatta, type Packmall } from '@/moduler/packning/logik/packmallar'
 import { Listkort } from './Listkort'
 

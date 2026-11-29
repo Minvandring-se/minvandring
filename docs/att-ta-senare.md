@@ -16,7 +16,7 @@ Bygg packlistan (punkt 4) så att det här går att lägga till senare utan omby
 
 ### Läget
 
-Mitt förråd finns (`/forrad`, tabellen `forradssaker`). Lägg till börjar med en sökning i produktkatalogen (`produkter`). Ett tryck på en träff lägger saken i förrådet med namn, kategori, vikt och typ ifyllda. Hittar man inte sin produkt skriver man in den själv, och den hamnar då bara i ens eget förråd. Kategorierna i två nivåer står i `src/lib/forrad.ts` och i tabellerna `kategorier` och `underkategorier`.
+Mitt förråd finns (`/forrad`, tabellen `forradssaker`). Lägg till börjar med en sökning i produktkatalogen (`produkter`). Ett tryck på en träff lägger saken i förrådet med namn, kategori, vikt och typ ifyllda. Hittar man inte sin produkt skriver man in den själv, och den hamnar då bara i ens eget förråd. Kategorierna i två nivåer står i `src/moduler/utrustning/logik/forrad.ts` och i tabellerna `kategorier` och `underkategorier`.
 
 ### Katalogen
 
@@ -33,7 +33,7 @@ Granskning görs alltid i CSV:n och förs in med en ny seed-migrering, aldrig di
 
 Jämförelser senare ("likvärdigt tält som väger mindre") ska bara använda granskade produkter (`kontrollerad is not null`). Vikter och mått som ingen har kontrollerat får inte ligga till grund för ett råd.
 
-Egenskaper per underkategori står i `src/lib/produktegenskaper.ts`. Tält har flest, och elva av dem behövs för jämförelser. Tarp och vindsäck har fem enkla, alla frivilliga. Sovsäck och quilt har tolv, varav fem behövs för jämförelser (komfort- och limittemperatur, fyllning, form och max längd). Där finns också regler mellan fälten: limit får inte vara högre än komfort, extrem inte högre än limit, och fillpower anges bara för dun och blandning. Liggunderlag har elva, varav fem behövs för jämförelser (typ, R-värde, längd, bredd och tjocklek), och ett underlag av skum får inte ha en ventil. Ryggsäck och dagsryggsäck har elva, varav fem behövs för jämförelser (volym, passform, minsta och största rygglängd och ram), och den minsta rygglängden får inte vara större än den största. Övriga underkategorier har inga än.
+Egenskaper per underkategori står i `src/moduler/utrustning/logik/produktegenskaper.ts`. Tält har flest, och elva av dem behövs för jämförelser. Tarp och vindsäck har fem enkla, alla frivilliga. Sovsäck och quilt har tolv, varav fem behövs för jämförelser (komfort- och limittemperatur, fyllning, form och max längd). Där finns också regler mellan fälten: limit får inte vara högre än komfort, extrem inte högre än limit, och fillpower anges bara för dun och blandning. Liggunderlag har elva, varav fem behövs för jämförelser (typ, R-värde, längd, bredd och tjocklek), och ett underlag av skum får inte ha en ventil. Ryggsäck och dagsryggsäck har elva, varav fem behövs för jämförelser (volym, passform, minsta och största rygglängd och ram), och den minsta rygglängden får inte vara större än den största. Övriga underkategorier har inga än.
 
 Att ta ställning till: ska appen tillåta produkter som bara har minvikt? I dag kräver importen `packvikt_g`, och produkter där tillverkaren bara anger minimivikt utelämnas. Så blev det för åtta Marmot-tält i genomgången av Outnorth 2026-11-22. Minvikten är lägre än det man faktiskt bär, eftersom pinnar, linor och packpåse inte ingår, så den kan inte stå som packvikt utan att det syns.
 
@@ -145,7 +145,7 @@ Inte kontrollerat än: tomt förråd, tangentbordsfokus och den utfällda detalj
 
 Idé: ge dem som fiskar eller jagar på vandringen plats för det i appen. Tre delar, i den ordning de bör byggas:
 
-1. **Kategorierna Fiske och Jakt i Mitt förråd**, så att man kan lägga in egna saker. Fiske finns som underkategori (`fiske` i `src/lib/forrad.ts`), men inte Jakt. Kategorinycklarna läggs till både i databasen och i `src/lib/forrad.ts`, och testet i `supabase/rls.test.ts` ska fortsätta stämma.
+1. **Kategorierna Fiske och Jakt i Mitt förråd**, så att man kan lägga in egna saker. Fiske finns som underkategori (`fiske` i `src/moduler/utrustning/logik/forrad.ts`), men inte Jakt. Kategorinycklarna läggs till både i databasen och i `src/moduler/utrustning/logik/forrad.ts`, och testet i `supabase/rls.test.ts` ska fortsätta stämma.
 2. **Påminnelser i Kom ihåg till nästa vandring** om fiskekort, jaktkort och jakttider, så att man minns att ordna dem före turen.
 3. **Eventuellt en liten katalog för resespön och fjällspön.** Inga vapen i katalogen.
 
@@ -189,7 +189,7 @@ Nordisks produktsidor säger inte vad "Official weight" är och anger ingen temp
 
 ## Utrustningskatalogen: rangordning och gruppering i databasen
 
-Utrustningskatalogen hämtar i dag alla träffar för en sökning, i omgångar om 1 000 rader, och visar 100 kort åt gången med "Visa fler" (`src/pages/Utrustningskatalog.tsx`). Det fungerar eftersom katalogen är liten (runt 1 300 produkter). Rangordningen (`sorteraTraffar`), grupperingen till modeller (`grupperaModeller`) och filtret för kokkärl (`filtreraKokgrupp`) görs i webbläsaren, och därför går det inte att hämta en sida i taget från databasen.
+Utrustningskatalogen hämtar i dag alla träffar för en sökning, i omgångar om 1 000 rader, och visar 100 kort åt gången med "Visa fler" (`src/moduler/utrustning/sidor/Utrustningskatalog.tsx`). Det fungerar eftersom katalogen är liten (runt 1 300 produkter). Rangordningen (`sorteraTraffar`), grupperingen till modeller (`grupperaModeller`) och filtret för kokkärl (`filtreraKokgrupp`) görs i webbläsaren, och därför går det inte att hämta en sida i taget från databasen.
 
 Flytta rangordningen och grupperingen till databasen, till exempel en funktion som ger modellerna sida för sida med det riktiga antalet, när något av det här händer:
 - Katalogen växer så att en sökning eller en stor kategori ger flera tusen rader.

@@ -1,7 +1,7 @@
 // MinVandrings startmallar: färdiga packlistor att lägga i en tur. Raderna är generiska och utan vikt, så att var och
 // en byter till sina egna saker. Det personliga blir rader som alla ska ha, och det gruppen delar på blir gemensamma
 // rader som ingen bär än. Rena data och funktioner utan databas.
-import { forvaldTyp, type KategoriNyckel, type UnderkategoriNyckel } from '@/lib/forrad'
+import { forvaldTyp, type KategoriNyckel, type UnderkategoriNyckel } from '@/moduler/utrustning'
 import type { NyPackrad } from './packlista'
 
 export interface Startmallrad {

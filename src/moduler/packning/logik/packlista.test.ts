@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { KATEGORIER } from '@/lib/forrad'
+import { KATEGORIER } from '@/moduler/utrustning'
 import {
   medGas,
   dubbletter,

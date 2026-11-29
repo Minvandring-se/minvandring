@@ -3,7 +3,7 @@
 // Varje person äter en portion av varje rad hen äter (maltid_atare, inga rader betyder alla). Hundar äter egen mat,
 // som räknas i vikt.ts (hundmat_per_dag_g).
 import { allergenetikett, filterText, type Kostfilter } from './kost'
-import { formateraVikt } from '@/lib/forrad'
+import { formateraVikt } from '@/moduler/utrustning'
 import { arEnhet, type Enhet } from './handla'
 import type { Ingrediens, Katalogmaltid, Maltid, Maltidsrad, Matatare, Matprodukt, Ratt, Vara } from '@/lib/typer'
 import { uppraknade } from '@/lib/texter'

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { forvaldTyp } from '@/lib/forrad'
+import { forvaldTyp } from '@/moduler/utrustning'
 import { nyMallrad, type NyMallrad, type Packmall, type Packmallrad } from '@/moduler/packning/logik/packmallar'
 import type { Startmall } from '@/moduler/packning/logik/startmallar'
 import { supabase } from '@/lib/supabase'

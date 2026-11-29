@@ -1,7 +1,7 @@
 import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import { Sektion } from '@/components/ui/sektion'
-import { formateraVikt, kategoriFor } from '@/lib/forrad'
+import { formateraVikt, kategoriFor } from '@/moduler/utrustning'
 import type { Kategorivikt, Startvikt } from '@/moduler/packning/logik/vikt'
 import { cn } from '@/lib/utils'
 

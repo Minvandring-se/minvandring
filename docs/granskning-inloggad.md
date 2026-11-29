@@ -39,7 +39,7 @@ Känt sedan tidigare: inbjudningslänken visas inte förrän migreringen från P
 
 ### 3. Turens sida säger "Turen finns inte" när nätet är nere
 - **Vad:** Om anropet misslyckas visas "Turen finns inte, eller så är du inte med i den." efter ungefär 7 sekunder. Om bara deltagarna inte går att hämta ser man turen utan roll och utan en enda knapp, som en läsare, utan förklaring.
-- **Var:** `src/pages/Tur.tsx:54` och `:60`. Felet från Supabase kastas bort och `data` blir `null`.
+- **Var:** `src/moduler/utrustning/sidor/Tur.tsx:54` och `:60`. Felet från Supabase kastas bort och `data` blir `null`.
 - **Varför:** På ett tåg eller på fjället tror man att turen är borttagen eller att man blivit utkastad. Mina turer gör rätt i samma läge ("Det gick inte att hämta dina turer").
 - **Jobb:** Litet. Skilj på fel och saknad tur, visa "Det gick inte att hämta turen" och en knapp för att försöka igen.
 - **Kontrollerat** för turen. Fallet med bara deltagarna är läst i koden.
@@ -70,7 +70,7 @@ Känt sedan tidigare: inbjudningslänken visas inte förrän migreringen från P
 - **Läst i koden.**
 
 ### 7. Fel som sväljs tyst
-- **Radera turen:** vid fel händer ingenting. `src/pages/Tur.tsx:84`.
+- **Radera turen:** vid fel händer ingenting. `src/moduler/utrustning/sidor/Tur.tsx:84`.
 - **Kopiera länk:** `navigator.clipboard.writeText` kan kasta, till exempel utan behörighet. Då visas varken "Kopierad" eller ett fel. `src/moduler/turer/komponenter/Inbjudan.tsx:30`.
 - **Profil:** går namnet inte att hämta visas "Inget namn än" och ett tomt fält, som om man saknade namn. `src/moduler/konto/sidor/Profil.tsx:20-31`. Samma i ramen, `src/components/app/AppSkal.tsx:31-39`.
 - **Tomt antal dagar:** raderar man siffran i Vandringsdagar skickas 0, databasen nekar och man får "Det gick inte att spara. Försök igen." utan att förstå varför. `src/moduler/turer/komponenter/TurUppgifter.tsx:129`.
@@ -99,7 +99,7 @@ Känt sedan tidigare: inbjudningslänken visas inte förrän migreringen från P
 
 ### 11. "3 dagar" visas för en tur som ingen har fyllt i
 - **Vad:** En ny tur får 3 dagar och 1 reservdag som standard i databasen. Turens sida visar "Inga datum än · 3 dagar". Listan visar bara "Inga datum än".
-- **Var:** `src/pages/Tur.tsx:104`, jämför `src/moduler/turer/komponenter/TurKort.tsx:21`.
+- **Var:** `src/moduler/utrustning/sidor/Tur.tsx:104`, jämför `src/moduler/turer/komponenter/TurKort.tsx:21`.
 - **Varför:** Det ser ut som något gruppen har bestämt. Vi ska inte visa uppgifter som ingen har angett.
 - **Jobb:** Litet.
 - **Kontrollerat** i webbläsaren.
@@ -113,7 +113,7 @@ Känt sedan tidigare: inbjudningslänken visas inte förrän migreringen från P
 
 ### 13. Förrådet tar en tredjedel av menyn men finns inte
 - **Vad:** Ditt förråd ligger i sidomenyn och bottennavigationen och leder till en sida som säger "Inte byggt än".
-- **Var:** `src/components/app/AppSkal.tsx:13-17`, `src/pages/Forrad.tsx`.
+- **Var:** `src/components/app/AppSkal.tsx:13-17`, `src/moduler/utrustning/sidor/Forrad.tsx`.
 - **Varför:** CLAUDE.md säger att appen inte ska lova funktioner som inte finns, med undantag för korten på startsidan. För de första användarna är en av tre menyval en återvändsgränd.
 - **Jobb:** Litet. Ett beslut: ta bort den ur menyn tills förrådet finns, eller utöka undantaget i CLAUDE.md.
 - **Bedömning.**
@@ -174,7 +174,7 @@ Tre saker att känna till:
 ## Kodkvalitet
 
 ### 18. Lägg turens data på ett ställe innan Packa byggs
-- **Vad:** `Tur.tsx` hämtar turen och deltagarna själv och räknar ut rollen. Samma deltagarfråga står två gånger (`src/pages/Tur.tsx:41-45` och `:55-60`). Packa, Mat och Rutt kommer att behöva samma tre saker: turen, deltagarna och min roll.
+- **Vad:** `Tur.tsx` hämtar turen och deltagarna själv och räknar ut rollen. Samma deltagarfråga står två gånger (`src/moduler/utrustning/sidor/Tur.tsx:41-45` och `:55-60`). Packa, Mat och Rutt kommer att behöva samma tre saker: turen, deltagarna och min roll.
 - **Förslag:** Gör `/tur/:id` till en ram med delrutter (`/tur/:id`, `/tur/:id/packa`, `/tur/:id/mat`, `/tur/:id/rutt`) som hämtar en gång och delar via `Outlet`, på samma sätt som `AppSkal` gör i dag. Samla hämtning, fel och omladdning i en hook.
 - **Varför:** Annars kopieras hämtning och rollkontroll till varje ny sida, och felen i punkt 3 kopieras med.
 - **Jobb:** Mellan. Lättast att göra nu, före packlistan.
@@ -194,7 +194,7 @@ Tre saker att känna till:
 - **Jobb:** Litet. Låt `Layout` också bli en ram i rutterna.
 
 ### 22. Gammalt svar kan skriva över nytt
-- Byter man tur med bakåt och framåt nollställs inte `tur`, så den förra turen syns tills den nya har laddats. Ett långsamt svar för den förra kan komma sist och vinna. `src/pages/Tur.tsx:47-61`.
+- Byter man tur med bakåt och framåt nollställs inte `tur`, så den förra turen syns tills den nya har laddats. Ett långsamt svar för den förra kan komma sist och vinna. `src/moduler/utrustning/sidor/Tur.tsx:47-61`.
 - **Jobb:** Litet. Löses av punkt 18.
 
 ### 23. Tester

@@ -4,7 +4,7 @@ import { TomtLage } from '@/components/app/TomtLage'
 import { Panel } from '@/components/ui/panel'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { formateraVikt } from '@/lib/forrad'
+import { formateraVikt } from '@/moduler/utrustning'
 import { passarRaden } from '@/moduler/packning/logik/packlista'
 import type { Forradssak, PackradRad } from '@/lib/typer'
 

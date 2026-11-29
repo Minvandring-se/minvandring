@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { Nyckeltal } from '@/components/ui/nyckeltal'
 import { Sektion } from '@/components/ui/sektion'
 import { type Arstid, formateraPatroner, gasbehov, patronforslag, PRIMUS_G } from '@/moduler/mat/logik/bransle'
-import { formateraVikt } from '@/lib/forrad'
+import { formateraVikt } from '@/moduler/utrustning'
 
 /** Primus siffror som patroner, till exempel "100 g för en dag, 230 g för en helg och 2 × 230 g för en vecka". */
 function primusText(arstid: Arstid): string {

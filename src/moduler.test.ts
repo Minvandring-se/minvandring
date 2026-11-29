@@ -5,7 +5,8 @@ import { FLYTTKARTA } from '../scripts/flytta.mjs'
 // 1. En modul får använda det gemensamma (components/ui, components/ikoner, lib, hooks …), sina egna filer och andra
 //    modulers ingång (@/moduler/<modul>, alltså index.ts), men aldrig deras inre filer eller ramen.
 // 2. Det gemensamma får inte använda någon modul eller ramen. Undantag: typer från en moduls ingång (import type), som
-//    inte laddar någon kod.
+//    inte laddar någon kod, och test som använder en moduls ingång för att kontrollera att nycklarna stämmer överens
+//    (till exempel att varje kategori i utrustningen har en bild i lib/kategoribilder).
 // 3. Ramen får använda allt det gemensamma, modulernas ingång och deras rutter (@/moduler/<modul>/rutter).
 // Stoppar testet en import: exportera det du behöver från modulens index.ts i stället för att peka på filen.
 
@@ -80,7 +81,7 @@ function kontrollera(fil: string, kod: string, filer: Set<string>): string[] {
       else if (till.sort === 'modul' && till.namn !== fran.namn && !ingang(mal)) ut(`en annan moduls inre fil. Exportera det från src/moduler/${till.namn}/index.ts och importera @/moduler/${till.namn}.`)
     } else if (fran.sort === 'gemensamt') {
       if (till.sort === 'ramen') ut('det gemensamma får inte använda ramen i src/app/.')
-      else if (till.sort === 'modul' && !(typ && ingang(mal))) ut('det gemensamma får inte använda en modul. Flytta filen till modulen, eller det den behöver till det gemensamma.')
+      else if (till.sort === 'modul' && !((typ || fil.includes('.test.')) && ingang(mal))) ut('det gemensamma får inte använda en modul. Flytta filen till modulen, eller det den behöver till det gemensamma.')
     } else if (till.sort === 'modul' && !ingang(mal) && !rutter(mal)) {
       ut(`ramen får bara använda modulens ingång och rutter. Exportera det från src/moduler/${till.namn}/index.ts.`)
     }
@@ -132,6 +133,8 @@ describe('kontrollen själv', () => {
   it('fångar det gemensamma som använder en modul, men inte typer från ingången, och låter ramen använda rutterna', () => {
     expect(kontrollera('./lib/datum.ts', "import { kost } from '@/moduler/mat'", filer)).toHaveLength(1)
     expect(kontrollera('./lib/datum.ts', "import type { Kost } from '@/moduler/mat'", filer)).toEqual([])
+    expect(kontrollera('./lib/datum.test.ts', "import { KOST } from '@/moduler/mat'", filer)).toEqual([])
+    expect(kontrollera('./lib/datum.test.ts', "import { KOST } from '@/moduler/mat/logik/kost'", filer)).toHaveLength(1)
     expect(kontrollera('./lib/datum.ts', "import type { Kost } from '@/moduler/mat/logik/kost'", filer)).toHaveLength(1)
     expect(kontrollera('./app/App.tsx', "import { rutter } from '@/moduler/mat/rutter'\nconst S = lazy(() => import('@/moduler/mat/logik/kost'))", filer)).toHaveLength(1)
   })

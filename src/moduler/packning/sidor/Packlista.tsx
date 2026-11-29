@@ -6,7 +6,7 @@ import { Laddfel } from '@/components/app/Laddfel'
 import { SidRubrik } from '@/components/app/SidRubrik'
 import { TomtLage } from '@/components/app/TomtLage'
 import { LaggTillUtrustning } from '@/moduler/packning/komponenter/LaggTillUtrustning'
-import { Kategoriikon } from '@/components/forrad/Kategoriikon'
+import { Kategoriikon, forvaldTyp, type KategoriNyckel } from '@/moduler/utrustning'
 import { Mallrad, type Mallandring } from '@/moduler/packning/komponenter/packlistor/Mallrad'
 import { Mallvikt } from '@/moduler/packning/komponenter/packlistor/Mallvikt'
 import { Button } from '@/components/ui/button'
@@ -24,7 +24,6 @@ import {
   usePackmallar,
 } from '@/moduler/packning/hookar/usePackmallar'
 import { useSidtitel } from '@/hooks/useSidtitel'
-import { forvaldTyp, type KategoriNyckel } from '@/lib/forrad'
 import {
   MALLNAMN_MAX,
   ledigtMallnamn,

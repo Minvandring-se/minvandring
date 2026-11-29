@@ -6,12 +6,12 @@ import path from 'node:path'
 import { PGlite, type Transaction } from '@electric-sql/pglite'
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { KATEGORIER } from '../src/lib/forrad'
+import { KATEGORIER } from '../src/moduler/utrustning/logik/forrad'
 import { AVDELNINGAR, ENHETER } from '../src/moduler/mat/logik/handla'
 import { ALLERGENER } from '../src/moduler/mat/logik/kost'
 import { AMNEN } from '../src/moduler/komihag/logik/lardomar'
 import { NOTISTYPER } from '../src/moduler/vanner/logik/notiser'
-import { godkanda, importera } from '../src/lib/katalogimport'
+import { godkanda, importera } from '../src/moduler/utrustning/logik/katalogimport'
 import { godkandaLivsmedel, importeraLivsmedel, LIVSMEDELSKOLUMNER, livsmedelSeedSql } from '../src/moduler/mat/logik/livsmedelimport'
 import { godkandaPasar, importeraMatkatalog, MATKOLUMNER, matSeedSql } from '../src/moduler/mat/logik/matkatalogimport'
 
@@ -1159,7 +1159,7 @@ describe('startutbudet i katalogen', () => {
 })
 
 describe('kategorierna i databasen', () => {
-  it('är samma som i src/lib/forrad.ts, med varje underkategori under rätt huvudkategori', async () => {
+  it('är samma som i src/moduler/utrustning/logik/forrad.ts, med varje underkategori under rätt huvudkategori', async () => {
     const k = await db.query<{ nyckel: string }>('select nyckel from public.kategorier')
     expect(k.rows.map((r) => r.nyckel).sort()).toEqual(KATEGORIER.map((x) => x.nyckel).sort())
     const u = await db.query<{ par: string }>(`select kategori || '/' || nyckel as par from public.underkategorier`)
@@ -1253,7 +1253,7 @@ describe('Mitt förråd', () => {
     await forvantaFel(somAnon((tx) => tx.query(`insert into public.forradssaker (namn, kategori, user_id) values ('Anonym', 'ovrigt', '${A}')`)))
   })
 
-  it('tar emot alla kategorier och underkategorier i src/lib/forrad.ts, med eller utan underkategori', async () => {
+  it('tar emot alla kategorier och underkategorier i src/moduler/utrustning/logik/forrad.ts, med eller utan underkategori', async () => {
     const par = KATEGORIER.flatMap((k) => k.under.map((u) => [k.nyckel, u.nyckel] as const))
     await som(H, async (tx) => {
       for (const k of KATEGORIER) await tx.query('insert into public.forradssaker (namn, kategori) values ($1, $2)', [k.etikett, k.nyckel])

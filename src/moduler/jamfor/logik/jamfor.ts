@@ -3,9 +3,8 @@
  * matkatalogen. Här står vilka saker som får jämföras, hur ett val ändras, hur det sparas i sessionStorage, vilka rader
  * jämförelsen visar och vilket värde som är bäst på en rad. Komponenterna i src/components/jamfor bara visar.
  */
-import { formateraVikt, kategoriFor, underkategoriFor } from '@/lib/forrad'
+import { formateraVikt, kategoriFor, underkategoriFor, egenskaperFor, visaEgenskaper } from '@/moduler/utrustning'
 import { formateraKcal, kcalPer100g, allergentext, formateraNaring, NARINGSETIKETT, NARINGSORDNING, type Naring100, type Allergen } from '@/moduler/mat'
-import { egenskaperFor, visaEgenskaper } from '@/lib/produktegenskaper'
 import type { Katalogprodukt, Matprodukt } from '@/lib/typer'
 
 /** Högst så många saker jämförs åt gången. */

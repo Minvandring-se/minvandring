@@ -3,7 +3,7 @@ import { Initial } from '@/moduler/mat/komponenter/Initial'
 import { PasNamn } from '@/moduler/mat/komponenter/PasNamn'
 import type { Person } from '@/moduler/mat/komponenter/RadPanel'
 import { Button } from '@/components/ui/button'
-import { formateraVikt } from '@/lib/forrad'
+import { formateraVikt } from '@/moduler/utrustning'
 import { platserText, type Barrad } from '@/moduler/mat/logik/mat'
 
 /**

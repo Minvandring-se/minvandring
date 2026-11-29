@@ -14,7 +14,7 @@ const UNDANTAG: Record<string, { regel: Regel; varfor: string }[]> = {
   './components/app/Menykurvor.tsx': [{ regel: 'farg', varfor: 'Vitt i en mask betyder synligt, inte en färg.' }],
   './moduler/start/komponenter/stig/Stigavsnitt.tsx': [{ regel: 'farg', varfor: 'Vitt i en mask betyder synligt, inte en färg.' }],
   './components/app/AppSkal.tsx': [{ regel: 'ikonknapp', varfor: 'Profilbilden i mobilens huvud är en länk med en bild, med en ring vid hovring.' }],
-  './components/forrad/Granskad.tsx': [{ regel: 'hovring', varfor: 'Hovringen syns på brickan inuti knappen (group-hover), eftersom tryckytan är större än brickan.' }],
+  './moduler/utrustning/komponenter/Granskad.tsx': [{ regel: 'hovring', varfor: 'Hovringen syns på brickan inuti knappen (group-hover), eftersom tryckytan är större än brickan.' }],
 }
 
 type Regel = 'sokfalt' | 'dialog' | 'overlagg' | 'farg' | 'ikonknapp' | 'hovring' | 'datum'

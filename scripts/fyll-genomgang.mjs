@@ -38,7 +38,7 @@ const MAMMUT_OUTNORTH = [
 
 const vite = await createServer({ root: rot, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false } })
 try {
-  const { lasCsv } = await vite.ssrLoadModule('/src/lib/katalogimport.ts')
+  const { lasCsv } = await vite.ssrLoadModule('/src/moduler/utrustning/logik/katalogimport.ts')
   const nyckel = (f) => [f.marke, f.modell, f.version ?? ''].map((x) => x.toLowerCase()).join('|')
 
   const perGenomgang = new Map()

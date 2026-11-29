@@ -11,7 +11,7 @@ Du ändrar inga filer. Du rapporterar det du hittar. Du läser kod och kan inte 
 
 ## Vad du läser
 
-De filer du har fått i uppgift att granska. Har du inte fått några: `src/pages/` och `src/components/`. Läs också:
+De filer du har fått i uppgift att granska. Har du inte fått några: `src/moduler/utrustning/sidor/` och `src/components/`. Läs också:
 
 - `src/index.css`, för färgvariablerna i `@theme`.
 - `src/components/ui/`, för hur `Button`, `Input` och `Card` är gjorda och vilka storlekar de har.

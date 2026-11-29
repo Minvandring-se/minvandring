@@ -14,7 +14,7 @@ const AppSkal = lazy(() => import('@/components/app/AppSkal').then((m) => ({ def
 const Hem = lazy(() => import('@/moduler/start/sidor/Hem').then((m) => ({ default: m.Hem })))
 const HittaVandring = lazy(() => import('@/moduler/start/sidor/HittaVandring').then((m) => ({ default: m.HittaVandring })))
 const MinaTurer = lazy(() => import('@/moduler/turer/sidor/MinaTurer').then((m) => ({ default: m.MinaTurer })))
-const Forrad = lazy(() => import('@/pages/Forrad').then((m) => ({ default: m.Forrad })))
+const Forrad = lazy(() => import('@/moduler/utrustning/sidor/Forrad').then((m) => ({ default: m.Forrad })))
 const Profil = lazy(() => import('@/moduler/konto/sidor/Profil').then((m) => ({ default: m.Profil })))
 const TurRam = lazy(() => import('@/moduler/turer/sidor/TurRam').then((m) => ({ default: m.TurRam })))
 const TurOversikt = lazy(() => import('@/moduler/turer/sidor/TurOversikt').then((m) => ({ default: m.TurOversikt })))
@@ -44,7 +44,7 @@ const PlaneradSida = lazy(() => import('@/moduler/start/sidor/PlaneradSida').the
 
 /** Sidorna i menyn som inte är byggda än. De visar vad sidan blir, med "Kommer snart". */
 const PLANERADE = ['dagbok', 'statistik'] as const
-const Utrustningskatalog = lazy(() => import('@/pages/Utrustningskatalog').then((m) => ({ default: m.Utrustningskatalog })))
+const Utrustningskatalog = lazy(() => import('@/moduler/utrustning/sidor/Utrustningskatalog').then((m) => ({ default: m.Utrustningskatalog })))
 
 function Laddar({ text = 'Hämtar …' }: { text?: string }) {
   return (

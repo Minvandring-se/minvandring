@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { underkategoriFor } from '@/lib/forrad'
+import { underkategoriFor } from '@/moduler/utrustning'
 import { STARTMALLAR, antalSaker, startmallTillPackrader } from './startmallar'
 
 describe('STARTMALLAR', () => {

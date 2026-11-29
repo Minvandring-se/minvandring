@@ -67,7 +67,7 @@ async function webp(fil, bredd, till) {
   }
 }
 
-/** Underkategorierna i förrådet och utrustningskatalogen, ur nycklarna i src/lib/forrad.ts. */
+/** Underkategorierna i förrådet och utrustningskatalogen, ur nycklarna i src/moduler/utrustning/logik/forrad.ts. */
 function underkategorier() {
   const kod = fs.readFileSync(path.join(rot, 'src', 'lib', 'forrad.ts'), 'utf8')
   return new Set([...kod.matchAll(/nyckel:\s*'([a-z0-9_]+)'/g)].map((m) => m[1]))

@@ -1,6 +1,6 @@
 // Packlistan i en tur: det gruppen behöver gemensamt, vem som tar med vad och dubbletter. Rena funktioner utan databas.
 import { formateraPatroner, gasbehov, patronforslag } from '@/moduler/mat'
-import { KATEGORIER, type SakVarden } from '@/lib/forrad'
+import { KATEGORIER, type SakVarden } from '@/moduler/utrustning'
 import type { Forradssak, PackradRad, PackstatusRad } from '@/lib/typer'
 import type { Packrad, Typ } from './vikt'
 import { uppraknade } from '@/lib/texter'

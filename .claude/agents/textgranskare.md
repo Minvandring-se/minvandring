@@ -11,7 +11,7 @@ Du ändrar inga filer. Du rapporterar det du hittar.
 
 ## Vad du läser
 
-De filer du har fått i uppgift att granska. Har du inte fått några: `src/pages/` och `src/components/`. Synlig text är allt användaren kan se eller få uppläst: rubriker, knappar, etiketter, hjälptexter, felmeddelanden, tomma lägen, `aria-label`, `alt`, `title`, `placeholder` och sidtitlar. Felmeddelanden och texter kan också ligga i `src/lib/`.
+De filer du har fått i uppgift att granska. Har du inte fått några: `src/moduler/utrustning/sidor/` och `src/components/`. Synlig text är allt användaren kan se eller få uppläst: rubriker, knappar, etiketter, hjälptexter, felmeddelanden, tomma lägen, `aria-label`, `alt`, `title`, `placeholder` och sidtitlar. Felmeddelanden och texter kan också ligga i `src/lib/`.
 
 Kod, kommentarer och variabelnamn granskar du inte.
 
