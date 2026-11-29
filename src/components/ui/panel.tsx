@@ -21,8 +21,8 @@ import { cn } from '@/lib/utils'
  * bilden till vänster i full höjd (40 %, eller 30 % när det bara är plattan), innehållet till höger som scrollar för sig och foten fast nere till höger. Mindre skärmar
  * får samma ark och panel som annars.
  *
- * Med mitten och stor, utan bild, blir panelen från lg en lika stor ruta mitt på skärmen, för ett formulär med mycket
- * innehåll, till exempel Ny tur. Mindre skärmar får samma ark och ruta i mitten som med bara mitten.
+ * Med mitten och stor, utan bild, blir panelen från lg en lika bred ruta mitt på skärmen, så hög som innehållet och
+ * högst 90 % av höjden, för ett formulär med mycket innehåll, till exempel Ny tur. Mindre skärmar får samma ark och ruta i mitten som med bara mitten.
  */
 export function Panel({
   etikett,
@@ -119,7 +119,7 @@ function Formpanel({
           : mitten
             ? 'md:m-auto md:h-[min(85dvh,46rem)] md:max-h-[85dvh] md:w-[min(100%-2rem,40rem)]'
             : 'md:my-3 md:mr-3 md:ml-auto md:h-[calc(100dvh-1.5rem)] md:max-h-none md:w-[30rem]',
-        mitten && stor && 'lg:h-[90dvh] lg:max-h-[90dvh] lg:w-[min(80rem,85vw)]',
+        mitten && stor && 'lg:h-fit lg:max-h-[90dvh] lg:w-[min(80rem,85vw)]',
       )}
     >
       <div

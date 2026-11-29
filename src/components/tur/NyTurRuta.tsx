@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router'
 import type { TurMedDeltagare } from '@/components/app/TurKort'
 import { glomTurlistan, mindTurlista } from '@/components/app/turlistaMinne'
 import { Button } from '@/components/ui/button'
-import { Delval } from '@/components/ui/delval'
 import { Input } from '@/components/ui/input'
 import { Panel } from '@/components/ui/panel'
 import { Select } from '@/components/ui/select'
@@ -11,7 +10,7 @@ import { VanVal } from '@/components/vanner/VanVal'
 import { useGrupper } from '@/hooks/useGrupper'
 import { laggTillVannerITur, useMinaVanner } from '@/hooks/useVanner'
 import { valjGrupp } from '@/lib/grupper'
-import { MAX_DAGAR, MAX_TURNAMN, tolkaNyTur, type Nar } from '@/lib/nytur'
+import { MAX_DAGAR, MAX_TURNAMN, tolkaNyTur } from '@/lib/nytur'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
 import { sammaSom, turerMedVanner } from '@/lib/vanner'
@@ -56,12 +55,6 @@ export function NyTurRuta({ anvandarId, grupp, onStang }: { anvandarId: string |
   )
 }
 
-type Lage = Nar['lage']
-const LAGEN: readonly { nyckel: Lage; namn: string }[] = [
-  { nyckel: 'datum', namn: 'Datum' },
-  { nyckel: 'dagar', namn: 'Antal dagar' },
-]
-
 /** Formuläret i rutan: namnet, När och vännerna, och Skapa tur i foten. */
 export function NyTurInnehall({
   anvandarId,
@@ -81,7 +74,6 @@ export function NyTurInnehall({
   const navigate = useNavigate()
   const id = useId()
   const [namn, setNamn] = useState('')
-  const [lage, setLage] = useState<Lage>('datum')
   const [avresa, setAvresa] = useState('')
   const [hemkomst, setHemkomst] = useState('')
   const [dagar, setDagar] = useState('')
@@ -108,7 +100,8 @@ export function NyTurInnehall({
 
   async function skapa(e: FormEvent) {
     e.preventDefault()
-    const tolkad = tolkaNyTur(namn, lage === 'datum' ? { lage, avresa, hemkomst } : { lage, dagar })
+    // Datum och antal dagar fylls aldrig i samtidigt: det ena tömmer det andra.
+    const tolkad = tolkaNyTur(namn, dagar.trim() ? { lage: 'dagar', dagar } : { lage: 'datum', avresa, hemkomst })
     if (!tolkad.ok) return setFalt({ falt: tolkad.falt, fel: tolkad.fel })
     setFalt(null)
     if (!supabase) return
@@ -147,8 +140,8 @@ export function NyTurInnehall({
 
   return ram(
     <form id={`${id}-formular`} onSubmit={skapa} noValidate>
-      <div className={cn('grid gap-8', harVanner && 'lg:grid-cols-2 lg:gap-12')}>
-        <div className="space-y-8">
+      <div className={cn('grid gap-6', harVanner && 'lg:grid-cols-2 lg:gap-12')}>
+        <div className="space-y-6">
           <div className="space-y-1">
             <label htmlFor={`${id}-namn`} className="block font-medium">
               Vad heter turen?
@@ -175,81 +168,71 @@ export function NyTurInnehall({
           </div>
 
           <fieldset className="space-y-3" aria-describedby={narFel ? `${id}-narfel` : `${id}-narhjalp`}>
-            <legend className="mb-2 font-medium">När? (frivilligt)</legend>
-            <Delval
-              etikett="När"
-              delar={LAGEN}
-              vald={lage}
-              onValj={(l) => {
-                setLage(l)
-                setFalt(null)
-              }}
-            />
-            {lage === 'datum' ? (
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label htmlFor={`${id}-fran`} className="block text-sm text-muted-foreground">
-                    Från
-                  </label>
-                  <Input
-                    id={`${id}-fran`}
-                    type="date"
-                    value={avresa}
-                    aria-invalid={falt?.falt === 'datum'}
-                    onChange={(e) => {
-                      setAvresa(e.target.value)
-                      andraNar()
-                    }}
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label htmlFor={`${id}-till`} className="block text-sm text-muted-foreground">
-                    Till
-                  </label>
-                  <Input
-                    id={`${id}-till`}
-                    type="date"
-                    value={hemkomst}
-                    min={avresa || undefined}
-                    aria-invalid={falt?.falt === 'datum'}
-                    onChange={(e) => {
-                      setHemkomst(e.target.value)
-                      andraNar()
-                    }}
-                  />
-                </div>
-              </div>
-            ) : (
+            <legend className="mb-1 font-medium">När? (frivilligt)</legend>
+            <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <label htmlFor={`${id}-dagar`} className="block text-sm text-muted-foreground">
-                  Vandringsdagar
+                <label htmlFor={`${id}-fran`} className="block text-sm text-muted-foreground">
+                  Från
                 </label>
                 <Input
-                  id={`${id}-dagar`}
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={MAX_DAGAR}
-                  step={1}
-                  value={dagar}
-                  aria-invalid={falt?.falt === 'dagar'}
+                  id={`${id}-fran`}
+                  type="date"
+                  value={avresa}
+                  aria-invalid={falt?.falt === 'datum'}
                   onChange={(e) => {
-                    setDagar(e.target.value)
+                    setAvresa(e.target.value)
+                    setDagar('')
                     andraNar()
                   }}
-                  className="w-32"
                 />
               </div>
-            )}
+              <div className="space-y-1">
+                <label htmlFor={`${id}-till`} className="block text-sm text-muted-foreground">
+                  Till
+                </label>
+                <Input
+                  id={`${id}-till`}
+                  type="date"
+                  value={hemkomst}
+                  min={avresa || undefined}
+                  aria-invalid={falt?.falt === 'datum'}
+                  onChange={(e) => {
+                    setHemkomst(e.target.value)
+                    setDagar('')
+                    andraNar()
+                  }}
+                />
+              </div>
+            </div>
+            <div className="space-y-1">
+              <label htmlFor={`${id}-dagar`} className="block text-sm text-muted-foreground">
+                Eller antal vandringsdagar
+              </label>
+              <Input
+                id={`${id}-dagar`}
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={MAX_DAGAR}
+                step={1}
+                value={dagar}
+                aria-invalid={falt?.falt === 'dagar'}
+                onChange={(e) => {
+                  setDagar(e.target.value)
+                  setAvresa('')
+                  setHemkomst('')
+                  andraNar()
+                }}
+                className="w-32"
+              />
+            </div>
             {narFel ? (
               <p id={`${id}-narfel`} className="text-sm text-destructive">
                 {narFel}
               </p>
             ) : (
               <p id={`${id}-narhjalp`} className="text-sm text-muted-foreground">
-                {lage === 'datum'
-                  ? 'Vandringsdagarna räknas från datumen. Du kan också fylla i det senare i turen.'
-                  : `Högst ${MAX_DAGAR} dagar. Datumen kan du fylla i senare i turen.`}
+                {`Med datum räknas vandringsdagarna från dem. Högst ${MAX_DAGAR} dagar. Du kan också fylla i det senare i turen.`}
               </p>
             )}
           </fieldset>
@@ -289,7 +272,7 @@ export function NyTurInnehall({
           </div>
         )}
       </div>
-      <p className="mt-8 text-sm text-muted-foreground">
+      <p className="mt-6 text-sm text-muted-foreground">
         {harVanner
           ? 'Vännerna läggs till som redigerare och får en notis. Startpunkt, etapper och fler deltagare lägger du till inne i turen.'
           : 'Startpunkt, etapper och deltagare lägger du till inne i turen.'}
