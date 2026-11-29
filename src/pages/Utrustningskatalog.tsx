@@ -393,7 +393,7 @@ function Produktkort({ modell, iForradet, onOppna }: { modell: Modell<Katalogpro
         )}
       </button>
       <div className="flex items-end justify-between gap-3 px-4 pt-2 pb-4">
-        <div className="min-w-0 space-y-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-2">
           <Granskad produkt={forsta} />
           {finns && <IForradet finns={finns} />}
         </div>
@@ -464,6 +464,7 @@ function Produktpanel({
         <>
           <Bricka>{kategori.etikett}</Bricka>
           {under && under.etikett !== kategori.etikett && <Bricka>{under.etikett}</Bricka>}
+          <Granskad produkt={vald} />
         </>
       }
       undertitel={undertitel || null}
@@ -510,7 +511,6 @@ function Produktpanel({
 
       <PassarMed produkt={vald} brannarenFinns={iForradet.has(vald.id)} kok={kok} onKok={onKok} onOppna={onOppna} onSparat={onSparat} />
 
-      <Granskad produkt={vald} />
       <FinnsHos lankar={finnsHos([{ url: vald.kalla, typ: vald.kalla_typ === 'butik' ? 'butik' : 'tillverkare' }])} />
     </DetaljVy>
   )

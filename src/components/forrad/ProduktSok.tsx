@@ -435,7 +435,11 @@ function Produktrad({
         <Plus className="size-4 shrink-0 text-muted-foreground" aria-hidden />
       </button>
       {/* Bara granskade produkter har en etikett. Den ligger utanför knappen, eftersom den själv går att trycka på. */}
-      <Granskad produkt={produkt} className="px-3 pl-11" />
+      {granskning(produkt).marke && (
+        <div className="flex flex-wrap gap-y-1.5 pt-1 pr-3 pb-3 pl-11">
+          <Granskad produkt={produkt} />
+        </div>
+      )}
     </>
   )
 }
