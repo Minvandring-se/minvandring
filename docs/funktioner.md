@@ -35,7 +35,10 @@ Det som inte finns visas i turens översikt och på sidorna i menyn (Dagbok och 
 | Önskelista, utlånat och pensionerat i förrådet | Senare |
 | Köpt, skick, turer och pris per natt för en sak | Senare |
 | Utrustningskatalog: sök och kategorifilter (`/utrustning`) | Finns |
-| Jämför produkter sida vid sida | Senare |
+| Filter för Livsmedel och Butiksvaror: flera grupper eller kategorier, Mycket energi (minst 400 kcal per 100 g), Mycket protein (minst 15 g), Torrt (högst 15 g vatten, bara livsmedel), Passar gruppen, Utan allergener, märke (varor), Bara favoriter och sortering | Finns (`?grupp=`, `?bra=`, `?favoriter=1`, `?ordning=`). Gränserna står i `src/moduler/mat/logik/naringsfilter.ts` |
+| Källor: Livsmedelsverket (CC BY 4.0) på en egen sida, eftersom vyerna för livsmedel inte visar källan. Påsarna visar sin källa i vyn | Finns (`/kallor`, länkad från sidfoten) |
+| Detaljvyn: en produkt, en sak i förrådet, en påse och ett av MinVandrings recept öppnas i samma vy, ett ark i mobil och en panel från höger på dator, där man kan bläddra mellan korten | Finns (`?produkt=`, `?sak=`, `?pase=`, `?recept=`). Produkter och påsar har inga bilder än, så de visar kategorins ikon |
+| Jämför två saker sida vid sida: två produkter av samma sort (från Utrustningskatalogen eller förrådets saker från katalogen) eller två påsar | Finns. Valet sparas i `sessionStorage` och visas i en list i Utrustningskatalogen, Mitt förråd och Matkatalogen. Jämförelsen öppnas med `?jamfor=1`. Logiken står i `src/moduler/jamfor/logik/jamfor.ts` |
 | Packlista per person | Finns (`/tur/:id/packning`): ur förrådet eller som egen sak, bockar per person, Alla har var sin med egen modell |
 | Basvikt, förbrukning och startvikt | Finns, startvikt per person med mat från matplanen |
 | Vikt per kategori och person | Finns: under Startvikt fälls basvikten per kategori ut för varje person, med en stapel per kategori |
@@ -58,8 +61,9 @@ Det som inte finns visas i turens översikt och på sidorna i menyn (Dagbok och 
 | Egna rätter med ingredienser | Finns |
 | Matkatalog med frystorkade och lufttorkade påsar | Finns, fylls på med data från Astra |
 | Egen sida för matkatalogen med sökning, filter, sortering och panel | Finns (`/matplanering/katalog`) |
-| Matkatalogen i tre delar: påsar, märkesvaror och livsmedel, med måltider och grupper som rutor | Finns, med Astras bilder i rutorna (`public/katalog/`, `npm run katalogbilder`) |
-| Torka själv i Matkatalogen: 30 recept och 20 råvaruguider att torka hemma, och Kom igång med grundmetod och säkerhet | Finns (`?del=torka` och `/matplanering/katalog/torka-sjalv/<namn>`), innehållet i `src/lib/torkasjalvdata.ts`. Äpple och banan har en gemensam sida med receptet |
+| Butiksvaror och livsmedel i Matkatalogen: kort med bild, detaljvy med näringen per 100 g, förpackning, allergener och källa, favoriter (`varufavoriter`, filtret Favoriter) och Jämför | Finns (`?vara=`, `?livsmedel=`, `?favoriter=1`). Kortbilderna är rutornas bilder tills Astras kommer (`npm run katalogbilder -- --kort`). Favoriterna i ingredienssökningen kommer senare |
+| Matkatalogen i tre delar: påsar, butiksvaror och livsmedel, med måltider och grupper som rutor | Finns, med Astras bilder i rutorna (`public/katalog/`, `npm run katalogbilder`) |
+| Torka själv i Matkatalogen: 30 recept och 20 råvaruguider att torka hemma, och Kom igång med grundmetod och säkerhet | Finns (`?del=torka`, och ett recept eller en råvara öppnas i den stora detaljvyn med `?torka=<namn>`. Den gamla adressen `/matplanering/katalog/torka-sjalv/<namn>` leder dit), innehållet i `src/moduler/mat/logik/torkasjalvdata.ts`. Äpple och banan har en gemensam sida med receptet |
 | Mina matplaner: nästa tur överst och hur många måltider som saknas i varje tur | Finns (`/matplanering`) |
 | Inköpslista med ansvarig | Finns |
 | Kcal, protein och matvikt per person och dag | Finns |
@@ -74,7 +78,7 @@ Det som inte finns visas i turens översikt och på sidorna i menyn (Dagbok och 
 | Egna recept på kontot, att lägga in i vilken tur som helst (kopieras till turen) | Finns (`/matplanering/recept`), personligt |
 | Spara en egen rätt i en tur som recept | Finns |
 | Tips om mat med källor: energi, vatten och bränsle, packning, kcal per 100 g | Finns som artiklar (`/matplanering/tips/<namn>`) med lästid, viktiga siffror och delar som fälls ut. Bilderna är platshållare |
-| MinVandrings recept: 29 recept med ingredienser, steg hemma och på turen och källa, kostfilter, Lägg i turen och Spara som eget recept | Finns (`/matplanering/recept/<id>`), migreringen `receptkatalog` behöver köras. Bilderna är platshållare |
+| MinVandrings recept: 29 recept med ingredienser, steg hemma och på turen och källa, kostfilter, Lägg i turen och Spara som eget recept | Finns (`/matplanering/recept?recept=<id>`, i detaljvyn, och den gamla adressen leder dit), migreringen `receptkatalog` behöver köras. Bilderna är platshållare |
 | Gas till köket: patroner som räcker på sommaren och med snösmältning, enligt Primus veckosiffror | Finns, i turens matplan och som förslaget Gas i packlistan |
 | Dela recept med andra användare | Senare |
 | Proviantering i STF-stugor | Senare |

@@ -24,7 +24,7 @@ Du kontrollerar rader i MinVandrings produktkatalog mot tillverkarens egen sida.
 ## Läs först
 
 - Raderna du har fått. De kommer antingen som text i uppdraget eller som rader i en fil (semikolon som avgränsare, kolumnerna läses efter namn).
-- `src/lib/produktegenskaper.ts`, för vilka egenskaper underkategorin har, vilka värden som är tillåtna och vilka regler som gäller mellan fälten.
+- `src/moduler/utrustning/logik/produktegenskaper.ts`, för vilka egenskaper underkategorin har, vilka värden som är tillåtna och vilka regler som gäller mellan fälten.
 - Några befintliga rader i samma fil i `supabase/katalog/`, för att se hur märke, modell, version och kommentar brukar skrivas.
 
 ## Så granskar du en rad

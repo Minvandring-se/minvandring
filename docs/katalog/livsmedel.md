@@ -61,7 +61,7 @@ Alla näringsvärden gäller 100 g ätlig del, som hos Livsmedelsverket (`matris
 
 ## Tillståndet
 
-Vandrare packar torr vikt, så förslagen visar om livsmedlet är torrt, rått eller tillagat. Funktionen `tillstandFranNamn` i `src/lib/livsmedel.ts` läser namnet i den här ordningen:
+Vandrare packar torr vikt, så förslagen visar om livsmedlet är torrt, rått eller tillagat. Funktionen `tillstandFranNamn` i `src/moduler/mat/logik/livsmedel.ts` läser namnet i den här ordningen:
 
 1. **Torr, om namnet säger okokt.** Går först, så att "okokt" inte räknas som kokt.
 2. **Tillagad:** ord som slutar på kokt eller stekt, och grillad, tillagad, friterad, ugnsbakad, gräddad, ångad med flera. Går före övriga torra ord, så att "Röda linser torkade kokta m. salt" och "Tomatsoppa tillagad pulver m. vatten" blir tillagade.
@@ -74,7 +74,7 @@ Reglerna rättades samma dag som den första seeden kördes. Rättelsen ligger i
 
 ## Förslagen i appen
 
-När man skriver en ingrediens söker databasen på det längsta ordet, och `rangordnaLivsmedel` i `src/lib/livsmedel.ts` väljer högst fem förslag:
+När man skriver en ingrediens söker databasen på det längsta ordet, och `rangordnaLivsmedel` i `src/moduler/mat/logik/livsmedel.ts` väljer högst fem förslag:
 
 - Alla ord man har skrivit måste finnas i namnet.
 - Först namn som börjar med det man har skrivit, sedan namn där ett ord börjar med det första sökordet, sedan övriga.
@@ -84,7 +84,7 @@ Varor som redan finns i turen eller i ens recept föreslås före livsmedlen. V�
 
 ## Allergener
 
-Varje livsmedel har kolumnen `allergener` med EU:s 14 allergener, som påsarna i matkatalogen. Saknas värdet (null) är livsmedlet okänt, och okänt räknas aldrig som att livsmedlet passar. En tom lista betyder att det inte innehåller någon av de 14. Livsmedelsverkets databas har inga allergener, så de räknas ut med regler i `allergenerForLivsmedel` i `src/lib/livsmedelsgrupper.ts` när seed-migreringen skapas. Ändra reglerna där och här samtidigt, och skapa en ny seed-migrering.
+Varje livsmedel har kolumnen `allergener` med EU:s 14 allergener, som påsarna i matkatalogen. Saknas värdet (null) är livsmedlet okänt, och okänt räknas aldrig som att livsmedlet passar. En tom lista betyder att det inte innehåller någon av de 14. Livsmedelsverkets databas har inga allergener, så de räknas ut med regler i `allergenerForLivsmedel` i `src/moduler/mat/logik/livsmedelsgrupper.ts` när seed-migreringen skapas. Ändra reglerna där och här samtidigt, och skapa en ny seed-migrering.
 
 Reglerna gäller bara enkla råvaror. Allt annat är okänt.
 
@@ -104,11 +104,11 @@ Vid den första körningen 2026-11-24 fick 255 livsmedel allergener, 579 inga oc
 
 ## Råvaror före maträtter
 
-När man skriver en ingrediens kommer råvaror före färdiga rätter, eftersom man oftast skriver in det man själv köper och lagar. Grupperna som räknas som maträtter står i `MATRATTSGRUPPER` i `src/lib/livsmedelsgrupper.ts`: Kötträtt, Sås i maträtt, Cerealierätter (klimp, risotto, pannkakor med fyllning, couscous, smörgåsar), Fisk- och skaldjursrätt, Grönsaksrätter, Potatisrätter, Soppa, Matpaj eller pizza, Baljväxträtter, Pastarätter, Färdigsallad, Äggrätter, Svamprätter, Smörgåsar, Maträtter och efterrätter, Livsmedelsrätter och ingredienser, Pannkaka eller våffla och Dessert.
+När man skriver en ingrediens kommer råvaror före färdiga rätter, eftersom man oftast skriver in det man själv köper och lagar. Grupperna som räknas som maträtter står i `MATRATTSGRUPPER` i `src/moduler/mat/logik/livsmedelsgrupper.ts`: Kötträtt, Sås i maträtt, Cerealierätter (klimp, risotto, pannkakor med fyllning, couscous, smörgåsar), Fisk- och skaldjursrätt, Grönsaksrätter, Potatisrätter, Soppa, Matpaj eller pizza, Baljväxträtter, Pastarätter, Färdigsallad, Äggrätter, Svamprätter, Smörgåsar, Maträtter och efterrätter, Livsmedelsrätter och ingredienser, Pannkaka eller våffla och Dessert.
 
 ## Kost och huvudgrupper i matkatalogen
 
-Matkatalogen visar livsmedlen i huvudgrupper (`HUVUDGRUPPER` i `src/lib/livsmedelsgrupper.ts`), och kostvalen räknas i appen med `kostForLivsmedel` utifrån gruppen och allergenerna:
+Matkatalogen visar livsmedlen i huvudgrupper (`HUVUDGRUPPER` i `src/moduler/mat/logik/livsmedelsgrupper.ts`), och kostvalen räknas i appen med `kostForLivsmedel` utifrån gruppen och allergenerna:
 
 - **Glutenfri och laktosfri:** kända allergener utan gluten och utan mjölk. Livsmedel med mjölk räknas inte som laktosfria, eftersom databasen inte säger om laktosen är borttagen.
 - **Vegetarisk och vegansk:** bara enkla råvaror från växtriket och mejeri och ägg, med kända allergener. Kött, fisk och skaldjur är varken eller. Honung är inte veganskt. Allt annat är okänt, och okänt räknas aldrig som att något passar ett filter.

@@ -1,6 +1,6 @@
 # Varukatalogen
 
-Märkesvaror från butiken som passar på tur: bröd, frukost, ost och mejeri, korv och chark, snabbmat, tuber och smaksättning, mellanmål och drycker. Varje vara har näring per 100 g, kostval och EU:s 14 allergener.
+Butiksvaror (i appen fliken Butiksvaror i Matkatalogen) som passar på tur: bröd, frukost, ost och mejeri, korv och chark, snabbmat, tuber och smaksättning, mellanmål och drycker. Varje vara har näring per 100 g, kostval och EU:s 14 allergener.
 
 Varorna föreslås när man skriver en ingrediens i en egen rätt eller ett recept. Väljer man en vara får ingrediensen märke och namn, kcal och protein, och en koppling till varan (`varor.varukatalog_id` och `receptrader.varukatalog_id`). Med kopplingen räknar appen med varans allergener och kostval i varningarna för egna rätter. Ingredienser utan koppling är okända, och okänt räknas aldrig som att något passar.
 

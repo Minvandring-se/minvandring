@@ -4,6 +4,46 @@ Så här ser MinVandring ut från och med den nya riktningen (november 2026). Sk
 
 Riktningen blev ljusare och skarpare i slutet av november 2026, utifrån skisserna A "Skogsljus" och B "Mörkgrönt turhuvud" i `Claude outputs/riktning-mat/skisser/`. Matplaneringen är först att följa den.
 
+## Bygger du X, använd Y
+
+Läs den här listan innan du bygger en ny sida eller funktion. Skriv inga egna varianter av de gemensamma komponenterna. Testet `src/standarder.test.ts` stoppar egna sökfält, dialoger, överlägg, runda ikonknappar, hårdkodade färger och knappar utan hovring utanför `src/components/ui/`.
+
+| Bygger du | Använd |
+|---|---|
+| En sida | `SidRubrik` överst, `Sektion` för varje del, `Flikrad` för sidans delar |
+| En lista med saker man kan öppna | Kort (`Bildkort` på översikter) med `data-detalj`, och `DetaljVy` med en adressparameter via `useDetaljParam` |
+| En länk till en sak utanför dess katalog | `DetaljLank`, som öppnar detaljvyn där man står |
+| En läsvy med mycket innehåll (recept, guide) | `DetaljVy` med `stor`, och `SkrivUt` om den ska gå att skriva ut |
+| Ett formulär eller ett val som öppnas | `Panel` med rubrik och huvudknappen i `fot`, till exempel `SakPanel` |
+| En kort fråga | `Dialog` mitt på skärmen |
+| Ett datum | `Datumfalt`, aldrig `Input type="date"`. Den har alltid `min` och `max` (`DATUM_MIN` och `DATUM_MAX` i `datum.ts`), annars tar Chrome upp till sex siffror i året och hoppar aldrig till månaden. Ett eget `min` eller `max` går före, till exempel hemkomst efter avresa |
+| Sök i en lista | `SokFalt`. I en katalog med filter: `Sokruta` med `Sokrad`, `Filterpanel` och `AktivaFilter` |
+| Jämföra saker | `JamforKnapp` på kortet och i detaljvyn. `Jamforlist` och `Jamforvy` visar resten |
+| Favoriter | `FavoritKnapp` (stjärnan), utan text på kort och rader och med text i detaljvyns fot |
+| En knapp | `Button` eller `knappStil` på en länk |
+| En knapp med bara en ikon | `IkonKnapp`, eller `ikonKnappStil` på en länk, med `yta` för vanlig yta, bild eller mörkgrön yta |
+| En länk som står för sig själv | `textlankStil`. En textknapp med pil (Visa alla, Tillbaka): `textknappStil` |
+| Siffror | `Nyckeltal` eller `Specrutor`, och `Framsteg` eller `Matare` för en andel |
+| Etiketter | `Bricka` |
+| Tomt, laddar eller fel | `TomtLage`, `Laddar` med `Skelett` och `Laddfel` |
+| Något som inte är byggt | `KommerSnart` med exempel ur `src/lib/exempeldata.ts` |
+| Logik (vikt, mat, datum, text, sök) | Rena funktioner i modulens `logik/` (`src/moduler/<modul>/logik/`) med test bredvid, eller i `src/lib` när flera moduler använder dem. Datum i `src/lib/datum.ts`, texter som ska vara likadana i `src/lib/texter.ts`, sök i `src/lib/sok.ts` |
+
+## Så ska det kännas
+
+Det här ska alltid fungera. De gemensamma komponenterna sköter det, så det kommer med av sig självt när de används.
+
+- Alla paneler har samma skal: samma form, kryss, animation och fot, med eller utan bild överst.
+- Allt som öppnas har en animation både in och ut, och glider klart när det stängs.
+- Arket i mobil går att dra ner och glider tillbaka om man släpper för tidigt.
+- Bakåtknappen och Esc stänger det som är öppet.
+- Fokus går tillbaka till det man tryckte på.
+- "Minska rörelse" stänger av animationerna.
+- Allt man kan trycka på har hovring, synligt fokus och minst 44 px tryckyta.
+- Läsvyer som recept och Torka själv går att skriva ut med `SkrivUt`.
+- Allt fungerar i ljust och mörkt läge och i 390 px utan sidscroll.
+- Tomt läge, laddning och fel finns överallt där något hämtas.
+
 ## Känslan
 
 Skandinavisk, lugn och naturnära, som en välgjord fjällkarta. Allt ska gå att läsa snabbt, i tältet med en hand eller vid datorn hemma.
@@ -88,7 +128,7 @@ Skandinavisk, lugn och naturnära, som en välgjord fjällkarta. Allt ska gå at
 
 ## Mönster: en variant var
 
-Från designinventeringen i november 2026 (`Claude outputs/design-inventering/inventering.md`). Utseendet på komponenterna bestäms i resten av det här dokumentet. Här står vilken komponent som används var.
+Från designinventeringen i november 2026. Utseendet på komponenterna bestäms i resten av det här dokumentet. Här står vilken komponent som används var. Den korta listan står överst under "Bygger du X, använd Y".
 
 ### Sidhuvud
 
@@ -114,13 +154,16 @@ Från designinventeringen i november 2026 (`Claude outputs/design-inventering/in
 - **Knapp med kant (`outline`):** övriga åtgärder.
 - **Textknapp med plus (`ghost` i primärfärg):** för att lägga till något inne i en lista, som ”+ Lägg till” i dagkorten och kategorierna under Fyll på fler kategorier.
 - **Röd text:** bara för att ta bort något som inte går att få tillbaka.
+- **Ikonknapp:** `IkonKnapp` eller `ikonKnappStil`, rund och 44 px, med `yta` (`vanlig`, `paBild` eller `mork`). Alltid med `aria-label`.
+- **Textlänk och textknapp:** `textlankStil` för en understruken länk som står för sig själv, `textknappStil` för Visa alla och Tillbaka med pil.
+- **Hovring:** allt man kan trycka på byter färg vid hovring, också ikonknappar, stjärnor och länkar. Kort som går att öppna lyfts (`lyft`). Hovringen visas bara med mus. Fokusringen syns alltid med tangentbordet.
 
 ### Brickor
 
 - `Bricka`, alltid rund: grå (`gra`) för fakta (storlek, typ, kost, roll), rost (`rost`) för det man ska lägga märke till (avfärd, det som saknas), hjortron (`hjortron`) för det positiva (det man har, mest energi).
 - Den stora storleken (`stor`) finns bara i turens huvud och på turkortet.
 - ”Kommer snart” (`KommerSnartEtikett`) och ”Snart” (`Snart`) är egna, med streckad kant. ”Snart” används där det är trångt: menyer och flikar.
-- Granskningsmärket (`Granskad`) är eget, eftersom det går att trycka på.
+- Granskningsmärket (`Granskad`) är en liten bricka med bock och texten ”Granskad”, sist i brickraden ovanför rubriken i detaljvyn och på produktkorten. Den högre nivån (stickprov) har fylld bakgrund, den lägre en ram i primärfärgen. Ett tryck visar nivån och datumet på en egen rad under brickorna. Brickan är liten, men tryckytan är 44 px hög. Inne i en annan knapp, som en rad i Mitt förråd, används `GranskadBricka` utan förklaring.
 
 ### Tomt läge, laddning och fel
 
@@ -132,10 +175,46 @@ Från designinventeringen i november 2026 (`Claude outputs/design-inventering/in
 
 ### Formulär och paneler
 
-- `Panel` för allt som öppnas från en lista, för att läsa eller fylla i, till exempel en produkt, en påse, Lägg till utrustning och en egen rätt. Knapparna står fast i panelens fot.
+- `DetaljVy` för en sak man har tryckt på i en lista för att läsa om den: en produkt i Utrustningskatalogen, en sak i Mitt förråd, en påse i Matkatalogen och ett av MinVandrings recept. Bilden står överst (en platta i `bg-muted` med kategorins ikon när bild saknas), sedan brickor, rubrik, undertitel, `Nyckeltal`, beskrivning och det som hör till sorten, och en fylld huvudknapp i foten. I mobil ett ark som täcker nästan hela skärmen och stängs med ett drag nedåt, på dator en panel 560 px bred, 12 px från kanterna. Ett klick på ett annat kort bakom byter innehållet på dator. Den öppna saken står i adressen (se Adressparametrar nedan), så att bakåtknappen stänger vyn. Korten har attributet `data-detalj`. I mobil, och i den stora vyn under lg, ligger bilden i det som scrollar: den glider upp, tonas ut och krymper lätt, och när den har passerat visas en smal fast rad med namnet. Krysset och handtaget ligger fast överst, och draget för att stänga fungerar högst upp. Krysset är en diskret rund knapp, och vid öppning får dialogen fokus, inte krysset. Bara plattan med ikon är 170 px hög i mobil. Foten har luft för safe-area på iPhone. Det som läses mer än det jämförs, med långt innehåll och steg (recept och Torka själv), öppnas med `stor`: från lg en ruta mitt på skärmen, `min(80rem, 85vw)` bred och 90 % av höjden, med bilden i en fast kolumn till vänster (40 %, eller 30 % när bild saknas) och innehållet till höger, cirka 70–75 tecken per rad. Recepten har där en hög bild (2:3, `-stor` från `npm run receptbilder`) som visas hel (`object-contain`) och centrerad på `bg-receptyta`, samma färg som bildens kant, så att den aldrig beskärs och ingen kant syns. Korten och arket under lg använder de breda bilderna. En sak man väljer mellan andra (produkt, påse, vara, livsmedel, sak) öppnas i den vanliga panelen, så att listan syns bredvid. Mindre skärmar får samma ark. En vy som ska gå att skriva ut får knappen `SkrivUt` med kant, som skriver ut bara innehållet.
+- Jämförelsen (`Jamforvy`) i samma skal som detaljvyn men bred (`Panel` med `bred`): cirka 900 px på dator och ett ark över hela höjden i mobil. Huvudet med de två kolumnerna (namn, tillverkare, Byt och kryss) står fast överst. Raderna har samma egenskap på samma plats, med etiketten i en egen kolumn på dator och ovanför värdet i mobil. Lika värden och "Inte angett" står svagare, och den som är bäst på en rad får en `Bricka ton="hjortron"` ("Lättast", "Mest energi"). Foten har en knapp med kant under varje kolumn. Det man har valt visas i jämförelselisten (`Jamforlist`), fast längst ner ovanför menyn i mobil och nere till höger på dator.
+- Ett tryck på en sak öppnar detaljvyn där man står, aldrig i katalogen. En påse, vara, ett livsmedel eller ett av MinVandrings recept i till exempel skafferiet eller på Hem länkas med `DetaljLank`, som lägger samma parameter som katalogen (`?pase=`, `?vara=`, `?livsmedel=`, `?recept=`) på sidan man är på. `DetaljerDarManStar` i ramen visar vyn, och bakåtknappen och krysset stänger den så att man står kvar. På sakens egen katalogsida visar katalogen vyn själv.
+- När en dialog stängs, hur det än sker, glider arket ner i mobil och panelen ut åt höger på dator på 220 ms medan slöjan tonas bort. En ruta mitt på skärmen tonas och krymper lite. Med ”minska rörelse” försvinner den direkt. Det sköts av `Dialog` (`src/components/ui/utgang.ts`), så alla paneler får det. Slöjan bakom alla dialoger och paneler har från md en lätt oskärpa (5 px), som tonas in och ut med slöjan. I mobil är den bara mörk. Knapparna i foten står i samma ordning överallt: huvudknappen först till vänster och övriga efter.
+- `Panel` för det som öppnas för att fylla i eller välja, till exempel Lägg till utrustning, en egen rätt och filtret. Knapparna står fast i panelens fot. Alla paneler har samma skal som detaljvyn: ett ark nerifrån i mobil, och från md en ruta 12 px från kanterna med `rounded-yta` och skugga, med samma in- och utgång, samma runda kryss, samma oskärpa bakom slöjan och luft för safe-area i foten. Vid öppning får dialogen fokus, eller fältet med `data-autofokus`. I mobil har alla paneler handtaget och stängs med ett drag nedåt, för formulären på rubrikraden. Foten är till för huvudknappen: en Stäng eller Avbryt som gör samma sak som krysset står aldrig där, och utan huvudknapp har panelen ingen fot. Formulär i en panel (till exempel `SakPanel`) har fälten i innehållet och Spara i foten.
 - `Dialog` mitt på skärmen bara för korta val och frågor.
+
+### Adressparametrar
+
+Det som är öppet och det som är filtrerat står i adressen, så att bakåtknappen stänger och en länk visar samma sak.
+
+- **Detaljvyn:** `?produkt=` (Utrustningskatalogen), `?sak=` (Mitt förråd), `?pase=`, `?vara=`, `?livsmedel=` och `?torka=` (Matkatalogen), `?recept=` (MinVandrings recept). Öppnas och stängs med `useDetaljParam`, och länkas med `DetaljLank`. Påse, vara, livsmedel och recept öppnas där man står (`DetaljerDarManStar`).
+- **Jämförelsen:** `?jamfor=1`.
+- **Filter och sortering:** `?grupp=` (kommaseparerad), `?bra=`, `?favoriter=1`, `?marke=`, `?ordning=`, och i Matkatalogen `?del=`, `?maltid=`, `?flik=` och `?kategori=`. Filter byts med `replace`, så att bakåtknappen inte går igenom varje val.
+- **Ny tur:** `?ny=1` öppnar Ny tur där man står (Hem, sidomenyn, Mina turer och Ny tur med gruppen på Vänner, som också lägger till `?grupp=`). Rutan är en `Panel` med `mitten` och `stor` (från lg lika bred som recepten och så hög som innehållet, utan bild), med fälten i innehållet och Skapa tur i foten, och öppnas och stängs med `useNyTur`, som bygger på `useDetaljParam`. Bakåtknappen, Esc och krysset stänger den och man står kvar.
+- **Övrigt:** `?tur=` väljer turen när ett recept ska läggas i en tur och `?vidare=` är sidan efter inloggning.
+- En ny parameter läggs till här.
+
+### Jämför
+
+- Jämför finns för det som har en katalog: produkter i Utrustningskatalogen, påsar, varor och livsmedel i Matkatalogen. I Mitt förråd jämförs saker från katalogen.
+- Knappen (`JamforKnapp`) står på korten i katalogerna och i detaljvyns fot, men inte på raderna i förrådets lista.
+- Egna saker och egna rätter har ingen Jämför, eftersom de saknar uppgifterna som jämförs.
+
+### Favoriter
+
+- Stjärnan (`FavoritKnapp`) är personlig: bara man själv ser sina favoriter, även i en tur man delar.
+- Den står utan text på kort och rader (`yta="paBild"` på en bild) och med texten "Favorit" eller "Gör till favorit" bland knapparna i detaljvyn. Där den är det viktigaste man gör i vyn är den fylld (`variant="default"`).
+- Stjärnan är fylld i hjortron när saken är en favorit.
+- Katalogerna har filtret Favoriter (`?favoriter=1`), och Skafferiet visar favoriterna för sig.
 - Formulär i sidan där man ändrar något som redan syns: en sak i förrådet, turens uppgifter, sitt namn.
 - Rubriken i en panel har samma färg som övriga rubriker.
+
+### Källor i matdelen
+
+- Butiksvaror, MinVandrings recept, Torka själv och livsmedel visar inga källor och inga länkar bort i korten och detaljvyerna. Butikens namn och pris får stå som vanlig text, med butikens riktiga namn (till exempel ICA) från `src/lib/butiker.ts`. En okänd butik visas inte, bara priset.
+- Påsarna (frystorkat) visar sin källa i vyn: tillverkarens sida och butiken där priset kommer ifrån, under Finns hos.
+- Texterna i Torka själv hänvisar inte till en källa, utan säger det som gäller.
+- Sidan Källor (`/kallor`), länkad från sidfoten bredvid Integritetspolicy, har bara Livsmedelsverkets livsmedelsdatabas med licensen CC BY 4.0, som licensen kräver.
+- Utrustningen behåller Finns hos med tillverkarens eller butikens sida.
 
 ### Ord
 
