@@ -8,7 +8,7 @@ import { useSidtitel } from '@/hooks/useSidtitel'
 import { arstidFor } from '@/lib/arstid'
 import { TIPS_FOR_ARSTID, veckansRecept } from '@/moduler/start/logik/hem'
 import { guideFor } from '@/lib/tips'
-import { lokaltDatum } from '@/lib/turlista'
+import { lokaltDatum } from '@/moduler/turer'
 
 /**
  * Hem, första sidan efter inloggning. Hämtar turerna, Att göra för nästa tur, den senaste egna lärdomen,

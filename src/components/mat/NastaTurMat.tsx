@@ -8,9 +8,7 @@ import { Hojdkurvor } from '@/components/ui/sokruta'
 import { Turbild } from '@/components/ui/turbild'
 import { dagensDatum } from '@/lib/datum'
 import { borjaMed, maltidsAdress, matplanstext, saknasText, type Matstatus } from '@/lib/mat'
-import { turdelAdress } from '@/lib/turdelar'
-import type { DinTur } from '@/hooks/useDinaTurer'
-import { datumIntervall, lage, lokaltDatum } from '@/lib/turlista'
+import { turdelAdress, type DinTur, datumIntervall, lage, lokaltDatum } from '@/moduler/turer'
 import { cn } from '@/lib/utils'
 
 /**

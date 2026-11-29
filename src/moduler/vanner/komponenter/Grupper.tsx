@@ -9,7 +9,7 @@ import { knappStil } from '@/components/ui/knappStil'
 import { Sektion } from '@/components/ui/sektion'
 import { VanVal } from '@/moduler/vanner/komponenter/VanVal'
 import { sparaGrupp, taBortGrupp, useGrupper } from '@/moduler/vanner/hookar/useGrupper'
-import { useNyTur } from '@/hooks/useNyTur'
+import { useNyTur } from '@/moduler/turer'
 import { GRUPPNAMN_MAX, gruppfel, kontrolleraGruppnamn, medlemsText, type Grupp } from '@/moduler/vanner/logik/grupper'
 import type { Van } from '@/moduler/vanner/logik/vanner'
 

@@ -347,7 +347,7 @@ describe('roller', () => {
     )
   })
 
-  // Samma regler som kanTaBort i src/lib/roller.ts, som styr vilka kryss som visas i deltagarlistan.
+  // Samma regler som kanTaBort i src/moduler/turer/logik/roller.ts, som styr vilka kryss som visas i deltagarlistan.
   it('editor kan ta bort en hund, men inte en deltagare med konto, och kan inte ändra någon annans roll', async () => {
     const kod = await kodFor(tur)
     await som(D, (tx) => tx.query('select public.ga_med($1)', [kod]))
@@ -567,7 +567,7 @@ describe('ändra deltagare', () => {
     expect((await rad(platsagare)).namn).toBe('Plats')
   })
 
-  // Samma regel som kanTaBort i src/lib/roller.ts.
+  // Samma regel som kanTaBort i src/moduler/turer/logik/roller.ts.
   it('redigeraren kan inte ta bort en person utan konto som är ägare, men ägaren kan', async () => {
     const r = await som(A, (tx) =>
       tx.query<{ id: string }>(`insert into public.deltagare (tur_id, namn, typ) values ($1, 'Ägare utan konto', 'person') returning id`, [tur]),

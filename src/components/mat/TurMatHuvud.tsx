@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { Skelett } from '@/components/app/Laddar'
 import { knappStil } from '@/components/ui/knappStil'
 import type { Matstatus } from '@/lib/mat'
-import { datumIntervall } from '@/lib/turlista'
+import { datumIntervall } from '@/moduler/turer'
 import type { Tur } from '@/lib/typer'
 import { cn } from '@/lib/utils'
 

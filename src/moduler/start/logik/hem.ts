@@ -1,8 +1,7 @@
 // Sidan Hem: välkomstbandet, Att göra för nästa tur och inspirationen. Rena funktioner utan databas.
 import type { Arstid } from '@/lib/arstid'
 import { maltidsAdress, type Matstatus } from '@/lib/mat'
-import { turdelAdress } from '@/lib/turdelar'
-import type { TurIListan } from '@/lib/turlista'
+import { turdelAdress, type TurIListan } from '@/moduler/turer'
 import { dagarFran, MANADER } from '@/lib/datum'
 import { uppraknade } from '@/lib/texter'
 

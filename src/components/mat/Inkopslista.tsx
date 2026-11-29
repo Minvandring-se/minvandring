@@ -12,7 +12,7 @@ import { Select } from '@/components/ui/select'
 import { AVDELNINGAR } from '@/lib/handla'
 import { handlagrupper, type Handlarad } from '@/lib/handlingslista'
 import { bokadText, garUtFore, hemma, jamforDatum, kopText, ledigaHemma, manadOchAr } from '@/lib/skafferi'
-import { lokaltDatum } from '@/lib/turlista'
+import { lokaltDatum } from '@/moduler/turer'
 import type { Skafferirad } from '@/lib/typer'
 import { cn } from '@/lib/utils'
 

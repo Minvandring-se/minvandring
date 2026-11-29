@@ -3,7 +3,7 @@
 // En påse vars bäst-före-datum har passerat räknas inte som att man har den hemma, men visas märkt.
 // En påse vars datum passerar inom en månad räknas, och märks.
 import { antalPasar } from './mat'
-import { lage } from './turlista'
+import { lage } from '@/moduler/turer'
 import type { Katalogmaltid, Matprodukt, Skafferirad } from './typer'
 import { KORTA_MANADER, MANADER } from './datum'
 

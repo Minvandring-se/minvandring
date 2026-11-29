@@ -17,7 +17,7 @@ import { forstaAndraNamn, formateraKcal, kcalPer100g, pasnamn, TILLAGNING } from
 import { allergentext, KATALOGMALTIDER, kostetiketter, naringstabell, pristext, spartext } from '@/lib/matkatalog'
 import { manadOchAr, SKAFFERISTATUS_TEXT, skafferistatus } from '@/lib/skafferi'
 import { laddfelText } from '@/lib/texter'
-import { lokaltDatum } from '@/lib/turlista'
+import { lokaltDatum } from '@/moduler/turer'
 import type { Matprodukt } from '@/lib/typer'
 import { FavoritKnapp } from '@/components/ui/favoritKnapp'
 import { cn } from '@/lib/utils'

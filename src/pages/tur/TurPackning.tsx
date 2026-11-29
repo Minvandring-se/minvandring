@@ -10,7 +10,7 @@ import { Packrad } from '@/components/packning/Packrad'
 import { Packsummering } from '@/components/packning/Packsummering'
 import { SparaSomMall } from '@/components/packning/SparaSomMall'
 import { ValjEgenModell } from '@/components/packning/ValjEgenModell'
-import { useTur } from '@/components/tur/turKontext'
+import { useTur, viktPerDeltagare, kanAndra as rollKanAndra } from '@/moduler/turer'
 import { FlikAntal } from '@/components/ui/bricka'
 import { Button } from '@/components/ui/button'
 import { Sektion } from '@/components/ui/sektion'
@@ -43,8 +43,6 @@ import {
   utanBarare,
   type Packfilter,
 } from '@/lib/packlista'
-import { viktPerDeltagare } from '@/lib/oversikt'
-import { kanAndra as rollKanAndra } from '@/lib/roller'
 import type { PackradRad } from '@/lib/typer'
 import { cn } from '@/lib/utils'
 

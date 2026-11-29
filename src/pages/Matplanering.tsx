@@ -10,12 +10,10 @@ import { TomtLage } from '@/components/app/TomtLage'
 import { Matflikar } from '@/components/mat/Matflikar'
 import { NastaTurMat } from '@/components/mat/NastaTurMat'
 import { knappStil } from '@/components/ui/knappStil'
-import { useDinaTurer, type DinTur } from '@/hooks/useDinaTurer'
+import { useDinaTurer, type DinTur, turdelAdress, datumIntervall, delaUppTurer, lokaltDatum } from '@/moduler/turer'
 import { useMatlagen, type Matlagen } from '@/hooks/useMatlagen'
 import { useSidtitel } from '@/hooks/useSidtitel'
 import { maltidsAdress, matdagar, matplanstext, matstatus, saknasText, type Matstatus } from '@/lib/mat'
-import { turdelAdress } from '@/lib/turdelar'
-import { datumIntervall, delaUppTurer, lokaltDatum } from '@/lib/turlista'
 
 /**
  * Mina matplaner, den första delen av Matplanering: nästa tur överst på den mörkgröna ytan, och sedan övriga kommande

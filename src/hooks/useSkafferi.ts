@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { bokningarFranRader, nyttAntal, tidigasteDatum, type Bokning, type Bokningstur } from '@/lib/skafferi'
 import { nyaPortioner, type Receptfavoriter } from '@/lib/skafferiratter'
-import { lage, lokaltDatum } from '@/lib/turlista'
+import { lage, lokaltDatum } from '@/moduler/turer'
 import { supabase } from '@/lib/supabase'
 import type { Receptkoppling, Skafferiratt, Skafferirad } from '@/lib/typer'
 

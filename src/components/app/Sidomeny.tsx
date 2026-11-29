@@ -10,7 +10,7 @@ import { Logotyp } from '@/components/Logotyp'
 import { Sidfot } from '@/components/Sidfot'
 import { Ikon, type IkonNamn } from '@/components/ikoner/Ikon'
 import { GRUPPSTART, MENYGRUPPER, oppnaGrupper, SIDOR, UNDERSIDOR, type Gruppnyckel, type Menygrupp, type Sida } from '@/lib/meny'
-import type { TurIListan } from '@/lib/turlista'
+import type { TurIListan } from '@/moduler/turer'
 import { cn } from '@/lib/utils'
 
 const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'

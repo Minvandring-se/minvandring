@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { BastForeVal } from '@/components/mat/BastForeVal'
 import { Button } from '@/components/ui/button'
 import { MAX_ANTAL, skafferibesked, tolkaBastFore } from '@/lib/skafferi'
-import { lokaltDatum } from '@/lib/turlista'
+import { lokaltDatum } from '@/moduler/turer'
 
 /**
  * Formuläret för att lägga påsar i skafferiet: antal med minus och plus (1–999, förvalt 1), bäst före som månad och år,

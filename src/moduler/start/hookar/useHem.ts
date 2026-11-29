@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react'
-import type { TurMedDeltagare } from '@/components/app/TurKort'
+import { type TurMedDeltagare, delaUppTurer, lokaltDatum, minaKvar } from '@/moduler/turer'
 import { attGora, type Attgora } from '@/moduler/start/logik/hem'
 import { matdagar, matstatus } from '@/lib/mat'
 import { packat, statusKarta, utanBarare } from '@/lib/packlista'
 import { supabase } from '@/lib/supabase'
-import { delaUppTurer, lokaltDatum } from '@/lib/turlista'
-import { minaKvar } from '@/lib/uppgifter'
 import type { Maltid, PackradRad, PackstatusRad } from '@/lib/typer'
 
 /** En tur på Hem: som i Mina turer, och med reservdagarna som matplanen räknar med. */

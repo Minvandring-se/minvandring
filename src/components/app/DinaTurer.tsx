@@ -1,8 +1,7 @@
 import { Plus } from 'lucide-react'
 import { Link } from 'react-router'
 import { Skelett } from '@/components/app/Laddar'
-import { useNyTur } from '@/hooks/useNyTur'
-import { delaUppTurer, kortNedrakning, lokaltDatum, type TurIListan } from '@/lib/turlista'
+import { useNyTur, delaUppTurer, kortNedrakning, lokaltDatum, type TurIListan } from '@/moduler/turer'
 import { cn } from '@/lib/utils'
 
 /** Hur många kommande turer sidomenyn visar. Resten finns på Mina turer. */

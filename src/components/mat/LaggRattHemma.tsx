@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { MAX_ANTAL, manadOchAr, tidigasteDatum, tolkaBastFore } from '@/lib/skafferi'
 import { MAX_RATTNAMN, nyaPortioner, portionertext, rattMedNamn, rattnamnFel, tolkaKoppling } from '@/lib/skafferiratter'
-import { lokaltDatum } from '@/lib/turlista'
+import { lokaltDatum } from '@/moduler/turer'
 import type { Receptkoppling, Skafferiratt } from '@/lib/typer'
 
 /** Ett recept att koppla rätten till, med nyckeln från kopplingsnyckel. */

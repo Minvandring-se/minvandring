@@ -26,13 +26,13 @@ Känt sedan tidigare: inbjudningslänken visas inte förrän migreringen från P
 
 ### 1. Det går inte att bjuda in någon förrän migreringarna är körda
 - **Vad:** Utan migreringen `20261115120000_inbjudningar.sql` visar turen "Det gick inte att hämta länken". Ingen ägare kan alltså bjuda in någon från appen. Knappen "Skapa ny länk" visas ändå för ägaren och ger då bara ett fel.
-- **Var:** `src/components/tur/Inbjudan.tsx:24` (hämtningen) och `:65` (knappen visas även när länken inte gick att hämta). Åtgärden står i `docs/andreas.md`, punkt 2 och 5.
+- **Var:** `src/moduler/turer/komponenter/Inbjudan.tsx:24` (hämtningen) och `:65` (knappen visas även när länken inte gick att hämta). Åtgärden står i `docs/andreas.md`, punkt 2 och 5.
 - **Varför:** Att bjuda in gänget är det appen finns till för. `docs/andreas.md` punkt 1 säger dessutom att det inte går att skapa konto i produktion på grund av fel `VITE_SUPABASE_URL` i Vercel. Jag vet inte om det är rättat. Stämmer det fortfarande kan ingen ny användare komma in alls.
 - **Jobb:** Litet (köra `db push`, rätta variabeln). Att dölja "Skapa ny länk" när länken saknas är också litet.
 - **Kontrollerat** för länken. Vercel-variabeln har jag inte kunnat se.
 
 ### 2. Prova hela inbjudningsresan med ett andra konto
-- **Vad:** En vän får länken, har inget konto, skapar ett, bekräftar mejlet och ska hamna i turen. Koden skickar med turen hela vägen (`src/pages/GaMed.tsx:22`, `src/moduler/konto/sidor/SkapaKonto.tsx:44` med `emailRedirectTo`), men länken i bekräftelsemejlet fungerar bara om Supabase tillåter adressen `https://www.minvandring.se/ga-med/...` under Redirect URLs.
+- **Vad:** En vän får länken, har inget konto, skapar ett, bekräftar mejlet och ska hamna i turen. Koden skickar med turen hela vägen (`src/moduler/turer/sidor/GaMed.tsx:22`, `src/moduler/konto/sidor/SkapaKonto.tsx:44` med `emailRedirectTo`), men länken i bekräftelsemejlet fungerar bara om Supabase tillåter adressen `https://www.minvandring.se/ga-med/...` under Redirect URLs.
 - **Varför:** Det här är den första upplevelsen för alla utom den som skapar turen. Om mejllänken leder till startsidan i stället för turen ser det ut som att inbjudan inte fungerade.
 - **Jobb:** Litet att prova. Okänt att rätta, beror på vad som händer.
 - **Läst i koden.** Inte provat.
@@ -71,9 +71,9 @@ Känt sedan tidigare: inbjudningslänken visas inte förrän migreringen från P
 
 ### 7. Fel som sväljs tyst
 - **Radera turen:** vid fel händer ingenting. `src/pages/Tur.tsx:84`.
-- **Kopiera länk:** `navigator.clipboard.writeText` kan kasta, till exempel utan behörighet. Då visas varken "Kopierad" eller ett fel. `src/components/tur/Inbjudan.tsx:30`.
+- **Kopiera länk:** `navigator.clipboard.writeText` kan kasta, till exempel utan behörighet. Då visas varken "Kopierad" eller ett fel. `src/moduler/turer/komponenter/Inbjudan.tsx:30`.
 - **Profil:** går namnet inte att hämta visas "Inget namn än" och ett tomt fält, som om man saknade namn. `src/moduler/konto/sidor/Profil.tsx:20-31`. Samma i ramen, `src/components/app/AppSkal.tsx:31-39`.
-- **Tomt antal dagar:** raderar man siffran i Vandringsdagar skickas 0, databasen nekar och man får "Det gick inte att spara. Försök igen." utan att förstå varför. `src/components/tur/TurUppgifter.tsx:129`.
+- **Tomt antal dagar:** raderar man siffran i Vandringsdagar skickas 0, databasen nekar och man får "Det gick inte att spara. Försök igen." utan att förstå varför. `src/moduler/turer/komponenter/TurUppgifter.tsx:129`.
 - **Varför:** Användaren vet inte om det är nätet, behörigheten eller ett eget fel.
 - **Jobb:** Litet för var och en.
 - **Kontrollerat** för Profil. Övriga lästa i koden.
@@ -85,7 +85,7 @@ Känt sedan tidigare: inbjudningslänken visas inte förrän migreringen från P
 - **Kontrollerat.**
 
 ### 9. Tillgänglighet i deltagarlistan
-- **Namnfältet saknar etikett.** Det har bara en platshållare. `src/components/tur/Deltagarlista.tsx:143`.
+- **Namnfältet saknar etikett.** Det har bara en platshållare. `src/moduler/turer/komponenter/Deltagarlista.tsx:143`.
 - **Vad rollerna betyder står bara i `title`.** Det syns inte på en telefon och nås inte med tangentbord. `:97` och `:109`. En vandrare som ska välja mellan Ägare, Redigerare och Läsare får ingen hjälp i mobilen.
 - **Felmeddelandet annonseras inte** (`role="alert"` saknas). `:130`.
 - **Jobb:** Litet.
@@ -93,13 +93,13 @@ Känt sedan tidigare: inbjudningslänken visas inte förrän migreringen från P
 
 ### 10. "Fler turer" visas även när det inte finns fler
 - **Vad:** Med en enda tur, det vanligaste läget för en ny användare, visas rubriken "Fler turer", flikarna "Kommande (0)" och "Tidigare (0)" och texten "Inga fler kommande turer." Om alla turer är avslutade saknas det stora kortet, fliken Kommande är förvald och tom, och turerna ligger bakom fliken Tidigare.
-- **Var:** `src/pages/MinaTurer.tsx:21` och `:90-133`.
+- **Var:** `src/moduler/turer/sidor/MinaTurer.tsx:21` och `:90-133`.
 - **Jobb:** Litet. Dölj avsnittet när båda listorna är tomma, välj fliken som har innehåll och visa en uppmaning att planera nästa tur när allt är avslutat.
 - **Läst i koden.**
 
 ### 11. "3 dagar" visas för en tur som ingen har fyllt i
 - **Vad:** En ny tur får 3 dagar och 1 reservdag som standard i databasen. Turens sida visar "Inga datum än · 3 dagar". Listan visar bara "Inga datum än".
-- **Var:** `src/pages/Tur.tsx:104`, jämför `src/components/app/TurKort.tsx:21`.
+- **Var:** `src/pages/Tur.tsx:104`, jämför `src/moduler/turer/komponenter/TurKort.tsx:21`.
 - **Varför:** Det ser ut som något gruppen har bestämt. Vi ska inte visa uppgifter som ingen har angett.
 - **Jobb:** Litet.
 - **Kontrollerat** i webbläsaren.
@@ -120,18 +120,18 @@ Känt sedan tidigare: inbjudningslänken visas inte förrän migreringen från P
 
 ### 14. Rolländringar utan bekräftelse
 - **Vad:** Ägaren kan göra någon annan till ägare, eller göra sig själv till läsare, med ett enda val i listan. En ny ägare kan radera turen och ta bort den första ägaren.
-- **Var:** `src/components/tur/Deltagarlista.tsx:100`.
+- **Var:** `src/moduler/turer/komponenter/Deltagarlista.tsx:100`.
 - **Jobb:** Litet. Fråga innan någon blir ägare och innan man sänker sin egen roll.
 - **Läst i koden.**
 
 ### 15. Bakåtknappen öppnar "Ny tur" igen
 - **Vad:** Formuläret styrs av `?ny=1`. Efter att turen skapats leder bakåt till Mina turer med formuläret öppet. Trycker man på "Ny tur" i sidomenyn när formuläret redan är öppet händer ingenting, och fokus flyttas inte dit.
-- **Var:** `src/pages/MinaTurer.tsx:35` och `:149`.
+- **Var:** `src/moduler/turer/sidor/MinaTurer.tsx:35` och `:149`.
 - **Jobb:** Litet.
 - **Läst i koden.**
 
 ### 16. Smått om tillgänglighet
-- **Flikarna** har `role="tab"` men inte tangentbordsmönstret som hör till (piltangenter). Enklast är vanliga knappar med `aria-pressed`. `src/pages/MinaTurer.tsx:94-118`.
+- **Flikarna** har `role="tab"` men inte tangentbordsmönstret som hör till (piltangenter). Enklast är vanliga knappar med `aria-pressed`. `src/moduler/turer/sidor/MinaTurer.tsx:94-118`.
 - **Röd feltext på sandfärgad yta** har kontrast 4,44:1, strax under 4,5:1 för liten text. Det gäller "Det gick inte att hämta länken" i inbjudningsrutan. På kort och bakgrund klarar den sig (5,35 och 4,91).
 - **Kantlinjerna** runt fält och kort har kontrast 1,3–1,4:1 mot ytan. Fälten känns igen på form och etikett, men för fält rekommenderas 3:1.
 - **Ingen länk "Hoppa till innehållet"** före sidomenyn.
