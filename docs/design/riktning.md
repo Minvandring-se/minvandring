@@ -120,7 +120,7 @@ Från designinventeringen i november 2026 (`Claude outputs/design-inventering/in
 - `Bricka`, alltid rund: grå (`gra`) för fakta (storlek, typ, kost, roll), rost (`rost`) för det man ska lägga märke till (avfärd, det som saknas), hjortron (`hjortron`) för det positiva (det man har, mest energi).
 - Den stora storleken (`stor`) finns bara i turens huvud och på turkortet.
 - ”Kommer snart” (`KommerSnartEtikett`) och ”Snart” (`Snart`) är egna, med streckad kant. ”Snart” används där det är trångt: menyer och flikar.
-- Granskningsmärket (`Granskad`) är eget, eftersom det går att trycka på.
+- Granskningsmärket (`Granskad`) är en liten bricka med bock och texten ”Granskad”, sist i brickraden ovanför rubriken i detaljvyn och på produktkorten. Den högre nivån (stickprov) har fylld bakgrund, den lägre en ram i primärfärgen. Ett tryck visar nivån och datumet på en egen rad under brickorna. Brickan är liten, men tryckytan är 44 px hög. Inne i en annan knapp, som en rad i Mitt förråd, används `GranskadBricka` utan förklaring.
 
 ### Tomt läge, laddning och fel
 

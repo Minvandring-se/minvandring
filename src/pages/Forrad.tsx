@@ -9,7 +9,7 @@ import { TomtLage } from '@/components/app/TomtLage'
 import { HelaForradet, Onskelista, StorstaVinsten, ViktPerKategori } from '@/components/forrad/Forradsoversikt'
 import { Detaljlista } from '@/components/forrad/Detaljlista'
 import { DittKok } from '@/components/forrad/DittKok'
-import { Granskad } from '@/components/forrad/Granskad'
+import { Granskad, GranskadBricka } from '@/components/forrad/Granskad'
 import { Kategorifilter } from '@/components/forrad/Kategorifilter'
 import { ProduktSok } from '@/components/forrad/ProduktSok'
 import { SakFormular } from '@/components/forrad/SakFormular'
@@ -776,8 +776,11 @@ function kladrad(sak: Forradssak): string | null {
   return forradsStorlekText(konEtikett(p.egenskaper), sak.storlek ?? null, viktstorlek(p.egenskaper))
 }
 
-/** Versionen och underkategorin under namnet, som var sin liten etikett, till exempel Regular och Sovsäck. */
-function Underrad({ sak, kok }: { sak: Forradssak; kok?: string | null }) {
+/**
+ * Versionen och underkategorin under namnet, som var sin liten etikett, till exempel Regular och Sovsäck. I listan står
+ * granskningsbrickan sist, utan förklaring eftersom raden själv är en knapp. Förklaringen finns i detaljvyn.
+ */
+function Underrad({ sak, kok, granskad = false }: { sak: Forradssak; kok?: string | null; granskad?: boolean }) {
   const under = underkategoriFor(sak.kategori, sak.underkategori)?.etikett ?? kategoriFor(sak.kategori).etikett
   // Kön och storleken katalogens vikt gäller, för kläder ur katalogen.
   const storlek = kladrad(sak)
@@ -789,6 +792,7 @@ function Underrad({ sak, kok }: { sak: Forradssak; kok?: string | null }) {
           {text}
         </Bricka>
       ))}
+      {granskad && sak.produkter && !viktjamforelse(sak).egen && <GranskadBricka produkt={sak.produkter} />}
     </span>
   )
 }
@@ -870,7 +874,7 @@ function Sakrad({ sak, alla, vy, onVisa }: { sak: Forradssak; alla: Forradssak[]
               <span className="hidden shrink-0 @[28rem]:block">{vikt()}</span>
             </span>
             <span className="flex items-start justify-between gap-3">
-              <Underrad sak={sak} kok={kok} />
+              <Underrad sak={sak} kok={kok} granskad />
               <span className="shrink-0 @[28rem]:hidden">{vikt(true)}</span>
             </span>
             {anteckning}
@@ -884,7 +888,7 @@ function Sakrad({ sak, alla, vy, onVisa }: { sak: Forradssak; alla: Forradssak[]
           </span>
           <span className="min-w-0 space-y-1">
             {namn}
-            <Underrad sak={sak} kok={kok} />
+            <Underrad sak={sak} kok={kok} granskad />
             {anteckning}
           </span>
         </>
@@ -928,7 +932,13 @@ function Sakvy({
       onByt={onByt}
       onStang={onStang}
       ikon={<Kategoriikon kategori={sak.kategori as KategoriNyckel} storlek={96} className="text-muted-foreground" />}
-      brickor={<Underrad sak={sak} kok={kokText(sak, alla)} />}
+      brickor={
+        <>
+          <Underrad sak={sak} kok={kokText(sak, alla)} />
+          {/* Katalogens uppgifter visas i vyn även när saken har egen vikt, så märket står kvar här. I listan, där vikten syns, står det bara utan egen vikt. */}
+          {sak.produkter && <Granskad produkt={sak.produkter} />}
+        </>
+      }
       undertitel={viktjamforelse(sak).egen ? 'Egen vikt' : null}
       nyckeltal={nyckeltal}
       fot={<Sakfot key={sak.id} sak={sak} onAndra={onAndra} onAndrad={onAndrad} onTaBort={onTaBort} />}
@@ -1000,7 +1010,6 @@ function Sakinnehall({ sak, alla, onAndrad }: { sak: Forradssak; alla: Forradssa
         </h3>
         {produkt ? (
           <>
-            <Granskad produkt={produkt} />
             {!granskning(produkt).marke && <p className="text-sm text-muted-foreground">{granskning(produkt).forklaring}</p>}
             {viktiga.length > 0 && <Detaljlista rader={viktiga} />}
             {ovriga.length > 0 && (
