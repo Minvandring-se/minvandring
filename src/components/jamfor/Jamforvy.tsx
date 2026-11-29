@@ -2,12 +2,11 @@ import { Check, Plus, Star, X } from 'lucide-react'
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { KOLUMNER } from '@/components/forrad/PassarMed'
-import { SakFormular } from '@/components/forrad/SakFormular'
+import { SakPanel } from '@/components/forrad/SakPanel'
 import { Sortikon } from '@/components/jamfor/Sortikon'
 import { LaggISkafferi } from '@/components/mat/LaggISkafferi'
 import { Bricka } from '@/components/ui/bricka'
 import { Button } from '@/components/ui/button'
-import { Dialog } from '@/components/ui/dialog'
 import { Panel } from '@/components/ui/panel'
 import { SokFalt } from '@/components/ui/sokfalt'
 import { useJamfor } from '@/hooks/useJamfor'
@@ -300,8 +299,9 @@ function Produktjamforelse({ saker, sort, onStang }: { saker: Jamforsak[]; sort:
         }
       />
       {laggTill && (
-        <Dialog etikett="Lägg i Mitt förråd" onStang={() => setLaggTill(null)}>
-          <SakFormular
+        <SakPanel
+            rubrik="Lägg i Mitt förråd"
+            onStang={() => setLaggTill(null)}
             forval={forvalFranProdukt(laggTill)}
             onKlar={() => {
               setLaggTill(null)
@@ -309,7 +309,6 @@ function Produktjamforelse({ saker, sort, onStang }: { saker: Jamforsak[]; sort:
             }}
             onAvbryt={() => setLaggTill(null)}
           />
-        </Dialog>
       )}
     </>
   )

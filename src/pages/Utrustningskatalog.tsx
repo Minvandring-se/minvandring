@@ -7,13 +7,12 @@ import { Laddfel } from '@/components/app/Laddfel'
 import { TomtLage } from '@/components/app/TomtLage'
 import { Granskad } from '@/components/forrad/Granskad'
 import { KOLUMNER, PassarMed, type Kokval } from '@/components/forrad/PassarMed'
-import { SakFormular } from '@/components/forrad/SakFormular'
+import { SakPanel } from '@/components/forrad/SakPanel'
 import { Bricka } from '@/components/ui/bricka'
 import { Button } from '@/components/ui/button'
 import { JamforKnapp } from '@/components/jamfor/JamforKnapp'
 import { Jamforlist } from '@/components/jamfor/Jamforlist'
 import { DETALJ_ATTRIBUT, DetaljVy, FinnsHos } from '@/components/ui/detaljvy'
-import { Dialog } from '@/components/ui/dialog'
 import { KommerSnartEtikett } from '@/components/ui/kommerSnart'
 import { Sokruta } from '@/components/ui/sokruta'
 import { Select } from '@/components/ui/select'
@@ -311,8 +310,9 @@ export function Utrustningskatalog() {
       )}
 
       {laggTill && (
-        <Dialog etikett="Lägg i förrådet" onStang={() => setLaggTill(null)}>
-          <SakFormular
+        <SakPanel
+            rubrik="Lägg i Mitt förråd"
+            onStang={() => setLaggTill(null)}
             forval={forvalFranProdukt(laggTill)}
             onKlar={() => {
               markeraIForradet([laggTill])
@@ -320,7 +320,6 @@ export function Utrustningskatalog() {
             }}
             onAvbryt={() => setLaggTill(null)}
           />
-        </Dialog>
       )}
 
       <Jamforlist />

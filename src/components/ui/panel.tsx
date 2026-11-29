@@ -64,6 +64,43 @@ export function Panel({
       </Bildpanel>
     )
   return (
+    <Formpanel etikett={etikett} rubrik={rubrik} fot={fot} mitten={mitten} bred={bred} underRubrik={underRubrik} onSlojklick={onSlojklick} aterfokus={aterfokus} onStang={onStang}>
+      {children}
+    </Formpanel>
+  )
+}
+
+/**
+ * Panelen med rubrik överst, för formulär, val och jämförelsen. Samma skal som detaljvyn: ett ark nerifrån i mobil med
+ * handtag, som stängs med ett drag nedåt på handtaget eller rubriken, och från md en ruta som flyter 12 px från kanterna
+ * med rundade hörn och skugga, från höger eller i mitten. Rubriken och krysset står överst, innehållet scrollar och
+ * foten står fast längst ner. Utan fot finns ingen fot.
+ */
+function Formpanel({
+  etikett,
+  rubrik,
+  fot,
+  mitten,
+  bred,
+  underRubrik,
+  onSlojklick,
+  aterfokus,
+  onStang,
+  children,
+}: {
+  etikett: string
+  rubrik: ReactNode
+  fot?: ReactNode
+  mitten: boolean
+  bred: boolean
+  underRubrik?: ReactNode
+  onSlojklick?: (x: number, y: number) => boolean
+  aterfokus?: () => HTMLElement | null
+  onStang: () => void
+  children: ReactNode
+}) {
+  const { ark, dra } = useDragStang(onStang)
+  return (
     <Dialog
       etikett={etikett}
       onStang={onStang}
@@ -72,18 +109,25 @@ export function Panel({
       utgang={() => (dator() ? (mitten ? 'tona' : 'hoger') : 'ner')}
       fokusPaDialogen
       className={cn(
-        // Samma skal som detaljvyn: ett ark nerifrån i mobil, och från md en ruta som flyter 12 px från kanterna med
-        // rundade hörn och skugga, från höger eller i mitten.
-        'mx-0 mt-auto mb-0 max-h-[90dvh] w-full overflow-hidden rounded-t-yta rounded-b-none bg-card shadow-lyft motion-safe:animate-ark-upp md:rounded-yta',
+        'mx-0 mt-auto mb-0 max-h-[90dvh] w-full overflow-visible rounded-none bg-transparent',
         bred
-          ? 'h-[calc(100dvh-0.75rem)] max-h-none md:my-3 md:mr-3 md:ml-auto md:h-[calc(100dvh-1.5rem)] md:w-[min(56rem,calc(100%-1.5rem))] md:motion-safe:animate-panel-in'
+          ? 'h-[calc(100dvh-0.75rem)] max-h-none md:my-3 md:mr-3 md:ml-auto md:h-[calc(100dvh-1.5rem)] md:w-[min(56rem,calc(100%-1.5rem))]'
           : mitten
-            ? 'md:m-auto md:h-[min(85dvh,46rem)] md:max-h-[85dvh] md:w-[min(100%-2rem,40rem)] md:motion-safe:animate-ruta-in'
-            : 'md:my-3 md:mr-3 md:ml-auto md:h-[calc(100dvh-1.5rem)] md:max-h-none md:w-[30rem] md:motion-safe:animate-panel-in',
+            ? 'md:m-auto md:h-[min(85dvh,46rem)] md:max-h-[85dvh] md:w-[min(100%-2rem,40rem)]'
+            : 'md:my-3 md:mr-3 md:ml-auto md:h-[calc(100dvh-1.5rem)] md:max-h-none md:w-[30rem]',
       )}
     >
-      <div className={cn('flex flex-col', bred ? 'h-full' : cn('max-h-[90dvh]', mitten ? 'md:h-full md:max-h-[85dvh]' : 'md:h-full md:max-h-none'))}>
-        <div className="border-b border-border px-5 pt-4 pb-3 sm:px-6">
+      <div
+        ref={ark}
+        className={cn(
+          'relative flex max-h-[90dvh] flex-col overflow-hidden rounded-t-yta bg-card shadow-lyft motion-safe:animate-ark-upp md:rounded-yta',
+          bred ? 'h-full max-h-none md:motion-safe:animate-panel-in' : mitten ? 'md:h-full md:max-h-[85dvh] md:motion-safe:animate-ruta-in' : 'md:h-full md:max-h-none md:motion-safe:animate-panel-in',
+        )}
+      >
+        <div {...dra} className="touch-none border-b border-border px-5 pt-5 pb-3 sm:px-6 md:touch-auto md:pt-4">
+          <span aria-hidden className="absolute inset-x-0 top-0 flex h-5 justify-center pt-2 md:hidden">
+            <span className="h-1.5 w-10 rounded-full bg-muted-foreground/40" />
+          </span>
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1">{rubrik}</div>
             <button
@@ -103,11 +147,53 @@ export function Panel({
     </Dialog>
   )
 }
-
 const dator = () => window.matchMedia('(min-width: 48rem)').matches
 const storSkarm = () => window.matchMedia('(min-width: 64rem)').matches
 const minskaRorelse = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
+/**
+ * Drag nedåt för att stänga ett ark i mobil. Arket följer fingret, och släpps det förbi gränsen (skaStangas) stängs
+ * det, annars glider det tillbaka. Utgången spelas av Dialog och börjar där arket släpptes. kanBorja säger om ett drag
+ * får börja just nu, till exempel bara när innehållet står högst upp.
+ */
+function useDragStang(onStang: () => void, kanBorja: () => boolean = () => true) {
+  const ark = useRef<HTMLDivElement>(null)
+  const drag = useRef<{ id: number; y: number; t: number; dy: number } | null>(null)
+
+  function flytta(dy: number, mjukt: boolean) {
+    const el = ark.current
+    if (!el) return
+    el.style.transition = mjukt && !minskaRorelse() ? 'transform 200ms ease' : ''
+    el.style.transform = dy > 0 ? `translateY(${dy}px)` : ''
+  }
+
+  const handlers = {
+    onPointerDown(e: PointerEvent<HTMLElement>) {
+      if (dator() || e.button !== 0 || (e.target as HTMLElement).closest('button, a, input, select, textarea') || !kanBorja()) return
+      drag.current = { id: e.pointerId, y: e.clientY, t: e.timeStamp, dy: 0 }
+      e.currentTarget.setPointerCapture(e.pointerId)
+    },
+    onPointerMove(e: PointerEvent<HTMLElement>) {
+      const d = drag.current
+      if (!d || d.id !== e.pointerId) return
+      d.dy = Math.max(0, e.clientY - d.y)
+      flytta(d.dy, false)
+    },
+    onPointerUp(e: PointerEvent<HTMLElement>) {
+      const d = drag.current
+      if (!d || d.id !== e.pointerId) return
+      drag.current = null
+      const fart = d.dy / Math.max(1, e.timeStamp - d.t)
+      if (skaStangas(d.dy, ark.current?.offsetHeight ?? 0, fart)) onStang()
+      else flytta(0, true)
+    },
+    onPointerCancel() {
+      drag.current = null
+      flytta(0, true)
+    },
+  }
+  return { ark, dra: handlers }
+}
 /** Om skärmen är minst lg, och följer med när fönstret ändras. Falskt när sidan ritas utan webbläsare. */
 function useStorSkarm(): boolean {
   return useSyncExternalStore(
@@ -144,20 +230,13 @@ function Bildpanel({
   onStang: () => void
   children: ReactNode
 }) {
-  const ark = useRef<HTMLDivElement>(null)
   const scroll = useRef<HTMLDivElement>(null)
   const bildyta = useRef<HTMLDivElement>(null)
-  const drag = useRef<{ id: number; y: number; t: number; dy: number } | null>(null)
+  // Draget för att stänga börjar bara när innehållet står högst upp, annars scrollar man.
+  const { ark, dra } = useDragStang(onStang, () => (scroll.current?.scrollTop ?? 0) <= 0)
   // I den stora rutan från lg står bilden fast i en egen kolumn. Annars ligger den i det som scrollar.
   const bildIKolumn = useStorSkarm() && stor
   const [forbi, setForbi] = useState(false)
-
-  function flytta(dy: number, mjukt: boolean) {
-    const el = ark.current
-    if (!el) return
-    el.style.transition = mjukt && !minskaRorelse() ? 'transform 200ms ease' : ''
-    el.style.transform = dy > 0 ? `translateY(${dy}px)` : ''
-  }
 
   /**
    * När man scrollar glider bilden upp med innehållet, tonas ut och krymper lätt (bara med rörelse påslagen). När den
@@ -178,31 +257,6 @@ function Bildpanel({
     setForbi(s.scrollTop > hojd - 56)
   }
 
-  // Drag nedåt för att stänga, bara i mobil och bara när innehållet står högst upp. Bildvisningen tar dragen i sidled.
-  function borja(e: PointerEvent<HTMLDivElement>) {
-    if (dator() || e.button !== 0 || (e.target as HTMLElement).closest('button, a') || (scroll.current?.scrollTop ?? 0) > 0) return
-    drag.current = { id: e.pointerId, y: e.clientY, t: e.timeStamp, dy: 0 }
-    e.currentTarget.setPointerCapture(e.pointerId)
-  }
-  function rora(e: PointerEvent<HTMLDivElement>) {
-    const d = drag.current
-    if (!d || d.id !== e.pointerId) return
-    d.dy = Math.max(0, e.clientY - d.y)
-    flytta(d.dy, false)
-  }
-  function slappa(e: PointerEvent<HTMLDivElement>) {
-    const d = drag.current
-    if (!d || d.id !== e.pointerId) return
-    drag.current = null
-    const fart = d.dy / Math.max(1, e.timeStamp - d.t)
-    if (skaStangas(d.dy, ark.current?.offsetHeight ?? 0, fart)) onStang()
-    else flytta(0, true)
-  }
-  function avbryt() {
-    drag.current = null
-    flytta(0, true)
-  }
-  const dra = { onPointerDown: borja, onPointerMove: rora, onPointerUp: slappa, onPointerCancel: avbryt }
 
   const bildklass = cn('relative shrink-0 overflow-hidden bg-muted', utanBild ? 'h-[170px] md:h-[240px]' : 'h-[300px] md:h-[360px]')
   const bilden = bildIKolumn ? (

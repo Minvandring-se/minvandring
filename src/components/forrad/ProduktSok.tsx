@@ -11,7 +11,7 @@ import { granskning } from '@/lib/granskning'
 import { arKlader, viktstorlekText } from '@/lib/produktegenskaper'
 import { SokFalt } from '@/components/ui/sokfalt'
 import { Select } from '@/components/ui/select'
-import { KATEGORIER, arKategori, arUnderkategori, formateraVikt, kategoriFor, underkategoriFor, underkategorierFor, type KategoriNyckel, type UnderkategoriNyckel } from '@/lib/forrad'
+import { KATEGORIER, arKategori, arUnderkategori, formateraVikt, kategoriFor, underkategoriFor, underkategorierFor, type KategoriNyckel, type SaknadGrundsak, type UnderkategoriNyckel } from '@/lib/forrad'
 import {
   antalText,
   gArAttSoka,
@@ -37,6 +37,8 @@ interface Props {
   finnsRedan: ReadonlySet<string>
   /** Förrådets saker, för att se vad som redan finns när man hämtar från en tur. */
   forrad: readonly { namn: string; produkt_id: string | null }[]
+  /** De tunga sakerna man saknar, som snabbval innan man har sökt. */
+  saknade?: readonly SaknadGrundsak[]
   /** En sak har lagts i förrådet. Rutan står kvar, så att man kan lägga till fler. */
   onTillagd: (sakId: string, namn: string) => void
   /** Kategorin som är vald när rutan öppnas, till exempel från en uppmaning i De fyra tunga. */
@@ -62,7 +64,7 @@ const radKlass =
  * Första steget i Lägg till: välj kategori och märke och sök i produktkatalogen.
  * Varje modell är en rad. Har den flera storlekar väljer man en av dem, annars läggs saken till direkt.
  */
-export function ProduktSok({ finnsRedan, forrad, startKategori, startUnderkategori, onTillagd, onEgen }: Props) {
+export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, startUnderkategori, onTillagd, onEgen }: Props) {
   const id = useId()
   const [text, setText] = useState('')
   const [kategori, setKategori] = useState<KategoriNyckel | ''>(startKategori ?? '')
@@ -313,6 +315,18 @@ export function ProduktSok({ finnsRedan, forrad, startKategori, startUnderkatego
         </div>
       </div>
 
+      {/* Innan man har sökt: det som saknas och kategorierna som snabbval, i stället för en tom lista. */}
+      {!sokbar && (
+        <Snabbval
+          saknade={saknade}
+          onSaknad={(s) => {
+            bytKategori(s.kategori)
+            setUnderkategori(s.underkategori)
+          }}
+          onKategori={bytKategori}
+        />
+      )}
+
       <div className="space-y-2">
         <div aria-live="polite" className="text-sm text-muted-foreground">
           {sokbar && !aktuellt && <p>Hämtar produkter …</p>}
@@ -382,6 +396,48 @@ export function ProduktSok({ finnsRedan, forrad, startKategori, startUnderkatego
         </p>
       )}
 
+    </div>
+  )
+}
+
+/** Snabbvalen innan man har sökt: de tunga sakerna man saknar och kategorierna. Ett tryck väljer kategorin, och sorten för en sak som saknas. */
+function Snabbval({ saknade, onSaknad, onKategori }: { saknade: readonly SaknadGrundsak[]; onSaknad: (s: SaknadGrundsak) => void; onKategori: (k: KategoriNyckel) => void }) {
+  const id = useId()
+  const knapp = 'inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-card px-4 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
+  return (
+    <div className="space-y-4">
+      {saknade.length > 0 && (
+        <section aria-labelledby={`${id}-saknas`} className="space-y-2">
+          <h3 id={`${id}-saknas`} className="font-sans text-sm font-semibold">
+            Det här saknas i ditt förråd
+          </h3>
+          <ul className="flex flex-wrap gap-2">
+            {saknade.map((s) => (
+              <li key={s.grupp}>
+                <button type="button" onClick={() => onSaknad(s)} className={cn(knapp, 'border-dashed')}>
+                  <Plus className="size-4 text-hjortron-ikon" aria-hidden />
+                  {underkategoriFor(s.kategori, s.underkategori)?.etikett ?? kategoriFor(s.kategori).etikett}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <section aria-labelledby={`${id}-kategorier`} className="space-y-2">
+        <h3 id={`${id}-kategorier`} className="font-sans text-sm font-semibold">
+          Eller välj en kategori
+        </h3>
+        <ul className="flex flex-wrap gap-2">
+          {KATEGORIER.map((k) => (
+            <li key={k.nyckel}>
+              <button type="button" onClick={() => onKategori(k.nyckel)} className={knapp}>
+                <Kategoriikon kategori={k.nyckel} storlek={18} className="size-4" />
+                {k.etikett}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   )
 }
