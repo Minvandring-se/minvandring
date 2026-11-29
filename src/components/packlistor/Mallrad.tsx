@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { formateraVikt } from '@/lib/forrad'
-import { MALLVEM_TEXT, mallvem, visadVikt, visatNamn, type Mallvem, type Packmallrad } from '@/lib/packmallar'
+import { MALLVEM_TEXT, kladinfo, mallvem, radnamn, uppskattadVikt, visadVikt, visatNamn, type Mallvem, type Packmallrad } from '@/lib/packmallar'
 import { tolkaVikt, visaTolkning } from '@/lib/viktfalt'
 
 export interface Mallandring {
@@ -52,15 +52,29 @@ export function Mallrad({
         <span className="min-w-0 flex-1">
           <span className="block font-medium break-words">
             {rad.antal > 1 && <span className="text-muted-foreground">{rad.antal} × </span>}
-            {rad.namn.replaceAll('-', '‑')}
+            {radnamn(rad).replaceAll('-', '‑')}
           </span>
           <span className="mt-1 flex flex-wrap gap-1.5">
             <Bricka ton={mallvem(rad) === 'jag' ? 'gra' : 'hjortron'}>{MALLVEM_TEXT[mallvem(rad)]}</Bricka>
+            {kladinfo(rad).length > 0 && <Bricka>{kladinfo(rad).join(' · ')}</Bricka>}
           </span>
         </span>
         {!utanVikt && (
           <span className={cn('shrink-0 text-right text-sm tabular-nums', vikt === null ? 'text-muted-foreground italic' : 'font-semibold')}>
-            {vikt === null ? 'Ingen vikt' : formateraVikt(vikt * Math.max(1, rad.antal))}
+            {vikt === null ? (
+              'Ingen vikt'
+            ) : (
+              <>
+                {uppskattadVikt(rad) && (
+                  <>
+                    <span aria-hidden>≈ </span>
+                    <span className="sr-only">ungefär </span>
+                  </>
+                )}
+                {formateraVikt(vikt * Math.max(1, rad.antal))}
+                {uppskattadVikt(rad) && <span className="block text-xs font-normal text-muted-foreground">Uppskattad</span>}
+              </>
+            )}
           </span>
         )}
         {redigerbar && lage === 'visa' && (

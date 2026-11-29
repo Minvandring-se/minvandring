@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ledigtMallnamn, mallraderFranForrad, mallPerKategori, mallvem, mallvikter, nastaSortering, nyMallrad, sakerText, sammanfatta, tolkaMallnamn, vemKolumner, visatNamn, type Packmallrad } from './packmallar'
+import { kladinfo, ledigtMallnamn, mallraderFranForrad, radnamn, uppskattadVikt, mallPerKategori, mallvem, mallvikter, nastaSortering, nyMallrad, sakerText, sammanfatta, tolkaMallnamn, vemKolumner, visatNamn, type Packmallrad } from './packmallar'
 
 const rad = (r: Partial<Packmallrad>): Packmallrad => ({
   id: r.namn ?? 'x',
@@ -108,6 +108,8 @@ describe('mallvikter', () => {
         { kategori: 'sova', vikt: 800 },
         { kategori: 'klader', vikt: 120 },
       ],
+      bas_ungefar: false,
+      gemensamt_ungefar: false,
     })
   })
 })
@@ -156,5 +158,37 @@ describe('mallraderFranForrad', () => {
 
   it('börjar på 1 i en tom mall', () => {
     expect(mallraderFranForrad('m1', [{ namn: 'a', kategori: 'sova', underkategori: null, antal: 1, vikt_g: 1, typ: 'ryggsack' }], [])[0].sortering).toBe(1)
+  })
+})
+
+describe('förrådets uppgifter i packlistan', () => {
+  const regnjacka = { packvikt_g: 530, granskad: null, kontrollerad: null, kalla_typ: 'butik' as const, underkategori: 'regnklader', egenskaper: { kon: 'herr' } }
+
+  it('katalogens ogranskade vikt är uppskattad, men inte en ändrad vikt, en granskad vikt eller en egen modell', () => {
+    expect(uppskattadVikt(rad({ vikt_g: 530, produkter: regnjacka }))).toBe(true)
+    expect(uppskattadVikt(rad({ vikt_g: 540, produkter: regnjacka }))).toBe(false)
+    expect(uppskattadVikt(rad({ vikt_g: 530, produkter: { ...regnjacka, kalla_typ: 'tillverkare', granskad: '2026-11-01' } }))).toBe(false)
+    expect(uppskattadVikt(rad({ vikt_g: 530, alla: true, egen_namn: 'Min jacka', produkter: regnjacka }))).toBe(false)
+    expect(uppskattadVikt(rad({ vikt_g: 530 }))).toBe(false)
+  })
+
+  it('ett klädesplagg visas utan M sist, med kön och storlek för sig', () => {
+    const r = rad({ namn: 'Fjällräven Keb Eco-Shell Jacket M', storlek: 'L', produkter: regnjacka })
+    expect(radnamn(r)).toBe('Fjällräven Keb Eco-Shell Jacket')
+    expect(kladinfo(r)).toEqual(['Herr', 'L'])
+    expect(kladinfo(rad({ namn: 'Kajka 85' }))).toEqual([])
+  })
+
+  it('den uppskattade vikten markerar basvikten eller det gemensamma, där raden räknas', () => {
+    const v = mallvikter([rad({ vikt_g: 530, gemensam: true, produkter: regnjacka }), rad({ vikt_g: 300 })])
+    expect([v.bas_ungefar, v.gemensamt_ungefar]).toEqual([false, true])
+  })
+
+  it('storleken följer med från förrådet till mallen', () => {
+    const sak = { namn: 'Jacka', kategori: 'klader', underkategori: 'regnklader', antal: 1, vikt_g: 530, typ: 'ryggsack' as const, storlek: ' L ' }
+    expect(mallraderFranForrad('m', [sak], [])[0].storlek).toBe('L')
+    expect(mallraderFranForrad('m', [{ ...sak, storlek: null }], [])[0].storlek).toBeNull()
+    // En rad som alla ska ha delas av alla och har ingen storlek.
+    expect(mallraderFranForrad('m', [sak], [], 'alla')[0].storlek).toBeNull()
   })
 })

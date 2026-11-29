@@ -173,7 +173,7 @@ export function viktrader(rader: readonly PackradRad[], status: readonly Packsta
 export type NyPackrad = Pick<
   PackradRad,
   'tur_id' | 'namn' | 'kategori' | 'underkategori' | 'produkt_id' | 'antal' | 'vikt_g' | 'typ' | 'bars_av' | 'alla' | 'gemensam' | 'notering'
->
+> & { storlek?: string | null }
 
 export type Bars = { som: 'jag'; id: string } | { som: 'gemensam'; id: string | null } | { som: 'alla' }
 
@@ -194,6 +194,8 @@ export function packradFranSak(sak: Forradssak, turId: string, bars: Bars): NyPa
     vikt_g: sak.vikt_g,
     typ: sak.typ,
     notering: null,
+    // En rad som alla ska ha delas av alla och har ingen storlek.
+    storlek: bars.som === 'alla' ? null : sak.storlek?.trim() || null,
     ...barsKolumner(bars),
   }
 }

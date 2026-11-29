@@ -1,27 +1,35 @@
 import { Sektion } from '@/components/ui/sektion'
 import { formateraVikt, kategoriFor } from '@/lib/forrad'
 import { sakerText, type Mallvikter } from '@/lib/packmallar'
+import { cn } from '@/lib/utils'
 
-/** Vikten överst på en mall: din basvikt, det gemensamma, förbrukning och på kroppen, och basvikten per kategori. */
+/**
+ * Vikten för en mall: din basvikt, det gemensamma, förbrukning och på kroppen på var sin rad, med ≈ när en vikt är
+ * uppskattad, och basvikten per kategori.
+ */
 export function Mallvikt({ vikter, saker, utanVikt }: { vikter: Mallvikter; saker: number; utanVikt: number }) {
   const tyngst = vikter.perKategori[0]?.vikt ?? 0
   return (
     <Sektion rubrik="Vikt">
-      <div className="flex items-baseline justify-between gap-3">
-        <span className="font-medium">Din basvikt</span>
-        <span className="font-heading text-2xl font-semibold tabular-nums">{formateraVikt(vikter.bas_g)}</span>
-      </div>
+      {/* Det du bär själv och det gemensamma står för sig, så att det syns vad som räknas in i din basvikt. */}
+      <dl className="divide-y divide-border">
+        <Viktrad
+          etikett="Din basvikt"
+          forklaring="Det du bär själv och det alla har var sin av"
+          vikt={vikter.bas_g}
+          ungefar={vikter.bas_ungefar}
+          stor
+        />
+        {vikter.gemensamt_g > 0 && (
+          <Viktrad etikett="Gemensamt" forklaring="En person bär det åt gruppen, räknas inte i din basvikt" vikt={vikter.gemensamt_g} ungefar={vikter.gemensamt_ungefar} />
+        )}
+        {vikter.forbrukas_g > 0 && <Viktrad etikett="Förbrukning" forklaring="Mat, vatten och bränsle" vikt={vikter.forbrukas_g} />}
+        {vikter.kropp_g > 0 && <Viktrad etikett="På kroppen" forklaring="Det du har på dig" vikt={vikter.kropp_g} />}
+      </dl>
       <p className="text-sm text-muted-foreground">
-        {[
-          vikter.gemensamt_g > 0 && `Gemensamt ${formateraVikt(vikter.gemensamt_g)}`,
-          vikter.forbrukas_g > 0 && `förbrukning ${formateraVikt(vikter.forbrukas_g)}`,
-          vikter.kropp_g > 0 && `på kroppen ${formateraVikt(vikter.kropp_g)}`,
-          sakerText(saker),
-        ]
-          .filter(Boolean)
-          .join(', ')
-          .replace(/^./, (c) => c.toUpperCase())}
-        {utanVikt > 0 && `. ${utanVikt === 1 ? '1 sak saknar' : `${utanVikt} saker saknar`} vikt`}
+        {sakerText(saker)}
+        {utanVikt > 0 && `, ${utanVikt === 1 ? '1 saknar' : `${utanVikt} saknar`} vikt`}
+        {(vikter.bas_ungefar || vikter.gemensamt_ungefar) && '. ≈ betyder att någon vikt är uppskattad'}.
       </p>
       {vikter.perKategori.length > 0 && (
         <ul className="space-y-2">
@@ -38,7 +46,27 @@ export function Mallvikt({ vikter, saker, utanVikt }: { vikter: Mallvikter; sake
           ))}
         </ul>
       )}
-      <p className="text-sm text-muted-foreground">Basvikten är det du bär i ryggsäcken: dina egna saker och sådant som alla har var sin av.</p>
     </Sektion>
+  )
+}
+
+/** En rad i viktkortet: namnet med en kort förklaring och vikten, med ≈ när den innehåller en uppskattad vikt. */
+function Viktrad({ etikett, forklaring, vikt, ungefar = false, stor = false }: { etikett: string; forklaring: string; vikt: number; ungefar?: boolean; stor?: boolean }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 py-2 first:pt-0">
+      <dt className="min-w-0">
+        <span className="block font-medium">{etikett}</span>
+        <span className="block text-xs text-muted-foreground">{forklaring}</span>
+      </dt>
+      <dd className={cn('shrink-0 tabular-nums', stor ? 'font-heading text-2xl font-semibold' : 'font-semibold')}>
+        {ungefar && (
+          <>
+            <span aria-hidden>≈ </span>
+            <span className="sr-only">ungefär </span>
+          </>
+        )}
+        {formateraVikt(vikt)}
+      </dd>
+    </div>
   )
 }

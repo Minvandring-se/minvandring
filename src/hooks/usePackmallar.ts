@@ -6,12 +6,12 @@ import { supabase } from '@/lib/supabase'
 
 export type Mallage = { lage: 'laddar' } | { lage: 'fel' } | { lage: 'klar'; mallar: Packmall[] }
 
-const KOLUMNER = 'id, namn, fran_tur_namn, skapad, packmallrader (id, namn, kategori, underkategori, antal, vikt_g, typ, alla, gemensam, egen_namn, egen_vikt_g, sortering)'
+const KOLUMNER = 'id, namn, fran_tur_namn, skapad, packmallrader (id, namn, kategori, underkategori, antal, vikt_g, typ, alla, gemensam, egen_namn, egen_vikt_g, sortering, produkt_id, storlek, produkter!packmallrader_produkt_id_fkey (packvikt_g, granskad, kontrollerad, kalla_typ, underkategori, egenskaper))'
 
 async function hamta(): Promise<Packmall[] | null> {
   if (!supabase) return null
   const { data, error } = await supabase.from('packmallar').select(KOLUMNER).order('skapad', { ascending: false })
-  return error ? null : (data as Packmall[])
+  return error ? null : (data as unknown as Packmall[])
 }
 
 /** Den inloggades mallar med rader. Bara de egna går att läsa. */
@@ -79,7 +79,7 @@ export function usePackmall(id: string): { lage: EnMall; laddaOm: () => Promise<
     if (!supabase) return { lage: 'fel' }
     const { data, error } = await supabase.from('packmallar').select(KOLUMNER).eq('id', id).maybeSingle()
     if (error) return { lage: error.code === '22P02' ? 'saknas' : 'fel' }
-    return data ? { lage: 'klar', mall: data as Packmall } : { lage: 'saknas' }
+    return data ? { lage: 'klar', mall: data as unknown as Packmall } : { lage: 'saknas' }
   }, [id])
 
   const laddaOm = useCallback(async () => setLage(await hamtaEn()), [hamtaEn])
