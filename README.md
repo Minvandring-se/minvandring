@@ -2,6 +2,8 @@
 
 Planera. Packa. Upplev. Planera vandringen tillsammans: packning, mat och rutt på ett ställe.
 
+Ny i koden? Börja med [docs/arkitektur.md](docs/arkitektur.md): vad appen gör, tekniken, modulerna och hur data går till Supabase. Varje modul i `src/moduler/` och ramen i `src/app/` har en egen README.md.
+
 ## Kom igång
 
 ```bash
@@ -35,4 +37,4 @@ npx supabase db push --remote
 | `npm test` | Kör testerna |
 | `npm run lint` | Kollar koden |
 
-Vad som ska byggas först står i [docs/version-1.md](docs/version-1.md). Regler för koden (och för Claude Code) står i [CLAUDE.md](CLAUDE.md).
+Mer i [docs/arkitektur.md](docs/arkitektur.md). Vad som finns och vad som är planerat står i [docs/funktioner.md](docs/funktioner.md), och vad som skulle byggas först i [docs/version-1.md](docs/version-1.md). Regler för koden (och för Claude Code) står i [CLAUDE.md](CLAUDE.md), och designen i [docs/design/riktning.md](docs/design/riktning.md).
