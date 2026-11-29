@@ -1,6 +1,8 @@
 import { Pencil, X } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
+import { Bricka } from '@/components/ui/bricka'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { formateraVikt } from '@/lib/forrad'
@@ -24,12 +26,15 @@ export function Mallrad({
   sparar,
   onAndra,
   onTaBort,
+  utanVikt = false,
 }: {
   rad: Packmallrad
   redigerbar: boolean
   sparar: boolean
   onAndra?: (andring: Mallandring) => Promise<boolean>
   onTaBort?: () => void
+  /** Hela listan saknar vikter (en färdig lista från MinVandring), så ingen vikt visas. */
+  utanVikt?: boolean
 }) {
   const [lage, setLage] = useState<'visa' | 'andra' | 'fraga'>('visa')
   const vikt = visadVikt(rad)
@@ -42,15 +47,22 @@ export function Mallrad({
     )
 
   return (
-    <li className="space-y-1 py-2">
+    <li className="space-y-1 py-2.5">
       <div className="flex min-h-11 items-center gap-2">
-        <span className="flex min-w-0 flex-1 items-baseline justify-between gap-3">
-          <span className="line-clamp-2 min-w-0 [overflow-wrap:normal]">
-            {rad.antal > 1 && `${rad.antal} × `}
+        <span className="min-w-0 flex-1">
+          <span className="block font-medium break-words">
+            {rad.antal > 1 && <span className="text-muted-foreground">{rad.antal} × </span>}
             {rad.namn.replaceAll('-', '‑')}
           </span>
-          <span className="shrink-0 text-sm tabular-nums">{vikt === null ? 'Ingen vikt' : formateraVikt(vikt * Math.max(1, rad.antal))}</span>
+          <span className="mt-1 flex flex-wrap gap-1.5">
+            <Bricka ton={mallvem(rad) === 'jag' ? 'gra' : 'hjortron'}>{MALLVEM_TEXT[mallvem(rad)]}</Bricka>
+          </span>
         </span>
+        {!utanVikt && (
+          <span className={cn('shrink-0 text-right text-sm tabular-nums', vikt === null ? 'text-muted-foreground italic' : 'font-semibold')}>
+            {vikt === null ? 'Ingen vikt' : formateraVikt(vikt * Math.max(1, rad.antal))}
+          </span>
+        )}
         {redigerbar && lage === 'visa' && (
           <>
             <Button variant="ghost" size="ikon" aria-label={`Ändra ${rad.namn}`} className="text-muted-foreground" onClick={() => setLage('andra')}>
@@ -63,7 +75,6 @@ export function Mallrad({
         )}
       </div>
       {rad.egen_namn && <p className="text-sm break-words">Din modell: {visatNamn(rad)}</p>}
-      <p className="text-sm text-muted-foreground">{MALLVEM_TEXT[mallvem(rad)]}</p>
       {lage === 'fraga' && (
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <span className="text-sm font-medium">Ta bort ur packlistan?</span>

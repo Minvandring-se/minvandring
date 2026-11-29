@@ -11,7 +11,7 @@ export function Mallkort({ mall }: { mall: Packmall }) {
       till={`/packlistor/${mall.id}`}
       ikon="packlistor"
       namn={mall.namn}
-      text={mall.fran_tur_namn ? `Från ${mall.fran_tur_namn}` : null}
+      text={mall.fran_tur_namn ? `Från ${mall.fran_tur_namn}. Bara du ser den.` : 'Bara du ser den.'}
       fakta={fakta.filter((f): f is string => f !== null)}
     />
   )
