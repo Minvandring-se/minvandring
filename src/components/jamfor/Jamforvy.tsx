@@ -1,4 +1,4 @@
-import { Check, Plus, X } from 'lucide-react'
+import { Check, Plus, Star, X } from 'lucide-react'
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { KOLUMNER } from '@/components/forrad/PassarMed'
@@ -12,9 +12,14 @@ import { Panel } from '@/components/ui/panel'
 import { SokFalt } from '@/components/ui/sokfalt'
 import { useJamfor } from '@/hooks/useJamfor'
 import { useMatkatalog } from '@/hooks/useMatplan'
+import { useNaringsrader, type Naringsrad } from '@/hooks/useNaringskatalog'
+import { useVarufavoriter } from '@/hooks/useVarufavoriter'
 import { laggISkafferi, useSkafferi } from '@/hooks/useSkafferi'
 import { formateraVikt } from '@/lib/forrad'
-import { INTE_ANGETT, paseTillSak, pasrader, produktrader, produktTillSak, sortnamn, type Jamforrad, type Jamforsak, type Jamforsort } from '@/lib/jamfor'
+import { INTE_ANGETT, livsmedelTillSak, naringsjamforelse, paseTillSak, pasrader, produktrader, produktTillSak, sortnamn, varaTillSak, type Jamforrad, type Jamforsak, type Jamforsort, type Naringsdata } from '@/lib/jamfor'
+import { monsterForDatabasen } from '@/lib/livsmedel'
+import { naringForLivsmedel, naringForVara } from '@/lib/naringsvy'
+import { varumonster } from '@/lib/varukatalog'
 import { pasnamn } from '@/lib/mat'
 import { forvalFranProdukt, gArAttSoka, sokfilter, sokord } from '@/lib/produktsok'
 import { supabase } from '@/lib/supabase'
@@ -39,7 +44,9 @@ interface Kolumn {
  */
 export function Jamforvy({ saker, onStang }: { saker: Jamforsak[]; onStang: () => void }) {
   const sort = saker[0].sort
-  return sort.typ === 'pase' ? <Pasjamforelse saker={saker} onStang={onStang} /> : <Produktjamforelse saker={saker} sort={sort} onStang={onStang} />
+  if (sort.typ === 'pase') return <Pasjamforelse saker={saker} onStang={onStang} />
+  if (sort.typ === 'vara' || sort.typ === 'livsmedel') return <Naringsjamforelse saker={saker} sort={sort} onStang={onStang} />
+  return <Produktjamforelse saker={saker} sort={sort} onStang={onStang} />
 }
 
 /** Skalet: rubriken, kolumnernas huvud, raderna eller sökningen, och foten. */
@@ -463,6 +470,139 @@ function Passok({ lista, utan, onValj, onAvbryt }: { lista: Matprodukt[]; utan: 
           <ul aria-label="Träffar" className="divide-y divide-border rounded-lg border border-border">
             {traffar.map((p) => (
               <Traff key={p.id} namn={paseTillSak(p).namn} text={formateraVikt(p.vikt_torr_g)} onValj={() => onValj(p)} />
+            ))}
+          </ul>
+        )
+      }
+    />
+  )
+}
+
+/** Det som jämförs för en rad ur varukatalogen eller livsmedelsdatabasen. */
+function naringsdata(r: Naringsrad): Naringsdata {
+  return r.del === 'varor' ? { naring: naringForVara(r.rad), allergener: r.rad.allergener } : { naring: naringForLivsmedel(r.rad), allergener: r.rad.allergener }
+}
+
+/** Två butiksvaror eller två livsmedel: näringen per 100 g och allergenerna. Foten har Favorit under varje kolumn. */
+function Naringsjamforelse({ saker, sort, onStang }: { saker: Jamforsak[]; sort: Extract<Jamforsort, { typ: 'vara' | 'livsmedel' }>; onStang: () => void }) {
+  const j = useJamfor()
+  const favoriter = useVarufavoriter()
+  const del = sort.typ === 'vara' ? 'varor' : 'livsmedel'
+  const hamtat = useNaringsrader(del, saker.map((s) => s.id))
+  const rader = Array.isArray(hamtat) ? hamtat : null
+  const saknas = rader ? saker.filter((_, i) => !rader[i]) : []
+  const kolumner: (Kolumn | null)[] = [0, 1].map((i) => {
+    const s = saker[i]
+    if (!s) return null
+    const r = rader?.[i]
+    return { sak: s, namn: r?.rad.namn ?? s.namn, tillverkare: r ? (r.del === 'varor' ? r.rad.marke : (r.rad.grupp ?? '')) : '' }
+  })
+  const a = rader?.[0]
+  const b = rader?.[1]
+
+  return (
+    <Skal
+      sort={sort}
+      kolumner={kolumner}
+      rader={a && b ? naringsjamforelse(naringsdata(a), naringsdata(b)) : null}
+      laddar={saker.length === 2 && hamtat === null}
+      fel={hamtat === 'fel' ? 'Det gick inte att hämta uppgifterna. Kontrollera uppkopplingen och försök igen.' : saknas.length > 0 ? `${saknas.map((s) => s.namn).join(' och ')} finns inte längre i katalogen. Ta bort ${saknas.length > 1 ? 'dem' : 'den'} ur jämförelsen.` : null}
+      onStang={onStang}
+      sok={({ index, onKlar }) => (
+        <Naringssok
+          del={del}
+          utan={saker.map((s) => s.id)}
+          onAvbryt={onKlar}
+          onValj={(ny) => {
+            if (saker[index]) j.ersatt(saker[index].id, ny)
+            else j.lagg(ny)
+            onKlar()
+          }}
+        />
+      )}
+      fot={
+        <div className={rutnat}>
+          <div aria-hidden className="hidden md:block" />
+          {saker.map((s, i) => {
+            const favorit = favoriter.ar(del, s.id)
+            return (
+              <Button
+                key={s.id}
+                variant="outline"
+                aria-pressed={favorit}
+                disabled={!favoriter.laddad}
+                className="h-auto min-h-11 w-full px-3 py-2 whitespace-normal"
+                onClick={() => void favoriter.vaxla(del, s.id)}
+              >
+                <Star className={cn('size-4 shrink-0', favorit && 'fill-primary text-primary')} aria-hidden />
+                Favorit
+                <span className="sr-only">: {kolumner[i]?.namn}</span>
+              </Button>
+            )
+          })}
+        </div>
+      }
+    />
+  )
+}
+
+/** Sökningen bland butiksvarorna eller livsmedlen, för att byta en sak eller lägga till den andra. */
+function Naringssok({ del, utan, onValj, onAvbryt }: { del: 'varor' | 'livsmedel'; utan: string[]; onValj: (sak: Jamforsak) => void; onAvbryt: () => void }) {
+  const [text, setText] = useState('')
+  const [traffar, setTraffar] = useState<{ sak: Jamforsak; kcal: number | null }[] | 'fel' | null>(null)
+
+  useEffect(() => {
+    if (!supabase) return
+    const klient = supabase
+    let avbruten = false
+    const timer = window.setTimeout(async () => {
+      if (del === 'varor') {
+        const monster = varumonster(text)
+        let fraga = klient.from('varukatalog').select('id, marke, namn, kcal_per_100g')
+        // Mönstret består bara av bokstäver och siffror, så det går att sätta in i filtret som det är.
+        if (monster) fraga = fraga.or(`namn.ilike.%${monster}%,marke.ilike.%${monster}%`)
+        const { data, error } = await fraga.order('marke').order('namn').limit(60)
+        if (avbruten) return
+        const rader = (data as { id: string; marke: string; namn: string; kcal_per_100g: number }[] | null) ?? []
+        setTraffar(error ? 'fel' : rader.map((r) => ({ sak: varaTillSak(r), kcal: r.kcal_per_100g })))
+      } else {
+        const monster = monsterForDatabasen(text)
+        let fraga = klient.from('livsmedel').select('nummer, namn, kcal_per_100g')
+        if (monster) fraga = fraga.or(monster.map((m) => `namn.ilike.%${m}%`).join(','))
+        const { data, error } = await fraga.order('namn').limit(60)
+        if (avbruten) return
+        const rader = (data as { nummer: number; namn: string; kcal_per_100g: number | null }[] | null) ?? []
+        setTraffar(error ? 'fel' : rader.map((r) => ({ sak: livsmedelTillSak(r), kcal: r.kcal_per_100g })))
+      }
+    }, 250)
+    return () => {
+      avbruten = true
+      window.clearTimeout(timer)
+    }
+  }, [del, text])
+
+  const lista = Array.isArray(traffar) ? traffar.filter((t) => !utan.includes(t.sak.id)) : null
+  return (
+    <Sokning
+      text={text}
+      onText={setText}
+      sortText={del === 'varor' ? 'butiksvaror' : 'livsmedel'}
+      onAvbryt={onAvbryt}
+      traffar={
+        traffar === 'fel' ? (
+          <p role="alert" className="text-destructive">
+            Det gick inte att söka. Kontrollera uppkopplingen och försök igen.
+          </p>
+        ) : !lista ? (
+          <Laddar text="Söker" className="space-y-2">
+            <Skelett className="h-12 rounded-lg" />
+          </Laddar>
+        ) : lista.length === 0 ? (
+          <p className="text-muted-foreground">Inget passar sökningen.</p>
+        ) : (
+          <ul aria-label="Träffar" className="divide-y divide-border rounded-lg border border-border">
+            {lista.map((t) => (
+              <Traff key={t.sak.id} namn={t.sak.namn} text={t.kcal === null ? '' : `${t.kcal} kcal per 100 g`} onValj={() => onValj(t.sak)} />
             ))}
           </ul>
         )

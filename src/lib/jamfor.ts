@@ -6,7 +6,9 @@
 import { formateraVikt, kategoriFor, underkategoriFor } from '@/lib/forrad'
 import { formateraKcal, kcalPer100g } from '@/lib/mat'
 import { allergentext } from '@/lib/matkatalog'
+import { formateraNaring, NARINGSETIKETT, NARINGSORDNING, type Naring100 } from '@/lib/naringsvy'
 import { egenskaperFor, visaEgenskaper } from '@/lib/produktegenskaper'
+import type { Allergen } from '@/lib/kost'
 import type { Katalogprodukt, Matprodukt } from '@/lib/typer'
 
 /** Högst så många saker jämförs åt gången. */
@@ -15,7 +17,7 @@ export const MAX_JAMFOR = 2
 export const LAGRING = 'minvandring.jamfor'
 export const INTE_ANGETT = 'Inte angett'
 
-export type Jamforsort = { typ: 'produkt'; kategori: string; underkategori: string } | { typ: 'pase' }
+export type Jamforsort = { typ: 'produkt'; kategori: string; underkategori: string } | { typ: 'pase' } | { typ: 'vara' } | { typ: 'livsmedel' }
 
 /** En sak i valet: id är produktens eller påsens id. Namnet och sorten räcker för listen och för att kontrollera sorten. */
 export interface Jamforsak {
@@ -34,15 +36,27 @@ export function paseTillSak(p: { id: string; marke: string; namn: string }): Jam
   return { id: p.id, namn: `${p.marke} ${p.namn}`, sort: { typ: 'pase' } }
 }
 
-/** Om två saker är av samma sort: samma kategori och underkategori, eller båda påsar. */
+/** En butiksvara som sak i valet. */
+export function varaTillSak(v: { id: string; marke: string; namn: string }): Jamforsak {
+  return { id: v.id, namn: `${v.marke} ${v.namn}`, sort: { typ: 'vara' } }
+}
+
+/** Ett livsmedel som sak i valet. id är livsmedelsnumret som text. */
+export function livsmedelTillSak(l: { nummer: number; namn: string }): Jamforsak {
+  return { id: String(l.nummer), namn: l.namn, sort: { typ: 'livsmedel' } }
+}
+
+/** Om två saker är av samma sort: samma kategori och underkategori, eller båda påsar, butiksvaror eller livsmedel. */
 export function sammaSort(a: Jamforsort, b: Jamforsort): boolean {
-  if (a.typ === 'pase' || b.typ === 'pase') return a.typ === b.typ
+  if (a.typ !== 'produkt' || b.typ !== 'produkt') return a.typ === b.typ
   return a.kategori === b.kategori && a.underkategori === b.underkategori
 }
 
 /** Sortens namn i plural med liten bokstav, till exempel "tält" eller "påsar". */
 export function sortnamn(sort: Jamforsort): string {
   if (sort.typ === 'pase') return 'påsar'
+  if (sort.typ === 'vara') return 'butiksvaror'
+  if (sort.typ === 'livsmedel') return 'livsmedel'
   const under = underkategoriFor(sort.kategori, sort.underkategori)
   return (under?.etikett ?? kategoriFor(sort.kategori).etikett).toLowerCase()
 }
@@ -79,7 +93,7 @@ export function taBort(val: readonly Jamforsak[], id: string): Jamforsak[] {
 function arSort(x: unknown): x is Jamforsort {
   if (typeof x !== 'object' || x === null) return false
   const s = x as Record<string, unknown>
-  if (s.typ === 'pase') return true
+  if (s.typ === 'pase' || s.typ === 'vara' || s.typ === 'livsmedel') return true
   return s.typ === 'produkt' && typeof s.kategori === 'string' && typeof s.underkategori === 'string'
 }
 
@@ -163,4 +177,30 @@ export function pasrader(a: Matprodukt, b: Matprodukt): Jamforrad[] {
     rad('Vatten', vatten(a), vatten(b)),
     rad('Allergener', a.allergener === null ? null : allergentext(a), b.allergener === null ? null : allergentext(b)),
   ]
+}
+
+/** Det som jämförs för en butiksvara eller ett livsmedel: näringen per 100 g och allergenerna. */
+export interface Naringsdata {
+  naring: Naring100
+  allergener: readonly Allergen[] | null
+}
+
+/**
+ * Raderna för två butiksvaror eller två livsmedel: näringen per 100 g i ordningen energi, protein, fett, kolhydrater,
+ * fiber, socker, salt och vatten, och sist allergenerna. Ett värde som ingen av dem har visas inte. Den med mest energi
+ * och den med mest protein får var sitt märke.
+ */
+export function naringsjamforelse(a: Naringsdata, b: Naringsdata): Jamforrad[] {
+  const marke: Partial<Record<keyof Naring100, string>> = { kcal: 'Mest energi', protein: 'Mest protein' }
+  const rader: Jamforrad[] = []
+  for (const k of NARINGSORDNING) {
+    const va = a.naring[k]
+    const vb = b.naring[k]
+    if (va === null && vb === null) continue
+    const etikett = k === 'kcal' ? 'Energi per 100 g' : `${NARINGSETIKETT[k]} per 100 g`
+    const m = marke[k]
+    rader.push(rad(etikett, va === null ? null : formateraNaring(k, va), vb === null ? null : formateraNaring(k, vb), m ? { a: va, b: vb, riktning: 'hogst', marke: m } : undefined))
+  }
+  rader.push(rad('Allergener', a.allergener === null ? null : allergentext({ allergener: [...a.allergener] }), b.allergener === null ? null : allergentext({ allergener: [...b.allergener] })))
+  return rader
 }

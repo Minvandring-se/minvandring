@@ -1,7 +1,7 @@
 // Matkatalogen: filter och sortering som står i adressen, sökning bland påsarna och det som visas på korten
 // och i panelen. Rena funktioner utan databas.
 import { ALLERGENER, allergenetikett, arAllergen, KOSTVAL, passarFilter, uppraknade, type Allergen, type Kostinfo, type Kostval } from './kost'
-import { kostForLivsmedel } from './livsmedelsgrupper'
+import { huvudgruppFor, kostForLivsmedel } from './livsmedelsgrupper'
 import { kcalPer100g, paseMatchar, pasnamn } from './mat'
 import type { Katalogmaltid, Livsmedel, Matprodukt, Varukatalogvara } from './typer'
 import { KATEGORIETIKETT, kostinfoForVara } from './varukatalog'
@@ -156,13 +156,13 @@ export function pristext(p: Pick<Matprodukt, 'pris_sek_ca'>): string | null {
   return p.pris_sek_ca === null ? null : `Cirka ${tal(p.pris_sek_ca, 0)} kr`
 }
 
-// ─── Delarna: påsar, märkesvaror och livsmedel ───────────────────────────────
+// ─── Delarna: påsar, butiksvaror och livsmedel ───────────────────────────────
 
 export type Katalogdel = 'pasar' | 'varor' | 'livsmedel' | 'torka'
 
 export const KATALOGDELAR: readonly { nyckel: Katalogdel; namn: string }[] = [
   { nyckel: 'pasar', namn: 'Påsar' },
-  { nyckel: 'varor', namn: 'Märkesvaror' },
+  { nyckel: 'varor', namn: 'Butiksvaror' },
   { nyckel: 'livsmedel', namn: 'Livsmedel' },
   { nyckel: 'torka', namn: 'Torka själv' },
 ]
@@ -188,7 +188,7 @@ export function delFranAdress(p: URLSearchParams): Katalogdel {
  */
 export function bytDel(del: Katalogdel, forut: URLSearchParams): URLSearchParams {
   const p = new URLSearchParams(forut)
-  for (const n of ['del', 'maltid', 'grupp', 'pase', 'flik', 'kategori', 'torka']) p.delete(n)
+  for (const n of ['del', 'maltid', 'grupp', 'pase', 'flik', 'kategori', 'torka', 'vara', 'livsmedel', 'favoriter']) p.delete(n)
   if (del !== 'pasar') p.set('del', del)
   return p
 }
@@ -207,15 +207,17 @@ export function rakna(nycklar: readonly (string | null)[]): Record<string, numbe
   return ut
 }
 
-/** Hur många rader som visas åt gången för märkesvaror och livsmedel. */
+/** Hur många rader som visas åt gången för butiksvaror och livsmedel. */
 export const SIDSTORLEK = 20
 
-/** En märkesvara eller ett livsmedel som kort: märke, namn, kategori eller grupp, näring per 100 g och kost. */
+/** En butiksvara eller ett livsmedel som kort: märke, namn, kategori eller grupp, näring per 100 g och kost. */
 export interface Naringskort {
   id: string
   marke: string | null
   namn: string
   grupp: string | null
+  /** Varans kategori eller livsmedlets huvudgrupp, för bilden. null när livsmedlets grupp saknar huvudgrupp. */
+  nyckel: string | null
   kcal: number | null
   protein: number | null
   kost: Kostinfo
@@ -227,7 +229,7 @@ export type Varukort = Pick<
 >
 
 export function kortForVara(v: Varukort): Naringskort {
-  return { id: v.id, marke: v.marke, namn: v.namn, grupp: KATEGORIETIKETT[v.kategori], kcal: v.kcal_per_100g, protein: v.protein_per_100g, kost: kostinfoForVara(v) }
+  return { id: v.id, marke: v.marke, namn: v.namn, grupp: KATEGORIETIKETT[v.kategori], nyckel: v.kategori, kcal: v.kcal_per_100g, protein: v.protein_per_100g, kost: kostinfoForVara(v) }
 }
 
 export type Livsmedelskort = Pick<Livsmedel, 'nummer' | 'namn' | 'grupp' | 'tillstand' | 'kcal_per_100g' | 'protein_per_100g' | 'allergener'>
@@ -238,6 +240,7 @@ export function kortForLivsmedel(l: Livsmedelskort): Naringskort {
     marke: null,
     namn: l.namn,
     grupp: l.grupp,
+    nyckel: huvudgruppFor(l.grupp),
     kcal: l.kcal_per_100g,
     protein: l.protein_per_100g,
     kost: { ...kostForLivsmedel(l.namn, l.grupp, l.allergener), allergener: l.allergener },

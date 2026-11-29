@@ -261,3 +261,7 @@ Klockan hämtar de 30 senaste notiserna (`ANTAL_I_KLOCKAN` i `src/lib/notiser.ts
 ## Webbläsarens bekräftelseruta i stället för appens egen dialog
 
 Ta bort vän, Ta bort grupp och Ny länk på Vänner använder webbläsarens `confirm`, liksom resten av appen (till exempel anteckningar, lärdomar, packlistor, att göra, deltagare och inbjudan). Rutan ser olika ut i olika webbläsare och går inte att styla. Den kan bytas mot en egen bekräftelsedialog i appens stil, en komponent som alla ställena använder.
+
+## Matkatalogen: favoriterna i ingredienssökningen
+
+Stjärnorna på butiksvaror och livsmedel (`varufavoriter`) syns i dag bara i Matkatalogen: på korten, i detaljvyn och i filtret Favoriter. När man skriver ingredienser i en egen rätt eller ett recept (`IngrediensSok`) ska favoriterna stå först bland träffarna. Det väntar till en egen PR, så att B bara rör Matkatalogen (beslut 29 november 2026).

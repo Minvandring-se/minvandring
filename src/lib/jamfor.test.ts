@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bastaKolumn, ersatt, INTE_ANGETT, lasVal, laggTill, paseTillSak, pasrader, produktrader, produktTillSak, sammaSort, taBort, type Jamforsak } from './jamfor'
+import { bastaKolumn, ersatt, INTE_ANGETT, lasVal, laggTill, livsmedelTillSak, naringsjamforelse, paseTillSak, pasrader, produktrader, produktTillSak, sammaSort, taBort, varaTillSak, type Jamforsak } from './jamfor'
 import type { Katalogprodukt, Matprodukt } from './typer'
 
 const produkt = (id: string, andra: Partial<Katalogprodukt> = {}): Katalogprodukt => ({
@@ -165,5 +165,35 @@ describe('pasrader', () => {
 
   it('visar Inget vatten för påsar som inte tillagas med vatten', () => {
     expect(pasrader(pase('a', { tillagning_vatten: 'inget', vatten_ml: null }), pase('b'))[4].varden[0]).toBe('Inget')
+  })
+})
+
+describe('butiksvaror och livsmedel', () => {
+  const vara = varaTillSak({ id: 'v1', marke: 'Pågen', namn: 'Gifflar' })
+  const livsmedel = livsmedelTillSak({ nummer: 702, namn: 'Havregryn' })
+
+  it('jämförs bara med samma sort', () => {
+    expect(vara).toEqual({ id: 'v1', namn: 'Pågen Gifflar', sort: { typ: 'vara' } })
+    expect(livsmedel.id).toBe('702')
+    expect(sammaSort(vara.sort, varaTillSak({ id: 'v2', marke: 'A', namn: 'B' }).sort)).toBe(true)
+    expect(sammaSort(vara.sort, livsmedel.sort)).toBe(false)
+    expect(sammaSort(vara.sort, pasen('p').sort)).toBe(false)
+    const svar = laggTill([vara], livsmedel)
+    expect(svar.typ).toBe('annan_sort')
+    if (svar.typ === 'annan_sort') expect(svar.text).toContain('Du jämför butiksvaror')
+    expect(lasVal(JSON.stringify([vara, varaTillSak({ id: 'v2', marke: 'A', namn: 'B' })]))).toHaveLength(2)
+  })
+
+  it('visar näringen per 100 g, mest energi och mest protein, och hoppar över det ingen har', () => {
+    const tom = { kcal: null, protein: null, fett: null, kolhydrater: null, fiber: null, socker: null, salt: null, vatten: null }
+    const rader = naringsjamforelse(
+      { naring: { ...tom, kcal: 370, protein: 13, fett: 7 }, allergener: ['gluten'] },
+      { naring: { ...tom, kcal: 420, protein: 9 }, allergener: null },
+    )
+    expect(rader.map((r) => r.etikett)).toEqual(['Energi per 100 g', 'Protein per 100 g', 'Fett per 100 g', 'Allergener'])
+    expect(rader[0].basta).toEqual({ kolumn: 1, marke: 'Mest energi' })
+    expect(rader[1].basta).toEqual({ kolumn: 0, marke: 'Mest protein' })
+    expect(rader[2].varden[1]).toBe(INTE_ANGETT)
+    expect(rader[3].varden).toEqual(['Gluten', INTE_ANGETT])
   })
 })

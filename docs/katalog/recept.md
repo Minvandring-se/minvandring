@@ -17,7 +17,7 @@ Seeden skriver om hela katalogen: recept som inte längre finns i CSV:n tas bort
 
 ## Kopplingar, allergener och kost
 
-En ingrediens kan kopplas till ett livsmedel (`livsmedel_nummer`, Livsmedelsverkets nummer) eller en märkesvara (`varukatalog`, märke och namn med `|` emellan, till exempel `Pågen | Gifflar`). Skriptet kontrollerar att livsmedlet finns bland de livsmedel som importen godkänner och att märkesvaran finns i `supabase/katalog/varor/`.
+En ingrediens kan kopplas till ett livsmedel (`livsmedel_nummer`, Livsmedelsverkets nummer) eller en butiksvara (`varukatalog`, märke och namn med `|` emellan, till exempel `Pågen | Gifflar`). Skriptet kontrollerar att livsmedlet finns bland de livsmedel som importen godkänner och att butiksvaran finns i `supabase/katalog/varor/`.
 
 - Allergener och kost för ett recept räknas i appen från ingredienserna (`kostForRecept` i `src/lib/receptkatalog.ts`). Vatten på plats räknas inte.
 - En ingrediens utan koppling är okänd. Då är receptets allergener okända, och okänt räknas aldrig som att receptet passar ett filter.
@@ -27,9 +27,9 @@ Vid den första importen 2026-11-26 kopplades 144 av 193 ingredienser. Matolja k
 
 ## Kcal och antal personer
 
-Receptvyn räknar kcal per portion från ingrediensernas vikt och kcal per 100 g i det kopplade livsmedlet eller märkesvaran (`kcalPerPortion` i `src/lib/receptkatalog.ts`). Vikten är `gram`, eller mängden när enheten är g eller kg. Vatten på plats räknas inte, och kryddor i tsk och krm utan gram räknas som 0 g.
+Receptvyn räknar kcal per portion från ingrediensernas vikt och kcal per 100 g i det kopplade livsmedlet eller butiksvaran (`kcalPerPortion` i `src/lib/receptkatalog.ts`). Vikten är `gram`, eller mängden när enheten är g eller kg. Vatten på plats räknas inte, och kryddor i tsk och krm utan gram räknas som 0 g.
 
-Kcal visas, avrundat till närmaste 10, bara när ingredienser med både vikt och kcal är minst 80 % av receptets vikt. Saknas vikten för någon annan ingrediens visar appen "Kcal går inte att räkna än". Fyll alltså i `gram` för rader i dl, msk, st och liknande, och koppla dem till ett livsmedel eller en märkesvara.
+Kcal visas, avrundat till närmaste 10, bara när ingredienser med både vikt och kcal är minst 80 % av receptets vikt. Saknas vikten för någon annan ingrediens visar appen "Kcal går inte att räkna än". Fyll alltså i `gram` för rader i dl, msk, st och liknande, och koppla dem till ett livsmedel eller en butiksvara.
 
 I receptvyn går det att välja 1 till 12 personer. Alla mängder räknas om och avrundas läsbart (`skalaRecept`): dl och msk till en decimal, tsk, krm och st till närmaste halva och g till hela gram.
 
