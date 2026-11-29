@@ -112,6 +112,7 @@ function Skal({
                 <div className="flex items-center gap-1">
                   <Button variant="ghost" className="px-3" aria-pressed={byter === i} onClick={() => setByter(byter === i ? null : i)}>
                     Byt
+                    <span className="sr-only"> {k.namn}</span>
                   </Button>
                   <button
                     type="button"
@@ -256,7 +257,7 @@ function Produktjamforelse({ saker, sort, onStang }: { saker: Jamforsak[]; sort:
         kolumner={kolumner}
         rader={rader}
         laddar={saker.length === 2 && !aktuell && data !== 'fel'}
-        fel={data === 'fel' ? 'Det gick inte att hämta produkterna. Kontrollera uppkopplingen och försök igen.' : saknas.length > 0 ? `${saknas.map((s) => s.namn).join(' och ')} finns inte längre i katalogen. Ta bort den ur jämförelsen.` : null}
+        fel={data === 'fel' ? 'Det gick inte att hämta produkterna. Kontrollera uppkopplingen och försök igen.' : saknas.length > 0 ? `${saknas.map((s) => s.namn).join(' och ')} finns inte längre i katalogen. Ta bort ${saknas.length > 1 ? 'dem' : 'den'} ur jämförelsen.` : null}
         onStang={onStang}
         sok={({ index, onKlar }) => (
           <Produktsok
@@ -292,7 +293,7 @@ function Produktjamforelse({ saker, sort, onStang }: { saker: Jamforsak[]; sort:
         }
       />
       {laggTill && (
-        <Dialog etikett="Lägg i förrådet" onStang={() => setLaggTill(null)}>
+        <Dialog etikett="Lägg i Mitt förråd" onStang={() => setLaggTill(null)}>
           <SakFormular
             forval={forvalFranProdukt(laggTill)}
             onKlar={() => {
@@ -383,7 +384,7 @@ function Pasjamforelse({ saker, onStang }: { saker: Jamforsak[]; onStang: () => 
       kolumner={kolumner}
       rader={rader}
       laddar={saker.length === 2 && katalog === null}
-      fel={katalog === 'fel' ? 'Det gick inte att hämta påsarna. Kontrollera uppkopplingen och försök igen.' : saknas.length > 0 ? `${saknas.map((s) => s.namn).join(' och ')} finns inte längre i katalogen. Ta bort den ur jämförelsen.` : null}
+      fel={katalog === 'fel' ? 'Det gick inte att hämta påsarna. Kontrollera uppkopplingen och försök igen.' : saknas.length > 0 ? `${saknas.map((s) => s.namn).join(' och ')} finns inte längre i katalogen. Ta bort ${saknas.length > 1 ? 'dem' : 'den'} ur jämförelsen.` : null}
       onStang={onStang}
       sok={({ index, onKlar }) => (
         <Passok
