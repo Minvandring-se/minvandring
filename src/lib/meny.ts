@@ -193,7 +193,10 @@ export function aktivSida(pathname: string): Sida | null {
   if (sida) return sida
   const del = aktivUndersida(sokvag)
   const med = del ? (Object.keys(UNDERSIDOR) as Sida[]).find((s) => UNDERSIDOR[s]!.some((u) => u.till === del)) : undefined
-  return med ?? null
+  if (med) return med
+  // En sida under en sida utan delar, till exempel en packlista under /packlistor, hör till sidan och får appens ram.
+  // Sidor med delar (Matplanering) känner bara igen sina delar.
+  return Object.values(SIDOR).find((s) => s.till !== '/' && !UNDERSIDOR[s.sida] && sokvag.startsWith(`${s.till}/`))?.sida ?? null
 }
 
 /** Vilken del av en sida en adress är. null när adressen inte är en av delarna. */

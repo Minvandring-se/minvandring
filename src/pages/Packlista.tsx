@@ -6,6 +6,7 @@ import { Laddfel } from '@/components/app/Laddfel'
 import { SidRubrik } from '@/components/app/SidRubrik'
 import { TomtLage } from '@/components/app/TomtLage'
 import { LaggTillUtrustning } from '@/components/packning/LaggTillUtrustning'
+import { Kategoriikon } from '@/components/forrad/Kategoriikon'
 import { Mallrad, type Mallandring } from '@/components/packlistor/Mallrad'
 import { Mallvikt } from '@/components/packlistor/Mallvikt'
 import { Button } from '@/components/ui/button'
@@ -23,7 +24,7 @@ import {
   usePackmallar,
 } from '@/hooks/usePackmallar'
 import { useSidtitel } from '@/hooks/useSidtitel'
-import { forvaldTyp } from '@/lib/forrad'
+import { forvaldTyp, type KategoriNyckel } from '@/lib/forrad'
 import {
   MALLNAMN_MAX,
   ledigtMallnamn,
@@ -53,7 +54,10 @@ function Tillbaka() {
   )
 }
 
-/** Raderna per kategori, som i turens packlista. */
+/**
+ * Raderna per kategori, som i förrådet: ett kort per kategori med ikonen, namnet och antalet, och raderna under.
+ * En lista utan vikter (MinVandrings färdiga listor) visar ingen viktkolumn.
+ */
 function Rader({
   rader,
   redigerbar,
@@ -67,10 +71,16 @@ function Rader({
   onAndra?: (rad: Packmallrad, andring: Mallandring) => Promise<boolean>
   onTaBort?: (rad: Packmallrad) => void
 }) {
+  const utanVikter = rader.every((r) => r.vikt_g === null && r.egen_vikt_g === null)
   return mallPerKategori(rader).map((k) => (
-    <div key={k.nyckel} className="space-y-1">
-      <h3 className="text-base font-semibold">{k.etikett}</h3>
-      <ul className="divide-y divide-border">
+    <section key={k.nyckel} aria-label={k.etikett} className="overflow-hidden rounded-lg border border-border bg-card">
+      <h3 className="flex min-h-12 items-center gap-3 border-b border-border bg-muted/50 px-4 font-sans text-base font-semibold">
+        <Kategoriikon kategori={k.nyckel as KategoriNyckel} storlek={22} />
+        <span className="flex-1">
+          {k.etikett} <span className="font-normal text-muted-foreground tabular-nums">({k.rader.length})</span>
+        </span>
+      </h3>
+      <ul className="divide-y divide-border px-4">
         {k.rader.map((r) => (
           <Mallrad
             key={r.id}
@@ -79,10 +89,11 @@ function Rader({
             sparar={sparar}
             onAndra={onAndra && ((a) => onAndra(r, a))}
             onTaBort={onTaBort && (() => onTaBort(r))}
+            utanVikt={utanVikter}
           />
         ))}
       </ul>
-    </div>
+    </section>
   ))
 }
 
@@ -165,10 +176,12 @@ function Mallvy({ mall, laddaOm }: { mall: Packmall; laddaOm: () => Promise<void
         />
       )}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+      <div className="@container">
+      {/* Två spalter först när innehållet är brett nog, oavsett skärm, så att listan aldrig kläms ihop bredvid vikten. */}
+      <div className="grid grid-cols-1 gap-6 @3xl:grid-cols-[minmax(0,1fr)_20rem] @3xl:items-start">
         <Sektion
           rubrik="Packlistan"
-          className="lg:order-1"
+          className="@3xl:order-1"
           atgard={
             <Button onClick={() => setPanel(true)}>
               <Plus className="size-4 text-hjortron-ikon" aria-hidden />
@@ -198,9 +211,10 @@ function Mallvy({ mall, laddaOm }: { mall: Packmall; laddaOm: () => Promise<void
           )}
           <p className="text-sm text-muted-foreground">Lägg packlistan i en tur med Från packlista under Packning.</p>
         </Sektion>
-        <div className="lg:order-2 lg:sticky lg:top-6">
+        <div className="@3xl:order-2 @3xl:sticky @3xl:top-6">
           <Mallvikt vikter={mallvikter(rader)} saker={s.saker} utanVikt={s.utanVikt} />
         </div>
+      </div>
       </div>
 
       {fel && (

@@ -127,3 +127,10 @@ describe('gruppernas startsidor', () => {
     for (const [grupp, sida] of Object.entries(GRUPPSTART)) expect(MENYGRUPPER.find((g) => g.nyckel === grupp)?.sidor).toContain(sida)
   })
 })
+
+describe('aktivSida för sidor under en sida', () => {
+  it('en packlista och en färdig lista hör till Packlistor, så att de får appens ram', () => {
+    expect(aktivSida('/packlistor/abc')).toBe('packlistor')
+    expect(aktivSida('/packlistor/minvandring/stugtur')).toBe('packlistor')
+  })
+})

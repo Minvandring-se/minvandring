@@ -43,8 +43,8 @@ export function Packlistor() {
         <p className="text-sm text-muted-foreground">Gör en ny, spara en från Packning i en tur eller gör en färdig lista till din egen. Bara du ser dem.</p>
         {lage.lage === 'laddar' && (
           <Laddar text="Hämtar dina packlistor" className="grid gap-3 md:grid-cols-2">
-            <Skelett className="h-24 rounded-lg" />
-            <Skelett className="h-24 rounded-lg" />
+            <Skelett className="h-32 rounded-lg" />
+            <Skelett className="h-32 rounded-lg" />
           </Laddar>
         )}
         {lage.lage === 'fel' && <Laddfel vad="dina packlistor" onForsokIgen={laddaOm} />}
@@ -52,7 +52,7 @@ export function Packlistor() {
           (lage.mallar.length === 0 ? (
             <TomtLage kompakt rubrik="Inga packlistor än" text="Börja med en färdig lista nedanför, eller gör en ny packlista." />
           ) : (
-            <ul className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {lage.mallar.map((m) => (
                 <Mallkort key={m.id} mall={m} />
               ))}
@@ -65,7 +65,7 @@ export function Packlistor() {
           Från MinVandring
         </h2>
         <p className="text-sm text-muted-foreground">Färdiga listor utan vikter. Gör en till din egen för att ändra den.</p>
-        <ul className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {STARTMALLAR.map((m) => (
             <Startmallkort key={m.id} mall={m} />
           ))}
