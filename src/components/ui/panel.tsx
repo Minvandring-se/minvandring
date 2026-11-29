@@ -59,6 +59,7 @@ export function Panel({
       onStang={onStang}
       onSlojklick={onSlojklick}
       aterfokus={aterfokus}
+      utgang={() => (dator() ? (mitten ? 'tona' : 'hoger') : 'ner')}
       className={cn(
         'mx-0 mt-auto mb-0 max-h-[90dvh] w-full overflow-hidden rounded-t-yta rounded-b-none bg-card',
         bred
@@ -154,6 +155,7 @@ function Bildpanel({
       onStang={onStang}
       onSlojklick={onSlojklick}
       aterfokus={aterfokus}
+      utgang={() => (dator() ? 'hoger' : 'ner')}
       className={cn(
         'mx-0 mt-auto mb-0 h-[calc(100dvh-3rem)] max-h-none w-full overflow-visible rounded-none bg-transparent',
         'md:my-3 md:mr-3 md:ml-auto md:h-[calc(100dvh-1.5rem)] md:w-[35rem]',

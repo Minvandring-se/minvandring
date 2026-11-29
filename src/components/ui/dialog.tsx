@@ -1,16 +1,23 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { spelaUtgang, taOgonblick } from '@/components/ui/utgang'
+import type { Utgang } from '@/lib/detaljvy'
 import { cn } from '@/lib/utils'
 
 /**
  * En modal dialog mitt på skärmen, byggd på <dialog> och showModal(): rätt roll, fokus stannar i dialogen,
  * Esc och tryck utanför stänger, och fokus går tillbaka dit det var när dialogen öppnades.
  * Dialogen visas när den renderas och stängs genom att onStang anropas, så föräldern bestämmer om den finns.
+ *
+ * När dialogen tas bort, hur det än sker (krysset, Esc, slöjan, ett drag eller bakåtknappen), spelas en kort utgång med
+ * en kopia av den: arket glider ner, panelen ut åt höger eller rutan tonas bort, medan slöjan tonas. Med
+ * "minska rörelse" försvinner den direkt.
  */
 export function Dialog({
   etikett,
   onStang,
   onSlojklick,
   aterfokus,
+  utgang,
   children,
   className,
 }: {
@@ -20,6 +27,8 @@ export function Dialog({
   onSlojklick?: (x: number, y: number) => boolean
   /** Det som ska få fokus när dialogen stängs, i stället för det som hade fokus när den öppnades. */
   aterfokus?: () => HTMLElement | null
+  /** Hur dialogen lämnar skärmen, räknat när den stängs. Utan den tonas den bort. */
+  utgang?: () => Utgang
   children: ReactNode
   className?: string
 }) {
@@ -32,12 +41,25 @@ export function Dialog({
   const borjadeUtanfor = useRef(false)
   const senaste = useRef(onStang)
   const senasteAterfokus = useRef(aterfokus)
+  const senasteUtgang = useRef(utgang)
   // Falskt när dialogen tas bort. Då ska stängningen i städningen inte anropa onStang igen.
   const monterad = useRef(false)
   useEffect(() => {
     senaste.current = onStang
     senasteAterfokus.current = aterfokus
+    senasteUtgang.current = utgang
   })
+
+  // Kopian tas innan React tar bort dialogen ur sidan. Utgången spelas bara om dialogen verkligen togs bort: i
+  // StrictMode avmonteras den på låtsas och finns kvar, och då händer ingenting.
+  useLayoutEffect(() => {
+    const d = ref.current
+    return () => {
+      if (!d) return
+      const ogonblick = taOgonblick(d, senasteUtgang.current?.() ?? 'tona')
+      if (ogonblick) queueMicrotask(() => !d.isConnected && spelaUtgang(ogonblick))
+    }
+  }, [])
   const stang = useRef(() => {
     if (monterad.current) senaste.current()
   })
