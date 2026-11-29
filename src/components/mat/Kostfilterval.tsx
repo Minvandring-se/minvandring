@@ -37,7 +37,7 @@ export function Kostfilterval({ filter, onAndra }: { filter: Kostfilter; onAndra
           aria-expanded={visaAllergener}
           aria-controls={`${id}-allergener`}
           onClick={() => setVisaAllergener((v) => !v)}
-          className={cn('inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary', fokus)}
+          className={cn('inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary transition-colors hover:text-primary-hover hover:underline underline-offset-4', fokus)}
         >
           Utan allergener{filter.utan.length > 0 && ` (${filter.utan.length})`}
           <ChevronDown className={cn('size-4 transition-transform', visaAllergener && 'rotate-180')} aria-hidden />

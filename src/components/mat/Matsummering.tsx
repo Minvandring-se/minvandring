@@ -1,8 +1,8 @@
 import { Nyckeltal } from '@/components/ui/nyckeltal'
 import { Sektion } from '@/components/ui/sektion'
 import { formateraVikt } from '@/lib/forrad'
-import { uppraknade } from '@/lib/kost'
 import { formateraKcal, platsText, saknasMeningar, type Matsummering as Summering, type Plats, type Saknade } from '@/lib/mat'
+import { uppraknade } from '@/lib/texter'
 
 /**
  * Siffrorna i matplanen: energi och protein per person och dag, den person och dag som får minst, matvikten för turen

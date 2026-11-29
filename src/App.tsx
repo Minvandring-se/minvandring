@@ -37,6 +37,7 @@ const Installningar = lazy(() => import('@/pages/Installningar').then((m) => ({ 
 const Matplanering = lazy(() => import('@/pages/Matplanering').then((m) => ({ default: m.Matplanering })))
 const Matkatalog = lazy(() => import('@/pages/Matkatalog').then((m) => ({ default: m.Matkatalog })))
 const Torkapost = lazy(() => import('@/pages/Torkapost').then((m) => ({ default: m.Torkapost })))
+const Kallor = lazy(() => import('@/pages/Kallor').then((m) => ({ default: m.Kallor })))
 const Skafferi = lazy(() => import('@/pages/Skafferi').then((m) => ({ default: m.Skafferi })))
 const Recept = lazy(() => import('@/pages/Recept').then((m) => ({ default: m.Recept })))
 const Mattips = lazy(() => import('@/pages/Mattips').then((m) => ({ default: m.Mattips })))
@@ -85,6 +86,7 @@ export default function App() {
         <Route path="/glomt-losenord" element={<GlomtLosenord />} />
         <Route path="/nytt-losenord" element={<NyttLosenord />} />
         <Route path="/integritet" element={<Integritet />} />
+        <Route path="/kallor" element={<Kallor />} />
         <Route path="/ga-med/:kod" element={<GaMed />} />
         <Route path="/van/:kod" element={<VanLank />} />
         {/* De inloggade sidorna, i ramen med sidomeny och bottennavigation. */}
@@ -131,7 +133,7 @@ export default function App() {
           path="*"
           element={
             <p>
-              Sidan finns inte. <Link to="/" className="underline">Till startsidan</Link>
+              Sidan finns inte. <Link to="/" className="underline hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Till startsidan</Link>
             </p>
           }
         />

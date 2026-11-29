@@ -115,8 +115,8 @@ describe('antal personer', () => {
   })
 
   it('lägger turen i adressen när den finns', () => {
-    expect(receptadress('aprikosgrot')).toBe('/matplanering/recept/aprikosgrot')
-    expect(receptadress('aprikosgrot', 'abc')).toBe('/matplanering/recept/aprikosgrot?tur=abc')
+    expect(receptadress('aprikosgrot')).toBe('/matplanering/recept?recept=aprikosgrot')
+    expect(receptadress('aprikosgrot', 'abc')).toBe('/matplanering/recept?recept=aprikosgrot&tur=abc')
   })
 })
 

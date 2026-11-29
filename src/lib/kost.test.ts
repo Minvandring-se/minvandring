@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { arAllergen, behovstext, filterForGruppen, filterText, kostsvar, kostsvarText, passarFilter, skalForPerson, uppraknade, varningar, varningarForRatt, type Behov, type Kostinfo } from './kost'
+import { arAllergen, behovstext, filterForGruppen, filterText, kostsvar, kostsvarText, passarFilter, skalForPerson, varningar, varningarForRatt, type Behov, type Kostinfo } from './kost'
 
 const kand: Kostinfo = { vegetarisk: true, vegansk: false, glutenfri: true, laktosfri: true, allergener: ['soja', 'selleri'] }
 const okand: Kostinfo = { vegetarisk: null, vegansk: null, glutenfri: null, laktosfri: null, allergener: null }
@@ -113,14 +113,6 @@ describe('varningar', () => {
   })
 })
 
-describe('uppraknade', () => {
-  it('binder ihop namnen med kommatecken och "och"', () => {
-    expect(uppraknade([])).toBe('')
-    expect(uppraknade(['Lisa'])).toBe('Lisa')
-    expect(uppraknade(['Lisa', 'Erik'])).toBe('Lisa och Erik')
-    expect(uppraknade(['Lisa', 'Erik', 'Anna'])).toBe('Lisa, Erik och Anna')
-  })
-})
 
 describe('arAllergen', () => {
   it('känner igen nycklarna men inte etiketterna', () => {

@@ -47,7 +47,7 @@ export function Mattipsartikel() {
       <article className="mx-auto max-w-3xl space-y-6">
         <Illustration namn={guide.nyckel} className="aspect-[16/9] w-full rounded-yta sm:aspect-[5/2]" />
         <div className="space-y-3">
-          <Link to={TIPS} className={cn('-ml-1 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary', fokus)}>
+          <Link to={TIPS} className={cn('-ml-1 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary transition-colors hover:text-primary-hover hover:underline underline-offset-4', fokus)}>
             <ChevronLeft className="size-4" aria-hidden />
             Alla tips
           </Link>
@@ -84,7 +84,7 @@ export function Mattipsartikel() {
             <ul className="space-y-1 text-sm">
               {guide.kallor.map((k) => (
                 <li key={k.url}>
-                  <a href={k.url} target="_blank" rel="noopener noreferrer" className={cn('inline-flex min-h-11 items-center gap-1.5 py-1 text-primary underline underline-offset-4', fokus)}>
+                  <a href={k.url} target="_blank" rel="noopener noreferrer" className={cn('inline-flex min-h-11 items-center gap-1.5 py-1 text-primary underline underline-offset-4 transition-colors hover:text-primary-hover', fokus)}>
                     <span>{k.namn}</span>
                     <ExternalLink className="mt-0.5 size-3.5 shrink-0" aria-hidden />
                     <span className="sr-only">(öppnas i ny flik)</span>

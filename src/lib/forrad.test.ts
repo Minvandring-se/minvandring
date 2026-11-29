@@ -9,7 +9,6 @@ import {
   faltFran,
   flerKategorier,
   formateraVikt,
-  forradsrad,
   forvaldTyp,
   kategoriFor,
   kategoriForUnder,
@@ -502,22 +501,6 @@ describe('sakdetaljer', () => {
   })
 })
 
-describe('forradsrad', () => {
-  it('säger hur många saker som finns, med singular för en', () => {
-    expect(forradsrad({ antal: 1, utanVikt: 0 })).toEqual({ saker: '1 sak i förrådet', saknarVikt: null })
-    expect(forradsrad({ antal: 4, utanVikt: 0 })).toEqual({ saker: '4 saker i förrådet', saknarVikt: null })
-  })
-
-  it('lägger till hur många som saknar vikt när det är minst en', () => {
-    expect(forradsrad({ antal: 4, utanVikt: 2 })).toEqual({ saker: '4 saker i förrådet', saknarVikt: '2 saknar vikt' })
-    expect(forradsrad({ antal: 1, utanVikt: 1 }).saknarVikt).toBe('1 saknar vikt')
-  })
-
-  it('räknar från samma summering som listan', () => {
-    const summa = summeraForrad([sak({ vikt_g: null }), sak({ vikt_g: 100, antal: 3 })])
-    expect(forradsrad(summa)).toEqual({ saker: '4 saker i förrådet', saknarVikt: '1 saknar vikt' })
-  })
-})
 
 describe('saknadeGrundsaker', () => {
   const ryggsack = sak({ kategori: 'packning', underkategori: 'ryggsack', vikt_g: 3300 })

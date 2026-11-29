@@ -5,9 +5,9 @@ import { Input } from '@/components/ui/input'
 import { Panel } from '@/components/ui/panel'
 import { sparaPackmall } from '@/hooks/usePackmallar'
 import { MALLNAMN_MAX, tolkaMallnamn } from '@/lib/packmallar'
+import { textlankStil } from '@/components/ui/knappStil'
 
-const lank =
-  'inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
+const lank = textlankStil
 
 /** Spara turens packlista som en egen mall. Var och en i turen, även en läsare, kan spara. */
 export function SparaSomMall({ turId, forslag, onStang }: { turId: string; forslag: string; onStang: () => void }) {
@@ -35,14 +35,9 @@ export function SparaSomMall({ turId, forslag, onStang }: { turId: string; forsl
       {sparad ? (
         <div className="space-y-3" role="status">
           <p>Packlistan ”{sparad}” är sparad. Du hittar den under Packlistor och kan lägga den i nästa tur.</p>
-          <div className="flex flex-wrap gap-3">
-            <Link to="/packlistor" className={lank}>
-              Till Packlistor
-            </Link>
-            <Button variant="outline" onClick={onStang}>
-              Stäng
-            </Button>
-          </div>
+          <Link to="/packlistor" className={lank}>
+            Till Packlistor
+          </Link>
         </div>
       ) : (
         <form onSubmit={spara} className="space-y-4" noValidate>

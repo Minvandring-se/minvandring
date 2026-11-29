@@ -94,6 +94,34 @@
   /* Bara logotypen. */
   --font-logo: 'Montserrat Variable', ui-sans-serif, system-ui, sans-serif;
 
+  /* Detaljvyn glider upp nerifrån i mobil och in från höger på dator. Används med motion-safe. */
+  --animate-ark-upp: ark-upp 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-panel-in: panel-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  @keyframes ark-upp {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  /* Slöjan bakom en dialog tonas in, med oskärpan från md. Med "minska rörelse" syns den direkt. */
+  --animate-sloja-in: sloja-in 220ms ease-out;
+  @keyframes sloja-in {
+    from {
+      opacity: 0;
+    }
+  }
+  --animate-ruta-in: ruta-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  @keyframes ruta-in {
+    from {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+  }
+  @keyframes panel-in {
+    from {
+      transform: translateX(calc(100% + 0.75rem));
+    }
+  }
+
   /* Långsam zoom på bilderna i startsidans bildspel. */
   --animate-zoom-langsam: zoom-langsam 9s ease-out forwards;
   @keyframes zoom-langsam {
@@ -241,6 +269,22 @@ html[data-tema='mork'] {
   }
 }
 
+/* En tunn och diskret scrollist i färgvariablerna, till exempel i detaljvyns innehåll. Följer ljust och mörkt läge. */
+@utility tunn-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: var(--color-border);
+    border-radius: 9999px;
+  }
+}
+
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;
@@ -323,4 +367,28 @@ html[data-tema='mork'] {
 input::-ms-reveal,
 input::-ms-clear {
   display: none;
+}
+
+/*
+ * Skriv ut bara innehållet i en detaljvy (SkrivUt i src/components/ui/skrivUt.tsx): kopian ligger i #utskrift, och allt
+ * annat, med appens ram, slöjan och dialogen, döljs. Knappar skrivs inte ut.
+ */
+#utskrift {
+  display: none;
+}
+
+@media print {
+  html.skriver-ut body > :not(#utskrift) {
+    display: none !important;
+  }
+  html.skriver-ut #utskrift {
+    display: block;
+    color: #000;
+  }
+  html.skriver-ut #utskrift > * + * {
+    margin-top: 1.25rem;
+  }
+  html.skriver-ut #utskrift button {
+    display: none !important;
+  }
 }

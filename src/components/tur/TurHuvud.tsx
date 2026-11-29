@@ -6,7 +6,7 @@ import { TillbakaLank } from '@/components/tur/Tillbaka'
 import { Bricka } from '@/components/ui/bricka'
 import { Flikrad } from '@/components/ui/flikrad'
 import { KommerSnartEtikett } from '@/components/ui/kommerSnart'
-import { knappStil } from '@/components/ui/knappStil'
+import { knappStil, ikonKnappStil } from '@/components/ui/knappStil'
 import { Nyckeltal } from '@/components/ui/nyckeltal'
 import { Bildkort, Kortbild } from '@/components/ui/bildkort'
 import { arProfilbildHamtad, useProfilbilder } from '@/hooks/useProfilbilder'
@@ -72,11 +72,11 @@ export function TurHuvud({ tur, deltagare, minRoll }: { tur: Tur; deltagare: Del
           <>
             {/* I mobil: Tillbaka och Bjud in som runda knappar på bilden. */}
             <div className="absolute inset-x-2 top-2 flex justify-between md:hidden">
-              <TillbakaLank aria-label="Tillbaka till Mina turer" className={cn('flex size-11 items-center justify-center rounded-full bg-card/90 text-foreground shadow-soft', fokus)}>
+              <TillbakaLank aria-label="Tillbaka till Mina turer" className={ikonKnappStil({ yta: 'paBild' })}>
                 <ChevronLeft className="size-5" aria-hidden />
               </TillbakaLank>
               {farBjudaIn && (
-                <Link to={bjudIn} state={state} aria-label="Bjud in" className={cn('flex size-11 items-center justify-center rounded-full bg-card/90 text-foreground shadow-soft', fokus)}>
+                <Link to={bjudIn} state={state} aria-label="Bjud in" className={ikonKnappStil({ yta: 'paBild' })}>
                   <UserPlus className="size-5" aria-hidden />
                 </Link>
               )}

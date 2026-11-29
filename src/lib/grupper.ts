@@ -1,6 +1,6 @@
 /** Grupper: egna etiketter för vänner man brukar vandra med, till exempel Fjällgänget. Bara ägaren ser dem. */
 
-import { uppraknade } from '@/lib/kost'
+import { uppraknade } from '@/lib/texter'
 
 export const GRUPPNAMN_MAX = 40
 

@@ -3,18 +3,11 @@
 
 import { arMatratt } from './livsmedelsgrupper'
 import type { Livsmedel, Tillstand } from './typer'
+import { ord } from './sok'
 
 export type { Livsmedel, Tillstand }
 
 export const TILLSTAND_ETIKETT: Record<Tillstand, string> = { torr: 'Torr', ra: 'Rå', tillagad: 'Tillagad' }
-
-/** Orden i ett namn, med små bokstäver. "Pasta kokt u. salt" ger pasta, kokt, u, salt. */
-function ord(text: string): string[] {
-  return text
-    .toLowerCase()
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter(Boolean)
-}
 
 const TORR = /^(okokt|okokta|torr|torra|torrt|torkad|torkade|torkat|frystorkad|frystorkade|lufttorkad|lufttorkade|soltorkad|soltorkade)$/
 const TILLAGAD = /^(.*kokt|.*kokta|.*stekt|.*stekta|grillad|grillade|grillat|tillagad|tillagade|tillagat|friterad|friterade|ugnsbakad|ugnsbakade|gräddad|gräddade|ångad|ångade|uppvärmd|uppvärmda|mikrad|mikrade)$/

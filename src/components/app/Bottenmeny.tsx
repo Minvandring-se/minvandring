@@ -3,13 +3,14 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { Menyikon } from '@/components/app/Menyikon'
 import { bladIState, FLIKAR, flikAktiv, MER, SIDOR, type Blad, type Sida } from '@/lib/meny'
+import { ikonKnappStil } from '@/components/ui/knappStil'
 import { cn } from '@/lib/utils'
 
 const BLADIKON = { mer: MoreHorizontal }
 const BLADRUBRIK: Record<Blad, string> = { mer: 'Mer' }
 
 const flikKlass =
-  'flex min-h-16 w-full flex-col items-center justify-center gap-0.5 text-xs focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring'
+  'flex min-h-16 w-full flex-col items-center justify-center gap-0.5 text-xs transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring'
 
 /**
  * Bottenmenyn i mobil: Hem, Mina turer, Matplanering och Mitt förråd går till sin sida, och Mer öppnar ett blad
@@ -160,7 +161,7 @@ export function Bottenmeny({ aktiv }: { aktiv: Sida | null }) {
                 <button
                   type="button"
                   onClick={stang}
-                  className="-mr-2 flex size-11 items-center justify-center rounded-full text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+                  className={cn(ikonKnappStil(), '-mr-2')}
                 >
                   <X className="size-5" aria-hidden />
                   <span className="sr-only">Stäng</span>
@@ -182,7 +183,7 @@ export function Bottenmeny({ aktiv }: { aktiv: Sida | null }) {
                               onClick={() => {
                                 gickVidare.current = true
                               }}
-                              className="flex min-h-14 items-center gap-3.5 rounded-md px-1 py-2 focus-visible:outline-2 focus-visible:outline-ring"
+                              className="flex min-h-14 items-center gap-3.5 rounded-md px-1 py-2 transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
                             >
                               <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
                                 <Menyikon sida={s} storlek={24} />

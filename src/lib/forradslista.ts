@@ -1,6 +1,7 @@
 // Sök, sortering och filtrering i Mitt förråd, och hur valen sparas i adressen. Rena funktioner utan databas.
 import { KATEGORIER, arKategori, behoverGranskas, kategoriFor, underkategoriFor, underkategorierFor, type Filterval, type KategoriNyckel } from './forrad'
 import type { Forradssak } from './typer'
+import { allaOrdFinns } from './sok'
 
 const ORDNING: readonly string[] = KATEGORIER.map((k) => k.nyckel)
 
@@ -105,9 +106,7 @@ function soktext(sak: Forradssak): string {
 
 /** Matchar saken söktexten? Varje ord ska finnas någonstans i namn, märke, version eller anteckning. */
 export function matcharSok(sak: Forradssak, sok: string): boolean {
-  const ord = sok.toLowerCase().split(/\s+/).filter(Boolean)
-  const text = soktext(sak)
-  return ord.every((o) => text.includes(o))
+  return allaOrdFinns(soktext(sak), sok)
 }
 
 /**

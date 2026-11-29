@@ -1,3 +1,4 @@
+import { KORTA_MANADER } from './datum'
 /** Notiserna i klockan uppe till höger. Texten och sidan en notis leder till skrivs av databasen. */
 
 /** Sorterna av notiser. Samma lista som checken på notiser.typ, och ett test kontrollerar att de stämmer överens. */
@@ -32,8 +33,6 @@ export function klockansNamn(antal: number): string {
   return antal === 1 ? 'Notiser, 1 oläst' : `Notiser, ${antal} olästa`
 }
 
-const MANADER = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec']
-
 /** Hur länge sedan, kort: nyss, 5 min, 3 tim, i går, eller datumet. Räknas i svensk tid. */
 export function notistid(skapad: string, nu: Date): string {
   const tid = new Date(skapad)
@@ -46,7 +45,7 @@ export function notistid(skapad: string, nu: Date): string {
   if (dag(tid) === dag(igar)) return 'i går'
   const [ar, manad, d] = dag(tid).split('-').map(Number)
   const iAr = Number(dag(nu).slice(0, 4)) === ar
-  return `${d} ${MANADER[manad - 1]}${iAr ? '' : ` ${ar}`}`
+  return `${d} ${KORTA_MANADER[manad - 1]}${iAr ? '' : ` ${ar}`}`
 }
 
 /** Är sökvägen en sida inom appen? Allt annat visas utan länk. */
