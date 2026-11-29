@@ -65,6 +65,7 @@ import { arKok, arKokdel, kokdelar, kokForDel } from '@/lib/forradskok'
 import { granskning } from '@/lib/granskning'
 import { felrapportLank } from '@/lib/kontakt'
 import { sakerText } from '@/lib/packmallar'
+import { grupperaKlader } from '@/lib/plaggtyp'
 import { arKlader } from '@/lib/produktegenskaper'
 import { forradsStorlekText, konEtikett, viktstorlek } from '@/lib/kladstorlek'
 import { supabase } from '@/lib/supabase'
@@ -743,7 +744,7 @@ function Verktygsrad({ val, onVal, onSok, saker, visas, onOversikt }: { val: Lis
 
 /**
  * En kategori i listan: ett kort med en rubrik som fäller ihop och ut gruppen (ikonen, namnet och antalet), och
- * sakerna under. Gruppen är utfälld från början.
+ * sakerna under. Gruppen är utfälld från början. Kläderna delas upp efter plaggtyp med små rubriker, när de är fler än en.
  */
 function Kategoridel({ del, sortering, ...radhjalp }: { del: Listdel; sortering: Listval['sortering'] } & Radhjalp) {
   const id = useId()
@@ -751,6 +752,7 @@ function Kategoridel({ del, sortering, ...radhjalp }: { del: Listdel; sortering:
   const { kategori, grupp } = del
   if (!grupp) return null
   const lista = sortera(grupp.saker, sortering)
+  const grupper = kategori.nyckel === 'klader' ? grupperaKlader(lista) : []
   return (
     <section aria-labelledby={`${id}-rubrik`} className="overflow-hidden rounded-lg border border-border bg-card">
       <h2 id={`${id}-rubrik`} className="font-sans text-base">
@@ -768,26 +770,47 @@ function Kategoridel({ del, sortering, ...radhjalp }: { del: Listdel; sortering:
           <ChevronDown className={cn('size-5 shrink-0 text-muted-foreground transition-transform', oppen && 'rotate-180')} aria-hidden />
         </button>
       </h2>
-      <ul id={`${id}-saker`} hidden={!oppen} className="divide-y divide-border border-t border-border">
-        {lista.map((sak) => (
-          <li key={sak.id} className={cn(radhjalp.oppenSak === sak.id && 'p-2')}>
-            {radhjalp.oppenSak === sak.id ? (
-              <SakFormular sak={sak} onKlar={radhjalp.onKlar} onAvbryt={radhjalp.onAvbryt} />
-            ) : (
-              <Sakrad
-                sak={sak}
-                alla={radhjalp.alla}
-                vald={radhjalp.valda.has(sak.id)}
-                onVaxla={() => radhjalp.onVaxla([sak.id])}
-                onAndra={() => radhjalp.onOppna(sak.id)}
-                onAndrad={radhjalp.onAndrad}
-                onTaBort={() => radhjalp.onTaBort(sak.id)}
-              />
-            )}
-          </li>
-        ))}
-      </ul>
+      <div id={`${id}-saker`} hidden={!oppen} className="border-t border-border">
+        {/* Kläderna grupperas efter plaggtyp, med en liten rubrik per grupp. Blir det bara en grupp räcker kortets rubrik. */}
+        {grupper.length > 1 ? (
+          grupper.map((g) => (
+            <div key={g.nyckel} className="border-t border-border first:border-t-0">
+              <h3 id={`${id}-${g.nyckel}`} className="px-4 pt-3 pb-1 font-sans text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                {g.etikett}
+              </h3>
+              <Sakrader saker={g.saker} etikett={`${id}-${g.nyckel}`} {...radhjalp} />
+            </div>
+          ))
+        ) : (
+          <Sakrader saker={lista} {...radhjalp} />
+        )}
+      </div>
     </section>
+  )
+}
+
+/** Sakerna i en kategori eller en plaggtyp, som rader med kryssruta, eller formuläret för den sak som ändras. */
+function Sakrader({ saker, etikett, ...radhjalp }: { saker: Forradssak[]; etikett?: string } & Radhjalp) {
+  return (
+    <ul aria-labelledby={etikett} className="divide-y divide-border">
+      {saker.map((sak) => (
+        <li key={sak.id} className={cn(radhjalp.oppenSak === sak.id && 'p-2')}>
+          {radhjalp.oppenSak === sak.id ? (
+            <SakFormular sak={sak} onKlar={radhjalp.onKlar} onAvbryt={radhjalp.onAvbryt} />
+          ) : (
+            <Sakrad
+              sak={sak}
+              alla={radhjalp.alla}
+              vald={radhjalp.valda.has(sak.id)}
+              onVaxla={() => radhjalp.onVaxla([sak.id])}
+              onAndra={() => radhjalp.onOppna(sak.id)}
+              onAndrad={radhjalp.onAndrad}
+              onTaBort={() => radhjalp.onTaBort(sak.id)}
+            />
+          )}
+        </li>
+      ))}
+    </ul>
   )
 }
 
