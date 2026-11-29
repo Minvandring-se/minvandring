@@ -1,6 +1,7 @@
 import { ChevronDown, Minus, PackagePlus, Plus, Star } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
+import { DetaljLank } from '@/components/app/DetaljLank'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { TomtLage } from '@/components/app/TomtLage'
@@ -32,7 +33,6 @@ import {
 } from '@/hooks/useSkafferi'
 import { useSidtitel } from '@/hooks/useSidtitel'
 import { pasnamn } from '@/lib/mat'
-import { receptadress } from '@/lib/receptkatalog'
 import { datumrad, MAX_ANTAL, SKAFFERISORTERINGAR, sorteraSkafferiEfter, tolkaBastFore, valFranDatum, type Skafferisortering } from '@/lib/skafferi'
 import { arReceptfavorit, kopplingsnyckel, portionertext, sorteraRatter } from '@/lib/skafferiratter'
 import { lokaltDatum } from '@/lib/turlista'
@@ -46,7 +46,6 @@ const lankKlass = cn('inline-flex min-h-11 items-center text-sm font-medium text
 const listKlass = 'divide-y divide-border overflow-hidden rounded-lg border border-border bg-card'
 
 /** Länken som öppnar påsen i Matkatalogen. */
-const pasadress = (id: string) => `${KATALOG}?pase=${encodeURIComponent(id)}`
 
 type Vy = 'hemma' | 'favoriter' | 'recept'
 
@@ -176,7 +175,7 @@ function Innehall({
     .sort((a, b) => pasnamn(a).localeCompare(pasnamn(b), 'sv'))
 
   const egna: Receptrad[] = recept.map((r) => ({ koppling: { recept_id: r.id }, namn: r.namn, adress: RECEPT }))
-  const katalogens: Receptrad[] = katalogrecept.map((r) => ({ koppling: { receptkatalog_id: r.id }, namn: r.namn, adress: receptadress(r.id) }))
+  const katalogens: Receptrad[] = katalogrecept.map((r) => ({ koppling: { receptkatalog_id: r.id }, namn: r.namn, adress: RECEPT }))
   const favoritrecept = [...egna, ...katalogens].filter((r) => arReceptfavorit(receptfavoriter, r.koppling)).sort((a, b) => a.namn.localeCompare(b.namn, 'sv'))
 
   /** Adressen till receptet en rätt hemma kommer från, om det finns kvar. */
@@ -257,7 +256,11 @@ function Innehall({
                           oppen={oppen === r.id}
                           onVaxla={() => setOppen((o) => (o === r.id ? null : r.id))}
                           stjarna={<Stjarna favorit={favorit} namn={pasnamn(pase)} onVaxla={() => gor(() => sattFavorit(pase.id, !favorit))} />}
-                          lank={{ till: pasadress(pase.id), text: 'Visa i Matkatalogen' }}
+                          lank={
+                            <DetaljLank param="pase" varde={pase.id} className={lankKlass}>
+                              Visa påsen
+                            </DetaljLank>
+                          }
                           gor={gor}
                           onAntal={(antal) => andraSkafferirad(r.id, { antal })}
                           onDatum={(bast_fore) => andraSkafferirad(r.id, { bast_fore })}
@@ -285,7 +288,7 @@ function Innehall({
                           idag={idag}
                           oppen={oppen === r.id}
                           onVaxla={() => setOppen((o) => (o === r.id ? null : r.id))}
-                          lank={fran && { till: fran.adress, text: 'Visa receptet' }}
+                          lank={fran && <Receptlank recept={fran} className={lankKlass}>Visa receptet</Receptlank>}
                           gor={gor}
                           onAntal={(portioner) => andraSkafferiratt(r.id, { portioner })}
                           onDatum={(bast_fore) => andraSkafferiratt(r.id, { bast_fore })}
@@ -320,9 +323,9 @@ function Innehall({
                   <ul className={listKlass}>
                     {favoritpasar.map((p) => (
                       <li key={p.id} className="flex items-center gap-1 pr-1">
-                        <Link to={pasadress(p.id)} className={cn('min-h-14 min-w-0 flex-1 px-4 py-2.5 hover:bg-muted', fokus)}>
+                        <DetaljLank param="pase" varde={p.id} className={cn('min-h-14 min-w-0 flex-1 px-4 py-2.5 hover:bg-muted', fokus)}>
                           <PasNamn marke={p.marke} namn={p.namn} namnKlass="font-medium" />
-                        </Link>
+                        </DetaljLank>
                         <Stjarna favorit namn={pasnamn(p)} onVaxla={() => gor(() => sattFavorit(p.id, false))} />
                       </li>
                     ))}
@@ -388,14 +391,32 @@ function Del({ rubrik, visaRubrik, children }: { rubrik: string; visaRubrik: boo
   )
 }
 
+/**
+ * Länken till ett recept: MinVandrings recept öppnas i detaljvyn här i skafferiet, ett eget recept på sidan Recept,
+ * där det går att ändra.
+ */
+function Receptlank({ recept, className, children }: { recept: Receptrad; className: string; children: ReactNode }) {
+  if ('receptkatalog_id' in recept.koppling)
+    return (
+      <DetaljLank param="recept" varde={recept.koppling.receptkatalog_id} className={className}>
+        {children}
+      </DetaljLank>
+    )
+  return (
+    <Link to={recept.adress} className={className}>
+      {children}
+    </Link>
+  )
+}
+
 /** Ett recept i en lista: namnet öppnar receptet, och till höger Lägg i skafferiet och stjärnan. */
 function Receptlistrad({ recept, stjarna, onLaggTill }: { recept: Receptrad; stjarna: ReactNode; onLaggTill: (l: LaggTill) => void }) {
   return (
     <li className="flex items-center gap-1 pr-1">
-      <Link to={recept.adress} className={cn('flex min-h-14 min-w-0 flex-1 flex-col justify-center px-4 py-2.5 hover:bg-muted', fokus)}>
+      <Receptlank recept={recept} className={cn('flex min-h-14 min-w-0 flex-1 flex-col justify-center px-4 py-2.5 hover:bg-muted', fokus)}>
         <span className="block font-medium break-words">{recept.namn}</span>
         <span className="block text-xs text-muted-foreground">{'recept_id' in recept.koppling ? 'Ditt recept' : 'MinVandrings recept'}</span>
-      </Link>
+      </Receptlank>
       <button
         type="button"
         aria-label={`Lägg ${recept.namn} i skafferiet`}
@@ -542,7 +563,8 @@ function Hemmarad({
   oppen: boolean
   onVaxla: () => void
   stjarna?: ReactNode
-  lank?: { till: string; text: string }
+  /** Länken under raden, till exempel Visa påsen. */
+  lank?: ReactNode
   gor: Gor
   onAntal: (antal: number) => Promise<boolean>
   onDatum: (bastFore: string | null) => Promise<boolean>
@@ -613,11 +635,7 @@ function Hemmarad({
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          {lank && (
-            <Link to={lank.till} className={lankKlass}>
-              {lank.text}
-            </Link>
-          )}
+          {lank}
           <Button variant="ghost" className="text-accent-strong" onClick={() => gor(onTaBort)}>
             Ta bort
             <span className="sr-only"> {etikett}</span>

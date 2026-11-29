@@ -2,6 +2,7 @@ import { Suspense, useEffect, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
 import type { AppKontext } from '@/components/app/appKontext'
 import { Bottenmeny } from '@/components/app/Bottenmeny'
+import { DetaljerDarManStar } from '@/components/app/DetaljerDarManStar'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Namnbricka } from '@/components/app/Namnbricka'
 import { Notisklocka } from '@/components/app/Notisklocka'
@@ -125,6 +126,7 @@ export function AppSkal() {
               }
             >
               <Outlet context={kontext} />
+              <DetaljerDarManStar />
             </Suspense>
             </Felgrans>
           </div>

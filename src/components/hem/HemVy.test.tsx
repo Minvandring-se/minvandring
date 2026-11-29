@@ -40,7 +40,8 @@ describe('Hem', () => {
     expect(rita()).not.toContain('Inspiration')
     const html = rita({ inspiration: { lardom: null, recept: { id: 'aprikosgrot', namn: 'Aprikosgröt med valnötter' }, tips: { nyckel: 'energi', rubrik: 'Hur mycket energi behöver man?', etikett: 'Tips för hösten' } } })
     expect(html).toContain('Veckans recept')
-    expect(html).toContain('href="/matplanering/recept?recept=aprikosgrot"')
+    // Receptet öppnas i detaljvyn där man står, inte i katalogen.
+    expect(html).toContain('href="/?recept=aprikosgrot"')
     expect(html).toContain('Tips för hösten')
     expect(html).not.toContain('Kom ihåg från förra turen')
   })
