@@ -1,6 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
+import { FavoritKnapp } from '@/components/ui/favoritKnapp'
 import { Framsteg } from '@/components/ui/framsteg'
+import { IkonKnapp } from '@/components/ui/ikonKnapp'
+import { ikonKnappStil, knappStil, textknappStil, textlankStil } from '@/components/ui/knappStil'
 import { KommerSnart, KommerSnartEtikett } from '@/components/ui/kommerSnart'
 import { Matare } from '@/components/ui/matare'
 import { Nyckeltal } from '@/components/ui/nyckeltal'
@@ -100,5 +103,36 @@ describe('Turbild', () => {
 
   it('använder bara färgvariablerna', () => {
     expect(renderToStaticMarkup(<Turbild turId="abc" />)).not.toMatch(/#[0-9a-f]{3,6}/i)
+  })
+})
+
+describe('Knappar och länkar', () => {
+  it('har hovring och synligt fokus i alla varianter', () => {
+    const stilar = [
+      ...(['default', 'outline', 'ghost', 'ljus', 'hjortron', 'kant-stark'] as const).map((variant) => knappStil({ variant })),
+      ...(['vanlig', 'paBild', 'mork'] as const).map((yta) => ikonKnappStil({ yta })),
+      textlankStil,
+      textknappStil,
+    ]
+    for (const s of stilar) {
+      expect(s).toMatch(/hover:/)
+      expect(s).toMatch(/focus-visible:outline/)
+    }
+  })
+
+  it('ger ikonknappen en etikett och 44 px', () => {
+    const html = renderToStaticMarkup(<IkonKnapp etikett="Stäng">x</IkonKnapp>)
+    expect(html).toContain('aria-label="Stäng"')
+    expect(html).toContain('type="button"')
+    expect(html).toContain('size-11')
+  })
+
+  it('säger om saken är favorit och vilken det gäller', () => {
+    const ikon = renderToStaticMarkup(<FavoritKnapp favorit namn="Pasta" onVaxla={() => {}} />)
+    expect(ikon).toContain('aria-pressed="true"')
+    expect(ikon).toContain('aria-label="Favorit: Pasta"')
+    const text = renderToStaticMarkup(<FavoritKnapp medText favorit={false} namn="Pasta" onVaxla={() => {}} />)
+    expect(text).toContain('Gör till favorit')
+    expect(text).toContain('aria-pressed="false"')
   })
 })

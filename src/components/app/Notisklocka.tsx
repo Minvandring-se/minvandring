@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { svaraVanforfragan } from '@/hooks/useVanner'
 import type { Notiser } from '@/hooks/useNotiser'
 import { arAppLank, klockansNamn, notistid, olastaSiffra, type Notis } from '@/lib/notiser'
+import { ikonKnappStil } from '@/components/ui/knappStil'
 import { cn } from '@/lib/utils'
 import { VANNER_I_TURER, vanfel } from '@/lib/vanner'
 
@@ -67,7 +68,7 @@ export function Notisklocka({ notiser, olasta, markeraLasta, laddaOm }: Notiser)
         aria-expanded={oppen}
         aria-controls={`${id}-lista`}
         onClick={vaxla}
-        className={cn('relative flex size-11 items-center justify-center rounded-full text-foreground hover:bg-muted', fokus)}
+        className={cn(ikonKnappStil(), 'relative text-foreground')}
       >
         <Bell className="size-6" aria-hidden />
         {siffra && (

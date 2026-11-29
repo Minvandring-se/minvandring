@@ -453,7 +453,7 @@ function Produktpanel({
       ikon={<Kategoriikon kategori={vald.kategori as KategoriNyckel} storlek={96} className="text-muted-foreground" />}
       fore={
         tillbaka && (
-          <button type="button" onClick={onTillbaka} className={cn('-ml-1 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary', fokus)}>
+          <button type="button" onClick={onTillbaka} className={cn('-ml-1 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary transition-colors hover:text-primary-hover hover:underline underline-offset-4', fokus)}>
             <ChevronLeft className="size-4 shrink-0" aria-hidden />
             Tillbaka till {tillbaka}
           </button>
@@ -530,7 +530,7 @@ function Specifikationer({ viktiga, ovriga }: { viktiga: ReturnType<typeof produ
             aria-expanded={visaAlla}
             aria-controls={`${id}-alla`}
             onClick={() => setVisaAlla((v) => !v)}
-            className={cn('inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary', fokus)}
+            className={cn('inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary transition-colors hover:text-primary-hover hover:underline underline-offset-4', fokus)}
           >
             {visaAlla ? 'Dölj specifikationerna' : 'Visa alla specifikationer'}
             <ChevronDown className={cn('size-4 transition-transform', visaAlla && 'rotate-180')} aria-hidden />
@@ -554,7 +554,7 @@ function IForradet({ finns }: { finns: { produkt: Katalogprodukt; text: string }
       </Bricka>
       <Link
         to={forradsadress(finns.produkt.kategori, finns.produkt.underkategori)}
-        className={cn('inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4', fokus)}
+        className={cn('inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4 transition-colors hover:text-primary-hover', fokus)}
       >
         Visa i Mitt förråd
       </Link>

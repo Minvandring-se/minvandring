@@ -134,7 +134,7 @@ function Receptlista({ sok, kategori, onKategori }: { sok: string; kategori: str
 function Receptkort({ recept }: { recept: Torkrecept }) {
   return (
     <li {...{ [DETALJ_ATTRIBUT]: torkslug(recept) }} className="lyft relative flex flex-col gap-2 rounded-lg border border-border bg-card p-4">
-      <DetaljLank param="torka" varde={torkslug(recept)} className={cn(tackande, 'flex min-h-11 items-center font-heading text-lg font-semibold break-words text-primary')}>
+      <DetaljLank param="torka" varde={torkslug(recept)} className={cn(tackande, 'flex min-h-11 items-center font-heading text-lg font-semibold break-words text-primary transition-colors hover:text-primary-hover hover:underline underline-offset-4')}>
         {recept.titel}
       </DetaljLank>
       <span className="flex flex-wrap gap-1.5">
@@ -173,7 +173,7 @@ function Guidekort({ guide }: { guide: Torkguide }) {
   return (
     <li {...{ [DETALJ_ATTRIBUT]: torkslug(guide) }} className="lyft relative flex flex-col gap-2 rounded-lg border border-border bg-card p-4">
       <span className="text-sm text-muted-foreground">{kategori}</span>
-      <DetaljLank param="torka" varde={torkslug(guide)} className={cn(tackande, 'flex min-h-11 items-center font-heading text-lg font-semibold break-words text-primary')}>
+      <DetaljLank param="torka" varde={torkslug(guide)} className={cn(tackande, 'flex min-h-11 items-center font-heading text-lg font-semibold break-words text-primary transition-colors hover:text-primary-hover hover:underline underline-offset-4')}>
         {guide.titel}
       </DetaljLank>
       <span className="text-sm">I mattork: {torktid(guide)}</span>

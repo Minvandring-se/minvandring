@@ -24,7 +24,7 @@ export function KomIhagIOversikten({ turId, className }: { turId: string; classN
       </ul>
       <Link
         to={turdelAdress(turId, 'anteckningar')}
-        className="inline-flex min-h-11 items-center self-start rounded-md font-medium text-accent-strong underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="inline-flex min-h-11 items-center self-start rounded-md font-medium text-accent-strong underline underline-offset-4 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         {tidigare.length > VISAS ? `Alla ${tidigare.length} lärdomar` : 'Till anteckningarna'}
       </Link>

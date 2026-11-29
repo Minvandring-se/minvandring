@@ -20,7 +20,7 @@ export function Layout({ children }: { children: ReactNode }) {
     <div className="flex min-h-dvh flex-col pb-10">
       {/* I mobil samma marginal som innehållet, så att logotypen står i linje med det. */}
       <header className={cn(menyBredd, 'flex flex-wrap items-center justify-between gap-x-2 px-4 py-4 sm:px-[clamp(1.5rem,4vw,4rem)]')}>
-        <Link to="/" className="flex min-h-11 items-center">
+        <Link to="/" className="flex min-h-11 items-center rounded-md transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
           <Logotyp className="min-[1920px]:text-xl" />
         </Link>
         {session && (

@@ -55,7 +55,7 @@ export function LaggTillVannerITur({ turId, medIturen, onAndrad }: { turId: stri
       {utanfor.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           {vanner.length === 0 ? 'Du har inga vänner i MinVandring än. ' : 'Alla dina vänner är redan med. '}
-          <Link to="/vanner" className="font-medium text-primary underline underline-offset-4">
+          <Link to="/vanner" className="font-medium text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
             Till Vänner
           </Link>
         </p>

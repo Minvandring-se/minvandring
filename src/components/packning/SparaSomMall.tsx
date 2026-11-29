@@ -5,9 +5,9 @@ import { Input } from '@/components/ui/input'
 import { Panel } from '@/components/ui/panel'
 import { sparaPackmall } from '@/hooks/usePackmallar'
 import { MALLNAMN_MAX, tolkaMallnamn } from '@/lib/packmallar'
+import { textlankStil } from '@/components/ui/knappStil'
 
-const lank =
-  'inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
+const lank = textlankStil
 
 /** Spara turens packlista som en egen mall. Var och en i turen, även en läsare, kan spara. */
 export function SparaSomMall({ turId, forslag, onStang }: { turId: string; forslag: string; onStang: () => void }) {

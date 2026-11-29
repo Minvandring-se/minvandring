@@ -10,9 +10,9 @@ import { anvandPackmall, usePackmallar } from '@/hooks/usePackmallar'
 import { formateraVikt } from '@/lib/forrad'
 import { sakerText, sammanfatta } from '@/lib/packmallar'
 import { STARTMALLAR, antalSaker, startmallTillPackrader, type Startmall } from '@/lib/startmallar'
+import { textlankStil } from '@/components/ui/knappStil'
 
-const lank =
-  'inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
+const lank = textlankStil
 
 /** Lägg en av sina mallar eller en av MinVandrings startmallar sist i turens packlista. För ägare och redigerare. */
 export function LaggTillFranMall({ turId, sist, onTillagd, onStang }: { turId: string; sist: number; onTillagd: () => Promise<void>; onStang: () => void }) {
