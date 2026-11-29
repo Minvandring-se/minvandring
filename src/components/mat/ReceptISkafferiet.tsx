@@ -1,6 +1,7 @@
 import { PackagePlus } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { Laddfel } from '@/components/app/Laddfel'
 import { LaggRattHemma } from '@/components/mat/LaggRattHemma'
 import { Button } from '@/components/ui/button'
 import { Panel } from '@/components/ui/panel'
@@ -43,7 +44,7 @@ export function ReceptISkafferiet({ koppling, namn }: { koppling: Receptkoppling
           Det gick inte att spara. Kontrollera uppkopplingen och försök igen.
         </p>
       )}
-      {skafferi === 'fel' && <p className="text-sm text-destructive">Det gick inte att hämta ditt skafferi. Ladda om sidan och försök igen.</p>}
+      {skafferi === 'fel' && <Laddfel vad="ditt skafferi" onForsokIgen={() => void laddaOm()} />}
       {oppen && redo && (
         <Panel mitten etikett={`Lägg ${namn} i skafferiet`} onStang={() => setOppen(false)} rubrik={<h2 className="text-2xl">Lägg i skafferiet</h2>}>
           <div className="space-y-4">

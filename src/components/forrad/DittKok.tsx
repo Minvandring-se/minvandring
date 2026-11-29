@@ -1,5 +1,6 @@
 import { Plus, X } from 'lucide-react'
 import { useId, useState } from 'react'
+import { TomtLage } from '@/components/app/TomtLage'
 import { Button } from '@/components/ui/button'
 import { formateraVikt } from '@/lib/forrad'
 import { arKok, kokdelar, kokensVikt, kokForDel, kokkandidater } from '@/lib/forradskok'
@@ -113,7 +114,7 @@ export function DittKok({ sak, alla, onAndrad }: { sak: Forradssak; alla: Forrad
           </div>
         </>
       ) : (
-        <p className="text-sm text-muted-foreground">Det finns inga kokkärl eller bränsle kvar i förrådet att lägga till.</p>
+        <TomtLage kompakt text="Det finns inga kokkärl eller bränsle kvar i förrådet att lägga till." />
       )}
       {felruta}
     </section>

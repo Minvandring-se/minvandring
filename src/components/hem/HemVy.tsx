@@ -1,6 +1,7 @@
 import { ArrowRight, Check, Copy, Plus, Share2 } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
+import { Laddfel } from '@/components/app/Laddfel'
 import { DetaljLank } from '@/components/app/DetaljLank'
 import { Skelett } from '@/components/app/Laddar'
 import { NastaTurKort } from '@/components/app/TurKort'
@@ -54,7 +55,7 @@ export function HemVy({
       <Valkomstband namn={namn} idag={idag} nasta={nasta} />
 
       {turer === null && <Skelett className="h-64 rounded-[1.375rem]" />}
-      {turer === 'fel' && <p className="text-destructive">Det gick inte att hämta dina turer. Kontrollera uppkopplingen och ladda om sidan.</p>}
+      {turer === 'fel' && <Laddfel vad="dina turer" onForsokIgen={() => window.location.reload()} />}
       {utanTurer && <KomIgang />}
       {nasta && <NastaTurKort tur={nasta} idag={idag} />}
 

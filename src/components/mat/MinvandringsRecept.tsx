@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
+import { Laddfel } from '@/components/app/Laddfel'
 import { DetaljLank } from '@/components/app/DetaljLank'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { TomtLage } from '@/components/app/TomtLage'
@@ -45,7 +46,7 @@ export function MinvandringsRecept() {
         <Skelett className="h-48 rounded-lg" />
       </Laddar>
     )
-  if (recept === 'fel') return <p className="text-destructive">Det gick inte att hämta MinVandrings recept. Kontrollera uppkopplingen och ladda om sidan.</p>
+  if (recept === 'fel') return <Laddfel vad="MinVandrings recept" onForsokIgen={() => window.location.reload()} />
 
   return (
     <div className="space-y-4">

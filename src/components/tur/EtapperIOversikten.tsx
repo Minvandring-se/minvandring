@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { TomtLage } from '@/components/app/TomtLage'
 import { Laddfel } from '@/components/app/Laddfel'
 import { knappStil } from '@/components/ui/knappStil'
 import { Sektion } from '@/components/ui/sektion'
@@ -34,16 +35,18 @@ export function EtapperIOversikten({ tur, kanAndra, className }: { tur: Tur; kan
       {lage.lage === 'fel' ? (
         <Laddfel vad="etapperna" onForsokIgen={laddaOm} />
       ) : lage.lage === 'laddar' ? null : planerade.length === 0 ? (
-        <div className="space-y-3">
-          <p className="text-sm text-muted-foreground">
-            {tur.dagar ? 'Inga etapper än. Skriv var ni går varje dag, hur långt och var ni sover.' : 'Ange antalet vandringsdagar först, så kan ni planera etapperna dag för dag.'}
-          </p>
-          {kanAndra && tur.dagar && (
-            <Link to={adress} className={knappStil({ variant: 'outline' })}>
-              Planera etapperna
-            </Link>
-          )}
-        </div>
+        <TomtLage
+          kompakt
+          text={tur.dagar ? 'Inga etapper än. Skriv var ni går varje dag, hur långt och var ni sover.' : 'Ange antalet vandringsdagar först, så kan ni planera etapperna dag för dag.'}
+          knapp={
+            kanAndra &&
+            tur.dagar && (
+              <Link to={adress} className={knappStil({ variant: 'outline' })}>
+                Planera etapperna
+              </Link>
+            )
+          }
+        />
       ) : (
         <>
           {summa.km > 0 && <p className="text-sm text-muted-foreground">{kmText(summa.km)} på {summa.planerade} av {dagar.length} dagar.</p>}
