@@ -9,7 +9,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { KATEGORIER } from '../src/lib/forrad'
 import { AVDELNINGAR, ENHETER } from '../src/lib/handla'
 import { ALLERGENER } from '../src/lib/kost'
-import { AMNEN } from '../src/lib/lardomar'
+import { AMNEN } from '../src/moduler/komihag/logik/lardomar'
 import { NOTISTYPER } from '../src/lib/notiser'
 import { godkanda, importera } from '../src/lib/katalogimport'
 import { godkandaLivsmedel, importeraLivsmedel, LIVSMEDELSKOLUMNER, livsmedelSeedSql } from '../src/lib/livsmedelimport'
@@ -4290,7 +4290,7 @@ describe('anteckningar och lärdomar', () => {
       await forvantaFel(som(NA, (tx) => tx.query(`update public.lardomar set tur_id = $1`, [annanTur])))
     })
 
-    it('ämnet och texten har gränser, och ämnena är desamma som i src/lib/lardomar.ts', async () => {
+    it('ämnet och texten har gränser, och ämnena är desamma som i src/moduler/komihag/logik/lardomar.ts', async () => {
       await forvantaFel(lardom(NA, null, 'x', 'hund'))
       await forvantaFel(lardom(NA, null, '  '))
       await forvantaFel(lardom(NA, null, 'x'.repeat(301)))

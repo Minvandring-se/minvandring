@@ -31,7 +31,7 @@ const TurAnteckningar = lazy(() => import('@/pages/tur/TurAnteckningar').then((m
 const Packlistor = lazy(() => import('@/pages/Packlistor').then((m) => ({ default: m.Packlistor })))
 const Packlista = lazy(() => import('@/pages/Packlista').then((m) => ({ default: m.Packlista })))
 const Startmallsida = lazy(() => import('@/pages/Packlista').then((m) => ({ default: m.Startmallsida })))
-const KomIhag = lazy(() => import('@/pages/KomIhag').then((m) => ({ default: m.KomIhag })))
+const KomIhag = lazy(() => import('@/moduler/komihag/sidor/KomIhag').then((m) => ({ default: m.KomIhag })))
 const TurKommerSnart = lazy(() => import('@/pages/tur/TurKommerSnart').then((m) => ({ default: m.TurKommerSnart })))
 const Installningar = lazy(() => import('@/pages/Installningar').then((m) => ({ default: m.Installningar })))
 const Matplanering = lazy(() => import('@/pages/Matplanering').then((m) => ({ default: m.Matplanering })))

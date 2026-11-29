@@ -332,7 +332,8 @@ function namnIKlausul(klausul, helaTyp) {
 }
 
 const IMPORT = /^(import|export)(\s+type)?\s+(\{[^}]*\})\s+from\s+(['"])([^'"\n]+)\4;?[ \t]*$/gm
-const TYPIMPORT = /\bimport\(\s*(['"])([^'"\n]+)\1\s*\)\.([A-Za-z_$][\w$]*)/g
+// En typ som import('…').Van. Ett anrop som import('…').then(…) är en lat import och räknas inte.
+const TYPIMPORT = /\bimport\(\s*(['"])([^'"\n]+)\1\s*\)\.([A-Za-z_$][\w$]*)\b(?!\s*\()/g
 
 /**
  * Steg 2: en import av en annan moduls inre fil blir en import av modulens index.ts. Returnerar den nya koden och
@@ -432,7 +433,15 @@ function skrivIndex(modul, exporter, anvandare) {
 
 /** Vilka delar som använder namnen i en moduls ingång: modulnamnet, app eller den gemensamma mappen. */
 function delAv(fil) {
-  return modulAv(fil) ?? (fil.startsWith('src/app/') ? 'ramen' : fil.split('/').slice(0, 3).join('/'))
+  if (modulAv(fil)) return modulAv(fil)
+  if (fil.startsWith('src/app/')) return 'ramen'
+  // En fil som inte är flyttad än räknas till sin grupp i flyttkartan.
+  const stam = fil.replace(/(\.test)?\.(ts|tsx)$/, '')
+  for (const [grupp, karta] of Object.entries(FLYTTKARTA)) {
+    if (grupp === 'grund') continue
+    if (Object.keys(karta).some((g) => (g.endsWith('/') ? fil.startsWith(g) : stam === g))) return grupp
+  }
+  return 'det gemensamma'
 }
 
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')

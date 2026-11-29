@@ -1,8 +1,8 @@
 import { Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { taBortLardom } from '@/hooks/useLardomar'
-import { amnesEtikett, franText, type Lardom } from '@/lib/lardomar'
+import { taBortLardom } from '@/moduler/komihag/hookar/useLardomar'
+import { amnesEtikett, franText, type Lardom } from '@/moduler/komihag/logik/lardomar'
 
 /** En lärdom med ämne eller tur under texten och en knapp för att ta bort den. */
 export function Lardomsrad({ lardom, visa, onAndrad }: { lardom: Lardom; visa: 'amne' | 'tur' | 'bada'; onAndrad: () => Promise<void> }) {

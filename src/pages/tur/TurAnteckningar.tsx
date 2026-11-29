@@ -3,14 +3,11 @@ import { AnteckningFormular } from '@/components/anteckningar/AnteckningFormular
 import { Anteckningskort } from '@/components/anteckningar/Anteckningskort'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
-import { LardomFormular } from '@/components/lardomar/LardomFormular'
-import { Lardomsrad } from '@/components/lardomar/Lardomsrad'
+import { LardomFormular, Lardomsrad, useLardomar, delaUpp } from '@/moduler/komihag'
 import { useTur } from '@/components/tur/turKontext'
 import { Sektion } from '@/components/ui/sektion'
 import { laggTillAnteckning, useAnteckningar } from '@/hooks/useAnteckningar'
-import { useLardomar } from '@/hooks/useLardomar'
 import { kanAndraAnteckning, kanTaBortAnteckning, skribent, sorteraAnteckningar } from '@/lib/anteckningar'
-import { delaUpp } from '@/lib/lardomar'
 
 /**
  * Turens anteckningar och det du vill komma ihåg till nästa vandring. Var och en skriver egna anteckningar,

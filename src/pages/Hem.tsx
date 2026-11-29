@@ -1,7 +1,7 @@
 import { HemVy, type Inspiration } from '@/components/hem/HemVy'
 import { useApp } from '@/hooks/useApp'
 import { useHem } from '@/hooks/useHem'
-import { useLardomar } from '@/hooks/useLardomar'
+import { useLardomar } from '@/moduler/komihag'
 import { useMinVanlank } from '@/hooks/useVanner'
 import { useReceptkatalog } from '@/hooks/useReceptkatalog'
 import { useSidtitel } from '@/hooks/useSidtitel'

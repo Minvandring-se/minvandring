@@ -3,8 +3,8 @@ import { useId, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
-import { laggTillLardom } from '@/hooks/useLardomar'
-import { AMNEN, arAmne, MAX_LARDOM, tolkaLardom, type Amne } from '@/lib/lardomar'
+import { laggTillLardom } from '@/moduler/komihag/hookar/useLardomar'
+import { AMNEN, arAmne, MAX_LARDOM, tolkaLardom, type Amne } from '@/moduler/komihag/logik/lardomar'
 
 /** Skriver en ny lärdom, i en tur eller utan tur. */
 export function LardomFormular({ turId, onSparad }: { turId: string | null; onSparad: () => Promise<void> }) {

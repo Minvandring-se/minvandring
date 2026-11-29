@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { Amne, Lardom } from '@/lib/lardomar'
+import type { Amne, Lardom } from '@/moduler/komihag/logik/lardomar'
 import { supabase } from '@/lib/supabase'
 
 export type Lardomslage = { lage: 'laddar' } | { lage: 'fel' } | { lage: 'klar'; lardomar: Lardom[] }

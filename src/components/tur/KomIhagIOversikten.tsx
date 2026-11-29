@@ -1,7 +1,6 @@
 import { Link } from 'react-router'
 import { Sektion } from '@/components/ui/sektion'
-import { useLardomar } from '@/hooks/useLardomar'
-import { delaUpp, franText } from '@/lib/lardomar'
+import { useLardomar, delaUpp, franText } from '@/moduler/komihag'
 import { turdelAdress } from '@/lib/turdelar'
 
 const VISAS = 3

@@ -55,7 +55,8 @@ function importer(kod: string): Import[] {
   for (const m of kod.matchAll(/^(import|export)(\s+type)?[^'";]*?\bfrom\s*['"]([^'"\n]+)['"]/gm)) {
     ut.push({ spec: m[3], typ: Boolean(m[2]), rad: kod.slice(0, m.index).split('\n').length })
   }
-  for (const m of kod.matchAll(/\bimport\(\s*['"]([^'"\n]+)['"]\s*\)(\.[A-Za-z_$])?/g)) {
+  // import('…').Van är en typ, import('…').then(…) och await import('…') laddar kod.
+  for (const m of kod.matchAll(/\bimport\(\s*['"]([^'"\n]+)['"]\s*\)(\.[A-Za-z_$][\w$]*\b(?!\s*\())?/g)) {
     ut.push({ spec: m[1], typ: Boolean(m[2]), rad: kod.slice(0, m.index).split('\n').length })
   }
   return ut
