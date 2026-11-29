@@ -6,7 +6,7 @@ import '@fontsource-variable/inter/wght.css'
 import '@fontsource-variable/inter/wght-italic.css'
 import '@fontsource-variable/montserrat/wght.css'
 import './index.css'
-import App from './App.tsx'
+import App from './app/App.tsx'
 import { startaUppdateringar, webblasaren } from './lib/uppdatering'
 
 createRoot(document.getElementById('root')!).render(

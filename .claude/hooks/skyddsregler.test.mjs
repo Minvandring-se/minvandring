@@ -56,7 +56,7 @@ describe('migreringar', () => {
   })
 
   it('släpper igenom andra filer', () => {
-    expect(granskaFilandring('src/lib/vikt.ts', fakta())).toBeNull()
+    expect(granskaFilandring('src/moduler/packning/logik/vikt.ts', fakta())).toBeNull()
     expect(granskaFilandring('supabase/rls.test.ts', fakta())).toBeNull()
     expect(granskaFilandring(null, fakta())).toBeNull()
   })
@@ -116,9 +116,9 @@ describe('git add och commit', () => {
   })
 
   it('släpper igenom exakta sökvägar och vanliga commits', () => {
-    slapps('git add src/lib/vikt.ts src/lib/vikt.test.ts')
+    slapps('git add src/moduler/packning/logik/vikt.ts src/moduler/packning/logik/vikt.test.ts')
     slapps('git add .env.example')
-    slapps('git add -p src/lib/vikt.ts')
+    slapps('git add -p src/moduler/packning/logik/vikt.ts')
     slapps('git commit -m "Viktberäkning: basvikt och total startvikt"')
     slapps('git commit --amend -m "Rättar git add . i texten"')
     slapps('git status && git diff')
@@ -176,8 +176,8 @@ describe('katalogen', () => {
     slapps('git switch -c ny-branch', andrad)
     slapps('git stash list', andrad)
     slapps('git restore --staged supabase/katalog/talt-och-vindskydd.csv', andrad)
-    slapps('git restore src/lib/vikt.ts', andrad)
-    slapps('git checkout -- src/lib/vikt.ts', andrad)
+    slapps('git restore src/moduler/packning/logik/vikt.ts', andrad)
+    slapps('git checkout -- src/moduler/packning/logik/vikt.ts', andrad)
     slapps('git clean -n', andrad)
     slapps('git add supabase/katalog/talt-och-vindskydd.csv', andrad)
     slapps('npm run katalog', andrad)

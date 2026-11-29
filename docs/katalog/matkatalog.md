@@ -57,7 +57,7 @@ marke;namn;andra_namn;maltid;torkning;vikt_torr_g;portioner;kcal;protein_g;fett_
 
 Andra namn gör att man hittar en påse på det namn man känner igen, till exempel ”viltgryta” för Real Turmat Reindeer Stew. Sökningen i Matkatalogen och Välj rätt söker i märket, namnet och de andra namnen, utan hänsyn till stora och små bokstäver. Det första namnet i listan visas under påsens namn. De andra namnen används aldrig för allergener eller kost, även när de säger glutenfri, laktosfri eller vegan.
 
-Vid importen (`rensaAndraNamn` i `src/lib/matkatalogimport.ts`) tas det här bort, med en varning för det som tas bort helt:
+Vid importen (`rensaAndraNamn` i `src/moduler/mat/logik/matkatalogimport.ts`) tas det här bort, med en varning för det som tas bort helt:
 
 - namn som bara är siffror, till exempel ”8021”
 - namn som är för allmänna för att hitta en viss påse, till exempel ”Laks”, ”Gryta” och ”Pasta”
@@ -68,7 +68,7 @@ Den första listan kom från Astra 2026-11-24 (`Claude outputs/matkatalog/matkat
 
 ## Allergenernas nycklar
 
-EU:s 14 allergener. Samma nycklar finns i `src/lib/kost.ts` och i databasen (domänen `allergenlista`).
+EU:s 14 allergener. Samma nycklar finns i `src/moduler/mat/logik/kost.ts` och i databasen (domänen `allergenlista`).
 
 | Nyckel | Allergen |
 |---|---|

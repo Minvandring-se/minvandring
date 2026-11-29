@@ -27,7 +27,7 @@ Läs den här listan innan du bygger en ny sida eller funktion. Skriv inga egna 
 | Etiketter | `Bricka` |
 | Tomt, laddar eller fel | `TomtLage`, `Laddar` med `Skelett` och `Laddfel` |
 | Något som inte är byggt | `KommerSnart` med exempel ur `src/lib/exempeldata.ts` |
-| Logik (vikt, mat, datum, text, sök) | Rena funktioner i `src/lib` med test bredvid. Datum i `datum.ts`, texter som ska vara likadana i `texter.ts`, sök i `sok.ts` |
+| Logik (vikt, mat, datum, text, sök) | Rena funktioner i modulens `logik/` (`src/moduler/<modul>/logik/`) med test bredvid, eller i `src/lib` när flera moduler använder dem. Datum i `src/lib/datum.ts`, texter som ska vara likadana i `src/lib/texter.ts`, sök i `src/lib/sok.ts` |
 
 ## Så ska det kännas
 

@@ -6,14 +6,14 @@ import path from 'node:path'
 import { PGlite, type Transaction } from '@electric-sql/pglite'
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { KATEGORIER } from '../src/lib/forrad'
-import { AVDELNINGAR, ENHETER } from '../src/lib/handla'
-import { ALLERGENER } from '../src/lib/kost'
-import { AMNEN } from '../src/lib/lardomar'
-import { NOTISTYPER } from '../src/lib/notiser'
-import { godkanda, importera } from '../src/lib/katalogimport'
-import { godkandaLivsmedel, importeraLivsmedel, LIVSMEDELSKOLUMNER, livsmedelSeedSql } from '../src/lib/livsmedelimport'
-import { godkandaPasar, importeraMatkatalog, MATKOLUMNER, matSeedSql } from '../src/lib/matkatalogimport'
+import { KATEGORIER } from '../src/moduler/utrustning/logik/forrad'
+import { AVDELNINGAR, ENHETER } from '../src/moduler/mat/logik/handla'
+import { ALLERGENER } from '../src/moduler/mat/logik/kost'
+import { AMNEN } from '../src/moduler/komihag/logik/lardomar'
+import { NOTISTYPER } from '../src/moduler/vanner/logik/notiser'
+import { godkanda, importera } from '../src/moduler/utrustning/logik/katalogimport'
+import { godkandaLivsmedel, importeraLivsmedel, LIVSMEDELSKOLUMNER, livsmedelSeedSql } from '../src/moduler/mat/logik/livsmedelimport'
+import { godkandaPasar, importeraMatkatalog, MATKOLUMNER, matSeedSql } from '../src/moduler/mat/logik/matkatalogimport'
 
 const A = '00000000-0000-0000-0000-00000000000a'
 const B = '00000000-0000-0000-0000-00000000000b'
@@ -347,7 +347,7 @@ describe('roller', () => {
     )
   })
 
-  // Samma regler som kanTaBort i src/lib/roller.ts, som styr vilka kryss som visas i deltagarlistan.
+  // Samma regler som kanTaBort i src/moduler/turer/logik/roller.ts, som styr vilka kryss som visas i deltagarlistan.
   it('editor kan ta bort en hund, men inte en deltagare med konto, och kan inte ändra någon annans roll', async () => {
     const kod = await kodFor(tur)
     await som(D, (tx) => tx.query('select public.ga_med($1)', [kod]))
@@ -567,7 +567,7 @@ describe('ändra deltagare', () => {
     expect((await rad(platsagare)).namn).toBe('Plats')
   })
 
-  // Samma regel som kanTaBort i src/lib/roller.ts.
+  // Samma regel som kanTaBort i src/moduler/turer/logik/roller.ts.
   it('redigeraren kan inte ta bort en person utan konto som är ägare, men ägaren kan', async () => {
     const r = await som(A, (tx) =>
       tx.query<{ id: string }>(`insert into public.deltagare (tur_id, namn, typ) values ($1, 'Ägare utan konto', 'person') returning id`, [tur]),
@@ -1159,7 +1159,7 @@ describe('startutbudet i katalogen', () => {
 })
 
 describe('kategorierna i databasen', () => {
-  it('är samma som i src/lib/forrad.ts, med varje underkategori under rätt huvudkategori', async () => {
+  it('är samma som i src/moduler/utrustning/logik/forrad.ts, med varje underkategori under rätt huvudkategori', async () => {
     const k = await db.query<{ nyckel: string }>('select nyckel from public.kategorier')
     expect(k.rows.map((r) => r.nyckel).sort()).toEqual(KATEGORIER.map((x) => x.nyckel).sort())
     const u = await db.query<{ par: string }>(`select kategori || '/' || nyckel as par from public.underkategorier`)
@@ -1253,7 +1253,7 @@ describe('Mitt förråd', () => {
     await forvantaFel(somAnon((tx) => tx.query(`insert into public.forradssaker (namn, kategori, user_id) values ('Anonym', 'ovrigt', '${A}')`)))
   })
 
-  it('tar emot alla kategorier och underkategorier i src/lib/forrad.ts, med eller utan underkategori', async () => {
+  it('tar emot alla kategorier och underkategorier i src/moduler/utrustning/logik/forrad.ts, med eller utan underkategori', async () => {
     const par = KATEGORIER.flatMap((k) => k.under.map((u) => [k.nyckel, u.nyckel] as const))
     await som(H, async (tx) => {
       for (const k of KATEGORIER) await tx.query('insert into public.forradssaker (namn, kategori) values ($1, $2)', [k.etikett, k.nyckel])
@@ -1741,7 +1741,7 @@ describe('matplanen', () => {
       expect(r.rows).toEqual([])
     })
 
-    it('allergenerna i databasen är samma som i src/lib/kost.ts', async () => {
+    it('allergenerna i databasen är samma som i src/moduler/mat/logik/kost.ts', async () => {
       const r = await db.query<{ def: string }>(
         `select pg_get_constraintdef(oid) as def from pg_constraint where contypid = 'public.allergenlista'::regtype`,
       )
@@ -3161,12 +3161,12 @@ describe('handlingslistans nycklar i databasen', () => {
     return [...(r.rows[0]?.def ?? '').matchAll(/'([a-z_]+)'::text/g)].map((m) => m[1])
   }
 
-  it('enheterna i ingredienser och receptrader är desamma som i src/lib/handla.ts', async () => {
+  it('enheterna i ingredienser och receptrader är desamma som i src/moduler/mat/logik/handla.ts', async () => {
     expect(await tillatna('ingredienser', 'enhet')).toEqual([...ENHETER])
     expect(await tillatna('receptrader', 'enhet')).toEqual([...ENHETER])
   })
 
-  it('avdelningarna i varor är desamma som i src/lib/handla.ts', async () => {
+  it('avdelningarna i varor är desamma som i src/moduler/mat/logik/handla.ts', async () => {
     expect(await tillatna('varor', 'avdelning')).toEqual(AVDELNINGAR.map((a) => a.nyckel))
   })
 })
@@ -4290,7 +4290,7 @@ describe('anteckningar och lärdomar', () => {
       await forvantaFel(som(NA, (tx) => tx.query(`update public.lardomar set tur_id = $1`, [annanTur])))
     })
 
-    it('ämnet och texten har gränser, och ämnena är desamma som i src/lib/lardomar.ts', async () => {
+    it('ämnet och texten har gränser, och ämnena är desamma som i src/moduler/komihag/logik/lardomar.ts', async () => {
       await forvantaFel(lardom(NA, null, 'x', 'hund'))
       await forvantaFel(lardom(NA, null, '  '))
       await forvantaFel(lardom(NA, null, 'x'.repeat(301)))
@@ -4457,7 +4457,7 @@ describe('notiser', () => {
     expect(r.rows[0].r).toBe('d')
   })
 
-  it('en sökväg till en annan webbplats och en okänd sort stoppas, och sorterna är desamma som i src/lib/notiser.ts', async () => {
+  it('en sökväg till en annan webbplats och en okänd sort stoppas, och sorterna är desamma som i src/moduler/vanner/logik/notiser.ts', async () => {
     await forvantaFel(db.query(`insert into public.notiser (user_id, typ, text, lank) values ($1, 'gick_med', 'x', '//annan.se')`, [OLA]))
     await forvantaFel(db.query(`insert into public.notiser (user_id, typ, text, lank) values ($1, 'gick_med', 'x', 'https://annan.se')`, [OLA]))
     await forvantaFel(db.query(`insert into public.notiser (user_id, typ, text) values ($1, 'okand', 'x')`, [OLA]))
@@ -5358,7 +5358,7 @@ describe('vänner i turer', () => {
     await forvantaFel(laggTill(BO, tur, [FILIP]))
   })
 
-  it('notistyperna är desamma som i src/lib/notiser.ts', async () => {
+  it('notistyperna är desamma som i src/moduler/vanner/logik/notiser.ts', async () => {
     const r = await db.query<{ def: string }>(
       `select pg_get_constraintdef(c.oid) as def from pg_constraint c where c.conrelid = 'public.notiser'::regclass and c.contype = 'c' and pg_get_constraintdef(c.oid) like '%typ%'`,
     )

@@ -16,7 +16,7 @@ Bygg packlistan (punkt 4) så att det här går att lägga till senare utan omby
 
 ### Läget
 
-Mitt förråd finns (`/forrad`, tabellen `forradssaker`). Lägg till börjar med en sökning i produktkatalogen (`produkter`). Ett tryck på en träff lägger saken i förrådet med namn, kategori, vikt och typ ifyllda. Hittar man inte sin produkt skriver man in den själv, och den hamnar då bara i ens eget förråd. Kategorierna i två nivåer står i `src/lib/forrad.ts` och i tabellerna `kategorier` och `underkategorier`.
+Mitt förråd finns (`/forrad`, tabellen `forradssaker`). Lägg till börjar med en sökning i produktkatalogen (`produkter`). Ett tryck på en träff lägger saken i förrådet med namn, kategori, vikt och typ ifyllda. Hittar man inte sin produkt skriver man in den själv, och den hamnar då bara i ens eget förråd. Kategorierna i två nivåer står i `src/moduler/utrustning/logik/forrad.ts` och i tabellerna `kategorier` och `underkategorier`.
 
 ### Katalogen
 
@@ -33,7 +33,7 @@ Granskning görs alltid i CSV:n och förs in med en ny seed-migrering, aldrig di
 
 Jämförelser senare ("likvärdigt tält som väger mindre") ska bara använda granskade produkter (`kontrollerad is not null`). Vikter och mått som ingen har kontrollerat får inte ligga till grund för ett råd.
 
-Egenskaper per underkategori står i `src/lib/produktegenskaper.ts`. Tält har flest, och elva av dem behövs för jämförelser. Tarp och vindsäck har fem enkla, alla frivilliga. Sovsäck och quilt har tolv, varav fem behövs för jämförelser (komfort- och limittemperatur, fyllning, form och max längd). Där finns också regler mellan fälten: limit får inte vara högre än komfort, extrem inte högre än limit, och fillpower anges bara för dun och blandning. Liggunderlag har elva, varav fem behövs för jämförelser (typ, R-värde, längd, bredd och tjocklek), och ett underlag av skum får inte ha en ventil. Ryggsäck och dagsryggsäck har elva, varav fem behövs för jämförelser (volym, passform, minsta och största rygglängd och ram), och den minsta rygglängden får inte vara större än den största. Övriga underkategorier har inga än.
+Egenskaper per underkategori står i `src/moduler/utrustning/logik/produktegenskaper.ts`. Tält har flest, och elva av dem behövs för jämförelser. Tarp och vindsäck har fem enkla, alla frivilliga. Sovsäck och quilt har tolv, varav fem behövs för jämförelser (komfort- och limittemperatur, fyllning, form och max längd). Där finns också regler mellan fälten: limit får inte vara högre än komfort, extrem inte högre än limit, och fillpower anges bara för dun och blandning. Liggunderlag har elva, varav fem behövs för jämförelser (typ, R-värde, längd, bredd och tjocklek), och ett underlag av skum får inte ha en ventil. Ryggsäck och dagsryggsäck har elva, varav fem behövs för jämförelser (volym, passform, minsta och största rygglängd och ram), och den minsta rygglängden får inte vara större än den största. Övriga underkategorier har inga än.
 
 Att ta ställning till: ska appen tillåta produkter som bara har minvikt? I dag kräver importen `packvikt_g`, och produkter där tillverkaren bara anger minimivikt utelämnas. Så blev det för åtta Marmot-tält i genomgången av Outnorth 2026-11-22. Minvikten är lägre än det man faktiskt bär, eftersom pinnar, linor och packpåse inte ingår, så den kan inte stå som packvikt utan att det syns.
 
@@ -41,10 +41,10 @@ Att göra: gå igenom Outnorths utelämnade produkter med regeln om butikens sid
 
 ### Kopplingen till packlistan
 
-Byggt: Lägg till i packlistan hämtar saker ur förrådet och kopierar in dem i `packrader` med namn och vikt (`src/components/packning/LaggTillUtrustning.tsx`), och man väljer om man bär saken själv, åt gruppen eller om alla har var sin. En ny sak kan skrivas in där. `packrader.kategori` och `underkategori` använder förrådets nycklar, bara owner och editor lägger till, och gruppen ser bara kopian. I förrådet hämtar Hämta från en tur det man bar i en tur.
+Byggt: Lägg till i packlistan hämtar saker ur förrådet och kopierar in dem i `packrader` med namn och vikt (`src/moduler/packning/komponenter/LaggTillUtrustning.tsx`), och man väljer om man bär saken själv, åt gruppen eller om alla har var sin. En ny sak kan skrivas in där. `packrader.kategori` och `underkategori` använder förrådets nycklar, bara owner och editor lägger till, och gruppen ser bara kopian. I förrådet hämtar Hämta från en tur det man bar i en tur.
 
 Kvar:
-- `packrader.forradssak_id` (nullable, on delete set null) för att visa "redan tillagd". I dag finns bara varningen för dubbletter (`dubbletter` i `src/lib/packlista.ts`).
+- `packrader.forradssak_id` (nullable, on delete set null) för att visa "redan tillagd". I dag finns bara varningen för dubbletter (`dubbletter` i `src/moduler/packning/logik/packlista.ts`).
 - Kryssrutorna "Går åt under turen" och "Jag har den på mig" går inte att ändra per tur i packlistan, till exempel regnjackan som ibland är på och ibland ligger i ryggsäcken. Valet i förrådet följer med när saken hämtas in.
 
 ## Smarta tips i packlistan
@@ -145,7 +145,7 @@ Inte kontrollerat än: tomt förråd, tangentbordsfokus och den utfällda detalj
 
 Idé: ge dem som fiskar eller jagar på vandringen plats för det i appen. Tre delar, i den ordning de bör byggas:
 
-1. **Kategorierna Fiske och Jakt i Mitt förråd**, så att man kan lägga in egna saker. Fiske finns som underkategori (`fiske` i `src/lib/forrad.ts`), men inte Jakt. Kategorinycklarna läggs till både i databasen och i `src/lib/forrad.ts`, och testet i `supabase/rls.test.ts` ska fortsätta stämma.
+1. **Kategorierna Fiske och Jakt i Mitt förråd**, så att man kan lägga in egna saker. Fiske finns som underkategori (`fiske` i `src/moduler/utrustning/logik/forrad.ts`), men inte Jakt. Kategorinycklarna läggs till både i databasen och i `src/moduler/utrustning/logik/forrad.ts`, och testet i `supabase/rls.test.ts` ska fortsätta stämma.
 2. **Påminnelser i Kom ihåg till nästa vandring** om fiskekort, jaktkort och jakttider, så att man minns att ordna dem före turen.
 3. **Eventuellt en liten katalog för resespön och fjällspön.** Inga vapen i katalogen.
 
@@ -189,7 +189,7 @@ Nordisks produktsidor säger inte vad "Official weight" är och anger ingen temp
 
 ## Utrustningskatalogen: rangordning och gruppering i databasen
 
-Utrustningskatalogen hämtar i dag alla träffar för en sökning, i omgångar om 1 000 rader, och visar 100 kort åt gången med "Visa fler" (`src/pages/Utrustningskatalog.tsx`). Det fungerar eftersom katalogen är liten (runt 1 300 produkter). Rangordningen (`sorteraTraffar`), grupperingen till modeller (`grupperaModeller`) och filtret för kokkärl (`filtreraKokgrupp`) görs i webbläsaren, och därför går det inte att hämta en sida i taget från databasen.
+Utrustningskatalogen hämtar i dag alla träffar för en sökning, i omgångar om 1 000 rader, och visar 100 kort åt gången med "Visa fler" (`src/moduler/utrustning/sidor/Utrustningskatalog.tsx`). Det fungerar eftersom katalogen är liten (runt 1 300 produkter). Rangordningen (`sorteraTraffar`), grupperingen till modeller (`grupperaModeller`) och filtret för kokkärl (`filtreraKokgrupp`) görs i webbläsaren, och därför går det inte att hämta en sida i taget från databasen.
 
 Flytta rangordningen och grupperingen till databasen, till exempel en funktion som ger modellerna sida för sida med det riktiga antalet, när något av det här händer:
 - Katalogen växer så att en sökning eller en stor kategori ger flera tusen rader.
@@ -216,7 +216,7 @@ Värdena finns redan i tabellen, så inget behöver hämtas om. Vattnet kan anv�
 
 ## Matplanen: ta bort ansvarig och klart på ratter och varor
 
-Sedan `20261124230000_handlingslista.sql` bygger inköpslistan på `maltider.bars_av` (var och en köper det hen bär) och bockarna ligger per person i `inkop_klart`. `ratter.ansvarig`, `varor.ansvarig`, `ratter.klart` och `varor.klart` används inte längre av appen, utom `varor.ansvarig` för extra mängd på en vara (till exempel kaffe) i `handlingslista` i `src/lib/handlingslista.ts`. Bestäm först vem som köper extra mängd (till exempel en egen kolumn eller en rad i matplanen), och ta sedan bort de fyra kolumnerna i en ny migrering, tillsammans med de främmande nycklarna `ratter_ansvarig_samma_tur` och `varor_ansvarig_samma_tur`. Ta också bort `ansvarig` och `klart` ur `Ratt` och `Vara` i `src/lib/typer.ts` och `inkopslista` i `src/lib/mat.ts`, som bara används för matvikten. Sök efter `ansvarig` och `klart` i `src/` först.
+Sedan `20261124230000_handlingslista.sql` bygger inköpslistan på `maltider.bars_av` (var och en köper det hen bär) och bockarna ligger per person i `inkop_klart`. `ratter.ansvarig`, `varor.ansvarig`, `ratter.klart` och `varor.klart` används inte längre av appen, utom `varor.ansvarig` för extra mängd på en vara (till exempel kaffe) i `handlingslista` i `src/moduler/mat/logik/handlingslista.ts`. Bestäm först vem som köper extra mängd (till exempel en egen kolumn eller en rad i matplanen), och ta sedan bort de fyra kolumnerna i en ny migrering, tillsammans med de främmande nycklarna `ratter_ansvarig_samma_tur` och `varor_ansvarig_samma_tur`. Ta också bort `ansvarig` och `klart` ur `Ratt` och `Vara` i `src/lib/typer.ts` och `inkopslista` i `src/moduler/mat/logik/mat.ts`, som bara används för matvikten. Sök efter `ansvarig` och `klart` i `src/` först.
 
 ## Matplanen: välja sin egen färg
 
@@ -224,7 +224,7 @@ Färgen per deltagare räknas i dag ut i deltagarnas ordning (`personfarger` i `
 
 ## Skafferiet: boka och räkna ner egna rätter hemma
 
-En egen rätt hemma (`skafferiratter`) läggs i turen som en egen rätt utan ingredienser, men portionerna hemma räknas inte ner och bokas inte till turen, som påsarna gör (`bokningarFranRader` i `src/lib/skafferi.ts`). Det kräver en koppling från turens rätt till den privata raden, till exempel en kolumn på `ratter` som bara ägaren av raden kan läsa betydelsen av, eller att man räknar ner portionerna själv när turen är planerad. Bygg det när någon ber om det.
+En egen rätt hemma (`skafferiratter`) läggs i turen som en egen rätt utan ingredienser, men portionerna hemma räknas inte ner och bokas inte till turen, som påsarna gör (`bokningarFranRader` i `src/moduler/mat/logik/skafferi.ts`). Det kräver en koppling från turens rätt till den privata raden, till exempel en kolumn på `ratter` som bara ägaren av raden kan läsa betydelsen av, eller att man räknar ner portionerna själv när turen är planerad. Bygg det när någon ber om det.
 
 ## Vandringsvana: mer hjälp för den som är ny
 
@@ -238,7 +238,7 @@ Idén är en inställning i profilen, "Hur van är du att vandra?", med tre svar
 
 Nivån gäller personen, inte turen, eftersom en tur kan ha deltagare med olika vana. Varje person ser hjälpen för sin egen nivå.
 
-Ett första steg kan vara att bara fråga om nivån när man skapar konto och spara svaret (en kolumn på `profiler`), så att den finns när innehållet är klart. Innehållet (mallar och tips per nivå) tas helst fram utifrån vad riktiga nybörjare frågar om. Tips följer reglerna i `src/lib/tips.ts`: varje siffra har en källa, och råden är allmänna. Bygg efter betan.
+Ett första steg kan vara att bara fråga om nivån när man skapar konto och spara svaret (en kolumn på `profiler`), så att den finns när innehållet är klart. Innehållet (mallar och tips per nivå) tas helst fram utifrån vad riktiga nybörjare frågar om. Tips följer reglerna i `src/moduler/mat/logik/tips.ts`: varje siffra har en källa, och råden är allmänna. Bygg efter betan.
 
 ## Databasen: prestanda efter betan (Supabase Performance Advisor)
 
@@ -252,11 +252,11 @@ Kör advisorn igen efter migreringen. Ändringarna i policyerna ska ha tester i 
 
 ## Receptsidan: Försök igen när recepten inte går att hämta
 
-Matkatalogen och skafferiet visar Försök igen när hämtningen misslyckas (`Laddfel`), men receptsidan och listan med MinVandrings recept visar bara en text om att ladda om sidan. `useReceptkatalog` i `src/hooks/useReceptkatalog.ts` saknar omhämtning. Ge hooken ett `forsokIgen` som i `useMatkatalog` och visa `Laddfel` i `MinvandringsRecept` och på `Receptsida`.
+Matkatalogen och skafferiet visar Försök igen när hämtningen misslyckas (`Laddfel`), men receptsidan och listan med MinVandrings recept visar bara en text om att ladda om sidan. `useReceptkatalog` i `src/moduler/mat/hookar/useReceptkatalog.ts` saknar omhämtning. Ge hooken ett `forsokIgen` som i `useMatkatalog` och visa `Laddfel` i `MinvandringsRecept` och på `Receptsida`.
 
 ## Notisklockan: gränsen på 30 räknas före dolda vänförfrågningar
 
-Klockan hämtar de 30 senaste notiserna (`ANTAL_I_KLOCKAN` i `src/lib/notiser.ts`) och döljer sedan notiser om vänförfrågningar som inte gäller längre (`synligaNotiser`). Listan kan därför visa färre än 30 fast det finns äldre notiser. Bestäm om filtreringen ska ske i databasen (till exempel en vy eller ett villkor på `vanforfragan_id` i frågan), så att gränsen gäller de synliga notiserna.
+Klockan hämtar de 30 senaste notiserna (`ANTAL_I_KLOCKAN` i `src/moduler/vanner/logik/notiser.ts`) och döljer sedan notiser om vänförfrågningar som inte gäller längre (`synligaNotiser`). Listan kan därför visa färre än 30 fast det finns äldre notiser. Bestäm om filtreringen ska ske i databasen (till exempel en vy eller ett villkor på `vanforfragan_id` i frågan), så att gränsen gäller de synliga notiserna.
 
 ## Webbläsarens bekräftelseruta i stället för appens egen dialog
 

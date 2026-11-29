@@ -8,13 +8,13 @@ const kallor = import.meta.glob<string>(['./**/*.tsx', '!./**/*.test.tsx', '!./c
 
 /** Filer som får göra något på egen hand, med skälet. */
 const UNDANTAG: Record<string, { regel: Regel; varfor: string }[]> = {
-  './components/app/Bottenmeny.tsx': [{ regel: 'dialog', varfor: 'Menyn Mer ska låta bottenmenyn synas under arket, vilket Panel inte gör.' }],
-  './pages/Start.tsx': [{ regel: 'farg', varfor: 'Skuggor och toningar bakom vit text på foton, uppmätta för kontrast.' }],
-  './components/start/Bildspel.tsx': [{ regel: 'farg', varfor: 'Svart botten och skugga bakom foton.' }],
-  './components/app/Menykurvor.tsx': [{ regel: 'farg', varfor: 'Vitt i en mask betyder synligt, inte en färg.' }],
-  './components/start/stig/Stigavsnitt.tsx': [{ regel: 'farg', varfor: 'Vitt i en mask betyder synligt, inte en färg.' }],
-  './components/app/AppSkal.tsx': [{ regel: 'ikonknapp', varfor: 'Profilbilden i mobilens huvud är en länk med en bild, med en ring vid hovring.' }],
-  './components/forrad/Granskad.tsx': [{ regel: 'hovring', varfor: 'Hovringen syns på brickan inuti knappen (group-hover), eftersom tryckytan är större än brickan.' }],
+  './app/Bottenmeny.tsx': [{ regel: 'dialog', varfor: 'Menyn Mer ska låta bottenmenyn synas under arket, vilket Panel inte gör.' }],
+  './moduler/start/sidor/Start.tsx': [{ regel: 'farg', varfor: 'Skuggor och toningar bakom vit text på foton, uppmätta för kontrast.' }],
+  './moduler/start/komponenter/Bildspel.tsx': [{ regel: 'farg', varfor: 'Svart botten och skugga bakom foton.' }],
+  './app/Menykurvor.tsx': [{ regel: 'farg', varfor: 'Vitt i en mask betyder synligt, inte en färg.' }],
+  './moduler/start/komponenter/stig/Stigavsnitt.tsx': [{ regel: 'farg', varfor: 'Vitt i en mask betyder synligt, inte en färg.' }],
+  './app/AppSkal.tsx': [{ regel: 'ikonknapp', varfor: 'Profilbilden i mobilens huvud är en länk med en bild, med en ring vid hovring.' }],
+  './moduler/utrustning/komponenter/Granskad.tsx': [{ regel: 'hovring', varfor: 'Hovringen syns på brickan inuti knappen (group-hover), eftersom tryckytan är större än brickan.' }],
 }
 
 type Regel = 'sokfalt' | 'dialog' | 'overlagg' | 'farg' | 'ikonknapp' | 'hovring' | 'datum'
