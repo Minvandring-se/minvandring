@@ -1,6 +1,6 @@
 import { Check, ChartColumn, ChevronDown, ChevronRight, ListPlus, MoreHorizontal, Scale, NotebookPen, Pencil, Plus, RotateCcw, Trash2, Undo2, X } from 'lucide-react'
 import { Kategoriikon } from '@/components/forrad/Kategoriikon'
-import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ComponentProps, type FormEvent, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
@@ -20,6 +20,7 @@ import { Jamforlist } from '@/components/jamfor/Jamforlist'
 import { DETALJ_ATTRIBUT, DetaljVy, FinnsHos } from '@/components/ui/detaljvy'
 import { textlankStil } from '@/components/ui/knappStil'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { IkonKnapp } from '@/components/ui/ikonKnapp'
 import { Bricka } from '@/components/ui/bricka'
 import { KommerSnartEtikett } from '@/components/ui/kommerSnart'
@@ -73,6 +74,7 @@ import { arKok, arKokdel, kokdelar, kokForDel } from '@/lib/forradskok'
 import { granskning } from '@/lib/granskning'
 import { felrapportLank } from '@/lib/kontakt'
 import { raddelar } from '@/lib/forradsrad'
+import { tolkaVikt, visaTolkning } from '@/lib/viktfalt'
 import { sakerText } from '@/lib/packmallar'
 import { grupperaKategori } from '@/lib/plaggtyp'
 import { arKlader } from '@/lib/produktegenskaper'
@@ -288,10 +290,10 @@ export function Forrad() {
       {iPacklista && (
         <Status onStang={() => setIPacklista(null)}>
           <p className="font-medium">
-            {iPacklista.antal === 1 ? '1 sak' : `${iPacklista.antal} saker`} ligger nu i packlistan {iPacklista.namn}.
+            {iPacklista.antal === 1 ? '1 sak' : `${iPacklista.antal} saker`} ligger nu i {iPacklista.tur ? 'packningen för' : 'packlistan'} {iPacklista.namn}.
           </p>
-          <Link to={`/packlistor/${iPacklista.id}`} className={cn('inline-flex min-h-11 items-center font-medium underline underline-offset-4', fokus)}>
-            Öppna packlistan
+          <Link to={iPacklista.lank} className={cn('inline-flex min-h-11 items-center font-medium underline underline-offset-4', fokus)}>
+            {iPacklista.tur ? 'Öppna packningen' : 'Öppna packlistan'}
           </Link>
         </Status>
       )}
@@ -1067,7 +1069,7 @@ function Sakvy({
         </div>
       }
     >
-      <Sakinnehall key={sak.id} sak={sak} alla={alla} onAndrad={onAndrad} onAndra={onAndra} />
+      <Sakinnehall key={sak.id} sak={sak} alla={alla} onAndrad={onAndrad} />
       {produkt && <FinnsHos lankar={finnsHos([{ url: produkt.kalla, typ: produkt.kalla_typ === 'butik' ? 'butik' : 'tillverkare' }])} />}
     </DetaljVy>
   )
@@ -1080,7 +1082,7 @@ const STAR_OVERST = new Set(['Kategori', 'Vikt per styck', 'Antal'])
  * Innehållet i detaljvyn för en sak: katalogens uppgifter, din sak med det som inte står överst, anteckningen, köket och
  * en kort rad om det som kommer. Har saken egen vikt går katalogens vikt att sätta tillbaka här.
  */
-function Sakinnehall({ sak, alla, onAndrad, onAndra }: { sak: Forradssak; alla: Forradssak[]; onAndrad: () => void; onAndra: () => void }) {
+function Sakinnehall({ sak, alla, onAndrad }: { sak: Forradssak; alla: Forradssak[]; onAndrad: () => void }) {
   const id = useId()
   const [visaAlla, setVisaAlla] = useState(false)
   const [aterstaller, setAterstaller] = useState(false)
@@ -1110,17 +1112,7 @@ function Sakinnehall({ sak, alla, onAndrad, onAndra }: { sak: Forradssak; alla: 
 
   return (
     <div className="space-y-5">
-      {status !== 'kand' && (
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-md bg-hjortron-soft px-4 py-2">
-          <p className="text-sm text-hjortron-strong">
-            {status === 'saknas' ? 'Saken saknar vikt. Väg den, så räknas den med i summan.' : 'Vikten är uppskattad. Väg din egen, så blir summan exakt.'}
-          </p>
-          <Button variant="outline" onClick={onAndra}>
-            <Scale className="size-4" aria-hidden />
-            Lägg till egen vikt
-          </Button>
-        </div>
-      )}
+      {status !== 'kand' && <VagSjalv sak={sak} saknas={status === 'saknas'} onSparad={onAndrad} />}
       <section aria-labelledby={`${id}-katalog`} className="min-w-0 space-y-2">
         <h3 id={`${id}-katalog`} className="text-lg">
           Från katalogen
@@ -1186,5 +1178,73 @@ function Sakinnehall({ sak, alla, onAndrad, onAndra }: { sak: Forradssak; alla: 
         </p>
       )}
     </div>
+  )
+}
+
+/**
+ * Väg själv: ett litet fält i detaljvyn för en sak med uppskattad eller saknad vikt. Vikten per styck sparas direkt,
+ * och då försvinner ≈ och saken räknas som känd.
+ */
+function VagSjalv({ sak, saknas, onSparad }: { sak: Forradssak; saknas: boolean; onSparad: () => void }) {
+  const id = useId()
+  const [text, setText] = useState('')
+  const [fel, setFel] = useState('')
+  const [sparar, setSparar] = useState(false)
+  const tolkning = visaTolkning(text)
+
+  async function spara(e: FormEvent) {
+    e.preventDefault()
+    const svar = tolkaVikt(text)
+    if (!svar.ok) return setFel(svar.fel)
+    if (svar.g === null || svar.g === 0) return setFel('Skriv vad saken väger, till exempel 540 eller 0,54 kg.')
+    if (!supabase) return
+    setSparar(true)
+    setFel('')
+    const { error } = await supabase.from('forradssaker').update({ vikt_g: svar.g }).eq('id', sak.id)
+    setSparar(false)
+    if (error) return setFel('Det gick inte att spara vikten. Kontrollera uppkopplingen och försök igen.')
+    onSparad()
+  }
+
+  return (
+    <form onSubmit={spara} noValidate className="space-y-2 rounded-md bg-hjortron-soft px-4 py-3">
+      <p className="flex items-start gap-2 text-sm text-hjortron-strong">
+        <Scale className="mt-0.5 size-4 shrink-0" aria-hidden />
+        {saknas ? 'Saken saknar vikt. Väg den, så räknas den med i summan.' : 'Vikten är uppskattad. Väg din egen, så blir summan exakt.'}
+      </p>
+      <label htmlFor={`${id}-vikt`} className="block text-sm font-medium">
+        Din vikt per styck
+      </label>
+      <div className="flex flex-wrap items-start gap-2">
+        <div className="min-w-0 flex-1 basis-40">
+          <Input
+            id={`${id}-vikt`}
+            inputMode="decimal"
+            autoComplete="off"
+            value={text}
+            placeholder={sak.vikt_g === null ? 'Till exempel 540' : `Till exempel ${sak.vikt_g}`}
+            onChange={(e) => {
+              setText(e.target.value)
+              setFel('')
+            }}
+            aria-invalid={fel ? true : undefined}
+            aria-describedby={fel ? `${id}-fel` : tolkning ? `${id}-tolkning` : undefined}
+          />
+          {tolkning && !fel && (
+            <p id={`${id}-tolkning`} className="mt-1 text-sm text-muted-foreground">
+              {tolkning}
+            </p>
+          )}
+        </div>
+        <Button type="submit" disabled={sparar || !text.trim()}>
+          {sparar ? 'Sparar …' : 'Spara vikten'}
+        </Button>
+      </div>
+      {fel && (
+        <p id={`${id}-fel`} role="alert" className="text-sm text-destructive">
+          {fel}
+        </p>
+      )}
+    </form>
   )
 }
