@@ -1,0 +1,471 @@
+import { Check, Plus, X } from 'lucide-react'
+import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
+import { Laddar, Skelett } from '@/components/app/Laddar'
+import { KOLUMNER } from '@/components/forrad/PassarMed'
+import { SakFormular } from '@/components/forrad/SakFormular'
+import { Sortikon } from '@/components/jamfor/Sortikon'
+import { LaggISkafferi } from '@/components/mat/LaggISkafferi'
+import { Bricka } from '@/components/ui/bricka'
+import { Button } from '@/components/ui/button'
+import { Dialog } from '@/components/ui/dialog'
+import { Panel } from '@/components/ui/panel'
+import { SokFalt } from '@/components/ui/sokfalt'
+import { useJamfor } from '@/hooks/useJamfor'
+import { useMatkatalog } from '@/hooks/useMatplan'
+import { laggISkafferi, useSkafferi } from '@/hooks/useSkafferi'
+import { formateraVikt } from '@/lib/forrad'
+import { INTE_ANGETT, paseTillSak, pasrader, produktrader, produktTillSak, sortnamn, type Jamforrad, type Jamforsak, type Jamforsort } from '@/lib/jamfor'
+import { pasnamn } from '@/lib/mat'
+import { forvalFranProdukt, gArAttSoka, sokfilter, sokord } from '@/lib/produktsok'
+import { supabase } from '@/lib/supabase'
+import type { Katalogprodukt, Matprodukt } from '@/lib/typer'
+import { cn } from '@/lib/utils'
+
+const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
+/** Samma kolumner överallt i vyn: etiketten i en egen kolumn på dator, och två lika breda kolumner för sakerna. */
+const rutnat = 'grid grid-cols-2 gap-x-3 md:grid-cols-[10rem_minmax(0,1fr)_minmax(0,1fr)] md:gap-x-6'
+
+/** Det som visas överst i en kolumn. */
+interface Kolumn {
+  sak: Jamforsak
+  namn: string
+  tillverkare: string
+}
+
+/**
+ * Jämförelsen av två saker av samma sort, i samma skal som detaljvyn men bred. Huvudet med de två kolumnerna står fast
+ * överst, med ett kryss och Byt för varje sak. Under kommer raderna, med etiketten till vänster på dator och ovanför
+ * värdet i mobil. Foten har en knapp med kant under varje kolumn.
+ */
+export function Jamforvy({ saker, onStang }: { saker: Jamforsak[]; onStang: () => void }) {
+  const sort = saker[0].sort
+  return sort.typ === 'pase' ? <Pasjamforelse saker={saker} onStang={onStang} /> : <Produktjamforelse saker={saker} sort={sort} onStang={onStang} />
+}
+
+/** Skalet: rubriken, kolumnernas huvud, raderna eller sökningen, och foten. */
+function Skal({
+  sort,
+  kolumner,
+  rader,
+  laddar,
+  fel,
+  fot,
+  onStang,
+  sok,
+}: {
+  sort: Jamforsort
+  kolumner: (Kolumn | null)[]
+  rader: Jamforrad[] | null
+  laddar: boolean
+  fel: string | null
+  fot: ReactNode
+  onStang: () => void
+  /** Sökningen när en sak byts eller läggs till. Den visas i stället för raderna. */
+  sok: (byter: { index: number; onKlar: () => void }) => ReactNode
+}) {
+  const j = useJamfor()
+  const uid = useId()
+  const [byter, setByter] = useState<number | null>(null)
+
+  /** Fokus till den första knappen i en kolumn, när det som hade fokus försvinner. */
+  function fokusera(i: number) {
+    requestAnimationFrame(() => document.getElementById(`${uid}-kolumn-${i}`)?.querySelector<HTMLElement>('button')?.focus())
+  }
+
+  function taBort(id: string) {
+    // Den sista saken tas bort: då finns inget att jämföra, och vyn stängs.
+    if (j.saker.length === 1) {
+      onStang()
+      j.taBort(id)
+      return
+    }
+    j.taBort(id)
+    fokusera(0)
+  }
+
+  function stangSok(i: number) {
+    setByter(null)
+    fokusera(i)
+  }
+
+  return (
+    <Panel
+      bred
+      etikett={`Jämför ${sortnamn(sort)}`}
+      onStang={onStang}
+      rubrik={<h2 className="text-2xl">Jämför {sortnamn(sort)}</h2>}
+      underRubrik={
+        <div className={cn(rutnat, 'mt-3')}>
+          <div aria-hidden className="hidden md:block" />
+          {kolumner.map((k, i) =>
+            k ? (
+              <div key={k.sak.id} id={`${uid}-kolumn-${i}`} className="min-w-0 space-y-1">
+                <div className="flex items-start gap-2">
+                  <span className="hidden size-12 shrink-0 items-center justify-center rounded-ruta bg-muted sm:flex">
+                    <Sortikon sort={k.sak.sort} storlek={28} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="line-clamp-3 font-semibold break-words">{k.namn}</span>
+                    <span className="block text-sm text-muted-foreground">{k.tillverkare}</span>
+                  </span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <Button variant="ghost" className="px-3" aria-pressed={byter === i} onClick={() => setByter(byter === i ? null : i)}>
+                    Byt
+                  </Button>
+                  <button
+                    type="button"
+                    aria-label={`Ta bort ${k.namn} ur jämförelsen`}
+                    onClick={() => taBort(k.sak.id)}
+                    className={cn('flex size-11 items-center justify-center rounded-knapp text-muted-foreground hover:bg-muted hover:text-foreground', fokus)}
+                  >
+                    <X className="size-4" aria-hidden />
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div key={`tom-${i}`} id={`${uid}-kolumn-${i}`} className="flex min-w-0 flex-col items-start gap-2 rounded-ruta border border-dashed border-muted-foreground/40 p-3">
+                <span className="text-sm text-muted-foreground">Välj en till att jämföra med</span>
+                <Button variant="outline" className="px-3" onClick={() => setByter(i)}>
+                  <Plus className="size-4" aria-hidden />
+                  Välj
+                </Button>
+              </div>
+            ),
+          )}
+        </div>
+      }
+      fot={byter === null && rader ? fot : undefined}
+    >
+      {byter !== null ? (
+        sok({ index: byter, onKlar: () => stangSok(byter) })
+      ) : fel ? (
+        <p role="alert" className="text-destructive">
+          {fel}
+        </p>
+      ) : laddar ? (
+        <Laddar text="Hämtar uppgifterna" className="space-y-3">
+          <Skelett className="h-12 rounded-lg" />
+          <Skelett className="h-12 rounded-lg" />
+          <Skelett className="h-12 rounded-lg" />
+        </Laddar>
+      ) : rader ? (
+        <Rader rader={rader} />
+      ) : (
+        <p className="text-muted-foreground">Välj en till, så visas uppgifterna sida vid sida.</p>
+      )}
+    </Panel>
+  )
+}
+
+/** Raderna: samma egenskap på samma plats. Lika värden står svagare, och den som är bäst får en bricka i hjortron. */
+function Rader({ rader }: { rader: Jamforrad[] }) {
+  return (
+    <div className="divide-y divide-border">
+      {rader.map((r) => (
+        <div key={r.etikett} role="group" aria-label={r.etikett} className={cn(rutnat, 'py-3')}>
+          <div className="hidden text-sm text-muted-foreground md:block">{r.etikett}</div>
+          {r.varden.map((v, i) => (
+            <div key={i} className="min-w-0">
+              <div className="text-xs text-muted-foreground md:hidden">{r.etikett}</div>
+              <div className={cn('break-words tabular-nums', r.lika || v === INTE_ANGETT ? 'text-muted-foreground' : 'font-semibold')}>{v}</div>
+              {r.basta?.kolumn === i && (
+                <Bricka ton="hjortron" className="mt-1">
+                  {r.basta.marke}
+                </Bricka>
+              )}
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** En träff i sökningen, som en knapp. */
+function Traff({ namn, text, onValj }: { namn: string; text: string; onValj: () => void }) {
+  return (
+    <li>
+      <button type="button" onClick={onValj} className={cn('flex min-h-12 w-full items-center justify-between gap-3 px-4 py-2 text-left transition-colors hover:bg-muted', fokus)}>
+        <span className="min-w-0 font-medium break-words">{namn}</span>
+        <span className="shrink-0 text-sm text-muted-foreground tabular-nums">{text}</span>
+      </button>
+    </li>
+  )
+}
+
+/** Sökningen i samma sort, för att byta en sak eller lägga till den andra. */
+function Sokning({ text, onText, sortText, traffar, onAvbryt }: { text: string; onText: (t: string) => void; sortText: string; traffar: ReactNode; onAvbryt: () => void }) {
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-lg">Välj bland {sortText}</h3>
+        <Button variant="ghost" onClick={onAvbryt}>
+          Avbryt
+        </Button>
+      </div>
+      <SokFalt etikett={`Sök bland ${sortText}`} doldEtikett varde={text} onAndra={onText} placeholder="Sök på märke eller modell" autofokus />
+      {traffar}
+    </div>
+  )
+}
+
+function Produktjamforelse({ saker, sort, onStang }: { saker: Jamforsak[]; sort: Extract<Jamforsort, { typ: 'produkt' }>; onStang: () => void }) {
+  const j = useJamfor()
+  const ids = saker.map((s) => s.id).join(',')
+  const [data, setData] = useState<{ ids: string; produkter: Map<string, Katalogprodukt>; iForradet: Set<string> } | 'fel' | null>(null)
+  const [omgang, setOmgang] = useState(0)
+  const [laggTill, setLaggTill] = useState<Katalogprodukt | null>(null)
+
+  useEffect(() => {
+    if (!supabase) return
+    const klient = supabase
+    const lista = ids.split(',')
+    let avbruten = false
+    ;(async () => {
+      const [p, f] = await Promise.all([
+        klient.from('produkter').select(KOLUMNER).in('id', lista),
+        klient.from('forradssaker').select('produkt_id').in('produkt_id', lista),
+      ])
+      if (avbruten) return
+      if (p.error || f.error) return setData('fel')
+      const produkter = new Map(((p.data as Katalogprodukt[] | null) ?? []).map((x) => [x.id, x]))
+      const iForradet = new Set(((f.data as { produkt_id: string }[] | null) ?? []).map((x) => x.produkt_id))
+      setData({ ids, produkter, iForradet })
+    })()
+    return () => {
+      avbruten = true
+    }
+  }, [ids, omgang])
+
+  const aktuell = data && data !== 'fel' && data.ids === ids ? data : null
+  const produkter = saker.map((s) => aktuell?.produkter.get(s.id) ?? null)
+  const saknas = aktuell ? saker.filter((_, i) => !produkter[i]) : []
+  const kolumner: (Kolumn | null)[] = [0, 1].map((i) => {
+    const s = saker[i]
+    if (!s) return null
+    const p = produkter[i]
+    return { sak: s, namn: p ? [p.modell, p.version].filter(Boolean).join(', ') : s.namn, tillverkare: p?.marke ?? '' }
+  })
+  const rader = produkter[0] && produkter[1] ? produktrader(produkter[0], produkter[1]) : null
+
+  return (
+    <>
+      <Skal
+        sort={sort}
+        kolumner={kolumner}
+        rader={rader}
+        laddar={saker.length === 2 && !aktuell && data !== 'fel'}
+        fel={data === 'fel' ? 'Det gick inte att hämta produkterna. Kontrollera uppkopplingen och försök igen.' : saknas.length > 0 ? `${saknas.map((s) => s.namn).join(' och ')} finns inte längre i katalogen. Ta bort den ur jämförelsen.` : null}
+        onStang={onStang}
+        sok={({ index, onKlar }) => (
+          <Produktsok
+            sort={sort}
+            utan={saker.map((s) => s.id)}
+            onAvbryt={onKlar}
+            onValj={(p) => {
+              const ny = produktTillSak(p)
+              if (saker[index]) j.ersatt(saker[index].id, ny)
+              else j.lagg(ny)
+              onKlar()
+            }}
+          />
+        )}
+        fot={
+          <div className={rutnat}>
+            <div aria-hidden className="hidden md:block" />
+            {produkter.map((p, i) =>
+              !p ? null : aktuell?.iForradet.has(p.id) ? (
+                <p key={p.id} className="flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary">
+                  <Check className="size-4 shrink-0" aria-hidden />
+                  Finns i Mitt förråd
+                </p>
+              ) : (
+                <Button key={p.id} variant="outline" className="h-auto min-h-11 w-full px-3 py-2 whitespace-normal" onClick={() => setLaggTill(p)}>
+                  <Plus className="size-4 shrink-0" aria-hidden />
+                  Lägg i Mitt förråd
+                  <span className="sr-only">: {kolumner[i]?.namn}</span>
+                </Button>
+              ),
+            )}
+          </div>
+        }
+      />
+      {laggTill && (
+        <Dialog etikett="Lägg i förrådet" onStang={() => setLaggTill(null)}>
+          <SakFormular
+            forval={forvalFranProdukt(laggTill)}
+            onKlar={() => {
+              setLaggTill(null)
+              setOmgang((n) => n + 1)
+            }}
+            onAvbryt={() => setLaggTill(null)}
+          />
+        </Dialog>
+      )}
+    </>
+  )
+}
+
+/** Sökningen bland produkter i samma kategori och underkategori. */
+function Produktsok({ sort, utan, onValj, onAvbryt }: { sort: Extract<Jamforsort, { typ: 'produkt' }>; utan: string[]; onValj: (p: Katalogprodukt) => void; onAvbryt: () => void }) {
+  const [text, setText] = useState('')
+  const [traffar, setTraffar] = useState<{ text: string; lista: Katalogprodukt[] } | 'fel' | null>(null)
+
+  useEffect(() => {
+    if (!supabase) return
+    const klient = supabase
+    let avbruten = false
+    const timer = window.setTimeout(async () => {
+      let fraga = klient.from('produkter').select(KOLUMNER).eq('kategori', sort.kategori).eq('underkategori', sort.underkategori)
+      if (gArAttSoka(text)) for (const ord of sokord(text)) fraga = fraga.or(sokfilter(ord))
+      const { data, error } = await fraga.order('marke').order('modell').limit(60)
+      if (avbruten) return
+      setTraffar(error ? 'fel' : { text, lista: (data as Katalogprodukt[] | null) ?? [] })
+    }, 250)
+    return () => {
+      avbruten = true
+      window.clearTimeout(timer)
+    }
+  }, [text, sort.kategori, sort.underkategori])
+
+  const lista = traffar && traffar !== 'fel' ? traffar.lista.filter((p) => !utan.includes(p.id)) : null
+  return (
+    <Sokning
+      text={text}
+      onText={setText}
+      sortText={sortnamn(sort)}
+      onAvbryt={onAvbryt}
+      traffar={
+        traffar === 'fel' ? (
+          <p role="alert" className="text-destructive">
+            Det gick inte att söka. Kontrollera uppkopplingen och försök igen.
+          </p>
+        ) : !lista ? (
+          <Laddar text="Söker" className="space-y-2">
+            <Skelett className="h-12 rounded-lg" />
+          </Laddar>
+        ) : lista.length === 0 ? (
+          <p className="text-muted-foreground">Inget passar sökningen.</p>
+        ) : (
+          <ul aria-label="Träffar" className="divide-y divide-border rounded-lg border border-border">
+            {lista.map((p) => (
+              <Traff key={p.id} namn={produktTillSak(p).namn} text={formateraVikt(p.packvikt_g)} onValj={() => onValj(p)} />
+            ))}
+          </ul>
+        )
+      }
+    />
+  )
+}
+
+function Pasjamforelse({ saker, onStang }: { saker: Jamforsak[]; onStang: () => void }) {
+  const j = useJamfor()
+  const { katalog } = useMatkatalog()
+  const { skafferi, laddaOm } = useSkafferi()
+  const [skafferiFor, setSkafferiFor] = useState<Matprodukt | null>(null)
+  const lista = Array.isArray(katalog) ? katalog : null
+  const pasar = saker.map((s) => lista?.find((p) => p.id === s.id) ?? null)
+  const saknas = lista ? saker.filter((_, i) => !pasar[i]) : []
+  const egna = skafferi && skafferi !== 'fel' ? skafferi : null
+  const kolumner: (Kolumn | null)[] = [0, 1].map((i) => {
+    const s = saker[i]
+    if (!s) return null
+    const p = pasar[i]
+    return { sak: s, namn: p?.namn ?? s.namn, tillverkare: p?.marke ?? '' }
+  })
+  const rader = pasar[0] && pasar[1] ? pasrader(pasar[0], pasar[1]) : null
+  const rad = skafferiFor ? egna?.rader.find((r) => r.matprodukt_id === skafferiFor.id) : undefined
+
+  return (
+    <Skal
+      sort={{ typ: 'pase' }}
+      kolumner={kolumner}
+      rader={rader}
+      laddar={saker.length === 2 && katalog === null}
+      fel={katalog === 'fel' ? 'Det gick inte att hämta påsarna. Kontrollera uppkopplingen och försök igen.' : saknas.length > 0 ? `${saknas.map((s) => s.namn).join(' och ')} finns inte längre i katalogen. Ta bort den ur jämförelsen.` : null}
+      onStang={onStang}
+      sok={({ index, onKlar }) => (
+        <Passok
+          lista={lista ?? []}
+          utan={saker.map((s) => s.id)}
+          onAvbryt={onKlar}
+          onValj={(p) => {
+            const ny = paseTillSak(p)
+            if (saker[index]) j.ersatt(saker[index].id, ny)
+            else j.lagg(ny)
+            onKlar()
+          }}
+        />
+      )}
+      fot={
+        <div className="space-y-3">
+          {skafferiFor && egna && (
+            <LaggISkafferi
+              key={skafferiFor.id}
+              namn={pasnamn(skafferiFor)}
+              hemma={rad?.antal ?? 0}
+              onSpara={async (antal, bastFore) => {
+                const ny = await laggISkafferi(skafferiFor.id, rad, antal, bastFore)
+                if (ny) await laddaOm()
+                return ny
+              }}
+              onKlar={() => setSkafferiFor(null)}
+            />
+          )}
+          <div className={rutnat}>
+            <div aria-hidden className="hidden md:block" />
+            {pasar.map((p, i) =>
+              p ? (
+                <Button
+                  key={p.id}
+                  variant="outline"
+                  aria-expanded={skafferiFor?.id === p.id}
+                  disabled={!egna}
+                  className="h-auto min-h-11 w-full px-3 py-2 whitespace-normal"
+                  onClick={() => setSkafferiFor(skafferiFor?.id === p.id ? null : p)}
+                >
+                  <Plus className="size-4 shrink-0" aria-hidden />
+                  Lägg i skafferiet
+                  <span className="sr-only">: {kolumner[i]?.namn}</span>
+                </Button>
+              ) : null,
+            )}
+          </div>
+        </div>
+      }
+    />
+  )
+}
+
+/** Sökningen bland påsarna i matkatalogen. */
+function Passok({ lista, utan, onValj, onAvbryt }: { lista: Matprodukt[]; utan: string[]; onValj: (p: Matprodukt) => void; onAvbryt: () => void }) {
+  const [text, setText] = useState('')
+  const traffar = useMemo(() => {
+    const ord = text.trim().toLowerCase()
+    return lista
+      .filter((p) => !utan.includes(p.id))
+      .filter((p) => !ord || [p.marke, p.namn, ...p.andra_namn].join(' ').toLowerCase().includes(ord))
+      .sort((a, b) => a.namn.localeCompare(b.namn, 'sv'))
+      .slice(0, 60)
+  }, [lista, utan, text])
+  return (
+    <Sokning
+      text={text}
+      onText={setText}
+      sortText="påsar"
+      onAvbryt={onAvbryt}
+      traffar={
+        traffar.length === 0 ? (
+          <p className="text-muted-foreground">Inget passar sökningen.</p>
+        ) : (
+          <ul aria-label="Träffar" className="divide-y divide-border rounded-lg border border-border">
+            {traffar.map((p) => (
+              <Traff key={p.id} namn={paseTillSak(p).namn} text={formateraVikt(p.vikt_torr_g)} onValj={() => onValj(p)} />
+            ))}
+          </ul>
+        )
+      }
+    />
+  )
+}

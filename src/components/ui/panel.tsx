@@ -14,12 +14,17 @@ const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visi
  * Med bild blir panelen detaljvyns skal (se DetaljVy): bilden står överst med ett runt stängkryss ovanpå, och rubriken
  * står först i det som scrollar. I mobil är det ett ark som täcker nästan hela skärmen, med ett handtag överst, och
  * ett drag nedåt på handtaget eller bilden stänger det. Från md flyter panelen 12 px från skärmens kanter.
+ *
+ * Med bred blir panelen jämförelsens skal: ett ark över nästan hela höjden i mobil och från md en panel cirka 900 px
+ * bred, 12 px från kanterna. Det som ges som underRubrik står fast under rubriken när innehållet scrollar.
  */
 export function Panel({
   etikett,
   rubrik,
   fot,
   mitten = false,
+  bred = false,
+  underRubrik,
   bild,
   onSlojklick,
   aterfokus,
@@ -31,6 +36,10 @@ export function Panel({
   fot?: ReactNode
   /** Mitt på skärmen från md i stället för från höger, för val där man inte behöver se sidan bakom. */
   mitten?: boolean
+  /** Bred, för jämförelsen. */
+  bred?: boolean
+  /** Står fast under rubriken, till exempel jämförelsens kolumner. */
+  underRubrik?: ReactNode
   /** Bilden överst, för detaljvyn. Fyller sin ruta. */
   bild?: ReactNode
   onSlojklick?: (x: number, y: number) => boolean
@@ -52,22 +61,27 @@ export function Panel({
       aterfokus={aterfokus}
       className={cn(
         'mx-0 mt-auto mb-0 max-h-[90dvh] w-full overflow-hidden rounded-t-yta rounded-b-none bg-card',
-        mitten
-          ? 'md:m-auto md:h-[min(85dvh,46rem)] md:max-h-[85dvh] md:w-[min(100%-2rem,40rem)] md:rounded-yta'
-          : 'md:my-0 md:mr-0 md:ml-auto md:h-dvh md:max-h-dvh md:w-[30rem] md:rounded-none',
+        bred
+          ? 'h-[calc(100dvh-0.75rem)] max-h-none shadow-lyft motion-safe:animate-ark-upp md:my-3 md:mr-3 md:ml-auto md:h-[calc(100dvh-1.5rem)] md:w-[min(56rem,calc(100%-1.5rem))] md:rounded-yta md:motion-safe:animate-panel-in'
+          : mitten
+            ? 'md:m-auto md:h-[min(85dvh,46rem)] md:max-h-[85dvh] md:w-[min(100%-2rem,40rem)] md:rounded-yta'
+            : 'md:my-0 md:mr-0 md:ml-auto md:h-dvh md:max-h-dvh md:w-[30rem] md:rounded-none',
       )}
     >
-      <div className={cn('flex max-h-[90dvh] flex-col', mitten ? 'md:h-full md:max-h-[85dvh]' : 'md:h-dvh md:max-h-dvh')}>
-        <div className="flex items-start justify-between gap-3 border-b border-border px-4 pt-4 pb-3 sm:px-5">
-          <div className="min-w-0 flex-1">{rubrik}</div>
-          <button
-            type="button"
-            aria-label="Stäng"
-            onClick={onStang}
-            className={cn('-mr-2 flex size-11 shrink-0 items-center justify-center rounded-knapp text-muted-foreground transition-colors hover:bg-muted hover:text-foreground', fokus)}
-          >
-            <X className="size-5" aria-hidden />
-          </button>
+      <div className={cn('flex flex-col', bred ? 'h-full' : cn('max-h-[90dvh]', mitten ? 'md:h-full md:max-h-[85dvh]' : 'md:h-dvh md:max-h-dvh'))}>
+        <div className="border-b border-border px-4 pt-4 pb-3 sm:px-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 flex-1">{rubrik}</div>
+            <button
+              type="button"
+              aria-label="Stäng"
+              onClick={onStang}
+              className={cn('-mr-2 flex size-11 shrink-0 items-center justify-center rounded-knapp text-muted-foreground transition-colors hover:bg-muted hover:text-foreground', fokus)}
+            >
+              <X className="size-5" aria-hidden />
+            </button>
+          </div>
+          {underRubrik}
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">{children}</div>
         {fot && <div className="border-t border-border bg-card px-4 py-3 sm:px-5">{fot}</div>}

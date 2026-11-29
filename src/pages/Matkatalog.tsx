@@ -5,6 +5,8 @@ import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { TomtLage } from '@/components/app/TomtLage'
 import { Ikon } from '@/components/ikoner/Ikon'
+import { JamforKnapp } from '@/components/jamfor/JamforKnapp'
+import { Jamforlist } from '@/components/jamfor/Jamforlist'
 import { Kostfilterval } from '@/components/mat/Kostfilterval'
 import { Matflikar } from '@/components/mat/Matflikar'
 import { Bricka } from '@/components/ui/bricka'
@@ -23,6 +25,7 @@ import { laggISkafferi, sattFavorit, useSkafferi, type Skafferi } from '@/hooks/
 import { useDetaljParam } from '@/hooks/useDetaljParam'
 import { useSidtitel } from '@/hooks/useSidtitel'
 import { finnsHos } from '@/lib/detaljvy'
+import { paseTillSak } from '@/lib/jamfor'
 import { formateraVikt } from '@/lib/forrad'
 import { allergenetikett, kostvalsetikett, passarFilter, uppraknade, type Kostfilter } from '@/lib/kost'
 import { HUVUDGRUPPER } from '@/lib/livsmedelsgrupper'
@@ -132,6 +135,7 @@ export function Matkatalog() {
           <Filterinnehall kost={kost} onKost={(f) => andraFilter({ val: [...f.val], utan: [...f.utan] })} />
         </Filterpanel>
       )}
+      <Jamforlist />
     </div>
   )
 }
@@ -447,6 +451,9 @@ function Paskort({ pase, mestEnergi, favorit, onOppna }: { pase: Matprodukt; mes
           </span>
         )}
       </button>
+      <div className="flex justify-end px-4 pb-4">
+        <JamforKnapp liten sak={paseTillSak(pase)} />
+      </div>
     </li>
   )
 }
@@ -646,6 +653,7 @@ function Pasfot({ pase, skafferi, laddaOm }: { pase: Matprodukt; skafferi: Skaff
             Lägg i skafferiet
           </Button>
         )}
+        <JamforKnapp sak={paseTillSak(pase)} />
         <Button variant="outline" aria-pressed={favorit} disabled={sparar || !egna} onClick={() => gor(() => sattFavorit(pase.id, !favorit))}>
           <Star className={cn('size-4', favorit && 'fill-primary text-primary')} aria-hidden />
           Favorit

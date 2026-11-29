@@ -1,0 +1,169 @@
+import { describe, expect, it } from 'vitest'
+import { bastaKolumn, ersatt, INTE_ANGETT, lasVal, laggTill, paseTillSak, pasrader, produktrader, produktTillSak, sammaSort, taBort, type Jamforsak } from './jamfor'
+import type { Katalogprodukt, Matprodukt } from './typer'
+
+const produkt = (id: string, andra: Partial<Katalogprodukt> = {}): Katalogprodukt => ({
+  id,
+  marke: 'Hilleberg',
+  modell: `Modell ${id}`,
+  version: null,
+  kategori: 'talt',
+  underkategori: 'talt',
+  packvikt_g: 1500,
+  kontrollerad: null,
+  granskad: null,
+  kalla_typ: 'tillverkare',
+  minvikt_g: null,
+  pris_sek_ca: null,
+  kalla: 'https://hilleberg.com',
+  egenskaper: {},
+  ...andra,
+})
+
+const pase = (id: string, andra: Partial<Matprodukt> = {}): Matprodukt => ({
+  id,
+  marke: 'Real Turmat',
+  namn: `Påse ${id}`,
+  andra_namn: [],
+  maltid: 'lunch_middag',
+  torkning: 'frystorkad',
+  vikt_torr_g: 100,
+  portioner: 1,
+  kcal: 500,
+  protein_g: 20,
+  fett_g: null,
+  kolhydrater_g: null,
+  vatten_ml: 350,
+  tillagning_vatten: 'varmt',
+  tillagning_min: 8,
+  vegetarisk: null,
+  vegansk: null,
+  glutenfri: null,
+  laktosfri: null,
+  allergener: [],
+  spar: null,
+  pris_sek_ca: null,
+  pris_kalla: null,
+  kalla: 'https://realturmat.no',
+  kontrollerad: null,
+  ...andra,
+})
+
+const talt = (id: string) => produktTillSak(produkt(id))
+const sovsack = (id: string) => produktTillSak(produkt(id, { kategori: 'sova', underkategori: 'sovsack' }))
+const pasen = (id: string) => paseTillSak(pase(id))
+
+describe('vilka saker får jämföras', () => {
+  it('jämför samma kategori och underkategori, och påsar med påsar', () => {
+    expect(sammaSort(talt('a').sort, talt('b').sort)).toBe(true)
+    expect(sammaSort(pasen('a').sort, pasen('b').sort)).toBe(true)
+    expect(sammaSort(talt('a').sort, sovsack('b').sort)).toBe(false)
+    expect(sammaSort(talt('a').sort, pasen('b').sort)).toBe(false)
+  })
+
+  it('lägger till en sak av samma sort', () => {
+    const svar = laggTill([talt('a')], talt('b'))
+    expect(svar).toEqual({ typ: 'tillagd', val: [talt('a'), talt('b')] })
+  })
+
+  it('säger till om en annan sort, utan att något försvinner', () => {
+    const svar = laggTill([talt('a')], sovsack('b'))
+    expect(svar.typ).toBe('annan_sort')
+    if (svar.typ === 'annan_sort') expect(svar.text).toContain('Du jämför tält')
+  })
+
+  it('lägger inte till samma sak två gånger', () => {
+    expect(laggTill([talt('a')], talt('a'))).toEqual({ typ: 'finns' })
+  })
+
+  it('säger att valet är fullt när två redan är valda', () => {
+    expect(laggTill([talt('a'), talt('b')], talt('c'))).toEqual({ typ: 'fullt' })
+  })
+})
+
+describe('ett tredje val', () => {
+  it('ersätter den man väljer, på samma plats', () => {
+    expect(ersatt([talt('a'), talt('b')], 'a', talt('c')).map((s) => s.id)).toEqual(['c', 'b'])
+    expect(ersatt([talt('a'), talt('b')], 'b', talt('c')).map((s) => s.id)).toEqual(['a', 'c'])
+  })
+
+  it('ändrar ingenting om den nya redan är vald eller är av en annan sort', () => {
+    expect(ersatt([talt('a'), talt('b')], 'a', talt('b')).map((s) => s.id)).toEqual(['a', 'b'])
+    expect(ersatt([talt('a'), talt('b')], 'a', sovsack('c')).map((s) => s.id)).toEqual(['a', 'b'])
+  })
+
+  it('tar bort en sak', () => {
+    expect(taBort([talt('a'), talt('b')], 'a').map((s) => s.id)).toEqual(['b'])
+  })
+})
+
+describe('lasVal', () => {
+  it('läser ett sparat val', () => {
+    const val: Jamforsak[] = [talt('a'), talt('b')]
+    expect(lasVal(JSON.stringify(val))).toEqual(val)
+  })
+
+  it('ger ett tomt val för det som inte går att läsa', () => {
+    expect(lasVal(null)).toEqual([])
+    expect(lasVal('inte json')).toEqual([])
+    expect(lasVal('{"id":"a"}')).toEqual([])
+    expect(lasVal('[{"id":"a","namn":"A","sort":{"typ":"bil"}}]')).toEqual([])
+  })
+
+  it('ger ett tomt val när de två inte hör ihop', () => {
+    expect(lasVal(JSON.stringify([talt('a'), sovsack('b')]))).toEqual([])
+    expect(lasVal(JSON.stringify([talt('a'), talt('a')]))).toEqual([])
+  })
+
+  it('läser högst två', () => {
+    expect(lasVal(JSON.stringify([talt('a'), talt('b'), talt('c')]))).toHaveLength(2)
+  })
+})
+
+describe('bastaKolumn', () => {
+  it('väljer lägst eller högst', () => {
+    expect(bastaKolumn(900, 1200, 'lagst')).toBe(0)
+    expect(bastaKolumn(900, 1200, 'hogst')).toBe(1)
+  })
+
+  it('är null när värdena är lika eller ett saknas', () => {
+    expect(bastaKolumn(900, 900, 'lagst')).toBeNull()
+    expect(bastaKolumn(null, 900, 'lagst')).toBeNull()
+  })
+})
+
+describe('produktrader', () => {
+  it('visar vikt först, sedan pris och egenskaperna i underkategorins ordning', () => {
+    const rader = produktrader(
+      produkt('a', { packvikt_g: 1700, pris_sek_ca: 7000, egenskaper: { personer: 1, konstruktion: 'tunnel' } }),
+      produkt('b', { packvikt_g: 1300, egenskaper: { personer: 2, sasong: 3 } }),
+    )
+    expect(rader.map((r) => r.etikett)).toEqual(['Vikt', 'Pris', 'Personer', 'Säsonger', 'Konstruktion'])
+    expect(rader[0].basta).toEqual({ kolumn: 1, marke: 'Lättast' })
+    expect(rader[1].varden).toEqual([`${(7000).toLocaleString('sv-SE')} kr`, INTE_ANGETT])
+    expect(rader.find((r) => r.etikett === 'Säsonger')?.varden[0]).toBe(INTE_ANGETT)
+  })
+
+  it('visar inte pris när ingen har pris, och markerar lika rader', () => {
+    const rader = produktrader(produkt('a', { egenskaper: { personer: 2 } }), produkt('b', { egenskaper: { personer: 2 } }))
+    expect(rader.map((r) => r.etikett)).toEqual(['Vikt', 'Personer'])
+    expect(rader.every((r) => r.lika)).toBe(true)
+    expect(rader[0].basta).toBeNull()
+  })
+})
+
+describe('pasrader', () => {
+  it('visar raderna i ordning och vem som är lättast och har mest energi', () => {
+    const rader = pasrader(pase('a', { vikt_torr_g: 120, kcal: 600 }), pase('b', { vikt_torr_g: 100, kcal: 450, allergener: null, protein_g: null }))
+    expect(rader.map((r) => r.etikett)).toEqual(['Vikt', 'Energi', 'Kcal per 100 g', 'Protein', 'Vatten', 'Allergener'])
+    expect(rader[0].basta).toEqual({ kolumn: 1, marke: 'Lättast' })
+    expect(rader[2].basta).toEqual({ kolumn: 0, marke: 'Mest energi' })
+    expect(rader[3].varden[1]).toBe(INTE_ANGETT)
+    expect(rader[5].varden).toEqual(['Ingen av de 14 allergenerna', INTE_ANGETT])
+    expect(rader[4].lika).toBe(true)
+  })
+
+  it('visar Inget vatten för påsar som inte tillagas med vatten', () => {
+    expect(pasrader(pase('a', { tillagning_vatten: 'inget', vatten_ml: null }), pase('b'))[4].varden[0]).toBe('Inget')
+  })
+})

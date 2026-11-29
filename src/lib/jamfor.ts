@@ -1,0 +1,166 @@
+/**
+ * Jämför två saker av samma sort: produkter ur katalogen (i Utrustningskatalogen och Mitt förråd) eller påsar ur
+ * matkatalogen. Här står vilka saker som får jämföras, hur ett val ändras, hur det sparas i sessionStorage, vilka rader
+ * jämförelsen visar och vilket värde som är bäst på en rad. Komponenterna i src/components/jamfor bara visar.
+ */
+import { formateraVikt, kategoriFor, underkategoriFor } from '@/lib/forrad'
+import { formateraKcal, kcalPer100g } from '@/lib/mat'
+import { allergentext } from '@/lib/matkatalog'
+import { egenskaperFor, visaEgenskaper } from '@/lib/produktegenskaper'
+import type { Katalogprodukt, Matprodukt } from '@/lib/typer'
+
+/** Högst så många saker jämförs åt gången. */
+export const MAX_JAMFOR = 2
+/** Nyckeln i sessionStorage. */
+export const LAGRING = 'minvandring.jamfor'
+export const INTE_ANGETT = 'Inte angett'
+
+export type Jamforsort = { typ: 'produkt'; kategori: string; underkategori: string } | { typ: 'pase' }
+
+/** En sak i valet: id är produktens eller påsens id. Namnet och sorten räcker för listen och för att kontrollera sorten. */
+export interface Jamforsak {
+  id: string
+  namn: string
+  sort: Jamforsort
+}
+
+/** En produkt som sak i valet, från katalogen eller från en sak i förrådet. */
+export function produktTillSak(p: { id: string; marke: string; modell: string; version: string | null; kategori: string; underkategori: string }): Jamforsak {
+  return { id: p.id, namn: [`${p.marke} ${p.modell}`, p.version].filter(Boolean).join(', '), sort: { typ: 'produkt', kategori: p.kategori, underkategori: p.underkategori } }
+}
+
+/** En påse som sak i valet. */
+export function paseTillSak(p: { id: string; marke: string; namn: string }): Jamforsak {
+  return { id: p.id, namn: `${p.marke} ${p.namn}`, sort: { typ: 'pase' } }
+}
+
+/** Om två saker är av samma sort: samma kategori och underkategori, eller båda påsar. */
+export function sammaSort(a: Jamforsort, b: Jamforsort): boolean {
+  if (a.typ === 'pase' || b.typ === 'pase') return a.typ === b.typ
+  return a.kategori === b.kategori && a.underkategori === b.underkategori
+}
+
+/** Sortens namn i plural med liten bokstav, till exempel "tält" eller "påsar". */
+export function sortnamn(sort: Jamforsort): string {
+  if (sort.typ === 'pase') return 'påsar'
+  const under = underkategoriFor(sort.kategori, sort.underkategori)
+  return (under?.etikett ?? kategoriFor(sort.kategori).etikett).toLowerCase()
+}
+
+export type Tillagg =
+  | { typ: 'tillagd'; val: Jamforsak[] }
+  | { typ: 'finns' }
+  | { typ: 'annan_sort'; text: string }
+  /** Två är redan valda. Appen frågar vilken som ska ersättas, med ersatt. */
+  | { typ: 'fullt' }
+
+/** Lägger till en sak i valet, om den får plats och är av samma sort. Ingenting försvinner när det inte går. */
+export function laggTill(val: readonly Jamforsak[], ny: Jamforsak): Tillagg {
+  if (val.some((s) => s.id === ny.id)) return { typ: 'finns' }
+  const forsta = val[0]
+  if (forsta && !sammaSort(forsta.sort, ny.sort))
+    return { typ: 'annan_sort', text: `Du jämför ${sortnamn(forsta.sort)}. Bara samma sort kan jämföras, så ta bort det du har valt för att jämföra ${sortnamn(ny.sort)}.` }
+  if (val.length >= MAX_JAMFOR) return { typ: 'fullt' }
+  return { typ: 'tillagd', val: [...val, ny] }
+}
+
+/** Ersätter en vald sak med en ny på samma plats. Är den nya redan vald, eller av en annan sort, ändras ingenting. */
+export function ersatt(val: readonly Jamforsak[], gammal: string, ny: Jamforsak): Jamforsak[] {
+  if (val.some((s) => s.id === ny.id)) return [...val]
+  const ovriga = val.filter((s) => s.id !== gammal)
+  if (ovriga.some((s) => !sammaSort(s.sort, ny.sort))) return [...val]
+  return val.map((s) => (s.id === gammal ? ny : s))
+}
+
+export function taBort(val: readonly Jamforsak[], id: string): Jamforsak[] {
+  return val.filter((s) => s.id !== id)
+}
+
+function arSort(x: unknown): x is Jamforsort {
+  if (typeof x !== 'object' || x === null) return false
+  const s = x as Record<string, unknown>
+  if (s.typ === 'pase') return true
+  return s.typ === 'produkt' && typeof s.kategori === 'string' && typeof s.underkategori === 'string'
+}
+
+/** Läser valet ur sessionStorage. Det som inte går att läsa, eller inte hänger ihop, blir ett tomt val. */
+export function lasVal(text: string | null): Jamforsak[] {
+  if (!text) return []
+  let data: unknown
+  try {
+    data = JSON.parse(text)
+  } catch {
+    return []
+  }
+  if (!Array.isArray(data)) return []
+  const val: Jamforsak[] = []
+  for (const x of data.slice(0, MAX_JAMFOR)) {
+    if (typeof x !== 'object' || x === null) return []
+    const s = x as Record<string, unknown>
+    if (typeof s.id !== 'string' || typeof s.namn !== 'string' || !arSort(s.sort)) return []
+    val.push({ id: s.id.slice(0, 100), namn: s.namn.slice(0, 200), sort: s.sort })
+  }
+  if (val.length === 2 && (val[0].id === val[1].id || !sammaSort(val[0].sort, val[1].sort))) return []
+  return val
+}
+
+export interface Jamforrad {
+  etikett: string
+  varden: [string, string]
+  /** Samma värde i båda kolumnerna. Raden visas då svagare. */
+  lika: boolean
+  /** Kolumnen som är bäst på raden och märket den får, till exempel "Lättast". */
+  basta: { kolumn: 0 | 1; marke: string } | null
+}
+
+type Riktning = 'lagst' | 'hogst'
+
+/** Vilken kolumn som är bäst: lägst eller högst värde. null när ett värde saknas eller värdena är lika. */
+export function bastaKolumn(a: number | null, b: number | null, riktning: Riktning): 0 | 1 | null {
+  if (a === null || b === null || a === b) return null
+  const forstaBast = riktning === 'lagst' ? a < b : a > b
+  return forstaBast ? 0 : 1
+}
+
+function rad(etikett: string, a: string | null, b: string | null, basta?: { a: number | null; b: number | null; riktning: Riktning; marke: string }): Jamforrad {
+  const varden: [string, string] = [a ?? INTE_ANGETT, b ?? INTE_ANGETT]
+  const kolumn = basta ? bastaKolumn(basta.a, basta.b, basta.riktning) : null
+  return { etikett, varden, lika: varden[0] === varden[1], basta: kolumn === null || !basta ? null : { kolumn, marke: basta.marke } }
+}
+
+const pris = (kr: number | null) => (kr ? `${kr.toLocaleString('sv-SE')} kr` : null)
+
+/**
+ * Raderna för två produkter: vikt först, sedan pris om någon av dem har ett, och sedan egenskaperna för underkategorin
+ * i den ordning de står där. En egenskap som ingen av dem har visas inte.
+ */
+export function produktrader(a: Katalogprodukt, b: Katalogprodukt): Jamforrad[] {
+  const rader = [rad('Vikt', formateraVikt(a.packvikt_g), formateraVikt(b.packvikt_g), { a: a.packvikt_g, b: b.packvikt_g, riktning: 'lagst', marke: 'Lättast' })]
+  if (a.pris_sek_ca || b.pris_sek_ca) rader.push(rad('Pris', pris(a.pris_sek_ca), pris(b.pris_sek_ca)))
+  const ea = new Map(visaEgenskaper(a.underkategori, a.egenskaper).map((e) => [e.nyckel, e]))
+  const eb = new Map(visaEgenskaper(b.underkategori, b.egenskaper).map((e) => [e.nyckel, e]))
+  for (const e of egenskaperFor(a.underkategori)) {
+    const va = ea.get(e.nyckel)
+    const vb = eb.get(e.nyckel)
+    if (!va && !vb) continue
+    rader.push(rad(va?.etikett ?? vb?.etikett ?? e.etikett, va?.varde ?? null, vb?.varde ?? null))
+  }
+  return rader
+}
+
+const vatten = (p: Matprodukt) => (p.tillagning_vatten === 'inget' ? 'Inget' : p.vatten_ml ? `${p.vatten_ml} ml` : null)
+const protein = (p: Matprodukt) => (p.protein_g === null ? null : `${p.protein_g.toLocaleString('sv-SE')} g`)
+
+/** Raderna för två påsar: vikt, energi, kcal per 100 g, protein, vatten och allergener. */
+export function pasrader(a: Matprodukt, b: Matprodukt): Jamforrad[] {
+  const per100a = kcalPer100g(a.kcal, a.vikt_torr_g)
+  const per100b = kcalPer100g(b.kcal, b.vikt_torr_g)
+  return [
+    rad('Vikt', formateraVikt(a.vikt_torr_g), formateraVikt(b.vikt_torr_g), { a: a.vikt_torr_g, b: b.vikt_torr_g, riktning: 'lagst', marke: 'Lättast' }),
+    rad('Energi', formateraKcal(a.kcal), formateraKcal(b.kcal)),
+    rad('Kcal per 100 g', per100a === null ? null : `${per100a} kcal`, per100b === null ? null : `${per100b} kcal`, { a: per100a, b: per100b, riktning: 'hogst', marke: 'Mest energi' }),
+    rad('Protein', protein(a), protein(b)),
+    rad('Vatten', vatten(a), vatten(b)),
+    rad('Allergener', a.allergener === null ? null : allergentext(a), b.allergener === null ? null : allergentext(b)),
+  ]
+}
