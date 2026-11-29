@@ -1,0 +1,17 @@
+# komihag
+
+Kom ihåg till nästa vandring: personliga lärdomar med ett ämne och, om man vill, turen de kom från. Turens översikt och Hem visar dem också.
+
+## Sidor
+
+- `/kom-ihag`: Kom ihåg (`KomIhag`).
+
+## Tabeller i databasen
+
+`lardomar`, personliga med `user_id = auth.uid()`. `tur_namn` sätts av databasen och blir kvar när turen tas bort.
+
+## Det viktigaste
+
+- `logik/lardomar.ts`: ämnena (`AMNEN`, samma som checken i databasen), `delaUpp` och `franText`.
+- `hookar/useLardomar.ts`: hämtar och sparar.
+- `komponenter/LardomFormular.tsx` och `komponenter/Lardomsrad.tsx`: formuläret och raden, som också används i turen.
