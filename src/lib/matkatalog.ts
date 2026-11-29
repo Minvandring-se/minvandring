@@ -188,7 +188,7 @@ export function delFranAdress(p: URLSearchParams): Katalogdel {
  */
 export function bytDel(del: Katalogdel, forut: URLSearchParams): URLSearchParams {
   const p = new URLSearchParams(forut)
-  for (const n of ['del', 'maltid', 'grupp', 'pase', 'flik', 'kategori', 'torka', 'vara', 'livsmedel', 'favoriter']) p.delete(n)
+  for (const n of ['del', 'maltid', 'grupp', 'pase', 'flik', 'kategori', 'torka', 'vara', 'livsmedel', 'favoriter', 'marke', 'bra', 'ordning']) p.delete(n)
   if (del !== 'pasar') p.set('del', del)
   return p
 }
@@ -220,6 +220,8 @@ export interface Naringskort {
   nyckel: string | null
   kcal: number | null
   protein: number | null
+  /** Vatten per 100 g, för filtret Torrt. Finns bara för livsmedel. */
+  vatten: number | null
   kost: Kostinfo
 }
 
@@ -229,10 +231,11 @@ export type Varukort = Pick<
 >
 
 export function kortForVara(v: Varukort): Naringskort {
-  return { id: v.id, marke: v.marke, namn: v.namn, grupp: KATEGORIETIKETT[v.kategori], nyckel: v.kategori, kcal: v.kcal_per_100g, protein: v.protein_per_100g, kost: kostinfoForVara(v) }
+  return { id: v.id, marke: v.marke, namn: v.namn, grupp: KATEGORIETIKETT[v.kategori], nyckel: v.kategori, kcal: v.kcal_per_100g, protein: v.protein_per_100g, vatten: null, kost: kostinfoForVara(v) }
 }
 
-export type Livsmedelskort = Pick<Livsmedel, 'nummer' | 'namn' | 'grupp' | 'tillstand' | 'kcal_per_100g' | 'protein_per_100g' | 'allergener'>
+export type Livsmedelskort = Pick<Livsmedel, 'nummer' | 'namn' | 'grupp' | 'tillstand' | 'kcal_per_100g' | 'protein_per_100g' | 'allergener'> &
+  Partial<Pick<Livsmedel, 'vatten_per_100g'>>
 
 export function kortForLivsmedel(l: Livsmedelskort): Naringskort {
   return {
@@ -242,7 +245,8 @@ export function kortForLivsmedel(l: Livsmedelskort): Naringskort {
     grupp: l.grupp,
     nyckel: huvudgruppFor(l.grupp),
     kcal: l.kcal_per_100g,
-    protein: l.protein_per_100g,
+    protein: l.protein_per_100g === null ? null : Number(l.protein_per_100g),
+    vatten: l.vatten_per_100g === null || l.vatten_per_100g === undefined ? null : Number(l.vatten_per_100g),
     kost: { ...kostForLivsmedel(l.namn, l.grupp, l.allergener), allergener: l.allergener },
   }
 }
