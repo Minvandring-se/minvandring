@@ -4,7 +4,7 @@ import { Ikon } from '@/components/ikoner/Ikon'
 import { JamforKnapp } from '@/components/jamfor/JamforKnapp'
 import { Bricka } from '@/components/ui/bricka'
 import { Button } from '@/components/ui/button'
-import { DetaljVy, FinnsHos } from '@/components/ui/detaljvy'
+import { DetaljVy } from '@/components/ui/detaljvy'
 import { Nyckeltal } from '@/components/ui/nyckeltal'
 import { useNaringsrader, type Naringsrad } from '@/hooks/useNaringskatalog'
 import { useVarufavoriter } from '@/hooks/useVarufavoriter'
@@ -24,7 +24,8 @@ function Bild({ namn }: { namn: string }) {
 
 /**
  * Detaljvyn för en butiksvara eller ett livsmedel: bilden, kategorin och kosten som brickor, märket eller gruppen,
- * näringen per 100 g som nyckeltal, förpackningen, allergenerna och källan. Favorit är huvudknappen och Jämför har kant.
+ * näringen per 100 g som nyckeltal, förpackningen, allergenerna och priset. Inga källor eller länkar bort, de står på sidan
+ * Källor. Favorit är huvudknappen och Jämför har kant.
  * Raden hämtas när vyn öppnas. Medan nästa hämtas när man bläddrar står den förra kvar.
  */
 export function Naringsvy({ del, id, onByt, onStang }: { del: 'varor' | 'livsmedel'; id: string; onByt: (id: string) => void; onStang: () => void }) {
@@ -77,6 +78,8 @@ function Varuvy({ rad, onByt, onStang }: { rad: Extract<Naringsrad, { del: 'varo
   const bild = kortbild('varor', rad.kategori)
   const spar = spartext(rad)
   const pris = rad.pris_sek_ca ? `Cirka ${Math.round(Number(rad.pris_sek_ca)).toLocaleString('sv-SE')} kr` : null
+  // Butikens namn som vanlig text. Matdelen länkar inte bort, källorna står på sidan Källor.
+  const butik = finnsHos([{ url: rad.pris_kalla ?? rad.kalla, typ: 'butik' }])[0]?.namn ?? null
   return (
     <DetaljVy
       id={rad.id}
@@ -123,16 +126,10 @@ function Varuvy({ rad, onByt, onStang }: { rad: Extract<Naringsrad, { del: 'varo
         {pris && (
           <div>
             <dt className="font-medium">Pris</dt>
-            <dd className="text-muted-foreground">{pris}, enligt butiken.</dd>
+            <dd className="text-muted-foreground">{butik ? `${pris} hos ${butik}.` : `${pris}.`}</dd>
           </div>
         )}
       </dl>
-      <FinnsHos
-        lankar={finnsHos([
-          { url: rad.kalla, typ: 'butik' },
-          { url: rad.pris_kalla, typ: 'butik' },
-        ])}
-      />
     </DetaljVy>
   )
 }
@@ -166,10 +163,6 @@ function Livsmedelsvy({ rad, onByt, onStang }: { rad: Extract<Naringsrad, { del:
         <div>
           <dt className="font-medium">Allergener</dt>
           <dd className="text-muted-foreground">{allergentext(rad)}</dd>
-        </div>
-        <div>
-          <dt className="font-medium">Källa</dt>
-          <dd className="text-muted-foreground">Livsmedelsverkets livsmedelsdatabas (CC BY 4.0){rad.version ? `, version ${rad.version}` : ''}.</dd>
         </div>
       </dl>
     </DetaljVy>

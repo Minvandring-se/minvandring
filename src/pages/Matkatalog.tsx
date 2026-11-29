@@ -12,7 +12,7 @@ import { Matflikar } from '@/components/mat/Matflikar'
 import { Bricka } from '@/components/ui/bricka'
 import { Button } from '@/components/ui/button'
 import { Delval } from '@/components/ui/delval'
-import { DETALJ_ATTRIBUT, DetaljVy, FinnsHos } from '@/components/ui/detaljvy'
+import { DETALJ_ATTRIBUT, DetaljVy } from '@/components/ui/detaljvy'
 import { AktivaFilter, Filterpanel, Sokrad, Sokruta, type AktivtFilter } from '@/components/ui/sokruta'
 import { LaggISkafferi } from '@/components/mat/LaggISkafferi'
 import { Naringsvy } from '@/components/mat/Naringsvy'
@@ -431,7 +431,6 @@ function Naringsdel({ del, sok, grupp, valjGrupp, kost }: { del: 'varor' | 'livs
               Visa fler
             </Button>
           )}
-          {del === 'livsmedel' && traffar.length > 0 && <p className="text-xs text-muted-foreground">Näringsvärden från Livsmedelsverkets livsmedelsdatabas.</p>}
         </section>
       )}
 
@@ -556,7 +555,7 @@ function Paskort({ pase, mestEnergi, favorit, onOppna }: { pase: Matprodukt; mes
 
 /**
  * Detaljvyn för en påse: måltiden och kosten som brickor, märket, energi, vikt, kcal per 100 g och protein som
- * nyckeltal, skafferiet, tillagningen, näringen, allergenerna, priset och Finns hos. Lägg i skafferiet och Favorit står
+ * nyckeltal, skafferiet, tillagningen, näringen, allergenerna och priset. Lägg i skafferiet och Favorit står
  * i foten.
  */
 function Paspanel({
@@ -578,6 +577,8 @@ function Paspanel({
   const per100 = kcalPer100g(pase.kcal, pase.vikt_torr_g)
   const pris = pristext(pase)
   const spar = spartext(pase)
+  // Butikens namn som vanlig text. Matdelen länkar inte bort, källorna står på sidan Källor.
+  const butik = pase.pris_kalla ? (finnsHos([{ url: pase.pris_kalla, typ: 'butik' }])[0]?.namn ?? null) : null
   const maltid = KATALOGMALTIDER.find((m) => m.nyckel === pase.maltid)!.etikett
 
   const rutor = [
@@ -685,18 +686,12 @@ function Paspanel({
           <div>
             <dt className="font-medium">Pris</dt>
             <dd className="text-muted-foreground">
-              {pris}. {pase.pris_kalla ? 'Pris enligt butiken.' : 'Pris enligt tillverkaren.'}
+              {pris}, {butik ? `enligt ${butik}` : 'enligt tillverkaren'}.
             </dd>
           </div>
         )}
       </dl>
 
-      <FinnsHos
-        lankar={finnsHos([
-          { url: pase.kalla, typ: 'tillverkare' },
-          { url: pase.pris_kalla, typ: 'butik' },
-        ])}
-      />
     </DetaljVy>
   )
 }

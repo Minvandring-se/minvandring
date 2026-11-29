@@ -1,4 +1,4 @@
-import { ExternalLink, Minus, Plus } from 'lucide-react'
+import { Minus, Plus } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { Ikon } from '@/components/ikoner/Ikon'
@@ -39,7 +39,7 @@ const begransa = (n: number) => Math.min(MAX_PERSONER, Math.max(MIN_PERSONER, n)
 
 /**
  * Detaljvyn för ett av MinVandrings recept: bilden, brickorna, måltid, portioner och kcal som nyckeltal, beskrivningen,
- * skafferiet, ingredienserna för det antal personer man väljer, stegen hemma och på turen och källan. I foten läggs
+ * skafferiet, ingredienserna för det antal personer man väljer och stegen hemma och på turen. Källan står på sidan Källor. I foten läggs
  * receptet i en tur, där det blir en egen rätt, eller sparas som eget recept. Texterna kommer från receptkatalogen.
  */
 export function Receptvy({ recept, startTur, onByt, onStang }: { recept: Katalogrecept; startTur: string; onByt: (id: string) => void; onStang: () => void }) {
@@ -114,14 +114,6 @@ export function Receptvy({ recept, startTur, onByt, onStang }: { recept: Katalog
       {steg.hemma.length > 0 && <Steglista rubrik="Hemma" steg={steg.hemma} />}
       {steg.turen.length > 0 && <Steglista rubrik="På turen" steg={steg.turen} />}
 
-      <p className="border-t border-border pt-4 text-sm">
-        Inspirerat av{' '}
-        <a href={recept.inspirerat_av_url} target="_blank" rel="noopener noreferrer" className={lankKlass}>
-          {recept.inspirerat_av}
-          <ExternalLink className="size-3.5" aria-hidden />
-          <span className="sr-only">(öppnas i ny flik)</span>
-        </a>
-      </p>
     </DetaljVy>
   )
 }

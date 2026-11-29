@@ -402,6 +402,11 @@ export function Start() {
               Integritetspolicy
             </Link>
           </li>
+          <li>
+            <Link to="/kallor" className={`inline-flex min-h-11 items-center ${textlank}`}>
+              Källor
+            </Link>
+          </li>
         </ul>
       </footer>
     </StigProvider>
