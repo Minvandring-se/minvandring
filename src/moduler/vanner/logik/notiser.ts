@@ -1,22 +1,9 @@
 import { KORTA_MANADER } from '@/lib/datum'
+import { NOTISTYPER, type Notis, type Notistyp } from '@/lib/typer'
 /** Notiserna i klockan uppe till höger. Texten och sidan en notis leder till skrivs av databasen. */
 
-/** Sorterna av notiser. Samma lista som checken på notiser.typ, och ett test kontrollerar att de stämmer överens. */
-export const NOTISTYPER = ['gick_med', 'vanforfragan', 'van_godkand', 'van_via_lank', 'tillagd_i_tur'] as const
-
-export type Notistyp = (typeof NOTISTYPER)[number]
-
-export interface Notis {
-  id: string
-  typ: Notistyp
-  text: string
-  lank: string | null
-  tur_id: string | null
-  /** Förfrågan som en notis av sorten vanforfragan gäller. */
-  vanforfragan_id: string | null
-  last: string | null
-  skapad: string
-}
+// Sorterna och typen för en notis ligger i typer.ts, eftersom appens ram (useApp) använder dem.
+export { NOTISTYPER, type Notis, type Notistyp }
 
 /** Hur många notiser klockan hämtar. Äldre syns inte i listan. */
 export const ANTAL_I_KLOCKAN = 30

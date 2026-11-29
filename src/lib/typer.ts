@@ -441,3 +441,33 @@ export interface Receptkatalogsteg {
   steg: string
   tid_min: string | null
 }
+
+/** Sorterna av notiser. Samma lista som checken på notiser.typ, och ett test kontrollerar att de stämmer överens (se notiser i modulen vanner). */
+export const NOTISTYPER = ['gick_med', 'vanforfragan', 'van_godkand', 'van_via_lank', 'tillagd_i_tur'] as const
+export type Notistyp = (typeof NOTISTYPER)[number]
+
+/** En notis i klockan, som raden i notiser. */
+export interface Notis {
+  id: string
+  typ: Notistyp
+  text: string
+  lank: string | null
+  tur_id: string | null
+  /** Förfrågan som en notis av sorten vanforfragan gäller. */
+  vanforfragan_id: string | null
+  last: string | null
+  skapad: string
+}
+
+/** Notiserna i klockan: null medan de hämtas, 'fel' när de inte gick att hämta. */
+export type Notislage = Notis[] | null | 'fel'
+
+/** Notiserna som ramen ger sidorna (useApp), från useNotiser i modulen vanner. */
+export interface Notiser {
+  notiser: Notislage
+  olasta: number
+  /** Markerar alla som lästa, när klockan öppnas. */
+  markeraLasta: () => Promise<void>
+  /** Hämtar notiserna igen, till exempel när en förfrågan har besvarats och notisen om den är borta. */
+  laddaOm: () => Promise<void>
+}

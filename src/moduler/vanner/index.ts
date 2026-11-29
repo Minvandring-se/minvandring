@@ -3,7 +3,7 @@
 
 // Används av turer.
 export { useGrupper } from './hookar/useGrupper'
-// Används av det gemensamma, ramen.
+// Används av ramen.
 export { useNotiser } from './hookar/useNotiser'
 export type { Notiser } from './hookar/useNotiser'
 // Används av ramen, start, turer.

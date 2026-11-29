@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ANTAL_I_KLOCKAN, synligaNotiser, type Notis } from '@/moduler/vanner/logik/notiser'
+import { ANTAL_I_KLOCKAN, synligaNotiser } from '@/moduler/vanner/logik/notiser'
 import { supabase } from '@/lib/supabase'
+import type { Notis, Notiser, Notislage } from '@/lib/typer'
 
-/** null medan notiserna hämtas, 'fel' när de inte gick att hämta. */
-export type Notislage = Notis[] | null | 'fel'
+// Typerna ligger i typer.ts, eftersom appens ram (useApp) använder dem.
+export type { Notiser, Notislage }
 
 const KOLUMNER = 'id, typ, text, lank, tur_id, vanforfragan_id, last, skapad'
 
@@ -13,15 +14,6 @@ async function hamta(): Promise<Notis[] | null> {
   // PGRST205: tabellen finns inte än (migreringen är inte körd). Då finns inga notiser.
   if (error?.code === 'PGRST205') return []
   return error ? null : synligaNotiser(data as Notis[])
-}
-
-export interface Notiser {
-  notiser: Notislage
-  olasta: number
-  /** Markerar alla som lästa, när klockan öppnas. */
-  markeraLasta: () => Promise<void>
-  /** Hämtar notiserna igen, till exempel när en förfrågan har besvarats och notisen om den är borta. */
-  laddaOm: () => Promise<void>
 }
 
 /**
