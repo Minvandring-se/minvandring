@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { TomtLage } from '@/components/app/TomtLage'
-import { kategoribildKlass } from '@/lib/kategoribilder'
+import { kategoribildKlass, PASBILD } from '@/lib/kategoribilder'
 import { Ikon } from '@/components/ikoner/Ikon'
 import { JamforKnapp } from '@/components/jamfor/JamforKnapp'
 import { Jamforlist } from '@/components/jamfor/Jamforlist'
@@ -643,35 +643,42 @@ function Paskort({ pase, mestEnergi, favorit, onOppna }: { pase: Matprodukt; mes
   const per100 = kcalPer100g(pase.kcal, pase.vikt_torr_g)
   const etiketter = kostetiketter(pase)
   return (
-    <li className="lyft flex flex-col rounded-lg border border-border bg-card">
+    <li className="lyft flex flex-col overflow-hidden rounded-lg border border-border bg-card">
       <button
         type="button"
         aria-haspopup="dialog"
         {...{ [DETALJ_ATTRIBUT]: pase.id }}
         onClick={onOppna}
-        className="flex w-full flex-1 flex-col gap-2 rounded-lg p-4 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        className="flex w-full flex-1 flex-col text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
       >
-        {mestEnergi && (
-          <Bricka ton="hjortron" className="text-sm font-semibold">
-            Mest energi
-          </Bricka>
-        )}
-        <span className="flex w-full items-start gap-3">
-          <PasNamn marke={pase.marke} namn={pase.namn} ettAnnat={forstaAndraNamn(pase)} className="flex-1" namnKlass="font-semibold" />
-          {favorit && <Star className="mt-0.5 size-5 shrink-0 fill-primary text-primary" role="img" aria-label="Favorit" />}
-        </span>
-        <span className="flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums">
-          <span>{formateraVikt(pase.vikt_torr_g)}</span>
-          <span>{formateraKcal(pase.kcal)}</span>
-          {per100 !== null && <span className="font-semibold">{per100} kcal per 100 g</span>}
-        </span>
-        {etiketter.length > 0 && (
-          <span className="flex flex-wrap gap-1.5">
-            {etiketter.map((e) => (
-              <Bricka key={e}>{e}</Bricka>
-            ))}
+        {PASBILD && (
+          <span className="block aspect-[5/2] w-full bg-muted">
+            <img src={`/katalog/${PASBILD}-480.webp`} srcSet={`/katalog/${PASBILD}-480.webp 480w, /katalog/${PASBILD}-960.webp 960w`} sizes="(min-width: 768px) 33vw, 100vw" alt="" loading="lazy" decoding="async" className={cn('size-full object-cover', kategoribildKlass(PASBILD))} />
           </span>
         )}
+        <span className="flex flex-1 flex-col gap-2 p-4">
+          {mestEnergi && (
+            <Bricka ton="hjortron" className="text-sm font-semibold">
+              Mest energi
+            </Bricka>
+          )}
+          <span className="flex w-full items-start gap-3">
+            <PasNamn marke={pase.marke} namn={pase.namn} ettAnnat={forstaAndraNamn(pase)} className="flex-1" namnKlass="font-semibold" />
+            {favorit && <Star className="mt-0.5 size-5 shrink-0 fill-primary text-primary" role="img" aria-label="Favorit" />}
+          </span>
+          <span className="flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums">
+            <span>{formateraVikt(pase.vikt_torr_g)}</span>
+            <span>{formateraKcal(pase.kcal)}</span>
+            {per100 !== null && <span className="font-semibold">{per100} kcal per 100 g</span>}
+          </span>
+          {etiketter.length > 0 && (
+            <span className="flex flex-wrap gap-1.5">
+              {etiketter.map((e) => (
+                <Bricka key={e}>{e}</Bricka>
+              ))}
+            </span>
+          )}
+        </span>
       </button>
       <div className="flex justify-end px-4 pb-4">
         <JamforKnapp liten sak={paseTillSak(pase)} />

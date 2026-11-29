@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { KATEGORIER } from './forrad'
-import { kategoribildKlass, utrustningsbild } from './kategoribilder'
+import { kategoribildKlass, PASBILD, RECEPTBILD, utrustningsbild } from './kategoribilder'
 import { KORTBILDER } from './kortbilder'
 
 describe('utrustningsbild', () => {
@@ -24,5 +24,12 @@ describe('kategoribildKlass', () => {
   it('vänder bara Astras kategoribilder i mörkt läge', () => {
     expect(kategoribildKlass('kort/utrustning-talt')).toContain('mork:invert')
     expect(kategoribildKlass('varor-brod')).toBe('')
+  })
+})
+
+describe('platshållarna för mat', () => {
+  it('har bilder för påsar och recept', () => {
+    expect(PASBILD).toBe('kort/mat-frystorkat')
+    expect(RECEPTBILD).toBe('kort/mat-recept')
   })
 })

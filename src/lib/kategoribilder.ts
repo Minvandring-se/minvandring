@@ -15,3 +15,11 @@ export function utrustningsbild(underkategori: string | null | undefined): strin
  * och fyllningen mörk på den mörka plattan, i samma gröna ton.
  */
 export const kategoribildKlass = (namn: string) => (namn.startsWith('kort/') ? 'mork:invert mork:hue-rotate-180' : '')
+
+const platshallare = (namn: string) => (KORTBILDER.has(namn) ? `kort/${namn}` : null)
+
+/** Bilden för en påse i Matkatalogen, eftersom påsarna inte har egna bilder. */
+export const PASBILD = platshallare('mat-frystorkat')
+
+/** Bilden för ett av MinVandrings recept som saknar illustration. */
+export const RECEPTBILD = platshallare('mat-recept')

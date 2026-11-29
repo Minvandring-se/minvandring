@@ -1,6 +1,7 @@
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router'
+import { Katalogbild } from '@/components/app/Katalogbild'
 import { Ikon } from '@/components/ikoner/Ikon'
 import { JamforKnapp } from '@/components/jamfor/JamforKnapp'
 import { LaggISkafferi } from '@/components/mat/LaggISkafferi'
@@ -11,6 +12,7 @@ import { Specrutor } from '@/components/ui/specrutor'
 import { laggISkafferi, sattFavorit, type Skafferi } from '@/hooks/useSkafferi'
 import { finnsHos } from '@/lib/detaljvy'
 import { formateraVikt } from '@/lib/forrad'
+import { PASBILD } from '@/lib/kategoribilder'
 import { paseTillSak } from '@/lib/jamfor'
 import { forstaAndraNamn, formateraKcal, kcalPer100g, pasnamn, TILLAGNING } from '@/lib/mat'
 import { allergentext, KATALOGMALTIDER, kostetiketter, naringstabell, pristext, spartext } from '@/lib/matkatalog'
@@ -72,6 +74,7 @@ export function Pasvy({
       rubrik={pase.namn}
       onByt={onByt}
       onStang={onStang}
+      bilder={PASBILD ? [<Katalogbild key="bild" namn={PASBILD} />] : []}
       ikon={<Ikon namn="matpase" storlek={96} />}
       brickor={
         <>

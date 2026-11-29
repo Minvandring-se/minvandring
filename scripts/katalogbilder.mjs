@@ -96,7 +96,7 @@ async function iRuta(motiv, bredd, hojd, andel) {
 /**
  * Kortbilderna (npm run katalogbilder -- --kort [mapp]): Astras kategoribilder i "Claude outputs/kategoribilder",
  * 1024 × 1024 och genomskinliga. Filnamnet är vara-<kategori> (butiksvaror), en huvudgrupp för livsmedel (frukt) eller
- * en underkategori i förrådet (talt). Varje bild beskärs till motivet och läggs med samma marginal i en genomskinlig
+ * en underkategori i förrådet (talt), och frystorkat och recept för påsar och recept utan egen bild. Varje bild beskärs till motivet och läggs med samma marginal i en genomskinlig
  * ruta: 5:2 för kortet och detaljvyn (<namn>-480.webp och -960.webp) och för utrustningen också en kvadrat för kortet
  * (<namn>-160.webp). Allt hamnar i public/katalog/kort/, och src/lib/kortbilder.ts får listan över dem som finns.
  */
@@ -112,6 +112,9 @@ async function kortbilder(mapp) {
       return [del === 'varor' ? `vara-${nyckel.replaceAll('-', '_')}` : nyckel, namn]
     }),
   )
+  // Platshållare för påsar utan egen bild och för MinVandrings recept utan illustration.
+  mat.set('frystorkat', 'mat-frystorkat')
+  mat.set('recept', 'mat-recept')
   const under = underkategorier()
   const finns = []
   const oanvanda = []
