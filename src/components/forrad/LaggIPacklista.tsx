@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Panel } from '@/components/ui/panel'
 import { laggTillMallrader, skapaMall, usePackmallar } from '@/hooks/usePackmallar'
-import { MALLNAMN_MAX, mallraderFranForrad, sakerText, tolkaMallnamn } from '@/lib/packmallar'
+import { MALLNAMN_MAX, mallraderFranForrad, sakerText, tolkaMallnamn, type Mallvem } from '@/lib/packmallar'
 import type { Forradssak } from '@/lib/typer'
 import { cn } from '@/lib/utils'
 
@@ -18,15 +18,23 @@ export interface Tillagda {
 
 const NY = 'ny'
 
+/** Hur sakerna packas, som när man lägger till utrustning i en packlista. */
+const SATT: readonly { varde: Mallvem; text: string; forklaring: string }[] = [
+  { varde: 'jag', text: 'Jag', forklaring: 'Dina egna saker, som du tar med' },
+  { varde: 'gemensam', text: 'Gemensam', forklaring: 'Till exempel tält eller kök. En person bär den åt gruppen.' },
+  { varde: 'alla', text: 'Alla har var sin', forklaring: 'Var och en väljer sin egen, till exempel sovsäck' },
+]
+
 /**
- * Lägger markerade saker ur förrådet i en av ens packlistor, eller i en ny. Sakerna blir rader man bär själv, med
- * namn, vikt och antal kopierade, som Från förrådet i en packlista. En ny packlista får samma namnkontroll som på
- * sidan Packlistor.
+ * Lägger markerade saker ur förrådet i en av ens packlistor, eller i en ny. Man väljer hur de packas (jag, gemensam
+ * eller alla har var sin), och namn, vikt och antal kopieras, som Från förrådet i en packlista. En ny packlista får
+ * samma namnkontroll som på sidan Packlistor.
  */
 export function LaggIPacklista({ saker, onKlar, onStang }: { saker: Forradssak[]; onKlar: (t: Tillagda) => void; onStang: () => void }) {
   const id = useId()
   const { lage, laddaOm } = usePackmallar()
   const [vald, setVald] = useState('')
+  const [satt, setSatt] = useState<Mallvem>('jag')
   const [namn, setNamn] = useState('')
   const [fel, setFel] = useState<string | null>(null)
   const [sparar, setSparar] = useState(false)
@@ -53,7 +61,7 @@ export function LaggIPacklista({ saker, onKlar, onStang }: { saker: Forradssak[]
       mall = { id: m.id, namn: m.namn, rader: m.packmallrader }
       setSparar(true)
     }
-    const ok = await laggTillMallrader(mallraderFranForrad(mall.id, saker, mall.rader))
+    const ok = await laggTillMallrader(mallraderFranForrad(mall.id, saker, mall.rader, satt))
     setSparar(false)
     if (!ok) {
       // En ny packlista finns kvar även om raderna inte sparades, så att man kan försöka igen i den.
@@ -75,7 +83,7 @@ export function LaggIPacklista({ saker, onKlar, onStang }: { saker: Forradssak[]
       rubrik={
         <div className="space-y-1">
           <h2 className="text-2xl">Lägg till i packlista</h2>
-          <p className="text-sm text-muted-foreground">{sakerText(saker.length)} som du bär själv.</p>
+          <p className="text-sm text-muted-foreground">{sakerText(saker.length)} från ditt förråd.</p>
         </div>
       }
       fot={
@@ -123,6 +131,18 @@ export function LaggIPacklista({ saker, onKlar, onStang }: { saker: Forradssak[]
               />
             </div>
           )}
+          <fieldset className="space-y-2">
+            <legend className="mb-2 text-sm font-medium">Vem tar med dem?</legend>
+            {SATT.map((v) => (
+              <label key={v.varde} className={radKlass}>
+                <input type="radio" name={`${id}-satt`} value={v.varde} checked={satt === v.varde} onChange={() => setSatt(v.varde)} className="size-5 shrink-0 accent-primary" />
+                <span className="min-w-0">
+                  <span className="block font-medium">{v.text}</span>
+                  <span className="block text-sm text-muted-foreground">{v.forklaring}</span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
           {fel && (
             <p id={`${id}-fel`} role="alert" className={cn('text-sm text-destructive')}>
               {fel}

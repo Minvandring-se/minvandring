@@ -148,6 +148,12 @@ describe('mallraderFranForrad', () => {
     expect(rader[1]).toMatchObject({ produkt_id: null, vikt_g: null, antal: 2 })
   })
 
+  it('ger alla rader samma val av vem som tar med dem', () => {
+    const sak = { namn: 'Tält', kategori: 'talt', underkategori: null, antal: 1, vikt_g: 2000, typ: 'ryggsack' as const }
+    expect(mallraderFranForrad('m1', [sak], [], 'gemensam').map((r) => [r.alla, r.gemensam])).toEqual([[false, true]])
+    expect(mallraderFranForrad('m1', [sak], [], 'alla').map((r) => [r.alla, r.gemensam])).toEqual([[true, false]])
+  })
+
   it('börjar på 1 i en tom mall', () => {
     expect(mallraderFranForrad('m1', [{ namn: 'a', kategori: 'sova', underkategori: null, antal: 1, vikt_g: 1, typ: 'ryggsack' }], [])[0].sortering).toBe(1)
   })

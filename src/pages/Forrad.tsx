@@ -1,4 +1,4 @@
-import { ChartColumn, ChevronDown, ExternalLink, NotebookPen, Pencil, Plus, RotateCcw, Trash2, Undo2, X } from 'lucide-react'
+import { ChartColumn, ChevronDown, ListPlus, ExternalLink, NotebookPen, Pencil, Plus, RotateCcw, Trash2, Undo2, X } from 'lucide-react'
 import { Kategoriikon } from '@/components/forrad/Kategoriikon'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
@@ -399,6 +399,9 @@ function Status({ onStang, children }: { onStang: () => void; children: ReactNod
 const fastRad =
   'fixed inset-x-3 bottom-[calc(4rem+1px+env(safe-area-inset-bottom)+0.75rem)] z-30 mx-auto flex max-w-2xl flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-2 pl-4 shadow-soft lg:bottom-4 lg:left-[calc(17.5rem+1.5rem)] lg:right-6 3xl:left-[calc(19.5rem+1.5rem)]'
 
+/** Den mörkgröna raden när något är markerat, så att den syns tydligt mot listan i både ljust och mörkt läge. */
+const valRad = fastRad.replace('border border-border bg-card', 'border border-yta-stark-linje bg-yta-stark text-yta-stark-foreground').replace('shadow-soft', 'shadow-[var(--shadow-lyft)]')
+
 /** Raden när något är markerat: antal och känd vikt, Avmarkera, Ta bort och Lägg till i packlista. */
 function Atgardsrad({
   antal,
@@ -419,28 +422,31 @@ function Atgardsrad({
   angra: { antal: number; sekunder: number; onAngra: () => void } | null
 }) {
   return (
-    <div role="region" aria-label="Valda saker" className={fastRad}>
+    <div role="region" aria-label="Valda saker" className={valRad}>
       <p className="mr-auto min-w-0 py-1" aria-live="polite">
         <span className="block font-semibold tabular-nums">
           {antal === 1 ? '1 vald' : `${antal} valda`} · {formateraVikt(viktG)}
         </span>
-        {utanVikt > 0 && <span className="block text-xs text-muted-foreground">{utanVikt === 1 ? '1 sak utan vikt ingår inte i summan' : `${utanVikt} saker utan vikt ingår inte i summan`}</span>}
+        {utanVikt > 0 && <span className="block text-xs text-yta-stark-muted">{utanVikt === 1 ? '1 sak utan vikt ingår inte i summan' : `${utanVikt} saker utan vikt ingår inte i summan`}</span>}
       </p>
       <div className="flex items-center gap-2">
-        <button type="button" title="Ta bort valda" onClick={onTaBort} className={cn('flex size-11 items-center justify-center rounded-knapp text-muted-foreground hover:bg-muted hover:text-destructive', fokus)}>
+        <button type="button" title="Ta bort valda" onClick={onTaBort} className={cn('flex size-11 items-center justify-center rounded-knapp text-yta-stark-muted hover:bg-yta-stark-linje/40 hover:text-yta-stark-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yta-stark-foreground')}>
           <Trash2 className="size-5" aria-hidden />
           <span className="sr-only">Ta bort valda</span>
         </button>
-        <button type="button" title="Avmarkera alla" onClick={onAvmarkera} className={cn('flex size-11 items-center justify-center rounded-knapp text-muted-foreground hover:bg-muted hover:text-foreground', fokus)}>
+        <button type="button" title="Avmarkera alla" onClick={onAvmarkera} className={cn('flex size-11 items-center justify-center rounded-knapp text-yta-stark-muted hover:bg-yta-stark-linje/40 hover:text-yta-stark-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yta-stark-foreground')}>
           <X className="size-5" aria-hidden />
           <span className="sr-only">Avmarkera alla</span>
         </button>
-        <Button onClick={onPacklista}>Lägg till i packlista</Button>
+        <Button variant="hjortron" onClick={onPacklista}>
+          <ListPlus className="size-4" aria-hidden />
+          Lägg till i packlista
+        </Button>
       </div>
       {angra && (
-        <div role="status" className="flex w-full items-center justify-between gap-2 border-t border-border pt-1">
+        <div role="status" className="flex w-full items-center justify-between gap-2 border-t border-yta-stark-linje pt-1">
           <p className="text-sm">{angra.antal === 1 ? '1 sak borttagen' : `${angra.antal} saker borttagna`}</p>
-          <Button variant="ghost" onClick={angra.onAngra}>
+          <Button variant="kant-stark" onClick={angra.onAngra}>
             <Undo2 className="size-4" aria-hidden />
             Ångra ({angra.sekunder})
           </Button>
