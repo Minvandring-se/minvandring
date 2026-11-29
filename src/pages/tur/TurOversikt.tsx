@@ -1,5 +1,5 @@
 import { Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useApp } from '@/components/app/appKontext'
 import { glomTurlistan } from '@/components/app/turlistaMinne'
@@ -9,24 +9,26 @@ import { EtapperIOversikten } from '@/components/tur/EtapperIOversikten'
 import {
   DelaOchSpara,
   DeladeKostnader,
-  DinVikt,
   EfterTuren,
   Fardplan,
-  GemensamUtrustning,
   KartaOchHojdprofil,
-  MatPerDag,
   Omrostning,
   Packlage,
   RedoForAvfard,
   ResanDitOchHem,
   SenasteIGruppen,
-  ViktPerPerson,
 } from '@/components/tur/Exempelsektioner'
+import { DinVikt, GemensamUtrustning, MatPerDag, ViktPerPerson } from '@/components/tur/OversiktSiffror'
 import { KomIhagIOversikten } from '@/components/tur/KomIhagIOversikten'
 import { useTur } from '@/components/tur/turKontext'
 import { TurUppgifter } from '@/components/tur/TurUppgifter'
 import { Button } from '@/components/ui/button'
+import { useMatplan } from '@/hooks/useMatplan'
+import { usePacklista } from '@/hooks/usePacklista'
 import { useProfilbilder } from '@/hooks/useProfilbilder'
+import { matviktPerDeltagare } from '@/lib/handlingslista'
+import { dagssummor, matdagar } from '@/lib/mat'
+import { gemensamUtrustning, viktPerDeltagare } from '@/lib/oversikt'
 import { arAgare, kanAndra } from '@/lib/roller'
 import { supabase } from '@/lib/supabase'
 
@@ -36,8 +38,9 @@ const BRED = 'lg:col-span-2'
 const HEL = 'lg:col-span-3'
 
 /**
- * Turens översikt, enligt skissen Dator-v3 och Mobil-v2. Riktiga delar: turens uppgifter och deltagarna med inbjudan.
- * Resten visar hur delarna kommer att se ut, med etiketten "Kommer snart" (se Exempelsektioner.tsx).
+ * Turens översikt, enligt skissen Dator-v3 och Mobil-v2. Riktiga delar: deltagarna, turens uppgifter, Att göra,
+ * etapperna, vikten (din, per person och den gemensamma utrustningen) och maten per dag. Resten visar hur delarna
+ * kommer att se ut, med etiketten "Kommer snart" (se Exempelsektioner.tsx).
  * I mobil en kolumn, på dator tre.
  */
 export function TurOversikt() {
@@ -46,6 +49,7 @@ export function TurOversikt() {
   const [raderfel, setRaderfel] = useState(false)
   const { bildUppdaterad } = useApp()
   const bilder = useProfilbilder(deltagare.map((d) => d.user_id), bildUppdaterad)
+  const siffror = useSiffror()
 
   async function radera() {
     if (!supabase) return
@@ -88,10 +92,10 @@ export function TurOversikt() {
         />
         <ResanDitOchHem />
         <EtapperIOversikten tur={tur} kanAndra={kanAndra(minRoll)} className={BRED} />
-        <DinVikt />
-        <MatPerDag className={BRED} />
-        <ViktPerPerson />
-        <GemensamUtrustning className={BRED} />
+        <DinVikt turId={tur.id} lage={siffror.dinVikt} />
+        <MatPerDag turId={tur.id} lage={siffror.mat} className={BRED} />
+        <ViktPerPerson lage={siffror.perPerson} />
+        <GemensamUtrustning turId={tur.id} lage={siffror.gemensam} namnFor={siffror.namnFor} className={BRED} />
         <DeladeKostnader />
         <KartaOchHojdprofil className={BRED} />
         <SenasteIGruppen />
@@ -117,4 +121,43 @@ export function TurOversikt() {
       )}
     </div>
   )
+}
+
+/**
+ * Översiktens siffror från packlistan och matplanen, räknade som i packlistan och matplanen. Vikten väntar inte på
+ * maten: tills matplanen är hämtad räknas vikten utan mat.
+ */
+function useSiffror() {
+  const { tur, deltagare, mittUserId } = useTur()
+  const pack = usePacklista(tur.id)
+  const mat = useMatplan(tur.id)
+  return useMemo(() => {
+    const dagar = matdagar(tur.dagar, tur.reservdagar)
+    const namn = new Map(deltagare.map((d) => [d.id, d.namn]))
+    const namnFor = (id: string) => namn.get(id)
+    const packfel = { lage: 'fel' as const, laddaOm: () => void pack.laddaOm() }
+    const matlage =
+      mat.lage.lage === 'klar'
+        ? { lage: 'klar' as const, data: dagssummor(mat.lage.plan, dagar, deltagare.filter((d) => d.typ === 'person').map((d) => d.id)) }
+        : mat.lage.lage === 'fel'
+          ? { lage: 'fel' as const, laddaOm: () => void mat.laddaOm() }
+          : { lage: 'laddar' as const }
+    if (pack.lage.lage !== 'klar') {
+      const lage = pack.lage.lage === 'fel' ? packfel : { lage: 'laddar' as const }
+      return { dinVikt: lage, perPerson: lage, gemensam: lage, mat: matlage, namnFor }
+    }
+    const matvikt = mat.lage.lage === 'klar' ? matviktPerDeltagare(mat.lage.plan, mat.lage.plan.matdeltagare, dagar) : new Map<string, number>()
+    const vikter = viktPerDeltagare(pack.lage.lista.rader, pack.lage.lista.status, deltagare, matvikt)
+    const mittId = deltagare.find((d) => d.user_id === mittUserId)?.id
+    const perPerson = deltagare
+      .filter((d) => d.typ === 'person' || (vikter.get(d.id)?.vikt.start ?? 0) > 0)
+      .map((d) => ({ id: d.id, namn: d.id === mittId ? `${d.namn} (du)` : d.namn, startG: vikter.get(d.id)?.vikt.start ?? 0 }))
+    return {
+      dinVikt: { lage: 'klar' as const, data: mittId ? (vikter.get(mittId) ?? null) : null },
+      perPerson: { lage: 'klar' as const, data: perPerson },
+      gemensam: { lage: 'klar' as const, data: gemensamUtrustning(pack.lage.lista.rader) },
+      mat: matlage,
+      namnFor,
+    }
+  }, [tur.dagar, tur.reservdagar, deltagare, mittUserId, pack, mat])
 }
