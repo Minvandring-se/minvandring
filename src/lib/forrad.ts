@@ -642,3 +642,13 @@ export function vaxlaAlla(valda: ReadonlySet<string>, ids: readonly string[]): S
   }
   return ny
 }
+
+/** De markerade sakerna i förrådet: hur många de är och deras kända vikt (antal × vikt). Saker utan vikt räknas för sig. */
+export function valdaSummor(saker: readonly Forradssak[], valda: ReadonlySet<string>): { antal: number; viktG: number; utanVikt: number } {
+  const markerade = saker.filter((s) => valda.has(s.id))
+  return {
+    antal: markerade.length,
+    viktG: markerade.reduce((g, s) => g + (s.vikt_g === null ? 0 : s.antal * s.vikt_g), 0),
+    utanVikt: markerade.filter((s) => s.vikt_g === null).length,
+  }
+}

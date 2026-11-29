@@ -28,6 +28,7 @@ import {
   underkategorierFor,
   viktjamforelse,
   type SakFalt,
+  valdaSummor,
 } from './forrad'
 import type { ForradsProdukt, Forradssak } from './typer'
 
@@ -633,5 +634,17 @@ describe('vaxlaAlla', () => {
     expect([...vaxlaAlla(new Set(['a']), ['a', 'b'])].sort()).toEqual(['a', 'b'])
     expect([...vaxlaAlla(new Set(['a', 'b', 'c']), ['a', 'b'])]).toEqual(['c'])
     expect([...vaxlaAlla(new Set(['c']), [])]).toEqual(['c'])
+  })
+})
+
+describe('valdaSummor', () => {
+  it('räknar de markerade, antal gånger vikt, och saker utan vikt för sig', () => {
+    const saker = [sak({ id: 'a', antal: 2, vikt_g: 300 }), sak({ id: 'b', antal: 1, vikt_g: null }), sak({ id: 'c', antal: 1, vikt_g: 900 })]
+    expect(valdaSummor(saker, new Set(['a', 'b']))).toEqual({ antal: 2, viktG: 600, utanVikt: 1 })
+    expect(valdaSummor(saker, new Set())).toEqual({ antal: 0, viktG: 0, utanVikt: 0 })
+  })
+
+  it('bryr sig inte om id som inte finns i förrådet', () => {
+    expect(valdaSummor([sak({ id: 'a', antal: 1, vikt_g: 100 })], new Set(['a', 'borta']))).toEqual({ antal: 1, viktG: 100, utanVikt: 0 })
   })
 })
