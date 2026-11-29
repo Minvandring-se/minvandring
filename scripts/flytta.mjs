@@ -473,16 +473,7 @@ function bytAllt(kod, fil, ersattningar) {
   return ut
 }
 
-function ersattningarFor(karta) {
-  // Hela mappar som flyttar till samma mapp skrivs också om (src/components/mat/ → src/moduler/mat/komponenter/).
-  const mappar = new Map()
-  for (const [fran, till] of karta) {
-    const a = path.posix.dirname(fran) + '/'
-    const b = path.posix.dirname(till) + '/'
-    if (path.posix.basename(fran) !== path.posix.basename(till)) continue
-    if (!mappar.has(a)) mappar.set(a, new Set())
-    mappar.get(a).add(b)
-  }
+function ersattningarFor(karta, grupper) {
   const ut = []
   const stammar = new Map()
   for (const [fran, till] of karta) {
@@ -499,23 +490,18 @@ function ersattningarFor(karta) {
       })
     }
   }
-  const alla = new Map()
-  for (const f of allaFilerCache) {
-    const d = path.posix.dirname(f) + '/'
-    alla.set(d, (alla.get(d) ?? 0) + 1)
-  }
-  for (const [a, b] of mappar) {
-    const flyttade = [...karta.keys()].filter((f) => path.posix.dirname(f) + '/' === a).length
-    if (b.size !== 1 || flyttade !== alla.get(a)) continue
-    const nyMapp = [...b][0]
-    for (const [pf, pt] of [['src/', 'src/'], ['@/', '@/']]) {
-      ut.push({ fran: a, till: pt + nyMapp.slice(4), monster: new RegExp(`(^|[^\\w/.@-])${escape(pf + a.slice(4))}()`, 'gm') })
+  // Mapparna i flyttkartan skrivs också om som hela mappar (src/components/mat/ → src/moduler/mat/komponenter/).
+  for (const grupp of grupper) {
+    for (const [a, b] of Object.entries(FLYTTKARTA[grupp])) {
+      if (!a.endsWith('/')) continue
+      for (const [pf, pt] of [['src/', 'src/'], ['@/', '@/']]) {
+        ut.push({ fran: a, till: pt + b.slice(4), monster: new RegExp(`(^|[^\\w/.@-])${escape(pf + a.slice(4))}()`, 'gm') })
+      }
     }
   }
   return ut
 }
 
-let allaFilerCache = []
 
 function main() {
   const args = process.argv.slice(2)
@@ -529,7 +515,6 @@ function main() {
   }
 
   const filer = allaFiler()
-  allaFilerCache = filer
   const finnsFore = new Set(filer)
   const karta = branch ? teoretiskKarta(filer) : filkarta(grupper, filer)
   const flyttar = branch ? new Map() : karta
@@ -600,7 +585,7 @@ function main() {
   }
 
   // Steg 3.
-  const ersattningar = ersattningarFor(karta)
+  const ersattningar = ersattningarFor(karta, branch ? Object.keys(FLYTTKARTA) : grupper)
   for (const [f, kod] of nytt) {
     if (f.startsWith('supabase/migrations/') || f.startsWith('Claude outputs/') || f === 'scripts/flytta.mjs' || f.endsWith('package-lock.json')) continue
     nytt.set(f, bytText(kod, f, ersattningar))

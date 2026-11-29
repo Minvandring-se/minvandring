@@ -26,5 +26,3 @@ export { datumIntervall, delaUppTurer, kortNedrakning, lage, lokaltDatum } from 
 export type { TurIListan } from './logik/turlista'
 // Används av start.
 export { minaKvar } from './logik/uppgifter'
-// Används av ramen.
-export { GaMed } from './sidor/GaMed'

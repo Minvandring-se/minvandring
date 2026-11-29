@@ -1,7 +1,7 @@
 import { MoreHorizontal, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { Menyikon } from '@/components/app/Menyikon'
+import { Menyikon } from '@/app/Menyikon'
 import { bladIState, FLIKAR, flikAktiv, MER, SIDOR, type Blad, type Sida } from '@/lib/meny'
 import { ikonKnappStil } from '@/components/ui/knappStil'
 import { cn } from '@/lib/utils'

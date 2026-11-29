@@ -12,7 +12,8 @@ Två grundare utvecklar med Cursor och Claude Code. Långsiktig vision finns i `
 ## Teknik (faktisk, ändra inte utan att fråga)
 - React + Vite + TypeScript + Tailwind CSS v4 + lucide-react
 - Tailwind v4 via `@tailwindcss/vite`, ingen `tailwind.config`. Färger och skuggor ligger som variabler i `src/index.css`. Använd dem (`bg-primary`, `text-muted-foreground`) i stället för Tailwinds egna färger.
-- De gemensamma komponenterna ligger i `src/components/ui/` (till exempel `Panel`, `DetaljVy`, `Sektion`, `SokFalt`, `IkonKnapp`, `FavoritKnapp` och `knappStil`) och `src/components/app/` (`SidRubrik`, `TomtLage`, `Laddar`, `Laddfel`, `DetaljLank`). Hookar ligger i `src/hooks/`, till exempel `useDetaljParam` för det som öppnas med en adressparameter. Vad som används till vad står i listan i `docs/design/riktning.md`.
+- De gemensamma komponenterna ligger i `src/components/ui/` (till exempel `Panel`, `DetaljVy`, `Sektion`, `SokFalt`, `IkonKnapp`, `FavoritKnapp` och `knappStil`) och `src/components/app/` (`SidRubrik`, `TomtLage`, `Laddar`, `Laddfel`, `DetaljLank`). De gemensamma hookarna ligger i `src/hooks/`, till exempel `useDetaljParam` för det som öppnas med en adressparameter och `useApp`. Vad som används till vad står i listan i `docs/design/riktning.md`.
+- Koden är delad i moduler i `src/moduler/`: `konto`, `turer`, `packning`, `utrustning`, `jamfor`, `mat`, `vanner`, `komihag` och `start`. Varje modul har `sidor/`, `komponenter/`, `hookar/` och `logik/` med testerna bredvid, `rutter.tsx` med sina sidor och `index.ts` som är dess enda ingång för andra moduler. Appens ram (routing i `App.tsx`, sidomeny, bottenmeny, notisklocka) ligger i `src/app/`. Det gemensamma är `src/components/`, `src/lib/` och `src/hooks/`. En modul använder bara andra modulers `@/moduler/<modul>`, och det gemensamma använder inga moduler. `src/moduler.test.ts` stoppar annat. Ny kod läggs i den modul den hör till. En branch som började före flytten lagas med `node scripts/flytta.mjs --branch` efter `git merge origin/main`.
 - React Router (paketet `react-router`). PWA via `vite-plugin-pwa`.
 - Tester med Vitest, lint med oxlint.
 - Supabase: Auth (konto med mejl och lösenord, glömt lösenord via länk i mejlet), Postgres, Row Level Security, Realtime, projekt i eu-north-1 (Stockholm)
@@ -82,7 +83,7 @@ Vid prioritering: 1) planera en vandring 2) planera tillsammans 3) packning och 
 
 ## Arkitektur och kod
 - Håll det enkelt. Ingen onödig abstraktion eller förtida optimering.
-- Affärslogik (t.ex. vikt- och matberäkningar) som rena funktioner i `src/lib`, med tester bredvid (`*.test.ts`). Komponenterna ska bara visa och spara. Gemensamma typer i `src/lib/typer.ts`.
+- Affärslogik (t.ex. vikt- och matberäkningar) som rena funktioner i modulens `logik/` (eller `src/lib` när flera moduler använder den), med tester bredvid (`*.test.ts`). Komponenterna ska bara visa och spara. Gemensamma typer i `src/lib/typer.ts`.
 - Små, fokuserade komponenter och funktioner. Undvik `any` och duplicerad logik.
 - Validera data vid systemgränser och hantera fel.
 - Kommentarer bara när de tillför något.

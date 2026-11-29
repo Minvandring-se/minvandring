@@ -152,6 +152,12 @@ describe('moduler: beroendereglerna följs', () => {
     expect(fel, fel.join('\n')).toEqual([])
   })
 
+  it('har inga filer kvar på de gamla platserna i flyttkartan, och inga undantag', () => {
+    const kvar = Object.keys(kallor).filter(inteFlyttad)
+    expect(kvar, `Flytta dem till rätt modul:\n${kvar.join('\n')}`).toEqual([])
+    expect(UNDANTAG).toEqual({})
+  })
+
   it('skriver ut modulerna som beror på varandra (stoppar inte)', () => {
     const grannar = new Map<string, Set<string>>()
     for (const [fil, kod] of Object.entries(kallor)) {

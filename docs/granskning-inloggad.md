@@ -46,7 +46,7 @@ Känt sedan tidigare: inbjudningslänken visas inte förrän migreringen från P
 
 ### 4. Sidan rullas inte upp när man byter sida
 - **Vad:** Öppnar man en tur långt ner i listan hamnar man mitt på turens sida. I mitt prov i 390 px låg rubriken 306 px ovanför skärmen.
-- **Var:** `src/App.tsx` och `src/components/app/AppSkal.tsx`. Det finns ingen hantering av rullningsläget vid navigering.
+- **Var:** `src/app/App.tsx` och `src/app/AppSkal.tsx`. Det finns ingen hantering av rullningsläget vid navigering.
 - **Varför:** Det ser trasigt ut i mobilen, där listor blir långa. Det blir värre när packlistan kommer.
 - **Jobb:** Litet. Rulla till toppen när sökvägen ändras, men behåll läget när man går bakåt.
 - **Kontrollerat.**
@@ -64,7 +64,7 @@ Känt sedan tidigare: inbjudningslänken visas inte förrän migreringen från P
 
 ### 6. Vit sida om något går fel i en komponent
 - **Vad:** Det finns ingen felgräns (error boundary). Ett fel vid rendering, eller en JS-fil som inte går att hämta efter en ny publicering, ger en helt tom sida.
-- **Var:** `src/App.tsx`, runt `Routes`, och `src/components/app/AppSkal.tsx:120` runt `Outlet`.
+- **Var:** `src/app/App.tsx`, runt `Routes`, och `src/app/AppSkal.tsx:120` runt `Outlet`.
 - **Varför:** Sidorna laddas som egna filer (`lazy`) och appen är en PWA. En gammal flik efter en ny version är ett verkligt fall.
 - **Jobb:** Litet. En felgräns med "Något gick fel. Ladda om sidan." och kontaktadressen.
 - **Läst i koden.**
@@ -72,7 +72,7 @@ Känt sedan tidigare: inbjudningslänken visas inte förrän migreringen från P
 ### 7. Fel som sväljs tyst
 - **Radera turen:** vid fel händer ingenting. `src/moduler/utrustning/sidor/Tur.tsx:84`.
 - **Kopiera länk:** `navigator.clipboard.writeText` kan kasta, till exempel utan behörighet. Då visas varken "Kopierad" eller ett fel. `src/moduler/turer/komponenter/Inbjudan.tsx:30`.
-- **Profil:** går namnet inte att hämta visas "Inget namn än" och ett tomt fält, som om man saknade namn. `src/moduler/konto/sidor/Profil.tsx:20-31`. Samma i ramen, `src/components/app/AppSkal.tsx:31-39`.
+- **Profil:** går namnet inte att hämta visas "Inget namn än" och ett tomt fält, som om man saknade namn. `src/moduler/konto/sidor/Profil.tsx:20-31`. Samma i ramen, `src/app/AppSkal.tsx:31-39`.
 - **Tomt antal dagar:** raderar man siffran i Vandringsdagar skickas 0, databasen nekar och man får "Det gick inte att spara. Försök igen." utan att förstå varför. `src/moduler/turer/komponenter/TurUppgifter.tsx:129`.
 - **Varför:** Användaren vet inte om det är nätet, behörigheten eller ett eget fel.
 - **Jobb:** Litet för var och en.
@@ -113,7 +113,7 @@ Känt sedan tidigare: inbjudningslänken visas inte förrän migreringen från P
 
 ### 13. Förrådet tar en tredjedel av menyn men finns inte
 - **Vad:** Ditt förråd ligger i sidomenyn och bottennavigationen och leder till en sida som säger "Inte byggt än".
-- **Var:** `src/components/app/AppSkal.tsx:13-17`, `src/moduler/utrustning/sidor/Forrad.tsx`.
+- **Var:** `src/app/AppSkal.tsx:13-17`, `src/moduler/utrustning/sidor/Forrad.tsx`.
 - **Varför:** CLAUDE.md säger att appen inte ska lova funktioner som inte finns, med undantag för korten på startsidan. För de första användarna är en av tre menyval en återvändsgränd.
 - **Jobb:** Litet. Ett beslut: ta bort den ur menyn tills förrådet finns, eller utöka undantaget i CLAUDE.md.
 - **Bedömning.**
@@ -180,7 +180,7 @@ Tre saker att känna till:
 - **Jobb:** Mellan. Lättast att göra nu, före packlistan.
 
 ### 19. Sessionen och profilen hämtas på flera ställen
-- `useSession` anropas i `src/App.tsx:31`, `src/components/Layout.tsx:11` och `src/components/app/AppSkal.tsx:24`, och varje anrop hämtar sessionen och lyssnar själv. Profilnamnet hämtas i både `AppSkal.tsx:34` och `src/moduler/konto/sidor/Profil.tsx:23`.
+- `useSession` anropas i `src/app/App.tsx:31`, `src/app/Layout.tsx:11` och `src/app/AppSkal.tsx:24`, och varje anrop hämtar sessionen och lyssnar själv. Profilnamnet hämtas i både `AppSkal.tsx:34` och `src/moduler/konto/sidor/Profil.tsx:23`.
 - **Jobb:** Litet. En gemensam källa.
 
 ### 20. Typerna skrivs för hand
@@ -189,8 +189,8 @@ Tre saker att känna till:
 - **Jobb:** Mellan. Lönar sig innan tabellerna för packning och mat börjar användas.
 
 ### 21. Två ramar som måste hållas i takt
-- `arAppsida` i `src/lib/navigering.ts` räknar upp samma sökvägar som rutterna i `src/App.tsx`. En ny inloggad sida måste läggas till på båda ställena, annars får den fel ram.
-- Det gamla sidhuvudet i `src/components/Layout.tsx:23-34` har en egen meny (Mina turer, Profil, Logga ut) utan förrådet, och dess Logga ut skickar inte till startsidan som de andra gör.
+- `arAppsida` i `src/lib/navigering.ts` räknar upp samma sökvägar som rutterna i `src/app/App.tsx`. En ny inloggad sida måste läggas till på båda ställena, annars får den fel ram.
+- Det gamla sidhuvudet i `src/app/Layout.tsx:23-34` har en egen meny (Mina turer, Profil, Logga ut) utan förrådet, och dess Logga ut skickar inte till startsidan som de andra gör.
 - **Jobb:** Litet. Låt `Layout` också bli en ram i rutterna.
 
 ### 22. Gammalt svar kan skriva över nytt

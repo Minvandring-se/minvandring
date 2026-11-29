@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
 import { Logotyp } from '@/components/Logotyp'
-import { Sidfot } from '@/components/Sidfot'
+import { Sidfot } from '@/app/Sidfot'
 import { Button } from '@/components/ui/button'
 import { useSession } from '@/moduler/konto'
 import { arAppsida } from '@/lib/navigering'

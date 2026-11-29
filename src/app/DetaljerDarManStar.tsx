@@ -3,7 +3,7 @@ import { useLocation } from 'react-router'
 import { useDetaljParam } from '@/hooks/useDetaljParam'
 import { visasDarManStar } from '@/lib/detaljvy'
 
-const Vyerna = lazy(() => import('@/components/app/DetaljvyerDarManStar').then((m) => ({ default: m.DetaljvyerDarManStar })))
+const Vyerna = lazy(() => import('@/app/DetaljvyerDarManStar').then((m) => ({ default: m.DetaljvyerDarManStar })))
 
 /**
  * Detaljvyn där man står: en påse, en vara, ett livsmedel eller ett av MinVandrings recept öppnas på sidan man är på,

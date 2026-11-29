@@ -74,7 +74,7 @@ export default defineConfig({
     rolldownOptions: {
       output: {
         // React och Supabase i egna filer. De ändras sällan, så webbläsaren kan behålla dem när appen får en ny version,
-        // och huvudfilen håller sig under 500 kB. Sidorna för inloggade hämtas för sig (React.lazy i src/App.tsx).
+        // och huvudfilen håller sig under 500 kB. Sidorna för inloggade hämtas för sig (React.lazy i src/app/App.tsx).
         codeSplitting: {
           groups: [
             { name: 'react', test: /node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/ },
