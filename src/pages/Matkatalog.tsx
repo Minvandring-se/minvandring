@@ -15,17 +15,20 @@ import { Delval } from '@/components/ui/delval'
 import { DETALJ_ATTRIBUT, DetaljVy, FinnsHos } from '@/components/ui/detaljvy'
 import { AktivaFilter, Filterpanel, Sokrad, Sokruta, type AktivtFilter } from '@/components/ui/sokruta'
 import { LaggISkafferi } from '@/components/mat/LaggISkafferi'
+import { Naringsvy } from '@/components/mat/Naringsvy'
 import { PasNamn } from '@/components/mat/PasNamn'
 import { TorkaSjalv } from '@/components/mat/TorkaSjalv'
 import { Select } from '@/components/ui/select'
 import { Specrutor } from '@/components/ui/specrutor'
 import { useMatkatalog } from '@/hooks/useMatplan'
-import { useGruppantal, useKatalogantal, useNaringskatalog } from '@/hooks/useNaringskatalog'
+import { useFavoritkort, useGruppantal, useKatalogantal, useNaringskatalog } from '@/hooks/useNaringskatalog'
+import { useVarufavoriter } from '@/hooks/useVarufavoriter'
 import { laggISkafferi, sattFavorit, useSkafferi, type Skafferi } from '@/hooks/useSkafferi'
 import { useDetaljParam } from '@/hooks/useDetaljParam'
 import { useSidtitel } from '@/hooks/useSidtitel'
 import { finnsHos } from '@/lib/detaljvy'
-import { paseTillSak } from '@/lib/jamfor'
+import { livsmedelTillSak, paseTillSak, varaTillSak } from '@/lib/jamfor'
+import { kortbild } from '@/lib/naringsvy'
 import { formateraVikt } from '@/lib/forrad'
 import { allergenetikett, kostvalsetikett, passarFilter, uppraknade, type Kostfilter } from '@/lib/kost'
 import { HUVUDGRUPPER } from '@/lib/livsmedelsgrupper'
@@ -78,7 +81,7 @@ function aktivaKostfilter(f: Katalogfilter, del: Katalogdel, andra: (a: Partial<
 const lankKlass = cn('inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary underline underline-offset-4', fokus)
 
 /**
- * Matkatalogen i fyra delar: påsar, märkesvaror, livsmedel och Torka själv (recept och råvaror att torka hemma). Överst en mörkgrön ruta med sökfältet,
+ * Matkatalogen i fyra delar: påsar, butiksvaror, livsmedel och Torka själv (recept och råvaror att torka hemma). Överst en mörkgrön ruta med sökfältet,
  * sedan delarna, filtret och måltiderna eller grupperna som rutor. Listan är tom tills man har sökt eller valt en ruta.
  * Delen, måltiden, gruppen, filtret och sorteringen står i adressen.
  *
@@ -113,7 +116,7 @@ export function Matkatalog() {
       <Matflikar />
       <Sokruta
         rubrik="Vad vill ni äta?"
-        rad={antal && `${uppraknade([`${tal(antal.pasar)} påsar`, `${tal(antal.varor)} märkesvaror`, `${tal(antal.livsmedel)} livsmedel`])}.`}
+        rad={antal && `${uppraknade([`${tal(antal.pasar)} påsar`, `${tal(antal.varor)} butiksvaror`, `${tal(antal.livsmedel)} livsmedel`])}.`}
         sok={sok}
         onSok={setSok}
         placeholder={del === 'torka' ? 'Till exempel linschili eller äpple' : 'Till exempel viltgryta eller gröt'}
@@ -332,28 +335,57 @@ const NARINGSDEL = {
 
 const VARURUTOR = Object.entries(KATEGORIETIKETT).map(([nyckel, etikett]) => ({ nyckel, etikett }))
 
-/** Märkesvarorna eller livsmedlen. Databasen söker, och listan visas en sida i taget. */
+/**
+ * Butiksvarorna eller livsmedlen. Databasen söker, och listan visas en sida i taget. Ett tryck på ett kort öppnar det i
+ * detaljvyn (?vara=<id> eller ?livsmedel=<nummer>). Med Favoriter (?favoriter=1) visas bara ens stjärnmärkta, och
+ * sökningen gäller bland dem.
+ */
 function Naringsdel({ del, sok, grupp, valjGrupp, kost }: { del: 'varor' | 'livsmedel'; sok: string; grupp: string; valjGrupp: (g: string) => void; kost: Kostfilter }) {
   const id = useId()
   const text = NARINGSDEL[del]
   const rutor = del === 'varor' ? VARURUTOR : HUVUDGRUPPER
   const giltig = rutor.some((r) => r.nyckel === grupp) ? grupp : ''
   const antal = useGruppantal(del)
-  const kort = useNaringskatalog(del, sok, giltig)
-  const traffar = useMemo(() => (Array.isArray(kort) ? kort.filter((k) => passarFilter(k.kost, kost)) : []), [kort, kost])
-  const nyckel = `${del}|${sok}|${giltig}|${kost.val.join()}|${kost.utan.join()}`
+  const [parametrar, setParametrar] = useSearchParams()
+  const baraFavoriter = parametrar.get('favoriter') === '1'
+  const favoriter = useVarufavoriter()
+  const detalj = useDetaljParam(del === 'varor' ? 'vara' : 'livsmedel')
+  const sokta = useNaringskatalog(del, baraFavoriter ? '' : sok, baraFavoriter ? '' : giltig)
+  const favoritkort = useFavoritkort(del, favoriter.idn(del), baraFavoriter)
+  const kort = baraFavoriter ? favoritkort : sokta
+  const ord = sok.trim().toLocaleLowerCase('sv-SE')
+  const traffar = useMemo(
+    () =>
+      Array.isArray(kort)
+        ? kort.filter((k) => passarFilter(k.kost, kost) && (!baraFavoriter || !ord || `${k.marke ?? ''} ${k.namn}`.toLocaleLowerCase('sv-SE').includes(ord)))
+        : [],
+    [kort, kost, baraFavoriter, ord],
+  )
+  const nyckel = `${del}|${sok}|${giltig}|${kost.val.join()}|${kost.utan.join()}|${baraFavoriter}`
   const [sidor, setSidor] = useState({ nyckel: '', antal: 1 })
   // En ny sökning, grupp eller ett nytt filter börjar om på första sidan.
   const visade = (sidor.nyckel === nyckel ? sidor.antal : 1) * SIDSTORLEK
-  const visa = sok.trim().length >= 2 || giltig !== ''
+  const visa = baraFavoriter || sok.trim().length >= 2 || giltig !== ''
+
+  function vaxlaFavoriter() {
+    const p = new URLSearchParams(parametrar)
+    if (baraFavoriter) p.delete('favoriter')
+    else p.set('favoriter', '1')
+    setParametrar(p, { replace: true })
+  }
 
   return (
     <>
       <Rutor rubrik={text.rubrik}>
         {rutor.map((r) => (
-          <Ruta key={r.nyckel} bild={katalogbild(del, r.nyckel)} namn={r.etikett} antal={antalText(antal[r.nyckel], text.en, text.flera)} vald={giltig === r.nyckel} onValj={() => valjGrupp(r.nyckel)} />
+          <Ruta key={r.nyckel} bild={katalogbild(del, r.nyckel)} namn={r.etikett} antal={antalText(antal[r.nyckel], text.en, text.flera)} vald={!baraFavoriter && giltig === r.nyckel} onValj={() => valjGrupp(r.nyckel)} />
         ))}
       </Rutor>
+
+      <Button variant="outline" aria-pressed={baraFavoriter} onClick={vaxlaFavoriter} className={cn(baraFavoriter && 'border-primary bg-primary-soft text-primary hover:bg-primary-soft')}>
+        <Star className={cn('size-4', baraFavoriter && 'fill-primary')} aria-hidden />
+        Favoriter
+      </Button>
 
       {!visa && <TomtLage kompakt text={text.tom} />}
       {visa && kort === null && (
@@ -373,11 +405,24 @@ function Naringsdel({ del, sok, grupp, valjGrupp, kost }: { del: 'varor' | 'livs
           <h2 id={`${id}-traffar`} aria-live="polite" className="text-base font-medium">
             {traffar.length === 0 ? text.ingen : antalText(traffar.length, text.en, text.flera)}
           </h2>
-          {traffar.length === 0 && <TomtLage kompakt text="Inget passar sökningen och filtret." />}
+          {traffar.length === 0 && (
+            <TomtLage
+              kompakt
+              text={baraFavoriter && kort.length === 0 ? `Du har inga favoriter bland ${del === 'varor' ? 'butiksvarorna' : 'livsmedlen'} än. Tryck på stjärnan på ett kort för att spara det.` : 'Inget passar sökningen och filtret.'}
+            />
+          )}
           {traffar.length > 0 && (
             <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {traffar.slice(0, visade).map((k) => (
-                <Naringskortet key={k.id} kort={k} />
+                <Naringskortet
+                  key={k.id}
+                  del={del}
+                  kort={k}
+                  favorit={favoriter.ar(del, k.id)}
+                  kanSpara={favoriter.laddad}
+                  onFavorit={() => void favoriter.vaxla(del, k.id)}
+                  onOppna={() => detalj.oppna(k.id)}
+                />
               ))}
             </ul>
           )}
@@ -389,29 +434,80 @@ function Naringsdel({ del, sok, grupp, valjGrupp, kost }: { del: 'varor' | 'livs
           {del === 'livsmedel' && traffar.length > 0 && <p className="text-xs text-muted-foreground">Näringsvärden från Livsmedelsverkets livsmedelsdatabas.</p>}
         </section>
       )}
+
+      {detalj.id && <Naringsvy del={del} id={detalj.id} onByt={detalj.byt} onStang={detalj.stang} />}
     </>
   )
 }
 
-/** En märkesvara eller ett livsmedel: märke på egen rad, namnet, kategorin eller gruppen, näringen och kostbrickorna. */
-function Naringskortet({ kort }: { kort: Naringskort }) {
+/**
+ * En butiksvara eller ett livsmedel: bilden för kategorin eller huvudgruppen överst, märket, namnet, kategorin eller
+ * gruppen, näringen och kostbrickorna. Ett tryck öppnar detaljvyn. Stjärnan och Jämför ligger utanför den knappen.
+ */
+function Naringskortet({
+  del,
+  kort,
+  favorit,
+  kanSpara,
+  onFavorit,
+  onOppna,
+}: {
+  del: 'varor' | 'livsmedel'
+  kort: Naringskort
+  favorit: boolean
+  kanSpara: boolean
+  onFavorit: () => void
+  onOppna: () => void
+}) {
   const naring = naringPer100(kort)
   const brickor = kostbrickor(kort.kost)
+  const bild = kortbild(del, kort.nyckel)
+  const sak = del === 'varor' ? varaTillSak({ id: kort.id, marke: kort.marke ?? '', namn: kort.namn }) : livsmedelTillSak({ nummer: Number(kort.id), namn: kort.namn })
   return (
-    <li className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4">
-      <div className="space-y-0.5">
-        {kort.marke && <p className="text-sm text-muted-foreground">{kort.marke}</p>}
-        <p className="font-semibold break-words">{kort.namn}</p>
-        {kort.grupp && <p className="text-sm text-muted-foreground">{kort.grupp}</p>}
-      </div>
-      {naring && <p className="text-sm tabular-nums">{naring}</p>}
-      {brickor.length > 0 && (
-        <span className="flex flex-wrap gap-1.5">
-          {brickor.map((b) => (
-            <Bricka key={b}>{b}</Bricka>
-          ))}
+    <li className="lyft relative flex flex-col overflow-hidden rounded-lg border border-border bg-card">
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        {...{ [DETALJ_ATTRIBUT]: kort.id }}
+        onClick={onOppna}
+        className="flex w-full flex-1 flex-col text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      >
+        {bild ? (
+          <img src={`/katalog/${bild}-480.webp`} srcSet={`/katalog/${bild}-480.webp 480w, /katalog/${bild}-960.webp 960w`} sizes="(min-width: 768px) 33vw, 100vw" alt="" loading="lazy" decoding="async" className="aspect-[5/2] w-full object-cover" />
+        ) : (
+          <span aria-hidden className="flex aspect-[5/2] w-full items-center justify-center bg-muted text-muted-foreground">
+            <Ikon namn={del === 'varor' ? 'inkopslista' : 'matplanering'} storlek={48} />
+          </span>
+        )}
+        <span className="flex flex-1 flex-col gap-2 p-4">
+          <span className="space-y-0.5">
+            {kort.marke && <span className="block text-sm text-muted-foreground">{kort.marke}</span>}
+            <span className="block font-semibold break-words">{kort.namn}</span>
+            {kort.grupp && <span className="block text-sm text-muted-foreground">{kort.grupp}</span>}
+          </span>
+          {naring && <span className="text-sm tabular-nums">{naring}</span>}
+          {brickor.length > 0 && (
+            <span className="flex flex-wrap gap-1.5">
+              {brickor.map((b) => (
+                <Bricka key={b}>{b}</Bricka>
+              ))}
+            </span>
+          )}
         </span>
-      )}
+      </button>
+      <button
+        type="button"
+        aria-pressed={favorit}
+        aria-label={`Favorit: ${kort.namn}`}
+        disabled={!kanSpara}
+        onClick={onFavorit}
+        className="absolute top-2 right-2 flex size-11 items-center justify-center rounded-full bg-card/90 text-foreground shadow-soft transition-colors hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
+      >
+        <Star className={cn('size-5', favorit && 'fill-primary text-primary')} aria-hidden />
+      </button>
+      <div className="flex justify-end px-4 pb-4">
+        <JamforKnapp liten sak={sak} />
+      </div>
     </li>
   )
 }

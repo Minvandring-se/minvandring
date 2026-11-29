@@ -59,7 +59,8 @@ Det som inte finns visas i turens översikt och på sidorna i menyn (Dagbok och 
 | Egna rätter med ingredienser | Finns |
 | Matkatalog med frystorkade och lufttorkade påsar | Finns, fylls på med data från Astra |
 | Egen sida för matkatalogen med sökning, filter, sortering och panel | Finns (`/matplanering/katalog`) |
-| Matkatalogen i tre delar: påsar, märkesvaror och livsmedel, med måltider och grupper som rutor | Finns, med Astras bilder i rutorna (`public/katalog/`, `npm run katalogbilder`) |
+| Butiksvaror och livsmedel i Matkatalogen: kort med bild, detaljvy med näringen per 100 g, förpackning, allergener och källa, favoriter (`varufavoriter`, filtret Favoriter) och Jämför | Finns (`?vara=`, `?livsmedel=`, `?favoriter=1`). Kortbilderna är rutornas bilder tills Astras kommer (`npm run katalogbilder -- --kort`). Favoriterna i ingredienssökningen kommer senare |
+| Matkatalogen i tre delar: påsar, butiksvaror och livsmedel, med måltider och grupper som rutor | Finns, med Astras bilder i rutorna (`public/katalog/`, `npm run katalogbilder`) |
 | Torka själv i Matkatalogen: 30 recept och 20 råvaruguider att torka hemma, och Kom igång med grundmetod och säkerhet | Finns (`?del=torka`, och ett recept eller en råvara öppnas i den stora detaljvyn med `?torka=<namn>`. Den gamla adressen `/matplanering/katalog/torka-sjalv/<namn>` leder dit), innehållet i `src/lib/torkasjalvdata.ts`. Äpple och banan har en gemensam sida med receptet |
 | Mina matplaner: nästa tur överst och hur många måltider som saknas i varje tur | Finns (`/matplanering`) |
 | Inköpslista med ansvarig | Finns |
