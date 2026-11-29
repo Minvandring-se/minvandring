@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ledigtMallnamn, mallPerKategori, mallvem, mallvikter, nastaSortering, nyMallrad, sakerText, sammanfatta, tolkaMallnamn, vemKolumner, visatNamn, type Packmallrad } from './packmallar'
+import { ledigtMallnamn, mallraderFranForrad, mallPerKategori, mallvem, mallvikter, nastaSortering, nyMallrad, sakerText, sammanfatta, tolkaMallnamn, vemKolumner, visatNamn, type Packmallrad } from './packmallar'
 
 const rad = (r: Partial<Packmallrad>): Packmallrad => ({
   id: r.namn ?? 'x',
@@ -130,5 +130,31 @@ describe('nyMallrad och nastaSortering', () => {
     expect(nastaSortering([{ sortering: 3 }, { sortering: 7 }])).toBe(8)
     expect(nastaSortering([])).toBe(1)
     expect(nastaSortering([{ sortering: 10000 }])).toBe(10000)
+  })
+})
+
+describe('mallraderFranForrad', () => {
+  it('lägger sakerna sist i mallen som egna saker, i den valda ordningen', () => {
+    const saker = [
+      { namn: 'Kajka 85', kategori: 'packning', underkategori: 'ryggsack', produkt_id: 'p1', antal: 1, vikt_g: 3390, typ: 'ryggsack' as const },
+      { namn: 'Pannlampa', kategori: 'prylar', underkategori: null, antal: 2, vikt_g: null, typ: 'ryggsack' as const },
+    ]
+    const rader = mallraderFranForrad('m1', saker, [{ sortering: 3 }, { sortering: 7 }])
+    expect(rader.map((r) => [r.namn, r.sortering, r.alla, r.gemensam, r.mall_id])).toEqual([
+      ['Kajka 85', 8, false, false, 'm1'],
+      ['Pannlampa', 9, false, false, 'm1'],
+    ])
+    expect(rader[0]).toMatchObject({ produkt_id: 'p1', vikt_g: 3390, antal: 1 })
+    expect(rader[1]).toMatchObject({ produkt_id: null, vikt_g: null, antal: 2 })
+  })
+
+  it('ger alla rader samma val av vem som tar med dem', () => {
+    const sak = { namn: 'Tält', kategori: 'talt', underkategori: null, antal: 1, vikt_g: 2000, typ: 'ryggsack' as const }
+    expect(mallraderFranForrad('m1', [sak], [], 'gemensam').map((r) => [r.alla, r.gemensam])).toEqual([[false, true]])
+    expect(mallraderFranForrad('m1', [sak], [], 'alla').map((r) => [r.alla, r.gemensam])).toEqual([[true, false]])
+  })
+
+  it('börjar på 1 i en tom mall', () => {
+    expect(mallraderFranForrad('m1', [{ namn: 'a', kategori: 'sova', underkategori: null, antal: 1, vikt_g: 1, typ: 'ryggsack' }], [])[0].sortering).toBe(1)
   })
 })

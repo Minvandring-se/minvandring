@@ -309,3 +309,25 @@ describe('utanFilter', () => {
     expect(harFilter(utanFilter(val))).toBe(false)
   })
 })
+
+describe('Granska vikter', () => {
+  const p = { ...produkt('Hilleberg', null), packvikt_g: 1700 }
+  const saker = [
+    sak({ namn: 'utan', vikt_g: null }),
+    sak({ namn: 'katalog', produkt_id: 'p', vikt_g: 1700, produkter: p }),
+    sak({ namn: 'granskad', produkt_id: 'p', vikt_g: 1700, produkter: { ...p, granskad: '2026-11-01' } }),
+    sak({ namn: 'egen', vikt_g: 300 }),
+  ]
+
+  it('visar bara saker vars vikt saknas eller är uppskattad', () => {
+    expect(filtrera(saker, { ...FORVALDA_VAL, granska: true }).map((s) => s.namn)).toEqual(['utan', 'katalog'])
+  })
+
+  it('sparas i adressen och räknas som ett filter som Visa hela förrådet tar bort', () => {
+    const val = { ...FORVALDA_VAL, granska: true }
+    expect(adressFranVal(val)).toEqual({ granska: '1' })
+    expect(valFranAdress(new URLSearchParams('granska=1'))).toEqual(val)
+    expect(harFilter(val)).toBe(true)
+    expect(utanFilter(val)).toEqual(FORVALDA_VAL)
+  })
+})

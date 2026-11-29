@@ -631,3 +631,28 @@ export function vaxlaAlla(valda: ReadonlySet<string>, ids: readonly string[]): S
   }
   return ny
 }
+
+/** De markerade sakerna i förrådet: hur många de är och deras kända vikt (antal × vikt). Saker utan vikt räknas för sig. */
+export function valdaSummor(saker: readonly Forradssak[], valda: ReadonlySet<string>): { antal: number; viktG: number; utanVikt: number } {
+  const markerade = saker.filter((s) => valda.has(s.id))
+  return {
+    antal: markerade.length,
+    viktG: markerade.reduce((g, s) => g + (s.vikt_g === null ? 0 : s.antal * s.vikt_g), 0),
+    utanVikt: markerade.filter((s) => s.vikt_g === null).length,
+  }
+}
+
+/**
+ * Vikten för en sak i förrådet: saknas (ingen vikt), uppskattad (katalogens vikt som inte är granskad mot
+ * tillverkaren, till exempel en butiks vikt) eller känd (granskad katalogvikt, eller en vikt man har skrivit själv).
+ */
+export function viktstatus(sak: Forradssak): 'saknas' | 'uppskattad' | 'kand' {
+  if (sak.vikt_g === null) return 'saknas'
+  if (sak.produkter && !viktjamforelse(sak).egen && granskning(sak.produkter).niva === 'ingen') return 'uppskattad'
+  return 'kand'
+}
+
+/** Behöver sakens vikt ses över, för att den saknas eller är uppskattad? Det är de sakerna Granska vikter visar. */
+export function behoverGranskas(sak: Forradssak): boolean {
+  return viktstatus(sak) !== 'kand'
+}

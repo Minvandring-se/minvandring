@@ -198,3 +198,14 @@ export function nyMallrad(
 export function nastaSortering(rader: readonly Pick<Packmallrad, 'sortering'>[]): number {
   return Math.min(10000, Math.max(0, ...rader.map((r) => r.sortering)) + 1)
 }
+
+/** Saker ur förrådet som rader sist i en mall, i den ordning de valdes, med samma val av vem som tar med dem. */
+export function mallraderFranForrad(
+  mallId: string,
+  saker: readonly { namn: string; kategori: string; underkategori: string | null; produkt_id?: string | null; antal: number; vikt_g: number | null; typ: Typ }[],
+  rader: readonly Pick<Packmallrad, 'sortering'>[],
+  vem: Mallvem = 'jag',
+): NyMallrad[] {
+  const start = nastaSortering(rader)
+  return saker.map((sak, i) => nyMallrad(mallId, sak, vem, start + i))
+}
