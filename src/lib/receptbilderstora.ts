@@ -1,4 +1,34 @@
 // Skapad med "npm run receptbilder" från Claude outputs/receptbilder/. Ändra inte filen för hand.
-// Recepten som har en stående bild (<id>-stor-*.webp) till den stora vyn på dator. Övriga använder den breda.
+// Recepten som har en hög bild (<id>-stor-*.webp) till den stora vyn på dator. Övriga använder den breda.
 
-export const STORA_RECEPTBILDER: ReadonlySet<string> = new Set<string>([])
+export const STORA_RECEPTBILDER: ReadonlySet<string> = new Set<string>([
+  'appelgranola',
+  'appelringar',
+  'aprikosgrot',
+  'blabarssoppa',
+  'blodapelsin',
+  'bonsallad',
+  'bonwrap',
+  'bulgurgryta',
+  'couscous-jordnot',
+  'currycouscous',
+  'falafel',
+  'fullkornsrisgrot',
+  'havregryta',
+  'havreplattar',
+  'havrerutor',
+  'jordnotsnudlar',
+  'jordnotstortilla',
+  'kall-barmusli',
+  'kvallskakao',
+  'matchalatte',
+  'notmix',
+  'nutellarulle',
+  'paprikahummus',
+  'pastasallad',
+  'rotmos-korv',
+  'svamprisotto',
+  'tacoris',
+  'tonfiskwrap',
+  'tortellini',
+])
