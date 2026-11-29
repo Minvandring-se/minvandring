@@ -1,5 +1,6 @@
-// Plaggtyper i Mitt förråd: kläderna grupperade efter vad de är (jackor, byxor, underställ), inte efter
+// Grupperna inuti förrådets kategorikort. Plaggtyper i Mitt förråd: kläderna grupperade efter vad de är (jackor, byxor, underställ), inte efter
 // underkategori, så att en regnjacka och regnbyxor hamnar i var sin grupp. Rena funktioner utan databas.
+import { underkategorierFor } from './forrad'
 import type { Forradssak } from './typer'
 
 /** Plaggtyperna, i den ordning grupperna visas. Övriga kläder står alltid sist. */
@@ -71,6 +72,22 @@ export function grupperaKlader<T extends Pick<Forradssak, 'underkategori' | 'pro
   for (const sak of saker) {
     const typ = plaggtyp(sak) ?? OVRIGA.nyckel
     grupper.find((g) => g.nyckel === typ)?.saker.push(sak)
+  }
+  return grupper.filter((g) => g.saker.length > 0)
+}
+
+/**
+ * Sakerna i en kategori grupperade för listan. Kläderna efter plaggtyp, övriga kategorier efter underkategori i
+ * katalogens ordning, med saker utan underkategori sist under Övrigt. Sakernas ordning inom en grupp behålls, och
+ * bara grupper med saker kommer med.
+ */
+export function grupperaKategori<T extends Pick<Forradssak, 'underkategori' | 'produkter'>>(kategori: string, saker: readonly T[]): Plagggrupp<T>[] {
+  if (kategori === 'klader') return grupperaKlader(saker)
+  const under = underkategorierFor(kategori)
+  const grupper = [...under.map((u) => ({ nyckel: u.nyckel as string, etikett: u.etikett })), { nyckel: 'ovrigt', etikett: 'Övrigt' }].map((g) => ({ ...g, saker: [] as T[] }))
+  for (const sak of saker) {
+    const nyckel = under.some((u) => u.nyckel === sak.underkategori) ? (sak.underkategori as string) : 'ovrigt'
+    grupper.find((g) => g.nyckel === nyckel)?.saker.push(sak)
   }
   return grupper.filter((g) => g.saker.length > 0)
 }

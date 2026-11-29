@@ -65,7 +65,7 @@ import { arKok, arKokdel, kokdelar, kokForDel } from '@/lib/forradskok'
 import { granskning } from '@/lib/granskning'
 import { felrapportLank } from '@/lib/kontakt'
 import { sakerText } from '@/lib/packmallar'
-import { grupperaKlader } from '@/lib/plaggtyp'
+import { grupperaKategori } from '@/lib/plaggtyp'
 import { arKlader } from '@/lib/produktegenskaper'
 import { forradsStorlekText, konEtikett, viktstorlek } from '@/lib/kladstorlek'
 import { supabase } from '@/lib/supabase'
@@ -626,16 +626,16 @@ function Ungefar() {
   )
 }
 
-/** En kryssruta med rundade hörn i appens färger, med en bock när den är vald. Själva rutan är en vanlig kryssruta för tangentbord och skärmläsare. */
+/** En kryssruta med rundade hörn i hjortron, fylld med en mörk bock när den är vald. Själva rutan är en vanlig kryssruta för tangentbord och skärmläsare. */
 function Kryssruta(props: Omit<ComponentProps<'input'>, 'type' | 'className'>) {
   return (
     <span className="relative inline-flex size-6 shrink-0">
       <input
         type="checkbox"
         {...props}
-        className="peer size-6 cursor-pointer appearance-none rounded-[0.4rem] border-2 border-primary/50 bg-card transition-colors checked:border-primary checked:bg-primary hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="peer size-6 cursor-pointer appearance-none rounded-[0.4rem] border-2 border-hjortron-strong bg-card transition-colors checked:border-hjortron checked:bg-hjortron hover:border-hjortron focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       />
-      <Check className="pointer-events-none absolute inset-0 m-auto size-4 text-primary-foreground opacity-0 peer-checked:opacity-100" strokeWidth={3} aria-hidden />
+      <Check className="pointer-events-none absolute inset-0 m-auto size-4 text-yta-stark opacity-0 peer-checked:opacity-100" strokeWidth={3} aria-hidden />
     </span>
   )
 }
@@ -744,7 +744,7 @@ function Verktygsrad({ val, onVal, onSok, saker, visas, onOversikt }: { val: Lis
 
 /**
  * En kategori i listan: ett kort med en rubrik som fäller ihop och ut gruppen (ikonen, namnet och antalet), och
- * sakerna under. Gruppen är utfälld från början. Kläderna delas upp efter plaggtyp med små rubriker, när de är fler än en.
+ * sakerna under. Gruppen är utfälld från början. Sakerna delas upp med små rubriker (kläderna efter plaggtyp, annat efter underkategori) när grupperna är fler än en.
  */
 function Kategoridel({ del, sortering, ...radhjalp }: { del: Listdel; sortering: Listval['sortering'] } & Radhjalp) {
   const id = useId()
@@ -752,7 +752,7 @@ function Kategoridel({ del, sortering, ...radhjalp }: { del: Listdel; sortering:
   const { kategori, grupp } = del
   if (!grupp) return null
   const lista = sortera(grupp.saker, sortering)
-  const grupper = kategori.nyckel === 'klader' ? grupperaKlader(lista) : []
+  const grupper = grupperaKategori(kategori.nyckel, lista)
   return (
     <section aria-labelledby={`${id}-rubrik`} className="overflow-hidden rounded-lg border border-border bg-card">
       <h2 id={`${id}-rubrik`} className="font-sans text-base">
@@ -771,7 +771,7 @@ function Kategoridel({ del, sortering, ...radhjalp }: { del: Listdel; sortering:
         </button>
       </h2>
       <div id={`${id}-saker`} hidden={!oppen} className="border-t border-border">
-        {/* Kläderna grupperas efter plaggtyp, med en liten rubrik per grupp. Blir det bara en grupp räcker kortets rubrik. */}
+        {/* Sakerna grupperas (kläderna efter plaggtyp, annat efter underkategori) med en liten rubrik per grupp. Blir det bara en grupp räcker kortets rubrik. */}
         {grupper.length > 1 ? (
           grupper.map((g) => (
             <div key={g.nyckel} className="border-t border-border first:border-t-0">

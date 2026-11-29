@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { grupperaKlader, plaggtyp } from './plaggtyp'
+import { grupperaKategori, grupperaKlader, plaggtyp } from './plaggtyp'
 import type { Forradssak } from './typer'
 
 type Sak = Pick<Forradssak, 'underkategori' | 'produkter'> & { namn: string }
@@ -57,5 +57,20 @@ describe('grupperaKlader', () => {
   it('ger bara grupper med saker', () => {
     expect(grupperaKlader([sak('Jacka', 'isolering')]).map((g) => g.nyckel)).toEqual(['jackor'])
     expect(grupperaKlader([])).toEqual([])
+  })
+})
+
+describe('grupperaKategori', () => {
+  it('grupperar andra kategorier efter underkategori i katalogens ordning, med Övrigt sist', () => {
+    const saker = [sak('Stekpanna', 'kastrull'), sak('Eget', null), sak('Trangia 25', 'komplett_kok'), sak('Gryta', 'kastrull')]
+    expect(grupperaKategori('kok', saker).map((g) => [g.etikett, g.saker.map((s) => s.namn)])).toEqual([
+      ['Kompletta kök', ['Trangia 25']],
+      ['Kokkärl och stekpannor', ['Stekpanna', 'Gryta']],
+      ['Övrigt', ['Eget']],
+    ])
+  })
+
+  it('använder plaggtyp för kläder', () => {
+    expect(grupperaKategori('klader', [sak('Jacka', 'regnklader', 'jacka')]).map((g) => g.etikett)).toEqual(['Jackor'])
   })
 })
