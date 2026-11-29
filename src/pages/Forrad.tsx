@@ -13,6 +13,7 @@ import { Granskad, GranskadBricka } from '@/components/forrad/Granskad'
 import { Kategorifilter } from '@/components/forrad/Kategorifilter'
 import { ProduktSok } from '@/components/forrad/ProduktSok'
 import { SakFormular } from '@/components/forrad/SakFormular'
+import { SakPanel } from '@/components/forrad/SakPanel'
 import { Button } from '@/components/ui/button'
 import { JamforKnapp } from '@/components/jamfor/JamforKnapp'
 import { Jamforlist } from '@/components/jamfor/Jamforlist'
@@ -207,10 +208,13 @@ export function Forrad() {
           etikett="Lägg till utrustning"
           rubrik={<h2 className="text-2xl">Lägg till utrustning</h2>}
           onStang={stangSok}
+          // Foten finns bara när något har lagts till. Annars stänger krysset, och en Stäng i foten vore samma sak.
           fot={
-            <Button className="w-full" variant={iRutan.length > 0 ? 'default' : 'outline'} onClick={stangSok}>
-              {iRutan.length === 0 ? 'Stäng' : iRutan.length === 1 ? 'Klar, 1 sak tillagd' : `Klar, ${iRutan.length} saker tillagda`}
-            </Button>
+            iRutan.length > 0 && (
+              <Button className="w-full" onClick={stangSok}>
+                {iRutan.length === 1 ? 'Klar, 1 sak tillagd' : `Klar, ${iRutan.length} saker tillagda`}
+              </Button>
+            )
           }
         >
           <ProduktSok
@@ -220,6 +224,7 @@ export function Forrad() {
             startUnderkategori={sok.underkategori}
             finnsRedan={finnsRedan}
             forrad={alla}
+            saknade={saknadeGrundsaker(alla)}
             onTillagd={(sakId) => {
               setIRutan((r) => [...r, sakId])
               hamtaOm()
@@ -235,7 +240,9 @@ export function Forrad() {
       )}
 
       {ny && (
-        <SakFormular
+        <SakPanel
+          rubrik="Ny egen sak"
+          onStang={() => setOppet(null)}
           forval={ny}
           onKlar={(sakId) => {
             klar()
