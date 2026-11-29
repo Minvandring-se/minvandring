@@ -1,6 +1,7 @@
 import { ArrowRight, Check, Copy, Plus, Share2 } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
+import { DetaljLank } from '@/components/app/DetaljLank'
 import { Skelett } from '@/components/app/Laddar'
 import { NastaTurKort } from '@/components/app/TurKort'
 import { Ikon, type IkonNamn } from '@/components/ikoner/Ikon'
@@ -10,7 +11,6 @@ import { knappStil } from '@/components/ui/knappStil'
 import { Hojdkurvor } from '@/components/ui/sokruta'
 import type { HemTur } from '@/hooks/useHem'
 import { bandNedrakning, datumrubrik, fornamn, type Attgora } from '@/lib/hem'
-import { receptadress } from '@/lib/receptkatalog'
 import { tipsadress } from '@/lib/tips'
 import { vanlankAdress, type Vanlank } from '@/lib/vanner'
 import { cn } from '@/lib/utils'
@@ -181,9 +181,9 @@ function InspirationKort({ inspiration }: { inspiration: Inspiration }) {
         {recept && (
           <Inspirationsrad ikon="middag" etikett="Veckans recept">
             <p className="font-medium break-words">{recept.namn}</p>
-            <Link to={receptadress(recept.id)} className={lankKlass}>
+            <DetaljLank param="recept" varde={recept.id} className={lankKlass}>
               Visa receptet
-            </Link>
+            </DetaljLank>
           </Inspirationsrad>
         )}
         {tips && (

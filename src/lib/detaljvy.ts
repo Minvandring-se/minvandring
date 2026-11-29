@@ -17,6 +17,22 @@ export function skaStangas(dragPx: number, arkHojd: number, fart: number): boole
   return fart >= STANG_FART && dragPx >= STANG_SNABBT_PX
 }
 
+/** Sakerna som kan öppnas i detaljvyn var man än står, och sidan där de har sin egen vy (katalogen). */
+export const EGEN_SIDA = {
+  pase: '/matplanering/katalog',
+  vara: '/matplanering/katalog',
+  livsmedel: '/matplanering/katalog',
+  recept: '/matplanering/recept',
+} as const
+
+/**
+ * Om detaljvyn för en sak ska öppnas av den gemensamma vyn på sidan man står på. På sakens egen katalogsida visar
+ * katalogen vyn själv, så där ska den gemensamma inte göra det också.
+ */
+export function visasDarManStar(sak: keyof typeof EGEN_SIDA, sokvag: string): boolean {
+  return sokvag.replace(/\/$/, '') !== EGEN_SIDA[sak]
+}
+
 /** Hur länge stängningen spelas. */
 export const UTGANG_MS = 220
 

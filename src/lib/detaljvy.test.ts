@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bildIndex, finnsHos, kortVid, skaStangas, utgangsram } from './detaljvy'
+import { bildIndex, finnsHos, kortVid, skaStangas, utgangsram, visasDarManStar } from './detaljvy'
 
 describe('utgangsram', () => {
   it('låter arket glida ner, panelen ut åt höger och rutan i mitten tonas bort', () => {
@@ -95,5 +95,16 @@ describe('finnsHos', () => {
 
   it('visar samma adress en gång', () => {
     expect(finnsHos([{ url: 'https://a.se/x', typ: 'tillverkare' }, { url: 'https://a.se/x', typ: 'butik' }])).toHaveLength(1)
+  })
+})
+
+describe('visasDarManStar', () => {
+  it('öppnar vyn på alla sidor utom sakens egen katalog', () => {
+    expect(visasDarManStar('pase', '/matplanering/skafferi')).toBe(true)
+    expect(visasDarManStar('recept', '/')).toBe(true)
+    expect(visasDarManStar('pase', '/matplanering/katalog')).toBe(false)
+    expect(visasDarManStar('vara', '/matplanering/katalog/')).toBe(false)
+    expect(visasDarManStar('recept', '/matplanering/recept')).toBe(false)
+    expect(visasDarManStar('recept', '/matplanering/katalog')).toBe(true)
   })
 })

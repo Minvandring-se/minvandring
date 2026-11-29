@@ -36,6 +36,13 @@ export function useDetaljParam(namn: string) {
       const nytt: Detaljlage = { panel: true, djup: (lage?.panel ? (lage.djup ?? 1) : 0) + 1, fran }
       setParametrar(med(varde), { state: nytt })
     },
+    /**
+     * En länk som öppnar vyn där man står: samma sida med parametern, och resten av adressen kvar. Används med Link, så
+     * att det går att öppna i en ny flik, till exempel <Link to={l.to} state={l.state}>.
+     */
+    lank(varde: string): { to: string; state: Detaljlage } {
+      return { to: `${location.pathname}?${med(varde)}`, state: { panel: true, djup: (lage?.panel ? (lage.djup ?? 1) : 0) + 1 } }
+    },
     byt(varde: string) {
       setParametrar(med(varde), { replace: true, state: location.state })
     },
