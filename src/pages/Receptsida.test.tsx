@@ -87,8 +87,6 @@ describe('MinVandrings recept', () => {
       'På turen',
       'Koka upp vattnet.',
       '5–10 min',
-      'Inspirerat av',
-      'Trail Recipes',
       'Lägg i en tur',
       'Spara som eget recept',
     ])
@@ -98,6 +96,9 @@ describe('MinVandrings recept', () => {
     expect(html).not.toContain('kcal per portion.')
     expect(html).not.toContain('Kcal går inte att räkna än.')
     expect(html).toContain('Skriv ut')
+    // Matdelen visar inga källor eller länkar bort. De står på sidan Källor.
+    expect(html).not.toContain('Inspirerat av')
+    expect(html).not.toContain('trail.recipes')
   })
 
   it('fäller ut valet av tur när man kommer från en tur', () => {

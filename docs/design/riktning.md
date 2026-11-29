@@ -140,6 +140,12 @@ Från designinventeringen i november 2026 (`Claude outputs/design-inventering/in
 - Formulär i sidan där man ändrar något som redan syns: en sak i förrådet, turens uppgifter, sitt namn.
 - Rubriken i en panel har samma färg som övriga rubriker.
 
+### Källor i matdelen
+
+- Matdelen (butiksvaror, påsar, MinVandrings recept, Torka själv och livsmedel) visar inga källor och inga länkar bort i korten och detaljvyerna. Butikens namn och pris får stå som vanlig text.
+- Källorna samlas på sidan Källor (`/kallor`), som länkas från sidfoten bredvid Integritetspolicy. Där står Livsmedelsverkets livsmedelsdatabas med licensen CC BY 4.0, som licensen kräver, och sajterna som gett inspiration till recepten och Torka själv, hämtade ur datan.
+- Utrustningen behåller Finns hos med tillverkarens eller butikens sida.
+
 ### Ord
 
 - **”Tur” i appen.** ”Vandring” bara i marknadsföringen (startsidan) och om själva vandrandet (”Allt du äger för vandring”).

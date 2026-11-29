@@ -1,24 +1,23 @@
-import { ExternalLink, ShieldCheck } from 'lucide-react'
+import { ShieldCheck } from 'lucide-react'
 import { Link } from 'react-router'
 import { Ikon } from '@/components/ikoner/Ikon'
 import { Torktext } from '@/components/mat/Torktext'
 import { Bricka } from '@/components/ui/bricka'
 import { DetaljVy } from '@/components/ui/detaljvy'
 import { SkrivUt } from '@/components/ui/skrivUt'
-import { delaSats, forstaVersal, GUIDEKATEGORIER, guideForRecept, komIgangAdress, RECEPTKATEGORIER, satsrubrik, torktid, type Kalla, type Torkguide, type Torkrecept } from '@/lib/torkasjalv'
+import { delaSats, forstaVersal, GUIDEKATEGORIER, guideForRecept, komIgangAdress, RECEPTKATEGORIER, satsrubrik, torktid, type Torkguide, type Torkrecept } from '@/lib/torkasjalv'
 import { cn } from '@/lib/utils'
 
 const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
 /**
  * Ett recept eller en råvara i Torka själv, i den stora detaljvyn: kategorin, rubriken och brickorna, säkerhetsrutan
- * med länk till Kom igång, texten och källorna. Äpple och banan visas som receptet med råvaruguiden som fördjupning.
+ * med länk till Kom igång och texten. Källorna står på sidan Källor. Äpple och banan visas som receptet med råvaruguiden som fördjupning.
  * Ingen huvudknapp, bara Skriv ut, som skriver ut innehållet med recept, råd och källor.
  */
 export function Torkvy({ post, onByt, onStang }: { post: { typ: 'recept'; post: Torkrecept } | { typ: 'guide'; post: Torkguide }; onByt: (slug: string) => void; onStang: () => void }) {
   const recept = post.typ === 'recept' ? post.post : null
   const guide = post.typ === 'guide' ? post.post : recept && guideForRecept(recept.id)
-  const kallor = [...(recept?.kallor ?? []), ...(guide?.kallor ?? [])].filter((k, i, alla) => alla.findIndex((x) => x.url === k.url) === i)
   // Satsen, det man behöver, står i en egen ruta överst. Resten av receptet kommer efter säkerhetsrutan.
   const delar = recept ? delaSats(recept.avsnitt) : null
   const kategori = recept ? RECEPTKATEGORIER.find((k) => k.nyckel === recept.kategori)!.namn : GUIDEKATEGORIER.find((k) => k.nyckel === guide!.kategori)!.namn
@@ -61,7 +60,6 @@ export function Torkvy({ post, onByt, onStang }: { post: { typ: 'recept'; post: 
 
       {guide && <Guide guide={guide} fordjupning={!!recept} />}
 
-      <Kallor kallor={kallor} />
     </DetaljVy>
   )
 }
@@ -132,29 +130,6 @@ function Guide({ guide, fordjupning }: { guide: Torkguide; fordjupning: boolean 
           </p>
         </div>
       ))}
-    </section>
-  )
-}
-
-function Kallor({ kallor }: { kallor: Kalla[] }) {
-  return (
-    <section aria-labelledby="torka-kallor" className="space-y-2 border-t border-border pt-4">
-      <h3 id="torka-kallor" className="text-xl">
-        {kallor.length === 1 ? 'Källa' : 'Källor'}
-      </h3>
-      <ul className="space-y-1 text-sm">
-        {kallor.map((k) => (
-          <li key={k.url}>
-            <a href={k.url} target="_blank" rel="noopener noreferrer" className={cn('inline-flex min-h-11 items-center gap-1.5 py-1 text-primary underline underline-offset-4 break-all', fokus)}>
-              <span>{k.namn}</span>
-              <ExternalLink className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-              <span className="sr-only">(öppnas i ny flik)</span>
-            </a>
-            {/* Adressen skrivs ut, eftersom länken inte går att trycka på i en utskrift. */}
-            <span className="hidden text-muted-foreground print:block">{k.url}</span>
-          </li>
-        ))}
-      </ul>
     </section>
   )
 }

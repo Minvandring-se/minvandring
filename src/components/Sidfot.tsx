@@ -7,7 +7,7 @@ const lank =
   'inline-flex min-h-11 items-center rounded-sm underline underline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
 /**
- * Sidfoten på alla sidor utom startsidan: kontakt, adressen i klartext och integritetspolicyn.
+ * Sidfoten på alla sidor utom startsidan: kontakt, adressen i klartext, integritetspolicyn och källorna.
  * "rad" ligger längst ner på sidan, "meny" står staplad längst ner i sidomenyn på dator.
  */
 export function Sidfot({ variant = 'rad', className }: { variant?: 'rad' | 'meny'; className?: string }) {
@@ -26,6 +26,11 @@ export function Sidfot({ variant = 'rad', className }: { variant?: 'rad' | 'meny
         <li>
           <Link to="/integritet" className={lank}>
             Integritetspolicy
+          </Link>
+        </li>
+        <li>
+          <Link to="/kallor" className={lank}>
+            Källor
           </Link>
         </li>
       </ul>
