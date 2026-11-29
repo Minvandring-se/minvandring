@@ -5,7 +5,7 @@ import { Panel } from '@/components/ui/panel'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { formateraVikt } from '@/lib/forrad'
-import { passarRaden } from '@/lib/packlista'
+import { passarRaden } from '@/moduler/packning/logik/packlista'
 import type { Forradssak, PackradRad } from '@/lib/typer'
 
 const fokus = 'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring'

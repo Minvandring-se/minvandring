@@ -29,7 +29,7 @@ import { bokade, garUtFore, hemma, jamforDatum, ledigaHemma, senastAnvanda, taPa
 import { rattForHemma, ratterHemma } from '@/lib/skafferiratter'
 import type { DeltagareRad, Maltid, Maltidsrad } from '@/lib/typer'
 import { cn } from '@/lib/utils'
-import { matvikter } from '@/lib/vikt'
+import { matvikter } from '@/moduler/packning'
 
 /**
  * Turens flik Mat: ett kompakt mörkgrönt huvud med hur många måltider som är planerade, turens flikar, Nästa att

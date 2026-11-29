@@ -41,10 +41,10 @@ Att göra: gå igenom Outnorths utelämnade produkter med regeln om butikens sid
 
 ### Kopplingen till packlistan
 
-Byggt: Lägg till i packlistan hämtar saker ur förrådet och kopierar in dem i `packrader` med namn och vikt (`src/components/packning/LaggTillUtrustning.tsx`), och man väljer om man bär saken själv, åt gruppen eller om alla har var sin. En ny sak kan skrivas in där. `packrader.kategori` och `underkategori` använder förrådets nycklar, bara owner och editor lägger till, och gruppen ser bara kopian. I förrådet hämtar Hämta från en tur det man bar i en tur.
+Byggt: Lägg till i packlistan hämtar saker ur förrådet och kopierar in dem i `packrader` med namn och vikt (`src/moduler/packning/komponenter/LaggTillUtrustning.tsx`), och man väljer om man bär saken själv, åt gruppen eller om alla har var sin. En ny sak kan skrivas in där. `packrader.kategori` och `underkategori` använder förrådets nycklar, bara owner och editor lägger till, och gruppen ser bara kopian. I förrådet hämtar Hämta från en tur det man bar i en tur.
 
 Kvar:
-- `packrader.forradssak_id` (nullable, on delete set null) för att visa "redan tillagd". I dag finns bara varningen för dubbletter (`dubbletter` i `src/lib/packlista.ts`).
+- `packrader.forradssak_id` (nullable, on delete set null) för att visa "redan tillagd". I dag finns bara varningen för dubbletter (`dubbletter` i `src/moduler/packning/logik/packlista.ts`).
 - Kryssrutorna "Går åt under turen" och "Jag har den på mig" går inte att ändra per tur i packlistan, till exempel regnjackan som ibland är på och ibland ligger i ryggsäcken. Valet i förrådet följer med när saken hämtas in.
 
 ## Smarta tips i packlistan

@@ -1,6 +1,6 @@
 import type { IkonNamn } from '@/components/ikoner/Ikon'
-import { sakerText } from '@/lib/packmallar'
-import { antalSaker, type Startmall } from '@/lib/startmallar'
+import { sakerText } from '@/moduler/packning/logik/packmallar'
+import { antalSaker, type Startmall } from '@/moduler/packning/logik/startmallar'
 import { Listkort } from './Listkort'
 
 /** Ikonen för varje färdig lista. En lista utan egen ikon får fjället. */

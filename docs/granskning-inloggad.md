@@ -237,7 +237,7 @@ Tre saker att känna till:
 
 ### Packa: förslag för mobilen
 
-Utgår från punkt 4–6 i `docs/version-1.md`, idéerna om Min utrustning och säkerhetskollen i `docs/att-ta-senare.md`, tabellerna `packrader` och `packstatus` och funktionerna i `src/lib/vikt.ts`.
+Utgår från punkt 4–6 i `docs/version-1.md`, idéerna om Min utrustning och säkerhetskollen i `docs/att-ta-senare.md`, tabellerna `packrader` och `packstatus` och funktionerna i `src/moduler/packning/logik/vikt.ts`.
 
 **Var den bor:** En egen sida `/tur/:id/packa`. I turen byts de tre "Kommer snart"-rutorna mot en rad med flikar under turens namn: Översikt, Packa, Mat, Rutt. Bottennavigationen är kvar som den är, så det blir aldrig två rader längst ner.
 

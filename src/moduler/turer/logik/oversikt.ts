@@ -1,8 +1,7 @@
 // Siffrorna på turens översikt: vikten per deltagare, den gemensamma utrustningen och matplanen i veckor.
 // De räknas med samma funktioner som packlistan och matplanen, så att översikten visar samma tal.
-import { viktrader } from '@/lib/packlista'
+import { viktrader, basPerKategori, startvikter, type Deltagare, type Kategorivikt, type Startvikt } from '@/moduler/packning'
 import type { PackradRad, PackstatusRad } from '@/lib/typer'
-import { basPerKategori, startvikter, type Deltagare, type Kategorivikt, type Startvikt } from '@/lib/vikt'
 
 export interface Deltagarvikt {
   vikt: Startvikt

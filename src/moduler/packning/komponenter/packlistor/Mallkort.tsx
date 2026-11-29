@@ -1,5 +1,5 @@
 import { formateraVikt } from '@/lib/forrad'
-import { sakerText, sammanfatta, type Packmall } from '@/lib/packmallar'
+import { sakerText, sammanfatta, type Packmall } from '@/moduler/packning/logik/packmallar'
 import { Listkort } from './Listkort'
 
 /** En egen packlista som kort: namn, var den kom ifrån, antal saker och vikt. Ett tryck öppnar den. */

@@ -3,13 +3,13 @@ import { useMemo, useState } from 'react'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { TomtLage } from '@/components/app/TomtLage'
-import { Gruppbehov } from '@/components/packning/Gruppbehov'
-import { LaggTillFranMall } from '@/components/packning/LaggTillFranMall'
-import { LaggTillUtrustning } from '@/components/packning/LaggTillUtrustning'
-import { Packrad } from '@/components/packning/Packrad'
-import { Packsummering } from '@/components/packning/Packsummering'
-import { SparaSomMall } from '@/components/packning/SparaSomMall'
-import { ValjEgenModell } from '@/components/packning/ValjEgenModell'
+import { Gruppbehov } from '@/moduler/packning/komponenter/Gruppbehov'
+import { LaggTillFranMall } from '@/moduler/packning/komponenter/LaggTillFranMall'
+import { LaggTillUtrustning } from '@/moduler/packning/komponenter/LaggTillUtrustning'
+import { Packrad } from '@/moduler/packning/komponenter/Packrad'
+import { Packsummering } from '@/moduler/packning/komponenter/Packsummering'
+import { SparaSomMall } from '@/moduler/packning/komponenter/SparaSomMall'
+import { ValjEgenModell } from '@/moduler/packning/komponenter/ValjEgenModell'
 import { useTur, viktPerDeltagare, kanAndra as rollKanAndra } from '@/moduler/turer'
 import { FlikAntal } from '@/components/ui/bricka'
 import { Button } from '@/components/ui/button'
@@ -25,7 +25,7 @@ import {
   useMittForrad,
   usePacklista,
   type Packlista,
-} from '@/hooks/usePacklista'
+} from '@/moduler/packning/hookar/usePacklista'
 import { matdagar } from '@/lib/mat'
 import { matviktPerDeltagare } from '@/lib/handlingslista'
 import {
@@ -42,7 +42,7 @@ import {
   statusKarta,
   utanBarare,
   type Packfilter,
-} from '@/lib/packlista'
+} from '@/moduler/packning/logik/packlista'
 import type { PackradRad } from '@/lib/typer'
 import { cn } from '@/lib/utils'
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { Deltagare as Matdeltagare } from '@/lib/vikt'
+import type { Deltagare as Matdeltagare } from '@/moduler/packning'
 import { ingredienserTillDatabasen, pasnamn, type TolkadIngrediens } from '@/lib/mat'
 import { supabase } from '@/lib/supabase'
 import type { Ingrediens, InkopKlart, Kostbehov, Maltid, Maltidsrad, Matatare, Matprodukt, Ratt, Vara, Varukatalogvara } from '@/lib/typer'

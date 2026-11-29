@@ -1,6 +1,5 @@
 // Att lägga saker ur förrådet direkt i en turs packlista. Rena funktioner utan databas.
-import { packradFranSak, type Bars } from './packlista'
-import type { Mallvem } from './packmallar'
+import { packradFranSak, type Bars, type Mallvem } from '@/moduler/packning'
 import type { Forradssak } from './typer'
 
 /** En tur man är med i, från ens rad i deltagare. */

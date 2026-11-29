@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { NyPackrad } from '@/lib/packlista'
+import type { NyPackrad } from '@/moduler/packning/logik/packlista'
 import { supabase } from '@/lib/supabase'
 import type { Forradssak, PackradRad, PackstatusRad } from '@/lib/typer'
 

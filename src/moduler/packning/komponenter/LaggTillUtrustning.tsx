@@ -9,7 +9,7 @@ import { Select } from '@/components/ui/select'
 import { useId, useState } from 'react'
 import { faltFran, formateraVikt, KATEGORIER, kategoriFor, medKategori, medUnderkategori, tolkaSak, underkategorierFor, type SakVarden } from '@/lib/forrad'
 import { medKoket } from '@/lib/forradskok'
-import type { Bars } from '@/lib/packlista'
+import type { Bars } from '@/moduler/packning/logik/packlista'
 import type { Forradssak } from '@/lib/typer'
 
 type Vem = 'jag' | 'gemensam' | 'alla'

@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input'
 import { MAX_NAMN, kategoriFor, underkategoriFor, type KategoriNyckel, type UnderkategoriNyckel } from '@/lib/forrad'
 import { snabbSak } from '@/lib/forradTillagg'
 import { supabase } from '@/lib/supabase'
-import { visaTolkning } from '@/lib/viktfalt'
+import { visaTolkning } from '@/moduler/packning'
 
 /**
  * En egen sak med bara namn och vikt, för det som inte finns i katalogen. Kategorin gissas från namnet, eller är den

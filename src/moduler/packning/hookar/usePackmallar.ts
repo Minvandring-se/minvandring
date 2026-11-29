@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { forvaldTyp } from '@/lib/forrad'
-import { nyMallrad, type NyMallrad, type Packmall, type Packmallrad } from '@/lib/packmallar'
-import type { Startmall } from '@/lib/startmallar'
+import { nyMallrad, type NyMallrad, type Packmall, type Packmallrad } from '@/moduler/packning/logik/packmallar'
+import type { Startmall } from '@/moduler/packning/logik/startmallar'
 import { supabase } from '@/lib/supabase'
 
 export type Mallage = { lage: 'laddar' } | { lage: 'fel' } | { lage: 'klar'; mallar: Packmall[] }

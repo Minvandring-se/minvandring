@@ -1,6 +1,6 @@
 import { Card } from '@/components/ui/card'
 import { formateraVikt } from '@/lib/forrad'
-import { packvikter, radvikt, type Deltagare, type Packrad } from '@/lib/vikt'
+import { packvikter, radvikt, type Deltagare, type Packrad } from '@/moduler/packning'
 
 const personer: (Deltagare & { namn: string })[] = [
   { id: 'anna', namn: 'Anna', typ: 'person', matandel: null },

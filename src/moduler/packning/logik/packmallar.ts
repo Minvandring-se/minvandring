@@ -1,9 +1,9 @@
 // Packlistor: egna mallar som sparas på kontot och läggs i en tur. Rena funktioner utan databas.
-import { KATEGORIER } from './forrad'
-import { granskning } from './granskning'
-import { konEtikett, utanKon } from './kladstorlek'
-import { arKlader } from './produktegenskaper'
-import type { ForradsProdukt } from './typer'
+import { KATEGORIER } from '@/lib/forrad'
+import { granskning } from '@/lib/granskning'
+import { konEtikett, utanKon } from '@/lib/kladstorlek'
+import { arKlader } from '@/lib/produktegenskaper'
+import type { ForradsProdukt } from '@/lib/typer'
 import type { Typ } from './vikt'
 
 export interface Packmallrad {

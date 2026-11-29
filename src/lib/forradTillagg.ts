@@ -2,7 +2,7 @@
 // packlista. Rena funktioner utan databas.
 import { MAX_ANTAL, MAX_NAMN, forvaldTyp, underkategoriFor, type KategoriNyckel, type SakVarden, type UnderkategoriNyckel } from './forrad'
 import type { PackradRad, PackstatusRad } from './typer'
-import { tolkaVikt } from './viktfalt'
+import { tolkaVikt } from '@/moduler/packning'
 
 export interface Kategorival {
   kategori: KategoriNyckel

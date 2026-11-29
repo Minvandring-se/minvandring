@@ -1,9 +1,9 @@
 // Packlistan i en tur: det gruppen behöver gemensamt, vem som tar med vad och dubbletter. Rena funktioner utan databas.
-import { formateraPatroner, gasbehov, patronforslag } from './bransle'
-import { KATEGORIER, type SakVarden } from './forrad'
-import type { Forradssak, PackradRad, PackstatusRad } from './typer'
+import { formateraPatroner, gasbehov, patronforslag } from '@/lib/bransle'
+import { KATEGORIER, type SakVarden } from '@/lib/forrad'
+import type { Forradssak, PackradRad, PackstatusRad } from '@/lib/typer'
 import type { Packrad, Typ } from './vikt'
-import { uppraknade } from './texter'
+import { uppraknade } from '@/lib/texter'
 
 /**
  * Sorter där en grupp oftast klarar sig med en: två rader av samma sort ger frågan om båda behövs.

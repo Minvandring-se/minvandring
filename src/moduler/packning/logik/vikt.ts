@@ -1,7 +1,7 @@
 // Viktberäkningar för packlistan och maten. Rena funktioner utan databas, så att de går att testa.
 // Logiken kommer från kalkylarket "Äventyrsresor vandring sommar – Pro".
 
-import type { Typ } from './typer'
+import type { Typ } from '@/lib/typer'
 
 // Typen ligger i typer.ts, eftersom raderna där använder den.
 export type { Typ }

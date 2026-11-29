@@ -1,6 +1,6 @@
 import { Sektion } from '@/components/ui/sektion'
 import { formateraVikt, kategoriFor } from '@/lib/forrad'
-import { sakerText, type Mallvikter } from '@/lib/packmallar'
+import { sakerText, type Mallvikter } from '@/moduler/packning/logik/packmallar'
 import { cn } from '@/lib/utils'
 
 /**

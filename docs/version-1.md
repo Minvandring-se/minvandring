@@ -33,7 +33,7 @@ Varje rubrik blir en issue på GitHub.
 - Klart när: två telefoner ser varandras bockar utan att ladda om.
 
 ### 6. Vikt per ryggsäck
-- Basvikt, förbrukning, mat, bränsle och vatten per person, med `src/lib/vikt.ts`.
+- Basvikt, förbrukning, mat, bränsle och vatten per person, med `src/moduler/packning/logik/vikt.ts`.
 - Varning när någon bär mer än sin max.
 - Klart när: siffrorna stämmer med kalkylarket för samma packlista.
 

@@ -19,8 +19,7 @@ import {
 import { granskning } from './granskning'
 import { visaEgenskaper } from './produktegenskaper'
 import type { Forradssak } from './typer'
-import { tolkaVikt } from './viktfalt'
-import type { Typ } from './vikt'
+import { tolkaVikt, type Typ } from '@/moduler/packning'
 
 export interface Underkategori {
   /** Det som sparas i databasen. Unik bland alla underkategorier, så den hör till exakt en huvudkategori. */
@@ -370,7 +369,7 @@ export type SakVarden = Pick<Forradssak, 'namn' | 'kategori' | 'underkategori' |
 export const MAX_NAMN = 80
 export const MAX_NOTERING = 300
 export const MAX_ANTAL = 99
-export { MAX_VIKT_G } from './viktfalt'
+export { MAX_VIKT_G } from '@/moduler/packning'
 
 const HELTAL = /^\d+$/
 

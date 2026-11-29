@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { KATEGORIER } from './forrad'
+import { KATEGORIER } from '@/lib/forrad'
 import {
   medGas,
   dubbletter,
@@ -19,7 +19,7 @@ import {
   utanBarare,
   viktrader,
 } from './packlista'
-import type { Forradssak, PackradRad, PackstatusRad } from './typer'
+import type { Forradssak, PackradRad, PackstatusRad } from '@/lib/typer'
 import { startvikter } from './vikt'
 
 let n = 0

@@ -23,7 +23,7 @@ import { konEtikett, storlekarFor, storlekHjalp, viktstorlek } from '@/lib/klads
 import { arKlader } from '@/lib/produktegenskaper'
 import { supabase } from '@/lib/supabase'
 import type { Forradssak } from '@/lib/typer'
-import { tolkaVikt, visaTolkning } from '@/lib/viktfalt'
+import { tolkaVikt, visaTolkning } from '@/moduler/packning'
 import { cn } from '@/lib/utils'
 
 interface Props {

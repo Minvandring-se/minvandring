@@ -3,7 +3,7 @@
 import { arAvdelning, AVDELNINGAR, avdelningFor, type Avdelning, type Enhet } from './handla'
 import { antalPasar, atareFor, type Matdag, type Matdata } from './mat'
 import type { InkopKlart } from './typer'
-import { matvikter, type Deltagare } from './vikt'
+import { matvikter, type Deltagare } from '@/moduler/packning'
 import { uppraknade } from './texter'
 
 // ─── Mängder ─────────────────────────────────────────────────────────────────

@@ -2,7 +2,7 @@ import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Sektion } from '@/components/ui/sektion'
-import { dubblettSvar, dubblettText, type Dubblett, type Forslag } from '@/lib/packlista'
+import { dubblettSvar, dubblettText, type Dubblett, type Forslag } from '@/moduler/packning/logik/packlista'
 import type { PackradRad } from '@/lib/typer'
 
 /**

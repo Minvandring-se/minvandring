@@ -6,8 +6,8 @@ import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { formateraVikt } from '@/lib/forrad'
-import { MALLVEM_TEXT, kladinfo, mallvem, radnamn, uppskattadVikt, visadVikt, visatNamn, type Mallvem, type Packmallrad } from '@/lib/packmallar'
-import { tolkaVikt, visaTolkning } from '@/lib/viktfalt'
+import { MALLVEM_TEXT, kladinfo, mallvem, radnamn, uppskattadVikt, visadVikt, visatNamn, type Mallvem, type Packmallrad } from '@/moduler/packning/logik/packmallar'
+import { tolkaVikt, visaTolkning } from '@/moduler/packning/logik/viktfalt'
 
 export interface Mallandring {
   namn: string

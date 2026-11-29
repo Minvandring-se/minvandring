@@ -5,14 +5,14 @@ import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { SidRubrik } from '@/components/app/SidRubrik'
 import { TomtLage } from '@/components/app/TomtLage'
-import { LaggTillUtrustning } from '@/components/packning/LaggTillUtrustning'
+import { LaggTillUtrustning } from '@/moduler/packning/komponenter/LaggTillUtrustning'
 import { Kategoriikon } from '@/components/forrad/Kategoriikon'
-import { Mallrad, type Mallandring } from '@/components/packlistor/Mallrad'
-import { Mallvikt } from '@/components/packlistor/Mallvikt'
+import { Mallrad, type Mallandring } from '@/moduler/packning/komponenter/packlistor/Mallrad'
+import { Mallvikt } from '@/moduler/packning/komponenter/packlistor/Mallvikt'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Sektion } from '@/components/ui/sektion'
-import { useMittForrad } from '@/hooks/usePacklista'
+import { useMittForrad } from '@/moduler/packning/hookar/usePacklista'
 import {
   andraMallrad,
   bytMallnamn,
@@ -22,7 +22,7 @@ import {
   taBortPackmall,
   usePackmall,
   usePackmallar,
-} from '@/hooks/usePackmallar'
+} from '@/moduler/packning/hookar/usePackmallar'
 import { useSidtitel } from '@/hooks/useSidtitel'
 import { forvaldTyp, type KategoriNyckel } from '@/lib/forrad'
 import {
@@ -38,8 +38,8 @@ import {
   vemKolumner,
   type Packmall,
   type Packmallrad,
-} from '@/lib/packmallar'
-import { STARTMALLAR, type Startmall } from '@/lib/startmallar'
+} from '@/moduler/packning/logik/packmallar'
+import { STARTMALLAR, type Startmall } from '@/moduler/packning/logik/startmallar'
 
 const lank =
   'inline-flex min-h-11 items-center gap-1.5 font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'

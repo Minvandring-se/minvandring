@@ -3,8 +3,8 @@ import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Panel } from '@/components/ui/panel'
-import { sparaPackmall } from '@/hooks/usePackmallar'
-import { MALLNAMN_MAX, tolkaMallnamn } from '@/lib/packmallar'
+import { sparaPackmall } from '@/moduler/packning/hookar/usePackmallar'
+import { MALLNAMN_MAX, tolkaMallnamn } from '@/moduler/packning/logik/packmallar'
 import { textlankStil } from '@/components/ui/knappStil'
 
 const lank = textlankStil
