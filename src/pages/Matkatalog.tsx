@@ -29,8 +29,9 @@ import { useSidtitel } from '@/hooks/useSidtitel'
 import { finnsHos } from '@/lib/detaljvy'
 import { livsmedelTillSak, paseTillSak, varaTillSak } from '@/lib/jamfor'
 import { kortbild } from '@/lib/naringsvy'
+import { antalNaringsfilter, BRA, filtreraNaring, harNaringsfilter, naringsfilterFranAdress, naringsfilterTillAdress, ORDNINGAR, sorteraNaring, TOMT_NARINGSFILTER, vaxla, type Naringsfilter, type Ordning } from '@/lib/naringsfilter'
 import { formateraVikt } from '@/lib/forrad'
-import { allergenetikett, kostvalsetikett, passarFilter, uppraknade, type Kostfilter } from '@/lib/kost'
+import { allergenetikett, kostvalsetikett, uppraknade, type Kostfilter } from '@/lib/kost'
 import { HUVUDGRUPPER } from '@/lib/livsmedelsgrupper'
 import { forstaAndraNamn, formateraKcal, kcalPer100g, pasnamn, TILLAGNING } from '@/lib/mat'
 import {
@@ -78,6 +79,17 @@ function aktivaKostfilter(f: Katalogfilter, del: Katalogdel, andra: (a: Partial<
     ...(del === 'pasar' && f.marke ? [{ nyckel: 'marke', text: f.marke, onTaBort: () => andra({ marke: '' }) }] : []),
   ]
 }
+/** Grupperna, det som är bra för packningen, märket och Bara favoriter som etiketter, för Livsmedel och Butiksvaror. */
+function aktivaNaringsfilter(f: Naringsfilter, del: 'varor' | 'livsmedel', andra: (a: Partial<Naringsfilter>) => void): AktivtFilter[] {
+  const rutor = naringsrutor(del)
+  return [
+    ...f.grupper.map((g) => ({ nyckel: `grupp-${g}`, text: rutor.find((r) => r.nyckel === g)?.etikett ?? g, onTaBort: () => andra({ grupper: f.grupper.filter((x) => x !== g) }) })),
+    ...f.bra.map((b) => ({ nyckel: `bra-${b}`, text: BRA.find((x) => x.nyckel === b)!.etikett, onTaBort: () => andra({ bra: f.bra.filter((x) => x !== b) }) })),
+    ...(f.marke ? [{ nyckel: 'marke', text: f.marke, onTaBort: () => andra({ marke: '' }) }] : []),
+    ...(f.favoriter ? [{ nyckel: 'favoriter', text: 'Bara favoriter', onTaBort: () => andra({ favoriter: false }) }] : []),
+  ]
+}
+
 const lankKlass = cn('inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary underline underline-offset-4', fokus)
 
 /**
@@ -95,20 +107,24 @@ export function Matkatalog() {
   const [parametrar, setParametrar] = useSearchParams()
   const del = delFranAdress(parametrar)
   const filter = useMemo(() => filterFranAdress(parametrar), [parametrar])
-  const grupp = (parametrar.get('grupp') ?? '').slice(0, 40)
+  const naring = useMemo(() => naringsfilterFranAdress(parametrar, del === 'pasar' || del === 'torka' ? [] : naringsrutor(del).map((r) => r.nyckel)), [parametrar, del])
   const kost = useMemo(() => ({ val: filter.val, utan: filter.utan }), [filter.val, filter.utan])
   const antal = useKatalogantal()
-  const aktivaFilter = filter.val.length + filter.utan.length + (del === 'pasar' && filter.marke ? 1 : 0)
+  const arNaring = del === 'varor' || del === 'livsmedel'
+  const aktivaFilter = arNaring ? antalNaringsfilter(naring, kost) : filter.val.length + filter.utan.length + (del === 'pasar' && filter.marke ? 1 : 0)
 
   function andraFilter(andring: Partial<Katalogfilter>) {
     setParametrar(filterTillAdress({ ...filter, ...andring }, parametrar), { replace: true })
   }
 
-  function valjGrupp(nyckel: string) {
-    const p = new URLSearchParams(parametrar)
-    if (grupp === nyckel) p.delete('grupp')
-    else p.set('grupp', nyckel)
-    setParametrar(p, { replace: true })
+  function andraNaring(andring: Partial<Naringsfilter>) {
+    setParametrar(naringsfilterTillAdress({ ...naring, ...andring }, parametrar), { replace: true })
+  }
+
+  /** Tar bort alla filter på en gång, i ett steg i adressen. */
+  function rensaAllt() {
+    const p = filterTillAdress({ ...filter, val: [], utan: [], marke: '' }, parametrar)
+    setParametrar(arNaring ? naringsfilterTillAdress(TOMT_NARINGSFILTER, p) : p, { replace: true })
   }
 
   return (
@@ -128,16 +144,23 @@ export function Matkatalog() {
         onFilter={del === 'torka' ? undefined : () => setFilterOppet(true)}
         kompakt
       />
-      <AktivaFilter filter={aktivaKostfilter(filter, del, andraFilter)} onRensaAllt={() => andraFilter({ val: [], utan: [], marke: '' })} />
+      <AktivaFilter filter={[...(arNaring ? aktivaNaringsfilter(naring, del, andraNaring) : []), ...aktivaKostfilter(filter, del, andraFilter)]} onRensaAllt={rensaAllt} />
 
       {del === 'pasar' && <Pasdel sok={sok} filter={filter} andraFilter={andraFilter} filterOppet={filterOppet} onStangFilter={() => setFilterOppet(false)} />}
-      {(del === 'varor' || del === 'livsmedel') && <Naringsdel del={del} sok={sok} grupp={grupp} valjGrupp={valjGrupp} kost={kost} />}
-      {del === 'torka' && <TorkaSjalv sok={sok} />}
-      {(del === 'varor' || del === 'livsmedel') && filterOppet && (
-        <Filterpanel visa={VISA[del]} onStang={() => setFilterOppet(false)} harFilter={aktivaFilter > 0} onRensaAllt={() => andraFilter({ val: [], utan: [], marke: '' })}>
-          <Filterinnehall kost={kost} onKost={(f) => andraFilter({ val: [...f.val], utan: [...f.utan] })} />
-        </Filterpanel>
+      {(del === 'varor' || del === 'livsmedel') && (
+        <Naringsdel
+          del={del}
+          sok={sok}
+          filter={naring}
+          andraFilter={andraNaring}
+          kost={kost}
+          andraKost={(k) => andraFilter({ val: [...k.val], utan: [...k.utan] })}
+          filterOppet={filterOppet}
+          onStangFilter={() => setFilterOppet(false)}
+          onRensaAllt={rensaAllt}
+        />
       )}
+      {del === 'torka' && <TorkaSjalv sok={sok} />}
       <Jamforlist />
     </div>
   )
@@ -329,63 +352,119 @@ function Pasdel({
 }
 
 const NARINGSDEL = {
-  varor: { rubrik: 'Eller välj en kategori', tom: 'Sök eller välj en kategori, så visas varorna här.', en: 'vara', flera: 'varor', ingen: 'Inga varor' },
-  livsmedel: { rubrik: 'Eller välj en grupp', tom: 'Sök eller välj en grupp, så visas livsmedlen här.', en: 'livsmedel', flera: 'livsmedel', ingen: 'Inga livsmedel' },
+  varor: { rubrik: 'Eller välj kategorier', grupp: 'Kategori', tom: 'Sök, välj en kategori eller filtrera, så visas varorna här.', en: 'vara', flera: 'varor', ingen: 'Inga varor' },
+  livsmedel: { rubrik: 'Eller välj grupper', grupp: 'Grupp', tom: 'Sök, välj en grupp eller filtrera, så visas livsmedlen här.', en: 'livsmedel', flera: 'livsmedel', ingen: 'Inga livsmedel' },
 } as const
 
 const VARURUTOR = Object.entries(KATEGORIETIKETT).map(([nyckel, etikett]) => ({ nyckel, etikett }))
 
+/** Varornas kategorier eller livsmedlens huvudgrupper, som rutorna. */
+const naringsrutor = (del: 'varor' | 'livsmedel') => (del === 'varor' ? VARURUTOR : HUVUDGRUPPER)
+
+/** Ett val i filtret som går att slå på och av, som kostvalen. */
+function Valknapp({ vald, onVaxla, children }: { vald: boolean; onVaxla: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={vald}
+      onClick={onVaxla}
+      className={cn(
+        'inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-sm transition-colors',
+        fokus,
+        vald ? 'border-primary bg-primary-soft font-semibold text-primary' : 'border-border bg-card hover:bg-muted',
+      )}
+    >
+      {children}
+    </button>
+  )
+}
+
+function Filterdel({ rubrik, hjalp, children }: { rubrik: string; hjalp?: string; children: ReactNode }) {
+  const id = useId()
+  return (
+    <section aria-labelledby={id} className="space-y-3">
+      <h3 id={id} className="text-lg">
+        {rubrik}
+      </h3>
+      {children}
+      {hjalp && <p className="text-sm text-muted-foreground">{hjalp}</p>}
+    </section>
+  )
+}
+
 /**
- * Butiksvarorna eller livsmedlen. Databasen söker, och listan visas en sida i taget. Ett tryck på ett kort öppnar det i
- * detaljvyn (?vara=<id> eller ?livsmedel=<nummer>). Med Favoriter (?favoriter=1) visas bara ens stjärnmärkta, och
- * sökningen gäller bland dem.
+ * Butiksvarorna eller livsmedlen. Databasen söker och filtrerar på grupperna, och resten av filtret görs här: det som är
+ * bra för packningen, kostvalen och allergenerna, märket och bara favoriter. Listan visas en sida i taget och sorteras
+ * efter namn, energi eller protein. Ett tryck på ett kort öppnar det i detaljvyn (?vara=<id> eller ?livsmedel=<nummer>).
+ * Filtret ligger i en panel, där Visa säger hur många det blir.
  */
-function Naringsdel({ del, sok, grupp, valjGrupp, kost }: { del: 'varor' | 'livsmedel'; sok: string; grupp: string; valjGrupp: (g: string) => void; kost: Kostfilter }) {
+function Naringsdel({
+  del,
+  sok,
+  filter,
+  andraFilter,
+  kost,
+  andraKost,
+  filterOppet,
+  onStangFilter,
+  onRensaAllt,
+}: {
+  del: 'varor' | 'livsmedel'
+  sok: string
+  filter: Naringsfilter
+  andraFilter: (a: Partial<Naringsfilter>) => void
+  kost: Kostfilter
+  andraKost: (k: Kostfilter) => void
+  filterOppet: boolean
+  onStangFilter: () => void
+  onRensaAllt: () => void
+}) {
   const id = useId()
   const text = NARINGSDEL[del]
-  const rutor = del === 'varor' ? VARURUTOR : HUVUDGRUPPER
-  const giltig = rutor.some((r) => r.nyckel === grupp) ? grupp : ''
+  const rutor = naringsrutor(del)
   const antal = useGruppantal(del)
-  const [parametrar, setParametrar] = useSearchParams()
-  const baraFavoriter = parametrar.get('favoriter') === '1'
   const favoriter = useVarufavoriter()
   const detalj = useDetaljParam(del === 'varor' ? 'vara' : 'livsmedel')
-  const sokta = useNaringskatalog(del, baraFavoriter ? '' : sok, baraFavoriter ? '' : giltig)
-  const favoritkort = useFavoritkort(del, favoriter.idn(del), baraFavoriter)
-  const kort = baraFavoriter ? favoritkort : sokta
+  const harSok = sok.trim().length >= 2
+  const visa = harSok || harNaringsfilter(filter, kost)
+  // Bara favoriter: listan är favoriterna, och grupperna och sökningen gäller bland dem. Annars hämtas grupperna och
+  // sökningen i databasen, eller hela delen när bara andra filter är valda.
+  const sokta = useNaringskatalog(del, filter.favoriter ? '' : sok, filter.favoriter ? [] : filter.grupper, visa && !filter.favoriter && !harSok && filter.grupper.length === 0)
+  const favoritkort = useFavoritkort(del, favoriter.idn(del), filter.favoriter)
+  const kort = filter.favoriter ? favoritkort : sokta
   const ord = sok.trim().toLocaleLowerCase('sv-SE')
-  const traffar = useMemo(
+  const bas = useMemo(
     () =>
       Array.isArray(kort)
-        ? kort.filter((k) => passarFilter(k.kost, kost) && (!baraFavoriter || !ord || `${k.marke ?? ''} ${k.namn}`.toLocaleLowerCase('sv-SE').includes(ord)))
+        ? filter.favoriter
+          ? kort.filter((k) => (!filter.grupper.length || (k.nyckel !== null && filter.grupper.includes(k.nyckel))) && (!ord || `${k.marke ?? ''} ${k.namn}`.toLocaleLowerCase('sv-SE').includes(ord)))
+          : kort
         : [],
-    [kort, kost, baraFavoriter, ord],
+    [kort, filter.favoriter, filter.grupper, ord],
   )
-  const nyckel = `${del}|${sok}|${giltig}|${kost.val.join()}|${kost.utan.join()}|${baraFavoriter}`
+  const traffar = useMemo(() => sorteraNaring(filtreraNaring(bas, filter, kost, (k) => favoriter.ar(del, k)), filter.ordning), [bas, filter, kost, favoriter, del])
+  const markeslista = useMemo(() => (del === 'varor' ? [...new Set(bas.flatMap((k) => (k.marke ? [k.marke] : [])))].sort((a, b) => a.localeCompare(b, 'sv')) : []), [bas, del])
+  const nyckel = `${del}|${sok}|${JSON.stringify(filter)}|${kost.val.join()}|${kost.utan.join()}`
   const [sidor, setSidor] = useState({ nyckel: '', antal: 1 })
   // En ny sökning, grupp eller ett nytt filter börjar om på första sidan.
   const visade = (sidor.nyckel === nyckel ? sidor.antal : 1) * SIDSTORLEK
-  const visa = baraFavoriter || sok.trim().length >= 2 || giltig !== ''
-
-  function vaxlaFavoriter() {
-    const p = new URLSearchParams(parametrar)
-    if (baraFavoriter) p.delete('favoriter')
-    else p.set('favoriter', '1')
-    setParametrar(p, { replace: true })
-  }
+  const visaText = !visa || !Array.isArray(kort) ? (del === 'varor' ? 'Visa varorna' : 'Visa livsmedlen') : `Visa ${antalText(traffar.length, text.en, text.flera)}`
+  const bra = del === 'varor' ? BRA.filter((b) => b.nyckel !== 'torrt') : BRA
 
   return (
     <>
       <Rutor rubrik={text.rubrik}>
         {rutor.map((r) => (
-          <Ruta key={r.nyckel} bild={katalogbild(del, r.nyckel)} namn={r.etikett} antal={antalText(antal[r.nyckel], text.en, text.flera)} vald={!baraFavoriter && giltig === r.nyckel} onValj={() => valjGrupp(r.nyckel)} />
+          <Ruta
+            key={r.nyckel}
+            bild={katalogbild(del, r.nyckel)}
+            namn={r.etikett}
+            antal={antalText(antal[r.nyckel], text.en, text.flera)}
+            vald={filter.grupper.includes(r.nyckel)}
+            onValj={() => andraFilter({ grupper: vaxla(filter.grupper, r.nyckel) })}
+          />
         ))}
       </Rutor>
-
-      <Button variant="outline" aria-pressed={baraFavoriter} onClick={vaxlaFavoriter} className={cn(baraFavoriter && 'border-primary bg-primary-soft text-primary hover:bg-primary-soft')}>
-        <Star className={cn('size-4', baraFavoriter && 'fill-primary')} aria-hidden />
-        Favoriter
-      </Button>
 
       {!visa && <TomtLage kompakt text={text.tom} />}
       {visa && kort === null && (
@@ -408,7 +487,7 @@ function Naringsdel({ del, sok, grupp, valjGrupp, kost }: { del: 'varor' | 'livs
           {traffar.length === 0 && (
             <TomtLage
               kompakt
-              text={baraFavoriter && kort.length === 0 ? `Du har inga favoriter bland ${del === 'varor' ? 'butiksvarorna' : 'livsmedlen'} än. Tryck på stjärnan på ett kort för att spara det.` : 'Inget passar sökningen och filtret.'}
+              text={filter.favoriter && kort.length === 0 ? `Du har inga favoriter bland ${del === 'varor' ? 'butiksvarorna' : 'livsmedlen'} än. Tryck på stjärnan på ett kort för att spara det.` : 'Inget passar sökningen och filtret.'}
             />
           )}
           {traffar.length > 0 && (
@@ -434,10 +513,73 @@ function Naringsdel({ del, sok, grupp, valjGrupp, kost }: { del: 'varor' | 'livs
         </section>
       )}
 
+      {filterOppet && (
+        <Filterpanel visa={visaText} onStang={onStangFilter} harFilter={antalNaringsfilter(filter, kost) > 0 || filter.ordning !== 'namn'} onRensaAllt={onRensaAllt}>
+          <Filterdel rubrik={text.grupp}>
+            <div role="group" aria-label={text.grupp} className="flex flex-wrap gap-2">
+              {rutor.map((r) => (
+                <Valknapp key={r.nyckel} vald={filter.grupper.includes(r.nyckel)} onVaxla={() => andraFilter({ grupper: vaxla(filter.grupper, r.nyckel) })}>
+                  {r.etikett}
+                </Valknapp>
+              ))}
+            </div>
+          </Filterdel>
+
+          <Filterdel rubrik="Bra för packningen" hjalp={bra.map((b) => `${b.etikett}: ${b.hjalp.toLocaleLowerCase('sv-SE')}`).join('. ') + '.'}>
+            <div role="group" aria-label="Bra för packningen" className="flex flex-wrap gap-2">
+              {bra.map((b) => (
+                <Valknapp key={b.nyckel} vald={filter.bra.includes(b.nyckel)} onVaxla={() => andraFilter({ bra: vaxla(filter.bra, b.nyckel) })}>
+                  {b.etikett}
+                </Valknapp>
+              ))}
+            </div>
+          </Filterdel>
+
+          {del === 'varor' && markeslista.length > 1 && (
+            <div className="space-y-1">
+              <label htmlFor={`${id}-marke`} className="block font-medium">
+                Märke
+              </label>
+              <Select id={`${id}-marke`} value={markeslista.find((m) => m.toLowerCase() === filter.marke.toLowerCase()) ?? ''} onChange={(e) => andraFilter({ marke: e.target.value })}>
+                <option value="">Alla märken</option>
+                {markeslista.map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          )}
+
+          <Filterinnehall kost={kost} onKost={andraKost} />
+
+          <Filterdel rubrik="Favoriter">
+            <Valknapp vald={filter.favoriter} onVaxla={() => andraFilter({ favoriter: !filter.favoriter })}>
+              <Star className={cn('size-4', filter.favoriter && 'fill-primary')} aria-hidden />
+              Bara favoriter
+            </Valknapp>
+          </Filterdel>
+
+          <div className="space-y-1">
+            <label htmlFor={`${id}-ordning`} className="block font-medium">
+              Sortera
+            </label>
+            <Select id={`${id}-ordning`} value={filter.ordning} onChange={(e) => andraFilter({ ordning: e.target.value as Ordning })}>
+              {ORDNINGAR.map((o) => (
+                <option key={o.nyckel} value={o.nyckel}>
+                  {o.etikett}
+                </option>
+              ))}
+            </Select>
+          </div>
+        </Filterpanel>
+      )}
+
       {detalj.id && <Naringsvy del={del} id={detalj.id} onByt={detalj.byt} onStang={detalj.stang} />}
     </>
   )
 }
+
 
 /**
  * En butiksvara eller ett livsmedel: bilden för kategorin eller huvudgruppen överst, märket, namnet, kategorin eller
