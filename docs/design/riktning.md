@@ -188,7 +188,8 @@ Det som är öppet och det som är filtrerat står i adressen, så att bakåtkna
 - **Detaljvyn:** `?produkt=` (Utrustningskatalogen), `?sak=` (Mitt förråd), `?pase=`, `?vara=`, `?livsmedel=` och `?torka=` (Matkatalogen), `?recept=` (MinVandrings recept). Öppnas och stängs med `useDetaljParam`, och länkas med `DetaljLank`. Påse, vara, livsmedel och recept öppnas där man står (`DetaljerDarManStar`).
 - **Jämförelsen:** `?jamfor=1`.
 - **Filter och sortering:** `?grupp=` (kommaseparerad), `?bra=`, `?favoriter=1`, `?marke=`, `?ordning=`, och i Matkatalogen `?del=`, `?maltid=`, `?flik=` och `?kategori=`. Filter byts med `replace`, så att bakåtknappen inte går igenom varje val.
-- **Övrigt:** `?ny=1` öppnar Ny tur i Mina turer, `?tur=` väljer turen när ett recept ska läggas i en tur och `?vidare=` är sidan efter inloggning.
+- **Ny tur:** `?ny=1` öppnar Ny tur där man står (Hem, sidomenyn, Mina turer och Ny tur med gruppen på Vänner, som också lägger till `?grupp=`). Rutan är en `Panel` med `mitten` och `stor` (från lg lika bred som recepten och så hög som innehållet, utan bild), med fälten i innehållet och Skapa tur i foten, och öppnas och stängs med `useNyTur`, som bygger på `useDetaljParam`. Bakåtknappen, Esc och krysset stänger den och man står kvar.
+- **Övrigt:** `?tur=` väljer turen när ett recept ska läggas i en tur och `?vidare=` är sidan efter inloggning.
 - En ny parameter läggs till här.
 
 ### Jämför

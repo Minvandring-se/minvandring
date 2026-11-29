@@ -10,8 +10,10 @@ import { Sidomeny } from '@/components/app/Sidomeny'
 import { Felgrans } from '@/components/Felgrans'
 import { Logotyp } from '@/components/Logotyp'
 import { Sidfot } from '@/components/Sidfot'
+import { NyTurRuta } from '@/components/tur/NyTurRuta'
 import { useDinaTurer } from '@/hooks/useDinaTurer'
 import { useNotiser } from '@/hooks/useNotiser'
+import { useNyTur } from '@/hooks/useNyTur'
 import { arProfilbildHamtad, useProfilbilder } from '@/hooks/useProfilbilder'
 import { useSession } from '@/hooks/useSession'
 import { aktivSida } from '@/lib/meny'
@@ -53,6 +55,9 @@ export function AppSkal() {
         setProfilHamtad(true)
       })
   }, [anvandarId])
+
+  // Ny tur öppnas där man står, med ?ny=1 i adressen (Ny tur på Hem, i menyn, på Mina turer och med en grupp på Vänner).
+  const nyTur = useNyTur()
 
   const kontext: AppKontext = { anvandarId, epost: session?.user.email ?? '', namn, profilHamtad, setNamn, bildUppdaterad, setBildUppdaterad, notiser }
 
@@ -127,6 +132,7 @@ export function AppSkal() {
             >
               <Outlet context={kontext} />
               <DetaljerDarManStar />
+              {nyTur.oppen && <NyTurRuta anvandarId={anvandarId} grupp={nyTur.grupp} onStang={nyTur.stang} />}
             </Suspense>
             </Felgrans>
           </div>

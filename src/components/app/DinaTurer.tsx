@@ -1,6 +1,7 @@
 import { Plus } from 'lucide-react'
 import { Link } from 'react-router'
 import { Skelett } from '@/components/app/Laddar'
+import { useNyTur } from '@/hooks/useNyTur'
 import { delaUppTurer, kortNedrakning, lokaltDatum, type TurIListan } from '@/lib/turlista'
 import { cn } from '@/lib/utils'
 
@@ -12,6 +13,7 @@ const MAX = 5
  * Turen man har öppen är markerad. Sist en länk för att skapa en ny tur.
  */
 export function DinaTurer({ turer, oppenTurId }: { turer: TurIListan[] | null; oppenTurId: string | null }) {
+  const nyTur = useNyTur().lank()
   const idag = lokaltDatum()
   const { nasta, kommande } = delaUppTurer(turer ?? [], idag)
   const lista = [nasta, ...kommande].filter((t): t is TurIListan => t !== null).slice(0, MAX)
@@ -55,7 +57,7 @@ export function DinaTurer({ turer, oppenTurId }: { turer: TurIListan[] | null; o
             )
           })}
           <li>
-            <Link to="/turer?ny=1" className={cn(radKlass, 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
+            <Link to={nyTur.to} state={nyTur.state} className={cn(radKlass, 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
               <Plus className="size-4 shrink-0" aria-hidden />
               Ny tur
             </Link>

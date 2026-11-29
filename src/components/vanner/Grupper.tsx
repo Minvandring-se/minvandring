@@ -9,6 +9,7 @@ import { knappStil } from '@/components/ui/knappStil'
 import { Sektion } from '@/components/ui/sektion'
 import { VanVal } from '@/components/vanner/VanVal'
 import { sparaGrupp, taBortGrupp, useGrupper } from '@/hooks/useGrupper'
+import { useNyTur } from '@/hooks/useNyTur'
 import { GRUPPNAMN_MAX, gruppfel, kontrolleraGruppnamn, medlemsText, type Grupp } from '@/lib/grupper'
 import type { Van } from '@/lib/vanner'
 
@@ -17,6 +18,7 @@ import type { Van } from '@/lib/vanner'
  * Ta bort. Bara man själv ser grupperna. De som är med i en grupp får ingen notis om den.
  */
 export function Grupper({ vanner }: { vanner: readonly Van[] }) {
+  const nyTur = useNyTur()
   const { grupper, laddaOm } = useGrupper()
   // null: inget formulär. 'ny': en ny grupp. Annars gruppen som ändras.
   const [formular, setFormular] = useState<'ny' | Grupp | null>(null)
@@ -75,7 +77,7 @@ export function Grupper({ vanner }: { vanner: readonly Van[] }) {
                 <p className="text-sm break-words text-muted-foreground">{medlemsText(g, vanner)}</p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <Link to={`/turer?ny=1&grupp=${g.id}`} className={knappStil({ variant: 'outline' })}>
+                <Link {...nyTur.lank(g.id)} className={knappStil({ variant: 'outline' })}>
                   Ny tur med gruppen
                 </Link>
                 <Button variant="ghost" onClick={() => setFormular(g)} aria-label={`Ändra ${g.namn}`}>
