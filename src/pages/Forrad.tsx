@@ -1026,15 +1026,18 @@ function Sakinnehall({ sak, alla, onAndrad }: { sak: Forradssak; alla: Forradssa
   )
 }
 
-/** Det som kommer i den utfällda raden, som exempel: köpt, skick, turer och nätter, pris per natt, lättare alternativ och knapparna. */
+/**
+ * Det som kommer i detaljvyn för en sak, som exempel: köpt, skick, turer och nätter, pris per natt, lättare alternativ,
+ * Låna ut och Pensionera. Att lägga saken i en packlista finns redan, från packlistan i turen, så det står inte här.
+ */
 function Kommande() {
   return (
     <section className="space-y-3 rounded-lg border border-dashed border-muted-foreground/40 p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="font-sans text-sm font-semibold">Med packlistorna</h3>
+        <h3 className="font-sans text-sm font-semibold">Mer om saken</h3>
         <KommerSnartEtikett />
       </div>
-      <KommerSnart text="Här kommer det stå när saken köptes, hur många turer och nätter den har följt med, priset per natt och lättare alternativ i katalogen. Du kommer att kunna lägga den i en packlista, låna ut den och pensionera den.">
+      <KommerSnart text="Här kommer det stå när saken köptes, hur många turer och nätter den har följt med, priset per natt och lättare alternativ i katalogen. Du kommer att kunna låna ut den och pensionera den.">
         <div className="grid gap-4 md:grid-cols-2">
           <dl className="text-sm">
             {FORRAD_EXEMPEL.detaljer.map((d) => (
