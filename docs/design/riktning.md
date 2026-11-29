@@ -132,7 +132,8 @@ Från designinventeringen i november 2026 (`Claude outputs/design-inventering/in
 
 ### Formulär och paneler
 
-- `Panel` för allt som öppnas från en lista, för att läsa eller fylla i, till exempel en produkt, en påse, Lägg till utrustning och en egen rätt. Knapparna står fast i panelens fot.
+- `DetaljVy` för en sak man har tryckt på i en lista för att läsa om den: en produkt i Utrustningskatalogen, en sak i Mitt förråd, en påse i Matkatalogen och ett av MinVandrings recept. Bilden står överst (en platta i `bg-muted` med kategorins ikon när bild saknas), sedan brickor, rubrik, undertitel, `Nyckeltal`, beskrivning och det som hör till sorten, och en fylld huvudknapp i foten. I mobil ett ark som täcker nästan hela skärmen och stängs med ett drag nedåt, på dator en panel 560 px bred, 12 px från kanterna. Ett klick på ett annat kort bakom byter innehållet på dator. Den öppna saken står i adressen (`?produkt=`, `?sak=`, `?pase=`, `?recept=`), så att bakåtknappen stänger vyn. Korten har attributet `data-detalj`.
+- `Panel` för det som öppnas för att fylla i eller välja, till exempel Lägg till utrustning, en egen rätt och filtret. Knapparna står fast i panelens fot.
 - `Dialog` mitt på skärmen bara för korta val och frågor.
 - Formulär i sidan där man ändrar något som redan syns: en sak i förrådet, turens uppgifter, sitt namn.
 - Rubriken i en panel har samma färg som övriga rubriker.

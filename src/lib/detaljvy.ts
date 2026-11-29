@@ -1,0 +1,69 @@
+/**
+ * Logiken i detaljvyn (src/components/ui/detaljvy.tsx): när ett drag nedåt stänger arket i mobil, vilken bild som
+ * syns i bildvisningen, vilket kort på sidan bakom ett klick på slöjan träffar, och länkarna under Finns hos.
+ */
+
+/** Ett drag nedåt stänger arket om det är minst så här långt, eller en fjärdedel av arkets höjd om den är kortare. */
+export const STANG_EFTER_PX = 120
+/** Ett snabbt drag (px per ms) stänger arket även om det är kort, bara det är minst STANG_SNABBT_PX. */
+export const STANG_FART = 0.5
+export const STANG_SNABBT_PX = 40
+
+/** Om ett drag nedåt ska stänga arket: långt nog, eller kort men snabbt. Ett drag uppåt stänger aldrig. */
+export function skaStangas(dragPx: number, arkHojd: number, fart: number): boolean {
+  if (dragPx <= 0) return false
+  if (dragPx >= Math.min(STANG_EFTER_PX, arkHojd / 4)) return true
+  return fart >= STANG_FART && dragPx >= STANG_SNABBT_PX
+}
+
+/** Vilken bild som syns, räknat från hur långt bildvisningen har scrollats i sidled. */
+export function bildIndex(scrollLeft: number, bredd: number, antal: number): number {
+  if (antal <= 1 || bredd <= 0) return 0
+  return Math.min(antal - 1, Math.max(0, Math.round(scrollLeft / bredd)))
+}
+
+export interface Ruta {
+  id: string
+  vanster: number
+  topp: number
+  hoger: number
+  botten: number
+}
+
+/** Kortet som en punkt på skärmen träffar, eller null. Används för att bläddra till ett annat kort på dator. */
+export function kortVid(rutor: readonly Ruta[], x: number, y: number): string | null {
+  return rutor.find((r) => x >= r.vanster && x <= r.hoger && y >= r.topp && y <= r.botten)?.id ?? null
+}
+
+export interface Kalla {
+  url: string | null | undefined
+  typ: 'tillverkare' | 'butik'
+}
+
+export interface Lank {
+  url: string
+  /** Webbplatsens namn utan www, till exempel hilleberg.com. */
+  namn: string
+  typ: 'tillverkare' | 'butik'
+}
+
+/**
+ * Länkarna under Finns hos: tillverkarens sida och butikens, i den ordning de ges. Bara http och https, och samma
+ * adress visas en gång.
+ */
+export function finnsHos(kallor: readonly Kalla[]): Lank[] {
+  const lankar: Lank[] = []
+  for (const k of kallor) {
+    if (!k.url) continue
+    let adress: URL
+    try {
+      adress = new URL(k.url)
+    } catch {
+      continue
+    }
+    if (adress.protocol !== 'https:' && adress.protocol !== 'http:') continue
+    if (lankar.some((l) => l.url === adress.href)) continue
+    lankar.push({ url: adress.href, namn: adress.hostname.replace(/^www\./, ''), typ: k.typ })
+  }
+  return lankar
+}

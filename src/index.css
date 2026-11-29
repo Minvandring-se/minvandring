@@ -94,6 +94,20 @@
   /* Bara logotypen. */
   --font-logo: 'Montserrat Variable', ui-sans-serif, system-ui, sans-serif;
 
+  /* Detaljvyn glider upp nerifrån i mobil och in från höger på dator. Används med motion-safe. */
+  --animate-ark-upp: ark-upp 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-panel-in: panel-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  @keyframes ark-upp {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  @keyframes panel-in {
+    from {
+      transform: translateX(calc(100% + 0.75rem));
+    }
+  }
+
   /* Långsam zoom på bilderna i startsidans bildspel. */
   --animate-zoom-langsam: zoom-langsam 9s ease-out forwards;
   @keyframes zoom-langsam {
