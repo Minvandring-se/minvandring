@@ -1,8 +1,8 @@
 /** Vänner: typerna från databasens funktioner, texterna på sidan Vänner och felmeddelandena. */
 
 import { kontrolleraEpost } from '@/lib/konto'
-import { notistid } from '@/lib/notiser'
-import { MANADER } from './datum'
+import { notistid } from '@/moduler/vanner/logik/notiser'
+import { MANADER } from '@/lib/datum'
 
 /** Raden vid Godkänn och Bli vänner, och på integritetssidan: vad det betyder att bli vänner. */
 export const VANNER_I_TURER = 'Vänner kan lägga till dig i sina turer. Du kan alltid lämna en tur.'

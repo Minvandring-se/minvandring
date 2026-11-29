@@ -7,7 +7,7 @@ import { knappStil } from '@/components/ui/knappStil'
 import { useSession } from '@/hooks/useSession'
 import { useSidtitel } from '@/hooks/useSidtitel'
 import { supabase } from '@/lib/supabase'
-import { VANNER_I_TURER, vanfel, type Vanlankinfo } from '@/lib/vanner'
+import { VANNER_I_TURER, vanfel, type Vanlankinfo } from '@/moduler/vanner/logik/vanner'
 
 const FEL_LANK = 'Vänlänken fungerar inte. Den kan ha gått ut eller bytts ut. Be om en ny länk.'
 

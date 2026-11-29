@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
-import type { Forfragan, Skickad, VandratIhop, Van, Vanlank } from '@/lib/vanner'
+import type { Forfragan, Skickad, VandratIhop, Van, Vanlank } from '@/moduler/vanner/logik/vanner'
 
 export interface Vanlistor {
   vanner: Van[]

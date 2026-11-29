@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ANTAL_I_KLOCKAN, synligaNotiser, type Notis } from '@/lib/notiser'
+import { ANTAL_I_KLOCKAN, synligaNotiser, type Notis } from '@/moduler/vanner/logik/notiser'
 import { supabase } from '@/lib/supabase'
 
 /** null medan notiserna hämtas, 'fel' när de inte gick att hämta. */

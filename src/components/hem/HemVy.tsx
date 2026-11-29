@@ -14,7 +14,7 @@ import type { HemTur } from '@/hooks/useHem'
 import { useNyTur } from '@/hooks/useNyTur'
 import { bandNedrakning, datumrubrik, fornamn, type Attgora } from '@/lib/hem'
 import { tipsadress } from '@/lib/tips'
-import { vanlankAdress, type Vanlank } from '@/lib/vanner'
+import { vanlankAdress, type Vanlank } from '@/moduler/vanner'
 import { cn } from '@/lib/utils'
 
 const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'

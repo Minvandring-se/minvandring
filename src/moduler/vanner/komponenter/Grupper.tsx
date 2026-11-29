@@ -7,11 +7,11 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { knappStil } from '@/components/ui/knappStil'
 import { Sektion } from '@/components/ui/sektion'
-import { VanVal } from '@/components/vanner/VanVal'
-import { sparaGrupp, taBortGrupp, useGrupper } from '@/hooks/useGrupper'
+import { VanVal } from '@/moduler/vanner/komponenter/VanVal'
+import { sparaGrupp, taBortGrupp, useGrupper } from '@/moduler/vanner/hookar/useGrupper'
 import { useNyTur } from '@/hooks/useNyTur'
-import { GRUPPNAMN_MAX, gruppfel, kontrolleraGruppnamn, medlemsText, type Grupp } from '@/lib/grupper'
-import type { Van } from '@/lib/vanner'
+import { GRUPPNAMN_MAX, gruppfel, kontrolleraGruppnamn, medlemsText, type Grupp } from '@/moduler/vanner/logik/grupper'
+import type { Van } from '@/moduler/vanner/logik/vanner'
 
 /**
  * Grupper på sidan Vänner: ens egna grupper av vänner, till exempel Fjällgänget, med Ny tur med gruppen, Ändra och

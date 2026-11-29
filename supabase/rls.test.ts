@@ -10,7 +10,7 @@ import { KATEGORIER } from '../src/lib/forrad'
 import { AVDELNINGAR, ENHETER } from '../src/lib/handla'
 import { ALLERGENER } from '../src/lib/kost'
 import { AMNEN } from '../src/moduler/komihag/logik/lardomar'
-import { NOTISTYPER } from '../src/lib/notiser'
+import { NOTISTYPER } from '../src/moduler/vanner/logik/notiser'
 import { godkanda, importera } from '../src/lib/katalogimport'
 import { godkandaLivsmedel, importeraLivsmedel, LIVSMEDELSKOLUMNER, livsmedelSeedSql } from '../src/lib/livsmedelimport'
 import { godkandaPasar, importeraMatkatalog, MATKOLUMNER, matSeedSql } from '../src/lib/matkatalogimport'
@@ -4457,7 +4457,7 @@ describe('notiser', () => {
     expect(r.rows[0].r).toBe('d')
   })
 
-  it('en sökväg till en annan webbplats och en okänd sort stoppas, och sorterna är desamma som i src/lib/notiser.ts', async () => {
+  it('en sökväg till en annan webbplats och en okänd sort stoppas, och sorterna är desamma som i src/moduler/vanner/logik/notiser.ts', async () => {
     await forvantaFel(db.query(`insert into public.notiser (user_id, typ, text, lank) values ($1, 'gick_med', 'x', '//annan.se')`, [OLA]))
     await forvantaFel(db.query(`insert into public.notiser (user_id, typ, text, lank) values ($1, 'gick_med', 'x', 'https://annan.se')`, [OLA]))
     await forvantaFel(db.query(`insert into public.notiser (user_id, typ, text) values ($1, 'okand', 'x')`, [OLA]))
@@ -5358,7 +5358,7 @@ describe('vänner i turer', () => {
     await forvantaFel(laggTill(BO, tur, [FILIP]))
   })
 
-  it('notistyperna är desamma som i src/lib/notiser.ts', async () => {
+  it('notistyperna är desamma som i src/moduler/vanner/logik/notiser.ts', async () => {
     const r = await db.query<{ def: string }>(
       `select pg_get_constraintdef(c.oid) as def from pg_constraint c where c.conrelid = 'public.notiser'::regclass and c.contype = 'c' and pg_get_constraintdef(c.oid) like '%typ%'`,
     )

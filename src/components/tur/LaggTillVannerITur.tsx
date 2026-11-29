@@ -3,12 +3,8 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Button } from '@/components/ui/button'
-import { VanVal } from '@/components/vanner/VanVal'
-import { useGrupper } from '@/hooks/useGrupper'
-import { laggTillVannerITur, useMinaVanner } from '@/hooks/useVanner'
-import { valjGrupp } from '@/lib/grupper'
+import { VanVal, useGrupper, laggTillVannerITur, useMinaVanner, valjGrupp, tillagdaText, vanfel, vannerUtanfor } from '@/moduler/vanner'
 import { laddfelText } from '@/lib/texter'
-import { tillagdaText, vanfel, vannerUtanfor } from '@/lib/vanner'
 
 /**
  * Lägg till vänner i turen: ens vänner som inte redan är med, att bocka i, eller en hel grupp med ett tryck. De läggs

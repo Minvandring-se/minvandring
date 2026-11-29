@@ -256,7 +256,7 @@ Matkatalogen och skafferiet visar Försök igen när hämtningen misslyckas (`La
 
 ## Notisklockan: gränsen på 30 räknas före dolda vänförfrågningar
 
-Klockan hämtar de 30 senaste notiserna (`ANTAL_I_KLOCKAN` i `src/lib/notiser.ts`) och döljer sedan notiser om vänförfrågningar som inte gäller längre (`synligaNotiser`). Listan kan därför visa färre än 30 fast det finns äldre notiser. Bestäm om filtreringen ska ske i databasen (till exempel en vy eller ett villkor på `vanforfragan_id` i frågan), så att gränsen gäller de synliga notiserna.
+Klockan hämtar de 30 senaste notiserna (`ANTAL_I_KLOCKAN` i `src/moduler/vanner/logik/notiser.ts`) och döljer sedan notiser om vänförfrågningar som inte gäller längre (`synligaNotiser`). Listan kan därför visa färre än 30 fast det finns äldre notiser. Bestäm om filtreringen ska ske i databasen (till exempel en vy eller ett villkor på `vanforfragan_id` i frågan), så att gränsen gäller de synliga notiserna.
 
 ## Webbläsarens bekräftelseruta i stället för appens egen dialog
 

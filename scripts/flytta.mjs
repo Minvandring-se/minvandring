@@ -283,6 +283,10 @@ function skrivSpec(gammal, fran, mal) {
   let ut = harAndelse ? mal : mal.replace(/\.(d\.ts|ts|tsx)$/, '').replace(/\/index$/, '')
   if (ren.startsWith('@/')) return '@/' + ut.slice(4) + tillagg
   if (ren.startsWith('/src/')) return '/' + ut + tillagg
+  // En relativ import in i eller ut ur en modul blir @/…, eftersom moduler.test.ts stoppar relativa importer ut ur en modul.
+  const franModul = modulAv(fran)
+  const tillModul = modulAv(ut)
+  if (fran.startsWith('src/') && ut.startsWith('src/') && franModul !== tillModul) return '@/' + ut.slice(4) + tillagg
   let rel = path.posix.relative(path.posix.dirname(fran), ut)
   if (!rel.startsWith('.')) rel = './' + rel
   return rel + tillagg
@@ -304,7 +308,8 @@ function skrivOmImporter(kod, gammal, ny, karta, finns) {
       const mal = losUpp(spec, gammal, finns)
       if (!mal) return hela
       const nyttMal = karta.get(mal) ?? mal
-      if (nyttMal === mal && ny === gammal) return hela
+      const ut_ = spec.startsWith('.') && ny.startsWith('src/') && nyttMal.startsWith('src/') && modulAv(ny) !== modulAv(nyttMal)
+      if (nyttMal === mal && ny === gammal && !ut_) return hela
       const nySpec = skrivSpec(spec, ny, nyttMal)
       return nySpec === spec ? hela : fore + citat + nySpec + citat
     })

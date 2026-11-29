@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { Grupp } from '@/lib/grupper'
+import type { Grupp } from '@/moduler/vanner/logik/grupper'
 import { supabase } from '@/lib/supabase'
 
 /** null medan grupperna hämtas, 'fel' när de inte gick att hämta. */

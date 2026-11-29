@@ -2,8 +2,8 @@ import { Copy, RefreshCw } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Hojdkurvor } from '@/components/ui/sokruta'
-import { nyVanlank, skickaVanforfragan } from '@/hooks/useVanner'
-import { giltigTillText, kontrolleraVanadress, vanfel, vanlankAdress, type Vanlank } from '@/lib/vanner'
+import { nyVanlank, skickaVanforfragan } from '@/moduler/vanner/hookar/useVanner'
+import { giltigTillText, kontrolleraVanadress, vanfel, vanlankAdress, type Vanlank } from '@/moduler/vanner/logik/vanner'
 
 /**
  * Lägg till en vän: sidans enda mörkgröna yta. En förfrågan via mejladress får alltid samma svar, vare sig adressen

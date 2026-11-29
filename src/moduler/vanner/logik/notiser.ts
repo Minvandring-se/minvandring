@@ -1,4 +1,4 @@
-import { KORTA_MANADER } from './datum'
+import { KORTA_MANADER } from '@/lib/datum'
 /** Notiserna i klockan uppe till höger. Texten och sidan en notis leder till skrivs av databasen. */
 
 /** Sorterna av notiser. Samma lista som checken på notiser.typ, och ett test kontrollerar att de stämmer överens. */

@@ -4,12 +4,9 @@ import { Link, useLocation } from 'react-router'
 import { Laddfel } from '@/components/app/Laddfel'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Button } from '@/components/ui/button'
-import { svaraVanforfragan } from '@/hooks/useVanner'
-import type { Notiser } from '@/hooks/useNotiser'
-import { arAppLank, klockansNamn, notistid, olastaSiffra, type Notis } from '@/lib/notiser'
+import { svaraVanforfragan, type Notiser, arAppLank, klockansNamn, notistid, olastaSiffra, type Notis, VANNER_I_TURER, vanfel } from '@/moduler/vanner'
 import { ikonKnappStil } from '@/components/ui/knappStil'
 import { cn } from '@/lib/utils'
-import { VANNER_I_TURER, vanfel } from '@/lib/vanner'
 
 const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 

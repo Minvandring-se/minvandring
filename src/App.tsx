@@ -43,8 +43,8 @@ const Recept = lazy(() => import('@/pages/Recept').then((m) => ({ default: m.Rec
 const Mattips = lazy(() => import('@/pages/Mattips').then((m) => ({ default: m.Mattips })))
 const Receptsida = lazy(() => import('@/pages/Receptsida').then((m) => ({ default: m.Receptsida })))
 const Mattipsartikel = lazy(() => import('@/pages/Mattipsartikel').then((m) => ({ default: m.Mattipsartikel })))
-const Vanner = lazy(() => import('@/pages/Vanner').then((m) => ({ default: m.Vanner })))
-const VanLank = lazy(() => import('@/pages/VanLank').then((m) => ({ default: m.VanLank })))
+const Vanner = lazy(() => import('@/moduler/vanner/sidor/Vanner').then((m) => ({ default: m.Vanner })))
+const VanLank = lazy(() => import('@/moduler/vanner/sidor/VanLank').then((m) => ({ default: m.VanLank })))
 const PlaneradSida = lazy(() => import('@/pages/PlaneradSida').then((m) => ({ default: m.PlaneradSida })))
 
 /** Sidorna i menyn som inte är byggda än. De visar vad sidan blir, med "Kommer snart". */

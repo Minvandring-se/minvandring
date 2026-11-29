@@ -4,11 +4,11 @@ import { describe, expect, it, vi } from 'vitest'
 
 // Formuläret ritas som HTML utan webbläsare och utan databas, så att det som visas går att kontrollera.
 
-const vanner = vi.hoisted(() => ({ lista: [] as import('@/lib/vanner').Van[] }))
-vi.mock('@/hooks/useVanner', () => ({ useMinaVanner: () => vanner.lista, laggTillVannerITur: async () => null }))
+const vanner = vi.hoisted(() => ({ lista: [] as import('@/moduler/vanner').Van[] }))
+vi.mock('@/moduler/vanner/hookar/useVanner', () => ({ useMinaVanner: () => vanner.lista, laggTillVannerITur: async () => null }))
 vi.mock('@/hooks/useProfilbilder', () => ({ useProfilbilder: () => ({}) }))
 const grupper = vi.hoisted(() => ({ lista: [] as { id: string; namn: string; medlemmar: string[] }[] }))
-vi.mock('@/hooks/useGrupper', () => ({ useGrupper: () => ({ grupper: grupper.lista, laddaOm: async () => {} }) }))
+vi.mock('@/moduler/vanner/hookar/useGrupper', () => ({ useGrupper: () => ({ grupper: grupper.lista, laddaOm: async () => {} }) }))
 
 const { NyTurInnehall } = await import('./NyTurRuta')
 

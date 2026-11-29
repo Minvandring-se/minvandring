@@ -1,5 +1,5 @@
 import { useOutletContext } from 'react-router'
-import type { Notiser } from '@/hooks/useNotiser'
+import type { Notiser } from '@/moduler/vanner'
 
 /** Det som de inloggade sidorna får från ramen (AppSkal): användaren och namnet från profilen. */
 export interface AppKontext {

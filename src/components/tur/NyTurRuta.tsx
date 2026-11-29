@@ -7,14 +7,10 @@ import { Datumfalt } from '@/components/ui/datumfalt'
 import { Input } from '@/components/ui/input'
 import { Panel } from '@/components/ui/panel'
 import { Select } from '@/components/ui/select'
-import { VanVal } from '@/components/vanner/VanVal'
-import { useGrupper } from '@/hooks/useGrupper'
-import { laggTillVannerITur, useMinaVanner } from '@/hooks/useVanner'
-import { valjGrupp } from '@/lib/grupper'
+import { VanVal, useGrupper, laggTillVannerITur, useMinaVanner, valjGrupp, sammaSom, turerMedVanner } from '@/moduler/vanner'
 import { MAX_DAGAR, MAX_TURNAMN, tolkaNyTur } from '@/lib/nytur'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
-import { sammaSom, turerMedVanner } from '@/lib/vanner'
 
 /** Ens turer med deltagare, för Fyll i vännerna från. Den sparade listan används direkt om den finns. */
 function useTurerMedDeltagare(anvandarId: string | null): TurMedDeltagare[] {

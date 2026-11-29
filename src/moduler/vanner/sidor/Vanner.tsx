@@ -6,13 +6,13 @@ import { Laddfel } from '@/components/app/Laddfel'
 import { SidRubrik } from '@/components/app/SidRubrik'
 import { Button } from '@/components/ui/button'
 import { Sektion } from '@/components/ui/sektion'
-import { Grupper } from '@/components/vanner/Grupper'
-import { LaggTillVan } from '@/components/vanner/LaggTillVan'
-import { Personrad } from '@/components/vanner/Personrad'
+import { Grupper } from '@/moduler/vanner/komponenter/Grupper'
+import { LaggTillVan } from '@/moduler/vanner/komponenter/LaggTillVan'
+import { Personrad } from '@/moduler/vanner/komponenter/Personrad'
 import { useProfilbilder } from '@/hooks/useProfilbilder'
 import { useSidtitel } from '@/hooks/useSidtitel'
-import { angraVanforfragan, skickaVanforfraganTill, svaraVanforfragan, taBortVan, useVanner, type Vanlistor } from '@/hooks/useVanner'
-import { skickadText, turerIhopText, VANNER_I_TURER, vanfel } from '@/lib/vanner'
+import { angraVanforfragan, skickaVanforfraganTill, svaraVanforfragan, taBortVan, useVanner, type Vanlistor } from '@/moduler/vanner/hookar/useVanner'
+import { skickadText, turerIhopText, VANNER_I_TURER, vanfel } from '@/moduler/vanner/logik/vanner'
 
 /**
  * Sidan Vänner: lägg till en vän, förfrågningar att svara på, dina vänner, de du har vandrat med och förfrågningar
