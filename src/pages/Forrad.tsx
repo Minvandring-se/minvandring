@@ -15,8 +15,7 @@ import { LaggIPacklista, type Tillagda } from '@/components/forrad/LaggIPacklist
 import { ProduktSok } from '@/components/forrad/ProduktSok'
 import { SakFormular } from '@/components/forrad/SakFormular'
 import { SakPanel } from '@/components/forrad/SakPanel'
-import { JamforKnapp } from '@/components/jamfor/JamforKnapp'
-import { Jamforlist } from '@/components/jamfor/Jamforlist'
+import { JamforKnapp, Jamforlist, produktTillSak, type Jamforsak } from '@/moduler/jamfor'
 import { DETALJ_ATTRIBUT, DetaljVy, FinnsHos } from '@/components/ui/detaljvy'
 import { textlankStil } from '@/components/ui/knappStil'
 import { Button } from '@/components/ui/button'
@@ -33,7 +32,6 @@ import { Katalogbild } from '@/components/app/Katalogbild'
 import { useBortagning } from '@/hooks/useBortagning'
 import { useDetaljParam } from '@/hooks/useDetaljParam'
 import { finnsHos } from '@/lib/detaljvy'
-import { produktTillSak, type Jamforsak } from '@/lib/jamfor'
 import { useSidtitel } from '@/hooks/useSidtitel'
 import {
   antalGranskade,

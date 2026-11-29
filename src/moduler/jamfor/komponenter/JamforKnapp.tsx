@@ -1,7 +1,7 @@
 import { Check, Columns2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { useJamfor } from '@/hooks/useJamfor'
-import type { Jamforsak } from '@/lib/jamfor'
+import { useJamfor } from '@/moduler/jamfor/hookar/useJamfor'
+import type { Jamforsak } from '@/moduler/jamfor/logik/jamfor'
 import { cn } from '@/lib/utils'
 
 /**

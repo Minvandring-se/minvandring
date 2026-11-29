@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { bastaKolumn, ersatt, INTE_ANGETT, lasVal, laggTill, livsmedelTillSak, naringsjamforelse, paseTillSak, pasrader, produktrader, produktTillSak, sammaSort, taBort, varaTillSak, type Jamforsak } from './jamfor'
-import type { Katalogprodukt, Matprodukt } from './typer'
+import type { Katalogprodukt, Matprodukt } from '@/lib/typer'
 
 const produkt = (id: string, andra: Partial<Katalogprodukt> = {}): Katalogprodukt => ({
   id,

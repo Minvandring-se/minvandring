@@ -43,6 +43,6 @@ En önskelista med saker man vill köpa, kopplad till katalogen:
    ```
 
    `?produkt=` visas av Utrustningskatalogen. Ska den öppnas på önskelistan läggs `produkt` till i `DetaljerDarManStar` (`src/components/app/`) och i `EGEN_SIDA` i `src/lib/detaljvy.ts`, så att alla sidor får den.
-4. **Jämför.** Lägg `JamforKnapp` med `produktTillSak(produkt)` (`src/lib/jamfor.ts`) på raden eller i detaljvyns fot. Lägg `<Jamforlist />` på sidan, så får den listen längst ner och `?jamfor=1` med jämförelsen.
+4. **Jämför.** Lägg `JamforKnapp` med `produktTillSak(produkt)` (`src/moduler/jamfor/logik/jamfor.ts`) på raden eller i detaljvyns fot. Lägg `<Jamforlist />` på sidan, så får den listen längst ner och `?jamfor=1` med jämförelsen.
 5. **Favorit och ikonknappar.** Stjärnan är `FavoritKnapp`, och ta bort är en `IkonKnapp`. Inga egna knappar.
 6. **Klar.** Gå igenom checklistan ovan och kör sedan skillen `klar-for-pr`.

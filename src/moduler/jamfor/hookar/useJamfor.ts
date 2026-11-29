@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { ersatt, LAGRING, lasVal, laggTill, taBort, type Jamforsak } from '@/lib/jamfor'
+import { ersatt, LAGRING, lasVal, laggTill, taBort, type Jamforsak } from '@/moduler/jamfor/logik/jamfor'
 
 /**
  * Valet att jämföra, gemensamt för alla sidor. Det sparas i sessionStorage, så att det följer med mellan sidorna men

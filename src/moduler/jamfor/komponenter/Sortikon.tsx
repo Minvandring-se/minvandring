@@ -1,7 +1,7 @@
 import { Kategoriikon } from '@/components/forrad/Kategoriikon'
 import { Ikon } from '@/components/ikoner/Ikon'
 import type { KategoriNyckel } from '@/lib/forrad'
-import type { Jamforsort } from '@/lib/jamfor'
+import type { Jamforsort } from '@/moduler/jamfor/logik/jamfor'
 
 /** En liten ikon för sorten: kategorins ikon för en produkt, och en egen för påsar, butiksvaror och livsmedel. Dekor. */
 export function Sortikon({ sort, storlek = 24 }: { sort: Jamforsort; storlek?: number }) {
