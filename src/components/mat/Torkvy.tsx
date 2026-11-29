@@ -5,7 +5,7 @@ import { Torktext } from '@/components/mat/Torktext'
 import { Bricka } from '@/components/ui/bricka'
 import { DetaljVy } from '@/components/ui/detaljvy'
 import { SkrivUt } from '@/components/ui/skrivUt'
-import { forstaVersal, GUIDEKATEGORIER, guideForRecept, komIgangAdress, RECEPTKATEGORIER, torktid, type Kalla, type Torkguide, type Torkrecept } from '@/lib/torkasjalv'
+import { delaSats, forstaVersal, GUIDEKATEGORIER, guideForRecept, komIgangAdress, RECEPTKATEGORIER, satsrubrik, torktid, type Kalla, type Torkguide, type Torkrecept } from '@/lib/torkasjalv'
 import { cn } from '@/lib/utils'
 
 const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
@@ -19,6 +19,8 @@ export function Torkvy({ post, onByt, onStang }: { post: { typ: 'recept'; post: 
   const recept = post.typ === 'recept' ? post.post : null
   const guide = post.typ === 'guide' ? post.post : recept && guideForRecept(recept.id)
   const kallor = [...(recept?.kallor ?? []), ...(guide?.kallor ?? [])].filter((k, i, alla) => alla.findIndex((x) => x.url === k.url) === i)
+  // Satsen, det man behöver, står i en egen ruta överst. Resten av receptet kommer efter säkerhetsrutan.
+  const delar = recept ? delaSats(recept.avsnitt) : null
   const kategori = recept ? RECEPTKATEGORIER.find((k) => k.nyckel === recept.kategori)!.namn : GUIDEKATEGORIER.find((k) => k.nyckel === guide!.kategori)!.namn
 
   return (
@@ -41,11 +43,12 @@ export function Torkvy({ post, onByt, onStang }: { post: { typ: 'recept'; post: 
         </div>
       }
     >
+      {delar?.sats && <Sats rubrik={satsrubrik(delar.sats.rubrik)} text={delar.sats.text} />}
       <Sakerhet />
 
       {recept && (
-        <div className="max-w-prose space-y-5">
-          {recept.avsnitt.map((a) => (
+        <div className="space-y-5">
+          {delar!.ovriga.map((a) => (
             <section key={a.rubrik} className="space-y-1.5">
               <h3 className="text-xl">{a.rubrik}</h3>
               <p>
@@ -76,10 +79,22 @@ function Receptbrickor({ recept }: { recept: Torkrecept }) {
   )
 }
 
+/** Satsen i en egen ljus ruta, som säkerhetsrutan, så att man ser direkt vad som behövs. */
+function Sats({ rubrik, text }: { rubrik: string; text: string }) {
+  return (
+    <section aria-label="Det här behöver du" className="space-y-1.5 rounded-lg border border-border bg-primary-soft p-4">
+      <h3 className="font-sans text-base font-semibold">{rubrik}</h3>
+      <p className="text-sm">
+        <Torktext text={forstaVersal(text)} />
+      </p>
+    </section>
+  )
+}
+
 /** Rutan med länken till säkerhetsguiden, i varje recept och råvara. */
 function Sakerhet() {
   return (
-    <aside aria-label="Säkerhet" className="flex max-w-prose gap-3 rounded-lg border border-border bg-primary-soft p-4">
+    <aside aria-label="Säkerhet" className="flex gap-3 rounded-lg border border-border bg-primary-soft p-4">
       <ShieldCheck className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
       <p className="text-sm">
         Kyl tillagad mat snabbt om den ska vänta, torka i temperaturreglerad mattork och kontrollera avsvalnade bitar. Läs{' '}
@@ -103,7 +118,7 @@ function Guide({ guide, fordjupning }: { guide: Torkguide; fordjupning: boolean 
     ...(guide.notis ? [{ rubrik: 'Bra att veta', text: guide.notis }] : []),
   ]
   return (
-    <section aria-labelledby={fordjupning ? `guide-${guide.id}` : undefined} aria-label={fordjupning ? undefined : 'Så torkar du'} className={cn('max-w-prose space-y-5', fordjupning && 'rounded-lg border border-border p-4 sm:p-5')}>
+    <section aria-labelledby={fordjupning ? `guide-${guide.id}` : undefined} aria-label={fordjupning ? undefined : 'Så torkar du'} className={cn('space-y-5', fordjupning && 'rounded-lg border border-border p-4 sm:p-5')}>
       {fordjupning && (
         <h3 id={`guide-${guide.id}`} className="text-xl">
           Fördjupning: {guide.titel.toLocaleLowerCase('sv-SE')} som råvara
@@ -123,7 +138,7 @@ function Guide({ guide, fordjupning }: { guide: Torkguide; fordjupning: boolean 
 
 function Kallor({ kallor }: { kallor: Kalla[] }) {
   return (
-    <section aria-labelledby="torka-kallor" className="max-w-prose space-y-2 border-t border-border pt-4">
+    <section aria-labelledby="torka-kallor" className="space-y-2 border-t border-border pt-4">
       <h3 id="torka-kallor" className="text-xl">
         {kallor.length === 1 ? 'Källa' : 'Källor'}
       </h3>
