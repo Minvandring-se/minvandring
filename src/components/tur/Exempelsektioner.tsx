@@ -54,7 +54,7 @@ export function RedoForAvfard({ className }: Props) {
   const r = REDO_FOR_AVFARD
   return (
     <Sektion rubrik="Redo för avfärd" kommerSnart className={className}>
-      <KommerSnart text="Här ser ni hur mycket som är klart innan ni går och vad som är kvar.">
+      <KommerSnart visaText text="Exempel. Här kommer ni att se hur mycket som är klart innan ni går och vad som är kvar.">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-7">
           <Matare varde={r.andel} etikett="Redo för avfärd" undertext="redo" className="max-sm:hidden" />
           <Matare varde={r.andel} etikett="Redo för avfärd" storlek={76} tjocklek={7} className="sm:hidden" />
