@@ -5,7 +5,7 @@
  * Bilden behåller sina proportioner och täcker ytan (som object-fit: cover). Kartmönstret är jämnt, så
  * det som beskärs i kanterna, mest i smala fönster, saknas inte. Kanterna tonar ut mot sidans bakgrund.
  */
-import type { Matt } from '@/components/start/stig/geometri'
+import type { Matt } from '@/moduler/start/komponenter/stig/geometri'
 
 export type Karta = 'skog' | 'sjo' | 'hostbjorkar' | 'fjall'
 

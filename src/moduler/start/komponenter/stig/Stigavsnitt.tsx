@@ -1,12 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { animera, vanta } from '@/components/start/stig/animationsko'
-import { beraknaStig, type Matt, type Stigbit } from '@/components/start/stig/geometri'
-import { Fjallrav } from '@/components/start/stig/Fjallrav'
-import { kartSrc, placeraKarta } from '@/components/start/stig/karta'
-import { Naturdetalj, Tass } from '@/components/start/stig/Naturdetalj'
-import { useStigKo } from '@/components/start/stig/stigKo'
-import { RITTID, tidVidAndel, VANTAN } from '@/components/start/stig/utritning'
-import { Ledkryss, Vagvisare } from '@/components/start/stig/Vagvisare'
+import { animera, vanta } from '@/moduler/start/komponenter/stig/animationsko'
+import { beraknaStig, type Matt, type Stigbit } from '@/moduler/start/komponenter/stig/geometri'
+import { Fjallrav } from '@/moduler/start/komponenter/stig/Fjallrav'
+import { kartSrc, placeraKarta } from '@/moduler/start/komponenter/stig/karta'
+import { Naturdetalj, Tass } from '@/moduler/start/komponenter/stig/Naturdetalj'
+import { useStigKo } from '@/moduler/start/komponenter/stig/stigKo'
+import { RITTID, tidVidAndel, VANTAN } from '@/moduler/start/komponenter/stig/utritning'
+import { Ledkryss, Vagvisare } from '@/moduler/start/komponenter/stig/Vagvisare'
 
 /**
  * Höjden på luften mellan panelerna. Rymmer vägvisaren (60 px) med 24 px fritt över och under,

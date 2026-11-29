@@ -1,10 +1,10 @@
 // Sidan Hem: välkomstbandet, Att göra för nästa tur och inspirationen. Rena funktioner utan databas.
-import type { Arstid } from './arstid'
-import { maltidsAdress, type Matstatus } from './mat'
-import { turdelAdress } from './turdelar'
-import type { TurIListan } from './turlista'
-import { dagarFran, MANADER } from './datum'
-import { uppraknade } from './texter'
+import type { Arstid } from '@/lib/arstid'
+import { maltidsAdress, type Matstatus } from '@/lib/mat'
+import { turdelAdress } from '@/lib/turdelar'
+import type { TurIListan } from '@/lib/turlista'
+import { dagarFran, MANADER } from '@/lib/datum'
+import { uppraknade } from '@/lib/texter'
 
 const VECKODAGAR = ['Söndag', 'Måndag', 'Tisdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lördag'] as const
 

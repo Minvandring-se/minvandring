@@ -7,7 +7,7 @@
  * mått och ändras därför inte när fönstret ändrar storlek.
  */
 
-import type { Karta } from '@/components/start/stig/karta'
+import type { Karta } from '@/moduler/start/komponenter/stig/karta'
 
 export type Sida = 'vanster' | 'hoger'
 export type Detalj = 'talt' | 'eld' | 'tassar' | 'ledkors' | 'gryt'

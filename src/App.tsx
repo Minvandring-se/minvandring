@@ -5,15 +5,14 @@ import { Layout } from '@/components/Layout'
 import { RullaUpp } from '@/components/RullaUpp'
 import { useSession, GlomtLosenord, LoggaIn, NyttLosenord, SkapaKonto } from '@/moduler/konto'
 import { GaMed } from '@/pages/GaMed'
-import { Integritet } from '@/pages/Integritet'
-import { Start } from '@/pages/Start'
+import { Integritet, Start } from '@/moduler/start'
 
 // Sidorna för inloggade ligger i egna JS-filer och hämtas först när de behövs, liksom ramen med sidomenyn
 // (höjdkurvorna och ikonerna är stora). Startsidan, sidorna för konto och inloggning samt integritetssidan ligger kvar
 // i huvudfilen.
 const AppSkal = lazy(() => import('@/components/app/AppSkal').then((m) => ({ default: m.AppSkal })))
-const Hem = lazy(() => import('@/pages/Hem').then((m) => ({ default: m.Hem })))
-const HittaVandring = lazy(() => import('@/pages/HittaVandring').then((m) => ({ default: m.HittaVandring })))
+const Hem = lazy(() => import('@/moduler/start/sidor/Hem').then((m) => ({ default: m.Hem })))
+const HittaVandring = lazy(() => import('@/moduler/start/sidor/HittaVandring').then((m) => ({ default: m.HittaVandring })))
 const MinaTurer = lazy(() => import('@/pages/MinaTurer').then((m) => ({ default: m.MinaTurer })))
 const Forrad = lazy(() => import('@/pages/Forrad').then((m) => ({ default: m.Forrad })))
 const Profil = lazy(() => import('@/moduler/konto/sidor/Profil').then((m) => ({ default: m.Profil })))
@@ -41,7 +40,7 @@ const Receptsida = lazy(() => import('@/pages/Receptsida').then((m) => ({ defaul
 const Mattipsartikel = lazy(() => import('@/pages/Mattipsartikel').then((m) => ({ default: m.Mattipsartikel })))
 const Vanner = lazy(() => import('@/moduler/vanner/sidor/Vanner').then((m) => ({ default: m.Vanner })))
 const VanLank = lazy(() => import('@/moduler/vanner/sidor/VanLank').then((m) => ({ default: m.VanLank })))
-const PlaneradSida = lazy(() => import('@/pages/PlaneradSida').then((m) => ({ default: m.PlaneradSida })))
+const PlaneradSida = lazy(() => import('@/moduler/start/sidor/PlaneradSida').then((m) => ({ default: m.PlaneradSida })))
 
 /** Sidorna i menyn som inte är byggda än. De visar vad sidan blir, med "Kommer snart". */
 const PLANERADE = ['dagbok', 'statistik'] as const

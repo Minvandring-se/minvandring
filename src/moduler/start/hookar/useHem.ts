@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { TurMedDeltagare } from '@/components/app/TurKort'
-import { attGora, type Attgora } from '@/lib/hem'
+import { attGora, type Attgora } from '@/moduler/start/logik/hem'
 import { matdagar, matstatus } from '@/lib/mat'
 import { packat, statusKarta, utanBarare } from '@/lib/packlista'
 import { supabase } from '@/lib/supabase'

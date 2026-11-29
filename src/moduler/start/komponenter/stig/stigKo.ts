@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { Animationsko } from '@/components/start/stig/animationsko'
+import type { Animationsko } from '@/moduler/start/komponenter/stig/animationsko'
 
 export const StigContext = createContext<Animationsko | null>(null)
 

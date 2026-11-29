@@ -1,5 +1,5 @@
 import type { Ref } from 'react'
-import type { Detalj, Punkt } from '@/components/start/stig/geometri'
+import type { Detalj, Punkt } from '@/moduler/start/komponenter/stig/geometri'
 
 interface Props {
   typ: Extract<Detalj, 'talt' | 'eld'>
