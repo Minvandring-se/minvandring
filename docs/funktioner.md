@@ -35,6 +35,7 @@ Det som inte finns visas i turens översikt och på sidorna i menyn (Dagbok och 
 | Önskelista, utlånat och pensionerat i förrådet | Senare |
 | Köpt, skick, turer och pris per natt för en sak | Senare |
 | Utrustningskatalog: sök och kategorifilter (`/utrustning`) | Finns |
+| Detaljvyn: en produkt, en sak i förrådet, en påse och ett av MinVandrings recept öppnas i samma vy, ett ark i mobil och en panel från höger på dator, där man kan bläddra mellan korten | Finns (`?produkt=`, `?sak=`, `?pase=`, `?recept=`). Produkter och påsar har inga bilder än, så de visar kategorins ikon |
 | Jämför produkter sida vid sida | Senare |
 | Packlista per person | Finns (`/tur/:id/packning`): ur förrådet eller som egen sak, bockar per person, Alla har var sin med egen modell |
 | Basvikt, förbrukning och startvikt | Finns, startvikt per person med mat från matplanen |
@@ -74,7 +75,7 @@ Det som inte finns visas i turens översikt och på sidorna i menyn (Dagbok och 
 | Egna recept på kontot, att lägga in i vilken tur som helst (kopieras till turen) | Finns (`/matplanering/recept`), personligt |
 | Spara en egen rätt i en tur som recept | Finns |
 | Tips om mat med källor: energi, vatten och bränsle, packning, kcal per 100 g | Finns som artiklar (`/matplanering/tips/<namn>`) med lästid, viktiga siffror och delar som fälls ut. Bilderna är platshållare |
-| MinVandrings recept: 29 recept med ingredienser, steg hemma och på turen och källa, kostfilter, Lägg i turen och Spara som eget recept | Finns (`/matplanering/recept/<id>`), migreringen `receptkatalog` behöver köras. Bilderna är platshållare |
+| MinVandrings recept: 29 recept med ingredienser, steg hemma och på turen och källa, kostfilter, Lägg i turen och Spara som eget recept | Finns (`/matplanering/recept?recept=<id>`, i detaljvyn, och den gamla adressen leder dit), migreringen `receptkatalog` behöver köras. Bilderna är platshållare |
 | Gas till köket: patroner som räcker på sommaren och med snösmältning, enligt Primus veckosiffror | Finns, i turens matplan och som förslaget Gas i packlistan |
 | Dela recept med andra användare | Senare |
 | Proviantering i STF-stugor | Senare |

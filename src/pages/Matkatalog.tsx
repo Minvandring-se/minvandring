@@ -1,25 +1,28 @@
-import { ExternalLink, Star } from 'lucide-react'
+import { Plus, Star } from 'lucide-react'
 import { useId, useMemo, useState, type ReactNode } from 'react'
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { TomtLage } from '@/components/app/TomtLage'
+import { Ikon } from '@/components/ikoner/Ikon'
 import { Kostfilterval } from '@/components/mat/Kostfilterval'
 import { Matflikar } from '@/components/mat/Matflikar'
 import { Bricka } from '@/components/ui/bricka'
 import { Button } from '@/components/ui/button'
 import { Delval } from '@/components/ui/delval'
+import { DETALJ_ATTRIBUT, DetaljVy, FinnsHos } from '@/components/ui/detaljvy'
 import { AktivaFilter, Filterpanel, Sokrad, Sokruta, type AktivtFilter } from '@/components/ui/sokruta'
 import { LaggISkafferi } from '@/components/mat/LaggISkafferi'
 import { PasNamn } from '@/components/mat/PasNamn'
 import { TorkaSjalv } from '@/components/mat/TorkaSjalv'
-import { Panel } from '@/components/ui/panel'
 import { Select } from '@/components/ui/select'
 import { Specrutor } from '@/components/ui/specrutor'
 import { useMatkatalog } from '@/hooks/useMatplan'
 import { useGruppantal, useKatalogantal, useNaringskatalog } from '@/hooks/useNaringskatalog'
 import { laggISkafferi, sattFavorit, useSkafferi, type Skafferi } from '@/hooks/useSkafferi'
+import { useDetaljParam } from '@/hooks/useDetaljParam'
 import { useSidtitel } from '@/hooks/useSidtitel'
+import { finnsHos } from '@/lib/detaljvy'
 import { formateraVikt } from '@/lib/forrad'
 import { allergenetikett, kostvalsetikett, passarFilter, uppraknade, type Kostfilter } from '@/lib/kost'
 import { HUVUDGRUPPER } from '@/lib/livsmedelsgrupper'
@@ -217,11 +220,8 @@ function Pasdel({
   const id = useId()
   const { katalog, forsokIgen } = useMatkatalog()
   const { skafferi, laddaOm } = useSkafferi()
-  const [parametrar, setParametrar] = useSearchParams()
-  const location = useLocation()
-  const navigate = useNavigate()
-
-  const paseId = parametrar.get('pase')
+  const detalj = useDetaljParam('pase')
+  const paseId = detalj.id
   const lista = useMemo(() => (Array.isArray(katalog) ? katalog : []), [katalog])
   const traffar = useMemo(() => sokPasar(lista, sok, filter), [lista, sok, filter])
   const perMaltid = useMemo(() => antalPerMaltid(lista), [lista])
@@ -230,24 +230,6 @@ function Pasdel({
   const oppen = paseId ? lista.find((p) => p.id === paseId) : undefined
   const visa = sok.trim().length > 0 || filter.maltid !== ''
   const egna = skafferi && skafferi !== 'fel' ? skafferi : null
-
-  /** Öppnar panelen. Ett nytt steg i historiken, så att bakåtknappen stänger den. */
-  function oppna(pase: string) {
-    const p = new URLSearchParams(parametrar)
-    p.set('pase', pase)
-    setParametrar(p, { state: { panel: true } })
-  }
-
-  /** Stänger panelen: ett steg bakåt om panelen öppnades här, annars tas påsen bort ur adressen. */
-  function stang() {
-    if ((location.state as { panel?: boolean } | null)?.panel) {
-      navigate(-1)
-      return
-    }
-    const p = new URLSearchParams(parametrar)
-    p.delete('pase')
-    setParametrar(p, { replace: true })
-  }
 
   const harFilter = filter.val.length > 0 || filter.utan.length > 0 || filter.marke !== ''
   const filterpanel = filterOppet && (
@@ -326,7 +308,7 @@ function Pasdel({
           {traffar.length > 0 && (
             <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {traffar.map((p) => (
-                <Paskort key={p.id} pase={p} mestEnergi={p.id === basta} favorit={!!egna?.favoriter.has(p.id)} onOppna={() => oppna(p.id)} />
+                <Paskort key={p.id} pase={p} mestEnergi={p.id === basta} favorit={!!egna?.favoriter.has(p.id)} onOppna={() => detalj.oppna(p.id)} />
               ))}
             </ul>
           )}
@@ -334,7 +316,7 @@ function Pasdel({
       )}
 
       {filterpanel}
-      {oppen && <Paspanel key={oppen.id} pase={oppen} skafferi={skafferi} laddaOm={laddaOm} onStang={stang} />}
+      {oppen && <Paspanel pase={oppen} skafferi={skafferi} laddaOm={laddaOm} onByt={detalj.byt} onStang={detalj.stang} />}
     </>
   )
 }
@@ -439,6 +421,7 @@ function Paskort({ pase, mestEnergi, favorit, onOppna }: { pase: Matprodukt; mes
       <button
         type="button"
         aria-haspopup="dialog"
+        {...{ [DETALJ_ATTRIBUT]: pase.id }}
         onClick={onOppna}
         className="flex w-full flex-1 flex-col gap-2 rounded-lg p-4 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
       >
@@ -468,30 +451,33 @@ function Paskort({ pase, mestEnergi, favorit, onOppna }: { pase: Matprodukt; mes
   )
 }
 
-/** Panelen för en påse: energi och vikt stort, näringen, tillagningen, allergenerna, priset och skafferiet. */
-function Paspanel({ pase, skafferi, laddaOm, onStang }: { pase: Matprodukt; skafferi: Skafferi | null | 'fel'; laddaOm: () => Promise<void>; onStang: () => void }) {
-  const [sparar, setSparar] = useState(false)
-  const [fel, setFel] = useState(false)
+/**
+ * Detaljvyn för en påse: måltiden och kosten som brickor, märket, energi, vikt, kcal per 100 g och protein som
+ * nyckeltal, skafferiet, tillagningen, näringen, allergenerna, priset och Finns hos. Lägg i skafferiet och Favorit står
+ * i foten.
+ */
+function Paspanel({
+  pase,
+  skafferi,
+  laddaOm,
+  onByt,
+  onStang,
+}: {
+  pase: Matprodukt
+  skafferi: Skafferi | null | 'fel'
+  laddaOm: () => Promise<void>
+  onByt: (id: string) => void
+  onStang: () => void
+}) {
   const egna = skafferi && skafferi !== 'fel' ? skafferi : null
   const rad = egna?.rader.find((r) => r.matprodukt_id === pase.id)
-  const favorit = !!egna?.favoriter.has(pase.id)
   const status = rad ? skafferistatus(rad.bast_fore, lokaltDatum()) : null
-  const [laggTill, setLaggTill] = useState(false)
   const per100 = kcalPer100g(pase.kcal, pase.vikt_torr_g)
   const pris = pristext(pase)
   const spar = spartext(pase)
-
-  async function gor(handling: () => Promise<boolean>) {
-    setSparar(true)
-    setFel(false)
-    const ok = await handling()
-    if (ok) await laddaOm()
-    setSparar(false)
-    setFel(!ok)
-  }
+  const maltid = KATALOGMALTIDER.find((m) => m.nyckel === pase.maltid)!.etikett
 
   const rutor = [
-    { etikett: 'Måltid', varde: KATALOGMALTIDER.find((m) => m.nyckel === pase.maltid)!.etikett },
     { etikett: 'Portioner', varde: String(pase.portioner) },
     ...(pase.torkning ? [{ etikett: 'Torkning', varde: pase.torkning === 'frystorkad' ? 'Frystorkad' : 'Lufttorkad' }] : []),
     ...(pase.tillagning_vatten
@@ -499,24 +485,39 @@ function Paspanel({ pase, skafferi, laddaOm, onStang }: { pase: Matprodukt; skaf
       : []),
     ...(pase.vatten_ml && pase.tillagning_vatten !== 'inget' ? [{ etikett: 'Vatten', varde: `${pase.vatten_ml} ml` }] : []),
   ]
+  const nyckeltal = [
+    { etikett: 'Energi', varde: formateraKcal(pase.kcal) },
+    { etikett: 'Vikt', varde: formateraVikt(pase.vikt_torr_g) },
+    ...(per100 !== null ? [{ etikett: 'Per 100 g', varde: `${per100} kcal` }] : []),
+    ...(pase.protein_g !== null ? [{ etikett: 'Protein', varde: `${pase.protein_g.toLocaleString('sv-SE')} g` }] : []),
+  ]
 
   return (
-    <Panel
-      etikett={pasnamn(pase)}
+    <DetaljVy
+      id={pase.id}
+      rubrik={pase.namn}
+      onByt={onByt}
       onStang={onStang}
-      rubrik={
+      ikon={<Ikon namn="matpase" storlek={96} />}
+      brickor={
+        <>
+          <Bricka>{maltid}</Bricka>
+          {kostetiketter(pase).map((e) => (
+            <Bricka key={e}>{e}</Bricka>
+          ))}
+        </>
+      }
+      undertitel={[pase.marke, forstaAndraNamn(pase)].filter(Boolean).join(', ')}
+      nyckeltal={nyckeltal}
+      fot={<Pasfot key={pase.id} pase={pase} skafferi={skafferi} laddaOm={laddaOm} />}
+    >
+      {(rad || skafferi === 'fel') && (
         <div className="space-y-1">
-          <p className="text-sm text-muted-foreground">{pase.marke}</p>
-          <h2 className="text-2xl break-words text-primary">{pase.namn}</h2>
-          {forstaAndraNamn(pase) && <p className="break-words text-muted-foreground">{forstaAndraNamn(pase)}</p>}
-          <p className="font-heading text-3xl font-semibold tabular-nums">{formateraKcal(pase.kcal)}</p>
-          <p className="text-sm tabular-nums">
-            {formateraVikt(pase.vikt_torr_g)}
-            {per100 !== null && `, ${per100} kcal per 100 g`}
-          </p>
           {rad && (
             <p className="flex flex-wrap items-center gap-x-3 text-sm">
-              <Bricka ton="hjortron" className="text-sm">Du har {rad.antal} hemma</Bricka>
+              <Bricka ton="hjortron" className="text-sm">
+                Du har {rad.antal} hemma
+              </Bricka>
               <Link to="/matplanering/skafferi" className={lankKlass}>
                 Visa i skafferiet
               </Link>
@@ -528,118 +529,129 @@ function Paspanel({ pase, skafferi, laddaOm, onStang }: { pase: Matprodukt; skaf
               {status && `. ${SKAFFERISTATUS_TEXT[status]}`}
             </p>
           )}
-        </div>
-      }
-      fot={
-        <div className="space-y-2">
-          {fel && (
-            <p role="alert" className="text-sm text-destructive">
-              Det gick inte att spara. Kontrollera uppkopplingen och försök igen.
-            </p>
-          )}
           {skafferi === 'fel' && <p className="text-sm text-destructive">{laddfelText('ditt skafferi')}</p>}
-          {laggTill && egna && (
-            <LaggISkafferi
-              namn={pasnamn(pase)}
-              hemma={rad?.antal ?? 0}
-              onSpara={async (antal, bastFore) => {
-                const ny = await laggISkafferi(pase.id, rad, antal, bastFore)
-                if (ny) await laddaOm()
-                return ny
-              }}
-              onKlar={() => {
-                setLaggTill(false)
-                // Knappen kommer tillbaka när formuläret stängs, och får fokus igen.
-                requestAnimationFrame(() => document.getElementById(`lagg-i-skafferiet-${pase.id}`)?.focus())
-              }}
-            />
-          )}
-          <div className="flex flex-wrap items-center gap-2">
-            {!laggTill && (
-              <Button id={`lagg-i-skafferiet-${pase.id}`} disabled={sparar || !egna} onClick={() => setLaggTill(true)}>
-                Lägg i skafferiet
-              </Button>
-            )}
-            <Button variant="outline" aria-pressed={favorit} disabled={sparar || !egna} onClick={() => gor(() => sattFavorit(pase.id, !favorit))}>
-              <Star className={cn('size-4', favorit && 'fill-primary text-primary')} aria-hidden />
-              Favorit
-            </Button>
-          </div>
         </div>
-      }
-    >
-      <div className="space-y-5">
-        <Specrutor rader={rutor} />
+      )}
 
-        <table className="w-full text-sm tabular-nums">
-          <caption className="mb-2 text-left font-heading text-lg font-semibold">Näring</caption>
-          <thead>
-            <tr className="border-b border-border text-muted-foreground">
-              <th scope="col" className="py-1.5 text-left font-normal">
-                <span className="sr-only">Näringsämne</span>
+      <Specrutor rader={rutor} />
+
+      <table className="w-full text-sm tabular-nums">
+        <caption className="mb-2 text-left font-heading text-lg font-semibold">Näring</caption>
+        <thead>
+          <tr className="border-b border-border text-muted-foreground">
+            <th scope="col" className="py-1.5 text-left font-normal">
+              <span className="sr-only">Näringsämne</span>
+            </th>
+            <th scope="col" className="py-1.5 text-right font-normal">
+              Per påse
+            </th>
+            <th scope="col" className="py-1.5 text-right font-normal">
+              Per 100 g
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {naringstabell(pase).map((r) => (
+            <tr key={r.etikett} className="border-b border-border last:border-0">
+              <th scope="row" className="py-1.5 text-left font-medium">
+                {r.etikett}
               </th>
-              <th scope="col" className="py-1.5 text-right font-normal">
-                Per påse
-              </th>
-              <th scope="col" className="py-1.5 text-right font-normal">
-                Per 100 g
-              </th>
+              <td className="py-1.5 text-right">
+                <Varde text={r.perPase} />
+              </td>
+              <td className="py-1.5 text-right">
+                <Varde text={r.per100g} />
+              </td>
             </tr>
-          </thead>
-          <tbody>
-            {naringstabell(pase).map((r) => (
-              <tr key={r.etikett} className="border-b border-border last:border-0">
-                <th scope="row" className="py-1.5 text-left font-medium">
-                  {r.etikett}
-                </th>
-                <td className="py-1.5 text-right">
-                  <Varde text={r.perPase} />
-                </td>
-                <td className="py-1.5 text-right">
-                  <Varde text={r.per100g} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+          ))}
+        </tbody>
+      </table>
 
-        <dl className="space-y-2 text-sm">
+      <dl className="space-y-2 text-sm">
+        <div>
+          <dt className="font-medium">Allergener</dt>
+          <dd className="text-muted-foreground">{allergentext(pase)}</dd>
+        </div>
+        {spar && (
           <div>
-            <dt className="font-medium">Allergener</dt>
-            <dd className="text-muted-foreground">{allergentext(pase)}</dd>
+            <dt className="font-medium">Kan innehålla spår av</dt>
+            <dd className="text-muted-foreground">{spar}</dd>
           </div>
-          {spar && (
-            <div>
-              <dt className="font-medium">Kan innehålla spår av</dt>
-              <dd className="text-muted-foreground">{spar}</dd>
-            </div>
-          )}
-          {pris && (
-            <div>
-              <dt className="font-medium">Pris</dt>
-              <dd className="text-muted-foreground">
-                {pris}.{' '}
-                {pase.pris_kalla ? (
-                  <a href={pase.pris_kalla} target="_blank" rel="noopener noreferrer" className={lankKlass}>
-                    Pris enligt butiken
-                    <ExternalLink className="size-4" aria-hidden />
-                    <span className="sr-only">(öppnas i ny flik)</span>
-                  </a>
-                ) : (
-                  'Pris enligt tillverkaren.'
-                )}
-              </dd>
-            </div>
-          )}
-        </dl>
+        )}
+        {pris && (
+          <div>
+            <dt className="font-medium">Pris</dt>
+            <dd className="text-muted-foreground">
+              {pris}. {pase.pris_kalla ? 'Pris enligt butiken.' : 'Pris enligt tillverkaren.'}
+            </dd>
+          </div>
+        )}
+      </dl>
 
-        <a href={pase.kalla} target="_blank" rel="noopener noreferrer" className={lankKlass}>
-          Tillverkarens sida
-          <ExternalLink className="size-4" aria-hidden />
-          <span className="sr-only">(öppnas i ny flik)</span>
-        </a>
+      <FinnsHos
+        lankar={finnsHos([
+          { url: pase.kalla, typ: 'tillverkare' },
+          { url: pase.pris_kalla, typ: 'butik' },
+        ])}
+      />
+    </DetaljVy>
+  )
+}
+
+/** Foten för en påse: Lägg i skafferiet (som fäller ut ett litet formulär) och Favorit. Börjar om när påsen byts. */
+function Pasfot({ pase, skafferi, laddaOm }: { pase: Matprodukt; skafferi: Skafferi | null | 'fel'; laddaOm: () => Promise<void> }) {
+  const [sparar, setSparar] = useState(false)
+  const [fel, setFel] = useState(false)
+  const [laggTill, setLaggTill] = useState(false)
+  const egna = skafferi && skafferi !== 'fel' ? skafferi : null
+  const rad = egna?.rader.find((r) => r.matprodukt_id === pase.id)
+  const favorit = !!egna?.favoriter.has(pase.id)
+
+  async function gor(handling: () => Promise<boolean>) {
+    setSparar(true)
+    setFel(false)
+    const ok = await handling()
+    if (ok) await laddaOm()
+    setSparar(false)
+    setFel(!ok)
+  }
+
+  return (
+    <div className="space-y-2">
+      {fel && (
+        <p role="alert" className="text-sm text-destructive">
+          Det gick inte att spara. Kontrollera uppkopplingen och försök igen.
+        </p>
+      )}
+      {laggTill && egna && (
+        <LaggISkafferi
+          namn={pasnamn(pase)}
+          hemma={rad?.antal ?? 0}
+          onSpara={async (antal, bastFore) => {
+            const ny = await laggISkafferi(pase.id, rad, antal, bastFore)
+            if (ny) await laddaOm()
+            return ny
+          }}
+          onKlar={() => {
+            setLaggTill(false)
+            // Knappen kommer tillbaka när formuläret stängs, och får fokus igen.
+            requestAnimationFrame(() => document.getElementById(`lagg-i-skafferiet-${pase.id}`)?.focus())
+          }}
+        />
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        {!laggTill && (
+          <Button id={`lagg-i-skafferiet-${pase.id}`} className="flex-1 sm:flex-none" disabled={sparar || !egna} onClick={() => setLaggTill(true)}>
+            <Plus className="size-4 text-hjortron-ikon" aria-hidden />
+            Lägg i skafferiet
+          </Button>
+        )}
+        <Button variant="outline" aria-pressed={favorit} disabled={sparar || !egna} onClick={() => gor(() => sattFavorit(pase.id, !favorit))}>
+          <Star className={cn('size-4', favorit && 'fill-primary text-primary')} aria-hidden />
+          Favorit
+        </Button>
       </div>
-    </Panel>
+    </div>
   )
 }
 

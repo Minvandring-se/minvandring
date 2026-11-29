@@ -183,5 +183,12 @@ export function kcalPerPortion(recept: Pick<Katalogrecept, 'portioner' | 'ingred
   return Math.round(kcal / recept.portioner / 10) * 10
 }
 
-/** Adressen till ett recept i katalogen, till exempel /matplanering/recept/aprikosgrot. */
-export const receptadress = (id: string, turId?: string) => `/matplanering/recept/${id}${turId ? `?tur=${turId}` : ''}`
+/**
+ * Adressen till ett recept i katalogen: receptsidan med receptet öppet i detaljvyn, till exempel
+ * /matplanering/recept?recept=aprikosgrot. Med en tur är den vald när receptet ska läggas i en tur.
+ */
+export function receptadress(id: string, turId?: string): string {
+  const p = new URLSearchParams({ recept: id })
+  if (turId) p.set('tur', turId)
+  return `/matplanering/recept?${p}`
+}
