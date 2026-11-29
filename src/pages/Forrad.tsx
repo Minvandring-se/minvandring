@@ -182,7 +182,7 @@ export function Forrad() {
 
   return (
     // Plats längst ner för den fasta raden, så att den sista saken går att se och trycka på.
-    <div className={cn('space-y-5', (visaRad || bort.vantar.length > 0) && 'pb-32 lg:pb-24')}>
+    <div className={cn('space-y-5', (visaRad || bort.vantar.length > 0) && 'pb-44 lg:pb-28')}>
       <SidRubrik
         rubrik="Mitt förråd"
         text={saker === null || laddfel ? undefined : `${sakerText(alla.length)} · ${formateraVikt(summa.viktG)} totalt i förrådet`}
@@ -313,7 +313,7 @@ export function Forrad() {
         // Ett tomt förråd börjar med förslagen: de fyra tunga och fler kategorier.
         !ny && (
           <div className="space-y-6">
-            <p className="max-w-prose">Börja med de fyra tunga sakerna. Det är de som avgör mest vad ryggsäcken väger.</p>
+            <p className="max-w-prose">Börja med de fyra tunga sakerna. De väger mest i ryggsäcken.</p>
             <Forslag saknade={saknade} kategorier={fler} onSaknad={(s) => oppnaSok(s.kategori, s.underkategori)} onKategori={(k) => oppnaSok(k)} />
           </div>
         )
@@ -354,6 +354,7 @@ export function Forrad() {
             setIPacklista(null)
             setOppet({ packlista: true })
           }}
+          angra={bort.vantar.length > 0 ? { antal: bort.vantar.length, sekunder: bort.sekunder, onAngra: bort.angra } : null}
         />
       )}
       {!visaRad && bort.vantar.length > 0 && <Angrarad antal={bort.vantar.length} sekunder={bort.sekunder} onAngra={bort.angra} />}
@@ -403,6 +404,7 @@ function Atgardsrad({
   onAvmarkera,
   onTaBort,
   onPacklista,
+  angra,
 }: {
   antal: number
   viktG: number
@@ -410,26 +412,37 @@ function Atgardsrad({
   onAvmarkera: () => void
   onTaBort: () => void
   onPacklista: () => void
+  /** En borttagning som går att ångra medan något är markerat. */
+  angra: { antal: number; sekunder: number; onAngra: () => void } | null
 }) {
   return (
-    <div role="region" aria-label="Markerade saker" className={fastRad}>
+    <div role="region" aria-label="Valda saker" className={fastRad}>
       <p className="mr-auto min-w-0 py-1" aria-live="polite">
         <span className="block font-semibold tabular-nums">
           {antal === 1 ? '1 vald' : `${antal} valda`} · {formateraVikt(viktG)}
         </span>
-        {utanVikt > 0 && <span className="block text-xs text-muted-foreground">{utanVikt === 1 ? '1 sak utan vikt räknas inte' : `${utanVikt} saker utan vikt räknas inte`}</span>}
+        {utanVikt > 0 && <span className="block text-xs text-muted-foreground">{utanVikt === 1 ? '1 sak utan vikt ingår inte i summan' : `${utanVikt} saker utan vikt ingår inte i summan`}</span>}
       </p>
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-2">
+        <button type="button" title="Ta bort valda" onClick={onTaBort} className={cn('flex size-11 items-center justify-center rounded-knapp text-muted-foreground hover:bg-muted hover:text-destructive', fokus)}>
+          <Trash2 className="size-5" aria-hidden />
+          <span className="sr-only">Ta bort valda</span>
+        </button>
         <button type="button" title="Avmarkera alla" onClick={onAvmarkera} className={cn('flex size-11 items-center justify-center rounded-knapp text-muted-foreground hover:bg-muted hover:text-foreground', fokus)}>
           <X className="size-5" aria-hidden />
           <span className="sr-only">Avmarkera alla</span>
         </button>
-        <button type="button" title="Ta bort markerade" onClick={onTaBort} className={cn('flex size-11 items-center justify-center rounded-knapp text-muted-foreground hover:bg-muted hover:text-destructive', fokus)}>
-          <Trash2 className="size-5" aria-hidden />
-          <span className="sr-only">Ta bort markerade</span>
-        </button>
         <Button onClick={onPacklista}>Lägg till i packlista</Button>
       </div>
+      {angra && (
+        <div role="status" className="flex w-full items-center justify-between gap-2 border-t border-border pt-1">
+          <p className="text-sm">{angra.antal === 1 ? '1 sak borttagen' : `${angra.antal} saker borttagna`}</p>
+          <Button variant="ghost" onClick={angra.onAngra}>
+            <Undo2 className="size-4" aria-hidden />
+            Ångra ({angra.sekunder})
+          </Button>
+        </div>
+      )}
     </div>
   )
 }
@@ -478,7 +491,7 @@ function Forslag({
         {kategorier.length > 0 && (
           <div className="space-y-1">
             <p className="text-sm text-muted-foreground">Fyll på fler kategorier</p>
-            <ul className="-mx-3 flex flex-wrap">
+            <ul className="-mx-3 flex flex-wrap gap-x-2">
               {kategorier.map((k) => (
                 <li key={k.nyckel}>
                   <Button variant="ghost" className="px-3 text-primary" onClick={() => onKategori(k.nyckel)}>
@@ -730,7 +743,7 @@ function Sakrad({
           className="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2.5 pr-3 pl-4 text-left transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
         >
           <span className="min-w-0 flex-1">
-            <span id={`${id}-namn`} className="block font-semibold break-words [overflow-wrap:normal] hyphens-manual">
+            <span id={`${id}-namn`} className="block font-semibold break-words hyphens-manual">
               {/* Hårda bindestreck (U+2011), så att "2-Person" inte delas på två rader. */}
               {sak.namn.replaceAll('-', '\u2011')}
               {sak.antal > 1 && <span className="font-normal text-muted-foreground"> × {sak.antal}</span>}
