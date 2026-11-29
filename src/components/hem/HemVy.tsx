@@ -11,6 +11,7 @@ import { KommerSnartEtikett } from '@/components/ui/kommerSnart'
 import { knappStil, textlankStil } from '@/components/ui/knappStil'
 import { Hojdkurvor } from '@/components/ui/sokruta'
 import type { HemTur } from '@/hooks/useHem'
+import { useNyTur } from '@/hooks/useNyTur'
 import { bandNedrakning, datumrubrik, fornamn, type Attgora } from '@/lib/hem'
 import { tipsadress } from '@/lib/tips'
 import { vanlankAdress, type Vanlank } from '@/lib/vanner'
@@ -82,6 +83,7 @@ const harInspiration = (i: Inspiration) => !!(i.lardom || i.recept || i.tips)
 
 /** Välkomstbandet: datum, hälsningen, Ny tur och Lägg till vänner, och nedräkningen till nästa tur när det finns en. */
 function Valkomstband({ namn, idag, nasta }: { namn: string; idag: string; nasta: HemTur | null }) {
+  const nyTur = useNyTur().lank()
   const nedrakning = nasta ? bandNedrakning(nasta, idag) : null
   const hej = fornamn(namn)
   return (
@@ -98,7 +100,7 @@ function Valkomstband({ namn, idag, nasta }: { namn: string; idag: string; nasta
             <p className="text-yta-stark-muted lg:text-lg">Planera ditt nästa äventyr.</p>
           </div>
           <div className="flex flex-wrap gap-2 pt-1">
-            <Link to="?ny=1" className={knappStil({ variant: 'hjortron' })}>
+            <Link to={nyTur.to} state={nyTur.state} className={knappStil({ variant: 'hjortron' })}>
               <Plus className="size-4" aria-hidden />
               Ny tur
             </Link>
@@ -325,12 +327,13 @@ function Genvagar() {
 
 /** För den som inte har några turer än: tre steg, med en knapp i varje. */
 function KomIgang() {
+  const nyTur = useNyTur().lank()
   const steg: readonly { rubrik: string; text: string; knapp: ReactNode }[] = [
     {
       rubrik: 'Skapa en tur',
       text: 'Ge turen ett namn. Datum, plats och dagar kan ni fylla i sedan.',
       knapp: (
-        <Link to="?ny=1" className={knappStil()}>
+        <Link to={nyTur.to} state={nyTur.state} className={knappStil()}>
           Skapa en tur
         </Link>
       ),

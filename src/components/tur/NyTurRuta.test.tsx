@@ -15,14 +15,15 @@ const { NyTurInnehall } = await import('./NyTurRuta')
 const rita = () =>
   renderToStaticMarkup(
     <MemoryRouter>
-      <NyTurInnehall anvandarId="u1" onStang={() => {}} />
+      <NyTurInnehall anvandarId="u1" />
     </MemoryRouter>,
   )
 
 describe('Ny tur', () => {
-  it('visar namnet, När med Datum och Antal dagar, Avbryt och Skapa tur', () => {
+  it('visar namnet, När med Datum och Antal dagar och Skapa tur, men ingen Avbryt', () => {
     const html = rita()
-    for (const t of ['Ny tur', 'Vad heter turen?', 'När? (frivilligt)', 'Datum', 'Antal dagar', 'Från', 'Till', 'type="date"', 'fylla i det senare i turen', 'Avbryt', 'Skapa tur', 'aria-label="Stäng"']) expect(html).toContain(t)
+    for (const t of ['Vad heter turen?', 'När? (frivilligt)', 'Datum', 'Antal dagar', 'Från', 'Till', 'type="date"', 'fylla i det senare i turen', 'Skapa tur']) expect(html).toContain(t)
+    expect(html).not.toContain('Avbryt')
     expect(html).not.toContain('Vänner som ska med')
   })
 

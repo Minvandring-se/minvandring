@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useState } from 'react'
-import { Link, Outlet, useLocation, useSearchParams } from 'react-router'
+import { Link, Outlet, useLocation } from 'react-router'
 import type { AppKontext } from '@/components/app/appKontext'
 import { Bottenmeny } from '@/components/app/Bottenmeny'
 import { DetaljerDarManStar } from '@/components/app/DetaljerDarManStar'
@@ -13,6 +13,7 @@ import { Sidfot } from '@/components/Sidfot'
 import { NyTurRuta } from '@/components/tur/NyTurRuta'
 import { useDinaTurer } from '@/hooks/useDinaTurer'
 import { useNotiser } from '@/hooks/useNotiser'
+import { useNyTur } from '@/hooks/useNyTur'
 import { arProfilbildHamtad, useProfilbilder } from '@/hooks/useProfilbilder'
 import { useSession } from '@/hooks/useSession'
 import { aktivSida } from '@/lib/meny'
@@ -55,19 +56,8 @@ export function AppSkal() {
       })
   }, [anvandarId])
 
-  // Ny tur öppnas som en stor ruta på den sida man är på, med ?ny=1 i adressen (Ny tur på Hem, i menyn och på Mina turer).
-  const [sok, setSok] = useSearchParams()
-  const nyTur = sok.get('ny') === '1'
-  const stangNyTur = () =>
-    setSok(
-      (s) => {
-        const ny = new URLSearchParams(s)
-        ny.delete('ny')
-        ny.delete('grupp')
-        return ny
-      },
-      { replace: true },
-    )
+  // Ny tur öppnas där man står, med ?ny=1 i adressen (Ny tur på Hem, i menyn, på Mina turer och med en grupp på Vänner).
+  const nyTur = useNyTur()
 
   const kontext: AppKontext = { anvandarId, epost: session?.user.email ?? '', namn, profilHamtad, setNamn, bildUppdaterad, setBildUppdaterad, notiser }
 
@@ -142,7 +132,7 @@ export function AppSkal() {
             >
               <Outlet context={kontext} />
               <DetaljerDarManStar />
-              {nyTur && <NyTurRuta anvandarId={anvandarId} grupp={sok.get('grupp')} onStang={stangNyTur} />}
+              {nyTur.oppen && <NyTurRuta anvandarId={anvandarId} grupp={nyTur.grupp} onStang={nyTur.stang} />}
             </Suspense>
             </Felgrans>
           </div>

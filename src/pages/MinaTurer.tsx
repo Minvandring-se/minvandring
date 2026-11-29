@@ -1,7 +1,7 @@
 import { Plus } from 'lucide-react'
 import { Ikon } from '@/components/ikoner/Ikon'
 import { useEffect, useState } from 'react'
-import { useLocation, useSearchParams } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { useApp } from '@/components/app/appKontext'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { SidRubrik } from '@/components/app/SidRubrik'
@@ -13,6 +13,7 @@ import { NastaTurKort, TurRadKort, type TurMedDeltagare } from '@/components/app
 import { mindTurlista, minnsTurlistan } from '@/components/app/turlistaMinne'
 import { Button } from '@/components/ui/button'
 import { useSidtitel } from '@/hooks/useSidtitel'
+import { useNyTur } from '@/hooks/useNyTur'
 import { supabase } from '@/lib/supabase'
 import { delaUppTurer, flerTurer, halsning, lokaltDatum } from '@/lib/turlista'
 import { cn } from '@/lib/utils'
@@ -23,7 +24,8 @@ export function MinaTurer() {
   const [laddfel, setLaddfel] = useState(false)
   // Räknas upp av Försök igen, så att listan hämtas igen.
   const [omgang, setOmgang] = useState(0)
-  const [, setSok] = useSearchParams()
+  const navigate = useNavigate()
+  const nyTur = useNyTur()
   // Fliken man själv har valt. Innan dess gäller den förvalda (Tidigare när inga kommande turer finns).
   const [valdFlik, setValdFlik] = useState<'kommande' | 'tidigare' | null>(null)
   // Besked från sidan man kom ifrån, till exempel att en tur har raderats.
@@ -45,9 +47,10 @@ export function MinaTurer() {
       })
   }, [anvandarId, omgang])
 
-  /** Ny tur öppnas som en stor ruta i ramen (AppSkal), med ?ny=1 i adressen. */
+  /** Ny tur öppnas i ramen (AppSkal), med ?ny=1 i adressen. */
   function visaFormular() {
-    setSok({ ny: '1' })
+    const l = nyTur.lank()
+    navigate(l.to, { state: l.state })
   }
 
   const idag = lokaltDatum()

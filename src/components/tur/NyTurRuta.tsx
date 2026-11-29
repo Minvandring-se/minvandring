@@ -1,12 +1,11 @@
-import { X } from 'lucide-react'
-import { useEffect, useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import type { TurMedDeltagare } from '@/components/app/TurKort'
 import { glomTurlistan, mindTurlista } from '@/components/app/turlistaMinne'
 import { Button } from '@/components/ui/button'
 import { Delval } from '@/components/ui/delval'
-import { Dialog } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { Panel } from '@/components/ui/panel'
 import { Select } from '@/components/ui/select'
 import { VanVal } from '@/components/vanner/VanVal'
 import { useGrupper } from '@/hooks/useGrupper'
@@ -14,7 +13,6 @@ import { laggTillVannerITur, useMinaVanner } from '@/hooks/useVanner'
 import { valjGrupp } from '@/lib/grupper'
 import { MAX_DAGAR, MAX_TURNAMN, tolkaNyTur, type Nar } from '@/lib/nytur'
 import { supabase } from '@/lib/supabase'
-import { cn } from '@/lib/utils'
 import { sammaSom, turerMedVanner } from '@/lib/vanner'
 
 /** Ens turer med deltagare, för Fyll i vännerna från. Den sparade listan används direkt om den finns. */
@@ -37,21 +35,22 @@ function useTurerMedDeltagare(anvandarId: string | null): TurMedDeltagare[] {
 }
 
 /**
- * Ny tur som en ruta mitt på skärmen. På dator är den cirka 50 rem bred och så hög som innehållet, och appen bakom blir
- * suddig och mörkare. I mobil täcker den hela skärmen. Bara det viktigaste: namnet, När (datum eller antal dagar) och
- * vännerna som ska med. Skapa tur skapar turen, lägger till vännerna som redigerare och öppnar turen. Allt annat
- * ställs in i turen efteråt. grupp är en grupp från adressen (?grupp=, Ny tur med gruppen på Vänner).
+ * Ny tur i en panel mitt på skärmen (Panel med mitten): ett ark nerifrån i mobil och en ruta i mitten från md. Bara
+ * det viktigaste: namnet, När (datum eller antal dagar) och vännerna som ska med. Skapa tur står i foten, och krysset
+ * stänger. Skapa tur skapar turen, lägger till vännerna som redigerare och öppnar turen. Allt annat ställs in i turen
+ * efteråt. grupp är en grupp från adressen (?grupp=, Ny tur med gruppen på Vänner).
  */
 export function NyTurRuta({ anvandarId, grupp, onStang }: { anvandarId: string | null; grupp: string | null; onStang: () => void }) {
   return (
-    <Dialog
-      etikett="Ny tur"
-      onStang={onStang}
-      // Hela skärmen i mobil. På dator en ruta efter innehållet, med suddig bakgrund (bara mörk ton där blur saknas).
-      className="h-dvh max-h-none w-full rounded-none backdrop:backdrop-blur-[5px] sm:h-fit sm:max-h-[calc(100dvh-3rem)] sm:w-[min(100%-3rem,50rem)] sm:rounded-yta"
-    >
-      <NyTurInnehall anvandarId={anvandarId} grupp={grupp} onStang={onStang} />
-    </Dialog>
+    <NyTurInnehall
+      anvandarId={anvandarId}
+      grupp={grupp}
+      ram={(falt, fot) => (
+        <Panel etikett="Ny tur" rubrik={<h2 className="text-2xl">Ny tur</h2>} mitten onStang={onStang} fot={fot}>
+          {falt}
+        </Panel>
+      )}
+    />
   )
 }
 
@@ -61,8 +60,22 @@ const LAGEN: readonly { nyckel: Lage; namn: string }[] = [
   { nyckel: 'dagar', namn: 'Antal dagar' },
 ]
 
-/** Formuläret i rutan: namn och När till vänster, vännerna till höger, och Avbryt och Skapa tur längst ner. */
-export function NyTurInnehall({ anvandarId, grupp = null, onStang }: { anvandarId: string | null; grupp?: string | null; onStang: () => void }) {
+/** Formuläret i rutan: namnet, När och vännerna, och Skapa tur i foten. */
+export function NyTurInnehall({
+  anvandarId,
+  grupp = null,
+  ram = (falt, fot) => (
+    <>
+      {falt}
+      {fot}
+    </>
+  ),
+}: {
+  anvandarId: string | null
+  grupp?: string | null
+  /** Lägger formuläret i en ram, till exempel en panel: fälten blir innehållet och Skapa tur blir foten. */
+  ram?: (falt: ReactNode, fot: ReactNode) => ReactNode
+}) {
   const navigate = useNavigate()
   const id = useId()
   const [namn, setNamn] = useState('')
@@ -130,180 +143,165 @@ export function NyTurInnehall({ anvandarId, grupp = null, onStang }: { anvandarI
     if (narFel) setFalt(null)
   }
 
-  return (
-    <form onSubmit={skapa} noValidate className="flex h-full flex-col bg-card sm:h-auto">
-      <div className="flex items-center justify-between gap-4 border-b border-border px-5 py-3 sm:px-8 sm:py-4">
-        <h2 className="text-2xl lg:text-3xl">Ny tur</h2>
-        <Button type="button" variant="ghost" className="-mr-2 size-11 px-0" aria-label="Stäng" onClick={onStang}>
-          <X className="size-5" aria-hidden />
-        </Button>
-      </div>
-
-      <div className="flex-1 overflow-y-auto px-5 py-6 sm:px-8">
-        <div className={cn('grid gap-8', harVanner && 'md:grid-cols-2')}>
-          <div className="space-y-8">
-            <div className="space-y-1">
-              <label htmlFor={`${id}-namn`} className="block font-medium">
-                Vad heter turen?
-              </label>
-              <Input
-                id={`${id}-namn`}
-                data-autofokus
-                placeholder="Till exempel Sarek 2027"
-                maxLength={MAX_TURNAMN}
-                value={namn}
-                aria-invalid={falt?.falt === 'namn'}
-                aria-describedby={falt?.falt === 'namn' ? `${id}-namnfel` : undefined}
-                onChange={(e) => {
-                  setNamn(e.target.value)
-                  if (falt?.falt === 'namn') setFalt(null)
-                }}
-                className="h-12 text-lg"
-              />
-              {falt?.falt === 'namn' && (
-                <p id={`${id}-namnfel`} className="text-sm text-destructive">
-                  {falt.fel}
-                </p>
-              )}
-            </div>
-
-            <fieldset className="space-y-3" aria-describedby={narFel ? `${id}-narfel` : `${id}-narhjalp`}>
-              <legend className="mb-2 font-medium">När? (frivilligt)</legend>
-              <Delval
-                etikett="När"
-                delar={LAGEN}
-                vald={lage}
-                onValj={(l) => {
-                  setLage(l)
-                  setFalt(null)
-                }}
-              />
-              {lage === 'datum' ? (
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <label htmlFor={`${id}-fran`} className="block text-sm text-muted-foreground">
-                      Från
-                    </label>
-                    <Input
-                      id={`${id}-fran`}
-                      type="date"
-                      value={avresa}
-                      aria-invalid={falt?.falt === 'datum'}
-                      onChange={(e) => {
-                        setAvresa(e.target.value)
-                        andraNar()
-                      }}
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label htmlFor={`${id}-till`} className="block text-sm text-muted-foreground">
-                      Till
-                    </label>
-                    <Input
-                      id={`${id}-till`}
-                      type="date"
-                      value={hemkomst}
-                      min={avresa || undefined}
-                      aria-invalid={falt?.falt === 'datum'}
-                      onChange={(e) => {
-                        setHemkomst(e.target.value)
-                        andraNar()
-                      }}
-                    />
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-1">
-                  <label htmlFor={`${id}-dagar`} className="block text-sm text-muted-foreground">
-                    Vandringsdagar
-                  </label>
-                  <Input
-                    id={`${id}-dagar`}
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    max={MAX_DAGAR}
-                    step={1}
-                    value={dagar}
-                    aria-invalid={falt?.falt === 'dagar'}
-                    onChange={(e) => {
-                      setDagar(e.target.value)
-                      andraNar()
-                    }}
-                    className="w-32"
-                  />
-                </div>
-              )}
-              {narFel ? (
-                <p id={`${id}-narfel`} className="text-sm text-destructive">
-                  {narFel}
-                </p>
-              ) : (
-                <p id={`${id}-narhjalp`} className="text-sm text-muted-foreground">
-                  {lage === 'datum'
-                    ? 'Vandringsdagarna räknas från datumen. Du kan också fylla i det senare i turen.'
-                    : `Högst ${MAX_DAGAR} dagar. Datumen kan du fylla i senare i turen.`}
-                </p>
-              )}
-            </fieldset>
+  return ram(
+    <form id={`${id}-formular`} onSubmit={skapa} noValidate>
+      <div className="grid gap-8">
+        <div className="space-y-8">
+          <div className="space-y-1">
+            <label htmlFor={`${id}-namn`} className="block font-medium">
+              Vad heter turen?
+            </label>
+            <Input
+              id={`${id}-namn`}
+              data-autofokus
+              placeholder="Till exempel Sarek 2027"
+              maxLength={MAX_TURNAMN}
+              value={namn}
+              aria-invalid={falt?.falt === 'namn'}
+              aria-describedby={falt?.falt === 'namn' ? `${id}-namnfel` : undefined}
+              onChange={(e) => {
+                setNamn(e.target.value)
+                if (falt?.falt === 'namn') setFalt(null)
+              }}
+              className="h-12 text-lg"
+            />
+            {falt?.falt === 'namn' && (
+              <p id={`${id}-namnfel`} className="text-sm text-destructive">
+                {falt.fel}
+              </p>
+            )}
           </div>
 
-          {harVanner && (
-            <div className="space-y-6">
-              {(minaGrupper.length > 0 || tidigare.length > 0) && (
+          <fieldset className="space-y-3" aria-describedby={narFel ? `${id}-narfel` : `${id}-narhjalp`}>
+            <legend className="mb-2 font-medium">När? (frivilligt)</legend>
+            <Delval
+              etikett="När"
+              delar={LAGEN}
+              vald={lage}
+              onValj={(l) => {
+                setLage(l)
+                setFalt(null)
+              }}
+            />
+            {lage === 'datum' ? (
+              <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label htmlFor={`${id}-franval`} className="block font-medium">
-                    Fyll i vännerna från
+                  <label htmlFor={`${id}-fran`} className="block text-sm text-muted-foreground">
+                    Från
                   </label>
-                  <Select id={`${id}-franval`} value={fran} onChange={(e) => fyllI(e.target.value)}>
-                    <option value="">Välj en grupp eller en tidigare tur</option>
-                    {minaGrupper.length > 0 && (
-                      <optgroup label="Grupper">
-                        {minaGrupper.map((g) => (
-                          <option key={g.id} value={`g:${g.id}`}>
-                            {g.namn}
-                          </option>
-                        ))}
-                      </optgroup>
-                    )}
-                    {tidigare.length > 0 && (
-                      <optgroup label="Samma som i">
-                        {tidigare.map((t) => (
-                          <option key={t.id} value={`t:${t.id}`}>
-                            {t.namn}
-                          </option>
-                        ))}
-                      </optgroup>
-                    )}
-                  </Select>
+                  <Input
+                    id={`${id}-fran`}
+                    type="date"
+                    value={avresa}
+                    aria-invalid={falt?.falt === 'datum'}
+                    onChange={(e) => {
+                      setAvresa(e.target.value)
+                      andraNar()
+                    }}
+                  />
                 </div>
-              )}
-              <VanVal rubrik="Vänner som ska med" vanner={vanner} valda={valda} onAndra={setValda} />
-            </div>
-          )}
+                <div className="space-y-1">
+                  <label htmlFor={`${id}-till`} className="block text-sm text-muted-foreground">
+                    Till
+                  </label>
+                  <Input
+                    id={`${id}-till`}
+                    type="date"
+                    value={hemkomst}
+                    min={avresa || undefined}
+                    aria-invalid={falt?.falt === 'datum'}
+                    onChange={(e) => {
+                      setHemkomst(e.target.value)
+                      andraNar()
+                    }}
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-1">
+                <label htmlFor={`${id}-dagar`} className="block text-sm text-muted-foreground">
+                  Vandringsdagar
+                </label>
+                <Input
+                  id={`${id}-dagar`}
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={MAX_DAGAR}
+                  step={1}
+                  value={dagar}
+                  aria-invalid={falt?.falt === 'dagar'}
+                  onChange={(e) => {
+                    setDagar(e.target.value)
+                    andraNar()
+                  }}
+                  className="w-32"
+                />
+              </div>
+            )}
+            {narFel ? (
+              <p id={`${id}-narfel`} className="text-sm text-destructive">
+                {narFel}
+              </p>
+            ) : (
+              <p id={`${id}-narhjalp`} className="text-sm text-muted-foreground">
+                {lage === 'datum'
+                  ? 'Vandringsdagarna räknas från datumen. Du kan också fylla i det senare i turen.'
+                  : `Högst ${MAX_DAGAR} dagar. Datumen kan du fylla i senare i turen.`}
+              </p>
+            )}
+          </fieldset>
         </div>
-        <p className="mt-8 text-sm text-muted-foreground">
-          {harVanner
-            ? 'Vännerna läggs till som redigerare och får en notis. Startpunkt, etapper och fler deltagare lägger du till inne i turen.'
-            : 'Startpunkt, etapper och deltagare lägger du till inne i turen.'}
-        </p>
-      </div>
 
-      <div className="border-t border-border px-5 py-3 sm:px-8 sm:py-4">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
-          {fel && (
-            <p role="alert" className="text-sm text-destructive sm:mr-auto">
-              {fel}
-            </p>
-          )}
-          <Button type="button" variant="outline" size="lg" onClick={onStang} className="w-full sm:w-auto">
-            Avbryt
-          </Button>
-          <Button type="submit" size="lg" disabled={skapar} className="w-full sm:w-auto">
-            {skapar ? 'Skapar …' : 'Skapa tur'}
-          </Button>
-        </div>
+        {harVanner && (
+          <div className="space-y-6">
+            {(minaGrupper.length > 0 || tidigare.length > 0) && (
+              <div className="space-y-1">
+                <label htmlFor={`${id}-franval`} className="block font-medium">
+                  Fyll i vännerna från
+                </label>
+                <Select id={`${id}-franval`} value={fran} onChange={(e) => fyllI(e.target.value)}>
+                  <option value="">Välj en grupp eller en tidigare tur</option>
+                  {minaGrupper.length > 0 && (
+                    <optgroup label="Grupper">
+                      {minaGrupper.map((g) => (
+                        <option key={g.id} value={`g:${g.id}`}>
+                          {g.namn}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                  {tidigare.length > 0 && (
+                    <optgroup label="Samma som i">
+                      {tidigare.map((t) => (
+                        <option key={t.id} value={`t:${t.id}`}>
+                          {t.namn}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                </Select>
+              </div>
+            )}
+            <VanVal rubrik="Vänner som ska med" vanner={vanner} valda={valda} onAndra={setValda} />
+          </div>
+        )}
       </div>
-    </form>
+      <p className="mt-8 text-sm text-muted-foreground">
+        {harVanner
+          ? 'Vännerna läggs till som redigerare och får en notis. Startpunkt, etapper och fler deltagare lägger du till inne i turen.'
+          : 'Startpunkt, etapper och deltagare lägger du till inne i turen.'}
+      </p>
+    </form>,
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <Button type="submit" form={`${id}-formular`} disabled={skapar} className="w-full sm:w-auto">
+        {skapar ? 'Skapar …' : 'Skapa tur'}
+      </Button>
+      {fel && (
+        <p role="alert" className="text-sm text-destructive">
+          {fel}
+        </p>
+      )}
+    </div>,
   )
 }
