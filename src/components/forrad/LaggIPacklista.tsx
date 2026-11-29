@@ -40,6 +40,8 @@ export function LaggIPacklista({ saker, onKlar, onStang }: { saker: Forradssak[]
   const [sparar, setSparar] = useState(false)
   const mallar = lage.lage === 'klar' ? lage.mallar : []
   const valtNy = vald === NY || (lage.lage === 'klar' && mallar.length === 0)
+  // Knappen säger vart sakerna hamnar, till exempel "Lägg till 2 saker i Vinterfjäll".
+  const malnamn = valtNy ? (namn.trim() || 'en ny packlista') : (mallar.find((m) => m.id === vald)?.namn ?? 'packlistan')
 
   async function laggTill(e?: FormEvent) {
     e?.preventDefault()
@@ -88,7 +90,7 @@ export function LaggIPacklista({ saker, onKlar, onStang }: { saker: Forradssak[]
       }
       fot={
         <Button className="w-full" type="submit" form={`${id}-form`} disabled={sparar || lage.lage !== 'klar' || (!valtNy && !vald)}>
-          {sparar ? 'Lägger till …' : `Lägg till ${sakerText(saker.length)}`}
+          {sparar ? 'Lägger till …' : `Lägg till ${sakerText(saker.length)} i ${malnamn}`}
         </Button>
       }
     >

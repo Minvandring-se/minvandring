@@ -1,7 +1,7 @@
-import { ChartColumn, ChevronDown, ListPlus, ExternalLink, NotebookPen, Pencil, Plus, RotateCcw, Trash2, Undo2, X } from 'lucide-react'
+import { Check, ChartColumn, ChevronDown, ListPlus, ExternalLink, NotebookPen, Pencil, Plus, RotateCcw, Trash2, Undo2, X } from 'lucide-react'
 import { Kategoriikon } from '@/components/forrad/Kategoriikon'
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { Link, useLocation, useSearchParams } from 'react-router'
+import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { SidRubrik } from '@/components/app/SidRubrik'
@@ -17,7 +17,6 @@ import { SakFormular } from '@/components/forrad/SakFormular'
 import { TaBortSak } from '@/components/forrad/TaBortSak'
 import { Button } from '@/components/ui/button'
 import { Bricka } from '@/components/ui/bricka'
-import { Flikrad } from '@/components/ui/flikrad'
 import { KommerSnart, KommerSnartEtikett } from '@/components/ui/kommerSnart'
 import { AktivaFilter, Filterknapp, Filterpanel, Hojdkurvor, type AktivtFilter } from '@/components/ui/sokruta'
 import { SokFalt } from '@/components/ui/sokfalt'
@@ -40,6 +39,7 @@ import {
   underkategoriFor,
   valdaSummor,
   vaxlaAlla,
+  viktstatus,
   viktjamforelse,
   type Forval,
   type KategoriNyckel,
@@ -105,6 +105,8 @@ export function Forrad() {
   // Packlistan de markerade sakerna senast lades i.
   const [iPacklista, setIPacklista] = useState<Tillagda | null>(null)
   const [valda, setValda] = useState<ReadonlySet<string>>(new Set())
+  // Uppmaningen att markera prylar, när man trycker Lägg till i packlista utan att ha valt något.
+  const [uppmaning, setUppmaning] = useState(false)
 
   // Räknas upp när något har sparats eller tagits bort, så att listan hämtas igen.
   const [omgang, setOmgang] = useState(0)
@@ -147,7 +149,10 @@ export function Forrad() {
     onAndrad: hamtaOm,
     onAvbryt: () => setOppet(null),
     valda,
-    onVaxla: (ids) => setValda((v) => vaxlaAlla(v, ids)),
+    onVaxla: (ids) => {
+      setUppmaning(false)
+      setValda((v) => vaxlaAlla(v, ids))
+    },
     onTaBort: (sakId) => bort.taBort([sakId]),
   }
   const ny = oppet !== null && 'ny' in oppet ? oppet.ny : null
@@ -186,13 +191,9 @@ export function Forrad() {
   return (
     // Plats längst ner för den fasta raden, så att den sista saken går att se och trycka på.
     <div className={cn('space-y-5', (visaRad || bort.vantar.length > 0) && 'pb-44 lg:pb-28')}>
-      <SidRubrik
-        rubrik="Mitt förråd"
-        text={saker === null || laddfel ? undefined : `${sakerText(alla.length)} · ${formateraVikt(summa.viktG)} totalt i förrådet`}
-        knappar={laggTillKnapp}
-      />
+      <SidRubrik rubrik="Mitt förråd" knappar={laggTillKnapp} />
 
-      <Forradsdelar antal={alla.length} />
+      {alla.length > 0 && <Oversiktsrad saker={alla} viktG={summa.viktG} kategorier={summa.grupper.length} granskar={!!val.granska} onGranska={() => setVal({ ...val, granska: !val.granska })} />}
 
       {alla.length > 0 && <Verktygsrad val={val} onVal={setVal} onSok={setSok} saker={alla} visas={visade.length} onOversikt={() => setOppet({ oversikt: true })} />}
 
@@ -334,6 +335,15 @@ export function Forrad() {
             />
           ) : (
             <div className="space-y-3">
+              <Packlistingang
+                antal={valt.antal}
+                uppmaning={uppmaning}
+                onKlick={() => {
+                  if (valt.antal === 0) return setUppmaning(true)
+                  setIPacklista(null)
+                  setOppet({ packlista: true })
+                }}
+              />
               {delar.map((del) => (
                 <Kategoridel key={del.kategori.nyckel} del={del} sortering={val.sortering} {...radhjalp} />
               ))}
@@ -402,7 +412,7 @@ const fastRad =
 /** Den mörkgröna raden när något är markerat, så att den syns tydligt mot listan i både ljust och mörkt läge. */
 const valRad = fastRad.replace('border border-border bg-card', 'border border-yta-stark-linje bg-yta-stark text-yta-stark-foreground').replace('shadow-soft', 'shadow-[var(--shadow-lyft)]')
 
-/** Raden när något är markerat: antal och känd vikt, Avmarkera, Ta bort och Lägg till i packlista. */
+/** Raden när något är markerat: antal och känd vikt, Ta bort, Avmarkera och Välj packlista. */
 function Atgardsrad({
   antal,
   viktG,
@@ -440,7 +450,7 @@ function Atgardsrad({
         </button>
         <Button variant="hjortron" onClick={onPacklista}>
           <ListPlus className="size-4" aria-hidden />
-          Lägg till i packlista
+          Välj packlista
         </Button>
       </div>
       {angra && (
@@ -541,17 +551,73 @@ function SaknadRuta({ saknad, onValj }: { saknad: SaknadGrundsak; onValj: () => 
 }
 
 /**
- * Förrådets delar, som flikar. Bara Mitt förråd finns. Önskelista, Utlånat och Pensionerat kräver en ändring i
- * databasen och visas med "Snart", utan länk. Mitt förråd behåller sök och filter i adressen.
+ * Den låga översiktsraden under rubriken: hur många saker och kategorier, hela förrådets vikt och Granska vikter,
+ * som visar bara saker vars vikt saknas eller är uppskattad. Allt har vikt: då står det i stället.
  */
-function Forradsdelar({ antal }: { antal: number }) {
-  const { search } = useLocation()
+function Oversiktsrad({ saker, viktG, kategorier, granskar, onGranska }: { saker: Forradssak[]; viktG: number; kategorier: number; granskar: boolean; onGranska: () => void }) {
+  const status = saker.map(viktstatus)
+  const saknas = status.filter((s) => s === 'saknas').length
+  const uppskattad = status.filter((s) => s === 'uppskattad').length
+  const delar = [uppskattad > 0 && `${uppskattad} med uppskattad vikt`, saknas > 0 && `${saknas} utan vikt`].filter(Boolean).join(', ')
   return (
-    <Flikrad
-      etikett="Förrådets delar"
-      aktiv="forrad"
-      flikar={[{ nyckel: 'forrad', namn: 'Mitt förråd', till: `/forrad${search}`, antal }, ...FORRAD_EXEMPEL.flikar.map((f) => ({ nyckel: f.namn, namn: f.namn }))]}
-    />
+    <section aria-label="Översikt" className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border border-border bg-card px-4 py-2">
+      <p className="text-sm text-muted-foreground">
+        <span className="font-semibold text-foreground tabular-nums">{sakerText(saker.length)}</span> · {kategorier === 1 ? '1 kategori' : `${kategorier} kategorier`}
+      </p>
+      <p className="text-sm text-muted-foreground">
+        <span className="font-heading text-xl font-semibold text-foreground tabular-nums">{formateraVikt(viktG)}</span> totalt
+      </p>
+      <div className="flex min-h-11 flex-wrap items-center gap-x-3 sm:ml-auto">
+        {delar ? (
+          <>
+            <span className="text-sm text-muted-foreground">
+              <Prick />
+              {delar}
+            </span>
+            <Button variant="outline" aria-pressed={granskar} onClick={onGranska} className={cn(granskar && 'border-primary bg-primary-soft')}>
+              {granskar ? 'Visa alla vikter' : 'Granska vikter'}
+            </Button>
+          </>
+        ) : (
+          <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+            <Check className="size-4 text-primary" aria-hidden />
+            Alla saker har en känd vikt
+          </span>
+        )}
+      </div>
+    </section>
+  )
+}
+
+/**
+ * Ingången till packlistorna, ovanför första kategorin. Med markerade prylar öppnar den valet av packlista, utan
+ * visar den uppmaningen att markera prylar först.
+ */
+function Packlistingang({ antal, uppmaning, onKlick }: { antal: number; uppmaning: boolean; onKlick: () => void }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+      <Button variant="outline" onClick={onKlick}>
+        <ListPlus className="size-4" aria-hidden />
+        Lägg till i packlista
+      </Button>
+      <p role="status" className={cn('text-sm', uppmaning ? 'font-medium text-accent-strong' : 'text-muted-foreground')}>
+        {uppmaning ? 'Markera de prylar du vill lägga till i listan nedanför.' : antal > 0 ? `${antal === 1 ? '1 vald' : `${antal} valda`}` : 'Markera prylarna med rutan till vänster.'}
+      </p>
+    </div>
+  )
+}
+
+/** En rund kryssruta i appens färger, med en bock när den är vald. Själva rutan är en vanlig kryssruta för tangentbord och skärmläsare. */
+function Kryssruta(props: Omit<ComponentProps<'input'>, 'type' | 'className'>) {
+  return (
+    <span className="relative inline-flex size-6 shrink-0">
+      <input
+        type="checkbox"
+        {...props}
+        className="peer size-6 cursor-pointer appearance-none rounded-md border-2 border-primary/50 bg-card transition-colors checked:border-primary checked:bg-primary hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      />
+      <Check className="pointer-events-none absolute inset-0 m-auto size-4 text-primary-foreground opacity-0 peer-checked:opacity-100" strokeWidth={3} aria-hidden />
+    </span>
   )
 }
 
@@ -585,7 +651,7 @@ function Verktygsrad({ val, onVal, onSok, saker, visas, onOversikt }: { val: Lis
   useEffect(() => {
     if (!sokdel.current?.contains(document.activeElement)) setText(val.sok)
   }, [val.sok])
-  const rensa = () => onVal(valjKategori(val, '', ''))
+  const rensa = () => onVal({ ...valjKategori(val, '', ''), granska: false })
   const underetikett = underkategorivalIForradet(saker, val.kategori, val.underkategori).find((u) => u.nyckel === val.underkategori)?.etikett
   const aktiva: AktivtFilter[] = val.kategori
     ? [
@@ -593,6 +659,7 @@ function Verktygsrad({ val, onVal, onSok, saker, visas, onOversikt }: { val: Lis
         ...(val.underkategori ? [{ nyckel: 'underkategori', text: underetikett ?? val.underkategori, onTaBort: () => onVal(valjKategori(val, val.kategori, '')) }] : []),
       ]
     : []
+  if (val.granska) aktiva.push({ nyckel: 'granska', text: 'Saknad eller uppskattad vikt', onTaBort: () => onVal({ ...val, granska: false }) })
   return (
     <section aria-label="Sök och sortera" className="space-y-2">
       {/* Den mörkgröna sökytan med höjdkurvor, som på de andra söksidorna, men bara med sökfältet och knapparna. */}
@@ -763,7 +830,7 @@ function Sakrad({
     <div className={cn(vald && 'bg-primary-soft')}>
       <div className="flex items-stretch">
         <label className="flex min-h-14 w-14 shrink-0 cursor-pointer items-center justify-center">
-          <input type="checkbox" checked={vald} onChange={onVaxla} aria-labelledby={`${id}-namn`} className="size-5 accent-primary" />
+          <Kryssruta checked={vald} onChange={onVaxla} aria-labelledby={`${id}-namn`} />
         </label>
         <span aria-hidden className="my-3 w-px shrink-0 bg-border" />
         <button

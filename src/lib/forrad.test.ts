@@ -29,6 +29,8 @@ import {
   viktjamforelse,
   type SakFalt,
   valdaSummor,
+  viktstatus,
+  behoverGranskas,
 } from './forrad'
 import type { ForradsProdukt, Forradssak } from './typer'
 
@@ -646,5 +648,30 @@ describe('valdaSummor', () => {
 
   it('bryr sig inte om id som inte finns i förrådet', () => {
     expect(valdaSummor([sak({ id: 'a', antal: 1, vikt_g: 100 })], new Set(['a', 'borta']))).toEqual({ antal: 1, viktG: 100, utanVikt: 0 })
+  })
+})
+
+describe('viktstatus och behoverGranskas', () => {
+  const fran = (vikt_g: number | null, p = katalogprodukt()) => sak({ produkt_id: 'p1', kategori: 'talt', vikt_g, produkter: p })
+
+  it('saknas när vikten saknas', () => {
+    expect(viktstatus(sak({ vikt_g: null }))).toBe('saknas')
+    expect(behoverGranskas(sak({ vikt_g: null }))).toBe(true)
+  })
+
+  it('uppskattad när katalogens vikt inte är granskad, eller kommer från en butik', () => {
+    expect(viktstatus(fran(1700))).toBe('uppskattad')
+    expect(viktstatus(fran(1700, katalogprodukt({ granskad: '2026-11-01', kalla_typ: 'butik' })))).toBe('uppskattad')
+  })
+
+  it('känd när katalogens vikt är granskad eller stickprovskontrollerad', () => {
+    expect(viktstatus(fran(1700, katalogprodukt({ granskad: '2026-11-01' })))).toBe('kand')
+    expect(viktstatus(fran(1700, katalogprodukt({ kontrollerad: '2026-11-02' })))).toBe('kand')
+  })
+
+  it('känd när man har skrivit vikten själv, i en egen sak eller som egen vikt', () => {
+    expect(viktstatus(sak({ vikt_g: 500 }))).toBe('kand')
+    expect(viktstatus(fran(1650))).toBe('kand')
+    expect(behoverGranskas(fran(1650))).toBe(false)
   })
 })
