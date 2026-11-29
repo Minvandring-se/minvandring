@@ -3,7 +3,9 @@
 //   npm run receptbilder                      läser "Claude outputs/receptbilder"
 //   npm run receptbilder -- <mapp>            läser en annan mapp
 //
-// Varje mapp har <mapp>-kort och <mapp>-receptvy, som PNG och SVG eller bara SVG. PNG används när den finns.
+// Varje mapp har <mapp>-kort och <mapp>-receptvy, som PNG och SVG eller bara SVG. PNG används när den finns. Den kan också
+// ha <mapp>-stor, en stående bild (1200 × 1500, 4:5) till den stora vyn på dator. Den blir <id>-stor-600.webp och
+// <id>-stor-1200.webp, och src/lib/receptbilderstora.ts får listan över recepten som har den. Utan den används den breda.
 // Ut kommer <id>-kort-600.webp, <id>-kort-1200.webp, <id>-vy-900.webp och <id>-vy-1800.webp, där id är receptets
 // id i supabase/katalog/recept/recept.csv. Kvaliteten sänks tills en bild är under 60 kB. Se docs/katalog/recept.md.
 import fs from 'node:fs'
@@ -25,6 +27,8 @@ const UNDANTAG = {
 const STORLEKAR = [
   { fil: 'kort', namn: 'kort', bredder: [600, 1200] },
   { fil: 'receptvy', namn: 'vy', bredder: [900, 1800] },
+  // Valfri: den stående bilden till den stora vyn. Den är större, så gränsen är högre.
+  { fil: 'stor', namn: 'stor', bredder: [600, 1200], valfri: true, maxByte: 140 * 1024 },
 ]
 
 /** "Bönsallad med majs och lime" blir "bonsallad-med-majs-och-lime". */
@@ -50,10 +54,10 @@ function recept() {
   return rader.map((r) => r.split(',')).map((f) => ({ id: f[id], namn: f[namn] }))
 }
 
-async function webp(fran, bredd, till) {
+async function webp(fran, bredd, till, maxByte = MAX_BYTE) {
   for (let kvalitet = 82; kvalitet >= 40; kvalitet -= 6) {
     const data = await sharp(fran, { density: 300 }).resize({ width: bredd }).webp({ quality: kvalitet, effort: 6 }).toBuffer()
-    if (data.length <= MAX_BYTE || kvalitet - 6 < 40) {
+    if (data.length <= maxByte || kvalitet - 6 < 40) {
       fs.writeFileSync(till, data)
       return { kvalitet, kb: Math.round(data.length / 1024) }
     }
@@ -66,6 +70,7 @@ const mappar = fs.readdirSync(kalla, { withFileTypes: true }).filter((d) => d.is
 fs.mkdirSync(mal, { recursive: true })
 
 const kopplade = new Set()
+const stora = []
 const utanRecept = []
 for (const mapp of mappar.sort()) {
   const id = UNDANTAG[mapp] ?? efterSlug.get(mapp)
@@ -76,16 +81,27 @@ for (const mapp of mappar.sort()) {
   for (const s of STORLEKAR) {
     const bas = path.join(kalla, mapp, `${mapp}-${s.fil}`)
     const fran = fs.existsSync(`${bas}.png`) ? `${bas}.png` : fs.existsSync(`${bas}.svg`) ? `${bas}.svg` : null
-    if (!fran) throw new Error(`${mapp}: ${mapp}-${s.fil}.png eller .svg saknas.`)
-    for (const bredd of s.bredder) {
-      const ut = await webp(fran, bredd, path.join(mal, `${id}-${s.namn}-${bredd}.webp`))
-      console.log(`${id}-${s.namn}-${bredd}.webp  ${ut.kb} kB  (kvalitet ${ut.kvalitet}, från ${path.extname(fran).slice(1)})${ut.kb > 60 ? '  ÖVER 60 kB' : ''}`)
+    if (!fran) {
+      if (s.valfri) continue
+      throw new Error(`${mapp}: ${mapp}-${s.fil}.png eller .svg saknas.`)
     }
+    const grans = (s.maxByte ?? MAX_BYTE) / 1024
+    for (const bredd of s.bredder) {
+      const ut = await webp(fran, bredd, path.join(mal, `${id}-${s.namn}-${bredd}.webp`), s.maxByte)
+      console.log(`${id}-${s.namn}-${bredd}.webp  ${ut.kb} kB  (kvalitet ${ut.kvalitet}, från ${path.extname(fran).slice(1)})${ut.kb > grans ? `  ÖVER ${grans} kB` : ''}`)
+    }
+    if (s.namn === 'stor') stora.push(id)
   }
   kopplade.add(id)
 }
 
-console.log(`\n${kopplade.size} recept har bild.`)
+const lista = stora.sort().map((id) => `  '${id}',`).join('\n')
+fs.writeFileSync(
+  path.join(rot, 'src', 'lib', 'receptbilderstora.ts'),
+  `// Skapad med "npm run receptbilder" från Claude outputs/receptbilder/. Ändra inte filen för hand.\n// Recepten som har en stående bild (<id>-stor-*.webp) till den stora vyn på dator. Övriga använder den breda.\n\nexport const STORA_RECEPTBILDER: ReadonlySet<string> = new Set<string>([${stora.length ? `\n${lista}\n` : ''}])\n`,
+)
+
+console.log(`\n${kopplade.size} recept har bild, ${stora.length} med stående bild till den stora vyn.`)
 if (utanRecept.length) console.log(`Bilder utan recept: ${utanRecept.join(', ')}`)
 const utanBild = alla.filter((r) => !kopplade.has(r.id)).map((r) => r.id)
 if (utanBild.length) console.log(`Recept utan bild: ${utanBild.join(', ')}`)

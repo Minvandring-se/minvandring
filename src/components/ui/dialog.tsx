@@ -107,7 +107,7 @@ export function Dialog({
         stang.current()
       }}
       className={cn(
-        'm-auto max-h-[calc(100dvh-2rem)] w-[min(100%-2rem,52rem)] max-w-none overflow-y-auto overscroll-contain rounded-lg border-0 bg-transparent p-0 text-foreground backdrop:bg-sloja',
+        'm-auto max-h-[calc(100dvh-2rem)] w-[min(100%-2rem,52rem)] max-w-none overflow-y-auto overscroll-contain rounded-lg border-0 bg-transparent p-0 text-foreground backdrop:bg-sloja md:backdrop:backdrop-blur-[5px] motion-safe:backdrop:animate-sloja-in',
         className,
       )}
     >

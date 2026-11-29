@@ -78,7 +78,6 @@ describe('MinVandrings recept', () => {
       'Antal personer',
       'aria-label="En person färre" disabled=""',
       '6 msk',
-      'Kcal går inte att räkna än.',
       'Snabbhavregryn',
       'Packas för sig',
       'På plats',
@@ -95,6 +94,10 @@ describe('MinVandrings recept', () => {
     ])
       expect(html).toContain(t)
     expect(html.indexOf('Blanda grynen')).toBeLessThan(html.indexOf('Koka upp vattnet'))
+    // Kcal står bara i nyckeltalen, inte en gång till under ingredienserna. Skriv ut finns i foten.
+    expect(html).not.toContain('kcal per portion.')
+    expect(html).not.toContain('Kcal går inte att räkna än.')
+    expect(html).toContain('Skriv ut')
   })
 
   it('fäller ut valet av tur när man kommer från en tur', () => {

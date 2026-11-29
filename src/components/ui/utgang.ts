@@ -38,6 +38,8 @@ export function spelaUtgang({ kopia, utgang }: Ogonblick) {
   const sloja = document.createElement('div')
   sloja.setAttribute('aria-hidden', 'true')
   Object.assign(sloja.style, { position: 'fixed', inset: '0', zIndex: '60', background: 'var(--color-sloja)', pointerEvents: 'none' })
+  // Samma oskärpa som dialogens slöja från md, så att den tonas bort med slöjan.
+  if (window.matchMedia('(min-width: 48rem)').matches) sloja.style.backdropFilter = 'blur(5px)'
   Object.assign(kopia.style, { position: 'fixed', inset: '0', zIndex: '61', pointerEvents: 'none' })
   document.body.append(sloja, kopia)
   kopia.show()
