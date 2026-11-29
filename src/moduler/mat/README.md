@@ -1,0 +1,28 @@
+# mat
+
+Maten: matplanen i turen och inköpslistan, och Matplanering med matkatalogen, butiksvarorna, livsmedlen, skafferiet, egna recept, MinVandrings recept och tipsen.
+
+## Sidor
+
+- `/tur/:id/mat`: matplanen i turen (`TurMat`), dag för dag, med vem som bär och vem som äter.
+- `/tur/:id/mat/inkopslista`: inköpslistan (`TurInkopslista`), per person och butiksavdelning.
+- `/matplanering`: Matplanering (`Matplanering`), med `katalog` (`Matkatalog`), `skafferi` (`Skafferi`), `recept` och `recept/:id` (`Recept`, `Receptsida`) och `tips` och `tips/:nyckel` (`Mattips`, `Mattipsartikel`).
+- `/matplanering/katalog/torka-sjalv/:slug`: den gamla adressen till Torka själv, som leder vidare (`Torkapost`).
+- `/kallor`: källorna (`Kallor`), som Livsmedelsverkets licens kräver.
+
+## Tabeller och funktioner i databasen
+
+I turen: `maltider`, `maltid_atare`, `ratter`, `varor`, `ingredienser`, `inkop_klart` och `kostbehov`. Personligt: `skafferi`, `skafferiratter`, `matfavoriter`, `recept`, `receptrader`, `receptfavoriter` och `varufavoriter`. Katalogerna, som bara fylls via migreringar: `matprodukter`, `varukatalog`, `livsmedel`, `receptkatalog`, `receptkatalog_ingredienser` och `receptkatalog_steg`. Funktionerna `spara_egen_ratt`, `ta_bort_egen_ratt`, `spara_recept`, `ta_ratt`, `slapp_ratt` och `bocka_inkop`.
+
+## Det viktigaste
+
+- `logik/mat.ts`: måltiderna, matdagarna (`matdagar`), dagssummorna (`dagssummor`) och `matstatus`.
+- `logik/handlingslista.ts`: inköpslistan efter vem som bär och vem som äter, och `matviktPerDeltagare`.
+- `logik/handla.ts`: enheterna (`ENHETER`) och butiksavdelningarna (`AVDELNINGAR`).
+- `logik/kost.ts`: allergener och kostval, och `varningarForRatt`.
+- `logik/recept.ts` och `logik/receptkatalog.ts`: att kopiera ett recept till turen, och allergener och kost från kopplingarna.
+- `logik/skafferi.ts` och `logik/skafferiratter.ts`: vad man har hemma, och en rätt hemma i turen.
+- `logik/bransle.ts`: gasbehovet (`gasbehov`, `patronforslag`).
+- `logik/tips.ts`: tipsen under Matplanering, med källor.
+- `logik/*import.ts`: läser katalogernas CSV-filer och skriver seed-migreringarna.
+- `hookar/useMatplan.ts`: hämtar och sparar matplanen och lyssnar på Realtime.
