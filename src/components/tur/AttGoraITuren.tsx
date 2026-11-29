@@ -1,5 +1,6 @@
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
+import { TomtLage } from '@/components/app/TomtLage'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { Button } from '@/components/ui/button'
@@ -87,9 +88,7 @@ export function AttGoraITuren({
       )}
 
       {lage.lage === 'klar' && uppgifter.length === 0 && formular !== 'ny' && (
-        <p className="text-sm text-muted-foreground">
-          {kanAndra ? 'Inga uppgifter än. Fördela det som ska fixas före avfärd, till exempel att boka stugor.' : 'Inga uppgifter än.'}
-        </p>
+        <TomtLage kompakt text={kanAndra ? 'Inga uppgifter än. Fördela det som ska fixas före avfärd, till exempel att boka stugor.' : 'Inga uppgifter än.'} />
       )}
 
       {uppgifter.length > 0 && (

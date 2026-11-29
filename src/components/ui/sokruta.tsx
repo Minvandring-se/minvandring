@@ -149,7 +149,7 @@ export function AktivaFilter({ filter, onRensaAllt }: { filter: readonly AktivtF
           <span className="sr-only">, ta bort filtret</span>
         </button>
       ))}
-      <button type="button" onClick={onRensaAllt} className={cn('inline-flex min-h-11 items-center px-2 text-sm font-medium text-primary underline underline-offset-4', fokus)}>
+      <button type="button" onClick={onRensaAllt} className={cn('inline-flex min-h-11 items-center px-2 text-sm font-medium text-primary underline underline-offset-4 transition-colors hover:text-primary-hover', fokus)}>
         Rensa allt
       </button>
     </div>
@@ -157,8 +157,8 @@ export function AktivaFilter({ filter, onRensaAllt }: { filter: readonly AktivtF
 }
 
 /**
- * Filtren i en panel: ett blad nerifrån i mobil och en panel från höger på dator. Visa stänger panelen, Rensa allt
- * tar bort alla filter i panelen.
+ * Filtren i en panel, i samma skal som de andra panelerna. Visa stänger panelen och kan säga hur många träffar det
+ * blir, till exempel "Visa 412 livsmedel". Rensa, en länk bredvid, tar bort alla filter i panelen.
  */
 export function Filterpanel({ visa, onStang, onRensaAllt, harFilter, children }: { visa: string; onStang: () => void; onRensaAllt: () => void; harFilter: boolean; children: ReactNode }) {
   return (
@@ -167,12 +167,15 @@ export function Filterpanel({ visa, onStang, onRensaAllt, harFilter, children }:
       onStang={onStang}
       rubrik={<h2 className="text-2xl text-primary">Filter</h2>}
       fot={
-        <div className="flex flex-wrap gap-2">
-          <Button onClick={onStang}>{visa}</Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button className="flex-1 sm:flex-none" onClick={onStang}>
+            {/* Antalet ändras medan man väljer, och läses upp lugnt. */}
+            <span aria-live="polite">{visa}</span>
+          </Button>
           {harFilter && (
-            <Button variant="outline" onClick={onRensaAllt}>
-              Rensa allt
-            </Button>
+            <button type="button" onClick={onRensaAllt} className={cn('inline-flex min-h-11 items-center px-3 text-sm font-medium text-primary underline underline-offset-4 transition-colors hover:text-primary-hover', fokus)}>
+              Rensa
+            </button>
           )}
         </div>
       }

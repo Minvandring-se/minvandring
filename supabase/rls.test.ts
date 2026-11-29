@@ -5096,6 +5096,95 @@ describe('egna rätter hemma och favoritrecept', () => {
   })
 })
 
+describe('varufavoriter', () => {
+  // Egna användare. Vera och Ulf är med i samma tur, så att det syns att stjärnorna är personliga även då.
+  const VERA = '00000000-0000-0000-0000-0000000005d1'
+  const ULF = '00000000-0000-0000-0000-0000000005d2'
+  let vara: string
+  let annanVara: string
+  const LIVSMEDEL = 999911
+  const ANNAT_LIVSMEDEL = 999912
+
+  beforeAll(async () => {
+    await db.query(`insert into auth.users (id, email) values ('${VERA}', 'vera@exempel.se'), ('${ULF}', 'ulf@exempel.se')`)
+    const tur = await skapaTur(VERA, 'Tur med favoriter')
+    const kod = await kodFor(tur)
+    await som(ULF, (tx) => tx.query('select public.ga_med($1)', [kod]))
+    const ny = async (namn: string) =>
+      (
+        await db.query<{ id: string }>(
+          `insert into public.varukatalog (marke, namn, kategori, forpackning_g, kcal_per_100g, kalla) values ('Testmärke', $1, 'brod', 500, 250, 'https://exempel.se') returning id`,
+          [namn],
+        )
+      ).rows[0].id
+    vara = await ny('Favoritbröd')
+    annanVara = await ny('Annat bröd')
+    await db.query(`insert into public.livsmedel (nummer, namn) values (${LIVSMEDEL}, 'Favoritlivsmedel'), (${ANNAT_LIVSMEDEL}, 'Annat livsmedel')`)
+    await som(VERA, (tx) => tx.query('insert into public.varufavoriter (varukatalog_id) values ($1)', [vara]))
+    await som(VERA, (tx) => tx.query(`insert into public.varufavoriter (livsmedel_nummer) values (${LIVSMEDEL})`))
+    await som(ULF, (tx) => tx.query('insert into public.varufavoriter (varukatalog_id) values ($1)', [vara]))
+  })
+
+  it('raderna blir ens egna utan att user_id anges, och ägaren läser och tar bort', async () => {
+    const r = await som(VERA, (tx) => tx.query<{ user_id: string }>('select user_id from public.varufavoriter'))
+    expect(r.rows).toEqual([{ user_id: VERA }, { user_id: VERA }])
+    await som(VERA, (tx) => tx.query('insert into public.varufavoriter (varukatalog_id) values ($1)', [annanVara]))
+    expect((await som(VERA, (tx) => tx.query('delete from public.varufavoriter where varukatalog_id = $1', [annanVara]))).affectedRows).toBe(1)
+  })
+
+  it('någon annan ser inte och tar inte bort stjärnorna, inte ens i samma tur', async () => {
+    for (const vem of [ULF, C]) {
+      expect((await som(vem, (tx) => tx.query(`select id from public.varufavoriter where user_id = '${VERA}'`))).rows).toHaveLength(0)
+      expect((await som(vem, (tx) => tx.query(`delete from public.varufavoriter where user_id = '${VERA}'`))).affectedRows).toBe(0)
+    }
+    expect((await db.query(`select 1 from public.varufavoriter where user_id = '${VERA}'`)).rows).toHaveLength(2)
+  })
+
+  it('man kan inte lägga en stjärna hos någon annan eller ändra en stjärna', async () => {
+    await expect(som(ULF, (tx) => tx.query(`insert into public.varufavoriter (livsmedel_nummer, user_id) values (${ANNAT_LIVSMEDEL}, '${VERA}')`))).rejects.toThrow(/row-level security/)
+    await forvantaFel(som(VERA, (tx) => tx.query(`update public.varufavoriter set livsmedel_nummer = ${ANNAT_LIVSMEDEL} where livsmedel_nummer = ${LIVSMEDEL}`)))
+  })
+
+  it('kräver precis en vara eller ett livsmedel, som finns, och en stjärna per sak', async () => {
+    for (const fel of [
+      'insert into public.varufavoriter (varukatalog_id) values (null)',
+      `insert into public.varufavoriter (varukatalog_id, livsmedel_nummer) values ('${annanVara}', ${ANNAT_LIVSMEDEL})`,
+      `insert into public.varufavoriter (varukatalog_id) values ('${vara}')`,
+      `insert into public.varufavoriter (livsmedel_nummer) values (${LIVSMEDEL})`,
+      `insert into public.varufavoriter (varukatalog_id) values ('00000000-0000-0000-0000-00000000dead')`,
+      'insert into public.varufavoriter (livsmedel_nummer) values (999919)',
+    ])
+      await forvantaFel(som(VERA, (tx) => tx.query(fel)))
+  })
+
+  it('går inte att nå utan inloggning, och har bara de avsedda rättigheterna', async () => {
+    const har = async (roll: string, r: string) => (await db.query<{ ok: boolean }>('select has_table_privilege($1, $2, $3) as ok', [roll, 'public.varufavoriter', r])).rows[0].ok
+    await forvantaFel(somAnon((tx) => tx.query('select 1 from public.varufavoriter')))
+    await forvantaFel(somAnon((tx) => tx.query('delete from public.varufavoriter')))
+    await forvantaFel(somAnon((tx) => tx.query('insert into public.varufavoriter (varukatalog_id) values ($1)', [annanVara])))
+    for (const r of ['select', 'insert', 'update', 'delete']) {
+      expect(await har('anon', r), `anon ${r}`).toBe(false)
+      expect(await har('public', r), `public ${r}`).toBe(false)
+    }
+    for (const r of ['select', 'insert', 'delete']) expect(await har('authenticated', r), `authenticated ${r}`).toBe(true)
+    expect(await har('authenticated', 'update')).toBe(false)
+    const rls = await db.query(`select relrowsecurity from pg_class where oid = 'public.varufavoriter'::regclass`)
+    expect(rls.rows).toEqual([{ relrowsecurity: true }])
+  })
+
+  it('stjärnan försvinner med varan, livsmedlet och kontot', async () => {
+    await db.query('delete from public.varukatalog where id = $1', [vara])
+    expect((await db.query('select 1 from public.varufavoriter where varukatalog_id = $1', [vara])).rows).toHaveLength(0)
+    await db.query(`delete from public.livsmedel where nummer = ${LIVSMEDEL}`)
+    expect((await db.query(`select 1 from public.varufavoriter where livsmedel_nummer = ${LIVSMEDEL}`)).rows).toHaveLength(0)
+    await som(ULF, (tx) => tx.query(`insert into public.varufavoriter (livsmedel_nummer) values (${ANNAT_LIVSMEDEL})`))
+    await db.query(`delete from auth.users where id = '${ULF}'`)
+    expect((await db.query(`select 1 from public.varufavoriter where user_id = '${ULF}'`)).rows).toHaveLength(0)
+    await db.query('delete from public.varukatalog where id = $1', [annanVara])
+    await db.query(`delete from public.livsmedel where nummer = ${ANNAT_LIVSMEDEL}`)
+  })
+})
+
 describe('vänner i turer', () => {
   // Egna användare. Åsa äger turen och Bo är redigerare där. Åsa är vän med Cecilia, David, Ella och Lina, Bo med
   // Filip. Gösta är ingens vän från början. Lina är läsare i turen.

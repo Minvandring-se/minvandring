@@ -2,6 +2,7 @@ import { Suspense, useEffect, useState } from 'react'
 import { Link, Outlet, useLocation, useSearchParams } from 'react-router'
 import type { AppKontext } from '@/components/app/appKontext'
 import { Bottenmeny } from '@/components/app/Bottenmeny'
+import { DetaljerDarManStar } from '@/components/app/DetaljerDarManStar'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Namnbricka } from '@/components/app/Namnbricka'
 import { Notisklocka } from '@/components/app/Notisklocka'
@@ -102,7 +103,7 @@ export function AppSkal() {
           </Link>
           <div className="flex items-center gap-1">
             <Notisklocka {...notiser} />
-            <Link to="/profil" aria-label="Din profil" className={cn('flex size-11 items-center justify-center rounded-full', fokus)}>
+            <Link to="/profil" aria-label="Din profil" className={cn('flex size-11 items-center justify-center rounded-full transition-shadow hover:ring-2 hover:ring-primary-hover/50', fokus)}>
               <Namnbricka namn={namn || session?.user.email || '?'} bild={minBild} laddar={bildLaddar} />
             </Link>
           </div>
@@ -140,6 +141,7 @@ export function AppSkal() {
               }
             >
               <Outlet context={kontext} />
+              <DetaljerDarManStar />
               {nyTur && <NyTurRuta anvandarId={anvandarId} grupp={sok.get('grupp')} onStang={stangNyTur} />}
             </Suspense>
             </Felgrans>

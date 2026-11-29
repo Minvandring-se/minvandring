@@ -35,6 +35,7 @@ import { kanAndra as rollKanAndra } from '@/lib/roller'
 import { turdelAdress } from '@/lib/turdelar'
 import type { Boende, Etapp } from '@/lib/typer'
 import { cn } from '@/lib/utils'
+import { uppraknade } from '@/lib/texter'
 
 const FELTEXT = 'Det gick inte att spara. Kontrollera uppkopplingen och försök igen.'
 const TOMFEL = 'Det gick inte att tömma dagen. Kontrollera uppkopplingen och försök igen.'
@@ -139,7 +140,7 @@ function Summering({ summa, dagar }: { summa: Etappsumma; dagar: number }) {
 
 /** "2", "2 och 4", "1, 2 och 4". */
 function lista(tal: readonly number[]): string {
-  return tal.length <= 1 ? tal.join('') : `${tal.slice(0, -1).join(', ')} och ${tal[tal.length - 1]}`
+  return uppraknade(tal.map(String))
 }
 
 function Dag({

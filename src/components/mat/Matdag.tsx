@@ -6,10 +6,11 @@ import { PasNamn } from '@/components/mat/PasNamn'
 import type { Person } from '@/components/mat/RadPanel'
 import { Bricka } from '@/components/ui/bricka'
 import { Button } from '@/components/ui/button'
-import { uppraknade, varningar, varningarForRatt, type Behov, type Kostinfo } from '@/lib/kost'
+import { varningar, varningarForRatt, type Behov, type Kostinfo } from '@/lib/kost'
 import { dagensText, formateraKcal, grupperaMaltid, HUVUDMALTIDER, kcalPer100g, MALTIDER, maltidsord, maltidsrutaId, orimligPortion, type Dagssumma, type Naring } from '@/lib/mat'
 import type { Maltid, Maltidsrad, Matatare, Matprodukt, Ratt } from '@/lib/typer'
 import { cn } from '@/lib/utils'
+import { uppraknade } from '@/lib/texter'
 
 /** MinVandrings ikon för varje måltid i matplanen. */
 const MALTIDSIKON: Record<Maltid, IkonNamn> = { frukost: 'grot', lunch: 'matpase', middag: 'middag', mellanmal: 'mellanmal' }
@@ -306,7 +307,7 @@ function Ingredienser({ namn }: { namn: readonly string[] }) {
   if (namn.length <= KORT_LISTA) return <p className="pr-3 text-xs break-words text-muted-foreground">{namn.join(', ')}</p>
   return (
     <details className="group pr-3 text-xs text-muted-foreground">
-      <summary className="flex min-h-11 cursor-pointer items-center gap-1 break-words rounded-knapp focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-11 cursor-pointer items-center gap-1 break-words rounded-knapp transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
         <ChevronDown className="size-3.5 shrink-0 transition-transform group-open:rotate-180" aria-hidden />
         <span className="group-open:hidden">
           Ingredienser: {namn.slice(0, KORT_LISTA).join(', ')} och {namn.length - KORT_LISTA} till

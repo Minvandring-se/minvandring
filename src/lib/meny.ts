@@ -47,7 +47,7 @@ export const SIDOR: Record<Sida, Menysida> = {
     namn: 'Packlistor',
     till: '/packlistor',
     byggd: true,
-    beskrivning: 'Dina mallar från tidigare turer',
+    beskrivning: 'Dina packlistor och färdiga listor',
     blir: '',
   },
   forrad: { sida: 'forrad', namn: 'Mitt förråd', till: '/forrad', byggd: true, beskrivning: 'Dina egna saker', blir: '' },
@@ -74,7 +74,7 @@ export const SIDOR: Record<Sida, Menysida> = {
     till: '/kom-ihag',
     byggd: true,
     beskrivning: 'Alla lärdomar samlade',
-    blir: 'Lärdomarna från alla turer, sorterade efter ämne, så att de kommer med nästa gång.',
+    blir: '',
   },
   statistik: {
     sida: 'statistik',

@@ -29,12 +29,15 @@ const TurPackning = lazy(() => import('@/pages/tur/TurPackning').then((m) => ({ 
 const TurInkopslista = lazy(() => import('@/pages/tur/TurInkopslista').then((m) => ({ default: m.TurInkopslista })))
 const TurAnteckningar = lazy(() => import('@/pages/tur/TurAnteckningar').then((m) => ({ default: m.TurAnteckningar })))
 const Packlistor = lazy(() => import('@/pages/Packlistor').then((m) => ({ default: m.Packlistor })))
+const Packlista = lazy(() => import('@/pages/Packlista').then((m) => ({ default: m.Packlista })))
+const Startmallsida = lazy(() => import('@/pages/Packlista').then((m) => ({ default: m.Startmallsida })))
 const KomIhag = lazy(() => import('@/pages/KomIhag').then((m) => ({ default: m.KomIhag })))
 const TurKommerSnart = lazy(() => import('@/pages/tur/TurKommerSnart').then((m) => ({ default: m.TurKommerSnart })))
 const Installningar = lazy(() => import('@/pages/Installningar').then((m) => ({ default: m.Installningar })))
 const Matplanering = lazy(() => import('@/pages/Matplanering').then((m) => ({ default: m.Matplanering })))
 const Matkatalog = lazy(() => import('@/pages/Matkatalog').then((m) => ({ default: m.Matkatalog })))
 const Torkapost = lazy(() => import('@/pages/Torkapost').then((m) => ({ default: m.Torkapost })))
+const Kallor = lazy(() => import('@/pages/Kallor').then((m) => ({ default: m.Kallor })))
 const Skafferi = lazy(() => import('@/pages/Skafferi').then((m) => ({ default: m.Skafferi })))
 const Recept = lazy(() => import('@/pages/Recept').then((m) => ({ default: m.Recept })))
 const Mattips = lazy(() => import('@/pages/Mattips').then((m) => ({ default: m.Mattips })))
@@ -83,6 +86,7 @@ export default function App() {
         <Route path="/glomt-losenord" element={<GlomtLosenord />} />
         <Route path="/nytt-losenord" element={<NyttLosenord />} />
         <Route path="/integritet" element={<Integritet />} />
+        <Route path="/kallor" element={<Kallor />} />
         <Route path="/ga-med/:kod" element={<GaMed />} />
         <Route path="/van/:kod" element={<VanLank />} />
         {/* De inloggade sidorna, i ramen med sidomeny och bottennavigation. */}
@@ -102,6 +106,8 @@ export default function App() {
           </Route>
           <Route path="/forrad" element={<Forrad />} />
           <Route path="/packlistor" element={<Packlistor />} />
+          <Route path="/packlistor/minvandring/:id" element={<Startmallsida />} />
+          <Route path="/packlistor/:id" element={<Packlista />} />
           <Route path="/kom-ihag" element={<KomIhag />} />
           <Route path="/hem" element={<Hem />} />
           <Route path="/hitta-vandring" element={<HittaVandring />} />
@@ -127,7 +133,7 @@ export default function App() {
           path="*"
           element={
             <p>
-              Sidan finns inte. <Link to="/" className="underline">Till startsidan</Link>
+              Sidan finns inte. <Link to="/" className="underline hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Till startsidan</Link>
             </p>
           }
         />

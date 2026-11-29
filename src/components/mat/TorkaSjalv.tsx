@@ -1,17 +1,21 @@
-import { ExternalLink } from 'lucide-react'
 import { useId, useMemo } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
+import { DetaljLank } from '@/components/app/DetaljLank'
 import { TomtLage } from '@/components/app/TomtLage'
+import { Torktext } from '@/components/mat/Torktext'
+import { Torkvy } from '@/components/mat/Torkvy'
 import { Bricka } from '@/components/ui/bricka'
+import { DETALJ_ATTRIBUT } from '@/components/ui/detaljvy'
 import { Delval } from '@/components/ui/delval'
+import { useDetaljParam } from '@/hooks/useDetaljParam'
 import {
   forstaVersal,
   GUIDEKATEGORIER,
   KOM_IGANG,
   RECEPTKATEGORIER,
   sokTork,
-  textdelar,
-  torkadress,
+  torkpostFor,
+  torkslug,
   torkflikFranAdress,
   TORKFLIKAR,
   TORKGUIDER,
@@ -40,11 +44,14 @@ const tackande = 'after:absolute after:inset-0 after:rounded-lg focus-visible:ou
 /**
  * Torka själv i Matkatalogen: recept och råvaror att torka hemma, och Kom igång med grundmetod och säkerhet. Sökfältet
  * överst på sidan söker här också. Fliken och kategorin står i adressen (?del=torka&flik=ravaror&kategori=frukt).
+ * Ett tryck på ett recept eller en råvara öppnar den i den stora detaljvyn (?torka=<namn>).
  */
 export function TorkaSjalv({ sok }: { sok: string }) {
   const [parametrar, setParametrar] = useSearchParams()
   const flik = torkflikFranAdress(parametrar)
   const kategori = parametrar.get('kategori') ?? ''
+  const detalj = useDetaljParam('torka')
+  const oppen = detalj.id ? torkpostFor(detalj.id) : null
 
   function andra(andring: { flik?: Torkflik; kategori?: string }) {
     const p = new URLSearchParams(parametrar)
@@ -70,6 +77,12 @@ export function TorkaSjalv({ sok }: { sok: string }) {
       {flik === 'recept' && <Receptlista sok={sok} kategori={kategori} onKategori={(k) => andra({ kategori: k })} />}
       {flik === 'ravaror' && <Guidelista sok={sok} kategori={kategori} onKategori={(k) => andra({ kategori: k })} />}
       {flik === 'kom-igang' && <KomIgang />}
+      {detalj.id && !oppen && (
+        <p role="status" className="text-sm text-muted-foreground">
+          Receptet eller råvaran finns inte. Adressen kan vara fel, eller så har den fått ett nytt namn.
+        </p>
+      )}
+      {oppen && <Torkvy post={oppen} onByt={detalj.byt} onStang={detalj.stang} />}
     </div>
   )
 }
@@ -120,10 +133,10 @@ function Receptlista({ sok, kategori, onKategori }: { sok: string; kategori: str
 
 function Receptkort({ recept }: { recept: Torkrecept }) {
   return (
-    <li className="lyft relative flex flex-col gap-2 rounded-lg border border-border bg-card p-4">
-      <Link to={torkadress(recept)} className={cn(tackande, 'flex min-h-11 items-center font-heading text-lg font-semibold break-words text-primary')}>
+    <li {...{ [DETALJ_ATTRIBUT]: torkslug(recept) }} className="lyft relative flex flex-col gap-2 rounded-lg border border-border bg-card p-4">
+      <DetaljLank param="torka" varde={torkslug(recept)} className={cn(tackande, 'flex min-h-11 items-center font-heading text-lg font-semibold break-words text-primary transition-colors hover:text-primary-hover hover:underline underline-offset-4')}>
         {recept.titel}
-      </Link>
+      </DetaljLank>
       <span className="flex flex-wrap gap-1.5">
         <Bricka>{recept.svarighet}</Bricka>
         {/* Användningen som i källan, till exempel Lunch/huvudrätt eller Snacks/frukosttopping. */}
@@ -158,11 +171,11 @@ function Guidelista({ sok, kategori, onKategori }: { sok: string; kategori: stri
 function Guidekort({ guide }: { guide: Torkguide }) {
   const kategori = GUIDEKATEGORIER.find((k) => k.nyckel === guide.kategori)!.namn
   return (
-    <li className="lyft relative flex flex-col gap-2 rounded-lg border border-border bg-card p-4">
+    <li {...{ [DETALJ_ATTRIBUT]: torkslug(guide) }} className="lyft relative flex flex-col gap-2 rounded-lg border border-border bg-card p-4">
       <span className="text-sm text-muted-foreground">{kategori}</span>
-      <Link to={torkadress(guide)} className={cn(tackande, 'flex min-h-11 items-center font-heading text-lg font-semibold break-words text-primary')}>
+      <DetaljLank param="torka" varde={torkslug(guide)} className={cn(tackande, 'flex min-h-11 items-center font-heading text-lg font-semibold break-words text-primary transition-colors hover:text-primary-hover hover:underline underline-offset-4')}>
         {guide.titel}
-      </Link>
+      </DetaljLank>
       <span className="text-sm">I mattork: {torktid(guide)}</span>
       {guide.recept && <span className="text-sm text-muted-foreground">Finns också som recept</span>}
     </li>
@@ -201,26 +214,5 @@ function Avsnitt({ avsnitt }: { avsnitt: Torkavsnitt }) {
         </ul>
       )}
     </section>
-  )
-}
-
-/** Text med fetstil och länkar. Länkarna går till källorna och öppnas i en ny flik. */
-export function Torktext({ text }: { text: string }) {
-  return (
-    <>
-      {textdelar(text).map((d, i) =>
-        d.typ === 'fet' ? (
-          <strong key={i}>{d.text}</strong>
-        ) : d.typ === 'lank' ? (
-          <a key={i} href={d.url} target="_blank" rel="noopener noreferrer" className={cn('text-primary underline underline-offset-4', fokus)}>
-            {d.text}
-            <ExternalLink className="ml-0.5 inline size-3.5 align-[-0.125em]" aria-hidden />
-            <span className="sr-only"> (öppnas i ny flik)</span>
-          </a>
-        ) : (
-          <span key={i}>{d.text}</span>
-        ),
-      )}
-    </>
   )
 }

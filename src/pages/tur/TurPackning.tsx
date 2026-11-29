@@ -41,13 +41,12 @@ import {
   perKategori,
   statusKarta,
   utanBarare,
-  viktrader,
   type Packfilter,
 } from '@/lib/packlista'
+import { viktPerDeltagare } from '@/lib/oversikt'
 import { kanAndra as rollKanAndra } from '@/lib/roller'
 import type { PackradRad } from '@/lib/typer'
 import { cn } from '@/lib/utils'
-import { basPerKategori, startvikter } from '@/lib/vikt'
 
 const FILTER: readonly { varde: Packfilter; text: string }[] = [
   { varde: 'min', text: 'Min packning' },
@@ -92,18 +91,16 @@ function Packvy({ lista, laddaOm }: { lista: Packlista; laddaOm: () => Promise<v
   const personvikter = useMemo(() => {
     const dagar = matdagar(tur.dagar, tur.reservdagar)
     const matvikt = mat.lage.lage === 'klar' ? matviktPerDeltagare(mat.lage.plan, mat.lage.plan.matdeltagare, dagar) : new Map<string, number>()
-    const vrader = viktrader(rader, status)
-    const viktdeltagare = deltagare.map((d) => ({ id: d.id, typ: d.typ, matandel: null }))
-    const vikter = startvikter(vrader, viktdeltagare, matvikt)
+    const vikter = viktPerDeltagare(rader, status, deltagare, matvikt)
     // Den egna raden först, sedan gruppen i deltagarlistans ordning.
     return [...deltagare]
       .sort((a, b) => Number(b.id === mittId) - Number(a.id === mittId))
-      .filter((d) => d.typ === 'person' || (vikter.get(d.id)?.start ?? 0) > 0)
+      .filter((d) => d.typ === 'person' || (vikter.get(d.id)?.vikt.start ?? 0) > 0)
       .map((d) => ({
         id: d.id,
         namn: d.id === mittId ? `${d.namn} (du)` : d.namn,
-        vikt: vikter.get(d.id)!,
-        kategorier: basPerKategori(vrader, viktdeltagare.find((v) => v.id === d.id)!),
+        vikt: vikter.get(d.id)!.vikt,
+        kategorier: vikter.get(d.id)!.kategorier,
         packat: packat(rader, statusMap, d),
       }))
   }, [rader, status, statusMap, deltagare, mat.lage, tur.dagar, tur.reservdagar, mittId])
@@ -124,7 +121,7 @@ function Packvy({ lista, laddaOm }: { lista: Packlista; laddaOm: () => Promise<v
   return (
     <div className="space-y-5">
       {!kanAndra && (
-        <p className="text-muted-foreground">Du är läsare. Du kan bocka av det du packar, välja din egen modell, ta med gemensamma saker och spara listan som mall. Ägare och redigerare ändrar listan.</p>
+        <p className="text-muted-foreground">Du är läsare. Du kan bocka av det du packar, välja din egen modell, ta med gemensamma saker och spara listan som packlista. Ägare och redigerare ändrar listan.</p>
       )}
 
       {rader.length > 0 && <Packsummering personer={personvikter} mat={mat.lage.lage} />}
@@ -150,7 +147,7 @@ function Packvy({ lista, laddaOm }: { lista: Packlista; laddaOm: () => Promise<v
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" onClick={() => setPanel({ typ: 'fran-mall' })}>
                 <ClipboardList className="size-4" aria-hidden />
-                Från mall
+                Från packlista
               </Button>
               <Button onClick={() => setPanel({ typ: 'lagg-till' })}>
                 <Plus className="size-4 text-hjortron-ikon" aria-hidden />
@@ -218,7 +215,7 @@ function Packvy({ lista, laddaOm }: { lista: Packlista; laddaOm: () => Promise<v
           <div className="border-t border-border pt-3">
             <Button variant="ghost" className="-ml-3" onClick={() => setPanel({ typ: 'spara-mall' })}>
               <ClipboardList className="size-4" aria-hidden />
-              Spara som mall
+              Spara som packlista
             </Button>
           </div>
         )}

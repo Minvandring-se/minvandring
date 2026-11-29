@@ -48,39 +48,36 @@ vi.mock('@/hooks/useReceptkatalog', () => ({
 }))
 vi.mock('@/hooks/useRecept', () => ({ useRecept: () => ({ recept: [], laddaOm: async () => {} }), sparaRecept: async () => null }))
 
-const { Receptsida } = await import('./Receptsida')
 const { MinvandringsRecept } = await import('@/components/mat/MinvandringsRecept')
 
 const rita = (adress: string) =>
   renderToStaticMarkup(
     <MemoryRouter initialEntries={[adress]}>
       <Routes>
-        <Route path="/matplanering/recept/:id" element={<Receptsida />} />
+        <Route path="/matplanering/recept" element={<MinvandringsRecept />} />
       </Routes>
     </MemoryRouter>,
   )
 
 describe('MinVandrings recept', () => {
   it('visar korten med måltid, kök och okända allergener, men inte om receptet är provlagat', () => {
-    const html = renderToStaticMarkup(
-      <MemoryRouter>
-        <MinvandringsRecept />
-      </MemoryRouter>,
-    )
-    expect(html).toContain('href="/matplanering/recept/aprikosgrot"')
+    const html = rita('/matplanering/recept')
+    expect(html).toContain('href="/matplanering/recept?recept=aprikosgrot"')
     for (const t of ['Frukost', 'Aprikosgröt med valnötter', 'Kök krävs', 'Allergener okända']) expect(html).toContain(t)
     expect(html).not.toContain('provlagat')
+    expect(html).not.toContain('<dialog')
   })
 
-  it('visar receptet med ingredienser, steg hemma och på turen, källan och knapparna', () => {
-    const html = rita('/matplanering/recept/aprikosgrot')
+  it('öppnar receptet i detaljvyn med ingredienser, steg hemma och på turen, källan och knapparna', () => {
+    const html = rita('/matplanering/recept?recept=aprikosgrot')
+    expect(html).toContain('<dialog')
     for (const t of [
       'Aprikosgröt med valnötter',
-      'Frukost, 1 portion',
+      'Portioner',
+      'Krämig gröt som sväller under lock.',
       'Antal personer',
       'aria-label="En person färre" disabled=""',
       '6 msk',
-      'Kcal går inte att räkna än.',
       'Snabbhavregryn',
       'Packas för sig',
       'På plats',
@@ -90,16 +87,31 @@ describe('MinVandrings recept', () => {
       'På turen',
       'Koka upp vattnet.',
       '5–10 min',
-      'Inspirerat av',
-      'Trail Recipes',
-      'Lägg i turen',
+      'Lägg i en tur',
       'Spara som eget recept',
     ])
       expect(html).toContain(t)
     expect(html.indexOf('Blanda grynen')).toBeLessThan(html.indexOf('Koka upp vattnet'))
+    // Kcal står bara i nyckeltalen, inte en gång till under ingredienserna. Skriv ut finns i foten.
+    expect(html).not.toContain('kcal per portion.')
+    expect(html).not.toContain('Kcal går inte att räkna än.')
+    expect(html).toContain('Skriv ut')
+    // Matdelen visar inga källor eller länkar bort. De står på sidan Källor.
+    expect(html).not.toContain('Inspirerat av')
+    expect(html).not.toContain('trail.recipes')
+  })
+
+  it('fäller ut valet av tur när man kommer från en tur', () => {
+    const html = rita('/matplanering/recept?recept=aprikosgrot&tur=abc')
+    expect(html).toContain('Välj tur')
+    expect(html).toContain('Lägg i turen')
+    expect(html).not.toContain('Lägg i en tur')
   })
 
   it('säger till när receptet inte finns', () => {
-    expect(rita('/matplanering/recept/finns-inte')).toContain('Receptet finns inte')
+    const html = rita('/matplanering/recept?recept=finns-inte')
+    expect(html).toContain('Receptet finns inte')
+    expect(html).not.toContain('<dialog')
   })
+
 })

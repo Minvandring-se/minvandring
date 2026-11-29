@@ -6,6 +6,9 @@ describe('kläders storlek', () => {
     expect(utanKon('Keb Fleece Hoodie M')).toBe('Keb Fleece Hoodie')
     expect(utanKon('Nallo Half Zip W ')).toBe('Nallo Half Zip')
     expect(utanKon('Power Houdi')).toBe('Power Houdi')
+    expect(utanKon('Levante Pant Men')).toBe('Levante Pant')
+    expect(utanKon('Levante Pant Women')).toBe('Levante Pant')
+    expect(utanKon('Kimen')).toBe('Kimen')
     expect(utanKon('Lumina 100 Down Jkt M')).toBe('Lumina 100 Down Jkt')
     expect(utanKon('Arc M')).toBe('Arc')
     expect(utanKon('XM')).toBe('XM')
@@ -25,6 +28,10 @@ describe('kläders storlek', () => {
     expect(storlekarFor('48', 'Herr')).toEqual(['44', '46', '48', '50', '52', '54', '56', '58', '60'])
     expect(storlekarFor('38', 'Dam')[0]).toBe('32')
     expect(storlekarFor('10 (UK)', 'Dam')).toContain('12 (UK)')
+    expect(storlekarFor('42', 'Herr', 'kangor')).toEqual(['35', '36', '37', '38', '39', '40', '41', '42', '43', '44', '45', '46', '47', '48'])
+    expect(storlekarFor('42 2/3', 'Herr', 'kangor').slice(7, 10)).toEqual(['42', '42 2/3', '43'])
+    expect(storlekarFor('UK 8', 'Herr', 'kangor')).toContain('UK 8,5')
+    expect(storlekarFor(null, null, 'kangor')[0]).toBe('35')
   })
 
   it('säger om vikten gäller ens storlek', () => {

@@ -1,23 +1,27 @@
-import { Check, ChevronDown, ChevronLeft, ExternalLink } from 'lucide-react'
+import { Check, ChevronDown, ChevronLeft, Plus } from 'lucide-react'
 import { Kategoriikon } from '@/components/forrad/Kategoriikon'
 import { useEffect, useId, useState } from 'react'
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { TomtLage } from '@/components/app/TomtLage'
 import { Granskad } from '@/components/forrad/Granskad'
-import { Kategorifilter } from '@/components/forrad/Kategorifilter'
 import { KOLUMNER, PassarMed, type Kokval } from '@/components/forrad/PassarMed'
-import { SakFormular } from '@/components/forrad/SakFormular'
+import { SakPanel } from '@/components/forrad/SakPanel'
 import { Bricka } from '@/components/ui/bricka'
 import { Button } from '@/components/ui/button'
-import { Dialog } from '@/components/ui/dialog'
+import { JamforKnapp } from '@/components/jamfor/JamforKnapp'
+import { Jamforlist } from '@/components/jamfor/Jamforlist'
+import { DETALJ_ATTRIBUT, DetaljVy, FinnsHos } from '@/components/ui/detaljvy'
 import { KommerSnartEtikett } from '@/components/ui/kommerSnart'
-import { Panel } from '@/components/ui/panel'
-import { Sektion } from '@/components/ui/sektion'
-import { AktivaFilter, Filterpanel, Sokrad, Sokruta, type AktivtFilter } from '@/components/ui/sokruta'
+import { Sokruta } from '@/components/ui/sokruta'
+import { Select } from '@/components/ui/select'
 import { Specrutor } from '@/components/ui/specrutor'
+import { Valchips } from '@/components/ui/valchips'
+import { useDetaljParam } from '@/hooks/useDetaljParam'
 import { useSidtitel } from '@/hooks/useSidtitel'
+import { finnsHos } from '@/lib/detaljvy'
+import { produktTillSak } from '@/lib/jamfor'
 import { arKategori, formateraVikt, KATEGORIER, kategoriFor, produktdetaljer, underkategoriFor, underkategorierFor, type KategoriNyckel } from '@/lib/forrad'
 import { forradsadress } from '@/lib/forradslista'
 import { viktstorlekText } from '@/lib/produktegenskaper'
@@ -28,6 +32,7 @@ import {
   variantnamn,
   varianterText,
   iForradetText,
+  markenMedAntal,
   ingaTraffarText,
   modellMedProdukt,
   produktnamn,
@@ -76,9 +81,11 @@ async function hamtaIForradet(): Promise<IForradetKarta> {
  */
 export function Utrustningskatalog() {
   useSidtitel('Utrustningskatalog')
+  const id = useId()
   const [text, setText] = useState('')
   const [kategori, setKategori] = useState<KategoriNyckel | ''>('')
   const [underkategori, setUnderkategori] = useState('')
+  const [marke, setMarke] = useState('')
   const [antal, setAntal] = useState<number | null>(null)
   const [lage, setLage] = useState<Lage>(null)
   // Hur många kort som visas, för sökningen i nyckel. En ny sökning börjar om från en sida.
@@ -94,25 +101,17 @@ export function Utrustningskatalog() {
   // En produkt som öppnas från en länk och inte finns i träfflistan hämtas för sig, med sin modells alla storlekar.
   const [direkt, setDirekt] = useState<{ for: string; modeller: Modell<Katalogprodukt>[]; iForradet: IForradetKarta } | null>(null)
 
-  const [filterOppet, setFilterOppet] = useState(false)
-  const [parametrar, setParametrar] = useSearchParams()
-  const location = useLocation()
+  const detalj = useDetaljParam('produkt')
   const navigate = useNavigate()
-  const produktId = parametrar.get('produkt')
+  const produktId = detalj.id
 
   function valjKategori(k: string, u: string) {
     const ny = arKategori(k) ? k : ''
     setKategori(ny)
     setUnderkategori(ny && underkategoriFor(ny, u) ? u : '')
+    // Märket hör till kategorin och sorten, så det nollställs.
+    setMarke('')
   }
-
-  // Kategorin och underkategorin som etiketter under sökrutan. Kategorin tas bort med sin underkategori.
-  const aktiva: AktivtFilter[] = kategori
-    ? [
-        { nyckel: 'kategori', text: kategoriFor(kategori).etikett, onTaBort: () => valjKategori('', '') },
-        ...(underkategori ? [{ nyckel: 'underkategori', text: underkategorierFor(kategori).find((u) => u.nyckel === underkategori)?.etikett ?? underkategori, onTaBort: () => valjKategori(kategori, '') }] : []),
-      ]
-    : []
 
   const harText = gArAttSoka(text)
   const sokbar = harText || kategori !== ''
@@ -161,9 +160,14 @@ export function Utrustningskatalog() {
 
   const aktuellt = sokbar && lage?.nyckel === nyckel ? lage : null
   // Förra träfflistan ligger kvar, dämpad, tills nästa kommer. Då hoppar inte sidan medan man skriver.
-  const modeller = sokbar && lage && 'modeller' in lage ? lage.modeller : null
+  const allaModeller = sokbar && lage && 'modeller' in lage ? lage.modeller : null
+  // Märkena i träffarna, för märkesvalet. Visas när en kategori är vald, som i Lägg till i förrådet.
+  const markeslista = kategori && allaModeller ? markenMedAntal(allaModeller) : []
+  const valtMarke = markeslista.some((m) => m.marke === marke) ? marke : ''
+  const modeller = allaModeller && valtMarke ? allaModeller.filter((m) => m.marke === valtMarke) : allaModeller
   const gammal = !aktuellt
-  const antalVisas = visas.nyckel === nyckel ? visas.antal : SIDA
+  const visningsnyckel = `${nyckel}|${valtMarke}`
+  const antalVisas = visas.nyckel === visningsnyckel ? visas.antal : SIDA
   const synliga = modeller?.slice(0, antalVisas) ?? null
 
   // Den öppna produkten: ur träfflistan, annars den som hämtades för sig.
@@ -203,32 +207,10 @@ export function Utrustningskatalog() {
     setDirekt((d) => (d ? { ...d, iForradet: nytt(d.iForradet) } : d))
   }
 
-  /** Öppnar panelen. Ett nytt steg i historiken, så att bakåtknappen stänger den. */
-  function oppna(produkt: string, fran?: string) {
-    const p = new URLSearchParams(parametrar)
-    p.set('produkt', produkt)
-    // Hur många steg panelen har öppnats i följd, så att Stäng går tillbaka förbi alla.
-    const djup = ((location.state as { djup?: number } | null)?.djup ?? 0) + 1
-    setParametrar(p, { state: { panel: true, fran, djup } })
-  }
-
-  /** Byter storlek i panelen utan ett nytt steg i historiken. */
-  function valjStorlek(produkt: string) {
-    const p = new URLSearchParams(parametrar)
-    p.set('produkt', produkt)
-    setParametrar(p, { replace: true, state: location.state })
-  }
-
-  /** Stänger panelen: ett steg bakåt om panelen öppnades här, annars tas produkten bort ur adressen. */
-  function stang() {
-    const state = location.state as { panel?: boolean; djup?: number } | null
-    if (state?.panel) {
-      navigate(-(state.djup ?? 1))
-      return
-    }
-    const p = new URLSearchParams(parametrar)
-    p.delete('produkt')
-    setParametrar(p, { replace: true })
+  /** Bläddrar på dator till modellen på ett annat kort, med dess första storlek. */
+  function bytTillModell(nyckel: string) {
+    const m = modeller?.find((x) => x.nyckel === nyckel)
+    if (m) detalj.byt(m.varianter[0].id)
   }
 
   return (
@@ -241,15 +223,31 @@ export function Utrustningskatalog() {
         etikett="Sök på märke, modell eller version"
         placeholder="Till exempel Hilleberg Akto"
       />
-      <Sokrad antalFilter={aktiva.length} onFilter={() => setFilterOppet(true)} />
-      <AktivaFilter filter={aktiva} onRensaAllt={() => valjKategori('', '')} />
-      {filterOppet && (
-        <Filterpanel visa="Visa produkterna" onStang={() => setFilterOppet(false)} harFilter={aktiva.length > 0} onRensaAllt={() => valjKategori('', '')}>
-          <Kategorifilter kategorier={KATEGORIER} underkategorier={underkategorierFor(kategori)} kategori={kategori} underkategori={underkategori} onAndra={valjKategori} />
-        </Filterpanel>
-      )}
+      {/*
+        Filtret ligger direkt på sidan, så att träffarna ändras medan man väljer: kategorierna som en rad knappar,
+        sorterna i kategorin under, och märket bredvid antalet träffar.
+      */}
+      <section aria-label="Filter" className="space-y-3">
+        <Valchips
+          etikett="Kategori"
+          alla="Alla"
+          val={KATEGORIER.map((k) => ({ nyckel: k.nyckel, namn: k.etikett, ikon: <Kategoriikon kategori={k.nyckel} storlek={18} className="size-4" /> }))}
+          vald={kategori}
+          onValj={(k) => valjKategori(k, '')}
+        />
+        {kategori && underkategorierFor(kategori).length > 1 && (
+          <Valchips
+            etikett={`Sort i ${kategoriFor(kategori).etikett.toLowerCase()}`}
+            alla={`Alla ${kategoriFor(kategori).etikett.toLowerCase()}`}
+            val={underkategorierFor(kategori).map((u) => ({ nyckel: u.nyckel, namn: u.etikett }))}
+            vald={underkategori}
+            onValj={(u) => valjKategori(kategori, u)}
+            liten
+          />
+        )}
+      </section>
 
-      {!sokbar && <p className="text-sm text-muted-foreground">Skriv minst två tecken eller välj en kategori under Filter.</p>}
+      {!sokbar && <p className="text-sm text-muted-foreground">Skriv minst två tecken eller välj en kategori.</p>}
       {sokbar && !aktuellt && !modeller && (
         <Laddar text="Hämtar produkter" className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           <Skelett className="h-28 rounded-lg" />
@@ -258,45 +256,63 @@ export function Utrustningskatalog() {
       )}
       {aktuellt && 'fel' in aktuellt && <Laddfel vad="produkterna" onForsokIgen={() => setForsok((n) => n + 1)} />}
       {!gammal && modeller?.length === 0 && <TomtLage kompakt text={ingaTraffarText({ harText, kategori, underkategori })} />}
-      <div aria-live="polite" className="text-sm">
-        {!gammal && modeller && modeller.length > 0 && <p className="font-medium">{visasText(Math.min(antalVisas, modeller.length), modeller.length)}</p>}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div aria-live="polite" className="text-sm">
+          {!gammal && modeller && modeller.length > 0 && <p className="font-medium">{visasText(Math.min(antalVisas, modeller.length), modeller.length)}</p>}
+        </div>
+        {markeslista.length > 1 && (
+          <div className="flex items-center gap-2">
+            <label htmlFor={`${id}-marke`} className="text-sm text-muted-foreground">
+              Märke
+            </label>
+            <Select id={`${id}-marke`} className="w-auto" value={valtMarke} onChange={(e) => setMarke(e.target.value)}>
+              <option value="">Alla märken</option>
+              {markeslista.map((m) => (
+                <option key={m.marke} value={m.marke}>
+                  {m.marke} ({m.antal})
+                </option>
+              ))}
+            </Select>
+          </div>
+        )}
       </div>
 
       {synliga && synliga.length > 0 && (
         <ul aria-busy={gammal} className={cn('grid gap-3 transition-opacity md:grid-cols-2 xl:grid-cols-3', gammal && 'opacity-60')}>
           {synliga.map((m) => (
-            <Produktkort key={m.nyckel} modell={m} iForradet={iForradet} onOppna={() => oppna(m.varianter[0].id)} />
+            <Produktkort key={m.nyckel} modell={m} iForradet={iForradet} onOppna={() => detalj.oppna(m.varianter[0].id)} />
           ))}
         </ul>
       )}
 
       {!gammal && modeller && modeller.length > antalVisas && (
-        <Button variant="outline" onClick={() => setVisas({ nyckel, antal: antalVisas + SIDA })}>
+        <Button variant="outline" onClick={() => setVisas({ nyckel: visningsnyckel, antal: antalVisas + SIDA })}>
           Visa fler
         </Button>
       )}
 
       {oppen && (
         <Produktpanel
-          key={oppen.modell.nyckel}
           modell={oppen.modell}
           vald={oppen.produkt}
           iForradet={oppenIForradet}
-          onValj={valjStorlek}
+          onValj={detalj.byt}
           onLaggTill={setLaggTill}
-          onOppna={(id) => oppna(id, produktnamn(oppen.modell))}
+          onOppna={(id) => detalj.oppna(id, produktnamn(oppen.modell))}
+          onByt={bytTillModell}
           onSparat={markeraIForradet}
           kok={kok}
           onKok={setKok}
-          tillbaka={(location.state as { fran?: string } | null)?.fran}
+          tillbaka={detalj.fran}
           onTillbaka={() => navigate(-1)}
-          onStang={stang}
+          onStang={detalj.stang}
         />
       )}
 
       {laggTill && (
-        <Dialog etikett="Lägg i förrådet" onStang={() => setLaggTill(null)}>
-          <SakFormular
+        <SakPanel
+            rubrik="Lägg i Mitt förråd"
+            onStang={() => setLaggTill(null)}
             forval={forvalFranProdukt(laggTill)}
             onKlar={() => {
               markeraIForradet([laggTill])
@@ -304,12 +320,9 @@ export function Utrustningskatalog() {
             }}
             onAvbryt={() => setLaggTill(null)}
           />
-        </Dialog>
       )}
 
-      <Sektion rubrik="Jämför sida vid sida" kommerSnart>
-        <p className="max-w-prose text-sm text-muted-foreground">Välj två eller tre produkter och se vikt, mått och pris bredvid varandra.</p>
-      </Sektion>
+      <Jamforlist />
     </div>
   )
 }
@@ -340,6 +353,7 @@ function Produktkort({ modell, iForradet, onOppna }: { modell: Modell<Katalogpro
       <button
         type="button"
         aria-haspopup="dialog"
+        {...{ [DETALJ_ATTRIBUT]: modell.nyckel }}
         onClick={onOppna}
         className="flex w-full flex-1 flex-col gap-2 rounded-lg p-4 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
       >
@@ -377,17 +391,22 @@ function Produktkort({ modell, iForradet, onOppna }: { modell: Modell<Katalogpro
           </span>
         )}
       </button>
-      <div className="space-y-2 px-4 pt-2 pb-4">
-        <Granskad produkt={forsta} />
-        {finns && <IForradet finns={finns} />}
+      <div className="flex items-end justify-between gap-3 px-4 pt-2 pb-4">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-2">
+          <Granskad produkt={forsta} />
+          {finns && <IForradet finns={finns} />}
+        </div>
+        <JamforKnapp liten sak={produktTillSak(forsta)} className="shrink-0" />
       </div>
     </li>
   )
 }
 
 /**
- * Detaljpanelen för en modell: namn och vikt stort, vad man har i förrådet, storlekarna, specifikationerna som rutor,
- * källan, och knapparna fast i botten. Allt gäller den valda storleken.
+ * Detaljvyn för en modell: kategorin, namnet, versionen, vikten och priset som nyckeltal, vad man har i förrådet,
+ * storlekarna, specifikationerna som rutor, Passar med, granskningen och Finns hos. Knapparna står fast i foten. Allt
+ * gäller den valda storleken. Vyn är densamma när man byter storlek eller bläddrar, och innehållet börjar om när
+ * modellen byts.
  */
 function Produktpanel({
   modell,
@@ -396,6 +415,7 @@ function Produktpanel({
   onValj,
   onLaggTill,
   onOppna,
+  onByt,
   onSparat,
   kok,
   onKok,
@@ -409,6 +429,8 @@ function Produktpanel({
   onValj: (id: string) => void
   onLaggTill: (p: Katalogprodukt) => void
   onOppna: (id: string) => void
+  /** Bläddrar till modellen på ett annat kort i listan. */
+  onByt: (nyckel: string) => void
   onSparat: (produkter: Katalogprodukt[]) => void
   kok: Kokval | null
   onKok: (k: Kokval) => void
@@ -417,37 +439,42 @@ function Produktpanel({
   onTillbaka: () => void
   onStang: () => void
 }) {
-  const id = useId()
-  const [visaAlla, setVisaAlla] = useState(false)
   const { grund, viktiga, ovriga } = produktdetaljer(vald)
   const finns = iForradetFor(modell, iForradet)
-  const lankKlass = cn('inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary underline underline-offset-4', fokus)
-  // Vikten står stort under namnet. Den första raden i grund är alltid vikten, så rutorna börjar med raden efter.
-  const rutor = [...grund.slice(1), ...viktiga]
+  const kategori = kategoriFor(vald.kategori)
+  const under = underkategoriFor(vald.kategori, vald.underkategori)
+  const undertitel = [vald.version, viktstorlekText(vald.underkategori, vald.egenskaper)].filter(Boolean).join(', ')
   return (
-    <Panel
-      etikett={produktnamn(modell)}
+    <DetaljVy
+      id={modell.nyckel}
+      rubrik={produktnamn(modell)}
+      onByt={onByt}
       onStang={onStang}
-      rubrik={
-        <div className="space-y-1">
-          {tillbaka && (
-            <button type="button" onClick={onTillbaka} className={cn('-ml-1 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary', fokus)}>
-              <ChevronLeft className="size-4 shrink-0" aria-hidden />
-              Tillbaka till {tillbaka}
-            </button>
-          )}
-          <h2 className="text-2xl break-words">{produktnamn(modell)}</h2>
-          <p className="font-heading text-3xl font-semibold tabular-nums">{formateraVikt(vald.packvikt_g)}</p>
-          {vald.version && <p className="text-sm text-muted-foreground">{vald.version}</p>}
-          {viktstorlekText(vald.underkategori, vald.egenskaper) && (
-            <p className="text-sm text-muted-foreground">{viktstorlekText(vald.underkategori, vald.egenskaper)}</p>
-          )}
-          {finns && <IForradet finns={finns} />}
-        </div>
+      ikon={<Kategoriikon kategori={vald.kategori as KategoriNyckel} storlek={96} className="text-muted-foreground" />}
+      fore={
+        tillbaka && (
+          <button type="button" onClick={onTillbaka} className={cn('-ml-1 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary transition-colors hover:text-primary-hover hover:underline underline-offset-4', fokus)}>
+            <ChevronLeft className="size-4 shrink-0" aria-hidden />
+            Tillbaka till {tillbaka}
+          </button>
+        )
       }
+      brickor={
+        <>
+          <Bricka>{kategori.etikett}</Bricka>
+          {under && under.etikett !== kategori.etikett && <Bricka>{under.etikett}</Bricka>}
+          <Granskad produkt={vald} />
+        </>
+      }
+      undertitel={undertitel || null}
+      nyckeltal={grund}
       fot={
         <div className="flex flex-wrap items-center gap-2">
-          <Button onClick={() => onLaggTill(vald)}>Lägg i förrådet</Button>
+          <Button className="flex-1 sm:flex-none" onClick={() => onLaggTill(vald)}>
+            <Plus className="size-4 text-hjortron-ikon" aria-hidden />
+            Lägg i Mitt förråd
+          </Button>
+          <JamforKnapp sak={produktTillSak(vald)} />
           <Button variant="outline" disabled>
             Lägg på önskelistan
             <KommerSnartEtikett />
@@ -455,56 +482,65 @@ function Produktpanel({
         </div>
       }
     >
-      <div className="space-y-5">
-        {modell.varianter.length > 1 && (
-          <div role="group" aria-label="Storlek" className="flex flex-wrap gap-2">
-            {modell.varianter.map((v) => (
-              <button
-                key={v.id}
-                type="button"
-                aria-pressed={v.id === vald.id}
-                onClick={() => onValj(v.id)}
-                className={cn(
-                  'inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm transition-colors',
-                  fokus,
-                  v.id === vald.id ? 'border-primary bg-primary-soft font-semibold text-primary' : 'border-border bg-card hover:bg-muted',
-                )}
-              >
-                {/* En prick i hjortron på den valda storleken, utöver den gröna markeringen. */}
-                {v.id === vald.id && <span aria-hidden className="size-2 shrink-0 rounded-full bg-hjortron" />}
-                {variantnamn(v)}
-                <span className="tabular-nums opacity-80">{formateraVikt(v.packvikt_g)}</span>
-              </button>
-            ))}
-          </div>
-        )}
-
-        {rutor.length > 0 && <Specrutor rader={rutor} />}
-        {viktiga.length === 0 && ovriga.length === 0 && <p className="text-sm text-muted-foreground">Inga fler uppgifter om den här produkten än.</p>}
-        {ovriga.length > 0 && (
-          <div className="space-y-3">
-            <button type="button" aria-expanded={visaAlla} aria-controls={`${id}-alla`} onClick={() => setVisaAlla((v) => !v)} className={cn(lankKlass, 'no-underline')}>
-              {visaAlla ? 'Dölj specifikationerna' : 'Visa alla specifikationer'}
-              <ChevronDown className={cn('size-4 transition-transform', visaAlla && 'rotate-180')} aria-hidden />
+      {finns && <IForradet finns={finns} />}
+      {modell.varianter.length > 1 && (
+        <div role="group" aria-label="Storlek" className="flex flex-wrap gap-2">
+          {modell.varianter.map((v) => (
+            <button
+              key={v.id}
+              type="button"
+              aria-pressed={v.id === vald.id}
+              onClick={() => onValj(v.id)}
+              className={cn(
+                'inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm transition-colors',
+                fokus,
+                v.id === vald.id ? 'border-primary bg-primary-soft font-semibold text-primary' : 'border-border bg-card hover:bg-muted',
+              )}
+            >
+              {/* En prick i hjortron på den valda storleken, utöver den gröna markeringen. */}
+              {v.id === vald.id && <span aria-hidden className="size-2 shrink-0 rounded-full bg-hjortron" />}
+              {variantnamn(v)}
+              <span className="tabular-nums opacity-80">{formateraVikt(v.packvikt_g)}</span>
             </button>
-            <div id={`${id}-alla`} hidden={!visaAlla}>
-              <Specrutor rader={ovriga} />
-            </div>
-          </div>
-        )}
-
-        <PassarMed produkt={vald} brannarenFinns={iForradet.has(vald.id)} kok={kok} onKok={onKok} onOppna={onOppna} onSparat={onSparat} />
-
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <Granskad produkt={vald} />
-          <a href={vald.kalla} target="_blank" rel="noopener noreferrer" className={lankKlass}>
-            Tillverkarens sida
-            <ExternalLink className="size-4" aria-hidden />
-            <span className="sr-only">(öppnas i ny flik)</span>
-          </a>
+          ))}
         </div>
-      </div>
-    </Panel>
+      )}
+
+      <Specifikationer viktiga={viktiga} ovriga={ovriga} />
+
+      <PassarMed produkt={vald} brannarenFinns={iForradet.has(vald.id)} kok={kok} onKok={onKok} onOppna={onOppna} onSparat={onSparat} />
+
+      <FinnsHos lankar={finnsHos([{ url: vald.kalla, typ: vald.kalla_typ === 'butik' ? 'butik' : 'tillverkare' }])} />
+    </DetaljVy>
+  )
+}
+
+/** Specifikationerna som rutor: de viktiga direkt och resten bakom Visa alla specifikationer. */
+function Specifikationer({ viktiga, ovriga }: { viktiga: ReturnType<typeof produktdetaljer>['viktiga']; ovriga: ReturnType<typeof produktdetaljer>['ovriga'] }) {
+  const id = useId()
+  const [visaAlla, setVisaAlla] = useState(false)
+  if (viktiga.length === 0 && ovriga.length === 0) return <p className="text-sm text-muted-foreground">Inga fler uppgifter om den här produkten än.</p>
+  return (
+    <>
+      {viktiga.length > 0 && <Specrutor rader={viktiga} />}
+      {ovriga.length > 0 && (
+        <div className="space-y-3">
+          <button
+            type="button"
+            aria-expanded={visaAlla}
+            aria-controls={`${id}-alla`}
+            onClick={() => setVisaAlla((v) => !v)}
+            className={cn('inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary transition-colors hover:text-primary-hover hover:underline underline-offset-4', fokus)}
+          >
+            {visaAlla ? 'Dölj specifikationerna' : 'Visa alla specifikationer'}
+            <ChevronDown className={cn('size-4 transition-transform', visaAlla && 'rotate-180')} aria-hidden />
+          </button>
+          <div id={`${id}-alla`} hidden={!visaAlla}>
+            <Specrutor rader={ovriga} />
+          </div>
+        </div>
+      )}
+    </>
   )
 }
 
@@ -518,7 +554,7 @@ function IForradet({ finns }: { finns: { produkt: Katalogprodukt; text: string }
       </Bricka>
       <Link
         to={forradsadress(finns.produkt.kategori, finns.produkt.underkategori)}
-        className={cn('inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4', fokus)}
+        className={cn('inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4 transition-colors hover:text-primary-hover', fokus)}
       >
         Visa i Mitt förråd
       </Link>

@@ -5,10 +5,11 @@ import { useLivsmedelForslag, type Livsmedelsforslag } from '@/hooks/useLivsmede
 import { useVarukatalogForslag } from '@/hooks/useVarukatalogForslag'
 import { KATEGORIETIKETT } from '@/lib/varukatalog'
 import type { Katalogforslag } from '@/lib/varukatalog'
-import { allergenetikett, uppraknade, type Allergen } from '@/lib/kost'
+import { allergenetikett, type Allergen } from '@/lib/kost'
 import { TILLSTAND_ETIKETT } from '@/lib/livsmedel'
 import type { Vara } from '@/lib/typer'
 import { cn } from '@/lib/utils'
+import { uppraknade } from '@/lib/texter'
 
 /** En vara som redan finns i turen eller i ens recept. */
 export type Varuforslag = Pick<Vara, 'namn' | 'kcal_per_100g' | 'protein_per_100g'>

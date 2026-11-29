@@ -1,4 +1,4 @@
-import { ChevronDown, ExternalLink, LayoutGrid, List, NotebookPen, Pencil, Plus, RotateCcw, Trash2, Undo2 } from 'lucide-react'
+import { ChevronDown, LayoutGrid, List, NotebookPen, Pencil, Plus, RotateCcw, Trash2, Undo2 } from 'lucide-react'
 import { Kategoriikon } from '@/components/forrad/Kategoriikon'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
@@ -9,21 +9,27 @@ import { TomtLage } from '@/components/app/TomtLage'
 import { HelaForradet, Onskelista, StorstaVinsten, ViktPerKategori } from '@/components/forrad/Forradsoversikt'
 import { Detaljlista } from '@/components/forrad/Detaljlista'
 import { DittKok } from '@/components/forrad/DittKok'
-import { Granskad } from '@/components/forrad/Granskad'
+import { Granskad, GranskadBricka } from '@/components/forrad/Granskad'
 import { Kategorifilter } from '@/components/forrad/Kategorifilter'
 import { ProduktSok } from '@/components/forrad/ProduktSok'
 import { SakFormular } from '@/components/forrad/SakFormular'
-import { TaBortSak } from '@/components/forrad/TaBortSak'
+import { SakPanel } from '@/components/forrad/SakPanel'
 import { Button } from '@/components/ui/button'
+import { JamforKnapp } from '@/components/jamfor/JamforKnapp'
+import { Jamforlist } from '@/components/jamfor/Jamforlist'
+import { DETALJ_ATTRIBUT, DetaljVy, FinnsHos } from '@/components/ui/detaljvy'
 import { Bricka } from '@/components/ui/bricka'
 import { Flikrad } from '@/components/ui/flikrad'
-import { KommerSnart, KommerSnartEtikett } from '@/components/ui/kommerSnart'
+import { KommerSnartEtikett } from '@/components/ui/kommerSnart'
 import { AktivaFilter, Filterpanel, Sokrad, Sokruta, type AktivtFilter } from '@/components/ui/sokruta'
 import { Select } from '@/components/ui/select'
 import { Panel } from '@/components/ui/panel'
 import { Sektion } from '@/components/ui/sektion'
 import { useBortagning } from '@/hooks/useBortagning'
+import { useDetaljParam } from '@/hooks/useDetaljParam'
 import { useSidtitel } from '@/hooks/useSidtitel'
+import { finnsHos } from '@/lib/detaljvy'
+import { produktTillSak, type Jamforsak } from '@/lib/jamfor'
 import { FORRAD_EXEMPEL } from '@/lib/exempeldata'
 import {
   antalGranskade,
@@ -31,6 +37,7 @@ import {
   flerKategorier,
   formateraVikt,
   kategoriFor,
+  kategoriForUnder,
   listdelar,
   sakdetaljer,
   saknadeGrundsaker,
@@ -67,6 +74,7 @@ import { forradsStorlekText, konEtikett, viktstorlek } from '@/lib/kladstorlek'
 import { supabase } from '@/lib/supabase'
 import type { Forradssak } from '@/lib/typer'
 import { cn } from '@/lib/utils'
+import { textlankStil } from '@/components/ui/knappStil'
 
 /**
  * Vad som är öppet: sökningen i katalogen (dialogen Lägg till utrustning), formuläret för en egen sak,
@@ -142,16 +150,21 @@ export function Forrad() {
   const setVal = (nytt: Listval) => setParametrar(adressFranVal(nytt), { replace: true })
   const visade = filtrera(alla, val)
   const oppenSak = oppet !== null && 'sakId' in oppet ? oppet.sakId : null
+  // Saken som visas i detaljvyn. Den står i adressen (?sak=<id>), så att bakåtknappen stänger vyn.
+  const detalj = useDetaljParam('sak')
+  const visad = detalj.id && !valjer ? alla.find((s) => s.id === detalj.id) : undefined
   const radhjalp: Radhjalp = {
     vy: val.vy,
     alla,
     oppenSak,
-    onOppna: (sakId) => setOppet({ sakId }),
+    onVisa: detalj.oppna,
     onKlar: klar,
-    onAndrad: hamtaOm,
     onAvbryt: () => setOppet(null),
     val: valjer ? { valda, onVaxla: (ids) => setValda((v) => vaxlaAlla(v, ids)) } : null,
-    onTaBort: (sakId) => bort.taBort([sakId]),
+    onTaBort: (sakId) => {
+      setOppet(null)
+      bort.taBort([sakId])
+    },
   }
   const ny = oppet !== null && 'ny' in oppet ? oppet.ny : null
   // En sak som just sparats men som sök eller filter döljer. Då går formuläret för att ändra den inte att öppna i listan.
@@ -195,10 +208,13 @@ export function Forrad() {
           etikett="Lägg till utrustning"
           rubrik={<h2 className="text-2xl">Lägg till utrustning</h2>}
           onStang={stangSok}
+          // Foten finns bara när något har lagts till. Annars stänger krysset, och en Stäng i foten vore samma sak.
           fot={
-            <Button className="w-full" variant={iRutan.length > 0 ? 'default' : 'outline'} onClick={stangSok}>
-              {iRutan.length === 0 ? 'Stäng' : iRutan.length === 1 ? 'Klar, 1 sak tillagd' : `Klar, ${iRutan.length} saker tillagda`}
-            </Button>
+            iRutan.length > 0 && (
+              <Button className="w-full" onClick={stangSok}>
+                {iRutan.length === 1 ? 'Klar, 1 sak tillagd' : `Klar, ${iRutan.length} saker tillagda`}
+              </Button>
+            )
           }
         >
           <ProduktSok
@@ -208,6 +224,7 @@ export function Forrad() {
             startUnderkategori={sok.underkategori}
             finnsRedan={finnsRedan}
             forrad={alla}
+            saknade={saknadeGrundsaker(alla)}
             onTillagd={(sakId) => {
               setIRutan((r) => [...r, sakId])
               hamtaOm()
@@ -223,7 +240,9 @@ export function Forrad() {
       )}
 
       {ny && (
-        <SakFormular
+        <SakPanel
+          rubrik="Ny egen sak"
+          onStang={() => setOppet(null)}
           forval={ny}
           onKlar={(sakId) => {
             klar()
@@ -242,7 +261,7 @@ export function Forrad() {
       {tillagd && dold && (
         <div role="status" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-md bg-hjortron-soft px-4 py-2 text-sm text-hjortron-strong">
           <p className="font-medium">Sparad. Saken döljs av filtret.</p>
-          <button type="button" className={cn('min-h-11 font-medium underline underline-offset-4', fokus)} onClick={() => setVal(utanFilter(val))}>
+          <button type="button" className={cn('min-h-11 font-medium underline decoration-1 underline-offset-4 transition-all hover:decoration-2', fokus)} onClick={() => setVal(utanFilter(val))}>
             Visa alla
           </button>
         </div>
@@ -253,7 +272,7 @@ export function Forrad() {
           <p className="font-medium">{tillagdNamn} ligger nu i ditt förråd.</p>
           <button
             type="button"
-            className={cn('min-h-11 font-medium underline underline-offset-4', fokus)}
+            className={cn('min-h-11 font-medium underline decoration-1 underline-offset-4 transition-all hover:decoration-2', fokus)}
             onClick={() => {
               setOppet({ sakId: tillagd.sakId })
               setTillagd(null)
@@ -333,6 +352,21 @@ export function Forrad() {
         </div>
       )}
 
+      {visad && (
+        <Sakvy
+          sak={visad}
+          alla={alla}
+          onAndra={() => {
+            // Formuläret öppnas i listan, som förut, när vyn har stängts.
+            detalj.stang()
+            setOppet({ sakId: visad.id })
+          }}
+          onAndrad={hamtaOm}
+          onByt={detalj.byt}
+          onStang={detalj.stang}
+        />
+      )}
+
       {valjer && (
         <Valrad
           antal={valda.size}
@@ -346,6 +380,7 @@ export function Forrad() {
           onAvbryt={avslutaVal}
         />
       )}
+      <Jamforlist dold={valjer || bort.vantar.length > 0} />
       {!valjer && bort.vantar.length > 0 && <Angrarad antal={bort.vantar.length} sekunder={bort.sekunder} onAngra={bort.angra} />}
       {bort.fel && (
         <p role="alert" className="text-sm text-destructive">
@@ -481,14 +516,13 @@ interface Radhjalp {
   /** Hela förrådet, för köket: delarna och det som kan läggas till. */
   alla: Forradssak[]
   oppenSak: string | null
-  onOppna: (sakId: string) => void
+  /** Öppnar saken i detaljvyn. */
+  onVisa: (sakId: string) => void
   onKlar: () => void
-  /** Något har sparats direkt från raden, så listan ska hämtas igen. */
-  onAndrad: () => void
   onAvbryt: () => void
   /** Valläget: de valda sakerna och att välja eller avmarkera några. null när man inte väljer. */
   val: { valda: ReadonlySet<string>; onVaxla: (ids: string[]) => void } | null
-  /** Tar bort en sak, med Ångra. */
+  /** Tar bort en sak från formuläret, med Ångra. */
   onTaBort: (sakId: string) => void
 }
 
@@ -566,11 +600,8 @@ function Verktyg({
             ))}
           </Select>
         </div>
-        <Button variant="ghost" className="ml-auto text-destructive" disabled={valjer} onClick={onValj}>
-          <Trash2 className="size-4" aria-hidden />
-          Ta bort saker
-        </Button>
-        <div role="group" aria-label="Visning" className="flex w-fit gap-1 rounded-lg bg-muted p-1">
+        <div className="ml-auto flex w-fit items-center gap-1 rounded-lg bg-muted p-1">
+          <div role="group" aria-label="Visning" className="flex gap-1">
           {(
             [
               ['lista', 'Lista', List],
@@ -582,12 +613,25 @@ function Verktyg({
               type="button"
               aria-pressed={val.vy === vy}
               onClick={() => onVal({ ...val, vy })}
-              className={cn('flex size-11 items-center justify-center rounded-md', fokus, val.vy === vy ? 'bg-card text-foreground shadow-soft' : 'text-muted-foreground hover:text-foreground')}
+              className={cn('flex size-11 items-center justify-center rounded-md', fokus, val.vy === vy ? 'bg-card text-foreground shadow-soft' : 'text-muted-foreground hover:bg-card/60 hover:text-foreground')}
             >
               <Ikon className="size-5" aria-hidden />
               <span className="sr-only">{namn}</span>
             </button>
           ))}
+          </div>
+          <span className="mx-0.5 h-6 w-px bg-border" aria-hidden />
+          <button
+            type="button"
+            title="Ta bort saker"
+            aria-pressed={valjer}
+            disabled={valjer}
+            onClick={onValj}
+            className={cn('flex size-11 items-center justify-center rounded-md', fokus, valjer ? 'bg-card text-destructive shadow-soft' : 'text-muted-foreground hover:bg-card/60 hover:text-destructive')}
+          >
+            <Trash2 className="size-5" aria-hidden />
+            <span className="sr-only">Ta bort saker</span>
+          </button>
         </div>
       </div>
 
@@ -600,7 +644,7 @@ function Verktyg({
           <button
             type="button"
             onClick={() => onVal({ ...val, sok: '', kategori: '', underkategori: '' })}
-            className={cn('min-h-11 text-sm font-medium text-primary underline underline-offset-4', fokus)}
+            className={cn('min-h-11 text-sm font-medium text-primary underline underline-offset-4 transition-colors hover:text-primary-hover', fokus)}
           >
             Visa hela förrådet
           </button>
@@ -645,7 +689,7 @@ function Kategoridel({ del, sortering, onSaknad, ...radhjalp }: { del: Listdel; 
         className={cn(
           radhjalp.vy === 'lista'
             ? 'divide-y divide-border overflow-hidden rounded-lg border border-border bg-card'
-            : 'grid gap-3 sm:grid-cols-2 2xl:grid-cols-3',
+            : 'grid items-start gap-3 sm:grid-cols-2 2xl:grid-cols-3',
         )}
       >
         {lista.map((sak) => {
@@ -654,8 +698,8 @@ function Kategoridel({ del, sortering, onSaknad, ...radhjalp }: { del: Listdel; 
             <li
               key={sak.id}
               className={cn(
-                // I rutnätet tar ett utfällt eller öppnat kort hela raden, så att detaljerna får plats.
-                radhjalp.vy === 'rutnat' && 'overflow-hidden rounded-lg border border-border bg-card shadow-soft has-[>button[aria-expanded=true]]:col-span-full',
+                // I rutnätet tar ett kort som ändras hela raden, så att formuläret får plats.
+                radhjalp.vy === 'rutnat' && 'overflow-hidden rounded-lg border border-border bg-card shadow-soft',
                 radhjalp.vy === 'rutnat' && oppen && 'col-span-full',
                 oppen && 'p-2',
               )}
@@ -663,9 +707,17 @@ function Kategoridel({ del, sortering, onSaknad, ...radhjalp }: { del: Listdel; 
               {valet ? (
                 <Valbar sak={sak} vald={valet.valda.has(sak.id)} onVaxla={() => valet.onVaxla([sak.id])} />
               ) : oppen ? (
-                <SakFormular sak={sak} onKlar={radhjalp.onKlar} onAvbryt={radhjalp.onAvbryt} />
+                <SakFormular sak={sak} onKlar={radhjalp.onKlar} onAvbryt={radhjalp.onAvbryt} onTaBort={() => radhjalp.onTaBort(sak.id)} />
               ) : (
-                <Sakrad sak={sak} alla={radhjalp.alla} vy={radhjalp.vy} onAndra={() => radhjalp.onOppna(sak.id)} onAndrad={radhjalp.onAndrad} onTaBort={() => radhjalp.onTaBort(sak.id)} />
+                <>
+                  <Sakrad sak={sak} alla={radhjalp.alla} vy={radhjalp.vy} onVisa={() => radhjalp.onVisa(sak.id)} />
+                  {/* I rutnätet går en sak från katalogen att jämföra direkt från kortet. Raderna i listan hålls rena. */}
+                  {radhjalp.vy === 'rutnat' && jamforsak(sak) && (
+                    <div className="flex justify-end px-4 pb-4">
+                      <JamforKnapp liten sak={jamforsak(sak)!} />
+                    </div>
+                  )}
+                </>
               )}
             </li>
           )
@@ -718,7 +770,7 @@ function Prick() {
   return <span aria-hidden className="mr-1.5 inline-block size-2 rounded-full bg-accent align-middle" />
 }
 
-const lankKlass = cn('inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary underline underline-offset-4', fokus)
+const lankKlass = cn(textlankStil, 'text-sm')
 
 /**
  * För kläder ur katalogen: kön, ens storlek och om katalogens vikt gäller den, till exempel "Herr, storlek L · vikten gäller M".
@@ -731,33 +783,48 @@ function kladrad(sak: Forradssak): string | null {
   return forradsStorlekText(konEtikett(p.egenskaper), sak.storlek ?? null, viktstorlek(p.egenskaper))
 }
 
-/** Versionen och underkategorin under namnet, som var sin liten etikett, till exempel Regular och Sovsäck. */
-function Underrad({ sak, kok }: { sak: Forradssak; kok?: string | null }) {
+/**
+ * Versionen och underkategorin under namnet, som var sin liten etikett, till exempel Regular och Sovsäck. I listan står
+ * granskningsbrickan sist, utan förklaring eftersom raden själv är en knapp. Förklaringen finns i detaljvyn.
+ */
+function Underrad({ sak, kok, granskad = false }: { sak: Forradssak; kok?: string | null; granskad?: boolean }) {
   const under = underkategoriFor(sak.kategori, sak.underkategori)?.etikett ?? kategoriFor(sak.kategori).etikett
   // Kön och storleken katalogens vikt gäller, för kläder ur katalogen.
   const storlek = kladrad(sak)
   return (
     // Etiketterna på en rad under namnet. Räcker inte bredden bredvid vikten går de över på nästa rad i stället för att kapas.
     <span className="flex min-w-0 flex-wrap gap-1.5">
-      {[sak.produkter?.version, under, storlek, kok].filter(Boolean).map((text) => (
+      {/* Ordningen: kategorin, storleken (versionen och ens storlek på kläder), köket och sist Granskad. */}
+      {[under, sak.produkter?.version, storlek, kok].filter(Boolean).map((text) => (
         <Bricka key={text} className="shrink-0 whitespace-nowrap">
           {text}
         </Bricka>
       ))}
+      {granskad && sak.produkter && !viktjamforelse(sak).egen && <GranskadBricka produkt={sak.produkter} />}
     </span>
   )
 }
 
+/** Saken som den jämförs: som produkten den kommer från. Egna saker som inte kommer från katalogen jämförs inte. */
+function jamforsak(sak: Forradssak): Jamforsak | null {
+  const p = sak.produkter
+  if (!p) return null
+  return produktTillSak({ id: p.id, marke: p.marke, modell: p.modell, version: p.version ?? null, kategori: kategoriForUnder(p.underkategori)?.nyckel ?? sak.kategori, underkategori: p.underkategori })
+}
+
+/** Hur saken hör till ens kök: ett kök med delar, en del i ett kök, eller inget. */
+function kokText(sak: Forradssak, alla: Forradssak[]): string | null {
+  const antalDelar = arKok(sak) ? kokdelar(sak, alla).length : 0
+  return antalDelar > 0 ? `Kök med ${antalDelar} ${antalDelar === 1 ? 'del' : 'delar'}` : kokForDel(sak, alla) ? 'I ditt kök' : null
+}
+
 /**
  * En sak i listan eller rutnätet: ikonen för kategorin, namnet, version och kategori, vikten stort till höger och
- * anteckningen på en egen rad i hela kortets bredd. Ett tryck fäller ut katalogens uppgifter, anteckningen och knapparna Ändra och Ta bort.
+ * anteckningen på en egen rad i hela kortets bredd. Ett tryck öppnar saken i detaljvyn.
  */
-function Sakrad({ sak, alla, vy, onAndra, onAndrad, onTaBort }: { sak: Forradssak; alla: Forradssak[]; vy: Vy; onAndra: () => void; onAndrad: () => void; onTaBort: () => void }) {
-  const id = useId()
-  const [utfalld, setUtfalld] = useState(false)
+function Sakrad({ sak, alla, vy, onVisa }: { sak: Forradssak; alla: Forradssak[]; vy: Vy; onVisa: () => void }) {
   const { egen } = viktjamforelse(sak)
-  const antalDelar = arKok(sak) ? kokdelar(sak, alla).length : 0
-  const kokText = antalDelar > 0 ? `Kök med ${antalDelar} ${antalDelar === 1 ? 'del' : 'delar'}` : kokForDel(sak, alla) ? 'I ditt kök' : null
+  const kok = kokText(sak, alla)
   // Vikten stort till höger om namnet, och lite mindre när den står under namnet bredvid etiketterna.
   const vikt = (liten = false) =>
     sak.vikt_g === null ? (
@@ -790,68 +857,120 @@ function Sakrad({ sak, alla, vy, onAndra, onAndrad, onTaBort }: { sak: Forradssa
       <Kategoriikon kategori={sak.kategori as KategoriNyckel} />
     </span>
   )
-  const pil = <ChevronDown className={cn('mt-1 size-5 shrink-0 text-muted-foreground transition-transform', utfalld && 'rotate-180')} aria-hidden />
 
   return (
-    <>
-      <button
-        type="button"
-        aria-expanded={utfalld}
-        aria-controls={id}
-        onClick={() => setUtfalld((u) => !u)}
-        className={cn(
-          'w-full text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
-          vy === 'lista' ? '@container flex min-h-16 items-start gap-3 px-4 py-3' : 'flex h-full flex-col gap-3 p-4',
-        )}
-      >
-        {vy === 'lista' ? (
-          <>
-            {ikon}
-            {/*
-              Namnet får hela bredden. Är raden bred nog (från 28rem) står vikten och pilen till höger om namnet,
-              annars under namnet bredvid etiketterna. Anteckningen ligger sist i hela bredden.
-            */}
-            <span className="min-w-0 flex-1 space-y-1">
-              <span className="flex items-start gap-3">
-                <span className="min-w-0 flex-1">{namn}</span>
-                <span className="hidden shrink-0 items-start gap-2 @[28rem]:flex">
-                  {vikt()}
-                  {pil}
-                </span>
-              </span>
-              <span className="flex items-start justify-between gap-3">
-                <Underrad sak={sak} kok={kokText} />
-                <span className="flex shrink-0 items-center gap-2 @[28rem]:hidden">
-                  {vikt(true)}
-                  {pil}
-                </span>
-              </span>
-              {anteckning}
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      {...{ [DETALJ_ATTRIBUT]: sak.id }}
+      onClick={onVisa}
+      className={cn(
+        'w-full text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+        vy === 'lista' ? '@container flex min-h-16 items-start gap-3 px-4 py-3' : 'flex h-full flex-col gap-3 p-4',
+      )}
+    >
+      {vy === 'lista' ? (
+        <>
+          {ikon}
+          {/*
+            Namnet får hela bredden. Är raden bred nog (från 28rem) står vikten till höger om namnet, annars under
+            namnet bredvid etiketterna. Anteckningen ligger sist i hela bredden.
+          */}
+          <span className="min-w-0 flex-1 space-y-1">
+            <span className="flex items-start gap-3">
+              <span className="min-w-0 flex-1">{namn}</span>
+              <span className="hidden shrink-0 @[28rem]:block">{vikt()}</span>
             </span>
-          </>
-        ) : (
-          <>
             <span className="flex items-start justify-between gap-3">
-              {ikon}
-              {vikt()}
+              <Underrad sak={sak} kok={kok} granskad />
+              <span className="shrink-0 @[28rem]:hidden">{vikt(true)}</span>
             </span>
-            <span className="min-w-0 space-y-1">
-              {namn}
-              <Underrad sak={sak} kok={kokText} />
-              {anteckning}
-            </span>
-          </>
-        )}
-      </button>
-      <div id={id} hidden={!utfalld} className="border-t border-border bg-muted/40 px-4 py-4">
-        {utfalld && <Utfalld sak={sak} alla={alla} onAndra={onAndra} onAndrad={onAndrad} onTaBort={onTaBort} />}
-      </div>
-    </>
+            {anteckning}
+          </span>
+        </>
+      ) : (
+        <>
+          <span className="flex items-start justify-between gap-3">
+            {ikon}
+            {vikt()}
+          </span>
+          <span className="min-w-0 space-y-1">
+            {namn}
+            <Underrad sak={sak} kok={kok} granskad />
+            {anteckning}
+          </span>
+        </>
+      )}
+    </button>
   )
 }
 
-/** Den utfällda delen av en sak: katalogens uppgifter med granskningsnivån, din sak och anteckning, Ändra och Ta bort, och det som kommer. */
-function Utfalld({ sak, alla, onAndra, onAndrad, onTaBort }: { sak: Forradssak; alla: Forradssak[]; onAndra: () => void; onAndrad: () => void; onTaBort: () => void }) {
+/**
+ * Detaljvyn för en sak i förrådet: kategorin, storleken och Granskad som brickor, namnet, vikt och antal som nyckeltal,
+ * katalogens uppgifter, din anteckning, köket och Finns hos. I foten står bara Ändra, som öppnar formuläret i listan som
+ * förut, och Jämför. Ta bort finns längst ner i formuläret.
+ */
+function Sakvy({
+  sak,
+  alla,
+  onAndra,
+  onAndrad,
+  onByt,
+  onStang,
+}: {
+  sak: Forradssak
+  alla: Forradssak[]
+  onAndra: () => void
+  onAndrad: () => void
+  onByt: (id: string) => void
+  onStang: () => void
+}) {
+  const produkt = sak.produkter
+  const nyckeltal = [
+    { etikett: 'Vikt', varde: sak.vikt_g === null ? 'Ingen vikt' : formateraVikt(sak.antal * sak.vikt_g) },
+    { etikett: 'Antal', varde: String(sak.antal) },
+    ...(sak.antal > 1 && sak.vikt_g !== null ? [{ etikett: 'Per styck', varde: formateraVikt(sak.vikt_g) }] : []),
+  ]
+  return (
+    <DetaljVy
+      id={sak.id}
+      rubrik={sak.namn}
+      onByt={onByt}
+      onStang={onStang}
+      ikon={<Kategoriikon kategori={sak.kategori as KategoriNyckel} storlek={96} className="text-muted-foreground" />}
+      brickor={
+        <>
+          <Underrad sak={sak} kok={kokText(sak, alla)} />
+          {/* Katalogens uppgifter visas i vyn även när saken har egen vikt, så märket står kvar här. I listan, där vikten syns, står det bara utan egen vikt. */}
+          {sak.produkter && <Granskad produkt={sak.produkter} />}
+        </>
+      }
+      undertitel={viktjamforelse(sak).egen ? 'Egen vikt' : null}
+      nyckeltal={nyckeltal}
+      fot={
+        <div className="flex flex-wrap items-center gap-2">
+          <Button className="flex-1 sm:flex-none" onClick={onAndra}>
+            <Pencil className="size-4" aria-hidden />
+            Ändra
+          </Button>
+          {jamforsak(sak) && <JamforKnapp sak={jamforsak(sak)!} />}
+        </div>
+      }
+    >
+      <Sakinnehall key={sak.id} sak={sak} alla={alla} onAndrad={onAndrad} />
+      {produkt && <FinnsHos lankar={finnsHos([{ url: produkt.kalla, typ: produkt.kalla_typ === 'butik' ? 'butik' : 'tillverkare' }])} />}
+    </DetaljVy>
+  )
+}
+
+/** Raderna i Din sak som inte redan står överst i vyn (kategorin i brickorna, vikten och antalet i nyckeltalen). */
+const STAR_OVERST = new Set(['Kategori', 'Vikt per styck', 'Antal'])
+
+/**
+ * Innehållet i detaljvyn för en sak: katalogens uppgifter, din sak med det som inte står överst, anteckningen, köket och
+ * en kort rad om det som kommer. Har saken egen vikt går katalogens vikt att sätta tillbaka här.
+ */
+function Sakinnehall({ sak, alla, onAndrad }: { sak: Forradssak; alla: Forradssak[]; onAndrad: () => void }) {
   const id = useId()
   const [visaAlla, setVisaAlla] = useState(false)
   const [aterstaller, setAterstaller] = useState(false)
@@ -860,6 +979,7 @@ function Utfalld({ sak, alla, onAndra, onAndrad, onTaBort }: { sak: Forradssak; 
   const { egen, katalogG } = viktjamforelse(sak)
   const produkt = sak.produkter
   const rapportera = produkt ? felrapportLank(produkt) : null
+  const dinSak = grund.filter((r) => !STAR_OVERST.has(r.etikett))
 
   /** Sätter tillbaka katalogens vikt. Sparas direkt, eftersom det är lätt att ändra tillbaka. */
   async function aterstallVikt() {
@@ -877,72 +997,60 @@ function Utfalld({ sak, alla, onAndra, onAndrad, onTaBort }: { sak: Forradssak; 
 
   return (
     <div className="space-y-5">
-      <div className="grid gap-5 md:grid-cols-2">
-        <section aria-labelledby={`${id}-katalog`} className="min-w-0 space-y-2">
-          <h3 id={`${id}-katalog`} className="font-sans text-sm font-semibold">
-            Från katalogen
-          </h3>
-          {produkt ? (
-            <>
-              <Granskad produkt={produkt} />
-              {!granskning(produkt).marke && <p className="text-sm text-muted-foreground">{granskning(produkt).forklaring}</p>}
-              {viktiga.length > 0 && <Detaljlista rader={viktiga} />}
-              {ovriga.length > 0 && (
-                <>
-                  <button type="button" aria-expanded={visaAlla} aria-controls={`${id}-alla`} onClick={() => setVisaAlla((v) => !v)} className={cn(lankKlass, 'no-underline')}>
-                    {visaAlla ? 'Dölj specifikationerna' : 'Visa alla specifikationer'}
-                    <ChevronDown className={cn('size-4 transition-transform', visaAlla && 'rotate-180')} aria-hidden />
-                  </button>
-                  <div id={`${id}-alla`} hidden={!visaAlla}>
-                    <Detaljlista rader={ovriga} />
-                  </div>
-                </>
-              )}
-              <a href={produkt.kalla} target="_blank" rel="noopener noreferrer" className={lankKlass}>
-                Tillverkarens sida
-                <ExternalLink className="size-4" aria-hidden />
-                <span className="sr-only">(öppnas i ny flik)</span>
-              </a>
-            </>
-          ) : (
-            <p className="text-sm text-muted-foreground">En egen sak, inte från katalogen.</p>
-          )}
-        </section>
+      <section aria-labelledby={`${id}-katalog`} className="min-w-0 space-y-2">
+        <h3 id={`${id}-katalog`} className="text-lg">
+          Från katalogen
+        </h3>
+        {produkt ? (
+          <>
+            {!granskning(produkt).marke && <p className="text-sm text-muted-foreground">{granskning(produkt).forklaring}</p>}
+            {viktiga.length > 0 && <Detaljlista rader={viktiga} />}
+            {ovriga.length > 0 && (
+              <>
+                <button type="button" aria-expanded={visaAlla} aria-controls={`${id}-alla`} onClick={() => setVisaAlla((v) => !v)} className={cn(lankKlass, 'no-underline')}>
+                  {visaAlla ? 'Dölj specifikationerna' : 'Visa alla specifikationer'}
+                  <ChevronDown className={cn('size-4 transition-transform', visaAlla && 'rotate-180')} aria-hidden />
+                </button>
+                <div id={`${id}-alla`} hidden={!visaAlla}>
+                  <Detaljlista rader={ovriga} />
+                </div>
+              </>
+            )}
+          </>
+        ) : (
+          <p className="text-sm text-muted-foreground">En egen sak, inte från katalogen.</p>
+        )}
+      </section>
 
-        <section aria-labelledby={`${id}-din`} className="min-w-0 space-y-2">
-          <h3 id={`${id}-din`} className="font-sans text-sm font-semibold">
-            Din sak
-          </h3>
-          <Detaljlista rader={grund} />
-          <div className="pt-1">
-            <p className="text-sm font-medium">Din anteckning</p>
-            <p className="text-sm break-words text-muted-foreground">{sak.notering ?? 'Ingen anteckning. Lägg till en med Ändra.'}</p>
-          </div>
-        </section>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <Button variant="outline" onClick={onAndra}>
-          <Pencil className="size-4" aria-hidden />
-          Ändra
-        </Button>
+      <section aria-labelledby={`${id}-din`} className="min-w-0 space-y-2">
+        <h3 id={`${id}-din`} className="text-lg">
+          Din sak
+        </h3>
+        {dinSak.length > 0 && <Detaljlista rader={dinSak} />}
         {egen && (
-          <Button variant="ghost" disabled={aterstaller} onClick={aterstallVikt}>
+          <Button variant="ghost" className="-ml-3 px-3" disabled={aterstaller} onClick={aterstallVikt}>
             <RotateCcw className="size-4" aria-hidden />
             {aterstaller ? 'Återställer …' : 'Återställ till katalogens vikt'}
           </Button>
         )}
-        <TaBortSak onTaBort={onTaBort} />
-      </div>
-      {fel && (
-        <p role="alert" className="text-sm text-destructive">
-          {fel}
-        </p>
-      )}
+        {fel && (
+          <p role="alert" className="text-sm text-destructive">
+            {fel}
+          </p>
+        )}
+        <div className="pt-1">
+          <p className="text-sm font-medium">Din anteckning</p>
+          <p className="text-sm break-words text-muted-foreground">{sak.notering ?? 'Ingen anteckning. Lägg till en med Ändra.'}</p>
+        </div>
+      </section>
 
       {(arKok(sak) || arKokdel(sak)) && <DittKok sak={sak} alla={alla} onAndrad={onAndrad} />}
 
-      <Kommande />
+      {/* Bara en kort rad om det som kommer. Exemplen visas på förrådets översikt, aldrig i en riktig saks vy. */}
+      <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+        <KommerSnartEtikett />
+        När saken köptes, turer och nätter den har följt med, pris per natt, och att låna ut och pensionera den.
+      </p>
 
       {rapportera && (
         <p className="text-sm text-muted-foreground">
@@ -953,46 +1061,5 @@ function Utfalld({ sak, alla, onAndra, onAndrad, onTaBort }: { sak: Forradssak; 
         </p>
       )}
     </div>
-  )
-}
-
-/** Det som kommer i den utfällda raden, som exempel: köpt, skick, turer och nätter, pris per natt, lättare alternativ och knapparna. */
-function Kommande() {
-  return (
-    <section className="space-y-3 rounded-lg border border-dashed border-muted-foreground/40 p-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <h3 className="font-sans text-sm font-semibold">Med packlistorna</h3>
-        <KommerSnartEtikett />
-      </div>
-      <KommerSnart text="Här kommer det stå när saken köptes, hur många turer och nätter den har följt med, priset per natt och lättare alternativ i katalogen. Du kommer att kunna lägga den i en packlista, låna ut den och pensionera den.">
-        <div className="grid gap-4 md:grid-cols-2">
-          <dl className="text-sm">
-            {FORRAD_EXEMPEL.detaljer.map((d) => (
-              <div key={d.etikett} className="flex justify-between gap-4 border-b border-border py-1.5">
-                <dt className="text-muted-foreground">{d.etikett}</dt>
-                <dd className="font-medium">{d.varde}</dd>
-              </div>
-            ))}
-          </dl>
-          <div className="space-y-1 rounded-md bg-accent-soft p-3 text-sm">
-            <p className="font-semibold">Lättare alternativ</p>
-            <p>{FORRAD_EXEMPEL.lattare.text}</p>
-            <p className="font-medium text-accent-strong underline underline-offset-4">{FORRAD_EXEMPEL.lattare.spara}</p>
-          </div>
-        </div>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {FORRAD_EXEMPEL.etiketter.map((e) => (
-            <Bricka key={e}>{e}</Bricka>
-          ))}
-        </div>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {FORRAD_EXEMPEL.knappar.map((k) => (
-            <span key={k} className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-4 text-sm font-medium">
-              {k}
-            </span>
-          ))}
-        </div>
-      </KommerSnart>
-    </section>
   )
 }

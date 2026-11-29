@@ -1,6 +1,5 @@
 import { Bus, Check, TrainFront } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { Framsteg } from '@/components/ui/framsteg'
 import { KommerSnart } from '@/components/ui/kommerSnart'
 import { knappStil } from '@/components/ui/knappStil'
 import { Matare } from '@/components/ui/matare'
@@ -8,19 +7,15 @@ import { Nyckeltal } from '@/components/ui/nyckeltal'
 import { Sektion } from '@/components/ui/sektion'
 import {
   DELA_OCH_SPARA,
-  DIN_VIKT,
   EFTER_TUREN,
   FARDPLAN,
-  GEMENSAM_UTRUSTNING,
   HOJDPROFIL,
   KOSTNADER,
-  MAT_PER_DAG,
   OMROSTNING,
   PACKLAGE,
   REDO_FOR_AVFARD,
   RESAN,
   SENASTE_I_GRUPPEN,
-  VIKT_PER_PERSON,
 } from '@/lib/exempeldata'
 import { cn } from '@/lib/utils'
 
@@ -59,7 +54,7 @@ export function RedoForAvfard({ className }: Props) {
   const r = REDO_FOR_AVFARD
   return (
     <Sektion rubrik="Redo för avfärd" kommerSnart className={className}>
-      <KommerSnart text="Här ser ni hur mycket som är klart innan ni går och vad som är kvar.">
+      <KommerSnart visaText text="Exempel. Här kommer ni att se hur mycket som är klart innan ni går och vad som är kvar.">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-7">
           <Matare varde={r.andel} etikett="Redo för avfärd" undertext="redo" className="max-sm:hidden" />
           <Matare varde={r.andel} etikett="Redo för avfärd" storlek={76} tjocklek={7} className="sm:hidden" />
@@ -110,133 +105,6 @@ export function ResanDitOchHem({ className }: Props) {
           })}
           <Exempellank>Lägg till biljetter</Exempellank>
         </div>
-      </KommerSnart>
-    </Sektion>
-  )
-}
-
-export function DinVikt({ className }: Props) {
-  const v = DIN_VIKT
-  const total = v.kategorier.reduce((s, k) => s + k.kg, 0)
-  return (
-    <Sektion rubrik="Din vikt" kommerSnart etikett={<span className="text-sm font-medium text-muted-foreground">{v.mal}</span>} className={className}>
-      <KommerSnart text="Här kommer din vikt: total startvikt, basvikt, det som förbrukas och vikten per kategori.">
-        <div className="space-y-4">
-          <div>
-            <p className="text-sm text-muted-foreground">Total startvikt</p>
-            <p className="font-heading text-4xl font-bold tracking-tight">{v.total}</p>
-          </div>
-          <div className="flex h-3 gap-0.5 overflow-hidden rounded-full">
-            {v.kategorier.map((k) => (
-              <span key={k.namn} className={k.farg} style={{ width: `${(k.kg / total) * 100}%` }} />
-            ))}
-          </div>
-          <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-sm">
-            {v.kategorier.map((k) => (
-              <li key={k.namn} className="flex items-center gap-1.5">
-                <span className={cn('size-2.5 rounded-sm', k.farg)} />
-                {k.namn} {k.kg.toLocaleString('sv-SE')} kg
-              </li>
-            ))}
-          </ul>
-          <Nyckeltal varden={v.nyckeltal} ram={false} className="border-t border-border" />
-        </div>
-      </KommerSnart>
-    </Sektion>
-  )
-}
-
-export function MatPerDag({ className }: Props) {
-  const m = MAT_PER_DAG
-  const dagar = m.kcal.map((_, i) => i + 1)
-  return (
-    <Sektion rubrik="Mat per dag" kommerSnart atgard={<span className="text-sm text-muted-foreground">{m.mal}</span>} className={className}>
-      <KommerSnart text="Här kommer matplanen dag för dag, med energi och vikt per person och en inköpslista.">
-        <div className="space-y-4">
-          <div className="grid grid-cols-[3.75rem_repeat(7,minmax(0,1fr))] gap-1 text-xs sm:grid-cols-[5rem_repeat(7,minmax(0,1fr))] sm:gap-1.5 sm:text-sm">
-            <span />
-            {dagar.map((d) => (
-              <span key={d} className="text-center text-muted-foreground">
-                <span className="max-sm:hidden">Dag </span>
-                {d}
-              </span>
-            ))}
-            {m.maltider.map((maltid) => (
-              <Maltidsrad key={maltid} namn={maltid} saknas={m.saknas[maltid] ?? []} dagar={dagar} />
-            ))}
-            {/* I mobil ryms inte fyrsiffriga tal, så där står energin i tusen kcal. */}
-            <span className="self-center leading-tight">
-              <span className="max-sm:hidden">Kcal</span>
-              <span className="sm:hidden">Tusen kcal</span>
-            </span>
-            {m.kcal.map((k, i) => (
-              <span key={i} className={cn('self-center text-center font-semibold tabular-nums', k < m.lagt && 'text-accent-strong')}>
-                <span className="max-sm:hidden">{k.toLocaleString('sv-SE')}</span>
-                <span className="sm:hidden">{(k / 1000).toLocaleString('sv-SE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</span>
-              </span>
-            ))}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Exempelknapp>Inköpslista</Exempelknapp>
-            <Exempelknapp>Proviantering i STF-stugor</Exempelknapp>
-          </div>
-        </div>
-      </KommerSnart>
-    </Sektion>
-  )
-}
-
-function Maltidsrad({ namn, saknas, dagar }: { namn: string; saknas: number[]; dagar: number[] }) {
-  return (
-    <>
-      <span className="self-center">{namn}</span>
-      {dagar.map((d) =>
-        saknas.includes(d) ? (
-          <span key={d} className="flex h-8 items-center justify-center rounded-md border-2 border-dashed border-accent font-bold text-accent-strong">
-            +
-          </span>
-        ) : (
-          <span key={d} className="h-8 rounded-md bg-primary-soft" />
-        ),
-      )}
-    </>
-  )
-}
-
-export function ViktPerPerson({ className }: Props) {
-  return (
-    <Sektion rubrik="Vikt per person" kommerSnart className={className}>
-      <KommerSnart text="Här ser ni hur tungt var och en bär, med den gemensamma utrustningen inräknad.">
-        <div className="space-y-3.5">
-          {VIKT_PER_PERSON.personer.map((p, i) => (
-            <div key={p.namn} className="space-y-1.5">
-              <div className="flex justify-between text-sm">
-                <span>{p.namn}</span>
-                <span className="font-semibold">{p.kg}</span>
-              </div>
-              <Framsteg varde={p.andel} etikett={`Vikt för ${p.namn}`} fargKlass={['bg-primary', 'bg-illustration', 'bg-illustration/50'][i]} />
-            </div>
-          ))}
-          <p className="text-sm text-muted-foreground">{VIKT_PER_PERSON.tips}</p>
-        </div>
-      </KommerSnart>
-    </Sektion>
-  )
-}
-
-export function GemensamUtrustning({ className }: Props) {
-  return (
-    <Sektion rubrik="Gemensam utrustning" kommerSnart atgard={<Exempellank>Fördela om</Exempellank>} className={className}>
-      <KommerSnart text="Här fördelar ni tält, kök och annat ni delar på, så att vikten blir jämn.">
-        <ul className="divide-y divide-border">
-          {GEMENSAM_UTRUSTNING.map((g) => (
-            <li key={g.sak} className="grid grid-cols-[minmax(0,1fr)_auto_4rem] items-center gap-3 py-3">
-              <span className="min-w-0 font-medium">{g.sak}</span>
-              <span className="text-sm text-muted-foreground">{g.vem}</span>
-              <span className="text-right tabular-nums">{g.kg}</span>
-            </li>
-          ))}
-        </ul>
       </KommerSnart>
     </Sektion>
   )
@@ -358,7 +226,7 @@ export function Packlage({ className }: Props) {
 export function DelaOchSpara({ className }: Props) {
   return (
     <Sektion rubrik="Dela och spara" kommerSnart className={className}>
-      <KommerSnart text="Här kan ni dela packlistan, spara turen som mall och importera från andra listor.">
+      <KommerSnart text="Här kan ni dela packlistan med en länk, importera från andra listor och kopiera hela turen.">
         <ul className="divide-y divide-border text-sm">
           {DELA_OCH_SPARA.map((d) => (
             <li key={d} className="flex min-h-11 items-center">

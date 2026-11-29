@@ -1,21 +1,16 @@
 // Sidan Hem: välkomstbandet, Att göra för nästa tur och inspirationen. Rena funktioner utan databas.
 import type { Arstid } from './arstid'
-import { uppraknade } from './kost'
 import { maltidsAdress, type Matstatus } from './mat'
 import { turdelAdress } from './turdelar'
 import type { TurIListan } from './turlista'
+import { dagarFran, MANADER } from './datum'
+import { uppraknade } from './texter'
 
 const VECKODAGAR = ['Söndag', 'Måndag', 'Tisdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lördag'] as const
-const MANADER = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december'] as const
 
 function delar(datum: string): { ar: number; manad: number; dag: number } {
   const [ar, manad, dag] = datum.split('-').map(Number)
   return { ar, manad, dag }
-}
-
-const dagnummer = (datum: string) => {
-  const { ar, manad, dag } = delar(datum)
-  return Date.UTC(ar, manad - 1, dag) / 86_400_000
 }
 
 /** Dagens datum i bandet: "Torsdag 26 november". */
@@ -35,7 +30,7 @@ export function fornamn(namn: string): string {
  */
 export function bandNedrakning(tur: Pick<TurIListan, 'avresa'>, idag: string): { varde: string; text: string } | null {
   if (!tur.avresa || tur.avresa < idag) return null
-  const kvar = dagnummer(tur.avresa) - dagnummer(idag)
+  const kvar = dagarFran(idag, tur.avresa)
   const { dag, manad } = delar(tur.avresa)
   const datum = `${dag} ${MANADER[manad - 1]}`
   if (kvar === 0) return { varde: 'I dag', text: `avfärd, ${datum}` }

@@ -1,3 +1,4 @@
+import { dagarFran, KORTA_MANADER } from './datum'
 // Att göra i turen: uppgifter som gruppen ska fixa före avfärd. Rena funktioner utan databas.
 
 export interface Uppgift {
@@ -41,12 +42,6 @@ export function sorteraUppgifter<T extends Pick<Uppgift, 'klar' | 'klart_till' |
   )
 }
 
-const MANADER = ['jan', 'feb', 'mars', 'apr', 'maj', 'juni', 'juli', 'aug', 'sep', 'okt', 'nov', 'dec']
-
-function dagar(fran: string, till: string): number {
-  return Math.round((Date.parse(`${till}T00:00:00Z`) - Date.parse(`${fran}T00:00:00Z`)) / 86_400_000)
-}
-
 /**
  * När uppgiften ska vara klar, som text: "Senast 1 aug", "Senast i dag" eller "Försenad, 3 aug". bradskar är sant när
  * den inte är klar och datumet är inom en vecka eller har passerat.
@@ -55,8 +50,8 @@ export function narText(u: Pick<Uppgift, 'klar' | 'klart_till'>, idag: string): 
   if (u.klar) return { text: 'Klar', bradskar: false }
   if (!u.klart_till) return null
   const [, m, d] = u.klart_till.split('-').map(Number)
-  const datum = `${d} ${MANADER[m - 1]}`
-  const kvar = dagar(idag, u.klart_till)
+  const datum = `${d} ${KORTA_MANADER[m - 1]}`
+  const kvar = dagarFran(idag, u.klart_till)
   if (kvar < 0) return { text: `Försenad, ${datum}`, bradskar: true }
   if (kvar === 0) return { text: 'Senast i dag', bradskar: true }
   return { text: `Senast ${datum}`, bradskar: kvar <= 7 }

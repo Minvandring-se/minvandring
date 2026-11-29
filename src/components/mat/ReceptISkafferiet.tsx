@@ -1,12 +1,14 @@
-import { PackagePlus, Star } from 'lucide-react'
+import { PackagePlus } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { Laddfel } from '@/components/app/Laddfel'
 import { LaggRattHemma } from '@/components/mat/LaggRattHemma'
 import { Button } from '@/components/ui/button'
 import { Panel } from '@/components/ui/panel'
 import { laggRattISkafferi, sattReceptfavorit, useSkafferi } from '@/hooks/useSkafferi'
 import { arReceptfavorit, kopplingsnyckel } from '@/lib/skafferiratter'
 import type { Receptkoppling } from '@/lib/typer'
+import { FavoritKnapp } from '@/components/ui/favoritKnapp'
 import { cn } from '@/lib/utils'
 
 const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
@@ -31,10 +33,7 @@ export function ReceptISkafferiet({ koppling, namn }: { koppling: Receptkoppling
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap gap-2">
-        <Button variant="outline" aria-pressed={favorit} disabled={!redo} onClick={() => void vaxla()}>
-          <Star className={cn('size-4', favorit ? 'fill-hjortron text-hjortron-ikon' : 'text-muted-foreground')} aria-hidden />
-          {favorit ? 'Favorit' : 'Gör till favorit'}
-        </Button>
+        <FavoritKnapp medText favorit={favorit} namn={namn} disabled={!redo} onVaxla={() => void vaxla()} />
         <Button variant="outline" disabled={!redo} onClick={() => setOppen(true)}>
           <PackagePlus className="size-4" aria-hidden />
           Lägg i skafferiet
@@ -45,7 +44,7 @@ export function ReceptISkafferiet({ koppling, namn }: { koppling: Receptkoppling
           Det gick inte att spara. Kontrollera uppkopplingen och försök igen.
         </p>
       )}
-      {skafferi === 'fel' && <p className="text-sm text-destructive">Det gick inte att hämta ditt skafferi. Ladda om sidan och försök igen.</p>}
+      {skafferi === 'fel' && <Laddfel vad="ditt skafferi" onForsokIgen={() => void laddaOm()} />}
       {oppen && redo && (
         <Panel mitten etikett={`Lägg ${namn} i skafferiet`} onStang={() => setOppen(false)} rubrik={<h2 className="text-2xl">Lägg i skafferiet</h2>}>
           <div className="space-y-4">

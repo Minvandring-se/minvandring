@@ -90,15 +90,21 @@ export function torkflikFranAdress(p: URLSearchParams): Torkflik {
   return TORKFLIKAR.some((t) => t.nyckel === f) ? (f as Torkflik) : 'recept'
 }
 
-const BAS = '/matplanering/katalog/torka-sjalv'
-
-/** Sidan för ett recept eller en råvara. En råvara som också är ett recept (äpple och banan) leder till receptet. */
-export function torkadress(post: Torkrecept | Torkguide): string {
+/** Sidan med receptet eller råvaran: som slug. En råvara som också är ett recept (äpple och banan) leder till receptet. */
+export function torkslug(post: Torkrecept | Torkguide): string {
   if ('recept' in post && post.recept) {
     const r = TORKRECEPT.find((x) => x.id === post.recept)
-    if (r) return `${BAS}/${r.slug}`
+    if (r) return r.slug
   }
-  return `${BAS}/${post.slug}`
+  return post.slug
+}
+
+/** Adressen för en slug, också en som inte finns, så att den gamla adressen kan leda till listan med ett besked. */
+export function torkadressFor(slug: string): string {
+  const p = new URLSearchParams({ del: 'torka' })
+  if (torkpostFor(slug)?.typ === 'guide') p.set('flik', 'ravaror')
+  p.set('torka', slug)
+  return `/matplanering/katalog?${p}`
 }
 
 /** Kom igång i Matkatalogen, eventuellt vid ett avsnitt, till exempel #sakerhet. */
@@ -164,3 +170,16 @@ export function textdelar(t: string): Textdel[] {
 
 /** Första bokstaven versal: "lunch/huvudrätt" blir "Lunch/huvudrätt". */
 export const forstaVersal = (t: string) => t.charAt(0).toLocaleUpperCase('sv-SE') + t.slice(1)
+
+/**
+ * Delar receptets stycken i satsen (det man behöver) och resten. Satsens rubrik börjar med "Sats" (eller till exempel "Pulversats") eller med antalet
+ * portioner, till exempel "2 portioner" eller "2 små portioner". Satsen visas i en egen ruta överst i vyn, så att den syns direkt. null när
+ * receptet saknar en sats.
+ */
+export function delaSats(avsnitt: readonly Receptavsnitt[]): { sats: Receptavsnitt | null; ovriga: Receptavsnitt[] } {
+  const sats = avsnitt.find((a) => /^(\S*sats|\d+ .*portion)/i.test(a.rubrik)) ?? null
+  return { sats, ovriga: avsnitt.filter((a) => a !== sats) }
+}
+
+/** Rubriken i satsens ruta: "Sats" står alltid först, till exempel "Sats, 2 portioner". */
+export const satsrubrik = (rubrik: string) => (/^\S*sats/i.test(rubrik) ? rubrik : `Sats, ${rubrik}`)

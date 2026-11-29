@@ -4,20 +4,21 @@ import { cn } from '@/lib/utils'
 // Bildfokus (object-position) så att det viktiga syns när bilden beskärs.
 // fokusMobil: i stående format beskärs bilden från sidorna, så den första siffran styr.
 // fokus (dator): bildspelet är aldrig bredare än 2:1 (se Start.tsx), så bilden beskärs uppifrån och nerifrån och den
-//   andra siffran styr. Texten ligger i övre halvan, och personerna ska stå under den, inte bakom rubriken eller knappen.
+//   andra siffran styr. Texten är centrerad, och personerna får stå nära eller bakom den.
 // Fjällängen är första bilden. Utsiktsbilden är mörkast och ligger därför sist.
-// ljus: dämpar ljusa bilder lite. Det mesta av skuggan ligger bakom texten (Start.tsx). Den vita texten klarar
-//   WCAG AA mot bilden bakom rubrik, undertext, knapp och meny.
+// ljus: dämpar ljusa bilder lite. I mobilen ligger det mesta av skuggan bakom texten (Start.tsx).
+// ljusDator: dator har ingen skugga bakom texten, bara textskuggor, så de ljusaste bilderna dämpas lite mer, jämnt över hela bilden,
+//   så att undertexten och länken går att läsa. Saknas den gäller ljus.
 // bred: datorbilden är ett eget bredare utsnitt (design/hero/bredbilder.cjs), eftersom motivet annars inte får plats i 2:1.
 // mobil: false betyder att bilden inte visas på stående mobil, där personen annars står bakom texten.
 // zoom (dator): punkten som den långsamma zoomen utgår från, vid personerna, så att de inte skärs bort.
-type Bild = { namn: string; alt: string; fokusMobil: string; fokus: string; zoom: string; ljus: number; bred?: boolean; mobil?: boolean }
+type Bild = { namn: string; alt: string; fokusMobil: string; fokus: string; zoom: string; ljus: number; ljusDator?: number; bred?: boolean; mobil?: boolean }
 
 const alla: Bild[] = [
   { namn: '6-fjallang', alt: 'Två vandrare går över en fjällhed mot ett fjäll', fokusMobil: '50% 50%', fokus: '50% 12%', zoom: '50% 80%', ljus: 0.9 },
-  { namn: '7-vinterfjall', alt: 'En person vilar på ett renskinn i snön framför ett snötäckt fjäll', fokusMobil: '50% 50%', fokus: '50% 50%', zoom: '40% 50%', ljus: 0.9, bred: true },
+  { namn: '7-vinterfjall', alt: 'En person vilar på ett renskinn i snön framför ett snötäckt fjäll', fokusMobil: '50% 50%', fokus: '50% 50%', zoom: '40% 50%', ljus: 0.9, ljusDator: 0.72, bred: true },
   { namn: '5-norrsken', alt: 'Norrsken över fjäll och sjö', fokusMobil: '30% 50%', fokus: '50% 85%', zoom: '50% 70%', ljus: 1 },
-  { namn: '4-kust', alt: 'En vandrare på en kuststig längs havet', fokusMobil: '20% 50%', fokus: '25% 78%', zoom: '20% 70%', ljus: 0.8, mobil: false },
+  { namn: '4-kust', alt: 'En vandrare på en kuststig längs havet', fokusMobil: '20% 50%', fokus: '25% 78%', zoom: '20% 70%', ljus: 0.8, ljusDator: 0.72, mobil: false },
   { namn: '3-utsikt', alt: 'En person står på en klippa och blickar ut över en fjälldal med sjö', fokusMobil: '45% 50%', fokus: '40% 12%', zoom: '38% 70%', ljus: 1, mobil: false },
 ]
 
@@ -126,10 +127,11 @@ function Bilder({ bilder }: { bilder: readonly Bild[] }) {
               fetchPriority={i === 0 ? 'high' : 'low'}
               decoding="async"
               onLoad={() => laddad(i)}
-              style={{ '--fokus-mobil': bild.fokusMobil, '--fokus': bild.fokus, '--zoom': bild.zoom, filter: bild.ljus < 1 ? `brightness(${bild.ljus})` : undefined } as CSSProperties}
+              style={{ '--fokus-mobil': bild.fokusMobil, '--fokus': bild.fokus, '--zoom': bild.zoom, '--ljus': bild.ljus, '--ljus-dator': bild.ljusDator ?? bild.ljus } as CSSProperties}
               className={cn(
                 'absolute inset-0 size-full object-cover [object-position:var(--fokus-mobil)] md:[object-position:var(--fokus)]',
                 'md:[transform-origin:var(--zoom)]',
+                '[filter:brightness(var(--ljus))] md:[filter:brightness(var(--ljus-dator))]',
                 // Mobilbilderna är redan beskurna kring fokus.
                 '[@media(max-width:767px)_and_(orientation:portrait)]:[object-position:50%_50%]',
                 // Den nya bilden tonar in ovanpå. Den gamla ligger kvar helt synlig under tills övergången är klar.
