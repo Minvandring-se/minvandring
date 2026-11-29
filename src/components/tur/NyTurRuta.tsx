@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router'
 import type { TurMedDeltagare } from '@/components/app/TurKort'
 import { glomTurlistan, mindTurlista } from '@/components/app/turlistaMinne'
 import { Button } from '@/components/ui/button'
+import { Datumfalt } from '@/components/ui/datumfalt'
 import { Input } from '@/components/ui/input'
 import { Panel } from '@/components/ui/panel'
 import { Select } from '@/components/ui/select'
@@ -174,9 +175,8 @@ export function NyTurInnehall({
                 <label htmlFor={`${id}-fran`} className="block text-sm text-muted-foreground">
                   Från
                 </label>
-                <Input
+                <Datumfalt
                   id={`${id}-fran`}
-                  type="date"
                   value={avresa}
                   aria-invalid={falt?.falt === 'datum'}
                   onChange={(e) => {
@@ -190,9 +190,8 @@ export function NyTurInnehall({
                 <label htmlFor={`${id}-till`} className="block text-sm text-muted-foreground">
                   Till
                 </label>
-                <Input
+                <Datumfalt
                   id={`${id}-till`}
-                  type="date"
                   value={hemkomst}
                   min={avresa || undefined}
                   aria-invalid={falt?.falt === 'datum'}
