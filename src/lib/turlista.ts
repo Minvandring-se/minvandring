@@ -78,11 +78,6 @@ export function datumIntervall(avresa: string | null, hemkomst: string | null): 
   return `${a.dag} ${a.manad} ${a.ar} till ${h.dag} ${h.manad} ${h.ar}`
 }
 
-/** "1 dag", "5 dagar" */
-export function dagarText(dagar: number): string {
-  return dagar === 1 ? '1 dag' : `${dagar} dagar`
-}
-
 /** "3 deltagare", "3 deltagare och 1 hund", "1 deltagare och 2 hundar". */
 export function deltagareText(deltagare: readonly { typ: 'person' | 'hund' }[]): string {
   const personer = deltagare.filter((d) => d.typ === 'person').length

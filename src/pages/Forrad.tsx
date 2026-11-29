@@ -156,7 +156,6 @@ export function Forrad() {
     vy: val.vy,
     alla,
     oppenSak,
-    onOppna: (sakId) => setOppet({ sakId }),
     onVisa: detalj.oppna,
     onKlar: klar,
     onAvbryt: () => setOppet(null),
@@ -516,7 +515,6 @@ interface Radhjalp {
   /** Hela förrådet, för köket: delarna och det som kan läggas till. */
   alla: Forradssak[]
   oppenSak: string | null
-  onOppna: (sakId: string) => void
   /** Öppnar saken i detaljvyn. */
   onVisa: (sakId: string) => void
   onKlar: () => void
