@@ -78,6 +78,7 @@ export function DetaljVy({
   return (
     <Panel
       stor={stor}
+      utanBild={bilder.length === 0}
       etikett={rubrik}
       bild={bilder.length > 0 ? <Bildvisning key={id} bilder={bilder} /> : <Platta ikon={ikon} />}
       onSlojklick={slojklick}

@@ -7,6 +7,8 @@ import {
   textdelar,
   torkadress,
   torkadressFor,
+  delaSats,
+  satsrubrik,
   torkflikFranAdress,
   TORKGUIDER,
   torkpostFor,
@@ -122,5 +124,24 @@ describe('torkflikFranAdress', () => {
     expect(torkflikFranAdress(new URLSearchParams('flik=ravaror'))).toBe('ravaror')
     expect(torkflikFranAdress(new URLSearchParams('flik=x'))).toBe('recept')
     expect(torkflikFranAdress(new URLSearchParams(''))).toBe('recept')
+  })
+})
+
+describe('delaSats', () => {
+  it('plockar ut satsen, även med tillägg i rubriken, och lämnar resten i ordning', () => {
+    const avsnitt = [
+      { rubrik: 'Hemma/torka', text: 'a' },
+      { rubrik: 'Sats för 2 portioner', text: 'b' },
+      { rubrik: 'På tur', text: 'c' },
+    ]
+    expect(delaSats(avsnitt)).toEqual({ sats: avsnitt[1], ovriga: [avsnitt[0], avsnitt[2]] })
+    expect(delaSats([avsnitt[0]]).sats).toBeNull()
+    expect(delaSats([{ rubrik: '2 portioner', text: 'x' }]).sats?.rubrik).toBe('2 portioner')
+    expect(satsrubrik('2 portioner')).toBe('Sats, 2 portioner')
+    expect(satsrubrik('Sats för 2 portioner')).toBe('Sats för 2 portioner')
+  })
+
+  it('finns i varje recept i Torka själv', () => {
+    for (const r of TORKRECEPT) expect(delaSats(r.avsnitt).sats, r.titel).not.toBeNull()
   })
 })

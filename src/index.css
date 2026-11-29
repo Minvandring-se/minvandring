@@ -262,6 +262,22 @@ html[data-tema='mork'] {
   }
 }
 
+/* En tunn och diskret scrollist i färgvariablerna, till exempel i detaljvyns innehåll. Följer ljust och mörkt läge. */
+@utility tunn-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: var(--color-border);
+    border-radius: 9999px;
+  }
+}
+
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;

@@ -18,8 +18,8 @@ const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visi
  * Med bred blir panelen jämförelsens skal: ett ark över nästan hela höjden i mobil och från md en panel cirka 900 px
  * bred, 12 px från kanterna. Det som ges som underRubrik står fast under rubriken när innehållet scrollar.
  *
- * Med bild och stor blir panelen från lg en stor ruta mitt på skärmen, 68 rem bred och högst 85 % av höjden: bilden
- * till vänster i full höjd, innehållet till höger som scrollar för sig och foten fast nere till höger. Mindre skärmar
+ * Med bild och stor blir panelen från lg en stor ruta mitt på skärmen, min(80rem, 85vw) bred och 90 % av höjden:
+ * bilden till vänster i full höjd (40 %, eller 30 % när det bara är plattan), innehållet till höger som scrollar för sig och foten fast nere till höger. Mindre skärmar
  * får samma ark och panel som annars.
  */
 export function Panel({
@@ -29,6 +29,7 @@ export function Panel({
   mitten = false,
   bred = false,
   stor = false,
+  utanBild = false,
   underRubrik,
   bild,
   onSlojklick,
@@ -49,6 +50,8 @@ export function Panel({
   bild?: ReactNode
   /** Med bild: en stor ruta mitt på skärmen från lg, med bilden till vänster. För recept och Torka själv. */
   stor?: boolean
+  /** Bilden är bara plattan med en ikon. Då blir bildkolumnen smalare i den stora rutan. */
+  utanBild?: boolean
   onSlojklick?: (x: number, y: number) => boolean
   aterfokus?: () => HTMLElement | null
   onStang: () => void
@@ -56,7 +59,7 @@ export function Panel({
 }) {
   if (bild)
     return (
-      <Bildpanel etikett={etikett} rubrik={rubrik} fot={fot} bild={bild} stor={stor} onSlojklick={onSlojklick} aterfokus={aterfokus} onStang={onStang}>
+      <Bildpanel etikett={etikett} rubrik={rubrik} fot={fot} bild={bild} stor={stor} utanBild={utanBild} onSlojklick={onSlojklick} aterfokus={aterfokus} onStang={onStang}>
         {children}
       </Bildpanel>
     )
@@ -108,6 +111,7 @@ function Bildpanel({
   fot,
   bild,
   stor = false,
+  utanBild = false,
   onSlojklick,
   aterfokus,
   onStang,
@@ -118,6 +122,7 @@ function Bildpanel({
   fot?: ReactNode
   bild: ReactNode
   stor?: boolean
+  utanBild?: boolean
   onSlojklick?: (x: number, y: number) => boolean
   aterfokus?: () => HTMLElement | null
   onStang: () => void
@@ -169,7 +174,7 @@ function Bildpanel({
       className={cn(
         'mx-0 mt-auto mb-0 h-[calc(100dvh-3rem)] max-h-none w-full overflow-visible rounded-none bg-transparent',
         'md:my-3 md:mr-3 md:ml-auto md:h-[calc(100dvh-1.5rem)] md:w-[35rem]',
-        stor && 'lg:m-auto lg:h-[min(85dvh,52rem)] lg:w-[min(68rem,calc(100%-3rem))]',
+        stor && 'lg:m-auto lg:h-[90dvh] lg:w-[min(80rem,85vw)]',
       )}
     >
       <div
@@ -180,7 +185,7 @@ function Bildpanel({
         )}
       >
         <div
-          className={cn('relative h-[300px] shrink-0 touch-pan-x overflow-hidden bg-muted md:h-[360px]', stor && 'lg:h-auto lg:w-[45%]')}
+          className={cn('relative h-[300px] shrink-0 touch-pan-x overflow-hidden bg-muted md:h-[360px]', stor && (utanBild ? 'lg:h-auto lg:w-[30%]' : 'lg:h-auto lg:w-[40%]'))}
           onPointerDown={borja}
           onPointerMove={rora}
           onPointerUp={slappa}
@@ -203,7 +208,14 @@ function Bildpanel({
           <X className="size-5" aria-hidden />
         </button>
         <div className={cn('flex min-h-0 flex-1 flex-col', stor && 'lg:min-w-0')}>
-          <div data-utskrift className={cn('min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 py-5 sm:px-7 sm:py-6', stor && 'lg:px-8 lg:py-8')}>
+          <div
+            data-utskrift
+            className={cn(
+              'tunn-scroll min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 py-5 sm:px-7 sm:py-6',
+              // Textraderna hålls läsbara, högst cirka 72 tecken, även när rutan är bred.
+              stor && 'lg:px-10 lg:py-8 lg:[&>*]:max-w-[72ch]',
+            )}
+          >
             <div className={cn(stor && 'lg:pr-12')}>{rubrik}</div>
             {children}
           </div>
