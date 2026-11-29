@@ -1,6 +1,6 @@
 // Sidan Hem: välkomstbandet, Att göra för nästa tur och inspirationen. Rena funktioner utan databas.
 import type { Arstid } from '@/lib/arstid'
-import { maltidsAdress, type Matstatus } from '@/lib/mat'
+import { maltidsAdress, type Matstatus } from '@/moduler/mat'
 import { turdelAdress, type TurIListan } from '@/moduler/turer'
 import { dagarFran, MANADER } from '@/lib/datum'
 import { uppraknade } from '@/lib/texter'
@@ -110,7 +110,7 @@ export function veckansRecept<T>(recept: readonly T[], idag: string): T | null {
 
 /**
  * Tipset för årstiden: vintern om bränsle i kyla, våren om att packa maten, sommaren om vatten och höstens om
- * energi. Bara guider som finns i src/lib/tips.ts.
+ * energi. Bara guider som finns i src/moduler/mat/logik/tips.ts.
  */
 export const TIPS_FOR_ARSTID: Record<Arstid, { nyckel: string; etikett: string }> = {
   vinter: { nyckel: 'vatten-och-bransle', etikett: 'Tips för vintern' },

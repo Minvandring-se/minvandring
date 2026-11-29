@@ -3,8 +3,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { forstaAndraNamn, paseMatchar } from '../src/lib/mat'
-import { godkandaPasar, importeraMatkatalog } from '../src/lib/matkatalogimport'
+import { forstaAndraNamn, paseMatchar } from '../src/moduler/mat/logik/mat'
+import { godkandaPasar, importeraMatkatalog } from '../src/moduler/mat/logik/matkatalogimport'
 
 describe('sökningen bland påsarna i katalogen', () => {
   const pasar = fs

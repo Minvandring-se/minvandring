@@ -14,7 +14,7 @@ import { useTur, viktPerDeltagare, kanAndra as rollKanAndra } from '@/moduler/tu
 import { FlikAntal } from '@/components/ui/bricka'
 import { Button } from '@/components/ui/button'
 import { Sektion } from '@/components/ui/sektion'
-import { useMatplan } from '@/hooks/useMatplan'
+import { useMatplan, matdagar, matviktPerDeltagare } from '@/moduler/mat'
 import {
   dubbletterBehovs,
   laggTillPackrader,
@@ -26,8 +26,6 @@ import {
   usePacklista,
   type Packlista,
 } from '@/moduler/packning/hookar/usePacklista'
-import { matdagar } from '@/lib/mat'
-import { matviktPerDeltagare } from '@/lib/handlingslista'
 import {
   dubbletter,
   egenModell,

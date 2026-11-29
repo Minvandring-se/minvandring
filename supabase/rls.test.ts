@@ -7,13 +7,13 @@ import { PGlite, type Transaction } from '@electric-sql/pglite'
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { KATEGORIER } from '../src/lib/forrad'
-import { AVDELNINGAR, ENHETER } from '../src/lib/handla'
-import { ALLERGENER } from '../src/lib/kost'
+import { AVDELNINGAR, ENHETER } from '../src/moduler/mat/logik/handla'
+import { ALLERGENER } from '../src/moduler/mat/logik/kost'
 import { AMNEN } from '../src/moduler/komihag/logik/lardomar'
 import { NOTISTYPER } from '../src/moduler/vanner/logik/notiser'
 import { godkanda, importera } from '../src/lib/katalogimport'
-import { godkandaLivsmedel, importeraLivsmedel, LIVSMEDELSKOLUMNER, livsmedelSeedSql } from '../src/lib/livsmedelimport'
-import { godkandaPasar, importeraMatkatalog, MATKOLUMNER, matSeedSql } from '../src/lib/matkatalogimport'
+import { godkandaLivsmedel, importeraLivsmedel, LIVSMEDELSKOLUMNER, livsmedelSeedSql } from '../src/moduler/mat/logik/livsmedelimport'
+import { godkandaPasar, importeraMatkatalog, MATKOLUMNER, matSeedSql } from '../src/moduler/mat/logik/matkatalogimport'
 
 const A = '00000000-0000-0000-0000-00000000000a'
 const B = '00000000-0000-0000-0000-00000000000b'
@@ -1741,7 +1741,7 @@ describe('matplanen', () => {
       expect(r.rows).toEqual([])
     })
 
-    it('allergenerna i databasen är samma som i src/lib/kost.ts', async () => {
+    it('allergenerna i databasen är samma som i src/moduler/mat/logik/kost.ts', async () => {
       const r = await db.query<{ def: string }>(
         `select pg_get_constraintdef(oid) as def from pg_constraint where contypid = 'public.allergenlista'::regtype`,
       )
@@ -3161,12 +3161,12 @@ describe('handlingslistans nycklar i databasen', () => {
     return [...(r.rows[0]?.def ?? '').matchAll(/'([a-z_]+)'::text/g)].map((m) => m[1])
   }
 
-  it('enheterna i ingredienser och receptrader är desamma som i src/lib/handla.ts', async () => {
+  it('enheterna i ingredienser och receptrader är desamma som i src/moduler/mat/logik/handla.ts', async () => {
     expect(await tillatna('ingredienser', 'enhet')).toEqual([...ENHETER])
     expect(await tillatna('receptrader', 'enhet')).toEqual([...ENHETER])
   })
 
-  it('avdelningarna i varor är desamma som i src/lib/handla.ts', async () => {
+  it('avdelningarna i varor är desamma som i src/moduler/mat/logik/handla.ts', async () => {
     expect(await tillatna('varor', 'avdelning')).toEqual(AVDELNINGAR.map((a) => a.nyckel))
   })
 })

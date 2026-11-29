@@ -216,7 +216,7 @@ Värdena finns redan i tabellen, så inget behöver hämtas om. Vattnet kan anv�
 
 ## Matplanen: ta bort ansvarig och klart på ratter och varor
 
-Sedan `20261124230000_handlingslista.sql` bygger inköpslistan på `maltider.bars_av` (var och en köper det hen bär) och bockarna ligger per person i `inkop_klart`. `ratter.ansvarig`, `varor.ansvarig`, `ratter.klart` och `varor.klart` används inte längre av appen, utom `varor.ansvarig` för extra mängd på en vara (till exempel kaffe) i `handlingslista` i `src/lib/handlingslista.ts`. Bestäm först vem som köper extra mängd (till exempel en egen kolumn eller en rad i matplanen), och ta sedan bort de fyra kolumnerna i en ny migrering, tillsammans med de främmande nycklarna `ratter_ansvarig_samma_tur` och `varor_ansvarig_samma_tur`. Ta också bort `ansvarig` och `klart` ur `Ratt` och `Vara` i `src/lib/typer.ts` och `inkopslista` i `src/lib/mat.ts`, som bara används för matvikten. Sök efter `ansvarig` och `klart` i `src/` först.
+Sedan `20261124230000_handlingslista.sql` bygger inköpslistan på `maltider.bars_av` (var och en köper det hen bär) och bockarna ligger per person i `inkop_klart`. `ratter.ansvarig`, `varor.ansvarig`, `ratter.klart` och `varor.klart` används inte längre av appen, utom `varor.ansvarig` för extra mängd på en vara (till exempel kaffe) i `handlingslista` i `src/moduler/mat/logik/handlingslista.ts`. Bestäm först vem som köper extra mängd (till exempel en egen kolumn eller en rad i matplanen), och ta sedan bort de fyra kolumnerna i en ny migrering, tillsammans med de främmande nycklarna `ratter_ansvarig_samma_tur` och `varor_ansvarig_samma_tur`. Ta också bort `ansvarig` och `klart` ur `Ratt` och `Vara` i `src/lib/typer.ts` och `inkopslista` i `src/moduler/mat/logik/mat.ts`, som bara används för matvikten. Sök efter `ansvarig` och `klart` i `src/` först.
 
 ## Matplanen: välja sin egen färg
 
@@ -224,7 +224,7 @@ Färgen per deltagare räknas i dag ut i deltagarnas ordning (`personfarger` i `
 
 ## Skafferiet: boka och räkna ner egna rätter hemma
 
-En egen rätt hemma (`skafferiratter`) läggs i turen som en egen rätt utan ingredienser, men portionerna hemma räknas inte ner och bokas inte till turen, som påsarna gör (`bokningarFranRader` i `src/lib/skafferi.ts`). Det kräver en koppling från turens rätt till den privata raden, till exempel en kolumn på `ratter` som bara ägaren av raden kan läsa betydelsen av, eller att man räknar ner portionerna själv när turen är planerad. Bygg det när någon ber om det.
+En egen rätt hemma (`skafferiratter`) läggs i turen som en egen rätt utan ingredienser, men portionerna hemma räknas inte ner och bokas inte till turen, som påsarna gör (`bokningarFranRader` i `src/moduler/mat/logik/skafferi.ts`). Det kräver en koppling från turens rätt till den privata raden, till exempel en kolumn på `ratter` som bara ägaren av raden kan läsa betydelsen av, eller att man räknar ner portionerna själv när turen är planerad. Bygg det när någon ber om det.
 
 ## Vandringsvana: mer hjälp för den som är ny
 
@@ -238,7 +238,7 @@ Idén är en inställning i profilen, "Hur van är du att vandra?", med tre svar
 
 Nivån gäller personen, inte turen, eftersom en tur kan ha deltagare med olika vana. Varje person ser hjälpen för sin egen nivå.
 
-Ett första steg kan vara att bara fråga om nivån när man skapar konto och spara svaret (en kolumn på `profiler`), så att den finns när innehållet är klart. Innehållet (mallar och tips per nivå) tas helst fram utifrån vad riktiga nybörjare frågar om. Tips följer reglerna i `src/lib/tips.ts`: varje siffra har en källa, och råden är allmänna. Bygg efter betan.
+Ett första steg kan vara att bara fråga om nivån när man skapar konto och spara svaret (en kolumn på `profiler`), så att den finns när innehållet är klart. Innehållet (mallar och tips per nivå) tas helst fram utifrån vad riktiga nybörjare frågar om. Tips följer reglerna i `src/moduler/mat/logik/tips.ts`: varje siffra har en källa, och råden är allmänna. Bygg efter betan.
 
 ## Databasen: prestanda efter betan (Supabase Performance Advisor)
 
@@ -252,7 +252,7 @@ Kör advisorn igen efter migreringen. Ändringarna i policyerna ska ha tester i 
 
 ## Receptsidan: Försök igen när recepten inte går att hämta
 
-Matkatalogen och skafferiet visar Försök igen när hämtningen misslyckas (`Laddfel`), men receptsidan och listan med MinVandrings recept visar bara en text om att ladda om sidan. `useReceptkatalog` i `src/hooks/useReceptkatalog.ts` saknar omhämtning. Ge hooken ett `forsokIgen` som i `useMatkatalog` och visa `Laddfel` i `MinvandringsRecept` och på `Receptsida`.
+Matkatalogen och skafferiet visar Försök igen när hämtningen misslyckas (`Laddfel`), men receptsidan och listan med MinVandrings recept visar bara en text om att ladda om sidan. `useReceptkatalog` i `src/moduler/mat/hookar/useReceptkatalog.ts` saknar omhämtning. Ge hooken ett `forsokIgen` som i `useMatkatalog` och visa `Laddfel` i `MinvandringsRecept` och på `Receptsida`.
 
 ## Notisklockan: gränsen på 30 räknas före dolda vänförfrågningar
 

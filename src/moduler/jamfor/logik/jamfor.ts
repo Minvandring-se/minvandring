@@ -4,11 +4,8 @@
  * jämförelsen visar och vilket värde som är bäst på en rad. Komponenterna i src/components/jamfor bara visar.
  */
 import { formateraVikt, kategoriFor, underkategoriFor } from '@/lib/forrad'
-import { formateraKcal, kcalPer100g } from '@/lib/mat'
-import { allergentext } from '@/lib/matkatalog'
-import { formateraNaring, NARINGSETIKETT, NARINGSORDNING, type Naring100 } from '@/lib/naringsvy'
+import { formateraKcal, kcalPer100g, allergentext, formateraNaring, NARINGSETIKETT, NARINGSORDNING, type Naring100, type Allergen } from '@/moduler/mat'
 import { egenskaperFor, visaEgenskaper } from '@/lib/produktegenskaper'
-import type { Allergen } from '@/lib/kost'
 import type { Katalogprodukt, Matprodukt } from '@/lib/typer'
 
 /** Högst så många saker jämförs åt gången. */

@@ -453,6 +453,15 @@ const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /** Steg 3: byter gamla sökvägar mot nya i text (kommentarer och dokument). */
 function bytText(kod, fil, ersattningar) {
+  // Raden efter en kommentar med "flytta.mjs: behåll" ändras inte, till exempel text som ska vara som i en migrering.
+  if (kod.includes('flytta.mjs: behåll')) {
+    const rader = kod.split('\n')
+    return rader.map((r, i) => (i > 0 && rader[i - 1].includes('flytta.mjs: behåll') ? r : bytAllt(r, fil, ersattningar))).join('\n')
+  }
+  return bytAllt(kod, fil, ersattningar)
+}
+
+function bytAllt(kod, fil, ersattningar) {
   let ut = kod
   for (const { fran, till, monster } of ersattningar) {
     ut = ut.replace(monster, (_, fore, and) => `${fore}${till}${and ?? ''}`)

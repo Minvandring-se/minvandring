@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { type TurMedDeltagare, delaUppTurer, lokaltDatum, minaKvar } from '@/moduler/turer'
 import { attGora, type Attgora } from '@/moduler/start/logik/hem'
-import { matdagar, matstatus } from '@/lib/mat'
+import { matdagar, matstatus } from '@/moduler/mat'
 import { packat, statusKarta, utanBarare } from '@/moduler/packning'
 import { supabase } from '@/lib/supabase'
 import type { Maltid, PackradRad, PackstatusRad } from '@/lib/typer'

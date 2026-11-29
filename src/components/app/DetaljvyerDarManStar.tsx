@@ -1,11 +1,6 @@
 import { useSearchParams } from 'react-router'
-import { Naringsvy } from '@/components/mat/Naringsvy'
-import { Pasvy } from '@/components/mat/Pasvy'
-import { Receptvy } from '@/components/mat/Receptvy'
+import { Naringsvy, Pasvy, Receptvy, useMatkatalog, useReceptkatalog, useSkafferi } from '@/moduler/mat'
 import type { useDetaljParam } from '@/hooks/useDetaljParam'
-import { useMatkatalog } from '@/hooks/useMatplan'
-import { useReceptkatalog } from '@/hooks/useReceptkatalog'
-import { useSkafferi } from '@/hooks/useSkafferi'
 
 type Detalj = ReturnType<typeof useDetaljParam>
 

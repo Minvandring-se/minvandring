@@ -6,7 +6,7 @@
 //
 // API:t anropas bara härifrån, aldrig från appen. Svaren sparas i supabase/katalog/livsmedel/.api-svar/, som inte
 // committas, så att en ny körning inte behöver hämta allt igen. Bara CSV:n committas.
-// Formatet beskrivs i docs/katalog/livsmedel.md. Logiken ligger i src/lib/livsmedelimport.ts och laddas genom Vite.
+// Formatet beskrivs i docs/katalog/livsmedel.md. Logiken ligger i src/moduler/mat/logik/livsmedelimport.ts och laddas genom Vite.
 import fs from 'node:fs'
 import path from 'node:path'
 import { createServer } from 'vite'
@@ -78,7 +78,7 @@ async function hamtaAlla(ny) {
 
 const vite = await createServer({ root: rot, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false } })
 try {
-  const { radFranApi, livsmedelCsv, importeraLivsmedel, godkandaLivsmedel, livsmedelSeedSql, livsmedelRapport } = await vite.ssrLoadModule('/src/lib/livsmedelimport.ts')
+  const { radFranApi, livsmedelCsv, importeraLivsmedel, godkandaLivsmedel, livsmedelSeedSql, livsmedelRapport } = await vite.ssrLoadModule('/src/moduler/mat/logik/livsmedelimport.ts')
   const i = args.indexOf('--skriv')
 
   if (i === -1) {

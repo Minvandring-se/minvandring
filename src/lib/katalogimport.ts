@@ -4,6 +4,7 @@ import { kategoriForUnder } from './forrad'
 import { granskning } from './granskning'
 import { ALLA_EGENSKAPSNYCKLAR, egenskaperFor, tolkaEgenskap, valideraEgenskaper, type Egenskapsvarde } from './produktegenskaper'
 import type { KallaTyp } from './typer'
+import { lasCsv } from './csv'
 
 /** En produkt som den sparas i tabellen produkter. */
 export interface KatalogProdukt {
@@ -48,56 +49,8 @@ export interface Importresultat {
 const GEMENSAMMA = ['marke', 'modell', 'version', 'underkategori', 'packvikt_g', 'minvikt_g', 'pris_sek_ca', 'ean', 'kalla', 'kontrollerad_datum', 'granskad_datum', 'kalla_typ', 'genomgang', 'kommentar']
 const MASTE_FINNAS = ['marke', 'modell', 'underkategori', 'packvikt_g', 'kalla']
 
-/**
- * Delar upp en rad på avgränsaren, semikolon om inget annat anges. Ett fält inom citattecken får innehålla
- * avgränsaren, och "" är ett citattecken.
- */
-function delaRad(rad: string, avgransare: ';' | ',' = ';'): string[] {
-  const falt: string[] = []
-  let nu = ''
-  let iCitat = false
-  for (let i = 0; i < rad.length; i++) {
-    const c = rad[i]
-    if (iCitat) {
-      if (c === '"' && rad[i + 1] === '"') {
-        nu += '"'
-        i++
-      } else if (c === '"') iCitat = false
-      else nu += c
-    } else if (c === '"' && nu === '') iCitat = true
-    else if (c === avgransare) {
-      falt.push(nu)
-      nu = ''
-    } else nu += c
-  }
-  falt.push(nu)
-  return falt.map((f) => f.trim())
-}
-
-/** Avgränsaren som rubrikraden använder: semikolon om det finns ett, annars komma om det finns ett. */
-export function avgransareFor(rubrikrad: string): ';' | ',' {
-  if (rubrikrad.includes(';')) return ';'
-  return rubrikrad.includes(',') ? ',' : ';'
-}
-
-/**
- * Läser en CSV. Avgränsaren, semikolon eller komma, känns igen på rubrikraden. Kolumnerna hittas efter namn,
- * så ordningen spelar ingen roll.
- */
-export function lasCsv(text: string): { kolumner: string[]; rader: { rad: number; falt: Record<string, string>; antalFalt: number }[] } {
-  const linjer = text.replace(/^﻿/, '').split(/\r?\n/)
-  const avgransare = avgransareFor(linjer[0] ?? '')
-  const kolumner = delaRad(linjer[0] ?? '', avgransare).map((k) => k.toLowerCase())
-  const rader = []
-  for (let i = 1; i < linjer.length; i++) {
-    if (!linjer[i].trim()) continue
-    const delar = delaRad(linjer[i], avgransare)
-    const falt: Record<string, string> = {}
-    kolumner.forEach((k, n) => (falt[k] = delar[n] ?? ''))
-    rader.push({ rad: i + 1, falt, antalFalt: delar.length })
-  }
-  return { kolumner, rader }
-}
+// CSV-läsaren ligger i csv.ts, eftersom matens importer också använder den.
+export { avgransareFor, lasCsv } from './csv'
 
 function heltal(text: string): number | null {
   return /^\d+$/.test(text) ? Number(text) : null

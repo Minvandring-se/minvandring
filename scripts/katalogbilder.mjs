@@ -16,7 +16,7 @@ const rot = path.resolve(import.meta.dirname, '..')
 const kalla = path.resolve(rot, process.argv[2] ?? path.join('Claude outputs', 'bilder-saknas', 'katalog'))
 const mal = path.join(rot, 'public', 'katalog')
 
-/** Mapp och filnamn hos Astra, och namnet i koden (katalogbild i src/lib/matkatalog.ts). */
+/** Mapp och filnamn hos Astra, och namnet i koden (katalogbild i src/moduler/mat/logik/matkatalog.ts). */
 const BILDER = {
   Påsar: { Frukost: 'maltid-frukost', 'Lunch och middag': 'maltid-lunch-middag', Mellanmål: 'maltid-mellanmal', Efterrätt: 'maltid-dessert' },
   Märkesvaror: {

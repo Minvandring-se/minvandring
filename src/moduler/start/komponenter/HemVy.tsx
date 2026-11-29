@@ -12,7 +12,7 @@ import { knappStil, textlankStil } from '@/components/ui/knappStil'
 import { Hojdkurvor } from '@/components/ui/sokruta'
 import type { HemTur } from '@/moduler/start/hookar/useHem'
 import { bandNedrakning, datumrubrik, fornamn, type Attgora } from '@/moduler/start/logik/hem'
-import { tipsadress } from '@/lib/tips'
+import { tipsadress } from '@/moduler/mat'
 import { vanlankAdress, type Vanlank } from '@/moduler/vanner'
 import { cn } from '@/lib/utils'
 

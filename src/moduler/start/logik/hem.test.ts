@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { attGora, bandNedrakning, datumrubrik, fornamn, TIPS_FOR_ARSTID, veckansRecept, veckonummer } from './hem'
-import { guideFor } from '@/lib/tips'
+import { guideFor } from '@/moduler/mat'
 
 const tur = { id: 'abc', namn: 'Sörmlandsleden' }
 const forsta = { dag: { dag: 1, reserv: false, namn: 'Dag 1' }, maltid: 'middag' as const }

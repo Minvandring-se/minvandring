@@ -10,7 +10,7 @@ Målet är att det nya beter sig som resten av appen utan att något byggs på n
 ## 1. Läs först
 
 - `docs/design/riktning.md`: listan **Bygger du X, använd Y** och **Så ska det kännas**.
-- Den sida i appen som liknar det du ska bygga mest, till exempel `src/pages/Matkatalog.tsx` för en katalog med filter, eller `src/pages/Skafferi.tsx` för en personlig lista.
+- Den sida i appen som liknar det du ska bygga mest, till exempel `src/moduler/mat/sidor/Matkatalog.tsx` för en katalog med filter, eller `src/moduler/mat/sidor/Skafferi.tsx` för en personlig lista.
 
 ## 2. Välj komponenter ur listan
 

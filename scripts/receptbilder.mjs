@@ -5,7 +5,7 @@
 //
 // Varje mapp har <mapp>-kort och <mapp>-receptvy, som PNG och SVG eller bara SVG. PNG används när den finns. Den kan också
 // ha <mapp>-stor, en hög bild (1024 × 1536, 2:3) till den stora vyn på dator. Den blir <id>-stor-600.webp och
-// <id>-stor-1200.webp, och src/lib/receptbilderstora.ts får listan över recepten som har den. Utan den används den breda.
+// <id>-stor-1200.webp, och src/moduler/mat/logik/receptbilderstora.ts får listan över recepten som har den. Utan den används den breda.
 // Den höga bilden visas hel på receptytan (#F8EFD4, --color-receptyta), så den kodas near-lossless: kanten behåller
 // exakt samma färg, och ingen kant syns mellan bilden och ytan. Skriptet varnar om kanten avviker.
 // Ut kommer <id>-kort-600.webp, <id>-kort-1200.webp, <id>-vy-900.webp och <id>-vy-1800.webp, där id är receptets

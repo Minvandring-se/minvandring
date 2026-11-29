@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Sektion } from '@/components/ui/sektion'
 import { Select } from '@/components/ui/select'
 import { ROLLBESKRIVNING, ROLLNAMN, arAgare, kanAndra, kanTaBort, type Roll } from '@/moduler/turer/logik/roller'
-import { ensamAtareText } from '@/lib/mat'
+import { ensamAtareText } from '@/moduler/mat'
 import { supabase } from '@/lib/supabase'
 import type { DeltagareRad, Tur } from '@/lib/typer'
 

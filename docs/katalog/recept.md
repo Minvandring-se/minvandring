@@ -7,7 +7,7 @@ npm run receptkatalog                                  visar fel och en sammanfa
 npm run receptkatalog -- --skriv receptkatalog_<namn>  skapar seed-migreringen
 ```
 
-Seeden skriver om hela katalogen: recept som inte längre finns i CSV:n tas bort, och varje recepts ingredienser och steg skrivs på nytt. Logiken står i `src/lib/receptkatalogimport.ts`.
+Seeden skriver om hela katalogen: recept som inte längre finns i CSV:n tas bort, och varje recepts ingredienser och steg skrivs på nytt. Logiken står i `src/moduler/mat/logik/receptkatalogimport.ts`.
 
 ## Filerna
 
@@ -19,7 +19,7 @@ Seeden skriver om hela katalogen: recept som inte längre finns i CSV:n tas bort
 
 En ingrediens kan kopplas till ett livsmedel (`livsmedel_nummer`, Livsmedelsverkets nummer) eller en butiksvara (`varukatalog`, märke och namn med `|` emellan, till exempel `Pågen | Gifflar`). Skriptet kontrollerar att livsmedlet finns bland de livsmedel som importen godkänner och att butiksvaran finns i `supabase/katalog/varor/`.
 
-- Allergener och kost för ett recept räknas i appen från ingredienserna (`kostForRecept` i `src/lib/receptkatalog.ts`). Vatten på plats räknas inte.
+- Allergener och kost för ett recept räknas i appen från ingredienserna (`kostForRecept` i `src/moduler/mat/logik/receptkatalog.ts`). Vatten på plats räknas inte.
 - En ingrediens utan koppling är okänd. Då är receptets allergener okända, och okänt räknas aldrig som att receptet passar ett filter.
 - Koppla bara när livsmedlet verkligen är samma sak. En kryddning eller en färdig produkt utan säkert livsmedel får hellre vara okänd.
 
@@ -27,7 +27,7 @@ Vid den första importen 2026-11-26 kopplades 144 av 193 ingredienser. Matolja k
 
 ## Kcal och antal personer
 
-Receptvyn räknar kcal per portion från ingrediensernas vikt och kcal per 100 g i det kopplade livsmedlet eller butiksvaran (`kcalPerPortion` i `src/lib/receptkatalog.ts`). Vikten är `gram`, eller mängden när enheten är g eller kg. Vatten på plats räknas inte, och kryddor i tsk och krm utan gram räknas som 0 g.
+Receptvyn räknar kcal per portion från ingrediensernas vikt och kcal per 100 g i det kopplade livsmedlet eller butiksvaran (`kcalPerPortion` i `src/moduler/mat/logik/receptkatalog.ts`). Vikten är `gram`, eller mängden när enheten är g eller kg. Vatten på plats räknas inte, och kryddor i tsk och krm utan gram räknas som 0 g.
 
 Kcal visas, avrundat till närmaste 10, bara när ingredienser med både vikt och kcal är minst 80 % av receptets vikt. Saknas vikten för någon annan ingrediens visar appen "Kcal går inte att räkna än". Fyll alltså i `gram` för rader i dl, msk, st och liknande, och koppla dem till ett livsmedel eller en butiksvara.
 

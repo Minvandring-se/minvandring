@@ -3,11 +3,10 @@ import { useApp } from '@/hooks/useApp'
 import { useHem } from '@/moduler/start/hookar/useHem'
 import { useLardomar } from '@/moduler/komihag'
 import { useMinVanlank } from '@/moduler/vanner'
-import { useReceptkatalog } from '@/hooks/useReceptkatalog'
+import { useReceptkatalog, guideFor } from '@/moduler/mat'
 import { useSidtitel } from '@/hooks/useSidtitel'
 import { arstidFor } from '@/lib/arstid'
 import { TIPS_FOR_ARSTID, veckansRecept } from '@/moduler/start/logik/hem'
-import { guideFor } from '@/lib/tips'
 import { lokaltDatum } from '@/moduler/turer'
 
 /**
