@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Katalogbild } from '@/components/app/Katalogbild'
 import { Laddfel } from '@/components/app/Laddfel'
 import { Ikon } from '@/components/ikoner/Ikon'
 import { JamforKnapp } from '@/components/jamfor/JamforKnapp'
@@ -16,10 +17,6 @@ import { FavoritKnapp } from '@/components/ui/favoritKnapp'
 
 const TILLSTAND = { torr: 'Torr', ra: 'Rå', tillagad: 'Tillagad' } as const
 
-/** Bilden överst i vyn, i den större storleken. Dekor, eftersom namnet står i rubriken. */
-function Bild({ namn }: { namn: string }) {
-  return <img src={`/katalog/${namn}-960.webp`} srcSet={`/katalog/${namn}-480.webp 480w, /katalog/${namn}-960.webp 960w`} sizes="(min-width: 768px) 560px, 100vw" alt="" className="absolute inset-0 size-full object-cover" />
-}
 
 /**
  * Detaljvyn för en butiksvara eller ett livsmedel: bilden, kategorin och kosten som brickor, märket eller gruppen,
@@ -82,7 +79,7 @@ function Varuvy({ rad, onByt, onStang }: { rad: Extract<Naringsrad, { del: 'varo
       rubrik={rad.namn}
       onByt={onByt}
       onStang={onStang}
-      bilder={bild ? [<Bild key="bild" namn={bild} />] : []}
+      bilder={bild ? [<Katalogbild key="bild" namn={bild} />] : []}
       ikon={<Ikon namn="inkopslista" storlek={96} />}
       brickor={
         <>
@@ -140,7 +137,7 @@ function Livsmedelsvy({ rad, onByt, onStang }: { rad: Extract<Naringsrad, { del:
       rubrik={rad.namn}
       onByt={onByt}
       onStang={onStang}
-      bilder={bild ? [<Bild key="bild" namn={bild} />] : []}
+      bilder={bild ? [<Katalogbild key="bild" namn={bild} />] : []}
       ikon={<Ikon namn="matplanering" storlek={96} />}
       brickor={
         <>

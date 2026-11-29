@@ -28,6 +28,7 @@ import { SokFalt } from '@/components/ui/sokfalt'
 import { Select } from '@/components/ui/select'
 import { Panel } from '@/components/ui/panel'
 import { Sektion } from '@/components/ui/sektion'
+import { Katalogbild } from '@/components/app/Katalogbild'
 import { useBortagning } from '@/hooks/useBortagning'
 import { useDetaljParam } from '@/hooks/useDetaljParam'
 import { finnsHos } from '@/lib/detaljvy'
@@ -79,6 +80,7 @@ import { forradsStorlekText, konEtikett, utanKon, viktstorlek } from '@/lib/klad
 import { supabase } from '@/lib/supabase'
 import type { Forradssak } from '@/lib/typer'
 import { cn } from '@/lib/utils'
+import { utrustningsbild } from '@/lib/kategoribilder'
 
 /**
  * Vad som är öppet: sökningen i katalogen (dialogen Lägg till utrustning), formuläret för en egen sak,
@@ -1028,6 +1030,7 @@ function Sakvy({
   onStang: () => void
 }) {
   const produkt = sak.produkter
+  const bild = utrustningsbild(sak.underkategori)
   const nyckeltal = [
     { etikett: 'Vikt', varde: sak.vikt_g === null ? 'Ingen vikt' : formateraVikt(sak.antal * sak.vikt_g) },
     { etikett: 'Antal', varde: String(sak.antal) },
@@ -1039,6 +1042,7 @@ function Sakvy({
       rubrik={visatNamn(sak)}
       onByt={onByt}
       onStang={onStang}
+      bilder={bild ? [<Katalogbild key={bild} namn={bild} />] : []}
       ikon={<Kategoriikon kategori={sak.kategori as KategoriNyckel} storlek={96} className="text-muted-foreground" />}
       brickor={
         <>

@@ -1,5 +1,6 @@
 import { Check, ChevronDown, ChevronLeft, Plus } from 'lucide-react'
 import { Kategoriikon } from '@/components/forrad/Kategoriikon'
+import { Katalogbild } from '@/components/app/Katalogbild'
 import { useEffect, useId, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Laddar, Skelett } from '@/components/app/Laddar'
@@ -45,6 +46,7 @@ import {
 import { supabase } from '@/lib/supabase'
 import type { Katalogprodukt } from '@/lib/typer'
 import { cn } from '@/lib/utils'
+import { kategoribildKlass, utrustningsbild } from '@/lib/kategoribilder'
 
 // Kort som visas åt gången. "Visa fler" visar lika många till.
 const SIDA = 100
@@ -342,6 +344,7 @@ function Produktkort({ modell, iForradet, onOppna }: { modell: Modell<Katalogpro
   const { etikett } = kategoriFor(forsta.kategori)
   const flera = modell.varianter.length > 1
   const finns = iForradetFor(modell, iForradet)
+  const bild = utrustningsbild(forsta.underkategori)
   const vikt = (
     <span className="font-heading text-lg font-semibold tabular-nums">
       {flera && <span className="font-sans text-sm font-normal text-muted-foreground">från </span>}
@@ -362,9 +365,15 @@ function Produktkort({ modell, iForradet, onOppna }: { modell: Modell<Katalogpro
           namnet, annars under det, bredvid kategorin.
         */}
         <span className="@container flex w-full items-start gap-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
-            <Kategoriikon kategori={forsta.kategori as KategoriNyckel} />
-          </span>
+          {bild ? (
+            <span className="size-14 shrink-0 overflow-hidden rounded-xl bg-muted">
+              <img src={`/katalog/${bild}-160.webp`} alt="" loading="lazy" decoding="async" className={cn('size-full object-contain', kategoribildKlass(bild))} />
+            </span>
+          ) : (
+            <span className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+              <Kategoriikon kategori={forsta.kategori as KategoriNyckel} />
+            </span>
+          )}
           <span className="min-w-0 flex-1 space-y-0.5">
             <span className="flex items-start gap-3">
               <span className="line-clamp-2 min-w-0 flex-1 font-semibold [overflow-wrap:normal]">{produktnamn(modell).replaceAll('-', '‑')}</span>
@@ -444,12 +453,14 @@ function Produktpanel({
   const kategori = kategoriFor(vald.kategori)
   const under = underkategoriFor(vald.kategori, vald.underkategori)
   const undertitel = [vald.version, viktstorlekText(vald.underkategori, vald.egenskaper)].filter(Boolean).join(', ')
+  const bild = utrustningsbild(vald.underkategori)
   return (
     <DetaljVy
       id={modell.nyckel}
       rubrik={produktnamn(modell)}
       onByt={onByt}
       onStang={onStang}
+      bilder={bild ? [<Katalogbild key={bild} namn={bild} />] : []}
       ikon={<Kategoriikon kategori={vald.kategori as KategoriNyckel} storlek={96} className="text-muted-foreground" />}
       fore={
         tillbaka && (

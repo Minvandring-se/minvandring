@@ -1,4 +1,4 @@
-import { Illustration } from '@/components/illustrationer/Illustration'
+import { kategoribildKlass, RECEPTBILD } from '@/lib/kategoribilder'
 import { STORA_RECEPTBILDER } from '@/lib/receptbilderstora'
 import type { Receptkatalogrecept } from '@/lib/typer'
 import { cn } from '@/lib/utils'
@@ -19,10 +19,25 @@ const srcSet = (id: string, typ: 'kort' | 'vy' | 'stor') => STORLEKAR[typ].bredd
  * i en ruta som är 5:2 (kortets bildKlass): inget klipps upptill och den tomma nederkanten skärs bort. Receptvyn är 5:2
  * som bilden och visar hela. Den stora vyn har bilden i en hög kolumn från lg: där används den stående bilden
  * (<id>-stor, 4:5) när den finns, och annars den breda. Under lg är det samma ark som förut, med den breda.
- * Recept utan bild visar den tecknade platshållaren.
+ * Recept utan bild visar Astras receptbild på en platta.
  */
 export function Receptbild({ recept, typ, className }: { recept: Pick<Receptkatalogrecept, 'id' | 'namn' | 'bild'>; typ: 'kort' | 'vy' | 'stor'; className?: string }) {
-  if (!recept.bild) return <Illustration namn={recept.id} className={className} />
+  if (!recept.bild)
+    return (
+      <span className={cn('block bg-muted', className)}>
+        {RECEPTBILD && (
+          <img
+            src={`/katalog/${RECEPTBILD}-960.webp`}
+            srcSet={`/katalog/${RECEPTBILD}-480.webp 480w, /katalog/${RECEPTBILD}-960.webp 960w`}
+            sizes={STORLEKAR[typ].sizes}
+            alt=""
+            loading={typ === 'kort' ? 'lazy' : 'eager'}
+            decoding="async"
+            className={cn('size-full object-cover', kategoribildKlass(RECEPTBILD))}
+          />
+        )}
+      </span>
+    )
   const bas = typ === 'stor' ? 'vy' : typ
   const img = (
     <img
