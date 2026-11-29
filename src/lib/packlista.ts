@@ -3,6 +3,7 @@ import { formateraPatroner, gasbehov, patronforslag } from './bransle'
 import { KATEGORIER, type SakVarden } from './forrad'
 import type { Forradssak, PackradRad, PackstatusRad } from './typer'
 import type { Packrad, Typ } from './vikt'
+import { uppraknade } from './texter'
 
 /**
  * Sorter där en grupp oftast klarar sig med en: två rader av samma sort ger frågan om båda behövs.
@@ -261,6 +262,6 @@ export function dubblettText(d: Dubblett, namn: ReadonlyMap<string, string>): st
     if (utan === 0) return `${sort}: ${antal} i listan, och ${barare[0]} tar med dem. ${fraga}`
     return `${sort}: ${barare[0]} tar med en${resten}. ${fraga}`
   }
-  const lista = `${barare.slice(0, -1).join(', ')} och ${barare.at(-1)}`
+  const lista = uppraknade(barare)
   return `${sort}: ${lista} tar med en var${resten}. ${fraga}`
 }

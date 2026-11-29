@@ -29,7 +29,7 @@ import { livsmedelTillSak, paseTillSak, varaTillSak } from '@/lib/jamfor'
 import { kortbild } from '@/lib/naringsvy'
 import { antalNaringsfilter, BRA, filtreraNaring, harNaringsfilter, naringsfilterFranAdress, naringsfilterTillAdress, ORDNINGAR, sorteraNaring, TOMT_NARINGSFILTER, vaxla, type Naringsfilter, type Ordning } from '@/lib/naringsfilter'
 import { formateraVikt } from '@/lib/forrad'
-import { allergenetikett, kostvalsetikett, uppraknade, type Kostfilter } from '@/lib/kost'
+import { allergenetikett, kostvalsetikett, type Kostfilter } from '@/lib/kost'
 import { HUVUDGRUPPER } from '@/lib/livsmedelsgrupper'
 import { forstaAndraNamn, formateraKcal, kcalPer100g } from '@/lib/mat'
 import {
@@ -56,6 +56,7 @@ import type { Matprodukt } from '@/lib/typer'
 import { KATEGORIETIKETT } from '@/lib/varukatalog'
 import { FavoritKnapp } from '@/components/ui/favoritKnapp'
 import { cn } from '@/lib/utils'
+import { uppraknade } from '@/lib/texter'
 
 const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 const tal = (n: number) => n.toLocaleString('sv-SE')

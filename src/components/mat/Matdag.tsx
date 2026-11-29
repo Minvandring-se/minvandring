@@ -6,10 +6,11 @@ import { PasNamn } from '@/components/mat/PasNamn'
 import type { Person } from '@/components/mat/RadPanel'
 import { Bricka } from '@/components/ui/bricka'
 import { Button } from '@/components/ui/button'
-import { uppraknade, varningar, varningarForRatt, type Behov, type Kostinfo } from '@/lib/kost'
+import { varningar, varningarForRatt, type Behov, type Kostinfo } from '@/lib/kost'
 import { dagensText, formateraKcal, grupperaMaltid, HUVUDMALTIDER, kcalPer100g, MALTIDER, maltidsord, maltidsrutaId, orimligPortion, type Dagssumma, type Naring } from '@/lib/mat'
 import type { Maltid, Maltidsrad, Matatare, Matprodukt, Ratt } from '@/lib/typer'
 import { cn } from '@/lib/utils'
+import { uppraknade } from '@/lib/texter'
 
 /** MinVandrings ikon för varje måltid i matplanen. */
 const MALTIDSIKON: Record<Maltid, IkonNamn> = { frukost: 'grot', lunch: 'matpase', middag: 'middag', mellanmal: 'mellanmal' }

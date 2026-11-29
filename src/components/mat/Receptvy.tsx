@@ -14,7 +14,7 @@ import { SkrivUt } from '@/components/ui/skrivUt'
 import { sparaEgenRatt } from '@/hooks/useMatplan'
 import { hamtaTurlage, useRedigerbaraTurer, type Turlage } from '@/hooks/useReceptkatalog'
 import { sparaRecept, useRecept } from '@/hooks/useRecept'
-import { allergenetikett, uppraknade, varningarForRatt } from '@/lib/kost'
+import { allergenetikett, varningarForRatt } from '@/lib/kost'
 import { ledigtNamn, valForRecept } from '@/lib/recept'
 import {
   allergenrad,
@@ -31,6 +31,7 @@ import {
   type Katalogrecept,
 } from '@/lib/receptkatalog'
 import { cn } from '@/lib/utils'
+import { uppraknade } from '@/lib/texter'
 
 const RECEPT = '/matplanering/recept'
 const lankKlass = textlankStil

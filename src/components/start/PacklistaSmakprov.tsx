@@ -1,5 +1,5 @@
 import { Card } from '@/components/ui/card'
-import { kg } from '@/lib/utils'
+import { formateraVikt } from '@/lib/forrad'
 import { packvikter, radvikt, type Deltagare, type Packrad } from '@/lib/vikt'
 
 const personer: (Deltagare & { namn: string })[] = [
@@ -49,7 +49,7 @@ export function PacklistaSmakprov() {
           <div key={p.id} className="rounded-md bg-primary-soft p-3">
             <p className="text-sm text-foreground/80">{p.namn} bär</p>
             <p className="font-heading text-xl font-semibold tabular-nums text-primary">
-              {kg(vikter.get(p.id)?.bas ?? 0)}
+              {formateraVikt(vikter.get(p.id)?.bas ?? 0)}
             </p>
           </div>
         ))}

@@ -1,3 +1,5 @@
+import { dagarFran, laggTillDagar, MANADER } from './datum'
+import { uppraknade } from './texter'
 // Logik för listan Mina turer: vilken tur som är nästa, hur turerna delas upp, datumtext och bild.
 // Datum är ISO-strängar (YYYY-MM-DD), som i databasen.
 
@@ -18,12 +20,6 @@ export function lokaltDatum(d: Date = new Date()): string {
   const m = String(d.getMonth() + 1).padStart(2, '0')
   const dag = String(d.getDate()).padStart(2, '0')
   return `${d.getFullYear()}-${m}-${dag}`
-}
-
-function laggTillDagar(iso: string, dagar: number): string {
-  const d = new Date(`${iso}T12:00:00Z`)
-  d.setUTCDate(d.getUTCDate() + dagar)
-  return d.toISOString().slice(0, 10)
 }
 
 /** Sista dagen på turen: hemkomsten, annars räknat från avresan och antal dagar (en dag om det inte är angett). null utan avresa. */
@@ -58,8 +54,6 @@ export function delaUppTurer<T extends TurIListan>(turer: readonly T[], idag: st
   const nasta = ordning[0] ?? null
   return { nasta, kommande: ordning.slice(1), tidigare }
 }
-
-const MANADER = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december']
 
 function delar(iso: string) {
   const [ar, manad, dag] = iso.split('-').map(Number)
@@ -143,11 +137,6 @@ export function flerTurer(kommande: number, tidigare: number): { visa: boolean; 
   return { visa: kommande + tidigare > 0, forvald: kommande === 0 && tidigare > 0 ? 'tidigare' : 'kommande' }
 }
 
-/** Antal dagar från ett datum till ett annat. Negativt om det andra ligger före det första. */
-function dagarEmellan(fran: string, till: string): number {
-  return Math.round((Date.parse(`${till}T12:00:00Z`) - Date.parse(`${fran}T12:00:00Z`)) / 86_400_000)
-}
-
 /**
  * Hur långt det är kvar till turen, eller hur långt den har kommit:
  * "I dag", "I morgon", "Om 15 dagar" eller "Pågår nu, dag 2 av 3".
@@ -156,14 +145,14 @@ function dagarEmellan(fran: string, till: string): number {
 export function nedrakning(tur: Pick<TurIListan, 'avresa' | 'hemkomst' | 'dagar'>, idag: string): string | null {
   const slut = sistaDag(tur)
   if (!tur.avresa || !slut || slut < idag) return null
-  const kvar = dagarEmellan(idag, tur.avresa)
+  const kvar = dagarFran(idag, tur.avresa)
   if (kvar === 0) return 'I dag'
   if (kvar === 1) return 'I morgon'
   if (kvar > 1) return `Om ${kvar} dagar`
   // Turen pågår. Längden är känd när det finns en hemkomst eller ett antal dagar.
   const kandLangd = (tur.hemkomst !== null && tur.hemkomst >= tur.avresa) || tur.dagar !== null
   if (!kandLangd) return 'Pågår nu'
-  return `Pågår nu, dag ${1 - kvar} av ${dagarEmellan(tur.avresa, slut) + 1}`
+  return `Pågår nu, dag ${1 - kvar} av ${dagarFran(tur.avresa, slut) + 1}`
 }
 
 /**
@@ -196,8 +185,7 @@ export function deltagarNamn(deltagare: readonly { namn: string }[], max = 4): s
   const namn = deltagare.map((d) => d.namn.trim()).filter(Boolean)
   if (namn.length === 0) return ''
   if (namn.length > max) return `${namn.slice(0, max).join(', ')} och ${namn.length - max} till`
-  if (namn.length === 1) return namn[0]
-  return `${namn.slice(0, -1).join(', ')} och ${namn[namn.length - 1]}`
+  return uppraknade(namn)
 }
 
 /**

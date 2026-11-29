@@ -5,6 +5,7 @@
 import { antalPasar } from './mat'
 import { lage } from './turlista'
 import type { Katalogmaltid, Matprodukt, Skafferirad } from './typer'
+import { KORTA_MANADER, MANADER } from './datum'
 
 export type Bastfore = 'passerat' | 'snart' | 'ok'
 
@@ -165,7 +166,6 @@ export function taPaseSjalv(ledigt: number, portionerRedan: number, nyaPortioner
 
 // ─── Lägga i skafferiet och bäst före som månad och år ─────────────────────────
 
-export const MANADER = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december'] as const
 
 /** Så många år framåt man kan välja för bäst före, räknat från i år. */
 export const AR_FRAMAT = 15
@@ -255,9 +255,6 @@ export function skafferistatus(bastFore: string | null, idag: string): Skafferis
 }
 
 export const SKAFFERISTATUS_TEXT: Record<Skafferistatus, string> = { gatt_ut: 'Gått ut', snart: 'Går ut snart' }
-
-/** Månaden förkortad, som på datumraden i skafferiet. */
-const KORTA_MANADER = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'] as const
 
 /** Datumraden under en påse i skafferiet: "Bäst före mar 2027", eller "Gått ut, aug 2026" när datumet har passerat. null utan datum. */
 export function datumrad(bastFore: string | null, idag: string): { text: string; gattUt: boolean } | null {

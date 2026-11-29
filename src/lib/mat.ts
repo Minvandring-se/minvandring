@@ -2,10 +2,12 @@
 //
 // Varje person äter en portion av varje rad hen äter (maltid_atare, inga rader betyder alla). Hundar äter egen mat,
 // som räknas i vikt.ts (hundmat_per_dag_g).
-import { allergenetikett, filterText, uppraknade, type Kostfilter } from './kost'
+import { allergenetikett, filterText, type Kostfilter } from './kost'
 import { formateraVikt } from './forrad'
 import { arEnhet, type Enhet } from './handla'
 import type { Ingrediens, Katalogmaltid, Maltid, Maltidsrad, Matatare, Matprodukt, Ratt, Vara } from './typer'
+import { uppraknade } from './texter'
+import { allaOrdFinns } from './sok'
 
 export const MALTIDER: readonly { nyckel: Maltid; etikett: string }[] = [
   { nyckel: 'frukost', etikett: 'Frukost' },
@@ -547,9 +549,7 @@ export function pasnamn(p: Pick<Matprodukt, 'marke' | 'namn'>): string {
  * till stora och små bokstäver. "viltgryta" hittar Real Turmat Reindeer Stew, som också heter Viltgryta.
  */
 export function paseMatchar(p: Pick<Matprodukt, 'marke' | 'namn'> & { andra_namn?: readonly string[] }, sok: string): boolean {
-  const ord = sok.toLowerCase().split(/\s+/).filter(Boolean)
-  const text = [pasnamn(p), ...(p.andra_namn ?? [])].join(' ').toLowerCase()
-  return ord.every((o) => text.includes(o))
+  return allaOrdFinns([pasnamn(p), ...(p.andra_namn ?? [])].join(' '), sok)
 }
 
 /** Det andra namnet som visas under påsens namn, till exempel "Viltgryta". null när påsen inte har något. */

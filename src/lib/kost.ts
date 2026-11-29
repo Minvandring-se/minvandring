@@ -1,3 +1,4 @@
+import { uppraknade } from './texter'
 // Kost och allergener för matplanen. Nycklarna är samma som i domänen public.allergenlista i databasen,
 // och ett test i supabase/rls.test.ts kontrollerar att de stämmer överens.
 //
@@ -138,12 +139,6 @@ function skaltext(s: Skal): string {
     case 'spar':
       return `Kan innehålla spår av ${allergenetikett(s.allergen).toLowerCase()}`
   }
-}
-
-/** "Lisa", "Lisa och Erik", "Lisa, Erik och Anna". */
-export function uppraknade(namn: readonly string[]): string {
-  if (namn.length <= 1) return namn.join('')
-  return `${namn.slice(0, -1).join(', ')} och ${namn.at(-1)}`
 }
 
 /**
