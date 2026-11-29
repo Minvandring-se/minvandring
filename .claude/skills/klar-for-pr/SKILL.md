@@ -19,7 +19,7 @@ npm run lint
 
 - Migrering eller policy i ändringen: agenten `rls-granskare`.
 - Synlig text i ändringen: agenten `textgranskare`.
-- Ändring i sidor, komponenter eller formulär (`src/pages`, `src/components`): agenten `mobilgranskare`. Den läser koden. Rör ändringen hur en sida ser ut, titta också på den med skillen `kor-appen`.
+- Ändring i sidor, komponenter eller formulär (`src/moduler/*/sidor`, `src/moduler/*/komponenter`, `src/app`, `src/components`): agenten `mobilgranskare`. Den läser koden. Rör ändringen hur en sida ser ut, titta också på den med skillen `kor-appen`.
 - Nya miljövariabler finns i både `.env.example` och `src/vite-env.d.ts`.
 - **De gemensamma komponenterna.** `npm test` kör `src/standarder.test.ts`, som stoppar egna sökfält, dialoger, överlägg, runda ikonknappar, hårdkodade färger och knappar utan hovring utanför `src/components/ui/`. Faller testet: byt till den gemensamma komponenten enligt listan "Bygger du X, använd Y" i `docs/design/riktning.md`. Lägg en fil i `UNDANTAG` bara när den verkligen måste vara egen, med en motivering, och nämn det i PR:en.
 - Läs också diffen själv efter det testet inte ser:

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { KATEGORIER } from './forrad'
+import { KATEGORIER } from '@/moduler/utrustning'
 import { kategoribildKlass, PASBILD, RECEPTBILD, utrustningsbild } from './kategoribilder'
 import { KORTBILDER } from './kortbilder'
 

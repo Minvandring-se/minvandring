@@ -3,7 +3,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { godkanda, importera, seedSql } from '../src/lib/katalogimport'
+import { godkanda, importera, seedSql } from '../src/moduler/utrustning/logik/katalogimport'
 
 const mapp = path.join(import.meta.dirname, 'katalog')
 const filer = fs.readdirSync(mapp).filter((f) => f.endsWith('.csv')).sort()

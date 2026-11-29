@@ -6,12 +6,12 @@
     <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <!-- Webbläsarens färg runt sidan, samma som bakgrunden i ljust och mörkt läge (TEMAFARG i src/lib/tema.ts). -->
+    <!-- Webbläsarens färg runt sidan, samma som bakgrunden i ljust och mörkt läge (TEMAFARG i src/moduler/konto/logik/tema.ts). -->
     <meta name="theme-color" content="#f7f8f5" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0e1512" media="(prefers-color-scheme: dark)" />
     <script>
       {
-        // Ljust eller mörkt läge innan React startar, så att sidan inte blinkar. Samma nyckel och logik som i src/lib/tema.ts.
+        // Ljust eller mörkt läge innan React startar, så att sidan inte blinkar. Samma nyckel och logik som i src/moduler/konto/logik/tema.ts.
         // Utan giltigt val följer sidan enheten via CSS, och data-tema sätts inte.
         let val = null
         try {

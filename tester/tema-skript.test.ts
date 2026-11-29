@@ -1,15 +1,15 @@
-// Skriptet i index.html sätter läget innan React startar. Det kan inte importera src/lib/tema.ts,
+// Skriptet i index.html sätter läget innan React startar. Det kan inte importera src/moduler/konto/logik/tema.ts,
 // så det här testet kontrollerar att nyckeln och färgerna stämmer med den.
 import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { TEMAFARG, TEMA_NYCKEL } from '../src/lib/tema'
+import { TEMAFARG, TEMA_NYCKEL } from '../src/moduler/konto/logik/tema'
 
 const html = fs.readFileSync(path.join(import.meta.dirname, '..', 'index.html'), 'utf8')
 const css = fs.readFileSync(path.join(import.meta.dirname, '..', 'src', 'index.css'), 'utf8')
 
 describe('temaskriptet i index.html', () => {
-  it('läser samma nyckel som src/lib/tema.ts', () => {
+  it('läser samma nyckel som src/moduler/konto/logik/tema.ts', () => {
     expect(html).toContain(`localStorage.getItem('${TEMA_NYCKEL}')`)
   })
 

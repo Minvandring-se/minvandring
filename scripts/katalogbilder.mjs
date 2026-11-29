@@ -16,7 +16,7 @@ const rot = path.resolve(import.meta.dirname, '..')
 const kalla = path.resolve(rot, process.argv[2] ?? path.join('Claude outputs', 'bilder-saknas', 'katalog'))
 const mal = path.join(rot, 'public', 'katalog')
 
-/** Mapp och filnamn hos Astra, och namnet i koden (katalogbild i src/lib/matkatalog.ts). */
+/** Mapp och filnamn hos Astra, och namnet i koden (katalogbild i src/moduler/mat/logik/matkatalog.ts). */
 const BILDER = {
   Påsar: { Frukost: 'maltid-frukost', 'Lunch och middag': 'maltid-lunch-middag', Mellanmål: 'maltid-mellanmal', Efterrätt: 'maltid-dessert' },
   Märkesvaror: {
@@ -67,7 +67,7 @@ async function webp(fil, bredd, till) {
   }
 }
 
-/** Underkategorierna i förrådet och utrustningskatalogen, ur nycklarna i src/lib/forrad.ts. */
+/** Underkategorierna i förrådet och utrustningskatalogen, ur nycklarna i src/moduler/utrustning/logik/forrad.ts. */
 function underkategorier() {
   const kod = fs.readFileSync(path.join(rot, 'src', 'lib', 'forrad.ts'), 'utf8')
   return new Set([...kod.matchAll(/nyckel:\s*'([a-z0-9_]+)'/g)].map((m) => m[1]))

@@ -110,8 +110,8 @@ Ett stickprov visar inte att allt är rätt. Det fångar systematiska fel som fe
 
 **Ny kategori** (till exempel kök eller kläder). Det är en större ändring. Be Claude Code följa skillen `ny-migrering` och ändra på alla ställen:
 - databasen: raden i tabellerna `kategorier` och `underkategorier` (en migrering, med test)
-- `src/lib/forrad.ts`: kategorinyckeln (samma nyckel som i databasen, ett test i `supabase/rls.test.ts` kontrollerar att de stämmer överens)
-- `src/lib/produktegenskaper.ts`: egenskaperna och reglerna per underkategori
+- `src/moduler/utrustning/logik/forrad.ts`: kategorinyckeln (samma nyckel som i databasen, ett test i `supabase/rls.test.ts` kontrollerar att de stämmer överens)
+- `src/moduler/utrustning/logik/produktegenskaper.ts`: egenskaperna och reglerna per underkategori
 - en ny CSV i `supabase/katalog/` med katalogens kolumner, och en Astra-mall (kolumnblock i `astra-mall.md`)
 - täckningstabellen i `README.md`
 

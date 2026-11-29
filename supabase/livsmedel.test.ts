@@ -3,7 +3,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { godkandaLivsmedel, importeraLivsmedel, livsmedelSeedSql } from '../src/lib/livsmedelimport'
+import { godkandaLivsmedel, importeraLivsmedel, livsmedelSeedSql } from '../src/moduler/mat/logik/livsmedelimport'
 
 const csv = path.join(import.meta.dirname, 'katalog', 'livsmedel', 'livsmedel.csv')
 const resultat = importeraLivsmedel(fs.readFileSync(csv, 'utf8'))

@@ -3,7 +3,7 @@
 //   npm run varukatalog                      visar varje rad med fel och varningar, skriver ingenting
 //   npm run varukatalog -- --skriv <namn>    skriver dessutom supabase/migrations/<tidsstämpel>_<namn>.sql
 //
-// Formatet beskrivs i docs/katalog/varukatalog.md. Logiken ligger i src/lib/varukatalogimport.ts och laddas
+// Formatet beskrivs i docs/katalog/varukatalog.md. Logiken ligger i src/moduler/mat/logik/varukatalogimport.ts och laddas
 // genom Vite, så att TypeScript går att köra utan extra verktyg.
 import fs from 'node:fs'
 import path from 'node:path'
@@ -22,7 +22,7 @@ if (filer.length === 0) {
 
 const vite = await createServer({ root: rot, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false } })
 try {
-  const { importeraVarukatalog, godkandaVaror, varurapport, varuSeedSql } = await vite.ssrLoadModule('/src/lib/varukatalogimport.ts')
+  const { importeraVarukatalog, godkandaVaror, varurapport, varuSeedSql } = await vite.ssrLoadModule('/src/moduler/mat/logik/varukatalogimport.ts')
 
   const resultat = filer.map((f) => importeraVarukatalog(fs.readFileSync(path.join(mapp, f), 'utf8')))
   for (const [n, fil] of filer.entries()) {

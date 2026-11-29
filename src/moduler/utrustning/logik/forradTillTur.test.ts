@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest'
+import { packraderTillTur, turerAttPackaI, type MinTur } from './forradTillTur'
+import type { Forradssak } from '@/lib/typer'
+
+const tur = (namn: string, avresa: string | null, roll = 'owner'): MinTur => ({ turId: namn, namn, avresa, deltagareId: `d-${namn}`, roll })
+
+describe('turerAttPackaI', () => {
+  it('visar bara turer där man får ändra packlistan', () => {
+    expect(turerAttPackaI([tur('A', null, 'viewer'), tur('B', null, 'editor'), tur('C', null)], '2026-11-29').map((t) => t.namn)).toEqual(['B', 'C'])
+  })
+
+  it('kommande turer först, närmast först, sedan utan datum och sist de som har varit', () => {
+    const turer = [tur('Förra året', '2025-08-01'), tur('Utan datum', null), tur('Fjällen', '2027-07-10'), tur('Sörmland', '2026-12-04'), tur('I somras', '2026-07-01')]
+    expect(turerAttPackaI(turer, '2026-11-29').map((t) => t.namn)).toEqual(['Sörmland', 'Fjällen', 'Utan datum', 'I somras', 'Förra året'])
+  })
+
+  it('räknar en tur som börjar i dag som kommande', () => {
+    expect(turerAttPackaI([tur('Gammal', '2026-01-01'), tur('I dag', '2026-11-29')], '2026-11-29')[0].namn).toBe('I dag')
+  })
+})
+
+describe('packraderTillTur', () => {
+  const sak = { id: 's', produkt_id: 'p', namn: 'Kajka 85', kategori: 'packning', underkategori: 'ryggsack', antal: 1, vikt_g: 3390, typ: 'ryggsack', notering: 'min' } as Forradssak
+  const mal = { turId: 't1', deltagareId: 'd1' }
+
+  it('Jag: man bär saken själv', () => {
+    expect(packraderTillTur([sak], mal, 'jag')[0]).toMatchObject({ tur_id: 't1', namn: 'Kajka 85', vikt_g: 3390, bars_av: 'd1', alla: false, gemensam: false, notering: null })
+  })
+
+  it('Gemensam: man bär den åt gruppen', () => {
+    expect(packraderTillTur([sak], mal, 'gemensam')[0]).toMatchObject({ bars_av: 'd1', gemensam: true, alla: false })
+  })
+
+  it('Alla har var sin: ingen enskild bär raden', () => {
+    expect(packraderTillTur([sak], mal, 'alla')[0]).toMatchObject({ bars_av: null, alla: true, gemensam: false })
+  })
+})
