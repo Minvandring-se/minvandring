@@ -7,7 +7,7 @@ import { ReceptISkafferiet } from '@/components/mat/ReceptISkafferiet'
 import { Receptbild } from '@/components/mat/Receptbild'
 import { Button } from '@/components/ui/button'
 import { DetaljVy } from '@/components/ui/detaljvy'
-import { knappStil } from '@/components/ui/knappStil'
+import { knappStil, textlankStil } from '@/components/ui/knappStil'
 import { Select } from '@/components/ui/select'
 import { SkrivUt } from '@/components/ui/skrivUt'
 import { sparaEgenRatt } from '@/hooks/useMatplan'
@@ -31,9 +31,8 @@ import {
 } from '@/lib/receptkatalog'
 import { cn } from '@/lib/utils'
 
-const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 const RECEPT = '/matplanering/recept'
-const lankKlass = cn('inline-flex min-h-11 items-center gap-1.5 font-medium text-primary underline underline-offset-4', fokus)
+const lankKlass = textlankStil
 
 const begransa = (n: number) => Math.min(MAX_PERSONER, Math.max(MIN_PERSONER, n))
 

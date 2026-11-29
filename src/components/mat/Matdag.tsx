@@ -306,7 +306,7 @@ function Ingredienser({ namn }: { namn: readonly string[] }) {
   if (namn.length <= KORT_LISTA) return <p className="pr-3 text-xs break-words text-muted-foreground">{namn.join(', ')}</p>
   return (
     <details className="group pr-3 text-xs text-muted-foreground">
-      <summary className="flex min-h-11 cursor-pointer items-center gap-1 break-words rounded-knapp focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-11 cursor-pointer items-center gap-1 break-words rounded-knapp transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
         <ChevronDown className="size-3.5 shrink-0 transition-transform group-open:rotate-180" aria-hidden />
         <span className="group-open:hidden">
           Ingredienser: {namn.slice(0, KORT_LISTA).join(', ')} och {namn.length - KORT_LISTA} till

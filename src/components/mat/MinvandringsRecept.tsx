@@ -65,7 +65,7 @@ export function MinvandringsRecept() {
               <Bildkort {...{ [DETALJ_ATTRIBUT]: r.id }} klickbar bildKlass="aspect-[5/2] @2xl:aspect-auto" ljusBild={r.bild} className="h-full" bild={<Receptbild recept={r} typ="kort" className="absolute inset-0 size-full" />} textKlass="flex-1 gap-2 px-4 pt-1 pb-4 @2xl:p-6">
                 <span className="text-sm text-muted-foreground">{[RECEPTMALTID_ETIKETT[r.maltid], kcalText(r)].filter(Boolean).join(', ')}</span>
                 {/* Länken täcker hela kortet, så att det går att trycka var som helst på det. Själva länken är minst 44 px hög. */}
-                <DetaljLank param="recept" varde={r.id} className={cn(tackande, 'flex min-h-11 items-center font-heading text-lg font-semibold break-words text-primary')}>
+                <DetaljLank param="recept" varde={r.id} className={cn(tackande, 'flex min-h-11 items-center font-heading text-lg font-semibold break-words text-primary transition-colors hover:text-primary-hover hover:underline underline-offset-4')}>
                   {r.namn}
                 </DetaljLank>
                 <Receptbrickor recept={r} />

@@ -1,4 +1,4 @@
-import { PackagePlus, Star } from 'lucide-react'
+import { PackagePlus } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { LaggRattHemma } from '@/components/mat/LaggRattHemma'
@@ -7,6 +7,7 @@ import { Panel } from '@/components/ui/panel'
 import { laggRattISkafferi, sattReceptfavorit, useSkafferi } from '@/hooks/useSkafferi'
 import { arReceptfavorit, kopplingsnyckel } from '@/lib/skafferiratter'
 import type { Receptkoppling } from '@/lib/typer'
+import { FavoritKnapp } from '@/components/ui/favoritKnapp'
 import { cn } from '@/lib/utils'
 
 const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
@@ -31,10 +32,7 @@ export function ReceptISkafferiet({ koppling, namn }: { koppling: Receptkoppling
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap gap-2">
-        <Button variant="outline" aria-pressed={favorit} disabled={!redo} onClick={() => void vaxla()}>
-          <Star className={cn('size-4', favorit ? 'fill-hjortron text-hjortron-ikon' : 'text-muted-foreground')} aria-hidden />
-          {favorit ? 'Favorit' : 'Gör till favorit'}
-        </Button>
+        <FavoritKnapp medText favorit={favorit} namn={namn} disabled={!redo} onVaxla={() => void vaxla()} />
         <Button variant="outline" disabled={!redo} onClick={() => setOppen(true)}>
           <PackagePlus className="size-4" aria-hidden />
           Lägg i skafferiet

@@ -214,7 +214,7 @@ export function Start() {
               <PlaneraKnapp className="mt-8" />
               <a
                 href="#sa-fungerar-det"
-                className={`mt-3 inline-flex min-h-11 items-center rounded-md px-2 font-semibold underline decoration-2 underline-offset-4 [text-shadow:0_1px_3px_rgb(0_0_0/0.6),0_0_12px_rgb(0_0_0/0.4)] ${fokusPaBild}`}
+                className={`mt-3 inline-flex min-h-11 items-center rounded-md px-2 font-semibold underline decoration-2 underline-offset-4 transition-[text-underline-offset] hover:underline-offset-[6px] [text-shadow:0_1px_3px_rgb(0_0_0/0.6),0_0_12px_rgb(0_0_0/0.4)] ${fokusPaBild}`}
               >
                 Så fungerar det
               </a>

@@ -88,7 +88,7 @@ export function AppSkal() {
           </Link>
           <div className="flex items-center gap-1">
             <Notisklocka {...notiser} />
-            <Link to="/profil" aria-label="Din profil" className={cn('flex size-11 items-center justify-center rounded-full', fokus)}>
+            <Link to="/profil" aria-label="Din profil" className={cn('flex size-11 items-center justify-center rounded-full transition-shadow hover:ring-2 hover:ring-primary-hover/50', fokus)}>
               <Namnbricka namn={namn || session?.user.email || '?'} bild={minBild} laddar={bildLaddar} />
             </Link>
           </div>

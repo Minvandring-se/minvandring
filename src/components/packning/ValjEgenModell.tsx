@@ -43,7 +43,7 @@ export function ValjEgenModell({
             kompakt
             text="Ditt förråd har inget i den här kategorin. Skapa saken i Mitt förråd först."
             knapp={
-              <Link to="/forrad" className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+              <Link to="/forrad" className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring transition-colors hover:text-primary-hover">
                 Till Mitt förråd
               </Link>
             }

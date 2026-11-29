@@ -50,7 +50,7 @@ export function Kostbehov({
           aria-expanded={oppen}
           aria-controls={`${id}-detaljer`}
           onClick={() => setOppen((o) => !o)}
-          className="flex min-h-14 w-full items-start gap-3 rounded-ruta px-4 py-3 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-5"
+          className="flex min-h-14 w-full items-start gap-3 rounded-ruta px-4 py-3 text-left transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-5"
         >
           <span className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-start sm:gap-4">
             <span className="flex shrink-0 items-center gap-2 pt-0.5 font-semibold">

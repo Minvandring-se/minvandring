@@ -1,4 +1,4 @@
-import { Plus, Star } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { Ikon } from '@/components/ikoner/Ikon'
@@ -18,10 +18,11 @@ import { manadOchAr, SKAFFERISTATUS_TEXT, skafferistatus } from '@/lib/skafferi'
 import { laddfelText } from '@/lib/texter'
 import { lokaltDatum } from '@/lib/turlista'
 import type { Matprodukt } from '@/lib/typer'
+import { FavoritKnapp } from '@/components/ui/favoritKnapp'
 import { cn } from '@/lib/utils'
+import { textlankStil } from '@/components/ui/knappStil'
 
-const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
-const lankKlass = cn('inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary underline underline-offset-4', fokus)
+const lankKlass = cn(textlankStil, 'text-sm')
 
 /**
  * Detaljvyn för en påse: måltiden och kosten som brickor, märket, energi, vikt, kcal per 100 g och protein som
@@ -224,10 +225,7 @@ function Pasfot({ pase, skafferi, laddaOm }: { pase: Matprodukt; skafferi: Skaff
           </Button>
         )}
         <JamforKnapp sak={paseTillSak(pase)} />
-        <Button variant="outline" aria-pressed={favorit} disabled={sparar || !egna} onClick={() => gor(() => sattFavorit(pase.id, !favorit))}>
-          <Star className={cn('size-4', favorit && 'fill-primary text-primary')} aria-hidden />
-          Favorit
-        </Button>
+        <FavoritKnapp medText favorit={favorit} namn={pasnamn(pase)} disabled={sparar || !egna} onVaxla={() => gor(() => sattFavorit(pase.id, !favorit))} />
       </div>
     </div>
   )

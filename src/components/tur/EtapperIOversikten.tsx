@@ -9,7 +9,7 @@ import { turdelAdress } from '@/lib/turdelar'
 import type { Tur } from '@/lib/typer'
 import { cn } from '@/lib/utils'
 
-const LANK = 'inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
+const LANK = 'inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring transition-colors hover:text-primary-hover'
 
 /** Dagsetapperna i översikten: de planerade dagarna i korthet och länken till fliken Etapper. */
 export function EtapperIOversikten({ tur, kanAndra, className }: { tur: Tur; kanAndra: boolean; className?: string }) {

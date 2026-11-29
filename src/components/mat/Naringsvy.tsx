@@ -1,9 +1,7 @@
-import { Star } from 'lucide-react'
 import { useState } from 'react'
 import { Ikon } from '@/components/ikoner/Ikon'
 import { JamforKnapp } from '@/components/jamfor/JamforKnapp'
 import { Bricka } from '@/components/ui/bricka'
-import { Button } from '@/components/ui/button'
 import { DetaljVy } from '@/components/ui/detaljvy'
 import { Nyckeltal } from '@/components/ui/nyckeltal'
 import { useNaringsrader, type Naringsrad } from '@/hooks/useNaringskatalog'
@@ -13,7 +11,8 @@ import { livsmedelTillSak, varaTillSak } from '@/lib/jamfor'
 import { allergentext, kortForLivsmedel, kortForVara, kostbrickor, spartext } from '@/lib/matkatalog'
 import { forpackningstext, kortbild, livsmedelsbild, naringForLivsmedel, naringForVara, naringsnyckeltal } from '@/lib/naringsvy'
 import { KATEGORIETIKETT } from '@/lib/varukatalog'
-import { cn } from '@/lib/utils'
+import { FavoritKnapp } from '@/components/ui/favoritKnapp'
+import { } from '@/lib/utils'
 
 const TILLSTAND = { torr: 'Torr', ra: 'Rå', tillagad: 'Tillagad' } as const
 
@@ -63,10 +62,7 @@ function Fot({ del, id, sak }: { del: 'varor' | 'livsmedel'; id: string; sak: Re
         </p>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <Button className="flex-1 sm:flex-none" aria-pressed={favorit} disabled={!favoriter.laddad} onClick={() => void favoriter.vaxla(del, id)}>
-          <Star className={cn('size-4', favorit && 'fill-hjortron-ikon text-hjortron-ikon')} aria-hidden />
-          {favorit ? 'Favorit' : 'Spara som favorit'}
-        </Button>
+        <FavoritKnapp medText variant="default" className="flex-1 sm:flex-none" favorit={favorit} namn={sak.namn} disabled={!favoriter.laddad} onVaxla={() => void favoriter.vaxla(del, id)} />
         <JamforKnapp sak={sak} />
       </div>
     </div>

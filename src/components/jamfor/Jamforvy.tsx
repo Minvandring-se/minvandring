@@ -1,4 +1,4 @@
-import { Check, Plus, Star, X } from 'lucide-react'
+import { Check, Plus, X } from 'lucide-react'
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { KOLUMNER } from '@/components/forrad/PassarMed'
@@ -23,6 +23,8 @@ import { pasnamn } from '@/lib/mat'
 import { forvalFranProdukt, gArAttSoka, sokfilter, sokord } from '@/lib/produktsok'
 import { supabase } from '@/lib/supabase'
 import type { Katalogprodukt, Matprodukt } from '@/lib/typer'
+import { FavoritKnapp } from '@/components/ui/favoritKnapp'
+import { ikonKnappStil } from '@/components/ui/knappStil'
 import { cn } from '@/lib/utils'
 
 const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
@@ -124,7 +126,7 @@ function Skal({
                     type="button"
                     aria-label={`Ta bort ${k.namn} ur jämförelsen`}
                     onClick={() => taBort(k.sak.id)}
-                    className={cn('flex size-11 items-center justify-center rounded-knapp text-muted-foreground hover:bg-muted hover:text-foreground', fokus)}
+                    className={ikonKnappStil()}
                   >
                     <X className="size-4" aria-hidden />
                   </button>
@@ -283,7 +285,7 @@ function Produktjamforelse({ saker, sort, onStang }: { saker: Jamforsak[]; sort:
             <div aria-hidden className="hidden md:block" />
             {produkter.map((p, i) =>
               !p ? null : aktuell?.iForradet.has(p.id) ? (
-                <p key={p.id} className="flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary">
+                <p key={p.id} className="flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary transition-colors hover:text-primary-hover hover:underline underline-offset-4">
                   <Check className="size-4 shrink-0" aria-hidden />
                   Finns i Mitt förråd
                 </p>
@@ -525,18 +527,15 @@ function Naringsjamforelse({ saker, sort, onStang }: { saker: Jamforsak[]; sort:
           {saker.map((s, i) => {
             const favorit = favoriter.ar(del, s.id)
             return (
-              <Button
+              <FavoritKnapp
                 key={s.id}
-                variant="outline"
-                aria-pressed={favorit}
+                medText
+                favorit={favorit}
+                namn={kolumner[i]?.namn ?? s.namn}
                 disabled={!favoriter.laddad}
                 className="h-auto min-h-11 w-full px-3 py-2 whitespace-normal"
-                onClick={() => void favoriter.vaxla(del, s.id)}
-              >
-                <Star className={cn('size-4 shrink-0', favorit && 'fill-primary text-primary')} aria-hidden />
-                Favorit
-                <span className="sr-only">: {kolumner[i]?.namn}</span>
-              </Button>
+                onVaxla={() => void favoriter.vaxla(del, s.id)}
+              />
             )
           })}
         </div>

@@ -31,6 +31,7 @@ import { KOKVARMARE } from '@/lib/kokkarl'
 import { supabase } from '@/lib/supabase'
 import type { Produkt } from '@/lib/typer'
 import { cn } from '@/lib/utils'
+import { textlankStil } from '@/components/ui/knappStil'
 
 interface Props {
   /** Produkterna som redan ligger i förrådet, för att visa det i träfflistan. */
@@ -442,8 +443,7 @@ function Snabbval({ saknade, onSaknad, onKategori }: { saknade: readonly SaknadG
   )
 }
 
-const lank =
-  'inline-flex min-h-11 items-center gap-1.5 font-semibold text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
+const lank = cn(textlankStil, 'font-semibold')
 
 /** En produkt som läggs till med ett tryck: en modell med en enda variant, eller en storlek i en utfälld modell. */
 function Produktrad({
