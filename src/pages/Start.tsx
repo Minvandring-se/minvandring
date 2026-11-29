@@ -196,25 +196,25 @@ export function Start() {
         >
           <Bildspel />
 
-          <div className="relative flex flex-1 flex-col items-center justify-center overflow-hidden px-4 pt-20 pb-10 text-center [text-shadow:0_1px_14px_rgb(0_0_0/0.35)] sm:pt-24 md:justify-start md:pt-[max(5.5rem,8%)]">
+          <div className="relative flex flex-1 flex-col items-center justify-center overflow-hidden px-4 pt-20 pb-10 text-center [text-shadow:0_1px_14px_rgb(0_0_0/0.35)] sm:pt-24">
             <div className="relative isolate flex flex-col items-center">
-              {/* Mjuk skugga bara bakom texten och knappen, så att den vita texten klarar kontrastkraven utan att hela bilden dämpas.
-                  Den tonar ut jämnt, så att den inte syns som en mörk fläck. Mätt mot alla bilderna på dator och i mobil: rubriken minst 3:1 och
-                  undertexten och länken minst 4,5:1, utan textskuggan. Ändras den: mät igen. */}
+              {/* Mobil: mjuk skugga bakom texten och knappen, så att den vita texten klarar kontrastkraven utan att hela bilden dämpas.
+                  Mätt mot mobilbilderna: rubriken minst 3:1 och undertexten och länken minst 4,5:1, utan textskuggan. Ändras den: mät igen.
+                  Dator: ingen yta över bilden, så att bilderna syns som de är. Där bär textskuggorna läsbarheten. */}
               <div
                 aria-hidden
-                className="pointer-events-none absolute -inset-x-[32%] -inset-y-[36%] -z-10 bg-[radial-gradient(closest-side,rgb(0_0_0/0.44),rgb(0_0_0/0.42)_45%,rgb(0_0_0/0.38)_65%,rgb(0_0_0/0.32)_80%,rgb(0_0_0/0.14)_93%,transparent)]"
+                className="pointer-events-none absolute md:hidden -inset-x-[32%] -inset-y-[36%] -z-10 bg-[radial-gradient(closest-side,rgb(0_0_0/0.44),rgb(0_0_0/0.42)_45%,rgb(0_0_0/0.38)_65%,rgb(0_0_0/0.32)_80%,rgb(0_0_0/0.14)_93%,transparent)]"
               />
-              <h1 id="start-rubrik" className="text-[2.6rem] leading-[1.05] font-bold sm:text-6xl lg:text-[clamp(4.5rem,4.2vw,6.5rem)]">
+              <h1 id="start-rubrik" className="text-[2.6rem] md:[text-shadow:0_1px_3px_rgb(0_0_0/0.45),0_2px_28px_rgb(0_0_0/0.55)] leading-[1.05] font-bold sm:text-6xl lg:text-[clamp(4.5rem,4.2vw,6.5rem)]">
                 Planera. Packa. Upplev.
               </h1>
-              <p className="mt-5 max-w-xl text-lg font-medium text-pa-bild [text-shadow:0_1px_2px_rgb(0_0_0/0.7),0_0_14px_rgb(0_0_0/0.45)] sm:text-xl lg:max-w-[30em] lg:text-[clamp(1.25rem,1vw,1.625rem)]">
+              <p className="mt-5 max-w-xl text-lg font-medium text-pa-bild [text-shadow:0_1px_2px_rgb(0_0_0/0.7),0_0_14px_rgb(0_0_0/0.45)] sm:text-xl md:[text-shadow:0_1px_2px_rgb(0_0_0/0.75),0_0_18px_rgb(0_0_0/0.6),0_0_36px_rgb(0_0_0/0.35)] lg:max-w-[30em] lg:text-[clamp(1.25rem,1vw,1.625rem)]">
                 Din nästa vandring börjar här. <span className="sm:block">Samla planen, packningen och maten på ett ställe.</span>
               </p>
               <PlaneraKnapp className="mt-8" />
               <a
                 href="#sa-fungerar-det"
-                className={`mt-3 inline-flex min-h-11 items-center rounded-md px-2 font-semibold underline decoration-2 underline-offset-4 [text-shadow:0_1px_3px_rgb(0_0_0/0.6),0_0_12px_rgb(0_0_0/0.4)] ${fokusPaBild}`}
+                className={`mt-3 inline-flex min-h-11 items-center rounded-md px-2 font-semibold underline decoration-2 underline-offset-4 [text-shadow:0_1px_3px_rgb(0_0_0/0.6),0_0_12px_rgb(0_0_0/0.4)] md:[text-shadow:0_1px_2px_rgb(0_0_0/0.75),0_0_16px_rgb(0_0_0/0.6),0_0_32px_rgb(0_0_0/0.35)] ${fokusPaBild}`}
               >
                 Så fungerar det
               </a>
