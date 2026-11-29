@@ -336,7 +336,6 @@ export function Forrad() {
           ) : (
             <div className="space-y-3">
               <Packlistingang
-                antal={valt.antal}
                 uppmaning={uppmaning}
                 onKlick={() => {
                   if (valt.antal === 0) return setUppmaning(true)
@@ -357,6 +356,7 @@ export function Forrad() {
         <Atgardsrad
           antal={valt.antal}
           viktG={valt.viktG}
+          ungefar={markerade.some((s) => viktstatus(s) === 'uppskattad')}
           utanVikt={valt.utanVikt}
           onAvmarkera={() => setValda(new Set())}
           onTaBort={() => {
@@ -421,9 +421,12 @@ function Atgardsrad({
   onTaBort,
   onPacklista,
   angra,
+  ungefar,
 }: {
   antal: number
   viktG: number
+  /** Någon av de valda har uppskattad vikt, så summan visas med ≈. */
+  ungefar: boolean
   utanVikt: number
   onAvmarkera: () => void
   onTaBort: () => void
@@ -435,7 +438,8 @@ function Atgardsrad({
     <div role="region" aria-label="Valda saker" className={valRad}>
       <p className="mr-auto min-w-0 py-1" aria-live="polite">
         <span className="block font-semibold tabular-nums">
-          {antal === 1 ? '1 vald' : `${antal} valda`} · {formateraVikt(viktG)}
+          {antal === 1 ? '1 vald' : `${antal} valda`} · {ungefar && <Ungefar />}
+          {formateraVikt(viktG)}
         </span>
         {utanVikt > 0 && <span className="block text-xs text-yta-stark-muted">{utanVikt === 1 ? '1 sak utan vikt ingår inte i summan' : `${utanVikt} saker utan vikt ingår inte i summan`}</span>}
       </p>
@@ -565,7 +569,11 @@ function Oversiktsrad({ saker, viktG, kategorier, granskar, onGranska }: { saker
         <span className="font-semibold text-foreground tabular-nums">{sakerText(saker.length)}</span> · {kategorier === 1 ? '1 kategori' : `${kategorier} kategorier`}
       </p>
       <p className="text-sm text-muted-foreground">
-        <span className="font-heading text-xl font-semibold text-foreground tabular-nums">{formateraVikt(viktG)}</span> totalt
+        <span className="font-heading text-xl font-semibold text-foreground tabular-nums">
+          {uppskattad > 0 && <Ungefar />}
+          {formateraVikt(viktG)}
+        </span>{' '}
+        totalt
       </p>
       <div className="flex min-h-11 flex-wrap items-center gap-x-3 sm:ml-auto">
         {delar ? (
@@ -590,20 +598,30 @@ function Oversiktsrad({ saker, viktG, kategorier, granskar, onGranska }: { saker
 }
 
 /**
- * Ingången till packlistorna, ovanför första kategorin. Med markerade prylar öppnar den valet av packlista, utan
- * visar den uppmaningen att markera prylar först.
+ * Ingången till packlistorna, raden ovanför listan med huvudknappen Lägg till i packlista. Med markerade prylar
+ * öppnar den valet av packlista. Utan visar den först då uppmaningen att markera prylar.
  */
-function Packlistingang({ antal, uppmaning, onKlick }: { antal: number; uppmaning: boolean; onKlick: () => void }) {
+function Packlistingang({ uppmaning, onKlick }: { uppmaning: boolean; onKlick: () => void }) {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-      <Button variant="outline" onClick={onKlick}>
+      <Button onClick={onKlick}>
         <ListPlus className="size-4" aria-hidden />
         Lägg till i packlista
       </Button>
-      <p role="status" className={cn('text-sm', uppmaning ? 'font-medium text-accent-strong' : 'text-muted-foreground')}>
-        {uppmaning ? 'Markera de prylar du vill lägga till i listan nedanför.' : antal > 0 ? `${antal === 1 ? '1 vald' : `${antal} valda`}` : 'Markera prylarna med rutan till vänster.'}
+      <p role="status" className="text-sm font-medium text-accent-strong">
+        {uppmaning && 'Markera de prylar du vill lägga till först.'}
       </p>
     </div>
+  )
+}
+
+/** Tecknet ≈ före en uppskattad vikt. Skärmläsare säger "ungefär". */
+function Ungefar() {
+  return (
+    <>
+      <span aria-hidden>≈ </span>
+      <span className="sr-only">ungefär </span>
+    </>
   )
 }
 
@@ -862,7 +880,10 @@ function Sakrad({
               </span>
             ) : (
               <>
-                <span className="block font-bold tabular-nums">{formateraVikt(sak.antal * sak.vikt_g)}</span>
+                <span className="block font-bold tabular-nums">
+                  {viktstatus(sak) === 'uppskattad' && <Ungefar />}
+                  {formateraVikt(sak.antal * sak.vikt_g)}
+                </span>
                 {egen && <span className="block text-xs text-muted-foreground">Egen vikt</span>}
               </>
             )}
