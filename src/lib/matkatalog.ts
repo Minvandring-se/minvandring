@@ -1,10 +1,12 @@
 // Matkatalogen: filter och sortering som står i adressen, sökning bland påsarna och det som visas på korten
 // och i panelen. Rena funktioner utan databas.
-import { ALLERGENER, allergenetikett, arAllergen, KOSTVAL, passarFilter, uppraknade, type Allergen, type Kostinfo, type Kostval } from './kost'
+import { ALLERGENER, allergenetikett, arAllergen, KOSTVAL, passarFilter, type Allergen, type Kostinfo, type Kostval } from './kost'
 import { huvudgruppFor, kostForLivsmedel } from './livsmedelsgrupper'
 import { kcalPer100g, paseMatchar, pasnamn } from './mat'
 import type { Katalogmaltid, Livsmedel, Matprodukt, Varukatalogvara } from './typer'
 import { KATEGORIETIKETT, kostinfoForVara } from './varukatalog'
+import { uppraknade } from './texter'
+import { sokorden } from './sok'
 
 export const KATALOGMALTIDER: readonly { nyckel: Katalogmaltid; etikett: string }[] = [
   { nyckel: 'frukost', etikett: 'Frukost' },
@@ -87,7 +89,7 @@ const SORTERA: Record<Sortering, (a: Matprodukt, b: Matprodukt) => number> = {
 
 /** Påsarna som passar sökningen och filtret, sorterade. Varje ord i sökningen måste finnas i märke och namn. */
 export function sokPasar(katalog: readonly Matprodukt[], sok: string, f: Katalogfilter): Matprodukt[] {
-  const ord = sok.toLowerCase().split(/\s+/).filter(Boolean)
+  const ord = sokorden(sok)
   // Ett märke som inte finns i katalogen, till exempel från en gammal länk, filtrerar inte. Väljaren visar då Alla märken.
   const onskat = f.marke.toLowerCase()
   const marke = katalog.some((p) => p.marke.toLowerCase() === onskat) ? onskat : ''

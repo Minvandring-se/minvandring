@@ -392,12 +392,12 @@ export function Pasar({
           aria-expanded={visaFilter}
           aria-controls={`${id}-filter`}
           onClick={() => setVisaFilter((v) => !v)}
-          className={cn('inline-flex min-h-11 min-w-0 items-center gap-1.5 text-left text-sm font-medium text-primary', fokus)}
+          className={cn('inline-flex min-h-11 min-w-0 items-center gap-1.5 text-left text-sm font-medium text-primary transition-colors hover:text-primary-hover hover:underline underline-offset-4', fokus)}
         >
           <span className="min-w-0 break-words">{filterknappText(maltid, allaMaltider, filter)}</span>
           <ChevronDown className={cn('size-4 shrink-0 transition-transform', visaFilter && 'rotate-180')} aria-hidden />
         </button>
-        <Link to="/matplanering/katalog" className={cn('inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4', fokus)}>
+        <Link to="/matplanering/katalog" className={cn('inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4 transition-colors hover:text-primary-hover', fokus)}>
           Utforska Matkatalogen
         </Link>
       </div>
@@ -594,7 +594,7 @@ function Receptlista({ recept, valjer, onValj }: { recept: Receptlage; valjer: b
           )
         })}
       </ul>
-      {traffar.length === 0 && <p className="text-muted-foreground">Inget recept passar sökningen.</p>}
+      {traffar.length === 0 && <TomtLage kompakt text="Inget recept passar sökningen." />}
     </div>
   )
 }

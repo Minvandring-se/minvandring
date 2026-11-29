@@ -4,10 +4,11 @@ import { useId, useState, type FormEvent } from 'react'
 import { Bricka } from '@/components/ui/bricka'
 import { Button } from '@/components/ui/button'
 import { Panel } from '@/components/ui/panel'
-import { ALLERGENER, KOSTVAL, kostsvar, kostsvarText, SAMTYCKE, uppraknade, type Allergen, type Kostval } from '@/lib/kost'
+import { ALLERGENER, KOSTVAL, kostsvar, kostsvarText, SAMTYCKE, type Allergen, type Kostval } from '@/lib/kost'
 import { kanAndraKostbehov } from '@/lib/roller'
 import type { DeltagareRad, Kostbehov as Behovsrad } from '@/lib/typer'
 import { cn } from '@/lib/utils'
+import { uppraknade } from '@/lib/texter'
 
 type Behovsval = Omit<Behovsrad, 'samtycke_tid'>
 
@@ -50,7 +51,7 @@ export function Kostbehov({
           aria-expanded={oppen}
           aria-controls={`${id}-detaljer`}
           onClick={() => setOppen((o) => !o)}
-          className="flex min-h-14 w-full items-start gap-3 rounded-ruta px-4 py-3 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-5"
+          className="flex min-h-14 w-full items-start gap-3 rounded-ruta px-4 py-3 text-left transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-5"
         >
           <span className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-start sm:gap-4">
             <span className="flex shrink-0 items-center gap-2 pt-0.5 font-semibold">

@@ -1,13 +1,14 @@
 import { ArrowRight, Check, Copy, Plus, Share2 } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
+import { Laddfel } from '@/components/app/Laddfel'
 import { DetaljLank } from '@/components/app/DetaljLank'
 import { Skelett } from '@/components/app/Laddar'
 import { NastaTurKort } from '@/components/app/TurKort'
 import { Ikon, type IkonNamn } from '@/components/ikoner/Ikon'
 import { Button } from '@/components/ui/button'
 import { KommerSnartEtikett } from '@/components/ui/kommerSnart'
-import { knappStil } from '@/components/ui/knappStil'
+import { knappStil, textlankStil } from '@/components/ui/knappStil'
 import { Hojdkurvor } from '@/components/ui/sokruta'
 import type { HemTur } from '@/hooks/useHem'
 import { bandNedrakning, datumrubrik, fornamn, type Attgora } from '@/lib/hem'
@@ -17,7 +18,7 @@ import { cn } from '@/lib/utils'
 
 const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 const kort = 'rounded-[1.375rem] border border-border bg-card p-5 sm:p-6'
-const lankKlass = cn('inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary underline underline-offset-4', fokus)
+const lankKlass = cn(textlankStil, 'text-sm')
 
 export interface Inspiration {
   lardom: { text: string } | null
@@ -54,7 +55,7 @@ export function HemVy({
       <Valkomstband namn={namn} idag={idag} nasta={nasta} />
 
       {turer === null && <Skelett className="h-64 rounded-[1.375rem]" />}
-      {turer === 'fel' && <p className="text-destructive">Det gick inte att hämta dina turer. Kontrollera uppkopplingen och ladda om sidan.</p>}
+      {turer === 'fel' && <Laddfel vad="dina turer" onForsokIgen={() => window.location.reload()} />}
       {utanTurer && <KomIgang />}
       {nasta && <NastaTurKort tur={nasta} idag={idag} />}
 

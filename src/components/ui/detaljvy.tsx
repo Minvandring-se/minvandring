@@ -3,6 +3,7 @@ import { useId, useRef, useState, type ReactNode } from 'react'
 import { Nyckeltal } from '@/components/ui/nyckeltal'
 import { Panel } from '@/components/ui/panel'
 import { bildIndex, kortVid, type Lank } from '@/lib/detaljvy'
+import { ikonKnappStil } from '@/components/ui/knappStil'
 import { cn } from '@/lib/utils'
 
 const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
@@ -129,7 +130,7 @@ function Bildvisning({ bilder }: { bilder: readonly ReactNode[] }) {
     el.scrollTo({ left: i * el.clientWidth, behavior: lugnt ? 'auto' : 'smooth' })
   }
 
-  const pil = 'absolute top-1/2 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full bg-card/90 text-foreground shadow-soft transition-colors hover:bg-card disabled:opacity-0 md:flex'
+  const pil = cn(ikonKnappStil({ yta: 'paBild' }), 'absolute top-1/2 hidden -translate-y-1/2 disabled:opacity-0 md:flex')
   return (
     <div className="relative size-full">
       <div

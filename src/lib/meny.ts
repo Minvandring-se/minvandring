@@ -74,7 +74,7 @@ export const SIDOR: Record<Sida, Menysida> = {
     till: '/kom-ihag',
     byggd: true,
     beskrivning: 'Alla lärdomar samlade',
-    blir: 'Lärdomarna från alla turer, sorterade efter ämne, så att de kommer med nästa gång.',
+    blir: '',
   },
   statistik: {
     sida: 'statistik',

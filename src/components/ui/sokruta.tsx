@@ -149,7 +149,7 @@ export function AktivaFilter({ filter, onRensaAllt }: { filter: readonly AktivtF
           <span className="sr-only">, ta bort filtret</span>
         </button>
       ))}
-      <button type="button" onClick={onRensaAllt} className={cn('inline-flex min-h-11 items-center px-2 text-sm font-medium text-primary underline underline-offset-4', fokus)}>
+      <button type="button" onClick={onRensaAllt} className={cn('inline-flex min-h-11 items-center px-2 text-sm font-medium text-primary underline underline-offset-4 transition-colors hover:text-primary-hover', fokus)}>
         Rensa allt
       </button>
     </div>
@@ -173,7 +173,7 @@ export function Filterpanel({ visa, onStang, onRensaAllt, harFilter, children }:
             <span aria-live="polite">{visa}</span>
           </Button>
           {harFilter && (
-            <button type="button" onClick={onRensaAllt} className={cn('inline-flex min-h-11 items-center px-3 text-sm font-medium text-primary underline underline-offset-4', fokus)}>
+            <button type="button" onClick={onRensaAllt} className={cn('inline-flex min-h-11 items-center px-3 text-sm font-medium text-primary underline underline-offset-4 transition-colors hover:text-primary-hover', fokus)}>
               Rensa
             </button>
           )}

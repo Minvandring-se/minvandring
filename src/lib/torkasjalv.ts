@@ -99,15 +99,6 @@ export function torkslug(post: Torkrecept | Torkguide): string {
   return post.slug
 }
 
-/**
- * Adressen till ett recept eller en råvara: Torka själv i Matkatalogen med posten öppen i den stora vyn, till exempel
- * /matplanering/katalog?del=torka&torka=appelringar. En råvara öppnas med listan över råvaror bakom.
- */
-export function torkadress(post: Torkrecept | Torkguide): string {
-  const slug = torkslug(post)
-  return torkadressFor(slug)
-}
-
 /** Adressen för en slug, också en som inte finns, så att den gamla adressen kan leda till listan med ett besked. */
 export function torkadressFor(slug: string): string {
   const p = new URLSearchParams({ del: 'torka' })

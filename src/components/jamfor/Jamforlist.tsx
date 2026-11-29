@@ -6,9 +6,8 @@ import { Dialog } from '@/components/ui/dialog'
 import { useDetaljParam } from '@/hooks/useDetaljParam'
 import { useJamfor } from '@/hooks/useJamfor'
 import { MAX_JAMFOR } from '@/lib/jamfor'
+import { ikonKnappStil } from '@/components/ui/knappStil'
 import { cn } from '@/lib/utils'
-
-const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
 /**
  * Jämförelselisten: fast längst ner i mobil, ovanför menyn, och nere till höger på dator. Den visar de valda sakerna med
@@ -43,7 +42,7 @@ export function Jamforlist({ dold = false }: { dold?: boolean }) {
                       type="button"
                       aria-label={`Ta bort ${sak.namn} ur jämförelsen`}
                       onClick={() => j.taBort(sak.id)}
-                      className={cn('flex size-11 shrink-0 items-center justify-center rounded-knapp text-muted-foreground hover:bg-muted hover:text-foreground', fokus)}
+                      className={ikonKnappStil()}
                     >
                       <X className="size-4" aria-hidden />
                     </button>

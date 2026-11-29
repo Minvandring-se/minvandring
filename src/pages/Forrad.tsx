@@ -74,6 +74,7 @@ import { forradsStorlekText, konEtikett, viktstorlek } from '@/lib/kladstorlek'
 import { supabase } from '@/lib/supabase'
 import type { Forradssak } from '@/lib/typer'
 import { cn } from '@/lib/utils'
+import { textlankStil } from '@/components/ui/knappStil'
 
 /**
  * Vad som är öppet: sökningen i katalogen (dialogen Lägg till utrustning), formuläret för en egen sak,
@@ -156,7 +157,6 @@ export function Forrad() {
     vy: val.vy,
     alla,
     oppenSak,
-    onOppna: (sakId) => setOppet({ sakId }),
     onVisa: detalj.oppna,
     onKlar: klar,
     onAvbryt: () => setOppet(null),
@@ -261,7 +261,7 @@ export function Forrad() {
       {tillagd && dold && (
         <div role="status" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-md bg-hjortron-soft px-4 py-2 text-sm text-hjortron-strong">
           <p className="font-medium">Sparad. Saken döljs av filtret.</p>
-          <button type="button" className={cn('min-h-11 font-medium underline underline-offset-4', fokus)} onClick={() => setVal(utanFilter(val))}>
+          <button type="button" className={cn('min-h-11 font-medium underline decoration-1 underline-offset-4 transition-all hover:decoration-2', fokus)} onClick={() => setVal(utanFilter(val))}>
             Visa alla
           </button>
         </div>
@@ -272,7 +272,7 @@ export function Forrad() {
           <p className="font-medium">{tillagdNamn} ligger nu i ditt förråd.</p>
           <button
             type="button"
-            className={cn('min-h-11 font-medium underline underline-offset-4', fokus)}
+            className={cn('min-h-11 font-medium underline decoration-1 underline-offset-4 transition-all hover:decoration-2', fokus)}
             onClick={() => {
               setOppet({ sakId: tillagd.sakId })
               setTillagd(null)
@@ -516,7 +516,6 @@ interface Radhjalp {
   /** Hela förrådet, för köket: delarna och det som kan läggas till. */
   alla: Forradssak[]
   oppenSak: string | null
-  onOppna: (sakId: string) => void
   /** Öppnar saken i detaljvyn. */
   onVisa: (sakId: string) => void
   onKlar: () => void
@@ -614,7 +613,7 @@ function Verktyg({
               type="button"
               aria-pressed={val.vy === vy}
               onClick={() => onVal({ ...val, vy })}
-              className={cn('flex size-11 items-center justify-center rounded-md', fokus, val.vy === vy ? 'bg-card text-foreground shadow-soft' : 'text-muted-foreground hover:text-foreground')}
+              className={cn('flex size-11 items-center justify-center rounded-md', fokus, val.vy === vy ? 'bg-card text-foreground shadow-soft' : 'text-muted-foreground hover:bg-card/60 hover:text-foreground')}
             >
               <Ikon className="size-5" aria-hidden />
               <span className="sr-only">{namn}</span>
@@ -628,7 +627,7 @@ function Verktyg({
             aria-pressed={valjer}
             disabled={valjer}
             onClick={onValj}
-            className={cn('flex size-11 items-center justify-center rounded-md', fokus, valjer ? 'bg-card text-destructive shadow-soft' : 'text-muted-foreground hover:text-destructive')}
+            className={cn('flex size-11 items-center justify-center rounded-md', fokus, valjer ? 'bg-card text-destructive shadow-soft' : 'text-muted-foreground hover:bg-card/60 hover:text-destructive')}
           >
             <Trash2 className="size-5" aria-hidden />
             <span className="sr-only">Ta bort saker</span>
@@ -645,7 +644,7 @@ function Verktyg({
           <button
             type="button"
             onClick={() => onVal({ ...val, sok: '', kategori: '', underkategori: '' })}
-            className={cn('min-h-11 text-sm font-medium text-primary underline underline-offset-4', fokus)}
+            className={cn('min-h-11 text-sm font-medium text-primary underline underline-offset-4 transition-colors hover:text-primary-hover', fokus)}
           >
             Visa hela förrådet
           </button>
@@ -771,7 +770,7 @@ function Prick() {
   return <span aria-hidden className="mr-1.5 inline-block size-2 rounded-full bg-accent align-middle" />
 }
 
-const lankKlass = cn('inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary underline underline-offset-4', fokus)
+const lankKlass = cn(textlankStil, 'text-sm')
 
 /**
  * För kläder ur katalogen: kön, ens storlek och om katalogens vikt gäller den, till exempel "Herr, storlek L · vikten gäller M".

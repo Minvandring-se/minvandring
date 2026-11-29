@@ -26,3 +26,21 @@ export function dagensDatum(avresa: string | null | undefined, dag: number): str
   d.setUTCDate(d.getUTCDate() + dag - 1)
   return d.toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
 }
+
+/** Månaderna, som i "10 juli 2027". */
+export const MANADER = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december'] as const
+
+/** Månaderna förkortade, där det är trångt: "1 aug", "Bäst före mars 2027". Mars, juni och juli skrivs ut, som Språkrådet rekommenderar. */
+export const KORTA_MANADER = ['jan', 'feb', 'mars', 'apr', 'maj', 'juni', 'juli', 'aug', 'sep', 'okt', 'nov', 'dec'] as const
+
+/** Antal kalenderdagar från ett datum (ÅÅÅÅ-MM-DD) till ett annat. 0 samma dag, negativt om det andra ligger före. */
+export function dagarFran(fran: string, till: string): number {
+  return Math.round((Date.parse(`${till}T12:00:00Z`) - Date.parse(`${fran}T12:00:00Z`)) / 86_400_000)
+}
+
+/** Datumet ett antal dagar efter (eller före, med ett negativt tal) ett datum. "2027-07-30" och 3 ger "2027-08-02". */
+export function laggTillDagar(iso: string, dagar: number): string {
+  const d = new Date(`${iso}T12:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + dagar)
+  return d.toISOString().slice(0, 10)
+}

@@ -1,3 +1,4 @@
+import { TomtLage } from '@/components/app/TomtLage'
 import { AnteckningFormular } from '@/components/anteckningar/AnteckningFormular'
 import { Anteckningskort } from '@/components/anteckningar/Anteckningskort'
 import { Laddar, Skelett } from '@/components/app/Laddar'
@@ -37,7 +38,7 @@ export function TurAnteckningar() {
           {anteckningar.lage.lage === 'fel' && <Laddfel vad="anteckningarna" onForsokIgen={anteckningar.laddaOm} />}
           {anteckningar.lage.lage === 'klar' &&
             (anteckningar.lage.anteckningar.length === 0 ? (
-              <p className="text-muted-foreground">Inga anteckningar än. Det du skriver syns för alla i turen, om du inte väljer ”Bara jag ser den”.</p>
+              <TomtLage kompakt text="Inga anteckningar än. Det du skriver syns för alla i turen, om du inte väljer ”Bara jag ser den”." />
             ) : (
               <ul className="divide-y divide-border border-t border-border">
                 {sorteraAnteckningar(anteckningar.lage.anteckningar).map((a) => (

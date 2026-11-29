@@ -15,51 +15,6 @@ export const RESAN = [
   { riktning: 'hem' as const, rubrik: 'Hem: buss från Nikkaluokta', nar: 'Ons 18 aug, eftermiddag' },
 ]
 
-/** Vikten per kategori i kg. Färgen är en färgvariabel, så att stapeln följer ljust och mörkt läge. */
-export const DIN_VIKT = {
-  total: '12,1 kg',
-  mal: 'Under målet 13 kg',
-  kategorier: [
-    { namn: 'Ryggsäck', kg: 2.2, farg: 'bg-primary' },
-    { namn: 'Sova', kg: 1.9, farg: 'bg-illustration' },
-    { namn: 'Tält', kg: 1.5, farg: 'bg-illustration/70' },
-    { namn: 'Kök', kg: 0.9, farg: 'bg-illustration/40' },
-    { namn: 'Övrigt', kg: 0.9, farg: 'bg-illustration/20' },
-    { namn: 'Mat', kg: 4.7, farg: 'bg-accent' },
-  ],
-  nyckeltal: [
-    { etikett: 'Basvikt', varde: '7,4 kg' },
-    { etikett: 'Förbrukas', varde: '4,7 kg' },
-    { etikett: 'Bärs på dig', varde: '1,1 kg' },
-  ],
-}
-
-export const MAT_PER_DAG = {
-  mal: 'Mål: 3 000 kcal och 650 g per person och dag',
-  maltider: ['Frukost', 'Lunch', 'Middag'] as const,
-  /** Dagar där middagen saknas. */
-  saknas: { Middag: [3, 4] } as Partial<Record<'Frukost' | 'Lunch' | 'Middag', number[]>>,
-  kcal: [3100, 2950, 2100, 2200, 3050, 2900, 2400],
-  /** Under målet. */
-  lagt: 2500,
-}
-
-export const VIKT_PER_PERSON = {
-  personer: [
-    { namn: 'Anna', kg: '12,1 kg', andel: 0.78 },
-    { namn: 'Erik', kg: '10,4 kg', andel: 0.67 },
-    { namn: 'Hunden', kg: '2,8 kg', andel: 0.18 },
-  ],
-  tips: 'Inklusive gemensam utrustning. Flytta tältet till Erik så blir det jämnare.',
-}
-
-export const GEMENSAM_UTRUSTNING = [
-  { sak: 'Tält, Hilleberg Nallo 2', vem: 'Anna', kg: '2,4 kg' },
-  { sak: 'Kök, kastrull och gas', vem: 'Erik', kg: '0,9 kg' },
-  { sak: 'Vattenfilter', vem: 'Anna', kg: '0,1 kg' },
-  { sak: 'Första hjälpen', vem: 'Erik', kg: '0,3 kg' },
-]
-
 export const KOSTNADER = {
   rader: [
     { text: 'Nattåg, Erik betalade', belopp: '2 480 kr' },
@@ -98,7 +53,7 @@ export const PACKLAGE = {
   ],
 }
 
-export const DELA_OCH_SPARA = ['Dela packlistan med en länk', 'Spara som mall till nästa tur', 'Importera från LighterPack eller CSV', 'Kopiera hela turen']
+export const DELA_OCH_SPARA = ['Dela packlistan med en länk', 'Importera från LighterPack eller CSV', 'Kopiera hela turen']
 
 export const EFTER_TUREN = [
   { rubrik: 'Dagbok och bilder', text: 'Några rader och bilder per dag.', accent: false },
@@ -157,5 +112,5 @@ export const FORRAD_EXEMPEL = {
   ],
 }
 
-/** Exempel på turens längd och svårighet, som i skissen. Visas inte förrän etapperna finns. */
+/** Exempeltexten i Karta och höjdprofil på turens översikt, tills GPX-importen finns. */
 export const HOJDPROFIL = 'Importera en GPX-fil så visas leden, etapperna, stugor och vatten längs vägen.'

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
+import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Felruta, KontoKort, LosenordFalt, Sidlank } from '@/components/konto/KontoDelar'
 import { Button } from '@/components/ui/button'
 import { useSession } from '@/hooks/useSession'
@@ -18,7 +19,12 @@ export function NyttLosenord() {
   const [fel, setFel] = useState<string | null>(null)
   const [sparar, setSparar] = useState(false)
 
-  if (session === undefined) return <p role="status" className="text-muted-foreground">Hämtar …</p>
+  if (session === undefined)
+    return (
+      <Laddar text="Hämtar">
+        <Skelett className="h-48 rounded-lg" />
+      </Laddar>
+    )
 
   if (session === null) {
     return (

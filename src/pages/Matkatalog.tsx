@@ -29,7 +29,7 @@ import { livsmedelTillSak, paseTillSak, varaTillSak } from '@/lib/jamfor'
 import { kortbild } from '@/lib/naringsvy'
 import { antalNaringsfilter, BRA, filtreraNaring, harNaringsfilter, naringsfilterFranAdress, naringsfilterTillAdress, ORDNINGAR, sorteraNaring, TOMT_NARINGSFILTER, vaxla, type Naringsfilter, type Ordning } from '@/lib/naringsfilter'
 import { formateraVikt } from '@/lib/forrad'
-import { allergenetikett, kostvalsetikett, uppraknade, type Kostfilter } from '@/lib/kost'
+import { allergenetikett, kostvalsetikett, type Kostfilter } from '@/lib/kost'
 import { HUVUDGRUPPER } from '@/lib/livsmedelsgrupper'
 import { forstaAndraNamn, formateraKcal, kcalPer100g } from '@/lib/mat'
 import {
@@ -54,7 +54,9 @@ import {
   type Naringskort } from '@/lib/matkatalog'
 import type { Matprodukt } from '@/lib/typer'
 import { KATEGORIETIKETT } from '@/lib/varukatalog'
+import { FavoritKnapp } from '@/components/ui/favoritKnapp'
 import { cn } from '@/lib/utils'
+import { uppraknade } from '@/lib/texter'
 
 const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 const tal = (n: number) => n.toLocaleString('sv-SE')
@@ -625,16 +627,7 @@ function Naringskortet({
           )}
         </span>
       </button>
-      <button
-        type="button"
-        aria-pressed={favorit}
-        aria-label={`Favorit: ${kort.namn}`}
-        disabled={!kanSpara}
-        onClick={onFavorit}
-        className="absolute top-2 right-2 flex size-11 items-center justify-center rounded-full bg-card/90 text-foreground shadow-soft transition-colors hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
-      >
-        <Star className={cn('size-5', favorit && 'fill-primary text-primary')} aria-hidden />
-      </button>
+      <FavoritKnapp yta="paBild" className="absolute top-2 right-2" favorit={favorit} namn={kort.namn} disabled={!kanSpara} onVaxla={onFavorit} />
       <div className="flex justify-end px-4 pb-4">
         <JamforKnapp liten sak={sak} />
       </div>

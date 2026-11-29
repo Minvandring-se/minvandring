@@ -1,10 +1,10 @@
 // Handlingslistan: det som ska köpas, per vara och person. Var och en köper det hen bär (maltider.bars_av).
 // Rena funktioner utan databas.
 import { arAvdelning, AVDELNINGAR, avdelningFor, type Avdelning, type Enhet } from './handla'
-import { uppraknade } from './kost'
 import { antalPasar, atareFor, type Matdag, type Matdata } from './mat'
 import type { InkopKlart } from './typer'
 import { matvikter, type Deltagare } from './vikt'
+import { uppraknade } from './texter'
 
 // ─── Mängder ─────────────────────────────────────────────────────────────────
 

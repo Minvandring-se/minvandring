@@ -1,5 +1,7 @@
 import { Check, ChevronDown, History, Plus } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
+import { Laddar, Skelett } from '@/components/app/Laddar'
+import { TomtLage } from '@/components/app/TomtLage'
 import { Kategoriikon } from '@/components/forrad/Kategoriikon'
 import { Laddfel } from '@/components/app/Laddfel'
 import { FranTur } from '@/components/forrad/FranTur'
@@ -31,6 +33,7 @@ import { KOKVARMARE } from '@/lib/kokkarl'
 import { supabase } from '@/lib/supabase'
 import type { Produkt } from '@/lib/typer'
 import { cn } from '@/lib/utils'
+import { textlankStil } from '@/components/ui/knappStil'
 
 interface Props {
   /** Produkterna som redan ligger i förrådet, för att visa det i träfflistan. */
@@ -329,13 +332,16 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
 
       <div className="space-y-2">
         <div aria-live="polite" className="text-sm text-muted-foreground">
-          {sokbar && !aktuellt && <p>Hämtar produkter …</p>}
+          {sokbar && !aktuellt && (
+            <Laddar text="Hämtar produkterna" className="space-y-2">
+              <Skelett className="h-14 rounded-lg" />
+              <Skelett className="h-14 rounded-lg" />
+            </Laddar>
+          )}
           {aktuellt && 'fel' in aktuellt && <Laddfel vad="produkterna" />}
           {modeller?.length === 0 && (
-            <p>
-              {/* "Inga produkter matchar" sägs bara när man har sökt. En kategori utan produkter är något annat. */}
-              {harText ? 'Inga produkter matchar din sökning.' : `Katalogen har inga produkter i ${valdEtikett} än.`}
-            </p>
+            // "Inga produkter matchar" sägs bara när man har sökt. En kategori utan produkter är något annat.
+            <TomtLage kompakt text={harText ? 'Inga produkter matchar din sökning.' : `Katalogen har inga produkter i ${valdEtikett} än.`} />
           )}
           {modeller && modeller.length > 0 && (
             <p id={`${id}-antal`} className="font-medium text-foreground">
@@ -442,8 +448,7 @@ function Snabbval({ saknade, onSaknad, onKategori }: { saknade: readonly SaknadG
   )
 }
 
-const lank =
-  'inline-flex min-h-11 items-center gap-1.5 font-semibold text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
+const lank = cn(textlankStil, 'font-semibold')
 
 /** En produkt som läggs till med ett tryck: en modell med en enda variant, eller en storlek i en utfälld modell. */
 function Produktrad({

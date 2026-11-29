@@ -2,9 +2,8 @@ import { X } from 'lucide-react'
 import { useRef, useState, useSyncExternalStore, type PointerEvent, type ReactNode } from 'react'
 import { Dialog } from '@/components/ui/dialog'
 import { skaStangas } from '@/lib/detaljvy'
+import { ikonKnappStil } from '@/components/ui/knappStil'
 import { cn } from '@/lib/utils'
-
-const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
 /**
  * En detaljpanel byggd på Dialog: ett blad nerifrån i mobil (högst 90 % av skärmhöjden) och från md en panel från
@@ -134,7 +133,7 @@ function Formpanel({
               type="button"
               aria-label="Stäng"
               onClick={onStang}
-              className={cn('-mr-2 flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground', fokus)}
+              className={cn(ikonKnappStil(), '-mr-2')}
             >
               <X className="size-5" aria-hidden />
             </button>
@@ -257,7 +256,6 @@ function Bildpanel({
     setForbi(s.scrollTop > hojd - 56)
   }
 
-
   const bildklass = cn('relative shrink-0 overflow-hidden bg-muted', utanBild ? 'h-[170px] md:h-[240px]' : 'h-[300px] md:h-[360px]')
   const bilden = bildIKolumn ? (
     <div className={cn('relative shrink-0 overflow-hidden bg-muted', utanBild ? 'w-[30%]' : 'w-[40%]')}>{bild}</div>
@@ -308,7 +306,7 @@ function Bildpanel({
           type="button"
           aria-label="Stäng"
           onClick={onStang}
-          className={cn('absolute top-2 right-3 z-20 flex size-11 items-center justify-center rounded-full bg-card/80 text-foreground transition-colors hover:bg-muted', fokus)}
+          className={cn(ikonKnappStil({ yta: 'paBild' }), 'absolute top-2 right-3 z-20')}
         >
           <X className="size-5" aria-hidden />
         </button>

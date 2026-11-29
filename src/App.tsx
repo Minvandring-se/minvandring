@@ -133,7 +133,7 @@ export default function App() {
           path="*"
           element={
             <p>
-              Sidan finns inte. <Link to="/" className="underline">Till startsidan</Link>
+              Sidan finns inte. <Link to="/" className="underline hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Till startsidan</Link>
             </p>
           }
         />

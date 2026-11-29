@@ -10,6 +10,7 @@ import { visaEgenskaper } from '@/lib/produktegenskaper'
 import { produktnamn } from '@/lib/produktsok'
 import { supabase } from '@/lib/supabase'
 import type { Katalogprodukt } from '@/lib/typer'
+import { ikonKnappStil } from '@/components/ui/knappStil'
 import { cn } from '@/lib/utils'
 
 /** Kolumnerna som katalogen hämtar för en produkt, med egenskaperna som avgör vad som passar ihop. */
@@ -212,7 +213,7 @@ export function PassarMed({
                 type="button"
                 aria-expanded={!!visaAlla[id]}
                 onClick={() => setVisaAlla((v) => ({ ...v, [id]: !v[id] }))}
-                className={cn('inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary', fokus)}
+                className={cn('inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary transition-colors hover:text-primary-hover hover:underline underline-offset-4', fokus)}
               >
                 {visaAlla[id] ? 'Visa färre' : `Visa alla (${lista.length})`}
                 <ChevronDown className={cn('size-4 transition-transform', visaAlla[id] && 'rotate-180')} aria-hidden />
@@ -248,7 +249,7 @@ export function PassarMed({
                           vaxla(v)
                           kokRubrik.current?.focus()
                         }}
-                        aria-label={`Ta bort ${v.modell} ur ditt kök`} className={cn('flex size-11 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground', fokus)}>
+                        aria-label={`Ta bort ${v.modell} ur ditt kök`} className={ikonKnappStil()}>
                         <X className="size-4" aria-hidden />
                       </button>
                     </span>

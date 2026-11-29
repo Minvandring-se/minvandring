@@ -52,7 +52,7 @@ export function Packsummering({ personer, mat }: { personer: readonly Personvikt
           type="button"
           aria-expanded={alla}
           onClick={() => setAlla((a) => !a)}
-          className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-medium text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-medium text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring transition-colors hover:text-primary-hover hover:underline underline-offset-4"
         >
           {alla ? 'Visa färre' : `Visa hela gruppen (${personer.length})`}
           <ChevronDown className={cn('size-4 transition-transform', alla && 'rotate-180')} aria-hidden />
@@ -77,7 +77,7 @@ function Kategorier({ namn, kategorier }: { namn: string; kategorier: readonly K
         type="button"
         aria-expanded={oppen}
         onClick={() => setOppen((o) => !o)}
-        className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring transition-colors hover:text-primary-hover hover:underline underline-offset-4"
       >
         Basvikten per kategori
         <span className="sr-only"> för {namn}</span>

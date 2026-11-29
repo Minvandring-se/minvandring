@@ -1,9 +1,8 @@
-import { Star } from 'lucide-react'
 import { useState } from 'react'
+import { Laddfel } from '@/components/app/Laddfel'
 import { Ikon } from '@/components/ikoner/Ikon'
 import { JamforKnapp } from '@/components/jamfor/JamforKnapp'
 import { Bricka } from '@/components/ui/bricka'
-import { Button } from '@/components/ui/button'
 import { DetaljVy } from '@/components/ui/detaljvy'
 import { Nyckeltal } from '@/components/ui/nyckeltal'
 import { useNaringsrader, type Naringsrad } from '@/hooks/useNaringskatalog'
@@ -13,7 +12,7 @@ import { livsmedelTillSak, varaTillSak } from '@/lib/jamfor'
 import { allergentext, kortForLivsmedel, kortForVara, kostbrickor, spartext } from '@/lib/matkatalog'
 import { forpackningstext, kortbild, livsmedelsbild, naringForLivsmedel, naringForVara, naringsnyckeltal } from '@/lib/naringsvy'
 import { KATEGORIETIKETT } from '@/lib/varukatalog'
-import { cn } from '@/lib/utils'
+import { FavoritKnapp } from '@/components/ui/favoritKnapp'
 
 const TILLSTAND = { torr: 'Torr', ra: 'Rå', tillagad: 'Tillagad' } as const
 
@@ -39,7 +38,7 @@ export function Naringsvy({ del, id, onByt, onStang }: { del: 'varor' | 'livsmed
     if (hamtat === null) return null
     return (
       <DetaljVy id={id} rubrik={del === 'varor' ? 'Varan finns inte' : 'Livsmedlet finns inte'} ikon={<Ikon namn="inkopslista" storlek={96} />} onByt={onByt} onStang={onStang}>
-        <p className="text-muted-foreground">{hamtat === 'fel' ? 'Det gick inte att hämta uppgifterna. Kontrollera uppkopplingen och försök igen.' : 'Adressen kan vara fel, eller så har den tagits bort ur katalogen.'}</p>
+        {hamtat === 'fel' ? <Laddfel vad="uppgifterna" /> : <p className="text-muted-foreground">Adressen kan vara fel, eller så har den tagits bort ur katalogen.</p>}
       </DetaljVy>
     )
   }
@@ -63,10 +62,7 @@ function Fot({ del, id, sak }: { del: 'varor' | 'livsmedel'; id: string; sak: Re
         </p>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <Button className="flex-1 sm:flex-none" aria-pressed={favorit} disabled={!favoriter.laddad} onClick={() => void favoriter.vaxla(del, id)}>
-          <Star className={cn('size-4', favorit && 'fill-hjortron-ikon text-hjortron-ikon')} aria-hidden />
-          {favorit ? 'Favorit' : 'Spara som favorit'}
-        </Button>
+        <FavoritKnapp medText variant="default" className="flex-1 sm:flex-none" favorit={favorit} namn={sak.namn} disabled={!favoriter.laddad} onVaxla={() => void favoriter.vaxla(del, id)} />
         <JamforKnapp sak={sak} />
       </div>
     </div>

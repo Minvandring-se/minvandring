@@ -1,7 +1,8 @@
-import { ChevronDown, Minus, PackagePlus, Plus, Star } from 'lucide-react'
+import { ChevronDown, Minus, PackagePlus, Plus } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { DetaljLank } from '@/components/app/DetaljLank'
+import { SidRubrik } from '@/components/app/SidRubrik'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { TomtLage } from '@/components/app/TomtLage'
@@ -13,7 +14,7 @@ import { PasNamn } from '@/components/mat/PasNamn'
 import { Pasar } from '@/components/mat/ValjRatt'
 import { Button } from '@/components/ui/button'
 import { Delval } from '@/components/ui/delval'
-import { knappStil } from '@/components/ui/knappStil'
+import { knappStil, ikonKnappStil, textlankStil } from '@/components/ui/knappStil'
 import { Panel } from '@/components/ui/panel'
 import { Select } from '@/components/ui/select'
 import { useMatkatalog } from '@/hooks/useMatplan'
@@ -29,20 +30,20 @@ import {
   taBortSkafferiratt,
   taBortUrSkafferi,
   useSkafferi,
-  type Skafferi as SkafferiData,
-} from '@/hooks/useSkafferi'
+  type Skafferi as SkafferiData } from '@/hooks/useSkafferi'
 import { useSidtitel } from '@/hooks/useSidtitel'
 import { pasnamn } from '@/lib/mat'
 import { datumrad, MAX_ANTAL, SKAFFERISORTERINGAR, sorteraSkafferiEfter, tolkaBastFore, valFranDatum, type Skafferisortering } from '@/lib/skafferi'
 import { arReceptfavorit, kopplingsnyckel, portionertext, sorteraRatter } from '@/lib/skafferiratter'
 import { lokaltDatum } from '@/lib/turlista'
 import type { Matprodukt, Recept, Receptkoppling, Skafferiratt } from '@/lib/typer'
+import { FavoritKnapp } from '@/components/ui/favoritKnapp'
 import { cn } from '@/lib/utils'
 
 const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 const KATALOG = '/matplanering/katalog'
 const RECEPT = '/matplanering/recept'
-const lankKlass = cn('inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4', fokus)
+const lankKlass = cn(textlankStil, 'text-sm')
 const listKlass = 'divide-y divide-border overflow-hidden rounded-lg border border-border bg-card'
 
 /** Länken som öppnar påsen i Matkatalogen. */
@@ -88,14 +89,16 @@ export function Skafferi() {
   return (
     <div className="space-y-6">
       <Matflikar />
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[2rem] leading-tight lg:text-[clamp(2.25rem,1.6rem+0.9vw,2.75rem)]">Skafferi</h1>
-        <Button disabled={laddar || gickInte} onClick={() => setLaggTill({ typ: 'pase' })}>
-          <Plus className="size-4" aria-hidden />
-          Lägg till
-        </Button>
-      </div>
-      <p className="-mt-3 max-w-prose text-muted-foreground">Påsarna och rätterna du har hemma, dina favoriter och dina recept. Bara du ser ditt skafferi.</p>
+      <SidRubrik
+        rubrik="Skafferi"
+        text="Påsarna och rätterna du har hemma, dina favoriter och dina recept. Bara du ser ditt skafferi."
+        knappar={
+          <Button disabled={laddar || gickInte} onClick={() => setLaggTill({ typ: 'pase' })}>
+            <Plus className="size-4 text-hjortron-ikon" aria-hidden />
+            Lägg till
+          </Button>
+        }
+      />
 
       {gickInte ? (
         <Laddfel
@@ -185,7 +188,7 @@ function Innehall({
   }
 
   const receptStjarna = (r: Receptrad) => (
-    <Stjarna favorit={arReceptfavorit(receptfavoriter, r.koppling)} namn={r.namn} onVaxla={() => gor(() => sattReceptfavorit(r.koppling, !arReceptfavorit(receptfavoriter, r.koppling)))} />
+    <FavoritKnapp favorit={arReceptfavorit(receptfavoriter, r.koppling)} namn={r.namn} onVaxla={() => gor(() => sattReceptfavorit(r.koppling, !arReceptfavorit(receptfavoriter, r.koppling)))} />
   )
 
   return (
@@ -255,7 +258,7 @@ function Innehall({
                           idag={idag}
                           oppen={oppen === r.id}
                           onVaxla={() => setOppen((o) => (o === r.id ? null : r.id))}
-                          stjarna={<Stjarna favorit={favorit} namn={pasnamn(pase)} onVaxla={() => gor(() => sattFavorit(pase.id, !favorit))} />}
+                          stjarna={<FavoritKnapp favorit={favorit} namn={pasnamn(pase)} onVaxla={() => gor(() => sattFavorit(pase.id, !favorit))} />}
                           lank={
                             <DetaljLank param="pase" varde={pase.id} className={lankKlass}>
                               Visa påsen
@@ -326,7 +329,7 @@ function Innehall({
                         <DetaljLank param="pase" varde={p.id} className={cn('min-h-14 min-w-0 flex-1 px-4 py-2.5 hover:bg-muted', fokus)}>
                           <PasNamn marke={p.marke} namn={p.namn} namnKlass="font-medium" />
                         </DetaljLank>
-                        <Stjarna favorit namn={pasnamn(p)} onVaxla={() => gor(() => sattFavorit(p.id, false))} />
+                        <FavoritKnapp favorit namn={pasnamn(p)} onVaxla={() => gor(() => sattFavorit(p.id, false))} />
                       </li>
                     ))}
                   </ul>
@@ -422,27 +425,12 @@ function Receptlistrad({ recept, stjarna, onLaggTill }: { recept: Receptrad; stj
         aria-label={`Lägg ${recept.namn} i skafferiet`}
         title="Lägg i skafferiet"
         onClick={() => onLaggTill({ typ: 'ratt', forval: { namn: recept.namn, nyckel: kopplingsnyckel(radKoppling(recept.koppling)) } })}
-        className={cn('flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground', fokus)}
+        className={ikonKnappStil()}
       >
         <PackagePlus className="size-5" aria-hidden />
       </button>
       {stjarna}
     </li>
-  )
-}
-
-/** Stjärnan för en favorit: fylld i hjortron när påsen eller receptet är favorit. Går att trycka på. */
-function Stjarna({ favorit, namn, onVaxla }: { favorit: boolean; namn: string; onVaxla: () => void }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={favorit}
-      aria-label={`Favorit: ${namn}`}
-      onClick={onVaxla}
-      className={cn('flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-muted', fokus)}
-    >
-      <Star className={cn('size-5', favorit ? 'fill-hjortron text-hjortron-ikon' : 'text-muted-foreground')} aria-hidden />
-    </button>
   )
 }
 

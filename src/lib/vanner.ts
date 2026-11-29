@@ -2,6 +2,7 @@
 
 import { kontrolleraEpost } from '@/lib/konto'
 import { notistid } from '@/lib/notiser'
+import { MANADER } from './datum'
 
 /** Raden vid Godkänn och Bli vänner, och på integritetssidan: vad det betyder att bli vänner. */
 export const VANNER_I_TURER = 'Vänner kan lägga till dig i sina turer. Du kan alltid lämna en tur.'
@@ -60,8 +61,6 @@ export function turerIhopText(turer: number, senaste: string | null): string {
   const antal = turer === 1 ? '1 tur ihop' : `${turer} turer ihop`
   return senaste ? `${antal}, senast ${senaste}` : antal
 }
-
-const MANADER = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december']
 
 /** "Länken gäller till 3 december." Räknas i svensk tid. */
 export function giltigTillText(giltigTill: string): string {

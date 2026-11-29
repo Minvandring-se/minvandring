@@ -2,7 +2,6 @@
 // Vikten per storlek anges nästan aldrig, så appen visar bara om vikten gäller ens storlek eller en annan.
 
 export const BOKSTAVSSTORLEKAR = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'] as const
-export const MAX_STORLEK = 12
 
 /** Modellnamnet utan M eller W sist, som Fjällräven och Tierra skriver herr och dam: "Keb Fleece Hoodie M" blir "Keb Fleece Hoodie". */
 export function utanKon(modell: string): string {

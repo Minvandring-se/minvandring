@@ -1,19 +1,20 @@
 import { Minus, Plus } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router'
+import { Laddfel } from '@/components/app/Laddfel'
 import { Ikon } from '@/components/ikoner/Ikon'
 import { Receptbrickor } from '@/components/mat/Receptbrickor'
 import { ReceptISkafferiet } from '@/components/mat/ReceptISkafferiet'
 import { Receptbild } from '@/components/mat/Receptbild'
 import { Button } from '@/components/ui/button'
 import { DetaljVy } from '@/components/ui/detaljvy'
-import { knappStil } from '@/components/ui/knappStil'
+import { knappStil, textlankStil } from '@/components/ui/knappStil'
 import { Select } from '@/components/ui/select'
 import { SkrivUt } from '@/components/ui/skrivUt'
 import { sparaEgenRatt } from '@/hooks/useMatplan'
 import { hamtaTurlage, useRedigerbaraTurer, type Turlage } from '@/hooks/useReceptkatalog'
 import { sparaRecept, useRecept } from '@/hooks/useRecept'
-import { allergenetikett, uppraknade, varningarForRatt } from '@/lib/kost'
+import { allergenetikett, varningarForRatt } from '@/lib/kost'
 import { ledigtNamn, valForRecept } from '@/lib/recept'
 import {
   allergenrad,
@@ -30,10 +31,10 @@ import {
   type Katalogrecept,
 } from '@/lib/receptkatalog'
 import { cn } from '@/lib/utils'
+import { uppraknade } from '@/lib/texter'
 
-const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 const RECEPT = '/matplanering/recept'
-const lankKlass = cn('inline-flex min-h-11 items-center gap-1.5 font-medium text-primary underline underline-offset-4', fokus)
+const lankKlass = textlankStil
 
 const begransa = (n: number) => Math.min(MAX_PERSONER, Math.max(MIN_PERSONER, n))
 
@@ -251,8 +252,8 @@ function Receptfot({ recept, startTur, onTurPersoner }: { recept: Katalogrecept;
               Lägg i turen
             </Button>
           </div>
-          {turer === 'fel' && <p className="text-sm text-destructive">Det gick inte att hämta dina turer.</p>}
-          {turId && turlage?.turId === turId && turlage.lage === null && <p className="text-sm text-destructive">Det gick inte att hämta turen. Försök igen.</p>}
+          {turer === 'fel' && <Laddfel vad="dina turer" />}
+          {turId && turlage?.turId === turId && turlage.lage === null && <Laddfel vad="turen" />}
           {varningar.length > 0 && (
             <ul aria-label="Gruppens kostbehov" className="space-y-1 text-sm">
               {varningar.map((v) => (
