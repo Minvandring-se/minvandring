@@ -29,9 +29,9 @@ Filerna här ligger medvetet utanför `supabase/katalog/`, så att `npm run kata
 | Vandringsstavar | ✓ 2026-11-24 | ✓ 2026-11-24 | ✓ 2026-11-24 | ✓ 2026-11-24 | ✓ 2026-11-24 |
 | Pannlampor | ✓ 2026-11-24 | ✓ 2026-11-24 | ✓ 2026-11-24 | ✓ 2026-11-24 | ✓ 2026-11-24 |
 | Kläder (fleece från Patagonia och Rab 2026-11-26, underställ från Devold och Icebreaker 2026-11-26) | ✓ 2026-11-25 (dunjackor, regnkläder), 2026-11-26 (fleece: Fjällräven, Tierra, Houdini; underställ: Fjällräven, Tierra, Houdini, Woolpower) | – | – | – | – |
-| Kängor (Hanwag hos tillverkaren 2026-11-28, Salomon och Merrell 2026-11-29) | – | ✓ 2026-11-29 (LOWA och La Sportiva) | – | – | – |
+| Kängor (Hanwag hos tillverkaren 2026-11-28, Salomon, Merrell och Meindl 2026-11-29) | – | ✓ 2026-11-29 (LOWA och La Sportiva) | – | – | – |
 
-Powerbanks och flaskor har gåtts igenom direkt hos tillverkarna 2026-11-27: NITECORE och BioLite (powerbanks) och HydraPak (flaskor och vattensäckar), samt Therm-a-Rest och NEMO (kuddar och sittunderlag). Byxor har gåtts igenom hos Fjällräven, Lundhags, Tierra, Haglöfs och Norrøna 2026-11-28, och kängor hos Hanwag samma dag. LOWA anger ingen vikt, så LOWA:s kängor hämtades från Outnorth 2026-11-29, liksom La Sportivas. Salomon och Merrell gicks igenom hos tillverkarna samma dag.
+Powerbanks och flaskor har gåtts igenom direkt hos tillverkarna 2026-11-27: NITECORE och BioLite (powerbanks) och HydraPak (flaskor och vattensäckar), samt Therm-a-Rest och NEMO (kuddar och sittunderlag). Byxor har gåtts igenom hos Fjällräven, Lundhags, Tierra, Haglöfs och Norrøna 2026-11-28, och kängor hos Hanwag samma dag. LOWA anger ingen vikt, så LOWA:s kängor hämtades från Outnorth 2026-11-29, liksom La Sportivas. Salomon, Merrell och Meindl gicks igenom hos tillverkarna samma dag.
 
 Kök har också gåtts igenom direkt hos tillverkarna: gaspatroner från Primus, MSR och Jetboil (2026-11-24) och Trangias kokkärl, stekpannor, kokset och kittlar från trangia.se (2026-11-25). Outnorths kastruller, kokset och stekpannor från andra märken gicks igenom samma dag.
 
