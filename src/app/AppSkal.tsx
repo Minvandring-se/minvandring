@@ -1,0 +1,146 @@
+import { Suspense, useEffect, useState } from 'react'
+import { Link, Outlet, useLocation } from 'react-router'
+import type { AppKontext } from '@/hooks/useApp'
+import { Bottenmeny } from '@/app/Bottenmeny'
+import { DetaljerDarManStar } from '@/app/DetaljerDarManStar'
+import { Laddar, Skelett } from '@/components/app/Laddar'
+import { Namnbricka } from '@/components/app/Namnbricka'
+import { Notisklocka } from '@/app/Notisklocka'
+import { Sidomeny } from '@/app/Sidomeny'
+import { Felgrans } from '@/app/Felgrans'
+import { Logotyp } from '@/components/Logotyp'
+import { Sidfot } from '@/app/Sidfot'
+import { NyTurRuta, useDinaTurer, useNyTur } from '@/moduler/turer'
+import { useNotiser } from '@/moduler/vanner'
+import { arProfilbildHamtad, useProfilbilder, useSession } from '@/moduler/konto'
+import { aktivSida } from '@/lib/meny'
+import { supabase } from '@/lib/supabase'
+import { cn } from '@/lib/utils'
+
+const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
+
+/**
+ * Ramen för de inloggade sidorna. På dator sidomenyn (Sidomeny), som ligger kvar när man scrollar.
+ * I mobil ett kompakt sidhuvud, sidfoten längst ner på sidan och bottenmenyn (Bottenmeny) med fem flikar.
+ */
+export function AppSkal() {
+  const session = useSession()
+  const { pathname } = useLocation()
+  const aktiv = aktivSida(pathname)
+  const anvandarId = session?.user.id ?? ''
+  const { turer: dinaTurer } = useDinaTurer(anvandarId, pathname)
+  // Hämtas en gång här och delas av klockan i mobilens sidhuvud och klockan på dator.
+  const notiser = useNotiser(anvandarId)
+  const oppenTurId = /^\/tur\/([^/]+)/.exec(pathname)?.[1] ?? null
+  const [namn, setNamn] = useState('')
+  const [bildUppdaterad, setBildUppdaterad] = useState<string | null>(null)
+  const [profilHamtad, setProfilHamtad] = useState(false)
+  const minBild = useProfilbilder(bildUppdaterad ? [anvandarId] : [], bildUppdaterad)[anvandarId]
+  // Platshållare tills vi vet om det finns en bild, och tills bilden i så fall har hämtats.
+  const bildLaddar = !profilHamtad || (!!bildUppdaterad && !minBild && !arProfilbildHamtad(anvandarId))
+
+  useEffect(() => {
+    if (!supabase || !anvandarId) return
+    supabase
+      .from('profiler')
+      .select('namn, bild_uppdaterad')
+      .eq('id', anvandarId)
+      .maybeSingle()
+      .then(({ data }) => {
+        setNamn(data?.namn?.trim() ?? '')
+        setBildUppdaterad((data?.bild_uppdaterad as string | null | undefined) ?? null)
+        setProfilHamtad(true)
+      })
+  }, [anvandarId])
+
+  // Ny tur öppnas där man står, med ?ny=1 i adressen (Ny tur på Hem, i menyn, på Mina turer och med en grupp på Vänner).
+  const nyTur = useNyTur()
+
+  const kontext: AppKontext = { anvandarId, epost: session?.user.email ?? '', namn, profilHamtad, setNamn, bildUppdaterad, setBildUppdaterad, notiser }
+
+  return (
+    <div className="min-h-dvh lg:grid lg:grid-cols-[17.5rem_1fr] 3xl:grid-cols-[19.5rem_1fr] print:!block">
+      {/* Hoppar förbi menyn med tangentbordet. Syns bara när den har fokus. */}
+      <a
+        href="#innehall"
+        className="sr-only z-50 rounded-md bg-card px-4 py-3 font-medium focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        Hoppa till innehållet
+      </a>
+      {/* Menyerna och sidfoten skrivs inte ut, till exempel när inköpslistan skrivs ut. */}
+      <div className="contents print:hidden">
+        <Sidomeny
+          aktiv={aktiv}
+          turer={dinaTurer}
+          oppenTurId={oppenTurId}
+          namn={namn}
+          epost={session?.user.email ?? ''}
+          bild={minBild}
+          bildLaddar={bildLaddar}
+          profilHamtad={profilHamtad}
+        />
+      </div>
+
+      <div className="flex min-h-dvh min-w-0 flex-col">
+        {/* Kompakt sidhuvud i mobil. z-30, eftersom backdrop-blur gör huvudet till en egen nivå: utan den hamnar
+            notislistan bakom innehållet. */}
+        <header className="relative z-30 flex items-center justify-between border-b border-border bg-card/80 px-4 py-2 backdrop-blur lg:hidden print:hidden">
+          <Link to="/hem" className={cn('flex min-h-11 items-center rounded-md', fokus)}>
+            <Logotyp />
+          </Link>
+          <div className="flex items-center gap-1">
+            <Notisklocka {...notiser} />
+            <Link to="/profil" aria-label="Din profil" className={cn('flex size-11 items-center justify-center rounded-full transition-shadow hover:ring-2 hover:ring-primary-hover/50', fokus)}>
+              <Namnbricka namn={namn || session?.user.email || '?'} bild={minBild} laddar={bildLaddar} />
+            </Link>
+          </div>
+        </header>
+
+        {/* Notisklockan uppe till höger på dator, i samma bredd som innehållet. */}
+        <div className="hidden px-10 pt-3 lg:block 2xl:px-14 3xl:px-16 print:hidden">
+          <div className="mx-auto flex w-full max-w-[75rem] justify-end">
+            <Notisklocka {...notiser} />
+          </div>
+        </div>
+
+        {!supabase && (
+          <div className="m-4 rounded-md bg-accent-soft p-4 text-sm">
+            Supabase är inte kopplat än. Kopiera <code>.env.example</code> till <code>.env.local</code> och fyll i nycklarna.
+          </div>
+        )}
+
+        {/* Luft under innehållet i mobil, så att inget hamnar bakom bottennavigationen. */}
+        {/* På dator centreras innehållet i ytan bredvid sidomenyn, högst 75rem (1200 px) brett. Luften runt växer på stora
+            skärmar, och från 1920 px blir texten lite större. Formulär och brödtext har egna, smalare bredder. */}
+        <main
+          id="innehall"
+          tabIndex={-1}
+          className="w-full flex-1 px-4 pt-5 pb-8 outline-none sm:px-6 lg:px-10 lg:pt-1 lg:pb-12 2xl:px-14 2xl:pt-2 3xl:px-16 3xl:pt-4 3xl:text-[1.0625rem]"
+        >
+          <div className="mx-auto w-full max-w-[75rem]">
+            <Felgrans aterstall={pathname}>
+            <Suspense
+              fallback={
+                <Laddar text="Hämtar sidan">
+                  <Skelett className="h-9 w-48" />
+                  <Skelett className="h-5 w-64 max-w-full" />
+                </Laddar>
+              }
+            >
+              <Outlet context={kontext} />
+              <DetaljerDarManStar />
+              {nyTur.oppen && <NyTurRuta anvandarId={anvandarId} grupp={nyTur.grupp} onStang={nyTur.stang} />}
+            </Suspense>
+            </Felgrans>
+          </div>
+        </main>
+
+        <Sidfot className="mx-4 mb-[calc(5rem+env(safe-area-inset-bottom))] lg:hidden print:hidden" />
+      </div>
+
+      <div className="contents print:hidden">
+        <Bottenmeny aktiv={aktiv} />
+      </div>
+    </div>
+  )
+}

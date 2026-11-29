@@ -6,15 +6,15 @@ import path from 'node:path'
 import { PGlite, type Transaction } from '@electric-sql/pglite'
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { KATEGORIER } from '../src/lib/forrad'
-import { AVDELNINGAR, ENHETER } from '../src/lib/handla'
-import { ALLERGENER } from '../src/lib/kost'
-import { AMNEN } from '../src/lib/lardomar'
-import { MEJLVAL } from '../src/lib/mejl'
-import { NOTISTYPER } from '../src/lib/notiser'
-import { godkanda, importera } from '../src/lib/katalogimport'
-import { godkandaLivsmedel, importeraLivsmedel, LIVSMEDELSKOLUMNER, livsmedelSeedSql } from '../src/lib/livsmedelimport'
-import { godkandaPasar, importeraMatkatalog, MATKOLUMNER, matSeedSql } from '../src/lib/matkatalogimport'
+import { KATEGORIER } from '../src/moduler/utrustning/logik/forrad'
+import { AVDELNINGAR, ENHETER } from '../src/moduler/mat/logik/handla'
+import { ALLERGENER } from '../src/moduler/mat/logik/kost'
+import { AMNEN } from '../src/moduler/komihag/logik/lardomar'
+import { MEJLVAL } from '../src/moduler/konto/logik/mejl'
+import { NOTISTYPER } from '../src/moduler/vanner/logik/notiser'
+import { godkanda, importera } from '../src/moduler/utrustning/logik/katalogimport'
+import { godkandaLivsmedel, importeraLivsmedel, LIVSMEDELSKOLUMNER, livsmedelSeedSql } from '../src/moduler/mat/logik/livsmedelimport'
+import { godkandaPasar, importeraMatkatalog, MATKOLUMNER, matSeedSql } from '../src/moduler/mat/logik/matkatalogimport'
 
 const A = '00000000-0000-0000-0000-00000000000a'
 const B = '00000000-0000-0000-0000-00000000000b'
@@ -370,7 +370,7 @@ describe('roller', () => {
     )
   })
 
-  // Samma regler som kanTaBort i src/lib/roller.ts, som styr vilka kryss som visas i deltagarlistan.
+  // Samma regler som kanTaBort i src/moduler/turer/logik/roller.ts, som styr vilka kryss som visas i deltagarlistan.
   it('editor kan ta bort en hund, men inte en deltagare med konto, och kan inte ändra någon annans roll', async () => {
     const kod = await kodFor(tur)
     await som(D, (tx) => tx.query('select public.ga_med($1)', [kod]))
@@ -590,7 +590,7 @@ describe('ändra deltagare', () => {
     expect((await rad(platsagare)).namn).toBe('Plats')
   })
 
-  // Samma regel som kanTaBort i src/lib/roller.ts.
+  // Samma regel som kanTaBort i src/moduler/turer/logik/roller.ts.
   it('redigeraren kan inte ta bort en person utan konto som är ägare, men ägaren kan', async () => {
     const r = await som(A, (tx) =>
       tx.query<{ id: string }>(`insert into public.deltagare (tur_id, namn, typ) values ($1, 'Ägare utan konto', 'person') returning id`, [tur]),
@@ -1182,7 +1182,7 @@ describe('startutbudet i katalogen', () => {
 })
 
 describe('kategorierna i databasen', () => {
-  it('är samma som i src/lib/forrad.ts, med varje underkategori under rätt huvudkategori', async () => {
+  it('är samma som i src/moduler/utrustning/logik/forrad.ts, med varje underkategori under rätt huvudkategori', async () => {
     const k = await db.query<{ nyckel: string }>('select nyckel from public.kategorier')
     expect(k.rows.map((r) => r.nyckel).sort()).toEqual(KATEGORIER.map((x) => x.nyckel).sort())
     const u = await db.query<{ par: string }>(`select kategori || '/' || nyckel as par from public.underkategorier`)
@@ -1276,7 +1276,7 @@ describe('Mitt förråd', () => {
     await forvantaFel(somAnon((tx) => tx.query(`insert into public.forradssaker (namn, kategori, user_id) values ('Anonym', 'ovrigt', '${A}')`)))
   })
 
-  it('tar emot alla kategorier och underkategorier i src/lib/forrad.ts, med eller utan underkategori', async () => {
+  it('tar emot alla kategorier och underkategorier i src/moduler/utrustning/logik/forrad.ts, med eller utan underkategori', async () => {
     const par = KATEGORIER.flatMap((k) => k.under.map((u) => [k.nyckel, u.nyckel] as const))
     await som(H, async (tx) => {
       for (const k of KATEGORIER) await tx.query('insert into public.forradssaker (namn, kategori) values ($1, $2)', [k.etikett, k.nyckel])
@@ -1764,7 +1764,7 @@ describe('matplanen', () => {
       expect(r.rows).toEqual([])
     })
 
-    it('allergenerna i databasen är samma som i src/lib/kost.ts', async () => {
+    it('allergenerna i databasen är samma som i src/moduler/mat/logik/kost.ts', async () => {
       const r = await db.query<{ def: string }>(
         `select pg_get_constraintdef(oid) as def from pg_constraint where contypid = 'public.allergenlista'::regtype`,
       )
@@ -3184,12 +3184,12 @@ describe('handlingslistans nycklar i databasen', () => {
     return [...(r.rows[0]?.def ?? '').matchAll(/'([a-z_]+)'::text/g)].map((m) => m[1])
   }
 
-  it('enheterna i ingredienser och receptrader är desamma som i src/lib/handla.ts', async () => {
+  it('enheterna i ingredienser och receptrader är desamma som i src/moduler/mat/logik/handla.ts', async () => {
     expect(await tillatna('ingredienser', 'enhet')).toEqual([...ENHETER])
     expect(await tillatna('receptrader', 'enhet')).toEqual([...ENHETER])
   })
 
-  it('avdelningarna i varor är desamma som i src/lib/handla.ts', async () => {
+  it('avdelningarna i varor är desamma som i src/moduler/mat/logik/handla.ts', async () => {
     expect(await tillatna('varor', 'avdelning')).toEqual(AVDELNINGAR.map((a) => a.nyckel))
   })
 })
@@ -4313,7 +4313,7 @@ describe('anteckningar och lärdomar', () => {
       await forvantaFel(som(NA, (tx) => tx.query(`update public.lardomar set tur_id = $1`, [annanTur])))
     })
 
-    it('ämnet och texten har gränser, och ämnena är desamma som i src/lib/lardomar.ts', async () => {
+    it('ämnet och texten har gränser, och ämnena är desamma som i src/moduler/komihag/logik/lardomar.ts', async () => {
       await forvantaFel(lardom(NA, null, 'x', 'hund'))
       await forvantaFel(lardom(NA, null, '  '))
       await forvantaFel(lardom(NA, null, 'x'.repeat(301)))
@@ -4480,7 +4480,7 @@ describe('notiser', () => {
     expect(r.rows[0].r).toBe('d')
   })
 
-  it('en sökväg till en annan webbplats och en okänd sort stoppas, och sorterna är desamma som i src/lib/notiser.ts', async () => {
+  it('en sökväg till en annan webbplats och en okänd sort stoppas, och sorterna är desamma som i src/moduler/vanner/logik/notiser.ts', async () => {
     await forvantaFel(db.query(`insert into public.notiser (user_id, typ, text, lank) values ($1, 'gick_med', 'x', '//annan.se')`, [OLA]))
     await forvantaFel(db.query(`insert into public.notiser (user_id, typ, text, lank) values ($1, 'gick_med', 'x', 'https://annan.se')`, [OLA]))
     await forvantaFel(db.query(`insert into public.notiser (user_id, typ, text) values ($1, 'okand', 'x')`, [OLA]))
@@ -5119,6 +5119,95 @@ describe('egna rätter hemma och favoritrecept', () => {
   })
 })
 
+describe('varufavoriter', () => {
+  // Egna användare. Vera och Ulf är med i samma tur, så att det syns att stjärnorna är personliga även då.
+  const VERA = '00000000-0000-0000-0000-0000000005d1'
+  const ULF = '00000000-0000-0000-0000-0000000005d2'
+  let vara: string
+  let annanVara: string
+  const LIVSMEDEL = 999911
+  const ANNAT_LIVSMEDEL = 999912
+
+  beforeAll(async () => {
+    await db.query(`insert into auth.users (id, email) values ('${VERA}', 'vera@exempel.se'), ('${ULF}', 'ulf@exempel.se')`)
+    const tur = await skapaTur(VERA, 'Tur med favoriter')
+    const kod = await kodFor(tur)
+    await som(ULF, (tx) => tx.query('select public.ga_med($1)', [kod]))
+    const ny = async (namn: string) =>
+      (
+        await db.query<{ id: string }>(
+          `insert into public.varukatalog (marke, namn, kategori, forpackning_g, kcal_per_100g, kalla) values ('Testmärke', $1, 'brod', 500, 250, 'https://exempel.se') returning id`,
+          [namn],
+        )
+      ).rows[0].id
+    vara = await ny('Favoritbröd')
+    annanVara = await ny('Annat bröd')
+    await db.query(`insert into public.livsmedel (nummer, namn) values (${LIVSMEDEL}, 'Favoritlivsmedel'), (${ANNAT_LIVSMEDEL}, 'Annat livsmedel')`)
+    await som(VERA, (tx) => tx.query('insert into public.varufavoriter (varukatalog_id) values ($1)', [vara]))
+    await som(VERA, (tx) => tx.query(`insert into public.varufavoriter (livsmedel_nummer) values (${LIVSMEDEL})`))
+    await som(ULF, (tx) => tx.query('insert into public.varufavoriter (varukatalog_id) values ($1)', [vara]))
+  })
+
+  it('raderna blir ens egna utan att user_id anges, och ägaren läser och tar bort', async () => {
+    const r = await som(VERA, (tx) => tx.query<{ user_id: string }>('select user_id from public.varufavoriter'))
+    expect(r.rows).toEqual([{ user_id: VERA }, { user_id: VERA }])
+    await som(VERA, (tx) => tx.query('insert into public.varufavoriter (varukatalog_id) values ($1)', [annanVara]))
+    expect((await som(VERA, (tx) => tx.query('delete from public.varufavoriter where varukatalog_id = $1', [annanVara]))).affectedRows).toBe(1)
+  })
+
+  it('någon annan ser inte och tar inte bort stjärnorna, inte ens i samma tur', async () => {
+    for (const vem of [ULF, C]) {
+      expect((await som(vem, (tx) => tx.query(`select id from public.varufavoriter where user_id = '${VERA}'`))).rows).toHaveLength(0)
+      expect((await som(vem, (tx) => tx.query(`delete from public.varufavoriter where user_id = '${VERA}'`))).affectedRows).toBe(0)
+    }
+    expect((await db.query(`select 1 from public.varufavoriter where user_id = '${VERA}'`)).rows).toHaveLength(2)
+  })
+
+  it('man kan inte lägga en stjärna hos någon annan eller ändra en stjärna', async () => {
+    await expect(som(ULF, (tx) => tx.query(`insert into public.varufavoriter (livsmedel_nummer, user_id) values (${ANNAT_LIVSMEDEL}, '${VERA}')`))).rejects.toThrow(/row-level security/)
+    await forvantaFel(som(VERA, (tx) => tx.query(`update public.varufavoriter set livsmedel_nummer = ${ANNAT_LIVSMEDEL} where livsmedel_nummer = ${LIVSMEDEL}`)))
+  })
+
+  it('kräver precis en vara eller ett livsmedel, som finns, och en stjärna per sak', async () => {
+    for (const fel of [
+      'insert into public.varufavoriter (varukatalog_id) values (null)',
+      `insert into public.varufavoriter (varukatalog_id, livsmedel_nummer) values ('${annanVara}', ${ANNAT_LIVSMEDEL})`,
+      `insert into public.varufavoriter (varukatalog_id) values ('${vara}')`,
+      `insert into public.varufavoriter (livsmedel_nummer) values (${LIVSMEDEL})`,
+      `insert into public.varufavoriter (varukatalog_id) values ('00000000-0000-0000-0000-00000000dead')`,
+      'insert into public.varufavoriter (livsmedel_nummer) values (999919)',
+    ])
+      await forvantaFel(som(VERA, (tx) => tx.query(fel)))
+  })
+
+  it('går inte att nå utan inloggning, och har bara de avsedda rättigheterna', async () => {
+    const har = async (roll: string, r: string) => (await db.query<{ ok: boolean }>('select has_table_privilege($1, $2, $3) as ok', [roll, 'public.varufavoriter', r])).rows[0].ok
+    await forvantaFel(somAnon((tx) => tx.query('select 1 from public.varufavoriter')))
+    await forvantaFel(somAnon((tx) => tx.query('delete from public.varufavoriter')))
+    await forvantaFel(somAnon((tx) => tx.query('insert into public.varufavoriter (varukatalog_id) values ($1)', [annanVara])))
+    for (const r of ['select', 'insert', 'update', 'delete']) {
+      expect(await har('anon', r), `anon ${r}`).toBe(false)
+      expect(await har('public', r), `public ${r}`).toBe(false)
+    }
+    for (const r of ['select', 'insert', 'delete']) expect(await har('authenticated', r), `authenticated ${r}`).toBe(true)
+    expect(await har('authenticated', 'update')).toBe(false)
+    const rls = await db.query(`select relrowsecurity from pg_class where oid = 'public.varufavoriter'::regclass`)
+    expect(rls.rows).toEqual([{ relrowsecurity: true }])
+  })
+
+  it('stjärnan försvinner med varan, livsmedlet och kontot', async () => {
+    await db.query('delete from public.varukatalog where id = $1', [vara])
+    expect((await db.query('select 1 from public.varufavoriter where varukatalog_id = $1', [vara])).rows).toHaveLength(0)
+    await db.query(`delete from public.livsmedel where nummer = ${LIVSMEDEL}`)
+    expect((await db.query(`select 1 from public.varufavoriter where livsmedel_nummer = ${LIVSMEDEL}`)).rows).toHaveLength(0)
+    await som(ULF, (tx) => tx.query(`insert into public.varufavoriter (livsmedel_nummer) values (${ANNAT_LIVSMEDEL})`))
+    await db.query(`delete from auth.users where id = '${ULF}'`)
+    expect((await db.query(`select 1 from public.varufavoriter where user_id = '${ULF}'`)).rows).toHaveLength(0)
+    await db.query('delete from public.varukatalog where id = $1', [annanVara])
+    await db.query(`delete from public.livsmedel where nummer = ${ANNAT_LIVSMEDEL}`)
+  })
+})
+
 describe('vänner i turer', () => {
   // Egna användare. Åsa äger turen och Bo är redigerare där. Åsa är vän med Cecilia, David, Ella och Lina, Bo med
   // Filip. Gösta är ingens vän från början. Lina är läsare i turen.
@@ -5292,7 +5381,7 @@ describe('vänner i turer', () => {
     await forvantaFel(laggTill(BO, tur, [FILIP]))
   })
 
-  it('notistyperna är desamma som i src/lib/notiser.ts', async () => {
+  it('notistyperna är desamma som i src/moduler/vanner/logik/notiser.ts', async () => {
     const r = await db.query<{ def: string }>(
       `select pg_get_constraintdef(c.oid) as def from pg_constraint c where c.conrelid = 'public.notiser'::regclass and c.contype = 'c' and pg_get_constraintdef(c.oid) like '%typ%'`,
     )
@@ -5570,6 +5659,32 @@ describe('packlistor (mallar)', () => {
     const mall = (await db.query<{ id: string }>(`select id from public.packmallar where user_id = $1 limit 1`, [MIA])).rows[0].id
     await forvantaFel(som(MIA, (tx) => tx.query(`insert into public.packmallrader (mall_id, namn, egen_namn) values ($1, 'Kniv', 'Min kniv')`, [mall])))
     await forvantaFel(som(MIA, (tx) => tx.query(`insert into public.packmallrader (mall_id, namn, sortering) values ($1, 'Kniv', 2147483647)`, [mall])))
+  })
+
+  it('storleken på en rad följer med från turen till mallen och från mallen till en ny tur', async () => {
+    await som(MIA, (tx) => tx.query(`update public.packrader set storlek = 'L' where tur_id = $1 and namn = 'Mias ryggsäck'`, [tur]))
+    const id = (await som(MIA, (tx) => tx.query<{ id: string }>(`select public.spara_packmall($1, 'Med storlek') as id`, [tur]))).rows[0].id
+    const imall = await som(MIA, (tx) => tx.query<{ storlek: string | null }>(`select storlek from public.packmallrader where mall_id = $1 and namn = 'Mias ryggsäck'`, [id]))
+    expect(imall.rows).toEqual([{ storlek: 'L' }])
+    const t2 = await skapaTur(MIA, 'Storleksturen')
+    await som(MIA, (tx) => tx.query('select public.anvand_packmall($1, $2)', [id, t2]))
+    const iTur = await som(MIA, (tx) => tx.query<{ storlek: string | null }>(`select storlek from public.packrader where tur_id = $1 and namn = 'Mias ryggsäck'`, [t2]))
+    expect(iTur.rows).toEqual([{ storlek: 'L' }])
+    // Samma regel som i förrådet: ingen tom storlek och högst 12 tecken, i båda tabellerna.
+    const rad = `where tur_id = $1 and namn = 'Mias ryggsäck'`
+    await forvantaFel(som(MIA, (tx) => tx.query(`update public.packrader set storlek = '  ' ${rad}`, [t2])))
+    await forvantaFel(som(MIA, (tx) => tx.query(`update public.packrader set storlek = 'XXXXXXXXXXXXX' ${rad}`, [t2])))
+    await forvantaFel(som(MIA, (tx) => tx.query(`update public.packmallrader set storlek = ' ' where mall_id = $1 and namn = 'Mias ryggsäck'`, [id])))
+    await forvantaFel(som(MIA, (tx) => tx.query(`update public.packmallrader set storlek = 'XXXXXXXXXXXXX' where mall_id = $1 and namn = 'Mias ryggsäck'`, [id])))
+    // En rad som alla ska ha delas av alla och har ingen storlek.
+    await forvantaFel(som(MIA, (tx) => tx.query(`update public.packrader set storlek = 'M' where tur_id = $1 and alla`, [t2])))
+    await forvantaFel(som(MIA, (tx) => tx.query(`update public.packmallrader set storlek = 'M' where mall_id = $1 and alla`, [id])))
+    // En läsare och den som inte är med sätter ingen storlek i turen.
+    expect((await som(OLLE, (tx) => tx.query(`update public.packrader set storlek = 'S' where tur_id = $1`, [tur]))).affectedRows).toBe(0)
+    expect((await som(PIA, (tx) => tx.query(`update public.packrader set storlek = 'S' where tur_id = $1`, [tur]))).affectedRows).toBe(0)
+    await som(MIA, (tx) => tx.query(`update public.packrader set storlek = null where tur_id = $1`, [tur]))
+    await som(MIA, (tx) => tx.query('delete from public.packmallar where id = $1', [id]))
+    await som(MIA, (tx) => tx.query('delete from public.turer where id = $1', [t2]))
   })
 
   it('ägaren byter namn på och tar bort sin mall, och raderna försvinner med den', async () => {
@@ -5927,7 +6042,7 @@ describe('mejl', () => {
     expect((await db.query('select * from net.anrop')).rows).toHaveLength(0)
   })
 
-  it('har en kolumn för varje mejlval i appen (MEJLVAL i src/lib/mejl.ts)', async () => {
+  it('har en kolumn för varje mejlval i appen (MEJLVAL i src/moduler/konto/logik/mejl.ts)', async () => {
     const r = await db.query<{ k: string }>(`select column_name as k from information_schema.columns where table_schema = 'public' and table_name = 'notisinstallningar'`)
     expect(r.rows.map((x) => x.k)).toEqual(expect.arrayContaining(MEJLVAL.map((m) => m.nyckel)))
   })

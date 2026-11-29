@@ -1,9 +1,9 @@
-// Kategorinycklarna i varukatalogen står både i migreringen och i src/lib/varukatalogimport.ts. Ligger utanför src
+// Kategorinycklarna i varukatalogen står både i migreringen och i src/moduler/mat/logik/varukatalogimport.ts. Ligger utanför src
 // eftersom testet läser en fil från disken.
 import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { VARUKATEGORIER } from '../src/lib/varukatalogimport'
+import { VARUKATEGORIER } from '../src/moduler/mat/logik/varukatalogimport'
 
 describe('varukatalogens kategorier', () => {
   it('är desamma i migreringen och i koden', () => {

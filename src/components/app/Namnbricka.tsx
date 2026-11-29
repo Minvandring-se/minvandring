@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { initialer } from '@/lib/turlista'
+import { initialer } from '@/lib/texter'
 import { cn } from '@/lib/utils'
 
 const FARGER = ['bg-primary-soft', 'bg-sand', 'bg-accent-soft', 'bg-muted']

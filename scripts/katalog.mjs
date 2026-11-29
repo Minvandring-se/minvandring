@@ -9,7 +9,7 @@
 //   npm run katalog -- --godkann <genomgang> [--datum ÅÅÅÅ-MM-DD]
 //                                                      sätter kontrollerad_datum på genomgångens granskade rader och godkand i loggen
 //
-// Logiken ligger i src/lib/katalogimport.ts och src/lib/katalogstickprov.ts. De laddas genom Vite, så att TypeScript går att köra utan extra verktyg.
+// Logiken ligger i src/moduler/utrustning/logik/katalogimport.ts och src/moduler/utrustning/logik/katalogstickprov.ts. De laddas genom Vite, så att TypeScript går att köra utan extra verktyg.
 import fs from 'node:fs'
 import path from 'node:path'
 import { createServer } from 'vite'
@@ -31,8 +31,8 @@ const idag = new Date().toISOString().slice(0, 10)
 
 const vite = await createServer({ root: rot, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false } })
 try {
-  const { arDatum, importera, godkanda, lasCsv, rapport, seedSql } = await vite.ssrLoadModule('/src/lib/katalogimport.ts')
-  const stickprov = await vite.ssrLoadModule('/src/lib/katalogstickprov.ts')
+  const { arDatum, importera, godkanda, lasCsv, rapport, seedSql } = await vite.ssrLoadModule('/src/moduler/utrustning/logik/katalogimport.ts')
+  const stickprov = await vite.ssrLoadModule('/src/moduler/utrustning/logik/katalogstickprov.ts')
 
   // Alla filer läses som en lista, så att dubbletter mellan filer också upptäcks. Rubrikraden måste då vara densamma.
   const texter = Object.fromEntries(filer.map((f) => [f, fs.readFileSync(path.join(mapp, f), 'utf8')]))
@@ -108,7 +108,7 @@ try {
       console.log('')
     }
     const nivaer = ['stickprovskontrollerad', 'granskad', 'butik', 'inte granskad']
-    const { nivaText } = await vite.ssrLoadModule('/src/lib/katalogimport.ts')
+    const { nivaText } = await vite.ssrLoadModule('/src/moduler/utrustning/logik/katalogimport.ts')
     console.log(`Totalt ${produkter.length} rader: ${nivaer.map((n) => `${produkter.filter((p) => nivaText(p) === n).length} ${n}`).join(', ')}.`)
 
     const i = args.indexOf('--skriv')

@@ -1,0 +1,22 @@
+// Modulens ingång. Andra moduler och ramen använder bara det som exporteras här (se src/moduler.test.ts).
+// Raderna skrivs av scripts/flytta.mjs, med vilka som använder dem.
+
+// Används av jamfor, packning.
+export { Kategoriikon } from './komponenter/Kategoriikon'
+// Används av jamfor.
+export { KOLUMNER } from './komponenter/PassarMed'
+// Används av jamfor.
+export { SakPanel } from './komponenter/SakPanel'
+// Används av det gemensamma, jamfor, mat, packning, start, turer.
+export { faltFran, formateraVikt, forvaldTyp, KATEGORIER, kategoriFor, medKategori, medUnderkategori, tolkaSak, underkategorierFor, underkategoriFor } from './logik/forrad'
+export type { KategoriNyckel, SakVarden, UnderkategoriNyckel } from './logik/forrad'
+// Används av packning.
+export { medKoket } from './logik/forradskok'
+// Används av packning.
+export { granskning } from './logik/granskning'
+// Används av packning.
+export { konEtikett, utanKon } from './logik/kladstorlek'
+// Används av jamfor, packning.
+export { arKlader, egenskaperFor, visaEgenskaper } from './logik/produktegenskaper'
+// Används av jamfor.
+export { forvalFranProdukt, gArAttSoka, sokfilter, sokord } from './logik/produktsok'

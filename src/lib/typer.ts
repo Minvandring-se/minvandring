@@ -1,7 +1,33 @@
-import type { Enhet } from './handla'
-import type { Allergen } from './kost'
-import type { Roll } from './roller'
-import type { Typ } from './vikt'
+// Nycklarna nedan används av raderna i databasen och av flera moduler, så de ligger här i stället för i en modul.
+
+/** Enheterna för mängder i ingredienser och receptrader. Samma som i databasen (se handla i modulen mat). */
+export const ENHETER = ['g', 'kg', 'dl', 'ml', 'st', 'msk', 'tsk', 'krm'] as const
+export type Enhet = (typeof ENHETER)[number]
+
+/** EU:s 14 allergener, i den ordning de visas. Samma som domänen public.allergenlista (se kost i modulen mat). */
+export const ALLERGENER = [
+  { nyckel: 'gluten', etikett: 'Gluten' },
+  { nyckel: 'kraftdjur', etikett: 'Kräftdjur' },
+  { nyckel: 'agg', etikett: 'Ägg' },
+  { nyckel: 'fisk', etikett: 'Fisk' },
+  { nyckel: 'jordnotter', etikett: 'Jordnötter' },
+  { nyckel: 'soja', etikett: 'Soja' },
+  { nyckel: 'mjolk', etikett: 'Mjölk' },
+  { nyckel: 'notter', etikett: 'Nötter' },
+  { nyckel: 'selleri', etikett: 'Selleri' },
+  { nyckel: 'senap', etikett: 'Senap' },
+  { nyckel: 'sesam', etikett: 'Sesam' },
+  { nyckel: 'svaveldioxid', etikett: 'Svaveldioxid' },
+  { nyckel: 'lupin', etikett: 'Lupin' },
+  { nyckel: 'blotdjur', etikett: 'Blötdjur' },
+] as const
+export type Allergen = (typeof ALLERGENER)[number]['nyckel']
+
+/** Rollerna i en tur (se roller i modulen turer). */
+export type Roll = 'owner' | 'editor' | 'viewer'
+
+/** Var en sak bärs, för vikten (se vikt i modulen packning). */
+export type Typ = 'ryggsack' | 'kropp' | 'forbrukas'
 
 /** Var uppgifterna om en produkt kommer från: tillverkarens sida, eller butikens när tillverkaren saknar vikt. */
 export type KallaTyp = 'tillverkare' | 'butik'
@@ -414,4 +440,34 @@ export interface Receptkatalogsteg {
   var: 'hemma' | 'turen'
   steg: string
   tid_min: string | null
+}
+
+/** Sorterna av notiser. Samma lista som checken på notiser.typ, och ett test kontrollerar att de stämmer överens (se notiser i modulen vanner). */
+export const NOTISTYPER = ['gick_med', 'vanforfragan', 'van_godkand', 'van_via_lank', 'tillagd_i_tur', 'paminnelse', 'auto_paminnelse'] as const
+export type Notistyp = (typeof NOTISTYPER)[number]
+
+/** En notis i klockan, som raden i notiser. */
+export interface Notis {
+  id: string
+  typ: Notistyp
+  text: string
+  lank: string | null
+  tur_id: string | null
+  /** Förfrågan som en notis av sorten vanforfragan gäller. */
+  vanforfragan_id: string | null
+  last: string | null
+  skapad: string
+}
+
+/** Notiserna i klockan: null medan de hämtas, 'fel' när de inte gick att hämta. */
+export type Notislage = Notis[] | null | 'fel'
+
+/** Notiserna som ramen ger sidorna (useApp), från useNotiser i modulen vanner. */
+export interface Notiser {
+  notiser: Notislage
+  olasta: number
+  /** Markerar alla som lästa, när klockan öppnas. */
+  markeraLasta: () => Promise<void>
+  /** Hämtar notiserna igen, till exempel när en förfrågan har besvarats och notisen om den är borta. */
+  laddaOm: () => Promise<void>
 }

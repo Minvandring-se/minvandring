@@ -11,7 +11,7 @@ Du ändrar inga filer. Du rapporterar det du hittar.
 
 ## Vad du läser
 
-De filer du har fått i uppgift att granska. Har du inte fått några: `src/pages/` och `src/components/`. Synlig text är allt användaren kan se eller få uppläst: rubriker, knappar, etiketter, hjälptexter, felmeddelanden, tomma lägen, `aria-label`, `alt`, `title`, `placeholder` och sidtitlar. Felmeddelanden och texter kan också ligga i `src/lib/`.
+De filer du har fått i uppgift att granska. Har du inte fått några: `src/moduler/*/sidor/`, `src/moduler/*/komponenter/`, `src/app/` och `src/components/`. Synlig text är allt användaren kan se eller få uppläst: rubriker, knappar, etiketter, hjälptexter, felmeddelanden, tomma lägen, `aria-label`, `alt`, `title`, `placeholder` och sidtitlar. Felmeddelanden och texter kan också ligga i `src/lib/`.
 
 Kod, kommentarer och variabelnamn granskar du inte.
 
@@ -21,7 +21,7 @@ Kod, kommentarer och variabelnamn granskar du inte.
 2. **Inga tankstreck som paus.** Varken – eller — mellan satser. Skriv om med punkt eller komma. Tankstreck i intervall, som "3–5 dagar", är i sin ordning.
 3. **MinVandring** skrivs i ett ord med stort M och stort V, överallt.
 4. **Inga löften om det som inte finns.** Texten får inte beskriva en funktion som inte är byggd. Kontrollera i koden om funktionen finns innan du anmärker. Undantag: korten på startsidan får visa planerade funktioner.
-5. **Sökvägar utan å, ä och ö**, till exempel `ga-med` och `logga-in`. Kontrollera rutterna i `src/App.tsx` och länkar.
+5. **Sökvägar utan å, ä och ö**, till exempel `ga-med` och `logga-in`. Kontrollera rutterna i `src/app/App.tsx` och länkar.
 6. **Samma ord för samma sak.** Rollerna heter ägare, redigerare och läsare. Om samma sak kallas olika på olika ställen, till exempel tur och vandring eller förråd och utrustning, säg det och visa var.
 7. **Tydligt och kort.** Knappar säger vad som händer. Felmeddelanden säger vad som gick fel och vad man kan göra. Anmärk på text som är otydlig, onödigt lång eller låter som en översättning.
 8. **Formulär.** Varje fält har en synlig etikett. En platshållartext räknas inte som etikett.
