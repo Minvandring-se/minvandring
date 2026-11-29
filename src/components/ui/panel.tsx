@@ -70,32 +70,35 @@ export function Panel({
       onSlojklick={onSlojklick}
       aterfokus={aterfokus}
       utgang={() => (dator() ? (mitten ? 'tona' : 'hoger') : 'ner')}
+      fokusPaDialogen
       className={cn(
-        'mx-0 mt-auto mb-0 max-h-[90dvh] w-full overflow-hidden rounded-t-yta rounded-b-none bg-card',
+        // Samma skal som detaljvyn: ett ark nerifrån i mobil, och från md en ruta som flyter 12 px från kanterna med
+        // rundade hörn och skugga, från höger eller i mitten.
+        'mx-0 mt-auto mb-0 max-h-[90dvh] w-full overflow-hidden rounded-t-yta rounded-b-none bg-card shadow-lyft motion-safe:animate-ark-upp md:rounded-yta',
         bred
-          ? 'h-[calc(100dvh-0.75rem)] max-h-none shadow-lyft motion-safe:animate-ark-upp md:my-3 md:mr-3 md:ml-auto md:h-[calc(100dvh-1.5rem)] md:w-[min(56rem,calc(100%-1.5rem))] md:rounded-yta md:motion-safe:animate-panel-in'
+          ? 'h-[calc(100dvh-0.75rem)] max-h-none md:my-3 md:mr-3 md:ml-auto md:h-[calc(100dvh-1.5rem)] md:w-[min(56rem,calc(100%-1.5rem))] md:motion-safe:animate-panel-in'
           : mitten
-            ? 'md:m-auto md:h-[min(85dvh,46rem)] md:max-h-[85dvh] md:w-[min(100%-2rem,40rem)] md:rounded-yta'
-            : 'md:my-0 md:mr-0 md:ml-auto md:h-dvh md:max-h-dvh md:w-[30rem] md:rounded-none',
+            ? 'md:m-auto md:h-[min(85dvh,46rem)] md:max-h-[85dvh] md:w-[min(100%-2rem,40rem)] md:motion-safe:animate-ruta-in'
+            : 'md:my-3 md:mr-3 md:ml-auto md:h-[calc(100dvh-1.5rem)] md:max-h-none md:w-[30rem] md:motion-safe:animate-panel-in',
       )}
     >
-      <div className={cn('flex flex-col', bred ? 'h-full' : cn('max-h-[90dvh]', mitten ? 'md:h-full md:max-h-[85dvh]' : 'md:h-dvh md:max-h-dvh'))}>
-        <div className="border-b border-border px-4 pt-4 pb-3 sm:px-5">
+      <div className={cn('flex flex-col', bred ? 'h-full' : cn('max-h-[90dvh]', mitten ? 'md:h-full md:max-h-[85dvh]' : 'md:h-full md:max-h-none'))}>
+        <div className="border-b border-border px-5 pt-4 pb-3 sm:px-6">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1">{rubrik}</div>
             <button
               type="button"
               aria-label="Stäng"
               onClick={onStang}
-              className={cn('-mr-2 flex size-11 shrink-0 items-center justify-center rounded-knapp text-muted-foreground transition-colors hover:bg-muted hover:text-foreground', fokus)}
+              className={cn('-mr-2 flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground', fokus)}
             >
               <X className="size-5" aria-hidden />
             </button>
           </div>
           {underRubrik}
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">{children}</div>
-        {fot && <div className="border-t border-border bg-card px-4 py-3 sm:px-5">{fot}</div>}
+        <div className="tunn-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6">{children}</div>
+        {fot && <div className="border-t border-border bg-card px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-4">{fot}</div>}
       </div>
     </Dialog>
   )
