@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
+import { DetaljLank } from '@/components/app/DetaljLank'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { TomtLage } from '@/components/app/TomtLage'
 import { Kostfilterval } from '@/components/mat/Kostfilterval'
@@ -8,10 +9,10 @@ import { Receptbrickor } from '@/components/mat/Receptbrickor'
 import { Receptvy } from '@/components/mat/Receptvy'
 import { Bildkort } from '@/components/ui/bildkort'
 import { DETALJ_ATTRIBUT } from '@/components/ui/detaljvy'
-import { useDetaljParam, type Detaljlage } from '@/hooks/useDetaljParam'
+import { useDetaljParam } from '@/hooks/useDetaljParam'
 import { useReceptkatalog } from '@/hooks/useReceptkatalog'
 import { passarFilter, TOMT_FILTER, type Kostfilter } from '@/lib/kost'
-import { kcalPerPortion, kostdelar, kostForRecept, RECEPTMALTID_ETIKETT, receptadress, type Katalogrecept } from '@/lib/receptkatalog'
+import { kcalPerPortion, kostdelar, kostForRecept, RECEPTMALTID_ETIKETT, type Katalogrecept } from '@/lib/receptkatalog'
 import { cn } from '@/lib/utils'
 
 /** En länk som täcker hela bildkortet, med fokusringen runt kortet. */
@@ -36,7 +37,6 @@ export function MinvandringsRecept() {
   const visade = useMemo(() => (Array.isArray(recept) ? recept.filter((r) => passarFilter(kostForRecept(kostdelar(r)), filter)) : []), [recept, filter])
   // Det öppna receptet söks i hela katalogen, så att det går att öppna även när filtret döljer kortet.
   const oppet = detalj.id && Array.isArray(recept) ? recept.find((r) => r.id === detalj.id) : undefined
-  const oppnat: Detaljlage = { panel: true, djup: 1 }
 
   if (recept === null)
     return (
@@ -65,14 +65,9 @@ export function MinvandringsRecept() {
               <Bildkort {...{ [DETALJ_ATTRIBUT]: r.id }} klickbar bildKlass="aspect-[5/2] @2xl:aspect-auto" ljusBild={r.bild} className="h-full" bild={<Receptbild recept={r} typ="kort" className="absolute inset-0 size-full" />} textKlass="flex-1 gap-2 px-4 pt-1 pb-4 @2xl:p-6">
                 <span className="text-sm text-muted-foreground">{[RECEPTMALTID_ETIKETT[r.maltid], kcalText(r)].filter(Boolean).join(', ')}</span>
                 {/* Länken täcker hela kortet, så att det går att trycka var som helst på det. Själva länken är minst 44 px hög. */}
-                <Link
-                  to={receptadress(r.id)}
-                  state={oppnat}
-                  aria-haspopup="dialog"
-                  className={cn(tackande, 'flex min-h-11 items-center font-heading text-lg font-semibold break-words text-primary')}
-                >
+                <DetaljLank param="recept" varde={r.id} className={cn(tackande, 'flex min-h-11 items-center font-heading text-lg font-semibold break-words text-primary')}>
                   {r.namn}
-                </Link>
+                </DetaljLank>
                 <Receptbrickor recept={r} />
               </Bildkort>
             </li>

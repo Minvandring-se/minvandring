@@ -2,6 +2,7 @@ import { ChevronDown, Minus, PackagePlus, Plus, Star } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { DetaljLank } from '@/components/app/DetaljLank'
+import { SidRubrik } from '@/components/app/SidRubrik'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { TomtLage } from '@/components/app/TomtLage'
@@ -88,14 +89,16 @@ export function Skafferi() {
   return (
     <div className="space-y-6">
       <Matflikar />
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[2rem] leading-tight lg:text-[clamp(2.25rem,1.6rem+0.9vw,2.75rem)]">Skafferi</h1>
-        <Button disabled={laddar || gickInte} onClick={() => setLaggTill({ typ: 'pase' })}>
-          <Plus className="size-4" aria-hidden />
-          Lägg till
-        </Button>
-      </div>
-      <p className="-mt-3 max-w-prose text-muted-foreground">Påsarna och rätterna du har hemma, dina favoriter och dina recept. Bara du ser ditt skafferi.</p>
+      <SidRubrik
+        rubrik="Skafferi"
+        text="Påsarna och rätterna du har hemma, dina favoriter och dina recept. Bara du ser ditt skafferi."
+        knappar={
+          <Button disabled={laddar || gickInte} onClick={() => setLaggTill({ typ: 'pase' })}>
+            <Plus className="size-4 text-hjortron-ikon" aria-hidden />
+            Lägg till
+          </Button>
+        }
+      />
 
       {gickInte ? (
         <Laddfel
