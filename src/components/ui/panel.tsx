@@ -20,6 +20,9 @@ import { cn } from '@/lib/utils'
  * Med bild och stor blir panelen från lg en stor ruta mitt på skärmen, min(80rem, 85vw) bred och 90 % av höjden:
  * bilden till vänster i full höjd (40 %, eller 30 % när det bara är plattan), innehållet till höger som scrollar för sig och foten fast nere till höger. Mindre skärmar
  * får samma ark och panel som annars.
+ *
+ * Med mitten och stor, utan bild, blir panelen från lg en lika stor ruta mitt på skärmen, för ett formulär med mycket
+ * innehåll, till exempel Ny tur. Mindre skärmar får samma ark och ruta i mitten som med bara mitten.
  */
 export function Panel({
   etikett,
@@ -47,7 +50,7 @@ export function Panel({
   underRubrik?: ReactNode
   /** Bilden överst, för detaljvyn. Fyller sin ruta. */
   bild?: ReactNode
-  /** Med bild: en stor ruta mitt på skärmen från lg, med bilden till vänster. För recept och Torka själv. */
+  /** En stor ruta mitt på skärmen från lg. Med bild står bilden till vänster (recept och Torka själv), med mitten utan bild är det ett formulär (Ny tur). */
   stor?: boolean
   /** Bilden är bara plattan med en ikon. Då blir bildkolumnen smalare i den stora rutan. */
   utanBild?: boolean
@@ -63,7 +66,7 @@ export function Panel({
       </Bildpanel>
     )
   return (
-    <Formpanel etikett={etikett} rubrik={rubrik} fot={fot} mitten={mitten} bred={bred} underRubrik={underRubrik} onSlojklick={onSlojklick} aterfokus={aterfokus} onStang={onStang}>
+    <Formpanel etikett={etikett} rubrik={rubrik} fot={fot} mitten={mitten} stor={stor} bred={bred} underRubrik={underRubrik} onSlojklick={onSlojklick} aterfokus={aterfokus} onStang={onStang}>
       {children}
     </Formpanel>
   )
@@ -80,6 +83,7 @@ function Formpanel({
   rubrik,
   fot,
   mitten,
+  stor,
   bred,
   underRubrik,
   onSlojklick,
@@ -91,6 +95,7 @@ function Formpanel({
   rubrik: ReactNode
   fot?: ReactNode
   mitten: boolean
+  stor: boolean
   bred: boolean
   underRubrik?: ReactNode
   onSlojklick?: (x: number, y: number) => boolean
@@ -114,6 +119,7 @@ function Formpanel({
           : mitten
             ? 'md:m-auto md:h-[min(85dvh,46rem)] md:max-h-[85dvh] md:w-[min(100%-2rem,40rem)]'
             : 'md:my-3 md:mr-3 md:ml-auto md:h-[calc(100dvh-1.5rem)] md:max-h-none md:w-[30rem]',
+        mitten && stor && 'lg:h-[90dvh] lg:max-h-[90dvh] lg:w-[min(80rem,85vw)]',
       )}
     >
       <div
@@ -121,6 +127,7 @@ function Formpanel({
         className={cn(
           'relative flex max-h-[90dvh] flex-col overflow-hidden rounded-t-yta bg-card shadow-lyft motion-safe:animate-ark-upp md:rounded-yta',
           bred ? 'h-full max-h-none md:motion-safe:animate-panel-in' : mitten ? 'md:h-full md:max-h-[85dvh] md:motion-safe:animate-ruta-in' : 'md:h-full md:max-h-none md:motion-safe:animate-panel-in',
+          mitten && stor && 'lg:max-h-[90dvh]',
         )}
       >
         <div {...dra} className="touch-none border-b border-border px-5 pt-5 pb-3 sm:px-6 md:touch-auto md:pt-4">

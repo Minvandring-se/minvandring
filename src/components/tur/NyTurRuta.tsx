@@ -13,6 +13,7 @@ import { laggTillVannerITur, useMinaVanner } from '@/hooks/useVanner'
 import { valjGrupp } from '@/lib/grupper'
 import { MAX_DAGAR, MAX_TURNAMN, tolkaNyTur, type Nar } from '@/lib/nytur'
 import { supabase } from '@/lib/supabase'
+import { cn } from '@/lib/utils'
 import { sammaSom, turerMedVanner } from '@/lib/vanner'
 
 /** Ens turer med deltagare, för Fyll i vännerna från. Den sparade listan används direkt om den finns. */
@@ -35,7 +36,8 @@ function useTurerMedDeltagare(anvandarId: string | null): TurMedDeltagare[] {
 }
 
 /**
- * Ny tur i en panel mitt på skärmen (Panel med mitten): ett ark nerifrån i mobil och en ruta i mitten från md. Bara
+ * Ny tur i en panel mitt på skärmen (Panel med mitten och stor): ett ark nerifrån i mobil, en ruta i mitten från md och
+ * från lg en stor ruta lika stor som recepten, med vännerna i en egen kolumn. Bara
  * det viktigaste: namnet, När (datum eller antal dagar) och vännerna som ska med. Skapa tur står i foten, och krysset
  * stänger. Skapa tur skapar turen, lägger till vännerna som redigerare och öppnar turen. Allt annat ställs in i turen
  * efteråt. grupp är en grupp från adressen (?grupp=, Ny tur med gruppen på Vänner).
@@ -46,7 +48,7 @@ export function NyTurRuta({ anvandarId, grupp, onStang }: { anvandarId: string |
       anvandarId={anvandarId}
       grupp={grupp}
       ram={(falt, fot) => (
-        <Panel etikett="Ny tur" rubrik={<h2 className="text-2xl">Ny tur</h2>} mitten onStang={onStang} fot={fot}>
+        <Panel etikett="Ny tur" rubrik={<h2 className="text-2xl">Ny tur</h2>} mitten stor onStang={onStang} fot={fot}>
           {falt}
         </Panel>
       )}
@@ -145,7 +147,7 @@ export function NyTurInnehall({
 
   return ram(
     <form id={`${id}-formular`} onSubmit={skapa} noValidate>
-      <div className="grid gap-8">
+      <div className={cn('grid gap-8', harVanner && 'lg:grid-cols-2 lg:gap-12')}>
         <div className="space-y-8">
           <div className="space-y-1">
             <label htmlFor={`${id}-namn`} className="block font-medium">
