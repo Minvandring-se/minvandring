@@ -1,6 +1,6 @@
 import { ChevronLeft, UserPlus } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
-import { useApp } from '@/components/app/appKontext'
+import { useApp } from '@/hooks/useApp'
 import { Namnbrickor } from '@/components/app/Namnbricka'
 import { TillbakaLank } from '@/components/tur/Tillbaka'
 import { Bricka } from '@/components/ui/bricka'

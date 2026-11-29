@@ -1,6 +1,6 @@
 import { UserMinus, UserPlus } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { useApp } from '@/components/app/appKontext'
+import { useApp } from '@/hooks/useApp'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { SidRubrik } from '@/components/app/SidRubrik'

@@ -1,6 +1,6 @@
 import { CalendarDays, ChevronRight, MapPin } from 'lucide-react'
 import { Link } from 'react-router'
-import { useApp } from '@/components/app/appKontext'
+import { useApp } from '@/hooks/useApp'
 import { Bildkort, Kortbild } from '@/components/ui/bildkort'
 import { Bricka } from '@/components/ui/bricka'
 import { Namnbrickor } from '@/components/app/Namnbricka'

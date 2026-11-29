@@ -1,7 +1,7 @@
 import { LogOut, Settings } from 'lucide-react'
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { useApp } from '@/components/app/appKontext'
+import { useApp } from '@/hooks/useApp'
 import { Skelett } from '@/components/app/Laddar'
 import { SidRubrik } from '@/components/app/SidRubrik'
 import { Profilbildsval } from '@/components/profil/Profilbildsval'

@@ -1,7 +1,33 @@
-import type { Enhet } from './handla'
-import type { Allergen } from './kost'
-import type { Roll } from './roller'
-import type { Typ } from './vikt'
+// Nycklarna nedan används av raderna i databasen och av flera moduler, så de ligger här i stället för i en modul.
+
+/** Enheterna för mängder i ingredienser och receptrader. Samma som i databasen (se handla i modulen mat). */
+export const ENHETER = ['g', 'kg', 'dl', 'ml', 'st', 'msk', 'tsk', 'krm'] as const
+export type Enhet = (typeof ENHETER)[number]
+
+/** EU:s 14 allergener, i den ordning de visas. Samma som domänen public.allergenlista (se kost i modulen mat). */
+export const ALLERGENER = [
+  { nyckel: 'gluten', etikett: 'Gluten' },
+  { nyckel: 'kraftdjur', etikett: 'Kräftdjur' },
+  { nyckel: 'agg', etikett: 'Ägg' },
+  { nyckel: 'fisk', etikett: 'Fisk' },
+  { nyckel: 'jordnotter', etikett: 'Jordnötter' },
+  { nyckel: 'soja', etikett: 'Soja' },
+  { nyckel: 'mjolk', etikett: 'Mjölk' },
+  { nyckel: 'notter', etikett: 'Nötter' },
+  { nyckel: 'selleri', etikett: 'Selleri' },
+  { nyckel: 'senap', etikett: 'Senap' },
+  { nyckel: 'sesam', etikett: 'Sesam' },
+  { nyckel: 'svaveldioxid', etikett: 'Svaveldioxid' },
+  { nyckel: 'lupin', etikett: 'Lupin' },
+  { nyckel: 'blotdjur', etikett: 'Blötdjur' },
+] as const
+export type Allergen = (typeof ALLERGENER)[number]['nyckel']
+
+/** Rollerna i en tur (se roller i modulen turer). */
+export type Roll = 'owner' | 'editor' | 'viewer'
+
+/** Var en sak bärs, för vikten (se vikt i modulen packning). */
+export type Typ = 'ryggsack' | 'kropp' | 'forbrukas'
 
 /** Var uppgifterna om en produkt kommer från: tillverkarens sida, eller butikens när tillverkaren saknar vikt. */
 export type KallaTyp = 'tillverkare' | 'butik'

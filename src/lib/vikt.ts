@@ -1,7 +1,10 @@
 // Viktberäkningar för packlistan och maten. Rena funktioner utan databas, så att de går att testa.
 // Logiken kommer från kalkylarket "Äventyrsresor vandring sommar – Pro".
 
-export type Typ = 'ryggsack' | 'kropp' | 'forbrukas'
+import type { Typ } from './typer'
+
+// Typen ligger i typer.ts, eftersom raderna där använder den.
+export type { Typ }
 
 export interface Deltagare {
   id: string

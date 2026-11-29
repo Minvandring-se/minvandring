@@ -1,29 +1,13 @@
 import { uppraknade } from './texter'
+import { ALLERGENER, type Allergen } from './typer'
 // Kost och allergener för matplanen. Nycklarna är samma som i domänen public.allergenlista i databasen,
 // och ett test i supabase/rls.test.ts kontrollerar att de stämmer överens.
 //
 // Okänt räknas aldrig som att en påse passar. Spår ("kan innehålla spår av") räknas inte som att påsen
 // innehåller allergenen, men visas i detaljerna.
 
-/** EU:s 14 allergener, i den ordning de visas. */
-export const ALLERGENER = [
-  { nyckel: 'gluten', etikett: 'Gluten' },
-  { nyckel: 'kraftdjur', etikett: 'Kräftdjur' },
-  { nyckel: 'agg', etikett: 'Ägg' },
-  { nyckel: 'fisk', etikett: 'Fisk' },
-  { nyckel: 'jordnotter', etikett: 'Jordnötter' },
-  { nyckel: 'soja', etikett: 'Soja' },
-  { nyckel: 'mjolk', etikett: 'Mjölk' },
-  { nyckel: 'notter', etikett: 'Nötter' },
-  { nyckel: 'selleri', etikett: 'Selleri' },
-  { nyckel: 'senap', etikett: 'Senap' },
-  { nyckel: 'sesam', etikett: 'Sesam' },
-  { nyckel: 'svaveldioxid', etikett: 'Svaveldioxid' },
-  { nyckel: 'lupin', etikett: 'Lupin' },
-  { nyckel: 'blotdjur', etikett: 'Blötdjur' },
-] as const
-
-export type Allergen = (typeof ALLERGENER)[number]['nyckel']
+// EU:s 14 allergener ligger i typer.ts, eftersom raderna där använder dem.
+export { ALLERGENER, type Allergen }
 
 /** Kostvalen som både påsar och deltagare har. */
 export const KOSTVAL = [

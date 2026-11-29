@@ -2,7 +2,10 @@
 // och 20261123235900_redigerare_andrar_bara_utan_konto.sql för vem som får ändra en deltagare).
 // Databasen bestämmer. De här funktionerna styr bara vad appen visar.
 
-export type Roll = 'owner' | 'editor' | 'viewer'
+import type { Roll } from './typer'
+
+// Typen ligger i typer.ts, eftersom deltagarraden där använder den.
+export type { Roll }
 
 export const ROLLNAMN: Record<Roll, string> = {
   owner: 'Ägare',

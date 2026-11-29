@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Outlet, useLocation, useParams } from 'react-router'
-import { useApp } from '@/components/app/appKontext'
+import { useApp } from '@/hooks/useApp'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { Tillbaka } from '@/components/tur/Tillbaka'

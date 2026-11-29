@@ -1,8 +1,10 @@
 // Handlingslistan: enheter för mängder och butikens avdelningar. Rena funktioner utan databas.
 // Nycklarna står också i supabase/migrations/20261124230000_handlingslista.sql, och ett test kontrollerar det.
 
-export const ENHETER = ['g', 'kg', 'dl', 'ml', 'st', 'msk', 'tsk', 'krm'] as const
-export type Enhet = (typeof ENHETER)[number]
+import { ENHETER, type Enhet } from './typer'
+
+// Enheterna ligger i typer.ts, eftersom raderna där använder dem.
+export { ENHETER, type Enhet }
 
 export const arEnhet = (v: string): v is Enhet => (ENHETER as readonly string[]).includes(v)
 

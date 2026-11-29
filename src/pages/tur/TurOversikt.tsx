@@ -1,7 +1,7 @@
 import { Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { useApp } from '@/components/app/appKontext'
+import { useApp } from '@/hooks/useApp'
 import { glomTurlistan } from '@/components/app/turlistaMinne'
 import { Deltagarlista } from '@/components/tur/Deltagarlista'
 import { AttGoraITuren } from '@/components/tur/AttGoraITuren'

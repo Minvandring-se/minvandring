@@ -1,5 +1,5 @@
 import { HemVy, type Inspiration } from '@/components/hem/HemVy'
-import { useApp } from '@/components/app/appKontext'
+import { useApp } from '@/hooks/useApp'
 import { useHem } from '@/hooks/useHem'
 import { useLardomar } from '@/hooks/useLardomar'
 import { useMinVanlank } from '@/hooks/useVanner'
