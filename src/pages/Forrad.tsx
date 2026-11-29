@@ -1,4 +1,4 @@
-import { Check, ChartColumn, ChevronDown, ListPlus, ExternalLink, NotebookPen, Pencil, Plus, RotateCcw, Trash2, Undo2, X } from 'lucide-react'
+import { Check, ChartColumn, ChevronDown, ListPlus, Scale, ExternalLink, NotebookPen, Pencil, Plus, RotateCcw, Trash2, Undo2, X } from 'lucide-react'
 import { Kategoriikon } from '@/components/forrad/Kategoriikon'
 import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
@@ -67,7 +67,7 @@ import { felrapportLank } from '@/lib/kontakt'
 import { sakerText } from '@/lib/packmallar'
 import { grupperaKategori } from '@/lib/plaggtyp'
 import { arKlader } from '@/lib/produktegenskaper'
-import { forradsStorlekText, konEtikett, viktstorlek } from '@/lib/kladstorlek'
+import { forradsStorlekText, konEtikett, utanKon, viktstorlek } from '@/lib/kladstorlek'
 import { supabase } from '@/lib/supabase'
 import type { Forradssak } from '@/lib/typer'
 import { cn } from '@/lib/utils'
@@ -821,15 +821,19 @@ function Prick() {
 
 const lankKlass = cn('inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary underline underline-offset-4', fokus)
 
-/**
- * För kläder ur katalogen: kön, ens storlek och om katalogens vikt gäller den, till exempel "Herr, storlek L · vikten gäller M".
- * Med egen vikt visas bara kön och storlek.
- */
+/** För kläder ur katalogen: kön och ens storlek, till exempel "Herr, storlek XL". Vilken storlek vikten gäller står i den utfällda delen. */
 function kladrad(sak: Forradssak): string | null {
   const p = sak.produkter
   if (!p || !arKlader(p.underkategori)) return null
-  if (viktjamforelse(sak).egen) return [konEtikett(p.egenskaper), sak.storlek ? `storlek ${sak.storlek}` : null].filter(Boolean).join(', ') || null
-  return forradsStorlekText(konEtikett(p.egenskaper), sak.storlek ?? null, viktstorlek(p.egenskaper))
+  return [konEtikett(p.egenskaper), sak.storlek ? `storlek ${sak.storlek}` : null].filter(Boolean).join(', ') || null
+}
+
+/**
+ * Namnet i listan. För kläder ur katalogen utan M eller W sist, eftersom det betyder herr eller dam och lätt läses som
+ * storleken. Kön står i raden under.
+ */
+function visatNamn(sak: Forradssak): string {
+  return sak.produkter && arKlader(sak.produkter.underkategori) ? utanKon(sak.namn) : sak.namn
 }
 
 /**
@@ -884,7 +888,7 @@ function Sakrad({
           <span className="min-w-0 flex-1">
             <span id={`${id}-namn`} className="block font-semibold break-words hyphens-manual">
               {/* Hårda bindestreck (U+2011), så att "2-Person" inte delas på två rader. */}
-              {sak.namn.replaceAll('-', '\u2011')}
+              {visatNamn(sak).replaceAll('-', '\u2011')}
               {sak.antal > 1 && <span className="font-normal text-muted-foreground"> × {sak.antal}</span>}
             </span>
             <span className="block text-sm break-words text-muted-foreground">{underradText(sak, kokText)}</span>
@@ -907,7 +911,11 @@ function Sakrad({
                   {viktstatus(sak) === 'uppskattad' && <Ungefar />}
                   {formateraVikt(sak.antal * sak.vikt_g)}
                 </span>
-                {egen && <span className="block text-xs text-muted-foreground">Egen vikt</span>}
+                {egen ? (
+                  <span className="block text-xs text-muted-foreground">Egen vikt</span>
+                ) : (
+                  viktstatus(sak) === 'uppskattad' && <span className="block text-xs text-muted-foreground">Uppskattad</span>
+                )}
               </>
             )}
           </span>
@@ -931,6 +939,9 @@ function Utfalld({ sak, alla, onAndra, onAndrad, onTaBort }: { sak: Forradssak; 
   const { egen, katalogG } = viktjamforelse(sak)
   const produkt = sak.produkter
   const rapportera = produkt ? felrapportLank(produkt) : null
+  // För kläder: ens storlek och om katalogens vikt gäller den, till exempel "Herr, storlek XL · vikt i storlek M".
+  const storlekText = produkt && arKlader(produkt.underkategori) && !egen ? forradsStorlekText(konEtikett(produkt.egenskaper), sak.storlek ?? null, viktstorlek(produkt.egenskaper)) : null
+  const status = viktstatus(sak)
 
   /** Sätter tillbaka katalogens vikt. Sparas direkt, eftersom det är lätt att ändra tillbaka. */
   async function aterstallVikt() {
@@ -986,12 +997,25 @@ function Utfalld({ sak, alla, onAndra, onAndrad, onTaBort }: { sak: Forradssak; 
             Din sak
           </h3>
           <Detaljlista rader={grund} />
+          {storlekText && <p className="text-sm text-muted-foreground">{storlekText}</p>}
           <div className="pt-1">
             <p className="text-sm font-medium">Din anteckning</p>
             <p className="text-sm break-words text-muted-foreground">{sak.notering ?? 'Ingen anteckning. Lägg till en med Ändra.'}</p>
           </div>
         </section>
       </div>
+
+      {status !== 'kand' && (
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-md bg-hjortron-soft px-4 py-2">
+          <p className="text-sm text-hjortron-strong">
+            {status === 'saknas' ? 'Saken saknar vikt. Väg den, så räknas den med i summan.' : 'Vikten är uppskattad. Väg din egen, så blir summan exakt.'}
+          </p>
+          <Button variant="outline" onClick={onAndra}>
+            <Scale className="size-4" aria-hidden />
+            Lägg till egen vikt
+          </Button>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="outline" onClick={onAndra}>
