@@ -2,6 +2,7 @@
  * Logiken i detaljvyn (src/components/ui/detaljvy.tsx): när ett drag nedåt stänger arket i mobil, vilken bild som
  * syns i bildvisningen, vilket kort på sidan bakom ett klick på slöjan träffar, och länkarna under Finns hos.
  */
+import { butiksnamn } from './butiker'
 
 /** Ett drag nedåt stänger arket om det är minst så här långt, eller en fjärdedel av arkets höjd om den är kortare. */
 export const STANG_EFTER_PX = 120
@@ -79,7 +80,8 @@ export function finnsHos(kallor: readonly Kalla[]): Lank[] {
     }
     if (adress.protocol !== 'https:' && adress.protocol !== 'http:') continue
     if (lankar.some((l) => l.url === adress.href)) continue
-    lankar.push({ url: adress.href, namn: adress.hostname.replace(/^www\./, ''), typ: k.typ })
+    // En känd butik visas med sitt namn, till exempel ICA. Annars webbplatsen utan www.
+    lankar.push({ url: adress.href, namn: butiksnamn(adress.hostname) ?? adress.hostname.replace(/^www\./, ''), typ: k.typ })
   }
   return lankar
 }

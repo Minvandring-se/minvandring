@@ -347,7 +347,7 @@ export const TORKRECEPT: readonly Torkrecept[] = [
       },
       {
         "rubrik": "Sverige",
-        "text": "vanligt jordnötssmör i en liten tät burk ersätter portionspåsarna. Källan anger två påsar utan gram; ett eget startförslag är 1–2 msk per person. Jordnötsallergi måste märkas."
+        "text": "vanligt jordnötssmör i en liten tät burk ersätter portionspåsarna. Börja med 1–2 msk per person. Jordnötsallergi måste märkas."
       }
     ],
     "kallor": [
@@ -382,7 +382,7 @@ export const TORKRECEPT: readonly Torkrecept[] = [
       },
       {
         "rubrik": "Sverige",
-        "text": "kokosmjölkspulver kan ersättas med mjölkpulver enligt källans förslag, men då blir rätten inte vegansk. Kontrollera även om kokosmjölkspulvret innehåller mjölk."
+        "text": "kokosmjölkspulver kan ersättas med mjölkpulver, men då blir rätten inte vegansk. Kontrollera även om kokosmjölkspulvret innehåller mjölk."
       }
     ],
     "kallor": [
@@ -474,7 +474,7 @@ export const TORKRECEPT: readonly Torkrecept[] = [
     "brickor": [],
     "avsnitt": [
       {
-        "rubrik": "4 små källportioner",
+        "rubrik": "4 små portioner",
         "text": "1 msk olja, 1 rödlök, 2 vitlöksklyftor, 1 tsk riven ingefära, 1 msk chana masala-krydda, 400 g krossade tomater, en burk kikärter 400 g, 1 msk socker, salt och en näve koriander. Dessutom **2,4 dl hemtorkat kokt basmatiris**, inte rått ris."
       },
       {
@@ -526,7 +526,7 @@ export const TORKRECEPT: readonly Torkrecept[] = [
       },
       {
         "rubrik": "Sverige",
-        "text": "använd exempelvis butternutpumpa. Komplettera med knäckebröd för lunch. Källans näringsvärden är motsägelsefulla och har inte återanvänts."
+        "text": "använd exempelvis butternutpumpa. Komplettera med knäckebröd för lunch. Näringsvärden anges inte, eftersom de är osäkra."
       }
     ],
     "kallor": [
@@ -557,7 +557,7 @@ export const TORKRECEPT: readonly Torkrecept[] = [
       },
       {
         "rubrik": "Hemma/torka",
-        "text": "tvätta zucchini och skiva 3–6 mm tunt. Torka utan överlappning vid **57 °C i 6–12 timmar**, till helt spröda skivor. Låt svalna och mal till pulver. Väg gärna färsk och torr mängd för framtida satser; källan ger inget fast utbyte som behövs för exakt fyra matskedar. Blanda portionspåsen."
+        "text": "tvätta zucchini och skiva 3–6 mm tunt. Torka utan överlappning vid **57 °C i 6–12 timmar**, till helt spröda skivor. Låt svalna och mal till pulver. Väg gärna färsk och torr mängd för framtida satser; utbytet varierar, så mängden till fyra matskedar kan skilja. Blanda portionspåsen."
       },
       {
         "rubrik": "På tur",
@@ -565,7 +565,7 @@ export const TORKRECEPT: readonly Torkrecept[] = [
       },
       {
         "rubrik": "Sverige",
-        "text": "mild curry är ett alternativ som källan själv anger till torkad grön currypasta. Enkel att göra när svensk zucchini finns i säsong. Soppan är ett komplement, inte ensam en rejäl vandringsmiddag."
+        "text": "mild curry fungerar i stället för torkad grön currypasta. Enkel att göra när svensk zucchini finns i säsong. Soppan är ett komplement, inte ensam en rejäl vandringsmiddag."
       }
     ],
     "kallor": [
@@ -626,7 +626,7 @@ export const TORKRECEPT: readonly Torkrecept[] = [
     "brickor": [],
     "avsnitt": [
       {
-        "rubrik": "1 källportion",
+        "rubrik": "1 portion",
         "text": "**1,2 dl hemtorkat kokt ris**, **0,6 dl hemtorkade kokta linser**, 2 msk färdig rostad lök, ¼ tsk spiskummin, ¼ tsk malen koriander och grönsaksbuljong efter dosering."
       },
       {
@@ -639,7 +639,7 @@ export const TORKRECEPT: readonly Torkrecept[] = [
       },
       {
         "rubrik": "Sverige",
-        "text": "bra satsrecept med få ingredienser. Rostad lök kan innehålla vetemjöl; använd inte automatiskt källans glutenfria etikett. Källans näringsvärden och viktangivelse är motsägelsefulla; provväg och portionsbedöm i stället. För en större middag, öka satsen eller lägg till bröd/olja."
+        "text": "bra satsrecept med få ingredienser. Rostad lök kan innehålla vetemjöl; räkna inte rätten som glutenfri utan att kontrollera. Väg och portionera själv, eftersom näringsvärden och vikt är osäkra. För en större middag, öka satsen eller lägg till bröd/olja."
       }
     ],
     "kallor": [
@@ -742,11 +742,11 @@ export const TORKRECEPT: readonly Torkrecept[] = [
       },
       {
         "rubrik": "På tur",
-        "text": "täck med kokhett vatten och rör. Låt stå varmt tills mjukt; källan anger 1–2 minuter men kontrollera din sats. Tillsätt oljan och servera med ris eller tunnbröd."
+        "text": "täck med kokhett vatten och rör. Låt stå varmt tills mjukt, ofta 1–2 minuter, men kontrollera din sats. Tillsätt oljan och servera med ris eller tunnbröd."
       },
       {
         "rubrik": "Granskningsnotis",
-        "text": "källans metod nämner asafoetida utan mängd i ingredienslistan. Den är därför utelämnad här, inte uppskattad. Använd mildare chili efter smak."
+        "text": "asafoetida passar i rätten, men mängden är okänd, så den är utelämnad här. Använd mildare chili efter smak."
       }
     ],
     "kallor": [
@@ -781,7 +781,7 @@ export const TORKRECEPT: readonly Torkrecept[] = [
       },
       {
         "rubrik": "Granskningsnotis",
-        "text": "källans brödtext anger fyra portioner men metoden två. Båda visas öppet här. Olja efter återfuktning är vår anpassning; originalet steker morötterna i oljan."
+        "text": "satsen räcker till två eller fyra portioner beroende på storlek. Oljan tillsätts efter återfuktningen, men morötterna kan också stekas i oljan."
       }
     ],
     "kallor": [
@@ -816,7 +816,7 @@ export const TORKRECEPT: readonly Torkrecept[] = [
       },
       {
         "rubrik": "Svensk anpassning",
-        "text": "färsk svamp väljs framför källans alternativ med 80 g torkad vildsvamp. Originalets stora mängd smör/olja utelämnas under torkning, i linje med författarens torkråd. Välj säkert identifierad matsvamp, enklast köpt."
+        "text": "färsk svamp används här, men 80 g torkad vildsvamp fungerar också. Smör och olja utelämnas under torkningen. Välj säkert identifierad matsvamp, enklast köpt."
       }
     ],
     "kallor": [
@@ -927,7 +927,7 @@ export const TORKRECEPT: readonly Torkrecept[] = [
       },
       {
         "rubrik": "Sverige",
-        "text": "ett av de enklaste projekten med svenska äpplen. Kanelalternativet finns i källans text. Följ fuktutjämningen i Kom igång inför längre förvaring. Källan anger tio snackportioner, men verkligt utbyte varierar med äppelstorlek och torkgrad."
+        "text": "ett av de enklaste projekten med svenska äpplen. Kanel är valfritt. Följ fuktutjämningen i Kom igång inför längre förvaring. Räkna med ungefär tio snackportioner, men utbytet varierar med äppelstorlek och torkgrad."
       }
     ],
     "kallor": [
@@ -950,7 +950,7 @@ export const TORKRECEPT: readonly Torkrecept[] = [
     "avsnitt": [
       {
         "rubrik": "Sats",
-        "text": "cirka 1,36 kg bananer enligt källan, eller valfri mängd som ryms i ett glest lager. Använd mogna men fortfarande fasta bananer för lättskurna skivor."
+        "text": "cirka 1,36 kg bananer, eller valfri mängd som ryms i ett glest lager. Använd mogna men fortfarande fasta bananer för lättskurna skivor."
       },
       {
         "rubrik": "Hemma/torka",
@@ -962,7 +962,7 @@ export const TORKRECEPT: readonly Torkrecept[] = [
       },
       {
         "rubrik": "Sverige",
-        "text": "vanliga bananer räcker, inget tillsatt fett behövs. Hemmatorkade bananer blir ofta sega; förvänta dig inte samma konsistens som friterade bananchips. Följ fuktutjämningen i Kom igång. Källans löptext innehåller en felaktig Fahrenheit/Celsius-omräkning; här följs receptkortets korrekta **135 °F ≈ 57 °C**."
+        "text": "vanliga bananer räcker, inget tillsatt fett behövs. Hemmatorkade bananer blir ofta sega; förvänta dig inte samma konsistens som friterade bananchips. Följ fuktutjämningen i Kom igång. Torka vid **57 °C**."
       }
     ],
     "kallor": [
@@ -1028,7 +1028,7 @@ export const TORKRECEPT: readonly Torkrecept[] = [
       },
       {
         "rubrik": "Packa/på tur",
-        "text": "låt svalna, skär och rulla med papper emellan. Ät direkt. Källan beskriver främst kortare turer och rekommenderar kylförvaring om remmarna sparas längre än en vecka."
+        "text": "låt svalna, skär och rulla med papper emellan. Ät direkt. Bäst på kortare turer. Förvara remmarna i kylen om de ska sparas längre än en vecka."
       },
       {
         "rubrik": "Sverige",
@@ -1063,7 +1063,7 @@ export const TORKRECEPT: readonly Torkrecept[] = [
       },
       {
         "rubrik": "På tur",
-        "text": "rör ner dricksvatten lite i taget till önskad konsistens. Tillsätt olivolja och ät direkt med bröd. Ingen kokning krävs i källans metod."
+        "text": "rör ner dricksvatten lite i taget till önskad konsistens. Tillsätt olivolja och ät direkt med bröd. Ingen kokning krävs."
       },
       {
         "rubrik": "Sverige",
@@ -1171,7 +1171,7 @@ export const TORKGUIDER: readonly Torkguide[] = [
     "forbered": "Skala och ta bort den hårda stocken. Skär bitar högst cirka 12 mm tjocka. Konserverad ananas ska rinna av väl.",
     "torrhet": "Torr och böjlig; ingen vätska när en sval bit kläms eller delas.",
     "paTur": "Ät direkt eller blanda med separat packade nötter.",
-    "notis": "Källans brödtext har en felaktig Celsiusomräkning: 135 °F motsvarar cirka 57 °C, inte 52 °C.",
+    "notis": "Torka vid cirka 57 °C.",
     "kallor": [
       {
         "namn": "Metodkälla",
@@ -1188,10 +1188,10 @@ export const TORKGUIDER: readonly Torkguide[] = [
     "temperatur": 52,
     "timmarMin": 8,
     "timmarMax": 12,
-    "forbered": "Skala och skär i cirka 3 mm skivor eller riv grovt. Förväll i kokande vatten 2 minuter enligt denna receptkälla, kyl snabbt i kallt vatten och låt rinna av.",
+    "forbered": "Skala och skär i cirka 3 mm skivor eller riv grovt. Förväll i kokande vatten 2 minuter, kyl snabbt i kallt vatten och låt rinna av.",
     "torrhet": "Hårda och spröda bitar utan mjuk kärna.",
     "paTur": "Låt koka med i soppa eller gryta tills mjuk.",
-    "notis": "Förvällningen är ett valt steg här; källan beskriver den som valfri. Andra guider anger andra förvällningstider.",
+    "notis": "Förvällningen är valfri, och tiden kan variera.",
     "kallor": [
       {
         "namn": "Metodkälla",
@@ -1248,7 +1248,7 @@ export const TORKGUIDER: readonly Torkguide[] = [
     "temperatur": 60,
     "timmarMin": 8,
     "timmarMax": 12,
-    "forbered": "Rengör, ta bort sega delar och skiva cirka 6 mm. Doppa enligt källan 10 minuter i vatten med cirka 1 tsk citronsyra per 0,95 liter; låt rinna av.",
+    "forbered": "Rengör, ta bort sega delar och skiva cirka 6 mm. Doppa 10 minuter i vatten med cirka 1 tsk citronsyra per 0,95 liter; låt rinna av.",
     "torrhet": "Torra, läderartade bitar utan fukt inuti.",
     "paTur": "Återfukta och tillaga i soppa eller risotto.",
     "notis": "Välj köpta matsvampar för ett enkelt förstaförsök. Torkning oskadliggör inte giftiga svampar. 60 °C är guidens allmänna torknivå.",
@@ -1271,7 +1271,7 @@ export const TORKGUIDER: readonly Torkguide[] = [
     "forbered": "Skölj noggrant mellan bladen. Skär tunna ringar, separera dem och sprid glest.",
     "torrhet": "Helt torra, spröda bitar; kontrollera även tjockare delar.",
     "paTur": "Sjud i potatissoppa, gryta eller nudelrätt.",
-    "notis": "Källan anger 50 °C men ingen torktid. Torka tills bitarna klarar torrhetskontrollen.",
+    "notis": "Torka gärna vid 50 °C, tills bitarna klarar torrhetskontrollen.",
     "kallor": [
       {
         "namn": "Metodkälla",
@@ -1288,10 +1288,10 @@ export const TORKGUIDER: readonly Torkguide[] = [
     "temperatur": 50,
     "timmarMin": 10,
     "timmarMax": 10,
-    "forbered": "Skala och skär mycket tunna jämna skivor. Förväll i kokande vatten minst 1 minut, längre för tjockare bitar enligt källan. Kyl snabbt och låt rinna av.",
+    "forbered": "Skala och skär mycket tunna jämna skivor. Förväll i kokande vatten minst 1 minut, längre för tjockare bitar. Kyl snabbt och låt rinna av.",
     "torrhet": "Helt hårda, genomtorra skivor utan mjuk mitt.",
     "paTur": "Blöt upp i hett vatten och koka sedan färdigt i soppa eller gryta.",
-    "notis": "Cirka 10 timmar är källans riktvärde, ingen färdighetsgaranti. Receptet är en användarpublicerad erfarenhetskälla; inte myndighetsvaliderat. Förvällning innebär inte att potatisen är färdigkokt.",
+    "notis": "Cirka 10 timmar är ett riktvärde, ingen garanti. Metoden bygger på erfarenhet, inte på myndighetsråd. Förvällning innebär inte att potatisen är färdigkokt.",
     "kallor": [
       {
         "namn": "Metodkälla",
@@ -1331,7 +1331,7 @@ export const TORKGUIDER: readonly Torkguide[] = [
     "forbered": "Skölj färska blad ordentligt, ta bort dåliga blad och grova stjälkar. Torka av sköljvatten och sprid tunt på finmaskigt underlägg.",
     "torrhet": "Krispiga blad som lätt smulas.",
     "paTur": "Smula ner i en varm soppa, sås eller gryta.",
-    "notis": "Denna receptkälla använder oförvällda blad. Det finns även universitetsguider som föreskriver förvällning. Detta är källans metod, inte en enhetlig myndighetsstandard.",
+    "notis": "Bladen torkas här utan förvällning. Vissa guider förväller dem, så det är inte den enda metoden.",
     "kallor": [
       {
         "namn": "Metodkälla",
@@ -1351,7 +1351,7 @@ export const TORKGUIDER: readonly Torkguide[] = [
     "forbered": "Använd frysta ärter och följ förpackningens eventuella tillagningsråd först. Sprid avrunna ärter i ett lager på finmaskigt underlägg.",
     "torrhet": "Hårda ärter som inte ger efter vid tryck.",
     "paTur": "Återfukta i hett vatten cirka 15–20 minuter eller sjud i maten tills mjuka.",
-    "notis": "Källans brödtext anger 6–10 timmar, receptkortet 4–10. Här används brödtextens intervall. Torkade ärter är här en matbas, inte ett färdigt snacks.",
+    "notis": "Räkna med 6–10 timmar. Torkade ärter är här en matbas, inte ett färdigt snacks.",
     "kallor": [
       {
         "namn": "Metodkälla",
@@ -1471,7 +1471,7 @@ export const TORKGUIDER: readonly Torkguide[] = [
     "forbered": "Skölj och skär stora tomater i högst cirka 6 mm skivor; dela små tomater. Lägg eventuellt skinn nedåt.",
     "torrhet": "Torra och hårda efter avsvalning, utan fukt i tjocka delar.",
     "paTur": "Återfukta i hett vatten cirka 10–15 minuter, eller sjud i sås och soppa.",
-    "notis": "Källans brödtext anger 52 °C/8–14 timmar men receptkortet 57 °C/6–12. Här följs receptkortet. Förvara dessa torra; guiden avser inte tomater inlagda i olja.",
+    "notis": "Torka vid 57 °C i 6–12 timmar. Förvara dessa torra; guiden avser inte tomater inlagda i olja.",
     "kallor": [
       {
         "namn": "Metodkälla",
@@ -1497,7 +1497,7 @@ export const KOM_IGANG: readonly Torkavsnitt[] = [
     "stycken": [
       "Alla torktider är ungefärliga **tider i mattork**, inte löften om färdig eller säker mat efter ett visst antal timmar. Följ torrhetskontrollen. Använd temperaturreglerad mattork; ugn behöver kontrollerad temperatur och fungerande luftväxling enligt ugnstillverkarens anvisningar.",
       "Alla temperaturer avser luften i en temperaturreglerad mattork. Tider är ungefärliga; maskin, luftfuktighet, mängd och bitarnas tjocklek påverkar. Kontrollera flera avsvalnade bitar, särskilt de tjockaste. Varken känselkontroll eller torktid är en laboratoriemätning av säker hållbarhet.",
-      "Guiderna använder ibland olika metodkällor och därför olika temperaturer. Blanda inte allt på en bricka och välj ett medelvärde. Kör separata omgångar när metoderna skiljer sig. Ugn kräver kontrollerad låg temperatur och luftväxling enligt tillverkaren; anta inte att mattorkstider gäller i ugn."
+      "Guiderna använder ibland olika metoder och därför olika temperaturer. Blanda inte allt på en bricka och välj ett medelvärde. Kör separata omgångar när metoderna skiljer sig. Ugn kräver kontrollerad låg temperatur och luftväxling enligt tillverkaren; anta inte att mattorkstider gäller i ugn."
     ]
   },
   {
@@ -1544,7 +1544,7 @@ export const KOM_IGANG: readonly Torkavsnitt[] = [
       "**B, hemtorkade bönor/linser:** använd avrunna konserver eller helt färdigkokta baljväxter. Sprid i ett lager och torka vid **52 °C, cirka 6–12 timmar**, tills de är hårda. Dela gärna stora kikärter för jämnare återfuktning.",
       "**P, hemtorkad pasta:** koka, häll av och sprid tunt. Torka vid **57 °C, cirka 6–12 timmar**, tills pastan är spröd. Vanlig okokt pasta fungerar i flera recept men måste då kokas färdigt ute.",
       "**K, hemtorkad nötfärs:** använd mycket mager färs, finfördela och tillaga till minst 71 °C. Torka bort överflödigt fett. Torka vid **63 °C, cirka 6–12 timmar**, till helt hårda smulor. Förvara portionsförpackat i frys inför turen.",
-      "Källa till G/B/P/K: [Fresh Off The Grid, torkguide](https://www.freshoffthegrid.com/dehydrating-food/). K ska läsas tillsammans med USDA-rådet ovan.",
+      "K ska läsas tillsammans med USDA-rådet ovan.",
       "**T, tomatsåspulver:** koka 800 g krossade tomater, en hackad lök, två vitlöksklyftor, 1 tsk olja samt 1 tsk vardera basilika, oregano och mejram; smaka av med salt, peppar och eventuellt socker. Mjuka först löken, tillsätt resten och sjud cirka 10 minuter. Bred cirka 3 mm tunt. Torka vid **52 °C, 8–10 timmar eller längre**, till spröd sås. Låt svalna och mal. [Trail Recipes, tomatsåspulver](https://trail.recipes/blog/dehydrating123-how-to-make-tomato-sauce-powder/)."
     ]
   },
