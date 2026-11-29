@@ -35,14 +35,9 @@ export function SparaSomMall({ turId, forslag, onStang }: { turId: string; forsl
       {sparad ? (
         <div className="space-y-3" role="status">
           <p>Packlistan ”{sparad}” är sparad. Du hittar den under Packlistor och kan lägga den i nästa tur.</p>
-          <div className="flex flex-wrap gap-3">
-            <Link to="/packlistor" className={lank}>
-              Till Packlistor
-            </Link>
-            <Button variant="outline" onClick={onStang}>
-              Stäng
-            </Button>
-          </div>
+          <Link to="/packlistor" className={lank}>
+            Till Packlistor
+          </Link>
         </div>
       ) : (
         <form onSubmit={spara} className="space-y-4" noValidate>
