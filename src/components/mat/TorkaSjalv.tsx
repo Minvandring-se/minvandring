@@ -1,17 +1,20 @@
-import { ExternalLink } from 'lucide-react'
 import { useId, useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { TomtLage } from '@/components/app/TomtLage'
+import { Torktext } from '@/components/mat/Torktext'
+import { Torkvy } from '@/components/mat/Torkvy'
 import { Bricka } from '@/components/ui/bricka'
+import { DETALJ_ATTRIBUT } from '@/components/ui/detaljvy'
 import { Delval } from '@/components/ui/delval'
+import { useDetaljParam, type Detaljlage } from '@/hooks/useDetaljParam'
 import {
   forstaVersal,
   GUIDEKATEGORIER,
   KOM_IGANG,
   RECEPTKATEGORIER,
   sokTork,
-  textdelar,
-  torkadress,
+  torkpostFor,
+  torkslug,
   torkflikFranAdress,
   TORKFLIKAR,
   TORKGUIDER,
@@ -34,17 +37,29 @@ const valknapp = (vald: boolean) =>
     vald ? 'border-primary bg-primary-soft font-semibold text-primary' : 'border-border bg-card hover:bg-muted',
   )
 
+/** Det som sparas i historiken när ett kort öppnas, så att bakåtknappen och krysset stänger vyn. */
+const OPPNAT: Detaljlage = { panel: true, djup: 1 }
+
 /** En länk som täcker hela kortet, med fokusringen runt kortet. */
 const tackande = 'after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring'
 
 /**
  * Torka själv i Matkatalogen: recept och råvaror att torka hemma, och Kom igång med grundmetod och säkerhet. Sökfältet
  * överst på sidan söker här också. Fliken och kategorin står i adressen (?del=torka&flik=ravaror&kategori=frukt).
+ * Ett tryck på ett recept eller en råvara öppnar den i den stora detaljvyn (?torka=<namn>).
  */
 export function TorkaSjalv({ sok }: { sok: string }) {
   const [parametrar, setParametrar] = useSearchParams()
   const flik = torkflikFranAdress(parametrar)
   const kategori = parametrar.get('kategori') ?? ''
+  const detalj = useDetaljParam('torka')
+  const oppen = detalj.id ? torkpostFor(detalj.id) : null
+  // Länken öppnar vyn och behåller fliken och kategorin, så att listan bakom står kvar.
+  const lank = (slug: string) => {
+    const p = new URLSearchParams(parametrar)
+    p.set('torka', slug)
+    return `?${p}`
+  }
 
   function andra(andring: { flik?: Torkflik; kategori?: string }) {
     const p = new URLSearchParams(parametrar)
@@ -67,9 +82,15 @@ export function TorkaSjalv({ sok }: { sok: string }) {
         <p>Förbered hemma och packa för turen. Här hittar du recept, goda snacks och råvaror att torka själv, med instruktioner för både mattorken och maten ute.</p>
       </div>
       <Delval etikett="Torka själv" delar={TORKFLIKAR} vald={flik} onValj={(f) => andra({ flik: f })} className="max-w-xl" />
-      {flik === 'recept' && <Receptlista sok={sok} kategori={kategori} onKategori={(k) => andra({ kategori: k })} />}
-      {flik === 'ravaror' && <Guidelista sok={sok} kategori={kategori} onKategori={(k) => andra({ kategori: k })} />}
+      {flik === 'recept' && <Receptlista sok={sok} kategori={kategori} lank={lank} onKategori={(k) => andra({ kategori: k })} />}
+      {flik === 'ravaror' && <Guidelista sok={sok} kategori={kategori} lank={lank} onKategori={(k) => andra({ kategori: k })} />}
       {flik === 'kom-igang' && <KomIgang />}
+      {detalj.id && !oppen && (
+        <p role="status" className="text-sm text-muted-foreground">
+          Receptet eller råvaran finns inte. Adressen kan vara fel, eller så har den fått ett nytt namn.
+        </p>
+      )}
+      {oppen && <Torkvy post={oppen} onByt={detalj.byt} onStang={detalj.stang} />}
     </div>
   )
 }
@@ -97,7 +118,7 @@ function Antal({ id, antal, en, flera }: { id: string; antal: number; en: string
   )
 }
 
-function Receptlista({ sok, kategori, onKategori }: { sok: string; kategori: string; onKategori: (k: string) => void }) {
+function Receptlista({ sok, kategori, lank, onKategori }: { sok: string; kategori: string; lank: (slug: string) => string; onKategori: (k: string) => void }) {
   const id = useId()
   const giltig = RECEPTKATEGORIER.some((k) => k.nyckel === kategori) ? kategori : ''
   const traffar = useMemo(() => sokTork(TORKRECEPT, sok).filter((r) => !giltig || r.kategori === giltig), [sok, giltig])
@@ -110,7 +131,7 @@ function Receptlista({ sok, kategori, onKategori }: { sok: string; kategori: str
       ) : (
         <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {traffar.map((r) => (
-            <Receptkort key={r.id} recept={r} />
+            <Receptkort key={r.id} recept={r} lank={lank} />
           ))}
         </ul>
       )}
@@ -118,10 +139,10 @@ function Receptlista({ sok, kategori, onKategori }: { sok: string; kategori: str
   )
 }
 
-function Receptkort({ recept }: { recept: Torkrecept }) {
+function Receptkort({ recept, lank }: { recept: Torkrecept; lank: (slug: string) => string }) {
   return (
-    <li className="lyft relative flex flex-col gap-2 rounded-lg border border-border bg-card p-4">
-      <Link to={torkadress(recept)} className={cn(tackande, 'flex min-h-11 items-center font-heading text-lg font-semibold break-words text-primary')}>
+    <li {...{ [DETALJ_ATTRIBUT]: torkslug(recept) }} className="lyft relative flex flex-col gap-2 rounded-lg border border-border bg-card p-4">
+      <Link to={lank(torkslug(recept))} state={OPPNAT} aria-haspopup="dialog" className={cn(tackande, 'flex min-h-11 items-center font-heading text-lg font-semibold break-words text-primary')}>
         {recept.titel}
       </Link>
       <span className="flex flex-wrap gap-1.5">
@@ -134,7 +155,7 @@ function Receptkort({ recept }: { recept: Torkrecept }) {
   )
 }
 
-function Guidelista({ sok, kategori, onKategori }: { sok: string; kategori: string; onKategori: (k: string) => void }) {
+function Guidelista({ sok, kategori, lank, onKategori }: { sok: string; kategori: string; lank: (slug: string) => string; onKategori: (k: string) => void }) {
   const id = useId()
   const giltig = GUIDEKATEGORIER.some((k) => k.nyckel === kategori) ? kategori : ''
   const traffar = useMemo(() => sokTork(TORKGUIDER, sok).filter((g) => !giltig || g.kategori === giltig), [sok, giltig])
@@ -147,7 +168,7 @@ function Guidelista({ sok, kategori, onKategori }: { sok: string; kategori: stri
       ) : (
         <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {traffar.map((g) => (
-            <Guidekort key={g.id} guide={g} />
+            <Guidekort key={g.id} guide={g} lank={lank} />
           ))}
         </ul>
       )}
@@ -155,12 +176,12 @@ function Guidelista({ sok, kategori, onKategori }: { sok: string; kategori: stri
   )
 }
 
-function Guidekort({ guide }: { guide: Torkguide }) {
+function Guidekort({ guide, lank }: { guide: Torkguide; lank: (slug: string) => string }) {
   const kategori = GUIDEKATEGORIER.find((k) => k.nyckel === guide.kategori)!.namn
   return (
-    <li className="lyft relative flex flex-col gap-2 rounded-lg border border-border bg-card p-4">
+    <li {...{ [DETALJ_ATTRIBUT]: torkslug(guide) }} className="lyft relative flex flex-col gap-2 rounded-lg border border-border bg-card p-4">
       <span className="text-sm text-muted-foreground">{kategori}</span>
-      <Link to={torkadress(guide)} className={cn(tackande, 'flex min-h-11 items-center font-heading text-lg font-semibold break-words text-primary')}>
+      <Link to={lank(torkslug(guide))} state={OPPNAT} aria-haspopup="dialog" className={cn(tackande, 'flex min-h-11 items-center font-heading text-lg font-semibold break-words text-primary')}>
         {guide.titel}
       </Link>
       <span className="text-sm">I mattork: {torktid(guide)}</span>
@@ -201,26 +222,5 @@ function Avsnitt({ avsnitt }: { avsnitt: Torkavsnitt }) {
         </ul>
       )}
     </section>
-  )
-}
-
-/** Text med fetstil och länkar. Länkarna går till källorna och öppnas i en ny flik. */
-export function Torktext({ text }: { text: string }) {
-  return (
-    <>
-      {textdelar(text).map((d, i) =>
-        d.typ === 'fet' ? (
-          <strong key={i}>{d.text}</strong>
-        ) : d.typ === 'lank' ? (
-          <a key={i} href={d.url} target="_blank" rel="noopener noreferrer" className={cn('text-primary underline underline-offset-4', fokus)}>
-            {d.text}
-            <ExternalLink className="ml-0.5 inline size-3.5 align-[-0.125em]" aria-hidden />
-            <span className="sr-only"> (öppnas i ny flik)</span>
-          </a>
-        ) : (
-          <span key={i}>{d.text}</span>
-        ),
-      )}
-    </>
   )
 }

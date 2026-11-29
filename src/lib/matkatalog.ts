@@ -188,7 +188,7 @@ export function delFranAdress(p: URLSearchParams): Katalogdel {
  */
 export function bytDel(del: Katalogdel, forut: URLSearchParams): URLSearchParams {
   const p = new URLSearchParams(forut)
-  for (const n of ['del', 'maltid', 'grupp', 'pase', 'flik', 'kategori']) p.delete(n)
+  for (const n of ['del', 'maltid', 'grupp', 'pase', 'flik', 'kategori', 'torka']) p.delete(n)
   if (del !== 'pasar') p.set('del', del)
   return p
 }

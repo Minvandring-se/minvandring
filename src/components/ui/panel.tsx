@@ -17,6 +17,10 @@ const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visi
  *
  * Med bred blir panelen jämförelsens skal: ett ark över nästan hela höjden i mobil och från md en panel cirka 900 px
  * bred, 12 px från kanterna. Det som ges som underRubrik står fast under rubriken när innehållet scrollar.
+ *
+ * Med bild och stor blir panelen från lg en stor ruta mitt på skärmen, 68 rem bred och högst 85 % av höjden: bilden
+ * till vänster i full höjd, innehållet till höger som scrollar för sig och foten fast nere till höger. Mindre skärmar
+ * får samma ark och panel som annars.
  */
 export function Panel({
   etikett,
@@ -24,6 +28,7 @@ export function Panel({
   fot,
   mitten = false,
   bred = false,
+  stor = false,
   underRubrik,
   bild,
   onSlojklick,
@@ -42,6 +47,8 @@ export function Panel({
   underRubrik?: ReactNode
   /** Bilden överst, för detaljvyn. Fyller sin ruta. */
   bild?: ReactNode
+  /** Med bild: en stor ruta mitt på skärmen från lg, med bilden till vänster. För recept och Torka själv. */
+  stor?: boolean
   onSlojklick?: (x: number, y: number) => boolean
   aterfokus?: () => HTMLElement | null
   onStang: () => void
@@ -49,7 +56,7 @@ export function Panel({
 }) {
   if (bild)
     return (
-      <Bildpanel etikett={etikett} rubrik={rubrik} fot={fot} bild={bild} onSlojklick={onSlojklick} aterfokus={aterfokus} onStang={onStang}>
+      <Bildpanel etikett={etikett} rubrik={rubrik} fot={fot} bild={bild} stor={stor} onSlojklick={onSlojklick} aterfokus={aterfokus} onStang={onStang}>
         {children}
       </Bildpanel>
     )
@@ -92,6 +99,7 @@ export function Panel({
 }
 
 const dator = () => window.matchMedia('(min-width: 48rem)').matches
+const storSkarm = () => window.matchMedia('(min-width: 64rem)').matches
 const minskaRorelse = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 function Bildpanel({
@@ -99,6 +107,7 @@ function Bildpanel({
   rubrik,
   fot,
   bild,
+  stor = false,
   onSlojklick,
   aterfokus,
   onStang,
@@ -108,6 +117,7 @@ function Bildpanel({
   rubrik: ReactNode
   fot?: ReactNode
   bild: ReactNode
+  stor?: boolean
   onSlojklick?: (x: number, y: number) => boolean
   aterfokus?: () => HTMLElement | null
   onStang: () => void
@@ -155,15 +165,22 @@ function Bildpanel({
       onStang={onStang}
       onSlojklick={onSlojklick}
       aterfokus={aterfokus}
-      utgang={() => (dator() ? 'hoger' : 'ner')}
+      utgang={() => (stor && storSkarm() ? 'tona' : dator() ? 'hoger' : 'ner')}
       className={cn(
         'mx-0 mt-auto mb-0 h-[calc(100dvh-3rem)] max-h-none w-full overflow-visible rounded-none bg-transparent',
         'md:my-3 md:mr-3 md:ml-auto md:h-[calc(100dvh-1.5rem)] md:w-[35rem]',
+        stor && 'lg:m-auto lg:h-[min(85dvh,52rem)] lg:w-[min(68rem,calc(100%-3rem))]',
       )}
     >
-      <div ref={ark} className="flex h-full flex-col overflow-hidden rounded-t-yta bg-card shadow-lyft motion-safe:animate-ark-upp md:rounded-yta md:motion-safe:animate-panel-in">
+      <div
+        ref={ark}
+        className={cn(
+          'relative flex h-full flex-col overflow-hidden rounded-t-yta bg-card shadow-lyft motion-safe:animate-ark-upp md:rounded-yta md:motion-safe:animate-panel-in',
+          stor && 'lg:flex-row lg:motion-safe:animate-ruta-in',
+        )}
+      >
         <div
-          className="relative h-[300px] shrink-0 touch-pan-x overflow-hidden bg-muted md:h-[360px]"
+          className={cn('relative h-[300px] shrink-0 touch-pan-x overflow-hidden bg-muted md:h-[360px]', stor && 'lg:h-auto lg:w-[45%]')}
           onPointerDown={borja}
           onPointerMove={rora}
           onPointerUp={slappa}
@@ -171,20 +188,27 @@ function Bildpanel({
         >
           {bild}
           <span aria-hidden className="absolute top-2 left-1/2 h-1.5 w-10 -translate-x-1/2 rounded-full bg-card/85 shadow-soft md:hidden" />
-          <button
-            type="button"
-            aria-label="Stäng"
-            onClick={onStang}
-            className={cn('absolute top-4 right-4 flex size-11 items-center justify-center rounded-full bg-card/90 text-foreground shadow-soft transition-colors hover:bg-card', fokus)}
-          >
-            <X className="size-5" aria-hidden />
-          </button>
         </div>
-        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 py-5 sm:px-7 sm:py-6">
-          {rubrik}
-          {children}
+        {/* Krysset står uppe till höger i rutan: ovanpå bilden i arket och panelen, och i innehållsdelen i den stora rutan. */}
+        <button
+          type="button"
+          aria-label="Stäng"
+          onClick={onStang}
+          className={cn(
+            'absolute top-4 right-4 z-10 flex size-11 items-center justify-center rounded-full bg-card/90 text-foreground shadow-soft transition-colors hover:bg-card',
+            stor && 'lg:border lg:border-border lg:shadow-none lg:hover:bg-muted',
+            fokus,
+          )}
+        >
+          <X className="size-5" aria-hidden />
+        </button>
+        <div className={cn('flex min-h-0 flex-1 flex-col', stor && 'lg:min-w-0')}>
+          <div data-utskrift className={cn('min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 py-5 sm:px-7 sm:py-6', stor && 'lg:px-8 lg:py-8')}>
+            <div className={cn(stor && 'lg:pr-12')}>{rubrik}</div>
+            {children}
+          </div>
+          {fot && <div className={cn('border-t border-border bg-card px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-7 sm:py-4', stor && 'lg:px-8')}>{fot}</div>}
         </div>
-        {fot && <div className="border-t border-border bg-card px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-7 sm:py-4">{fot}</div>}
       </div>
     </Dialog>
   )

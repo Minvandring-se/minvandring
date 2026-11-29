@@ -37,6 +37,7 @@ export function DetaljVy({
   bilder = [],
   ikon,
   fot,
+  stor = false,
   onByt,
   onStang,
   children,
@@ -55,6 +56,8 @@ export function DetaljVy({
   /** Ikonen på plattan när bild saknas. */
   ikon: ReactNode
   fot?: ReactNode
+  /** En stor ruta mitt på skärmen från lg, med bilden till vänster. För recept och Torka själv, som har mycket innehåll. */
+  stor?: boolean
   /** Byter till ett annat kort i listan på dator. Utan den stänger ett klick på slöjan alltid. */
   onByt?: (id: string) => void
   onStang: () => void
@@ -74,6 +77,7 @@ export function DetaljVy({
 
   return (
     <Panel
+      stor={stor}
       etikett={rubrik}
       bild={bilder.length > 0 ? <Bildvisning key={id} bilder={bilder} /> : <Platta ikon={ikon} />}
       onSlojklick={slojklick}
