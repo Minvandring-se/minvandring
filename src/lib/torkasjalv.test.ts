@@ -6,6 +6,7 @@ import {
   sokTork,
   textdelar,
   torkadress,
+  torkadressFor,
   torkflikFranAdress,
   TORKGUIDER,
   torkpostFor,
@@ -29,9 +30,18 @@ describe('innehållet i Torka själv', () => {
   })
 
   it('går att nå: varje recept och guide har en sida som hittar tillbaka till rätt post', () => {
-    for (const r of TORKRECEPT) expect(torkpostFor(torkadress(r).split('/').at(-1))?.post).toBe(r)
-    for (const g of TORKGUIDER.filter((x) => !x.recept)) expect(torkpostFor(torkadress(g).split('/').at(-1))?.post).toBe(g)
+    const slug = (adress: string) => new URLSearchParams(adress.split('?')[1]).get('torka') ?? undefined
+    for (const r of TORKRECEPT) expect(torkpostFor(slug(torkadress(r)))?.post).toBe(r)
+    for (const g of TORKGUIDER.filter((x) => !x.recept)) expect(torkpostFor(slug(torkadress(g)))?.post).toBe(g)
     expect(torkpostFor('finns-inte')).toBeNull()
+  })
+
+  it('öppnar posten i Torka själv, och en råvara med listan över råvaror bakom', () => {
+    const r = TORKRECEPT[0]
+    const g = TORKGUIDER.find((x) => !x.recept)!
+    expect(torkadress(r)).toBe(`/matplanering/katalog?del=torka&torka=${r.slug}`)
+    expect(torkadress(g)).toBe(`/matplanering/katalog?del=torka&flik=ravaror&torka=${g.slug}`)
+    expect(torkadressFor('finns-inte')).toBe('/matplanering/katalog?del=torka&torka=finns-inte')
   })
 
   it('har en gemensam sida för äpple och banan, som är receptets sida', () => {

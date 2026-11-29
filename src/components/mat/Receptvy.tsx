@@ -53,6 +53,7 @@ export function Receptvy({ recept, startTur, onByt, onStang }: { recept: Katalog
 
   return (
     <DetaljVy
+      stor
       id={recept.id}
       rubrik={recept.namn}
       onByt={onByt}
