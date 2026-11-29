@@ -12,7 +12,7 @@ Två grundare utvecklar med Cursor och Claude Code. Långsiktig vision finns i `
 ## Teknik (faktisk, ändra inte utan att fråga)
 - React + Vite + TypeScript + Tailwind CSS v4 + lucide-react
 - Tailwind v4 via `@tailwindcss/vite`, ingen `tailwind.config`. Färger och skuggor ligger som variabler i `src/index.css`. Använd dem (`bg-primary`, `text-muted-foreground`) i stället för Tailwinds egna färger.
-- Komponenter i shadcn-stil ligger i `src/components/ui/` (`Button`, `Input`, `Card`).
+- De gemensamma komponenterna ligger i `src/components/ui/` (till exempel `Panel`, `DetaljVy`, `Sektion`, `SokFalt`, `IkonKnapp`, `FavoritKnapp` och `knappStil`) och `src/components/app/` (`SidRubrik`, `TomtLage`, `Laddar`, `Laddfel`, `DetaljLank`). Hookar ligger i `src/hooks/`, till exempel `useDetaljParam` för det som öppnas med en adressparameter. Vad som används till vad står i listan i `docs/design/riktning.md`.
 - React Router (paketet `react-router`). PWA via `vite-plugin-pwa`.
 - Tester med Vitest, lint med oxlint.
 - Supabase: Auth (konto med mejl och lösenord, glömt lösenord via länk i mejlet), Postgres, Row Level Security, Realtime, projekt i eu-north-1 (Stockholm)
@@ -89,6 +89,7 @@ Vid prioritering: 1) planera en vandring 2) planera tillsammans 3) packning och 
 - Gör inga stora refaktoreringar samtidigt som en ny funktion.
 
 ## Design och UX
+- Läs listan "Bygger du X, använd Y" i `docs/design/riktning.md` innan du bygger en ny sida eller funktion, och skriv inga egna varianter av de gemensamma komponenterna. Testet `src/standarder.test.ts` stoppar egna sökfält, dialoger, överlägg, ikonknappar, hårdkodade färger och knappar utan hovring. Skillen `ny-funktion` är checklistan.
 - Mobile first: tryckytor minst 44 px höga, tydlig navigation, enkla formulär, få steg. Inga breda tabeller som kräver sidscroll.
 - Sökvägar skrivs utan å/ä/ö (t.ex. `ga-med`, `logga-in`).
 - Skandinavisk, lugn, naturnära och professionell. Undvik plottriga dashboards, för många färger, onödiga animationer och generisk AI/SaaS-stil.
