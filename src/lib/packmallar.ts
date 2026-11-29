@@ -1,5 +1,9 @@
 // Packlistor: egna mallar som sparas på kontot och läggs i en tur. Rena funktioner utan databas.
 import { KATEGORIER } from './forrad'
+import { granskning } from './granskning'
+import { konEtikett, utanKon } from './kladstorlek'
+import { arKlader } from './produktegenskaper'
+import type { ForradsProdukt } from './typer'
 import type { Typ } from './vikt'
 
 export interface Packmallrad {
@@ -18,6 +22,32 @@ export interface Packmallrad {
   egen_namn: string | null
   egen_vikt_g: number | null
   sortering: number
+  /** Produkten i katalogen raden kom från, och ens storlek på ett klädesplagg, båda kopierade från förrådet. */
+  produkt_id?: string | null
+  storlek?: string | null
+  produkter?: Pick<ForradsProdukt, 'packvikt_g' | 'granskad' | 'kontrollerad' | 'kalla_typ' | 'underkategori' | 'egenskaper'> | null
+}
+
+/**
+ * Är radens vikt uppskattad? Det är den när den är katalogens vikt och katalogen inte har granskat den mot
+ * tillverkaren, som i förrådet. En egen modell eller en vikt man har ändrat själv räknas som känd.
+ */
+export function uppskattadVikt(r: Packmallrad): boolean {
+  const p = r.produkter
+  if (!p || r.egen_namn || r.vikt_g === null || r.vikt_g !== p.packvikt_g) return false
+  return granskning(p).niva === 'ingen'
+}
+
+/** Namnet i listan: för kläder ur katalogen utan M eller W sist, eftersom det läses som storleken. */
+export function radnamn(r: Packmallrad): string {
+  const namn = visatNamn(r)
+  return !r.egen_namn && r.produkter && arKlader(r.produkter.underkategori) ? utanKon(namn) : namn
+}
+
+/** Kön och ens storlek för kläder ur katalogen, till exempel ["Herr", "L"]. */
+export function kladinfo(r: Packmallrad): string[] {
+  if (r.egen_namn || !r.produkter || !arKlader(r.produkter.underkategori)) return []
+  return [konEtikett(r.produkter.egenskaper), r.storlek].filter((d): d is string => !!d)
 }
 
 /** Det som visas för raden: min egen modell när jag har valt en. */
@@ -131,6 +161,9 @@ export interface Mallvikter {
   kropp_g: number
   /** Basvikten per kategori, tyngst först, utan kategorier som väger 0 g. */
   perKategori: { kategori: string; vikt: number }[]
+  /** Basvikten respektive det gemensamma innehåller en uppskattad vikt, så summan visas med ≈. */
+  bas_ungefar: boolean
+  gemensamt_ungefar: boolean
 }
 
 /** Mallens vikter, med ens egen modell där den finns. Rader utan vikt räknas som 0 g. */
@@ -139,14 +172,19 @@ export function mallvikter(rader: readonly Packmallrad[]): Mallvikter {
   let gemensamt_g = 0
   let forbrukas_g = 0
   let kropp_g = 0
+  let bas_ungefar = false
+  let gemensamt_ungefar = false
   const kategori = new Map<string, number>()
   for (const r of rader) {
     const g = (visadVikt(r) ?? 0) * r.antal
     if (r.typ === 'forbrukas') forbrukas_g += g
     else if (r.typ === 'kropp') kropp_g += g
-    else if (r.gemensam) gemensamt_g += g
-    else {
+    else if (r.gemensam) {
+      gemensamt_g += g
+      gemensamt_ungefar ||= uppskattadVikt(r)
+    } else {
       bas_g += g
+      bas_ungefar ||= uppskattadVikt(r)
       kategori.set(r.kategori, (kategori.get(r.kategori) ?? 0) + g)
     }
   }
@@ -154,7 +192,7 @@ export function mallvikter(rader: readonly Packmallrad[]): Mallvikter {
     .filter(([, v]) => v > 0)
     .map(([k, vikt]) => ({ kategori: k, vikt }))
     .sort((a, b) => b.vikt - a.vikt || a.kategori.localeCompare(b.kategori, 'sv'))
-  return { bas_g, gemensamt_g, forbrukas_g, kropp_g, perKategori }
+  return { bas_g, gemensamt_g, forbrukas_g, kropp_g, perKategori, bas_ungefar, gemensamt_ungefar }
 }
 
 /** En ny rad i en mall, som den skickas till packmallrader. */
@@ -170,12 +208,13 @@ export interface NyMallrad {
   alla: boolean
   gemensam: boolean
   sortering: number
+  storlek?: string | null
 }
 
 /** En sak att lägga i en mall, ur förrådet, från formuläret eller ur en startmall. */
 export function nyMallrad(
   mallId: string,
-  sak: { namn: string; kategori: string; underkategori: string | null; produkt_id?: string | null; antal: number; vikt_g: number | null; typ: Typ },
+  sak: { namn: string; kategori: string; underkategori: string | null; produkt_id?: string | null; antal: number; vikt_g: number | null; typ: Typ; storlek?: string | null },
   vem: Mallvem,
   sortering: number,
 ): NyMallrad {
@@ -191,6 +230,8 @@ export function nyMallrad(
     alla: vem === 'alla',
     gemensam: vem === 'gemensam',
     sortering: Math.min(sortering, 10000),
+    // En rad som alla ska ha delas av alla och har ingen storlek.
+    storlek: vem === 'alla' ? null : sak.storlek?.trim() || null,
   }
 }
 
@@ -202,7 +243,7 @@ export function nastaSortering(rader: readonly Pick<Packmallrad, 'sortering'>[])
 /** Saker ur förrådet som rader sist i en mall, i den ordning de valdes, med samma val av vem som tar med dem. */
 export function mallraderFranForrad(
   mallId: string,
-  saker: readonly { namn: string; kategori: string; underkategori: string | null; produkt_id?: string | null; antal: number; vikt_g: number | null; typ: Typ }[],
+  saker: readonly { namn: string; kategori: string; underkategori: string | null; produkt_id?: string | null; antal: number; vikt_g: number | null; typ: Typ; storlek?: string | null }[],
   rader: readonly Pick<Packmallrad, 'sortering'>[],
   vem: Mallvem = 'jag',
 ): NyMallrad[] {

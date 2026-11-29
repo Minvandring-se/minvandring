@@ -5638,6 +5638,32 @@ describe('packlistor (mallar)', () => {
     await forvantaFel(som(MIA, (tx) => tx.query(`insert into public.packmallrader (mall_id, namn, sortering) values ($1, 'Kniv', 2147483647)`, [mall])))
   })
 
+  it('storleken på en rad följer med från turen till mallen och från mallen till en ny tur', async () => {
+    await som(MIA, (tx) => tx.query(`update public.packrader set storlek = 'L' where tur_id = $1 and namn = 'Mias ryggsäck'`, [tur]))
+    const id = (await som(MIA, (tx) => tx.query<{ id: string }>(`select public.spara_packmall($1, 'Med storlek') as id`, [tur]))).rows[0].id
+    const imall = await som(MIA, (tx) => tx.query<{ storlek: string | null }>(`select storlek from public.packmallrader where mall_id = $1 and namn = 'Mias ryggsäck'`, [id]))
+    expect(imall.rows).toEqual([{ storlek: 'L' }])
+    const t2 = await skapaTur(MIA, 'Storleksturen')
+    await som(MIA, (tx) => tx.query('select public.anvand_packmall($1, $2)', [id, t2]))
+    const iTur = await som(MIA, (tx) => tx.query<{ storlek: string | null }>(`select storlek from public.packrader where tur_id = $1 and namn = 'Mias ryggsäck'`, [t2]))
+    expect(iTur.rows).toEqual([{ storlek: 'L' }])
+    // Samma regel som i förrådet: ingen tom storlek och högst 12 tecken, i båda tabellerna.
+    const rad = `where tur_id = $1 and namn = 'Mias ryggsäck'`
+    await forvantaFel(som(MIA, (tx) => tx.query(`update public.packrader set storlek = '  ' ${rad}`, [t2])))
+    await forvantaFel(som(MIA, (tx) => tx.query(`update public.packrader set storlek = 'XXXXXXXXXXXXX' ${rad}`, [t2])))
+    await forvantaFel(som(MIA, (tx) => tx.query(`update public.packmallrader set storlek = ' ' where mall_id = $1 and namn = 'Mias ryggsäck'`, [id])))
+    await forvantaFel(som(MIA, (tx) => tx.query(`update public.packmallrader set storlek = 'XXXXXXXXXXXXX' where mall_id = $1 and namn = 'Mias ryggsäck'`, [id])))
+    // En rad som alla ska ha delas av alla och har ingen storlek.
+    await forvantaFel(som(MIA, (tx) => tx.query(`update public.packrader set storlek = 'M' where tur_id = $1 and alla`, [t2])))
+    await forvantaFel(som(MIA, (tx) => tx.query(`update public.packmallrader set storlek = 'M' where mall_id = $1 and alla`, [id])))
+    // En läsare och den som inte är med sätter ingen storlek i turen.
+    expect((await som(OLLE, (tx) => tx.query(`update public.packrader set storlek = 'S' where tur_id = $1`, [tur]))).affectedRows).toBe(0)
+    expect((await som(PIA, (tx) => tx.query(`update public.packrader set storlek = 'S' where tur_id = $1`, [tur]))).affectedRows).toBe(0)
+    await som(MIA, (tx) => tx.query(`update public.packrader set storlek = null where tur_id = $1`, [tur]))
+    await som(MIA, (tx) => tx.query('delete from public.packmallar where id = $1', [id]))
+    await som(MIA, (tx) => tx.query('delete from public.turer where id = $1', [t2]))
+  })
+
   it('ägaren byter namn på och tar bort sin mall, och raderna försvinner med den', async () => {
     const m = await som(MIA, (tx) => tx.query<{ id: string }>(`select public.spara_packmall($1, 'Tillfällig') as id`, [tur]))
     const id = m.rows[0].id
