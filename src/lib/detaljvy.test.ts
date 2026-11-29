@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { bildIndex, finnsHos, kortVid, skaStangas } from './detaljvy'
+import { bildIndex, finnsHos, kortVid, skaStangas, utgangsram } from './detaljvy'
+
+describe('utgangsram', () => {
+  it('låter arket glida ner, panelen ut åt höger och rutan i mitten tonas bort', () => {
+    expect(utgangsram('ner').at(-1)).toEqual({ transform: 'translateY(100%)' })
+    expect(utgangsram('hoger').at(-1)).toEqual({ transform: 'translateX(calc(100% + 0.75rem))' })
+    expect(utgangsram('tona').at(-1)).toMatchObject({ opacity: 0 })
+  })
+})
 
 describe('skaStangas', () => {
   it('stänger efter ett långt drag nedåt', () => {

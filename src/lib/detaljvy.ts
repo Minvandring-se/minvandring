@@ -16,6 +16,22 @@ export function skaStangas(dragPx: number, arkHojd: number, fart: number): boole
   return fart >= STANG_FART && dragPx >= STANG_SNABBT_PX
 }
 
+/** Hur länge stängningen spelas. */
+export const UTGANG_MS = 220
+
+/** Hur en dialog lämnar skärmen: arket ner i mobil, panelen ut åt höger på dator, och en ruta i mitten tonas bort. */
+export type Utgang = 'ner' | 'hoger' | 'tona'
+
+/** Bildrutorna för utgången. Den börjar där dialogen står, även mitt i ett drag, eftersom dragets läge sitter på arket inuti. */
+export function utgangsram(utgang: Utgang): Keyframe[] {
+  if (utgang === 'ner') return [{ transform: 'translateY(0)' }, { transform: 'translateY(100%)' }]
+  if (utgang === 'hoger') return [{ transform: 'translateX(0)' }, { transform: 'translateX(calc(100% + 0.75rem))' }]
+  return [
+    { opacity: 1, transform: 'scale(1)' },
+    { opacity: 0, transform: 'scale(0.97)' },
+  ]
+}
+
 /** Vilken bild som syns, räknat från hur långt bildvisningen har scrollats i sidled. */
 export function bildIndex(scrollLeft: number, bredd: number, antal: number): number {
   if (antal <= 1 || bredd <= 0) return 0
