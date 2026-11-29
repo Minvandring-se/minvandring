@@ -35,7 +35,7 @@ I receptvyn går det att välja 1 till 12 personer. Alla mängder räknas om och
 
 ## Bilder
 
-Astra gör bilderna, en mapp per recept i `Claude outputs/receptbilder/` (se `LASMIG.md` där). Varje mapp har `<mapp>-kort` (1200 × 576) och `<mapp>-receptvy` (1800 × 720), som PNG och SVG eller bara SVG.
+Astra gör bilderna, en mapp per recept i `Claude outputs/receptbilder/` (se `LASMIG.md` där). Varje mapp har `<mapp>-kort` (1200 × 576) och `<mapp>-receptvy` (1800 × 720), som PNG och SVG eller bara SVG. Den kan också ha `<mapp>-stor` (1024 × 1536, 2:3), den höga bilden till receptets stora vy på dator. Den visas hel på receptytan (#F8EFD4, `--color-receptyta`), så kanten måste ha exakt den färgen. Skriptet kodar den near-lossless och varnar om kanten avviker.
 
 1. Kör `npm run receptbilder`. Skriptet (`scripts/receptbilder.mjs`) kopplar varje mapp till receptet med samma namn i `recept.csv`, gjort till små bokstäver utan å, ä och ö. Mappar med andra namn står i `UNDANTAG` i skriptet, till exempel `makaroner-med-kikarter-och-gronsaker` för `pastasallad`. Skriptet listar bilder utan recept och recept utan bild.
 2. Det gör om bilderna till WebP i `public/recept/`: `<id>-kort-600.webp` och `<id>-kort-1200.webp` till receptkortet, `<id>-vy-900.webp` och `<id>-vy-1800.webp` till receptvyn. PNG används när den finns, annars SVG. Kvaliteten sänks tills varje bild är under 60 kB.
