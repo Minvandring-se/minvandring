@@ -19,7 +19,7 @@ import { Button } from '@/components/ui/button'
 import { Bricka } from '@/components/ui/bricka'
 import { Flikrad } from '@/components/ui/flikrad'
 import { KommerSnart, KommerSnartEtikett } from '@/components/ui/kommerSnart'
-import { AktivaFilter, Filterknapp, Filterpanel, type AktivtFilter } from '@/components/ui/sokruta'
+import { AktivaFilter, Filterknapp, Filterpanel, Hojdkurvor, type AktivtFilter } from '@/components/ui/sokruta'
 import { SokFalt } from '@/components/ui/sokfalt'
 import { Select } from '@/components/ui/select'
 import { Panel } from '@/components/ui/panel'
@@ -589,7 +589,10 @@ function Verktygsrad({ val, onVal, onSok, saker, visas, onOversikt }: { val: Lis
     : []
   return (
     <section aria-label="Sök och sortera" className="space-y-2">
-      <div className="flex flex-col gap-2 md:flex-row md:items-center">
+      {/* Den mörkgröna sökytan med höjdkurvor, som på de andra söksidorna, men bara med sökfältet och knapparna. */}
+      <div className="relative overflow-hidden rounded-yta bg-yta-stark px-3 py-4 sm:p-5">
+        <Hojdkurvor variant="sok" />
+        <div className="relative flex flex-col gap-2 md:flex-row md:items-center">
         <div ref={sokdel} className="min-w-0 flex-1">
           <SokFalt
             etikett="Sök i förrådet"
@@ -618,6 +621,7 @@ function Verktygsrad({ val, onVal, onSok, saker, visas, onOversikt }: { val: Lis
             <ChartColumn className="size-4" aria-hidden />
             Viktöversikt
           </Button>
+        </div>
         </div>
       </div>
       <AktivaFilter filter={aktiva} onRensaAllt={rensa} />
