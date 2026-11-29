@@ -142,8 +142,10 @@ Från designinventeringen i november 2026 (`Claude outputs/design-inventering/in
 
 ### Källor i matdelen
 
-- Matdelen (butiksvaror, påsar, MinVandrings recept, Torka själv och livsmedel) visar inga källor och inga länkar bort i korten och detaljvyerna. Butikens namn och pris får stå som vanlig text.
-- Källorna samlas på sidan Källor (`/kallor`), som länkas från sidfoten bredvid Integritetspolicy. Där står Livsmedelsverkets livsmedelsdatabas med licensen CC BY 4.0, som licensen kräver, och sajterna som gett inspiration till recepten och Torka själv, hämtade ur datan.
+- Butiksvaror, MinVandrings recept, Torka själv och livsmedel visar inga källor och inga länkar bort i korten och detaljvyerna. Butikens namn och pris får stå som vanlig text, med butikens riktiga namn (till exempel ICA) från `src/lib/butiker.ts`. En okänd butik visas inte, bara priset.
+- Påsarna (frystorkat) visar sin källa i vyn: tillverkarens sida och butiken där priset kommer ifrån, under Finns hos.
+- Texterna i Torka själv hänvisar inte till en källa, utan säger det som gäller.
+- Sidan Källor (`/kallor`), länkad från sidfoten bredvid Integritetspolicy, har bara Livsmedelsverkets livsmedelsdatabas med licensen CC BY 4.0, som licensen kräver.
 - Utrustningen behåller Finns hos med tillverkarens eller butikens sida.
 
 ### Ord

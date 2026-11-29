@@ -8,7 +8,7 @@ import { DetaljVy } from '@/components/ui/detaljvy'
 import { Nyckeltal } from '@/components/ui/nyckeltal'
 import { useNaringsrader, type Naringsrad } from '@/hooks/useNaringskatalog'
 import { useVarufavoriter } from '@/hooks/useVarufavoriter'
-import { finnsHos } from '@/lib/detaljvy'
+import { butiksnamn } from '@/lib/butiker'
 import { livsmedelTillSak, varaTillSak } from '@/lib/jamfor'
 import { allergentext, kortForLivsmedel, kortForVara, kostbrickor, spartext } from '@/lib/matkatalog'
 import { forpackningstext, kortbild, livsmedelsbild, naringForLivsmedel, naringForVara, naringsnyckeltal } from '@/lib/naringsvy'
@@ -78,8 +78,8 @@ function Varuvy({ rad, onByt, onStang }: { rad: Extract<Naringsrad, { del: 'varo
   const bild = kortbild('varor', rad.kategori)
   const spar = spartext(rad)
   const pris = rad.pris_sek_ca ? `Cirka ${Math.round(Number(rad.pris_sek_ca)).toLocaleString('sv-SE')} kr` : null
-  // Butikens namn som vanlig text. Matdelen länkar inte bort, källorna står på sidan Källor.
-  const butik = finnsHos([{ url: rad.pris_kalla ?? rad.kalla, typ: 'butik' }])[0]?.namn ?? null
+  // Butikens namn som vanlig text, till exempel ICA. En okänd butik visas inte, bara priset.
+  const butik = butiksnamn(rad.pris_kalla ?? rad.kalla)
   return (
     <DetaljVy
       id={rad.id}

@@ -89,6 +89,10 @@ describe('finnsHos', () => {
     ).toEqual([])
   })
 
+  it('visar en känd butik med sitt namn', () => {
+    expect(finnsHos([{ url: 'https://handlaprivatkund.ica.se/p/1', typ: 'butik' }])[0].namn).toBe('ICA')
+  })
+
   it('visar samma adress en gång', () => {
     expect(finnsHos([{ url: 'https://a.se/x', typ: 'tillverkare' }, { url: 'https://a.se/x', typ: 'butik' }])).toHaveLength(1)
   })
