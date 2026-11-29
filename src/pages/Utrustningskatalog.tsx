@@ -10,10 +10,11 @@ import { KOLUMNER, PassarMed, type Kokval } from '@/components/forrad/PassarMed'
 import { SakFormular } from '@/components/forrad/SakFormular'
 import { Bricka } from '@/components/ui/bricka'
 import { Button } from '@/components/ui/button'
+import { JamforKnapp } from '@/components/jamfor/JamforKnapp'
+import { Jamforlist } from '@/components/jamfor/Jamforlist'
 import { DETALJ_ATTRIBUT, DetaljVy, FinnsHos } from '@/components/ui/detaljvy'
 import { Dialog } from '@/components/ui/dialog'
 import { KommerSnartEtikett } from '@/components/ui/kommerSnart'
-import { Sektion } from '@/components/ui/sektion'
 import { Sokruta } from '@/components/ui/sokruta'
 import { Select } from '@/components/ui/select'
 import { Specrutor } from '@/components/ui/specrutor'
@@ -21,6 +22,7 @@ import { Valchips } from '@/components/ui/valchips'
 import { useDetaljParam } from '@/hooks/useDetaljParam'
 import { useSidtitel } from '@/hooks/useSidtitel'
 import { finnsHos } from '@/lib/detaljvy'
+import { produktTillSak } from '@/lib/jamfor'
 import { arKategori, formateraVikt, KATEGORIER, kategoriFor, produktdetaljer, underkategoriFor, underkategorierFor, type KategoriNyckel } from '@/lib/forrad'
 import { forradsadress } from '@/lib/forradslista'
 import { viktstorlekText } from '@/lib/produktegenskaper'
@@ -321,9 +323,7 @@ export function Utrustningskatalog() {
         </Dialog>
       )}
 
-      <Sektion rubrik="Jämför sida vid sida" kommerSnart>
-        <p className="max-w-prose text-sm text-muted-foreground">Välj två eller tre produkter och se vikt, mått och pris bredvid varandra.</p>
-      </Sektion>
+      <Jamforlist />
     </div>
   )
 }
@@ -392,9 +392,12 @@ function Produktkort({ modell, iForradet, onOppna }: { modell: Modell<Katalogpro
           </span>
         )}
       </button>
-      <div className="space-y-2 px-4 pt-2 pb-4">
-        <Granskad produkt={forsta} />
-        {finns && <IForradet finns={finns} />}
+      <div className="flex items-end justify-between gap-3 px-4 pt-2 pb-4">
+        <div className="min-w-0 space-y-2">
+          <Granskad produkt={forsta} />
+          {finns && <IForradet finns={finns} />}
+        </div>
+        <JamforKnapp liten sak={produktTillSak(forsta)} className="shrink-0" />
       </div>
     </li>
   )
@@ -471,6 +474,7 @@ function Produktpanel({
             <Plus className="size-4 text-hjortron-ikon" aria-hidden />
             Lägg i Mitt förråd
           </Button>
+          <JamforKnapp sak={produktTillSak(vald)} />
           <Button variant="outline" disabled>
             Lägg på önskelistan
             <KommerSnartEtikett />

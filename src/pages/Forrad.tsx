@@ -15,6 +15,8 @@ import { ProduktSok } from '@/components/forrad/ProduktSok'
 import { SakFormular } from '@/components/forrad/SakFormular'
 import { TaBortSak } from '@/components/forrad/TaBortSak'
 import { Button } from '@/components/ui/button'
+import { JamforKnapp } from '@/components/jamfor/JamforKnapp'
+import { Jamforlist } from '@/components/jamfor/Jamforlist'
 import { DETALJ_ATTRIBUT, DetaljVy, FinnsHos } from '@/components/ui/detaljvy'
 import { Bricka } from '@/components/ui/bricka'
 import { Flikrad } from '@/components/ui/flikrad'
@@ -27,6 +29,7 @@ import { useBortagning } from '@/hooks/useBortagning'
 import { useDetaljParam } from '@/hooks/useDetaljParam'
 import { useSidtitel } from '@/hooks/useSidtitel'
 import { finnsHos } from '@/lib/detaljvy'
+import { produktTillSak, type Jamforsak } from '@/lib/jamfor'
 import { FORRAD_EXEMPEL } from '@/lib/exempeldata'
 import {
   antalGranskade,
@@ -34,6 +37,7 @@ import {
   flerKategorier,
   formateraVikt,
   kategoriFor,
+  kategoriForUnder,
   listdelar,
   sakdetaljer,
   saknadeGrundsaker,
@@ -370,6 +374,7 @@ export function Forrad() {
           onAvbryt={avslutaVal}
         />
       )}
+      <Jamforlist dold={valjer || bort.vantar.length > 0} />
       {!valjer && bort.vantar.length > 0 && <Angrarad antal={bort.vantar.length} sekunder={bort.sekunder} onAngra={bort.angra} />}
       {bort.fel && (
         <p role="alert" className="text-sm text-destructive">
@@ -697,7 +702,15 @@ function Kategoridel({ del, sortering, onSaknad, ...radhjalp }: { del: Listdel; 
               ) : oppen ? (
                 <SakFormular sak={sak} onKlar={radhjalp.onKlar} onAvbryt={radhjalp.onAvbryt} />
               ) : (
-                <Sakrad sak={sak} alla={radhjalp.alla} vy={radhjalp.vy} onVisa={() => radhjalp.onVisa(sak.id)} />
+                <>
+                  <Sakrad sak={sak} alla={radhjalp.alla} vy={radhjalp.vy} onVisa={() => radhjalp.onVisa(sak.id)} />
+                  {/* I rutnätet går en sak från katalogen att jämföra direkt från kortet. Raderna i listan hålls rena. */}
+                  {radhjalp.vy === 'rutnat' && jamforsak(sak) && (
+                    <div className="flex justify-end px-4 pb-4">
+                      <JamforKnapp liten sak={jamforsak(sak)!} />
+                    </div>
+                  )}
+                </>
               )}
             </li>
           )
@@ -778,6 +791,13 @@ function Underrad({ sak, kok }: { sak: Forradssak; kok?: string | null }) {
       ))}
     </span>
   )
+}
+
+/** Saken som den jämförs: som produkten den kommer från. Egna saker som inte kommer från katalogen jämförs inte. */
+function jamforsak(sak: Forradssak): Jamforsak | null {
+  const p = sak.produkter
+  if (!p) return null
+  return produktTillSak({ id: p.id, marke: p.marke, modell: p.modell, version: p.version ?? null, kategori: kategoriForUnder(p.underkategori)?.nyckel ?? sak.kategori, underkategori: p.underkategori })
 }
 
 /** Hur saken hör till ens kök: ett kök med delar, en del i ett kök, eller inget. */
@@ -957,6 +977,7 @@ function Sakfot({ sak, onAndra, onAndrad, onTaBort }: { sak: Forradssak; onAndra
             {aterstaller ? 'Återställer …' : 'Återställ till katalogens vikt'}
           </Button>
         )}
+        {jamforsak(sak) && <JamforKnapp sak={jamforsak(sak)!} />}
         <TaBortSak onTaBort={onTaBort} />
       </div>
     </div>
