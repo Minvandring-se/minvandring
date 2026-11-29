@@ -842,7 +842,10 @@ function visatNamn(sak: Forradssak): string {
  */
 function underradText(sak: Forradssak, kok: string | null): string {
   const under = underkategoriFor(sak.kategori, sak.underkategori)?.etikett ?? kategoriFor(sak.kategori).etikett
-  return [under, sak.produkter?.version, kladrad(sak), kok, sak.produkter?.marke].filter(Boolean).join(' · ')
+  const klad = kladrad(sak)
+  // Versionen "Herr" står redan i klädraden ("Herr, storlek M") och tas inte med två gånger.
+  const version = sak.produkter?.version && !klad?.startsWith(sak.produkter.version) ? sak.produkter.version : null
+  return [under, version, klad, kok, sak.produkter?.marke].filter(Boolean).join(' · ')
 }
 
 /**
