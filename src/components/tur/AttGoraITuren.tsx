@@ -4,6 +4,7 @@ import { TomtLage } from '@/components/app/TomtLage'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { Button } from '@/components/ui/button'
+import { Datumfalt } from '@/components/ui/datumfalt'
 import { Input } from '@/components/ui/input'
 import { Sektion } from '@/components/ui/sektion'
 import { Select } from '@/components/ui/select'
@@ -273,7 +274,7 @@ function Uppgiftsformular({
           <label htmlFor={`${id}-datum`} className="block text-sm font-medium">
             Klart senast (frivilligt)
           </label>
-          <Input id={`${id}-datum`} type="date" value={datum} onChange={(e) => setDatum(e.target.value)} />
+          <Datumfalt id={`${id}-datum`} value={datum} onChange={(e) => setDatum(e.target.value)} />
         </div>
       </div>
       {fel && (

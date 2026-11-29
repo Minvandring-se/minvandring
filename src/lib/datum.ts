@@ -44,3 +44,10 @@ export function laggTillDagar(iso: string, dagar: number): string {
   d.setUTCDate(d.getUTCDate() + dagar)
   return d.toISOString().slice(0, 10)
 }
+
+/**
+ * Gränserna i alla datumfält (Datumfalt). Utan max tar Chrome upp till sex siffror i året och stannar där, så att
+ * månaden aldrig nås när man skriver. Med min och max hoppar fältet till månaden efter fyra siffror.
+ */
+export const DATUM_MIN = '1900-01-01'
+export const DATUM_MAX = '2099-12-31'

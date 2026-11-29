@@ -17,13 +17,18 @@ const UNDANTAG: Record<string, { regel: Regel; varfor: string }[]> = {
   './components/forrad/Granskad.tsx': [{ regel: 'hovring', varfor: 'Hovringen syns på brickan inuti knappen (group-hover), eftersom tryckytan är större än brickan.' }],
 }
 
-type Regel = 'sokfalt' | 'dialog' | 'overlagg' | 'farg' | 'ikonknapp' | 'hovring'
+type Regel = 'sokfalt' | 'dialog' | 'overlagg' | 'farg' | 'ikonknapp' | 'hovring' | 'datum'
 
 const REGLER: { regel: Regel; beskrivning: string; hitta: (kod: string) => string[] }[] = [
   {
     regel: 'sokfalt',
     beskrivning: 'Egna sökfält: använd SokFalt.',
     hitta: (kod) => traffar(kod, /type=["']search["']/g),
+  },
+  {
+    regel: 'datum',
+    beskrivning: 'Egna datumfält: använd Datumfalt, som alltid har min och max så att året tar fyra siffror.',
+    hitta: (kod) => traffar(kod, /type=\{?["'](?:date|datetime-local|month)["']/g),
   },
   {
     regel: 'dialog',
@@ -127,6 +132,8 @@ describe('kontrollerna själva', () => {
     expect(regel('farg')('<p className="text-gray-500 bg-white" style={{ color: "#1f3d2e" }} />')).toHaveLength(3)
     expect(regel('farg')('<a href="#inkopslista" className="bg-primary text-muted-foreground" />')).toEqual([])
     expect(regel('sokfalt')('<input type="search" />')).toHaveLength(1)
+    expect(regel('datum')('<Input type="date" value={d} />')).toHaveLength(1)
+    expect(regel('datum')('<Datumfalt value={d} />')).toEqual([])
     expect(regel('dialog')('<dialog open />')).toHaveLength(1)
     expect(regel('overlagg')('<div className="fixed inset-0 bg-sloja" />')).toHaveLength(1)
     expect(regel('ikonknapp')('<button className="flex size-11 items-center justify-center rounded-full" />')).toHaveLength(1)

@@ -1,6 +1,7 @@
 import { Pencil } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
+import { Datumfalt } from '@/components/ui/datumfalt'
 import { Input } from '@/components/ui/input'
 import { Sektion } from '@/components/ui/sektion'
 import { dagarMellan } from '@/lib/datum'
@@ -111,10 +112,10 @@ export function TurUppgifter({ tur, kanAndra, onSparad }: Props) {
         {/* Datumen står under varandra på smala skärmar, så att datumet inte klipps i fältet. */}
         <div className="grid grid-cols-1 gap-3 min-[28rem]:grid-cols-2">
           <Falt etikett="Avresa">
-            <Input type="date" value={form.avresa ?? ''} onChange={(e) => andra('avresa', e.target.value || null)} />
+            <Datumfalt value={form.avresa ?? ''} onChange={(e) => andra('avresa', e.target.value || null)} />
           </Falt>
           <Falt etikett="Hemkomst">
-            <Input type="date" value={form.hemkomst ?? ''} onChange={(e) => andra('hemkomst', e.target.value || null)} />
+            <Datumfalt value={form.hemkomst ?? ''} onChange={(e) => andra('hemkomst', e.target.value || null)} />
           </Falt>
         </div>
 
