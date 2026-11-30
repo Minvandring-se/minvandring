@@ -208,8 +208,6 @@ export function Forrad() {
     <div className={cn('space-y-5', (visaRad || bort.vantar.length > 0) && 'pb-44 lg:pb-28')}>
       <SidRubrik rubrik="Mitt förråd" knappar={laggTillKnapp} />
 
-      {alla.length > 0 && <Oversiktsrad saker={alla} viktG={summa.viktG} kategorier={summa.grupper.length} granskar={!!val.granska} onGranska={() => setVal({ ...val, granska: !val.granska })} />}
-
       {alla.length > 0 && <Verktygsrad val={val} onVal={setVal} onSok={setSok} saker={alla} visas={visade.length} onOversikt={() => setOppet({ oversikt: true })} />}
 
       {sok && (
@@ -372,6 +370,9 @@ export function Forrad() {
           <Forslag saknade={saknade} kategorier={fler} onSaknad={(s) => oppnaSok(s.kategori, s.underkategori)} onKategori={(k) => oppnaSok(k)} />
         </div>
       )}
+
+      {/* Översikten med granskningen står längst ner, så att listan börjar högre upp. */}
+      {alla.length > 0 && <Oversiktsrad saker={alla} viktG={summa.viktG} kategorier={summa.grupper.length} granskar={!!val.granska} onGranska={() => setVal({ ...val, granska: !val.granska })} />}
 
       {visad && (
         <Sakvy
@@ -649,7 +650,7 @@ function SaknadRuta({ saknad, onValj }: { saknad: SaknadGrundsak; onValj: () => 
 }
 
 /**
- * Den låga översiktsraden under rubriken: hur många saker och kategorier, hela förrådets vikt och Granska vikter,
+ * Den låga översiktsraden längst ner på sidan: hur många saker och kategorier, hela förrådets vikt och Granska vikter,
  * som visar bara saker vars vikt saknas eller är uppskattad. Allt har vikt: då står det i stället.
  */
 function Oversiktsrad({ saker, viktG, kategorier, granskar, onGranska }: { saker: Forradssak[]; viktG: number; kategorier: number; granskar: boolean; onGranska: () => void }) {
