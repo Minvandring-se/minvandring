@@ -112,7 +112,9 @@ export function Recept() {
           <EgenRattFormular
             key={vy.typ === 'ny' ? 'ny' : vy.recept.id}
             ram={(falt, knappar) => (
+              // En ruta mitt på skärmen, som Välj rätt, så att fälten inte blir för breda.
               <Panel
+                mitten
                 etikett={vy.typ === 'ny' ? 'Nytt recept' : `Ändra ${vy.recept.namn}`}
                 onStang={() => setVy(null)}
                 rubrik={<h2 className="text-2xl">{vy.typ === 'ny' ? 'Nytt recept' : 'Ändra receptet'}</h2>}

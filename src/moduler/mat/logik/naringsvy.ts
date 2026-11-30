@@ -89,4 +89,4 @@ export function kortbild(del: 'varor' | 'livsmedel', nyckel: string | null): str
 }
 
 /** Bilden för ett livsmedel, efter dess huvudgrupp. */
-export const livsmedelsbild = (grupp: string | null) => kortbild('livsmedel', huvudgruppFor(grupp))
+export const livsmedelsbild = (grupp: string | null, namn: string) => kortbild('livsmedel', huvudgruppFor(grupp, namn))
