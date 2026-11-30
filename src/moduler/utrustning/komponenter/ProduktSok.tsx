@@ -50,11 +50,6 @@ interface Props {
   startUnderkategori?: UnderkategoriNyckel
   /** Användaren vill skriva in saken själv med alla uppgifter. Namnet följer med, och den valda kategorin som förval. */
   onEgen: (soktext: string, kategori?: KategoriNyckel, underkategori?: UnderkategoriNyckel) => void
-  /**
-   * Söktexten från ett fält utanför, som katalogsöket på Mitt förråd. Då visas bara träffarna och stegen efter ett
-   * val (storlek och kök), utan kategorival, sökfält, länkar och snabbval.
-   */
-  inbaddadText?: string
 }
 
 /** Flest produkter som hämtas åt gången. Listan scrollar, så alla i en kategori ska få plats. */
@@ -72,11 +67,9 @@ const radKlass =
  * Första steget i Lägg till: välj kategori och märke och sök i produktkatalogen.
  * Varje modell är en rad. Har den flera storlekar väljer man en av dem, annars läggs saken till direkt.
  */
-export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, startUnderkategori, onTillagd, onEgen, inbaddadText }: Props) {
+export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, startUnderkategori, onTillagd, onEgen }: Props) {
   const id = useId()
-  const [egenText, setText] = useState('')
-  const inbaddad = inbaddadText !== undefined
-  const text = inbaddad ? inbaddadText : egenText
+  const [text, setText] = useState('')
   const [kategori, setKategori] = useState<KategoriNyckel | ''>(startKategori ?? '')
   const [underkategori, setUnderkategori] = useState<UnderkategoriNyckel | ''>(startKategori && startUnderkategori ? startUnderkategori : '')
   const [marke, setMarke] = useState('')
@@ -218,36 +211,6 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
       </div>
     )
 
-  if (inbaddad)
-    return (
-      <div className="@container space-y-3">
-        <p role="status" className={cn('flex items-center gap-2 rounded-md bg-hjortron-soft px-3 py-2 text-sm font-medium text-hjortron-strong', !senast && 'sr-only')}>
-          {senast && <Check className="size-4 shrink-0" aria-hidden />}
-          {senast}
-        </p>
-        {sokbar && (
-          <Traffar
-            id={id}
-            sokbar={sokbar}
-            aktuellt={aktuellt}
-            modeller={modeller}
-            tomText={harText ? 'Inga produkter matchar din sökning.' : `Katalogen har inga produkter i ${valdEtikett} än.`}
-            utfalld={utfalld}
-            setUtfalld={setUtfalld}
-            finnsRedan={finnsRedan}
-            nyss={nyss}
-            upptagen={upptagen}
-            onValj={valj}
-          />
-        )}
-        {fel && (
-          <p role="alert" className="text-sm text-destructive">
-            {fel}
-          </p>
-        )}
-      </div>
-    )
-
   return (
     // Ligger i en Panel, som har rubriken och stängknappen.
     <div className="@container space-y-4">
@@ -255,6 +218,8 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
         {senast && <Check className="size-4 shrink-0" aria-hidden />}
         {senast}
       </p>
+      {/* Katalogsöket överst. Fältet får fokus först när man trycker i det, så att tangentbordet inte täcker alternativen. */}
+      <SokFalt etikett="Sök i katalogen på märke, modell eller version" varde={text} onAndra={setText} hjalp="Välj en träff, så fylls vikt och uppgifter i åt dig." />
       {/*
         När rutan är bred nog står kategori och märke i en smal kolumn bredvid sökningen och träffarna.
         Annars ligger allt i en kolumn. Det är samma fält i båda lägena, så söktext och val finns kvar när bredden ändras.
@@ -326,7 +291,6 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
       </div>
 
       <div className="min-w-0 space-y-4">
-      <SokFalt etikett="Sök i katalogen på märke, modell eller version" varde={text} onAndra={setText} autofokus hjalp="Välj en träff, så fylls vikt och uppgifter i åt dig." />
       {/* Ovanför träffarna, så att det syns utan att man scrollar förbi en lång lista i mobilen. */}
       <div className="space-y-1">
         {vy === 'egen' ? (
