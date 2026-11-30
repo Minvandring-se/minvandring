@@ -110,7 +110,9 @@ När man skriver en ingrediens kommer råvaror före färdiga rätter, eftersom 
 
 Matkatalogen visar livsmedlen i huvudgrupper (`HUVUDGRUPPER` i `src/moduler/mat/logik/livsmedelsgrupper.ts`), och kostvalen räknas i appen med `kostForLivsmedel` utifrån gruppen och allergenerna.
 
-Livsmedelsverkets grupp Vegetabiliska mejeriprodukter (till exempel havregurt och alternativ till ost) visas under Mejeri och ägg. Några livsmedel hamnar i en annan huvudgrupp än resten av sin grupp, efter namnet (`UNDANTAG`): glass, även växtbaserad glass och sorbet, visas under Sött och snacks, och tofu och tempeh under Baljväxter, nötter och frön.
+Livsmedelsverkets grupp Vegetabiliska mejeriprodukter (till exempel havregurt och alternativ till ost) visas under Mejeri och ägg. Såserna i gruppen Sås i maträtt visas under Fett och smaksättning. Några livsmedel hamnar i en annan huvudgrupp än resten av sin grupp, efter namnet (`UNDANTAG`), till exempel glass och sorbet under Sött och snacks, tofu och tempeh under Baljväxter, nötter och frön, växtdrycker under Mejeri och ägg och grytor och gratänger under Färdiga rätter. Kött och fisk räknas efter Livsmedelsverkets grupp, så en kötträtt bland färdiga rätter är fortfarande kött.
+
+Rena jordnötter, nötter och sesamfrön i gruppen Nöt eller frö produkt har kända allergener. Resten av gruppen är okänd. Friterad camembert och inlagd sill med olika smaker får också de allergener som troligen ingår.
 
 Kostvalen:
 

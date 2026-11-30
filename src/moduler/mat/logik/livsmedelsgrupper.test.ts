@@ -154,7 +154,7 @@ describe('huvudgrupper', () => {
     expect(huvudgruppFor('Rött kött', 'Nöt entrecote rå')).toBe('kott')
     expect(huvudgruppFor('Hårdost', 'Hårdost fett 28%')).toBe('mejeri')
     expect(huvudgruppFor('Soppa', 'Soppa tomat')).toBe('ratter')
-    expect(huvudgruppFor('Kosttillskott och hälsopreparat', 'Näringsjäst')).toBeNull()
+    expect(huvudgruppFor('Övriga livsmedel', 'Sockerbetsfiber')).toBeNull()
     expect(huvudgruppFor(null, 'Glass sorbet')).toBeNull()
   })
 
@@ -177,6 +177,38 @@ describe('huvudgrupper', () => {
     expect(grupperAttHamta(['baljvaxter'])).toContain('Vegetabiliska mejeriprodukter')
     expect(grupperAttHamta(['kott'])).not.toContain('Dessert')
     expect(grupperAttHamta([])).toEqual([])
+  })
+
+  it.each([
+    ['Sås i maträtt', 'Bearnaisesås hemlagad', 'smak'],
+    ['Sås i maträtt', 'Coleslaw', 'ratter'],
+    ['Dryck utan alkohol', 'Havredryck fett 1,5% berikad', 'mejeri'],
+    ['Dessert', 'Äppelpaj m. lock', 'sott'],
+    ['Rött kött', 'Gryta levergryta nöt', 'ratter'],
+    ['Rött kött', 'Nöt entrecote rå', 'kott'],
+    ['Fisk- och skaldjursrätt', 'Lax kokt m. salt', 'fisk'],
+    ['Baknings ingrediens', 'Bakpulver', 'smak'],
+    ['Grönsaksrätter', 'Blomkål kokt m. salt', 'gronsaker'],
+    ['Kosttillskott och hälsopreparat', 'Näringsjäst', 'smak'],
+    ['Ris eller annat spannmål', 'Ris sushiris kokt', 'spannmal'],
+  ])('lägger %s, %s under %s', (grupp, namn, huvudgrupp) => {
+    expect(huvudgruppFor(grupp, namn)).toBe(huvudgrupp)
+  })
+
+  it('räknar en kötträtt bland färdiga rätter fortfarande som kött', () => {
+    expect(kostForLivsmedel('Gryta levergryta nöt', 'Rött kött', null)).toMatchObject({ vegetarisk: false, vegansk: false })
+  })
+
+  it('varnar för jordnötter, nötter och sesam, men gissar inte för sammansatta snacks', () => {
+    expect(allergenerForLivsmedel('Jordnötter rostade', 'Nöt eller frö produkt')).toEqual(['jordnotter'])
+    expect(allergenerForLivsmedel('Pistaschnötter u. salt', 'Nöt eller frö produkt')).toEqual(['notter'])
+    expect(allergenerForLivsmedel('Tahini', 'Nöt eller frö produkt')).toEqual(['sesam'])
+    expect(allergenerForLivsmedel('Japanmix blandade snacks m. inbakade nötter riscracker', 'Nöt eller frö produkt')).toBeNull()
+  })
+
+  it('varnar för det som troligen ingår i friterad ost och smaksatt sill', () => {
+    expect(allergenerForLivsmedel('Vitmögelost camembert friterad', 'Mjukost')).toEqual(['gluten', 'agg', 'mjolk'])
+    expect(allergenerForLivsmedel('Sill inlagd olika smaker', 'Fisk')).toEqual(['agg', 'fisk', 'mjolk', 'senap'])
   })
 
   it('räknar inte mjölkalternativen som mejeri för kostvalen', () => {

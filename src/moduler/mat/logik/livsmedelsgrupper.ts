@@ -78,6 +78,13 @@ const PALAGG = /skivad|tunna skivor/
 const KANDA: readonly { grupp: string; namn: RegExp; allergener: readonly Allergen[] }[] = [
   // En blandning kan innehålla jordnötter.
   { grupp: 'Nöt, frö eller kärna', namn: /^nötter blandade (naturella|rostade m\. salt)$/, allergener: ['jordnotter', 'notter'] },
+  // Gruppen blandar rena nötter och frön med sammansatta snacks, så bara de rena har kända allergener. Andra är okända.
+  { grupp: 'Nöt eller frö produkt', namn: /^jordnöt/, allergener: ['jordnotter'] },
+  { grupp: 'Nöt eller frö produkt', namn: /^(cashew|pistasch|macadamia|sötmandel|mandelmjöl)/, allergener: ['notter'] },
+  { grupp: 'Nöt eller frö produkt', namn: /^(sesamfrö|tahini)/, allergener: ['sesam'] },
+  // Friterad ost är panerad, och smaksatt sill kan ha senap, ägg och mjölk i lagen.
+  { grupp: 'Mjukost', namn: /camembert friterad$/, allergener: ['gluten', 'agg', 'mjolk'] },
+  { grupp: 'Fisk', namn: /^sill inlagd olika smaker$/, allergener: ['agg', 'fisk', 'mjolk', 'senap'] },
   { grupp: 'Spannmål och spannmålsprodukter', namn: /^deg filodeg/, allergener: ['gluten'] },
   { grupp: 'Spannmål och spannmålsprodukter', namn: /^lasagne nötfärs$/, allergener: ['gluten', 'agg', 'mjolk', 'selleri'] },
   { grupp: 'Innanmat och inälvsmat', namn: /^(lever|njur)palt$/, allergener: ['gluten'] },
@@ -97,7 +104,7 @@ const GLUTEN = /(?<!bo)vete|^råg|[\s-]råg|råg(mjöl|kross|flingor|kli)|^korn|
 const ORD: readonly [Allergen, RegExp][] = [
   ['gluten', GLUTEN],
   ['jordnotter', /jordnöt/],
-  ['notter', /mandl|mandel(?!potatis)|hasselnöt|valnöt|cashew|pekannöt|paranöt|pistage|macadamia|nötmix|(^|\s)nötter/],
+  ['notter', /mandl|mandel(?!potatis)|hasselnöt|valnöt|cashew|pekannöt|paranöt|pistage|pistasch|macadamia|nötmix|(^|\s)nötter/],
   ['sesam', /sesam|tahini/],
   ['soja', /soja|tofu|tempeh|edamame/],
   ['lupin', /lupin/],
@@ -211,6 +218,7 @@ export const HUVUDGRUPPER: readonly { nyckel: string; etikett: string; grupper: 
       'Chutney eller pickle',
       'Smakämne eller essencer',
       'Socker, honung eller sirap',
+      'Sås i maträtt',
     ],
   },
   {
@@ -232,13 +240,47 @@ export const HUVUDGRUPPER: readonly { nyckel: string; etikett: string; grupper: 
     etikett: 'Dryck',
     grupper: ['Dryck utan alkohol', 'Kaffe, te och kakao', 'Juice och nektar', 'Läsk', 'Vatten', 'Vin och vinliknande drycker', 'Likör eller sprit', 'Öl eller maltdryck', 'Cider och liknande drycker'],
   },
-  { nyckel: 'ratter', etikett: 'Färdiga rätter', grupper: MATRATTSGRUPPER },
+  // Såserna är maträttsgrupp i sökningen, men i matkatalogen letar man efter dem bland smaksättningen.
+  { nyckel: 'ratter', etikett: 'Färdiga rätter', grupper: MATRATTSGRUPPER.filter((g) => g !== 'Sås i maträtt') },
 ]
 
 /** Livsmedel som hör till en annan huvudgrupp än resten av sin grupp. Namnet avgör. */
 const UNDANTAG: readonly { grupper: readonly string[]; namn: RegExp; huvudgrupp: string }[] = [
   { grupper: ['Vegetabiliska mejeriprodukter', 'Dessert'], namn: /^glass /i, huvudgrupp: 'sott' },
   { grupper: ['Vegetabiliska mejeriprodukter'], namn: /^(tofu|tempeh)\b/i, huvudgrupp: 'baljvaxter' },
+
+  // Färdiga rätter som står i en råvarugrupp.
+  { grupper: ['Rött kött', 'Fågel', 'Innanmat och inälvsmat', 'Korv eller liknande produkt'], namn: /^(flygande jakob|gryta|gratäng|kycklinggryta|kycklingpanna|(lever|njur)palt|(lever|njur)sauté|färsruta|korvkaka|korv m\. (bröd|mos))/i, huvudgrupp: 'ratter' },
+  { grupper: ['Ris eller annat spannmål', 'Spannmål och spannmålsprodukter', 'Övriga bröd'], namn: /^(sushi |risgrynsgröt|bovetegröt|pastasås|lasagne |fattiga riddare|parisersmörgås|knäckemacka)/i, huvudgrupp: 'ratter' },
+  { grupper: ['Grönsaker och svamp', 'Grönsaker, rotfrukter och svamp', 'Grönsaksprodukter', 'Potatis och stärkelserika rötter'], namn: /^(gratäng|gryta|grönsakssufflé|grönsaksbiff|jordärtskockssoppa|vinbladsdolma)/i, huvudgrupp: 'ratter' },
+  { grupper: ['Fisk'], namn: /^fisk (björkeby|m\. )/i, huvudgrupp: 'ratter' },
+  { grupper: ['Övriga ostprodukter', 'Färskost'], namn: /^(gryta|crêpefyllning|ostkaka)/i, huvudgrupp: 'ratter' },
+  { grupper: ['Processad frukt och bär'], namn: /^apelsinris/i, huvudgrupp: 'ratter' },
+  { grupper: ['Vegetariska produkter'], namn: /^(gryta|gratäng|lasagne|sojafärssås)\b/i, huvudgrupp: 'ratter' },
+  { grupper: ['Sås i maträtt'], namn: /^coleslaw/i, huvudgrupp: 'ratter' },
+
+  // Råvaror och annat som står i en maträttsgrupp.
+  { grupper: ['Grönsaksrätter'], namn: /^(tacosås|tomatsalsa|tomatsås till pizza|pizzapålägg)/i, huvudgrupp: 'smak' },
+  { grupper: ['Grönsaksrätter', 'Svamprätter'], namn: /^(blomkål kokt|(morot|palsternacka|rotselleri|rödbeta|kålrot) stekt|majskolv|grönsaksblandning|grönsaker (ugnsstekta|rotfrukter)|ugnsrostade grönsaker|wokgrönsaker (asiatiska|classic)|champinjon stekt)/i, huvudgrupp: 'gronsaker' },
+  { grupper: ['Baljväxträtter'], namn: /^(gröna ärtor kokta|ärtprotein)/i, huvudgrupp: 'baljvaxter' },
+  { grupper: ['Baljväxträtter'], namn: /^nudlar glasnudlar/i, huvudgrupp: 'spannmal' },
+  { grupper: ['Grönsaksrätter', 'Cerealierätter t.ex. klimp, risotto, pannkakor med fyllning, couscous, smörgåsar'], namn: /^(korv veg|burgare veg|havreprotein)/i, huvudgrupp: 'baljvaxter' },
+  { grupper: ['Fisk- och skaldjursrätt'], namn: /^(fisk varmrökt|(lax|gädda|kolja|hälleflundra) kokt|saltsill kokt|regnbågslax inkokt|(ättik|kräft)strömming)/i, huvudgrupp: 'fisk' },
+  { grupper: ['Dessert'], namn: /^(mjuk kaka|äppelkaka|äppelpaj|äppelsmulpaj|cheesecake)/i, huvudgrupp: 'sott' },
+
+  // Övrigt som man letar efter i en annan ruta.
+  { grupper: ['Dryck utan alkohol'], namn: /^(havre|soja|mandel|sesam)dryck/i, huvudgrupp: 'mejeri' },
+  { grupper: ['Sylt eller marmelad'], namn: /^marmeladkonfekt/i, huvudgrupp: 'sott' },
+  { grupper: ['Sylt eller marmelad'], namn: /chutney/i, huvudgrupp: 'smak' },
+  { grupper: ['Frukt och bär', 'Fil och yoghurt', 'Övriga mjölkprodukter'], namn: /^(milkshake|smoothie)/i, huvudgrupp: 'dryck' },
+  { grupper: ['Choklad eller chokladprodukt'], namn: /^chokladdryckspulver/i, huvudgrupp: 'dryck' },
+  { grupper: ['Nöt eller frö produkt'], namn: /^(japanmix|sesamkak)/i, huvudgrupp: 'sott' },
+  { grupper: ['Bageriprodukter, söta och/eller feta'], namn: /^(vetebröd osötat|deg (smördeg|mördeg|smulpaj)|kex (cream crackers|smörgås|ostkex))/i, huvudgrupp: 'spannmal' },
+  { grupper: ['Grönsaksprodukter', 'Baknings ingrediens'], namn: /^(bostongurka|ajvar|wasabi pasta|bakpulver|gelatin|jäst |agar )/i, huvudgrupp: 'smak' },
+  { grupper: ['Grönsaker och svamp', 'Korv eller liknande produkt', 'Grönsaksprodukter'], namn: /^(gröna el\. gula ärtor torkade|korv veg\.|burgare veg\.)/i, huvudgrupp: 'baljvaxter' },
+  { grupper: ['Spannmål och spannmålsprodukter', 'Mejeriprodukter', 'Övriga mjölkprodukter'], namn: /^(bar |majskrokar|vaniljsås)/i, huvudgrupp: 'sott' },
+  { grupper: ['Kosttillskott och hälsopreparat'], namn: /^aloe vera/i, huvudgrupp: 'dryck' },
+  { grupper: ['Kosttillskott och hälsopreparat'], namn: /^näringsjäst/i, huvudgrupp: 'smak' },
 ]
 
 /** Huvudgruppen för ett livsmedel, efter Livsmedelsverkets grupp och namnet. null när gruppen inte hör till någon. */
@@ -288,7 +330,8 @@ const FRAN_DJUR: readonly Allergen[] = ['mjolk', 'agg', 'fisk', 'kraftdjur', 'bl
  */
 export function kostForLivsmedel(namn: string, grupp: string | null, allergener: readonly Allergen[] | null) {
   const kand = allergener !== null
-  const huvud = huvudgruppFor(grupp, namn)
+  // Efter Livsmedelsverkets grupp och inte rutan, så att en kötträtt som visas bland färdiga rätter fortfarande är kött.
+  const huvud = HUVUDGRUPPER.find((h) => grupp !== null && h.grupper.includes(grupp))?.nyckel
   // "Korv veg." ligger bland korvarna, så den är okänd i stället för kött.
   const franDjur = (huvud === 'kott' || huvud === 'fisk') && !/\bveg/i.test(namn)
   let vegetarisk: boolean | null = null
