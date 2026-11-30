@@ -200,7 +200,7 @@ export function Forrad() {
   return (
     // Plats längst ner för den fasta raden, så att den sista saken går att se och trycka på.
     <div className={cn('space-y-5', (visaRad || bort.vantar.length > 0) && 'pb-44 lg:pb-28')}>
-      <SidRubrik rubrik="Mitt förråd" text={alla.length > 0 && <Sammanfattning saker={alla} viktG={summa.viktG} kategorier={summa.grupper.length} />} />
+      <SidRubrik rubrik="Mitt förråd" />
 
       <div className="space-y-2">
         {alla.length > 0 && <Verktygsrad val={val} onVal={setVal} onSok={setSok} saker={alla} visas={visade.length} onOversikt={() => setOppet({ oversikt: true })} />}
@@ -367,6 +367,13 @@ export function Forrad() {
           )}
           <Forslag saknade={saknade} kategorier={fler} onSaknad={(s) => oppnaSok(s.kategori, s.underkategori)} onKategori={(k) => oppnaSok(k)} />
         </div>
+      )}
+
+      {/* Sammanfattningen står längst ner, så att listan börjar direkt under verktygen. */}
+      {alla.length > 0 && (
+        <p className="text-muted-foreground">
+          <Sammanfattning saker={alla} viktG={summa.viktG} kategorier={summa.grupper.length} />
+        </p>
       )}
 
       {visad && (
@@ -644,7 +651,7 @@ function SaknadRuta({ saknad, onValj }: { saknad: SaknadGrundsak; onValj: () => 
   )
 }
 
-/** Den diskreta raden under rubriken: antal saker, kategorier och hela förrådets vikt, med ≈ när någon vikt är uppskattad. */
+/** Den diskreta raden längst ner på sidan: antal saker, kategorier och hela förrådets vikt, med ≈ när någon vikt är uppskattad. */
 function Sammanfattning({ saker, viktG, kategorier }: { saker: Forradssak[]; viktG: number; kategorier: number }) {
   const uppskattad = saker.some((s) => viktstatus(s) === 'uppskattad')
   return (
