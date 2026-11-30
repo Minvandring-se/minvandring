@@ -135,7 +135,7 @@ export function AppSkal() {
           </div>
         </main>
 
-        <Sidfot className="mx-4 mb-[calc(5rem+env(safe-area-inset-bottom))] lg:hidden print:hidden" />
+        <Sidfot className="mx-4 mb-[calc(5rem+env(safe-area-inset-bottom))] sm:mx-6 lg:mx-10 lg:mb-4 2xl:mx-14 3xl:mx-16 print:hidden" />
       </div>
 
       <div className="contents print:hidden">
