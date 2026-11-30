@@ -173,7 +173,8 @@ export const HUVUDGRUPPER: readonly { nyckel: string; etikett: string; grupper: 
     grupper: ['Rött kött', 'Fågel', 'Innanmat och inälvsmat', 'Korv eller liknande produkt', 'Konserverat kött', 'Kött eller köttprodukter', 'Andra djurfetter'],
   },
   { nyckel: 'fisk', etikett: 'Fisk och skaldjur', grupper: ['Fisk', 'Fisk- och skaldjursprodukt', 'Fisk och skaldjur'] },
-  { nyckel: 'mejeri', etikett: 'Mejeri och ägg', grupper: [...MEJERI, 'Ägg'] },
+  // Alternativen till mjölk, till exempel havregurt, står bredvid mejerivarorna. De räknas inte som mejeri för allergenerna.
+  { nyckel: 'mejeri', etikett: 'Mejeri och ägg', grupper: [...MEJERI, 'Ägg', 'Vegetabiliska mejeriprodukter'] },
   {
     nyckel: 'spannmal',
     etikett: 'Gryn, pasta och bröd',
@@ -194,7 +195,7 @@ export const HUVUDGRUPPER: readonly { nyckel: string; etikett: string; grupper: 
   {
     nyckel: 'baljvaxter',
     etikett: 'Baljväxter, nötter och frön',
-    grupper: ['Baljväxter', 'Vegetariska produkter', 'Vegetabiliska mejeriprodukter', 'Nöt, frö eller kärna', 'Nöt eller frö produkt'],
+    grupper: ['Baljväxter', 'Vegetariska produkter', 'Nöt, frö eller kärna', 'Nöt eller frö produkt'],
   },
   {
     nyckel: 'smak',
@@ -234,10 +235,27 @@ export const HUVUDGRUPPER: readonly { nyckel: string; etikett: string; grupper: 
   { nyckel: 'ratter', etikett: 'Färdiga rätter', grupper: MATRATTSGRUPPER },
 ]
 
-/** Huvudgruppen för en av Livsmedelsverkets grupper. null när gruppen inte hör till någon. */
-export function huvudgruppFor(grupp: string | null): string | null {
+/** Livsmedel som hör till en annan huvudgrupp än resten av sin grupp. Namnet avgör. */
+const UNDANTAG: readonly { grupper: readonly string[]; namn: RegExp; huvudgrupp: string }[] = [
+  { grupper: ['Vegetabiliska mejeriprodukter', 'Dessert'], namn: /^glass /i, huvudgrupp: 'sott' },
+  { grupper: ['Vegetabiliska mejeriprodukter'], namn: /^(tofu|tempeh)\b/i, huvudgrupp: 'baljvaxter' },
+]
+
+/** Huvudgruppen för ett livsmedel, efter Livsmedelsverkets grupp och namnet. null när gruppen inte hör till någon. */
+export function huvudgruppFor(grupp: string | null, namn: string): string | null {
   if (grupp === null) return null
-  return HUVUDGRUPPER.find((h) => h.grupper.includes(grupp))?.nyckel ?? null
+  const undantag = UNDANTAG.find((u) => u.grupper.includes(grupp) && u.namn.test(namn))
+  return undantag?.huvudgrupp ?? HUVUDGRUPPER.find((h) => h.grupper.includes(grupp))?.nyckel ?? null
+}
+
+/**
+ * Grupperna att hämta ur databasen för de valda huvudgrupperna, med dem där ett undantag kan höra dit. Svaret kan
+ * därför innehålla livsmedel ur andra huvudgrupper, som sorteras bort med huvudgruppFor.
+ */
+export function grupperAttHamta(huvudgrupper: readonly string[]): string[] {
+  const egna = HUVUDGRUPPER.filter((h) => huvudgrupper.includes(h.nyckel)).flatMap((h) => h.grupper)
+  const undantagna = UNDANTAG.filter((u) => huvudgrupper.includes(u.huvudgrupp)).flatMap((u) => u.grupper)
+  return [...new Set([...egna, ...undantagna])]
 }
 
 /** Grupper med enkla råvaror från växtriket. Med kända allergener går det att säga om livsmedlet är veganskt. */
@@ -270,7 +288,7 @@ const FRAN_DJUR: readonly Allergen[] = ['mjolk', 'agg', 'fisk', 'kraftdjur', 'bl
  */
 export function kostForLivsmedel(namn: string, grupp: string | null, allergener: readonly Allergen[] | null) {
   const kand = allergener !== null
-  const huvud = huvudgruppFor(grupp)
+  const huvud = huvudgruppFor(grupp, namn)
   // "Korv veg." ligger bland korvarna, så den är okänd i stället för kött.
   const franDjur = (huvud === 'kott' || huvud === 'fisk') && !/\bveg/i.test(namn)
   let vegetarisk: boolean | null = null

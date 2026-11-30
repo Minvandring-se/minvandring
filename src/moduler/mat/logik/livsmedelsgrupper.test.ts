@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { allergenerForLivsmedel, arMatratt, HUVUDGRUPPER, huvudgruppFor, kostForLivsmedel, MATRATTSGRUPPER } from './livsmedelsgrupper'
+import { allergenerForLivsmedel, arMatratt, grupperAttHamta, HUVUDGRUPPER, huvudgruppFor,kostForLivsmedel, MATRATTSGRUPPER } from './livsmedelsgrupper'
 
 describe('arMatratt', () => {
   it('räknar färdiga rätter som maträtter, men inte råvaror', () => {
@@ -151,11 +151,36 @@ describe('huvudgrupper', () => {
   })
 
   it('hittar huvudgruppen för en grupp', () => {
-    expect(huvudgruppFor('Rött kött')).toBe('kott')
-    expect(huvudgruppFor('Hårdost')).toBe('mejeri')
-    expect(huvudgruppFor('Soppa')).toBe('ratter')
-    expect(huvudgruppFor('Kosttillskott och hälsopreparat')).toBeNull()
-    expect(huvudgruppFor(null)).toBeNull()
+    expect(huvudgruppFor('Rött kött', 'Nöt entrecote rå')).toBe('kott')
+    expect(huvudgruppFor('Hårdost', 'Hårdost fett 28%')).toBe('mejeri')
+    expect(huvudgruppFor('Soppa', 'Soppa tomat')).toBe('ratter')
+    expect(huvudgruppFor('Kosttillskott och hälsopreparat', 'Näringsjäst')).toBeNull()
+    expect(huvudgruppFor(null, 'Glass sorbet')).toBeNull()
+  })
+
+  it('lägger all glass under sött, även växtbaserad glass och sorbet', () => {
+    expect(huvudgruppFor('Vegetabiliska mejeriprodukter', 'Glass sojaglass mjölkfri fett 11%')).toBe('sott')
+    expect(huvudgruppFor('Vegetabiliska mejeriprodukter', 'Glass havreglass smaksatt')).toBe('sott')
+    expect(huvudgruppFor('Dessert', 'Glass sorbet')).toBe('sott')
+    expect(huvudgruppFor('Dessert', 'Banan friterad m. glass tillagad på restaurang')).toBe('ratter')
+  })
+
+  it('lägger mjölkalternativen vid mejeri, men tofu och tempeh vid baljväxterna', () => {
+    expect(huvudgruppFor('Vegetabiliska mejeriprodukter', 'Havregurt hallon berikad')).toBe('mejeri')
+    expect(huvudgruppFor('Vegetabiliska mejeriprodukter', 'Kokosbaserad bit riven fett ca 20% som alternativ till ost')).toBe('mejeri')
+    expect(huvudgruppFor('Vegetabiliska mejeriprodukter', 'Tofu fast')).toBe('baljvaxter')
+    expect(huvudgruppFor('Vegetabiliska mejeriprodukter', 'Tempeh')).toBe('baljvaxter')
+  })
+
+  it('hämtar också grupperna där ett undantag hör till den valda huvudgruppen', () => {
+    expect(grupperAttHamta(['sott'])).toEqual(expect.arrayContaining(['Snacks', 'Dessert', 'Vegetabiliska mejeriprodukter']))
+    expect(grupperAttHamta(['baljvaxter'])).toContain('Vegetabiliska mejeriprodukter')
+    expect(grupperAttHamta(['kott'])).not.toContain('Dessert')
+    expect(grupperAttHamta([])).toEqual([])
+  })
+
+  it('räknar inte mjölkalternativen som mejeri för kostvalen', () => {
+    expect(kostForLivsmedel('Havregurt naturell', 'Vegetabiliska mejeriprodukter', null)).toEqual({ vegetarisk: null, vegansk: null, glutenfri: null, laktosfri: null })
   })
 })
 

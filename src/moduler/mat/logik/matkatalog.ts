@@ -245,7 +245,7 @@ export function kortForLivsmedel(l: Livsmedelskort): Naringskort {
     marke: null,
     namn: l.namn,
     grupp: l.grupp,
-    nyckel: huvudgruppFor(l.grupp),
+    nyckel: huvudgruppFor(l.grupp, l.namn),
     kcal: l.kcal_per_100g,
     protein: l.protein_per_100g === null ? null : Number(l.protein_per_100g),
     vatten: l.vatten_per_100g === null || l.vatten_per_100g === undefined ? null : Number(l.vatten_per_100g),
