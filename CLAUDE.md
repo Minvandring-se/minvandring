@@ -77,7 +77,9 @@ Frontend-kontroller räcker aldrig. Behörighet ska garanteras av RLS. Testa sä
 
 **P2:** GPX-import, karta, platser längs rutten, hundinformation.
 
-**Inte MVP:** AI-planering, native-app, offlinekartor, e-handel, affiliate, community, social feed, betalvägg.
+**Inte MVP:** AI-planering, native-app, offlinekartor, e-handel, community, social feed, betalvägg.
+
+**Planerat: affiliatelänkar** till butiker för produkter i katalogerna. De ligger bara i detaljvyn (knappen "Till butiken" med etiketten "Annonslänk" intill), aldrig på korten, och får aldrig påverka sortering, filter eller vilka produkter som visas. Reklamen märks enligt marknadsföringslagen, och integritetspolicyn uppdateras innan länkarna går live. Var länkarna sparas bestäms när de byggs.
 
 Vid prioritering: 1) planera en vandring 2) planera tillsammans 3) packning och vikt 4) mat 5) lärdomar 6) karta 7) upptäcka vandringar 8) community 9) AI 10) handel.
 
