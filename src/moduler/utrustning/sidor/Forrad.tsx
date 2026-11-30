@@ -1,4 +1,4 @@
-import { Check, ChartColumn, ChevronDown, ChevronRight, ListPlus, MoreHorizontal, Scale, NotebookPen, Pencil, Plus, RotateCcw, Trash2, Undo2, X } from 'lucide-react'
+import { Check, ChartColumn, ChevronDown, ChevronRight, ListPlus, MoreHorizontal, Scale, NotebookPen, Pencil, Plus, RotateCcw, Search, Trash2, Undo2, X } from 'lucide-react'
 import { Kategoriikon } from '@/moduler/utrustning/komponenter/Kategoriikon'
 import { useEffect, useId, useRef, useState, type ComponentProps, type FormEvent, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
@@ -149,6 +149,21 @@ export function Forrad() {
   // Söktexten läses från den senaste adressen, inte från den som gällde vid förra renderingen, så att inga tecken
   // försvinner när man skriver snabbt.
   const setSok = (sok: string) => setParametrar((forra) => adressFranVal({ ...valFranAdress(forra), sok }), { replace: true })
+  // Det öppna sökfältet: katalogen eller förrådet. Båda är stängda från början, utom när adressen redan har en sökning i förrådet.
+  const [soklage, setSoklage] = useState<Soklage | null>(() => (val.sok ? 'forrad' : null))
+  const [katalogText, setKatalogText] = useState('')
+  /** Öppnar ett sökfält, eller stänger det om det redan är öppet. Den andra sökningens text töms, så att listan visas som vanligt. */
+  function vaxlaSoklage(lage: Soklage) {
+    if (soklage === lage) return stangSoklage()
+    if (lage === 'katalog' && val.sok) setSok('')
+    if (lage === 'forrad') setKatalogText('')
+    setSoklage(lage)
+  }
+  function stangSoklage() {
+    if (soklage === 'forrad' && val.sok) setSok('')
+    setKatalogText('')
+    setSoklage(null)
+  }
   const visade = filtrera(alla, val)
   const oppenSak = oppet !== null && 'sakId' in oppet ? oppet.sakId : null
   // Saken som visas i detaljvyn. Den står i adressen (?sak=<id>), så att bakåtknappen stänger vyn.
@@ -189,12 +204,6 @@ export function Forrad() {
     setIRutan([])
   }
   const sok = oppet !== null && 'sok' in oppet ? oppet : null
-  const laggTillKnapp = (
-    <Button onClick={() => oppnaSok()}>
-      <Plus className="size-4 text-hjortron-ikon" aria-hidden />
-      Lägg till utrustning
-    </Button>
-  )
   const finnsRedan = new Set(alla.flatMap((s) => (s.produkt_id ? [s.produkt_id] : [])))
   // Förslagen längst ner visas bara när hela förrådet visas.
   const heltForrad = !harFilter(val)
@@ -206,11 +215,33 @@ export function Forrad() {
   return (
     // Plats längst ner för den fasta raden, så att den sista saken går att se och trycka på.
     <div className={cn('space-y-5', (visaRad || bort.vantar.length > 0) && 'pb-44 lg:pb-28')}>
-      <SidRubrik rubrik="Mitt förråd" knappar={laggTillKnapp} />
+      <SidRubrik rubrik="Mitt förråd" text={alla.length > 0 && <Sammanfattning saker={alla} viktG={summa.viktG} kategorier={summa.grupper.length} />} />
 
-      {alla.length > 0 && <Oversiktsrad saker={alla} viktG={summa.viktG} kategorier={summa.grupper.length} granskar={!!val.granska} onGranska={() => setVal({ ...val, granska: !val.granska })} />}
+      <div className="space-y-3">
+        <Soklagesknappar aktivt={soklage} visaForrad={alla.length > 0} onValj={vaxlaSoklage} />
 
-      {alla.length > 0 && <Verktygsrad val={val} onVal={setVal} onSok={setSok} saker={alla} visas={visade.length} onOversikt={() => setOppet({ oversikt: true })} />}
+        {soklage === 'forrad' && <Forradssok key="forrad" sok={val.sok} onSok={setSok} onStang={stangSoklage} />}
+
+        {soklage === 'katalog' && (
+          <div className="space-y-3">
+            <Sokyta onStang={stangSoklage}>
+              <SokFalt key="katalog" etikett="Sök i utrustningskatalogen" doldEtikett varde={katalogText} onAndra={setKatalogText} placeholder="Sök i utrustningskatalogen" autofokus />
+            </Sokyta>
+            <ProduktSok
+              finnsRedan={finnsRedan}
+              forrad={alla}
+              inbaddadText={katalogText}
+              onTillagd={hamtaOm}
+              onEgen={(soktext) => setOppet({ ny: { namn: soktext } })}
+            />
+            <button type="button" onClick={() => oppnaSok()} aria-haspopup="dialog" className={cn(textlankStil, 'text-sm font-semibold')}>
+              Fler sätt att lägga till
+            </button>
+          </div>
+        )}
+
+        {alla.length > 0 && <Verktygsrad val={val} onVal={setVal} saker={alla} visas={visade.length} onOversikt={() => setOppet({ oversikt: true })} />}
+      </div>
 
       {sok && (
         <Panel
@@ -648,46 +679,92 @@ function SaknadRuta({ saknad, onValj }: { saknad: SaknadGrundsak; onValj: () => 
   )
 }
 
-/**
- * Den låga översiktsraden under rubriken: hur många saker och kategorier, hela förrådets vikt och Granska vikter,
- * som visar bara saker vars vikt saknas eller är uppskattad. Allt har vikt: då står det i stället.
- */
-function Oversiktsrad({ saker, viktG, kategorier, granskar, onGranska }: { saker: Forradssak[]; viktG: number; kategorier: number; granskar: boolean; onGranska: () => void }) {
-  const status = saker.map(viktstatus)
-  const saknas = status.filter((s) => s === 'saknas').length
-  const uppskattad = status.filter((s) => s === 'uppskattad').length
-  const delar = [uppskattad > 0 && `${uppskattad} med uppskattad vikt`, saknas > 0 && `${saknas} utan vikt`].filter(Boolean).join(', ')
+/** De två sökningarna på Mitt förråd. Bara en är öppen åt gången. */
+type Soklage = 'katalog' | 'forrad'
+
+/** Den diskreta raden under rubriken: antal saker, kategorier och hela förrådets vikt, med ≈ när någon vikt är uppskattad. */
+function Sammanfattning({ saker, viktG, kategorier }: { saker: Forradssak[]; viktG: number; kategorier: number }) {
+  const uppskattad = saker.some((s) => viktstatus(s) === 'uppskattad')
   return (
-    <section aria-label="Översikt" className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border border-border bg-card px-4 py-2">
-      <p className="text-sm text-muted-foreground">
-        <span className="font-semibold text-foreground tabular-nums">{sakerText(saker.length)}</span> · {kategorier === 1 ? '1 kategori' : `${kategorier} kategorier`}
-      </p>
-      <p className="text-sm text-muted-foreground">
-        <span className="font-heading text-xl font-semibold text-foreground tabular-nums">
-          {uppskattad > 0 && <Ungefar />}
-          {formateraVikt(viktG)}
-        </span>{' '}
-        totalt
-      </p>
-      <div className="flex min-h-11 flex-wrap items-center gap-x-3 sm:ml-auto">
-        {delar ? (
-          <>
-            <span className="text-sm text-muted-foreground">
-              <Prick />
-              {delar}
-            </span>
-            <Button variant="outline" aria-pressed={granskar} onClick={onGranska} className={cn(granskar && 'border-primary bg-primary-soft')}>
-              {granskar ? 'Visa alla vikter' : 'Granska vikter'}
-            </Button>
-          </>
-        ) : (
-          <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
-            <Check className="size-4 text-primary" aria-hidden />
-            Alla saker har en känd vikt
-          </span>
-        )}
+    <span className="text-sm tabular-nums">
+      {sakerText(saker.length)} · {kategorier === 1 ? '1 kategori' : `${kategorier} kategorier`} ·{' '}
+      <span className="font-medium text-foreground">
+        {uppskattad && <Ungefar />}
+        {formateraVikt(viktG)}
+      </span>
+    </span>
+  )
+}
+
+/**
+ * De två knapparna som öppnar en sökning: Lägg till utrustning (fylld) och Sök i förrådet (med kant). Den öppna har
+ * en rostfärgad linje under sig, som den aktiva fliken i menyn. Ett nytt tryck stänger sökningen. Etiketterna får
+ * bryta rad på smala skärmar, och knapparna är alltid lika höga.
+ */
+function Soklagesknappar({ aktivt, visaForrad, onValj }: { aktivt: Soklage | null; visaForrad: boolean; onValj: (lage: Soklage) => void }) {
+  const knapp = (lage: Soklage) =>
+    cn(
+      'relative h-auto min-h-12 w-full px-3 py-2 text-center leading-tight whitespace-normal',
+      "after:absolute after:inset-x-4 after:-bottom-2 after:h-1 after:rounded-full after:bg-accent after:content-[''] after:transition-opacity",
+      aktivt === lage ? 'after:opacity-100' : 'after:opacity-0',
+    )
+  return (
+    <div className={cn('grid gap-2 pb-1', visaForrad && 'grid-cols-2')}>
+      <Button aria-pressed={aktivt === 'katalog'} onClick={() => onValj('katalog')} className={knapp('katalog')}>
+        <Plus className="size-4 shrink-0 text-hjortron-ikon" aria-hidden />
+        Lägg till utrustning
+      </Button>
+      {visaForrad && (
+        <Button variant="outline" aria-pressed={aktivt === 'forrad'} onClick={() => onValj('forrad')} className={cn(knapp('forrad'), aktivt === 'forrad' && 'border-primary bg-primary-soft')}>
+          <Search className="size-4 shrink-0" aria-hidden />
+          Sök i förrådet
+        </Button>
+      )}
+    </div>
+  )
+}
+
+/** Den mörkgröna ytan med höjdkurvor runt ett öppet sökfält, med ett kryss som stänger sökningen. */
+function Sokyta({ onStang, children }: { onStang: () => void; children: ReactNode }) {
+  return (
+    <div className="relative overflow-hidden rounded-yta bg-yta-stark px-3 py-4 sm:p-5">
+      <Hojdkurvor variant="sok" />
+      <div className="relative flex items-center gap-1">
+        <div className="min-w-0 flex-1">{children}</div>
+        <IkonKnapp etikett="Stäng sökningen" yta="mork" onClick={onStang}>
+          <X className="size-5" aria-hidden />
+        </IkonKnapp>
       </div>
-    </section>
+    </div>
+  )
+}
+
+/**
+ * Sökningen bland ens egna saker, som filtrerar listan direkt. Texten hålls i fältet medan man skriver, eftersom
+ * adressen uppdateras efter fältet. Ändras sökningen utifrån (till exempel Visa hela förrådet) följer fältet med.
+ */
+function Forradssok({ sok, onSok, onStang }: { sok: string; onSok: (sok: string) => void; onStang: () => void }) {
+  const [text, setText] = useState(sok)
+  const del = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!del.current?.contains(document.activeElement)) setText(sok)
+  }, [sok])
+  return (
+    <Sokyta onStang={onStang}>
+      <div ref={del}>
+        <SokFalt
+          etikett="Sök bland dina saker"
+          doldEtikett
+          varde={text}
+          onAndra={(t) => {
+            setText(t)
+            onSok(t)
+          }}
+          placeholder="Sök bland dina saker"
+          autofokus
+        />
+      </div>
+    </Sokyta>
   )
 }
 
@@ -749,19 +826,12 @@ interface Radhjalp {
 }
 
 /**
- * Verktygsraden: sök i förrådet, Filter (kategori och underkategori i en panel), sortering och Viktöversikt. I mobil
- * har sökfältet en egen rad. De aktiva filtren står under raden, och när ett filter är på hur mycket som visas.
+ * Verktygsraden: Filter (kategori och underkategori i en panel), sortering och Viktöversikt. Den styr förrådets lista,
+ * också när katalogsöket är öppet. De aktiva filtren står under raden, och när ett filter är på hur mycket som visas.
  */
-function Verktygsrad({ val, onVal, onSok, saker, visas, onOversikt }: { val: Listval; onVal: (val: Listval) => void; onSok: (sok: string) => void; saker: Forradssak[]; visas: number; onOversikt: () => void }) {
+function Verktygsrad({ val, onVal, saker, visas, onOversikt }: { val: Listval; onVal: (val: Listval) => void; saker: Forradssak[]; visas: number; onOversikt: () => void }) {
   const id = useId()
   const [filterOppet, setFilterOppet] = useState(false)
-  // Söktexten hålls i fältet medan man skriver, eftersom adressen uppdateras efter fältet. Ändras sökningen
-  // utifrån (till exempel Visa hela förrådet) medan fältet inte har fokus följer fältet med.
-  const [text, setText] = useState(val.sok)
-  const sokdel = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!sokdel.current?.contains(document.activeElement)) setText(val.sok)
-  }, [val.sok])
   const rensa = () => onVal({ ...valjKategori(val, '', ''), granska: false })
   const underetikett = underkategorivalIForradet(saker, val.kategori, val.underkategori).find((u) => u.nyckel === val.underkategori)?.etikett
   const aktiva: AktivtFilter[] = val.kategori
@@ -772,41 +842,23 @@ function Verktygsrad({ val, onVal, onSok, saker, visas, onOversikt }: { val: Lis
     : []
   if (val.granska) aktiva.push({ nyckel: 'granska', text: 'Saknad eller uppskattad vikt', onTaBort: () => onVal({ ...val, granska: false }) })
   return (
-    <section aria-label="Sök och sortera" className="space-y-2">
-      {/* Den mörkgröna sökytan med höjdkurvor, som på de andra söksidorna, men bara med sökfältet och knapparna. */}
-      <div className="relative overflow-hidden rounded-yta bg-yta-stark px-3 py-4 sm:p-5">
-        <Hojdkurvor variant="sok" />
-        <div className="relative flex flex-col gap-2 md:flex-row md:items-center">
-        <div ref={sokdel} className="min-w-0 flex-1">
-          <SokFalt
-            etikett="Sök i förrådet"
-            doldEtikett
-            varde={text}
-            onAndra={(t) => {
-              setText(t)
-              onSok(t)
-            }}
-            placeholder="Sök i förrådet"
-          />
-        </div>
-        <div className="flex items-center gap-2">
-          <Filterknapp antal={aktiva.length} onOppna={() => setFilterOppet(true)} kompakt />
-          <label htmlFor={`${id}-sortera`} className="sr-only">
-            Sortera
-          </label>
-          <Select id={`${id}-sortera`} className="w-auto min-w-0 flex-1 md:flex-none" value={val.sortering} onChange={(e) => onVal({ ...val, sortering: e.target.value as Listval['sortering'] })}>
-            {SORTERINGAR.map((s) => (
-              <option key={s.varde} value={s.varde}>
-                {s.etikett}
-              </option>
-            ))}
-          </Select>
-          <Button variant="outline" aria-haspopup="dialog" onClick={onOversikt} className="shrink-0 gap-2 px-3">
-            <ChartColumn className="size-4" aria-hidden />
-            Viktöversikt
-          </Button>
-        </div>
-        </div>
+    <section aria-label="Filtrera och sortera" className="space-y-2">
+      <div className="flex items-center gap-2">
+        <Filterknapp antal={aktiva.length} onOppna={() => setFilterOppet(true)} kompakt />
+        <label htmlFor={`${id}-sortera`} className="sr-only">
+          Sortera
+        </label>
+        <Select id={`${id}-sortera`} className="w-auto min-w-0 flex-1 md:flex-none" value={val.sortering} onChange={(e) => onVal({ ...val, sortering: e.target.value as Listval['sortering'] })}>
+          {SORTERINGAR.map((s) => (
+            <option key={s.varde} value={s.varde}>
+              {s.etikett}
+            </option>
+          ))}
+        </Select>
+        <Button variant="outline" aria-haspopup="dialog" onClick={onOversikt} className="shrink-0 gap-2 px-3">
+          <ChartColumn className="size-4" aria-hidden />
+          Viktöversikt
+        </Button>
       </div>
       <AktivaFilter filter={aktiva} onRensaAllt={rensa} />
       {harFilter(val) && (

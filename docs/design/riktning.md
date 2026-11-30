@@ -81,6 +81,7 @@ Skandinavisk, lugn och naturnära, som en välgjord fjällkarta. Allt ska gå at
 
 - Kort med bild på översiktssidorna (turkortet, turens översikt, Mina matplaner, recepten och tipsen) använder `Bildkort` (`src/components/ui/bildkort.tsx`). Brett kort: texten till vänster och bilden till höger (40 procent) med en båge i kortets färg. Smalt kort: bilden överst, 200 px, som tonar ut mot texten. Kort som går att trycka på lyfts vid hovring och fokus.
 - Alla sökfält använder `SokFalt` (`src/components/ui/sokfalt.tsx`) med samma utseende som i Matkatalogen. Skriv inga egna sökfält.
+- Mitt förråd har två sökningar som delar plats, som i Apple Music: knapparna Lägg till utrustning (fylld) och Sök i förrådet (med kant) under rubriken, och en rostfärgad linje under den som är öppen. Båda är stängda från början. Den öppna sökningens fält står på den mörkgröna ytan med höjdkurvor och får fokus, med ett kryss som stänger. Katalogsöket visar träffarna under ytan och länken Fler sätt att lägga till, som öppnar panelen Lägg till utrustning. Under det ligger en tunn rad med Filter, sortering och Viktöversikt, som alltid styr förrådets lista.
 
 ## Två accentfärger: rost och hjortron
 

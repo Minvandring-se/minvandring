@@ -4,7 +4,7 @@ Mitt förråd, ens egna saker med vikt, och Utrustningskatalogen med MinVandring
 
 ## Sidor
 
-- `/forrad`: Mitt förråd (`Forrad`): lägga till från katalogen eller en egen sak, ändra, se vikten per kategori, ditt kök och lägga saker i en tur.
+- `/forrad`: Mitt förråd (`Forrad`): två sökningar under rubriken (katalogen för att lägga till och de egna sakerna), lägga till från katalogen eller en egen sak, ändra, se vikten per kategori, ditt kök och lägga saker i en tur.
 - `/utrustning`: Utrustningskatalogen (`Utrustningskatalog`), med sök och filter.
 
 ## Tabeller i databasen

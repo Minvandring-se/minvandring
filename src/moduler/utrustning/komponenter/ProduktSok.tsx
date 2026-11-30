@@ -50,6 +50,11 @@ interface Props {
   startUnderkategori?: UnderkategoriNyckel
   /** Användaren vill skriva in saken själv med alla uppgifter. Namnet följer med, och den valda kategorin som förval. */
   onEgen: (soktext: string, kategori?: KategoriNyckel, underkategori?: UnderkategoriNyckel) => void
+  /**
+   * Söktexten från ett fält utanför, som katalogsöket på Mitt förråd. Då visas bara träffarna och stegen efter ett
+   * val (storlek och kök), utan kategorival, sökfält, länkar och snabbval.
+   */
+  inbaddadText?: string
 }
 
 /** Flest produkter som hämtas åt gången. Listan scrollar, så alla i en kategori ska få plats. */
@@ -67,9 +72,11 @@ const radKlass =
  * Första steget i Lägg till: välj kategori och märke och sök i produktkatalogen.
  * Varje modell är en rad. Har den flera storlekar väljer man en av dem, annars läggs saken till direkt.
  */
-export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, startUnderkategori, onTillagd, onEgen }: Props) {
+export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, startUnderkategori, onTillagd, onEgen, inbaddadText }: Props) {
   const id = useId()
-  const [text, setText] = useState('')
+  const [egenText, setText] = useState('')
+  const inbaddad = inbaddadText !== undefined
+  const text = inbaddad ? inbaddadText : egenText
   const [kategori, setKategori] = useState<KategoriNyckel | ''>(startKategori ?? '')
   const [underkategori, setUnderkategori] = useState<UnderkategoriNyckel | ''>(startKategori && startUnderkategori ? startUnderkategori : '')
   const [marke, setMarke] = useState('')
@@ -211,6 +218,36 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
       </div>
     )
 
+  if (inbaddad)
+    return (
+      <div className="@container space-y-3">
+        <p role="status" className={cn('flex items-center gap-2 rounded-md bg-hjortron-soft px-3 py-2 text-sm font-medium text-hjortron-strong', !senast && 'sr-only')}>
+          {senast && <Check className="size-4 shrink-0" aria-hidden />}
+          {senast}
+        </p>
+        {sokbar && (
+          <Traffar
+            id={id}
+            sokbar={sokbar}
+            aktuellt={aktuellt}
+            modeller={modeller}
+            tomText={harText ? 'Inga produkter matchar din sökning.' : `Katalogen har inga produkter i ${valdEtikett} än.`}
+            utfalld={utfalld}
+            setUtfalld={setUtfalld}
+            finnsRedan={finnsRedan}
+            nyss={nyss}
+            upptagen={upptagen}
+            onValj={valj}
+          />
+        )}
+        {fel && (
+          <p role="alert" className="text-sm text-destructive">
+            {fel}
+          </p>
+        )}
+      </div>
+    )
+
   return (
     // Ligger i en Panel, som har rubriken och stängknappen.
     <div className="@container space-y-4">
@@ -330,68 +367,19 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
         />
       )}
 
-      <div className="space-y-2">
-        <div aria-live="polite" className="text-sm text-muted-foreground">
-          {sokbar && !aktuellt && (
-            <Laddar text="Hämtar produkterna" className="space-y-2">
-              <Skelett className="h-14 rounded-lg" />
-              <Skelett className="h-14 rounded-lg" />
-            </Laddar>
-          )}
-          {aktuellt && 'fel' in aktuellt && <Laddfel vad="produkterna" />}
-          {modeller?.length === 0 && (
-            // "Inga produkter matchar" sägs bara när man har sökt. En kategori utan produkter är något annat.
-            <TomtLage kompakt text={harText ? 'Inga produkter matchar din sökning.' : `Katalogen har inga produkter i ${valdEtikett} än.`} />
-          )}
-          {modeller && modeller.length > 0 && (
-            <p id={`${id}-antal`} className="font-medium text-foreground">
-              {antalText(modeller.length)}
-              {aktuellt && 'avkortad' in aktuellt && aktuellt.avkortad && <span className="font-normal text-muted-foreground">. Skriv mer för att se fler.</span>}
-            </p>
-          )}
-        </div>
-
-        {/*
-          I en smal ruta, som i mobilen, följer listan rutans egen scroll, så att fler träffar syns samtidigt. När rutan
-          är bred har listan en fast höjd för ungefär fem rader och scrollar för sig, med finger, mus eller tangentbord.
-        */}
-        {modeller && modeller.length > 0 && (
-          <div
-            role="group"
-            tabIndex={0}
-            aria-labelledby={`${id}-antal`}
-            className="rounded-lg border border-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring @2xl:max-h-96 @2xl:overflow-y-auto @2xl:overscroll-contain"
-          >
-            <ul className="divide-y divide-border">
-              {modeller.map((m) => (
-                <li key={m.nyckel}>
-                  {m.varianter.length === 1 ? (
-                    <Produktrad
-                      produkt={m.varianter[0]}
-                      rubrik={produktnamn(m)}
-                      underrad={m.varianter[0].version}
-                      finnsRedan={finnsRedan.has(m.varianter[0].id)}
-                      nyss={nyss.has(m.varianter[0].id)}
-                      upptagen={upptagen}
-                      onValj={valj}
-                    />
-                  ) : (
-                    <Modellrad
-                      modell={m}
-                      utfalld={utfalld === m.nyckel}
-                      onVaxla={() => setUtfalld((u) => (u === m.nyckel ? null : m.nyckel))}
-                      finnsRedan={finnsRedan}
-                      nyss={nyss}
-                      upptagen={upptagen}
-                      onValj={valj}
-                    />
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </div>
+      <Traffar
+        id={id}
+        sokbar={sokbar}
+        aktuellt={aktuellt}
+        modeller={modeller}
+        tomText={harText ? 'Inga produkter matchar din sökning.' : `Katalogen har inga produkter i ${valdEtikett} än.`}
+        utfalld={utfalld}
+        setUtfalld={setUtfalld}
+        finnsRedan={finnsRedan}
+        nyss={nyss}
+        upptagen={upptagen}
+        onValj={valj}
+      />
 
       </div>
       </div>
@@ -402,6 +390,95 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
         </p>
       )}
 
+    </div>
+  )
+}
+
+/**
+ * Träffarna i katalogen: antalet, en rad per modell och laddning, fel och tomt läge. I en smal ruta, som i mobilen,
+ * följer listan sidans eller rutans scroll. När rutan är bred har listan en fast höjd för ungefär fem rader och scrollar för sig.
+ */
+function Traffar({
+  id,
+  sokbar,
+  aktuellt,
+  modeller,
+  tomText,
+  utfalld,
+  setUtfalld,
+  finnsRedan,
+  nyss,
+  upptagen,
+  onValj,
+}: {
+  id: string
+  sokbar: boolean
+  aktuellt: Lage
+  modeller: Modell[] | null
+  tomText: string
+  utfalld: string | null
+  setUtfalld: (f: (u: string | null) => string | null) => void
+  finnsRedan: ReadonlySet<string>
+  nyss: ReadonlySet<string>
+  upptagen: boolean
+  onValj: (p: Produkt) => void
+}) {
+  return (
+    <div className="space-y-2">
+      <div aria-live="polite" className="text-sm text-muted-foreground">
+        {sokbar && !aktuellt && (
+          <Laddar text="Hämtar produkterna" className="space-y-2">
+            <Skelett className="h-14 rounded-lg" />
+            <Skelett className="h-14 rounded-lg" />
+          </Laddar>
+        )}
+        {aktuellt && 'fel' in aktuellt && <Laddfel vad="produkterna" />}
+        {/* "Inga produkter matchar" sägs bara när man har sökt. En kategori utan produkter är något annat. */}
+        {modeller?.length === 0 && <TomtLage kompakt text={tomText} />}
+        {modeller && modeller.length > 0 && (
+          <p id={`${id}-antal`} className="font-medium text-foreground">
+            {antalText(modeller.length)}
+            {aktuellt && 'avkortad' in aktuellt && aktuellt.avkortad && <span className="font-normal text-muted-foreground">. Skriv mer för att se fler.</span>}
+          </p>
+        )}
+      </div>
+
+      {modeller && modeller.length > 0 && (
+        <div
+          role="group"
+          tabIndex={0}
+          aria-labelledby={`${id}-antal`}
+          className="rounded-lg border border-border bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring @2xl:max-h-96 @2xl:overflow-y-auto @2xl:overscroll-contain"
+        >
+          <ul className="divide-y divide-border">
+            {modeller.map((m) => (
+              <li key={m.nyckel}>
+                {m.varianter.length === 1 ? (
+                  <Produktrad
+                    produkt={m.varianter[0]}
+                    rubrik={produktnamn(m)}
+                    underrad={m.varianter[0].version}
+                    finnsRedan={finnsRedan.has(m.varianter[0].id)}
+                    nyss={nyss.has(m.varianter[0].id)}
+                    upptagen={upptagen}
+                    onValj={onValj}
+                  />
+                ) : (
+                  <Modellrad
+                    modell={m}
+                    utfalld={utfalld === m.nyckel}
+                    onVaxla={() => setUtfalld((u) => (u === m.nyckel ? null : m.nyckel))}
+                    finnsRedan={finnsRedan}
+                    nyss={nyss}
+                    upptagen={upptagen}
+                    onValj={onValj}
+                  />
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   )
 }
