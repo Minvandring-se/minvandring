@@ -461,6 +461,17 @@ export function viktstorlekText(underkategori: string, egenskaper: Record<string
   return kon ? `${kon}, ${storlek}` : storlek[0].toUpperCase() + storlek.slice(1)
 }
 
+/**
+ * Versionen och kön och storleken för vikten, som de står efter namnet: "Dam, vikt i storlek M". Versionen hoppas över
+ * när den bara är könet, så att det inte blir "Dam, Dam, …".
+ */
+export function versionOchViktstorlek(version: string | null, underkategori: string, egenskaper: Record<string, unknown> | null | undefined): string[] {
+  const vikt = viktstorlekText(underkategori, egenskaper)
+  const v = version?.trim() || null
+  const samma = v !== null && vikt !== null && vikt.toLocaleLowerCase('sv-SE').startsWith(`${v.toLocaleLowerCase('sv-SE')},`)
+  return [samma ? null : v, vikt].filter((d): d is string => d !== null)
+}
+
 /** Fillpower anges bara för dun. */
 function isoleringsregler(e: Record<string, unknown>): string[] {
   return !saknas(e.fillpower) && e.fyllning === 'syntet' ? ['fillpower: anges bara för dun'] : []

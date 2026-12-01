@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { grupperAttHamta, huvudgruppFor } from '@/moduler/mat/logik/livsmedelsgrupper'
 import { monsterForDatabasen, rangordnaLivsmedel } from '@/moduler/mat/logik/livsmedel'
 import { kortForLivsmedel, kortForVara, rakna, type Livsmedelskort, type Naringskort, type Varukort } from '@/moduler/mat/logik/matkatalog'
+import { arUuid } from '@/lib/id'
 import { supabase } from '@/lib/supabase'
 import type { Livsmedel, Varukatalogvara } from '@/lib/typer'
 import { rangordnaVaror, varumonster } from '@/moduler/mat/logik/varukatalog'
@@ -157,7 +158,10 @@ export async function hamtaNaringsrader(del: 'varor' | 'livsmedel', idn: readonl
   if (!supabase) return 'fel'
   if (idn.length === 0) return []
   if (del === 'varor') {
-    const { data, error } = await supabase.from('varukatalog').select('*').in('id', [...idn])
+    // Ett id som inte är ett uuid (till exempel en gammal länk) finns inte, och skickas inte till databasen.
+    const giltiga = idn.filter(arUuid)
+    if (giltiga.length === 0) return idn.map(() => null)
+    const { data, error } = await supabase.from('varukatalog').select('*').in('id', giltiga)
     if (error) return 'fel'
     const rader = (data as Varukatalogvara[] | null) ?? []
     return idn.map((id) => {
@@ -166,6 +170,7 @@ export async function hamtaNaringsrader(del: 'varor' | 'livsmedel', idn: readonl
     })
   }
   const nummer = idn.map(Number).filter((n) => Number.isInteger(n) && n > 0)
+  if (nummer.length === 0) return idn.map(() => null)
   const { data, error } = await supabase.from('livsmedel').select('*').in('nummer', nummer)
   if (error) return 'fel'
   const rader = (data as Livsmedel[] | null) ?? []
