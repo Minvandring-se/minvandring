@@ -6,6 +6,7 @@ import { glomTurlistan } from '@/moduler/turer/komponenter/turlistaMinne'
 import { Deltagarlista } from '@/moduler/turer/komponenter/Deltagarlista'
 import { AttGoraITuren } from '@/moduler/turer/komponenter/AttGoraITuren'
 import { EtapperIOversikten } from '@/moduler/turer/komponenter/EtapperIOversikten'
+import { MinaPaminnelser } from '@/moduler/turer/komponenter/MinaPaminnelser'
 import { DetHarKommer } from '@/moduler/turer/komponenter/DetHarKommer'
 import { NastaSteg } from '@/moduler/turer/komponenter/NastaSteg'
 import { useEtapper } from '@/moduler/turer/hookar/useEtapper'
@@ -96,6 +97,7 @@ export function TurOversikt() {
             kanAndra={kanAndra(minRoll)}
           />
         </div>
+        <MinaPaminnelser turId={tur.id} className={BRED} />
         <EtapperIOversikten tur={tur} kanAndra={kanAndra(minRoll)} etapper={siffror.etapper} className={BRED} />
         <DinVikt turId={tur.id} lage={siffror.dinVikt} />
         <MatPerDag turId={tur.id} lage={siffror.mat} className={BRED} />
