@@ -10,6 +10,7 @@ import { KATEGORIER } from '../src/moduler/utrustning/logik/forrad'
 import { AVDELNINGAR, ENHETER } from '../src/moduler/mat/logik/handla'
 import { ALLERGENER } from '../src/moduler/mat/logik/kost'
 import { AMNEN } from '../src/moduler/komihag/logik/lardomar'
+import { MEJLVAL } from '../src/moduler/konto/logik/mejl'
 import { NOTISTYPER } from '../src/moduler/vanner/logik/notiser'
 import { BOENDEN } from '../src/moduler/turer/logik/etapper'
 import { godkanda, importera } from '../src/moduler/utrustning/logik/katalogimport'
@@ -89,6 +90,19 @@ async function nyDatabas(migreringar: (fil: string) => boolean = () => true): Pr
     alter default privileges in schema public grant execute on functions to anon, authenticated;
     -- Supabase skapar rls_auto_enable själv (automatisk RLS). En kopia utan search_path, som i ett nytt projekt.
     create function public.rls_auto_enable() returns event_trigger language plpgsql security definer as $$ begin end $$;
+    -- Edge Functions anropar med service_role.
+    create role service_role nologin;
+    -- Enkla kopior av pg_cron, pg_net och Vault, så att migreringarna med schemalagda jobb går att köra här.
+    create schema cron;
+    create table cron.job (jobname text primary key, schedule text, command text);
+    create function cron.schedule(namn text, tid text, kommando text) returns bigint language sql as
+      $$ insert into cron.job values (namn, tid, kommando) on conflict (jobname) do update set schedule = excluded.schedule, command = excluded.command; select 1::bigint $$;
+    create schema net;
+    create table net.anrop (id bigserial primary key, url text, headers jsonb, body jsonb);
+    create function net.http_post(url text, headers jsonb default '{}', body jsonb default '{}') returns bigint language sql as
+      $$ insert into net.anrop (url, headers, body) values (url, headers, body) returning id $$;
+    create schema vault;
+    create table vault.decrypted_secrets (name text primary key, decrypted_secret text);
   `)
   await korMigreringar(ny, migreringar)
   return ny
@@ -164,6 +178,14 @@ describe('funktionerna i public', () => {
     'public.vanlank_agare(text)',
     'public.skydda_gruppmedlem()',
     'public.grupper_utan_vanskap()',
+    'public.notis_mejl()',
+    'public.avregistreringskod(uuid)',
+    'public.mejlko(integer)',
+    'public.mejl_markera(uuid, boolean)',
+    'public.kor_mejlko()',
+    'public.paminnelser_utan_tur()',
+    'public.paminnelse_nytt_datum()',
+    'public.dagliga_paminnelser()',
   ]
   const forInloggade = [
     'public.ar_medlem(uuid)',
@@ -199,14 +221,15 @@ describe('funktionerna i public', () => {
     'public.spara_grupp(uuid, text, uuid[])',
     'public.spara_packmall(uuid, text)',
     'public.anvand_packmall(uuid, uuid)',
+    'public.mejl_pa_igen()',
   ]
 
-  it('anon kan bara anropa förhandsvyn av en inbjudan', async () => {
+  it('anon kan bara anropa förhandsvyn av en inbjudan och avregistreringen från mejl', async () => {
     const r = await db.query<{ f: string }>(`
       select p.oid::regprocedure::text as f from pg_proc p
       where p.pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute')
       order by 1`)
-    expect(r.rows.map((x) => x.f)).toEqual(['inbjudan_forhandsvy(text)'])
+    expect(r.rows.map((x) => x.f)).toEqual(['avregistrera(text)', 'inbjudan_forhandsvy(text)'])
   })
 
   it('går inte att anropa utan inloggning', async () => {
@@ -5984,5 +6007,286 @@ describe('att göra i turen', () => {
     // En borttagning skickar bara id, eftersom Realtime skickar borttagningar till alla som lyssnar.
     const r = await db.query<{ r: string }>(`select relreplident as r from pg_class where oid = 'public.uppgifter'::regclass`)
     expect(r.rows[0].r).toBe('d')
+  })
+})
+
+describe('mejl', () => {
+  // Egna användare: Ada och Bo har bekräftade adresser, Obekräftad har det inte.
+  const ADA = '00000000-0000-0000-0000-0000000005a1'
+  const BO = '00000000-0000-0000-0000-0000000005a2'
+  const OBEKRAFTAD = '00000000-0000-0000-0000-0000000005a3'
+
+  beforeAll(async () => {
+    await db.exec(`
+      insert into auth.users (id, email) values ('${ADA}', 'ada@exempel.se'), ('${BO}', 'bo@exempel.se');
+      insert into auth.users (id, email, email_confirmed_at) values ('${OBEKRAFTAD}', 'ny@exempel.se', null);
+    `)
+  })
+
+  /** En notis som databasen skapar, som triggrarna gör. Ger mejlstatusen. */
+  async function notis(till: string, typ = 'tillagd_i_tur') {
+    const r = await db.query<{ id: string; mejl: string | null }>(`insert into public.notiser (user_id, typ, text) values ($1, $2, 'Oscar lade till dig i Sarek') returning id, mejl`, [till, typ])
+    return r.rows[0]
+  }
+
+  const avregKod = async (vem: string) => (await db.query<{ kod: string }>('select public.avregistreringskod($1) as kod', [vem])).rows[0].kod
+
+  it('ger notisen ska för en bekräftad adress, och hoppar över obekräftade och sorter som inte mejlas', async () => {
+    expect((await notis(ADA)).mejl).toBe('ska')
+    expect((await notis(OBEKRAFTAD)).mejl).toBe('hoppas_over')
+    expect((await notis(ADA, 'gick_med')).mejl).toBeNull()
+  })
+
+  it('följer inställningen per sort, och bara ägaren läser och ändrar sina inställningar', async () => {
+    await som(BO, (tx) => tx.query(`insert into public.notisinstallningar (user_id, mejl_tillagd_i_tur) values ('${BO}', false)`))
+    expect((await notis(BO)).mejl).toBe('hoppas_over')
+    expect((await notis(BO, 'vanforfragan')).mejl).toBe('ska')
+    expect((await som(ADA, (tx) => tx.query(`select * from public.notisinstallningar where user_id = '${BO}'`))).rows).toEqual([])
+    const andrade = await som(ADA, (tx) => tx.query(`update public.notisinstallningar set mejl_tillagd_i_tur = true where user_id = '${BO}'`))
+    expect(andrade.affectedRows).toBe(0)
+    await forvantaFel(som(ADA, (tx) => tx.query(`insert into public.notisinstallningar (user_id) values ('${OBEKRAFTAD}')`)))
+    // Avregistreringen och koden går inte att ändra direkt.
+    await forvantaFel(som(BO, (tx) => tx.query(`update public.notisinstallningar set avregistrerad = null where user_id = '${BO}'`)))
+    await forvantaFel(som(BO, (tx) => tx.query(`update public.notisinstallningar set avregistreringskod = 'x' where user_id = '${BO}'`)))
+    // Mejlstatusen på notiserna går inte heller att ändra.
+    await forvantaFel(som(BO, (tx) => tx.query(`update public.notiser set mejl = 'ska' where user_id = '${BO}'`)))
+  })
+
+  it('avregistrera fungerar utan inloggning, bara med rätt kod och bara för den personen', async () => {
+    const kod = await avregKod(ADA)
+    expect(kod).toMatch(/^[0-9a-f]{48}$/)
+    expect(await kanAnropa('anon', 'public.avregistrera(text)')).toBe(true)
+    const fel = kod.slice(0, -1) + (kod.endsWith('0') ? '1' : '0')
+    await somAnon((tx) => tx.query(`select public.avregistrera('fel')`))
+    await somAnon((tx) => tx.query('select public.avregistrera($1)', [fel]))
+    expect((await db.query(`select 1 from public.notisinstallningar where avregistrerad is not null and user_id = '${ADA}'`)).rows).toHaveLength(0)
+    await somAnon((tx) => tx.query('select public.avregistrera($1)', [kod]))
+    const r = await db.query<{ user_id: string }>(`select user_id from public.notisinstallningar where avregistrerad is not null and user_id in ('${ADA}', '${BO}')`)
+    expect(r.rows).toEqual([{ user_id: ADA }])
+    expect((await notis(ADA)).mejl).toBe('hoppas_over')
+    // anon når inget annat.
+    await forvantaFel(somAnon((tx) => tx.query('select * from public.notisinstallningar')))
+    await forvantaFel(somAnon((tx) => tx.query('select public.mejl_pa_igen()')))
+    // Slå på igen, bara för sig själv.
+    await som(BO, (tx) => tx.query('select public.mejl_pa_igen()'))
+    expect((await db.query(`select 1 from public.notisinstallningar where avregistrerad is not null and user_id = '${ADA}'`)).rows).toHaveLength(1)
+    await som(ADA, (tx) => tx.query('select public.mejl_pa_igen()'))
+    expect((await notis(ADA)).mejl).toBe('ska')
+  })
+
+  it('kön hoppar över lästa, dolda och avregistrerade notiser och ger bara bekräftade adresser, och bara service_role når den', async () => {
+    expect(await kanAnropa('authenticated', 'public.mejlko(integer)')).toBe(false)
+    expect(await kanAnropa('authenticated', 'public.mejl_markera(uuid, boolean)')).toBe(false)
+    for (const f of ['public.mejlko(integer)', 'public.mejl_markera(uuid, boolean)']) {
+      const r = await db.query<{ ok: boolean }>("select has_function_privilege('service_role', $1, 'execute') as ok", [f])
+      expect(r.rows[0].ok, f).toBe(true)
+    }
+    const last = await notis(ADA)
+    await db.query('update public.notiser set last = now() where id = $1', [last.id])
+    const dold = await notis(ADA, 'vanforfragan')
+    const ko = await db.query<{ id: string; epost: string; kod: string }>('select * from public.mejlko(50)')
+    const ids = ko.rows.map((r) => r.id)
+    expect(ids).not.toContain(last.id)
+    expect(ids).not.toContain(dold.id)
+    const adresser = ko.rows.map((r) => r.epost)
+    expect(adresser).toContain('ada@exempel.se')
+    expect(adresser).not.toContain('ny@exempel.se')
+    const ada = ko.rows.find((r) => r.epost === 'ada@exempel.se')!
+    expect(ada.kod).toBe(await avregKod(ADA))
+    expect((await db.query<{ mejl: string }>('select mejl from public.notiser where id = $1', [last.id])).rows[0].mejl).toBe('hoppas_over')
+    // Raderna är lämnade: ett anrop till får dem inte igen.
+    expect((await db.query('select * from public.mejlko(50)')).rows).toEqual([])
+    expect((await db.query<{ mejl: string }>('select mejl from public.notiser where id = $1', [ada.id])).rows[0].mejl).toBe('skickas')
+    await db.query('select public.mejl_markera($1, true)', [ada.id])
+    expect((await db.query<{ mejl: string }>('select mejl from public.notiser where id = $1', [ada.id])).rows[0].mejl).toBe('skickat')
+    // Ett skickat mejl går inte att markera om.
+    await db.query('select public.mejl_markera($1, false)', [ada.id])
+    expect((await db.query<{ mejl: string }>('select mejl from public.notiser where id = $1', [ada.id])).rows[0].mejl).toBe('skickat')
+    for (const r of ko.rows.filter((x) => x.id !== ada.id)) await db.query('select public.mejl_markera($1, true)', [r.id])
+  })
+
+  it('försöker ett misslyckat mejl igen högst tre gånger, och en lämnad notis som aldrig besvarades igen', async () => {
+    const n = await notis(ADA)
+    for (let i = 0; i < 3; i++) {
+      const ko = await db.query<{ id: string }>('select id from public.mejlko(50)')
+      expect(ko.rows.map((r) => r.id), `försök ${i + 1}`).toContain(n.id)
+      for (const r of ko.rows) await db.query('select public.mejl_markera($1, $2)', [r.id, r.id !== n.id])
+    }
+    expect((await db.query<{ id: string }>('select id from public.mejlko(50)')).rows.map((r) => r.id)).not.toContain(n.id)
+    expect((await db.query<{ mejl: string }>('select mejl from public.notiser where id = $1', [n.id])).rows[0].mejl).toBe('hoppas_over')
+    // Lämnad för elva minuter sedan utan svar: försöks igen.
+    const h = await notis(ADA)
+    expect((await db.query<{ id: string }>('select id from public.mejlko(50)')).rows.map((r) => r.id)).toContain(h.id)
+    await db.query(`update public.notiser set mejl_lamnad = now() - interval '11 minutes' where id = $1`, [h.id])
+    expect((await db.query<{ id: string }>('select id from public.mejlko(50)')).rows.map((r) => r.id)).toContain(h.id)
+    await db.query('select public.mejl_markera($1, true)', [h.id])
+  })
+
+  it('kontrollerar valen och adressen igen när mejlet ska skickas', async () => {
+    const n = await notis(ADA)
+    await som(ADA, (tx) => tx.query(`insert into public.notisinstallningar (user_id, mejl_tillagd_i_tur) values ('${ADA}', false) on conflict (user_id) do update set mejl_tillagd_i_tur = false`))
+    expect((await db.query<{ id: string }>('select id from public.mejlko(50)')).rows.map((r) => r.id)).not.toContain(n.id)
+    await som(ADA, (tx) => tx.query(`update public.notisinstallningar set mejl_tillagd_i_tur = true where user_id = '${ADA}'`))
+    const m = await notis(ADA)
+    await db.query(`update auth.users set email_confirmed_at = null where id = '${ADA}'`)
+    expect((await db.query<{ id: string }>('select id from public.mejlko(50)')).rows.map((r) => r.id)).not.toContain(m.id)
+    await db.query(`update auth.users set email_confirmed_at = now() where id = '${ADA}'`)
+  })
+
+  it('stoppar de spärrade kolumnerna också när raden skapas, och mejlkolumnerna på notiserna', async () => {
+    const DORA = '00000000-0000-0000-0000-0000000005a5'
+    await db.query(`insert into auth.users (id, email) values ($1, 'dora@exempel.se')`, [DORA])
+    await forvantaFel(som(DORA, (tx) => tx.query(`insert into public.notisinstallningar (user_id, avregistrerad) values ('${DORA}', now())`)))
+    await forvantaFel(som(DORA, (tx) => tx.query(`insert into public.notisinstallningar (user_id, avregistreringskod) values ('${DORA}', 'kand')`)))
+    await forvantaFel(som(DORA, (tx) => tx.query(`update public.notiser set mejl_forsok = 0 where user_id = '${DORA}'`)))
+    await forvantaFel(som(DORA, (tx) => tx.query(`update public.notiser set mejl_lamnad = null where user_id = '${DORA}'`)))
+    expect(await kanAnropa('authenticated', 'public.avregistrera(text)')).toBe(true)
+  })
+
+  it('byter koden när mejlen slås på igen, så att en gammal länk inte stänger av dem', async () => {
+    const FIA = '00000000-0000-0000-0000-0000000005a6'
+    await db.query(`insert into auth.users (id, email) values ($1, 'fia@exempel.se')`, [FIA])
+    const gammal = await avregKod(FIA)
+    await somAnon((tx) => tx.query('select public.avregistrera($1)', [gammal]))
+    await som(FIA, (tx) => tx.query('select public.mejl_pa_igen()'))
+    const ny = await avregKod(FIA)
+    expect(ny).not.toBe(gammal)
+    await somAnon((tx) => tx.query('select public.avregistrera($1)', [gammal]))
+    expect((await db.query(`select 1 from public.notisinstallningar where user_id = '${FIA}' and avregistrerad is not null`)).rows).toEqual([])
+  })
+
+  it('skickar högst tio mejl per dygn till samma person, misslyckade inräknade', async () => {
+    const CILLA = '00000000-0000-0000-0000-0000000005a4'
+    await db.query(`insert into auth.users (id, email) values ($1, 'cilla@exempel.se')`, [CILLA])
+    const status: (string | null)[] = []
+    for (let i = 0; i < 12; i++) status.push((await notis(CILLA)).mejl)
+    expect(status.filter((s) => s === 'ska')).toHaveLength(10)
+    expect(status.slice(10)).toEqual(['hoppas_over', 'hoppas_over'])
+    // Misslyckas alla tio räknas de ändå, så att nästa omgång inte ger tio till.
+    const ko = await db.query<{ id: string; epost: string }>('select id, epost from public.mejlko(50)')
+    for (const r of ko.rows) await db.query('select public.mejl_markera($1, $2)', [r.id, r.epost !== 'cilla@exempel.se'])
+    expect((await notis(CILLA)).mejl).toBe('hoppas_over')
+  })
+
+  it('jobbet schemaläggs och anropar funktionen bara när något väntar och Vault har adressen och hemligheten', async () => {
+    expect((await db.query<{ command: string }>(`select command from cron.job where jobname = 'skicka-mejl'`)).rows).toEqual([{ command: 'select public.kor_mejlko()' }])
+    await db.exec('delete from net.anrop')
+    await db.query('select public.kor_mejlko()')
+    expect((await db.query('select * from net.anrop')).rows).toHaveLength(0)
+    await db.exec(`insert into vault.decrypted_secrets values ('skicka_mejl_url', 'https://exempel.supabase.co/functions/v1/skicka-mejl'), ('cron_hemlighet', 'hemligt')`)
+    await db.query('select public.kor_mejlko()')
+    const anrop = await db.query<{ url: string; headers: { Authorization: string } }>('select url, headers from net.anrop')
+    expect(anrop.rows).toEqual([{ url: 'https://exempel.supabase.co/functions/v1/skicka-mejl', headers: expect.objectContaining({ Authorization: 'Bearer hemligt' }) }])
+    await db.exec(`update public.notiser set mejl = 'skickat' where mejl in ('ska', 'fel'); delete from net.anrop`)
+    await db.query('select public.kor_mejlko()')
+    expect((await db.query('select * from net.anrop')).rows).toHaveLength(0)
+  })
+
+  it('har en kolumn för varje mejlval i appen (MEJLVAL i src/moduler/konto/logik/mejl.ts)', async () => {
+    const r = await db.query<{ k: string }>(`select column_name as k from information_schema.columns where table_schema = 'public' and table_name = 'notisinstallningar'`)
+    expect(r.rows.map((x) => x.k)).toEqual(expect.arrayContaining(MEJLVAL.map((m) => m.nyckel)))
+  })
+
+  it('inställningarna försvinner med kontot', async () => {
+    await db.query('delete from auth.users where id = $1', [BO])
+    expect((await db.query(`select 1 from public.notisinstallningar where user_id = '${BO}'`)).rows).toEqual([])
+  })
+})
+
+describe('påminnelser', () => {
+  // Pia äger turen och Per är med. Ulf är inte med.
+  const PIA = '00000000-0000-0000-0000-0000000006a1'
+  const PER = '00000000-0000-0000-0000-0000000006a2'
+  const ULF = '00000000-0000-0000-0000-0000000006a3'
+  let tur: string
+  let IDAG: string
+  let OM1: string
+  const idag = async () => (await db.query<{ d: string }>(`select to_char((now() at time zone 'Europe/Stockholm')::date, 'YYYY-MM-DD') as d`)).rows[0].d
+  const om = async (dagar: number) => (await db.query<{ d: string }>(`select to_char((now() at time zone 'Europe/Stockholm')::date + $1::int, 'YYYY-MM-DD') as d`, [dagar])).rows[0].d
+
+  beforeAll(async () => {
+    await db.exec(`insert into auth.users (id, email) values ('${PIA}', 'pia@exempel.se'), ('${PER}', 'per@exempel.se'), ('${ULF}', 'ulf@exempel.se')`)
+    tur = await skapaTur(PIA, 'Padjelanta')
+    const kod = await kodFor(tur)
+    await som(PER, (tx) => tx.query('select public.ga_med($1)', [kod]))
+    IDAG = await idag()
+    OM1 = await om(1)
+  })
+
+  const notiser = async (vem: string, typ: string) =>
+    (await db.query<{ text: string; lank: string; mejl: string | null }>('select text, lank, mejl from public.notiser where user_id = $1 and typ = $2 order by skapad', [vem, typ])).rows
+
+  it('är personliga: A ser inte B:s påminnelser och kan inte koppla en till en tur hen inte är med i', async () => {
+    await som(PER, (tx) => tx.query(`insert into public.paminnelser (tur_id, text, datum) values ($1, 'Boka tåget', $2)`, [tur, OM1]))
+    expect((await som(PIA, (tx) => tx.query('select * from public.paminnelser'))).rows).toEqual([])
+    expect((await som(PER, (tx) => tx.query('select text from public.paminnelser'))).rows).toEqual([{ text: 'Boka tåget' }])
+    await forvantaFel(som(ULF, (tx) => tx.query(`insert into public.paminnelser (tur_id, text, datum) values ($1, 'Smyg', $2)`, [tur, OM1])))
+    await forvantaFel(som(ULF, (tx) => tx.query(`insert into public.paminnelser (user_id, text, datum) values ('${PER}', 'Åt någon annan', $1)`, [OM1])))
+    const andrade = await som(PIA, (tx) => tx.query(`update public.paminnelser set text = 'Hackad' where user_id = '${PER}'`))
+    expect(andrade.affectedRows).toBe(0)
+    await forvantaFel(som(PER, (tx) => tx.query(`update public.paminnelser set skickad = now()`)))
+    await forvantaFel(somAnon((tx) => tx.query('select * from public.paminnelser')))
+  })
+
+  it('blir en notis den valda dagen, en gång, och jobbet går inte att anropa från appen', async () => {
+    expect(await kanAnropa('authenticated', 'public.dagliga_paminnelser()')).toBe(false)
+    await som(PIA, (tx) => tx.query(`insert into public.paminnelser (text, datum) values ('Köp gas', $1)`, [IDAG]))
+    await db.query('select public.dagliga_paminnelser()')
+    await db.query('select public.dagliga_paminnelser()')
+    const r = await notiser(PIA, 'paminnelse')
+    expect(r).toEqual([{ text: 'Påminnelse: Köp gas', lank: '/hem', mejl: 'ska' }])
+    // Pers påminnelse är till i morgon och har inte kommit än.
+    expect(await notiser(PER, 'paminnelse')).toEqual([])
+  })
+
+  it('påminner en vecka och en dag före avresan, en gång, och inte den som har lämnat turen', async () => {
+    await db.query('update public.turer set avresa = $1 where id = $2', [await om(7), tur])
+    await db.query('select public.dagliga_paminnelser()')
+    await db.query('select public.dagliga_paminnelser()')
+    for (const vem of [PIA, PER]) expect(await notiser(vem, 'auto_paminnelse'), vem).toEqual([{ text: 'Padjelanta börjar om en vecka.', lank: `/tur/${tur}`, mejl: 'hoppas_over' }])
+    expect(await notiser(ULF, 'auto_paminnelse')).toEqual([])
+    // Per lämnar. Hans påminnelse finns kvar utan turen, och han får inget när turen börjar i morgon.
+    await db.query('delete from public.deltagare where tur_id = $1 and user_id = $2', [tur, PER])
+    expect((await db.query<{ tur_id: string | null }>(`select tur_id from public.paminnelser where user_id = '${PER}'`)).rows).toEqual([{ tur_id: null }])
+    await db.query('update public.turer set avresa = $1 where id = $2', [await om(1), tur])
+    await db.query('select public.dagliga_paminnelser()')
+    expect((await notiser(PIA, 'auto_paminnelse')).map((n) => n.text)).toEqual(['Padjelanta börjar om en vecka.', 'I morgon börjar Padjelanta.'])
+    // Notiserna om turen försvann när han lämnade den, som för alla notiser om en tur.
+    expect(await notiser(PER, 'auto_paminnelse')).toEqual([])
+  })
+
+  it('mejlar automatiska påminnelser bara för den som har valt dem', async () => {
+    await som(PIA, (tx) => tx.query(`insert into public.notisinstallningar (user_id, mejl_auto_paminnelser) values ('${PIA}', true)`))
+    await db.query('update public.turer set avresa = $1 where id = $2', [await om(7), tur])
+    await db.query(`delete from public.notiser where user_id = '${PIA}' and typ = 'auto_paminnelse'`)
+    await db.query('select public.dagliga_paminnelser()')
+    expect((await notiser(PIA, 'auto_paminnelse')).map((n) => n.mejl)).toEqual(['ska'])
+  })
+  it('påminner igen när avresan flyttas, men inte när dagarna eller reservdagarna ändras', async () => {
+    await db.query('update public.turer set avresa = $1 where id = $2', [await om(7), tur])
+    await db.query('select public.dagliga_paminnelser()')
+    await db.query('update public.turer set dagar = dagar + 2, reservdagar = reservdagar + 1 where id = $1', [tur])
+    await db.query('select public.dagliga_paminnelser()')
+    expect((await notiser(PIA, 'auto_paminnelse')).map((n) => n.text)).toEqual(['Padjelanta börjar om en vecka.'])
+    // Påminnelsen gällde ett tidigare datum (turen flyttades en vecka framåt efter att den kom). Inför det nya datumet
+    // kommer en ny.
+    await db.query(`update public.notiser set nyckel = replace(nyckel, $1, $2) where user_id = $3`, [await om(7), await om(0), PIA])
+    await db.query('select public.dagliga_paminnelser()')
+    expect((await notiser(PIA, 'auto_paminnelse')).map((n) => n.text)).toEqual(['Padjelanta börjar om en vecka.', 'Padjelanta börjar om en vecka.'])
+  })
+
+  it('städar lästa notiser äldre än 90 dagar och dolda förfrågningar äldre än 30 dagar', async () => {
+    const gammal = await db.query<{ id: string }>(`insert into public.notiser (user_id, typ, text, last, skapad) values ('${PIA}', 'gick_med', 'Gammal', now() - interval '91 days', now() - interval '100 days') returning id`)
+    const oläst = await db.query<{ id: string }>(`insert into public.notiser (user_id, typ, text, skapad) values ('${PIA}', 'gick_med', 'Oläst', now() - interval '100 days') returning id`)
+    const dold = await db.query<{ id: string }>(`insert into public.notiser (user_id, typ, text, skapad) values ('${PIA}', 'vanforfragan', 'Dold', now() - interval '31 days') returning id`)
+    await db.query('select public.dagliga_paminnelser()')
+    const kvar = await db.query<{ id: string }>('select id from public.notiser where id = any($1)', [[gammal.rows[0].id, oläst.rows[0].id, dold.rows[0].id]])
+    expect(kvar.rows.map((r) => r.id)).toEqual([oläst.rows[0].id])
+  })
+
+  it('schemaläggs kl. 05.00 UTC, och påminnelserna försvinner med kontot', async () => {
+    expect((await db.query(`select schedule, command from cron.job where jobname = 'paminnelser'`)).rows).toEqual([{ schedule: '0 5 * * *', command: 'select public.dagliga_paminnelser()' }])
+    await db.query('delete from auth.users where id = $1', [PER])
+    expect((await db.query(`select 1 from public.paminnelser where user_id = '${PER}'`)).rows).toEqual([])
   })
 })
