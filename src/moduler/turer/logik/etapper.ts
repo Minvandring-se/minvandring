@@ -5,6 +5,8 @@ export const BOENDEN: readonly { nyckel: Boende; etikett: string }[] = [
   { nyckel: 'stuga', etikett: 'Stuga' },
   { nyckel: 'talt', etikett: 'Tält' },
   { nyckel: 'annat', etikett: 'Annat' },
+  // Till exempel sista dagen när man åker hem. Kan aldrig vara bokad, så den ger ingen påminnelse om bokning.
+  { nyckel: 'ingen', etikett: 'Ingen övernattning' },
 ]
 
 export const MAX_TEXT = 80
@@ -52,7 +54,8 @@ function text(varde: string): string | null {
 export function tolkaEtapp(falt: Etappfalt): { ok: true; varden: Etappvarden } | { ok: false; fel: string } {
   const fran = text(falt.fran)
   const till = text(falt.till)
-  const natt = text(falt.natt)
+  // Med Ingen övernattning finns ingen plats att sova på, så fältet töms.
+  const natt = falt.boende === 'ingen' ? null : text(falt.natt)
   const notering = text(falt.notering)
   if ([fran, till, natt].some((t) => t !== null && t.length > MAX_TEXT)) return { ok: false, fel: `Platserna får vara högst ${MAX_TEXT} tecken.` }
   if (notering !== null && notering.length > MAX_NOTERING) return { ok: false, fel: `Anteckningen får vara högst ${MAX_NOTERING} tecken.` }
@@ -147,6 +150,7 @@ export function etapprubrik(e: Etapp | null): string | null {
 /** Övernattningen: "Natt: Alesjaure fjällstuga", eller boendet när platsen saknas, eller null. */
 export function nattText(e: Etapp | null): string | null {
   if (!e) return null
+  if (e.boende === 'ingen') return 'Ingen övernattning'
   if (e.natt) return `Natt: ${e.natt}`
   if (e.boende === 'annat') return 'Natt: annat boende'
   const boende = BOENDEN.find((b) => b.nyckel === e.boende)?.etikett.toLowerCase()

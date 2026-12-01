@@ -12,6 +12,7 @@ import { ALLERGENER } from '../src/moduler/mat/logik/kost'
 import { AMNEN } from '../src/moduler/komihag/logik/lardomar'
 import { MEJLVAL } from '../src/moduler/konto/logik/mejl'
 import { NOTISTYPER } from '../src/moduler/vanner/logik/notiser'
+import { BOENDEN } from '../src/moduler/turer/logik/etapper'
 import { godkanda, importera } from '../src/moduler/utrustning/logik/katalogimport'
 import { godkandaLivsmedel, importeraLivsmedel, LIVSMEDELSKOLUMNER, livsmedelSeedSql } from '../src/moduler/mat/logik/livsmedelimport'
 import { godkandaPasar, importeraMatkatalog, MATKOLUMNER, matSeedSql } from '../src/moduler/mat/logik/matkatalogimport'
@@ -4171,6 +4172,27 @@ describe('dagsetapper', () => {
     await forvantaFel(som(EA, (tx) => tx.query(`insert into public.etapper (tur_id, dag, boende) values ($1, 6, 'hotell')`, [tur])))
     await forvantaFel(som(EA, (tx) => tx.query(`insert into public.etapper (tur_id, dag, bokad) values ($1, 7, true)`, [tur])))
     await som(EA, (tx) => tx.query(`insert into public.etapper (tur_id, dag, boende, bokad) values ($1, 6, 'annat', true)`, [tur]))
+  })
+
+  it('har boendet Ingen övernattning, som aldrig kan vara bokat', async () => {
+    await som(EA, (tx) => tx.query(`insert into public.etapper (tur_id, dag, till, boende) values ($1, 8, 'Hemma', 'ingen')`, [tur]))
+    await forvantaFel(som(EA, (tx) => tx.query(`insert into public.etapper (tur_id, dag, boende, bokad) values ($1, 9, 'ingen', true)`, [tur])))
+    const r = await db.query<{ boende: string; bokad: boolean }>('select boende, bokad from public.etapper where tur_id = $1 and dag = 8', [tur])
+    expect(r.rows).toEqual([{ boende: 'ingen', bokad: false }])
+    // En bokad stuga kan inte bli Ingen övernattning så länge den är bokad, om appen skulle glömma att ta bort bocken.
+    await som(EA, (tx) => tx.query(`insert into public.etapper (tur_id, dag, boende, bokad) values ($1, 10, 'stuga', true)`, [tur]))
+    await forvantaFel(som(EC, (tx) => tx.query(`update public.etapper set boende = 'ingen' where tur_id = $1 and dag = 10`, [tur])))
+    // Redigeraren kan välja det, läsaren kan inte ändra boendet.
+    const redigerare = await som(EC, (tx) => tx.query(`update public.etapper set boende = 'ingen', bokad = false where tur_id = $1 and dag = 10`, [tur]))
+    expect(redigerare.affectedRows).toBe(1)
+    const lasare = await som(ED, (tx) => tx.query(`update public.etapper set boende = 'ingen' where tur_id = $1 and dag = 6`, [tur]))
+    expect(lasare.affectedRows).toBe(0)
+  })
+
+  it('boendena i appen är samma som i databasens check', async () => {
+    const r = await db.query<{ def: string }>(`select pg_get_constraintdef(oid) as def from pg_constraint where conname = 'etapper_boende_check'`)
+    const iDatabasen = [...r.rows[0].def.matchAll(/'([a-z_]+)'::text/g)].map((m) => m[1]).sort()
+    expect(iDatabasen).toEqual(BOENDEN.map((b) => b.nyckel).sort())
   })
 
   it('en borttagen deltagare ser inte längre etapperna, och en borttagen redigerare ändrar dem inte', async () => {

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { NyPackrad } from '@/moduler/packning/logik/packlista'
 import { supabase } from '@/lib/supabase'
 import type { Forradssak, PackradRad, PackstatusRad } from '@/lib/typer'
+import type { SakVarden } from '@/moduler/utrustning'
 
 export interface Packlista {
   rader: PackradRad[]
@@ -111,6 +112,13 @@ export async function andraPackrad(id: string, andring: Partial<Pick<PackradRad,
   if (!supabase) return false
   const { data, error } = await supabase.from('packrader').update(andring).eq('id', id).select('id')
   return !error && (data?.length ?? 0) === 1
+}
+
+/** Sparar en ny egen sak också i ens förråd (Spara också i Mitt förråd). Förrådet är personligt (RLS). */
+export async function sparaIForradet(varden: SakVarden): Promise<boolean> {
+  if (!supabase) return false
+  const { error } = await supabase.from('forradssaker').insert({ ...varden, produkt_id: null })
+  return !error
 }
 
 /** Tar på sig en gemensam rad som ingen bär, eller släpper en rad man själv bär. Fungerar även för läsare. */

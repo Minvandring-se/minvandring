@@ -7,7 +7,7 @@ import { Panel } from '@/components/ui/panel'
 import { SokFalt } from '@/components/ui/sokfalt'
 import { Select } from '@/components/ui/select'
 import { useId, useState } from 'react'
-import { faltFran, formateraVikt, KATEGORIER, kategoriFor, medKategori, medUnderkategori, tolkaSak, underkategorierFor, type SakVarden, medKoket } from '@/moduler/utrustning'
+import { faltFran, formateraVikt, KATEGORIER, kategoriFor, medKategori, medUnderkategori, tolkaSak, TYPVAL, typEfterVal, underkategorierFor, type SakVarden, medKoket } from '@/moduler/utrustning'
 import type { Bars } from '@/moduler/packning/logik/packlista'
 import type { Forradssak } from '@/lib/typer'
 
@@ -38,7 +38,8 @@ export function LaggTillUtrustning({
   iListan?: ReadonlySet<string>
   onForsokIgen: () => void
   onLaggTill: (saker: Forradssak[], bars: Bars) => Promise<boolean>
-  onNySak: (varden: SakVarden, bars: Bars) => Promise<boolean>
+  /** Sparar en ny egen sak i packlistan, och med sparaIForradet också i Mitt förråd. */
+  onNySak: (varden: SakVarden, bars: Bars, sparaIForradet: boolean) => Promise<boolean>
   onStang: () => void
 }) {
   const [vem, setVem] = useState<Vem>('jag')
@@ -46,6 +47,7 @@ export function LaggTillUtrustning({
   const [sok, setSok] = useState('')
   const [valda, setValda] = useState<Set<string>>(new Set())
   const [falt, setFalt] = useState(() => faltFran())
+  const [sparaIForradet, setSparaIForradet] = useState(false)
   const [fel, setFel] = useState<string | null>(null)
   const [sparar, setSparar] = useState(false)
   const id = useId()
@@ -65,7 +67,7 @@ export function LaggTillUtrustning({
         return
       }
       setSparar(true)
-      ok = await onNySak(tolkad.varden, bars)
+      ok = await onNySak(tolkad.varden, bars, sparaIForradet)
     } else {
       setSparar(true)
       ok = await onLaggTill(Array.isArray(saker) ? saker.filter((s) => valda.has(s.id)) : [], bars)
@@ -216,6 +218,36 @@ export function LaggTillUtrustning({
                 <Input id={`${id}-antal`} inputMode="numeric" value={falt.antal} onChange={(e) => setFalt({ ...falt, antal: e.target.value })} />
               </div>
             </div>
+            {/* Samma viktval som i förrådet. Ingen ikryssad betyder att saken ligger i ryggsäcken. */}
+            <fieldset className="space-y-2">
+              <legend className="mb-1 font-semibold">Vikten</legend>
+              {TYPVAL.map((v) => (
+                <label key={v.typ} className="flex min-h-11 cursor-pointer items-center gap-3 py-1">
+                  <input
+                    type="checkbox"
+                    className="size-5 shrink-0 accent-primary"
+                    checked={falt.typ === v.typ}
+                    aria-describedby={`${id}-${v.typ}`}
+                    onChange={(e) => setFalt({ ...falt, typ: typEfterVal(v.typ, e.target.checked) })}
+                  />
+                  <span>
+                    <span className="block font-medium">{v.etikett}</span>
+                    <span id={`${id}-${v.typ}`} className="block text-sm text-muted-foreground">
+                      {v.hjalp}
+                    </span>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 py-1">
+              <input type="checkbox" className="size-5 shrink-0 accent-primary" checked={sparaIForradet} aria-describedby={`${id}-forrad`} onChange={(e) => setSparaIForradet(e.target.checked)} />
+              <span>
+                <span className="block font-medium">Spara också i Mitt förråd</span>
+                <span id={`${id}-forrad`} className="block text-sm text-muted-foreground">
+                  Då kan du välja den igen till nästa tur
+                </span>
+              </span>
+            </label>
             <Button variant="outline" onClick={() => setLage('forrad')}>
               Tillbaka till förrådet
             </Button>
