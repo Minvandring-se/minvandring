@@ -4135,6 +4135,21 @@ describe('längdgränser på textkolumnerna', () => {
     expect(await profilnamn(LD)).toBe('Doris')
   })
 
+  it('ett nytt konto via Google får namnet från Google, men formulärets namn går först', async () => {
+    const nytt = async (epost: string, metadata: Record<string, string>) => {
+      const id = crypto.randomUUID()
+      await db.query('insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)', [id, epost, JSON.stringify(metadata)])
+      return profilnamn(id)
+    }
+    expect(await nytt('g1@gmail.com', { full_name: ' Greta Garbo ', name: 'Greta G', email: 'g1@gmail.com' })).toBe('Greta Garbo')
+    expect(await nytt('g2@gmail.com', { name: 'Gustav' })).toBe('Gustav')
+    expect(await nytt('g3@gmail.com', { full_name: 'G'.repeat(50) })).toBe('G'.repeat(40))
+    // Ett tomt namn från Google hoppas över.
+    expect(await nytt('gunnel@gmail.com', { full_name: '  ', name: '' })).toBe('gunnel')
+    expect(await nytt('g4@gmail.com', { namn: 'Från formuläret', full_name: 'Från Google' })).toBe('Från formuläret')
+    expect(await nytt('g5@gmail.com', { namn: ' ', full_name: 'Gösta' })).toBe('Gösta')
+  })
+
   it('rättens och varans namn och varans kategori får vara högst 80 tecken, varans anteckning högst 300', async () => {
     await som(LA, (tx) => tx.query('insert into public.ratter (tur_id, namn) values ($1, $2)', [tur, text(80)]))
     await forvantaLangd(som(LA, (tx) => tx.query('insert into public.ratter (tur_id, namn) values ($1, $2)', [tur, text(81)])))
