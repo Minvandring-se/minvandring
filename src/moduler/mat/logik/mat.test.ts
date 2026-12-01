@@ -12,6 +12,7 @@ import {
   filterknappText,
   ensamAtareText,
   dagensText,
+  ratterMedLuckor,
   kcalPer100g,
   matdagar,
   dagarUtanforTuren,
@@ -236,6 +237,11 @@ describe('dagensText', () => {
     const data = plan([maltid(1, 'middag', 'Gröt'), maltid(1, 'middag', 'Gryta')])
     data.atare = [{ maltid_id: data.maltider[0].id, deltagare_id: 'anna' }, { maltid_id: data.maltider[1].id, deltagare_id: 'erik' }]
     expect(dagensText(dagssummor(data, dagar, ['anna', 'erik'])[0])).toBe('423–700 kcal och 120–150 g per person')
+  })
+
+  it('skriver minst när en rätt saknar energi eller vikt', () => {
+    const text = dagensText({ perPerson: new Map([['anna', { kcal: 600, proteinG: 0, gram: 300, ofullstandig: true }]]) })
+    expect(text).toBe('minst 600 kcal och 300 g per person')
   })
 
   it('skriver tusental med mellanslag i spannet', () => {
@@ -751,5 +757,12 @@ describe('ensamAtareText', () => {
   it('är tom när personen inte är ensam ätare på någon rad', () => {
     expect(ensamAtareText(atare, 'erik', 'Erik')).toBeNull()
     expect(ensamAtareText([], 'anna', 'Anna')).toBeNull()
+  })
+})
+
+describe('ratterMedLuckor', () => {
+  it('räknar varje rätt en gång, och inte protein', () => {
+    expect(ratterMedLuckor({ vikt: ['Gryta', 'Gröt'], energi: ['Gryta'] })).toBe(2)
+    expect(ratterMedLuckor({ vikt: [], energi: [] })).toBe(0)
   })
 })

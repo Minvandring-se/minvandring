@@ -2,6 +2,7 @@ import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import { Sektion } from '@/components/ui/sektion'
 import { formateraVikt, kategoriFor } from '@/moduler/utrustning'
+import { vikterSaknas } from '@/moduler/packning/logik/vikt'
 import type { Kategorivikt, Startvikt } from '@/moduler/packning/logik/vikt'
 import { cn, listbredd } from '@/lib/utils'
 
@@ -32,11 +33,15 @@ export function Packsummering({ personer, mat }: { personer: readonly Personvikt
           <li key={p.id} className="space-y-1 py-3 first:pt-0 last:pb-0">
             <div className="flex items-baseline justify-between gap-3">
               <span className="min-w-0 font-medium break-words">{p.namn}</span>
-              <span className="shrink-0 font-heading text-xl font-semibold tabular-nums">{formateraVikt(p.vikt.start)}</span>
+              <span className="shrink-0 font-heading text-xl font-semibold tabular-nums">
+                {p.vikt.saknas > 0 && <span className="font-sans text-sm font-normal text-muted-foreground">minst </span>}
+                {formateraVikt(p.vikt.start)}
+              </span>
             </div>
             <p className="text-sm text-muted-foreground">
               Bas {formateraVikt(p.vikt.bas)}, förbrukning {formateraVikt(p.vikt.forbrukas)}, {matText(p.vikt.mat)}
               {p.vikt.kropp > 0 && `. På kroppen ${formateraVikt(p.vikt.kropp)}`}
+              {p.vikt.saknas > 0 && <span className="font-medium text-accent-strong">. {vikterSaknas(p.vikt.saknas)}</span>}
             </p>
             {p.kategorier.length > 0 && <Kategorier namn={p.namn} kategorier={p.kategorier} />}
             {p.packat.totalt > 0 && (

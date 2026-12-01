@@ -1,0 +1,84 @@
+// Nästa steg överst på turens översikt: det gruppen faktiskt behöver göra härnäst i just den här turen.
+import { maltidsAdress, maltidsord, type Matstatus } from '@/moduler/mat'
+import { hallIhop, uppraknade } from '@/lib/texter'
+import { turdelAdress } from './turdelar'
+
+export interface Steg {
+  nyckel: 'datum' | 'bjud-in' | 'etapper' | 'natter' | 'gemensamt' | 'mat' | 'uppgifter'
+  text: string
+  under?: string
+  /** Adressen steget leder till. En adress med # leder till en del av översikten. */
+  till: string
+}
+
+export interface Stegdata {
+  turId: string
+  /** Turen har varit. Då visas inga steg. */
+  avslutad: boolean
+  harDatum: boolean
+  /** Personerna i turen: hur många med konto och hur många utan. */
+  personerMedKonto: number
+  personerUtanKonto: number
+  /** null medan uppgifterna hämtas eller när de inte gick att hämta. Då hoppas stegen över. */
+  etapper: { antal: number; obokadeNatter: number } | null
+  packrader: number | null
+  utanBarare: readonly string[] | null
+  mat: Matstatus | null
+  minaUppgifter: number
+}
+
+/** Högst så här många steg visas, så att listan går att läsa i en blick. */
+export const MAX_STEG = 4
+
+/**
+ * Stegen i ordning: datum, bjud in, etapper, gemensamt som ingen bär, nästa måltid och ens egna uppgifter. Bjud in
+ * visas bara i början, när man är ensam med konto, inte har lagt till någon utan konto och turen saknar både etapper
+ * och packrader. Tom lista när inget är kvar eller turen har varit.
+ */
+export function nastaSteg(d: Stegdata): Steg[] {
+  if (d.avslutad) return []
+  const ut: Steg[] = []
+  const oversikt = turdelAdress(d.turId, 'oversikt')
+
+  if (!d.harDatum) ut.push({ nyckel: 'datum', text: 'Välj datum för turen', till: `${oversikt}#andra-uppgifter` })
+
+  if (d.personerMedKonto <= 1 && d.personerUtanKonto === 0 && d.etapper?.antal === 0 && d.packrader === 0)
+    ut.push({ nyckel: 'bjud-in', text: 'Ska fler med? Bjud in gruppen', till: `${oversikt}#bjud-in` })
+
+  if (d.etapper?.antal === 0) ut.push({ nyckel: 'etapper', text: 'Planera första etappen', till: turdelAdress(d.turId, 'etapper') })
+  else if (d.etapper && d.etapper.obokadeNatter > 0)
+    ut.push({
+      nyckel: 'natter',
+      text: d.etapper.obokadeNatter === 1 ? '1 natt är inte bokad' : `${d.etapper.obokadeNatter} nätter är inte bokade`,
+      till: turdelAdress(d.turId, 'etapper'),
+    })
+
+  if (d.utanBarare && d.utanBarare.length > 0) {
+    const forsta = d.utanBarare.slice(0, 3)
+    ut.push({
+      nyckel: 'gemensamt',
+      text: d.utanBarare.length === 1 ? '1 gemensam sak har ingen som bär' : `${d.utanBarare.length} gemensamma saker har ingen som bär`,
+      under: hallIhop(d.utanBarare.length > 3 ? `${forsta.join(', ')} och ${d.utanBarare.length - 3} till` : uppraknade(forsta)),
+      till: turdelAdress(d.turId, 'packning'),
+    })
+  }
+
+  if (d.mat && d.mat.totalt > 0 && d.mat.forsta) {
+    const { dag, maltid } = d.mat.forsta
+    ut.push({
+      nyckel: 'mat',
+      text: `Fyll ${maltidsord(maltid)} ${dag.namn.toLowerCase()}`,
+      under: d.mat.saknas === 1 ? '1 måltid saknas' : `${d.mat.saknas} måltider saknas`,
+      till: maltidsAdress(d.turId, dag.dag, maltid),
+    })
+  }
+
+  if (d.minaUppgifter > 0)
+    ut.push({
+      nyckel: 'uppgifter',
+      text: d.minaUppgifter === 1 ? 'Du har 1 uppgift i gruppen' : `Du har ${d.minaUppgifter} uppgifter i gruppen`,
+      till: `${oversikt}#att-gora`,
+    })
+
+  return ut.slice(0, MAX_STEG)
+}

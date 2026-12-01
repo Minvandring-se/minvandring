@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aktivTurdel, delFranSokvag, turdel, turdelAdress, TURDELAR } from './turdelar'
+import { aktivTurdel, delFranSokvag, turdel, turdelAdress, TURDELAR, BYGGDA_TURDELAR, KOMMANDE } from './turdelar'
 
 describe('turens delar', () => {
   it('har flikarna i skissens ordning', () => {
@@ -39,5 +39,15 @@ describe('turens delar', () => {
     expect(delFranSokvag('okand')).toBe('oversikt')
     expect(delFranSokvag(undefined)).toBe('oversikt')
     expect(turdel('mat').namn).toBe('Mat')
+  })
+})
+
+describe('flikarna och det som kommer', () => {
+  it('visar bara byggda delar som flikar och resten under Det här kommer', () => {
+    expect(BYGGDA_TURDELAR.map((d) => d.namn)).toEqual(['Översikt', 'Etapper', 'Packning', 'Mat', 'Anteckningar'])
+    const kommande = KOMMANDE.map((k) => k.namn)
+    expect(kommande).toContain('Karta')
+    expect(kommande).not.toContain('Gruppen')
+    expect(kommande.some((n) => BYGGDA_TURDELAR.some((d) => d.namn === n))).toBe(false)
   })
 })

@@ -5,6 +5,7 @@ import { Datumfalt } from '@/components/ui/datumfalt'
 import { Input } from '@/components/ui/input'
 import { Sektion } from '@/components/ui/sektion'
 import { dagarMellan } from '@/lib/datum'
+import { useLocation } from 'react-router'
 import { supabase } from '@/lib/supabase'
 import { avbrytMedEscape, useFokusTillbaka } from '@/hooks/useFokusTillbaka'
 import { antalFranFalt, INTE_ANGETT } from '@/moduler/turer/logik/turlista'
@@ -36,6 +37,14 @@ export function TurUppgifter({ tur, kanAndra, onSparad }: Props) {
   const [sparar, setSparar] = useState(false)
   const [fel, setFel] = useState('')
   const andraKnapp = useRef<HTMLButtonElement>(null)
+  // Nästa steg "Välj datum för turen" leder hit (#andra-uppgifter) och öppnar formuläret, en gång per besök på adressen.
+  const { hash, key } = useLocation()
+  const [oppnadFor, setOppnadFor] = useState<string | null>(null)
+  if (hash === '#andra-uppgifter' && kanAndra && oppnadFor !== key) {
+    setOppnadFor(key)
+    setForm(tur)
+    setRedigerar(true)
+  }
   useFokusTillbaka(redigerar, () => andraKnapp.current)
 
   const dagarFranDatum = dagarMellan(form.avresa, form.hemkomst)

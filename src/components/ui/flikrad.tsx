@@ -25,12 +25,15 @@ export function Flikrad({
   flikar,
   aktiv,
   lank,
+  radbryt = false,
 }: {
   etikett: string
   flikar: readonly Flik[]
   aktiv: string | null
   /** Det som följer med varje länk, till exempel replace och state. */
   lank?: Pick<LinkProps, 'replace' | 'state'>
+  /** Raden bryts på två rader i mobil i stället för att svepas, så att alla flikar syns (turens delar). */
+  radbryt?: boolean
 }) {
   const rad = useAktivFlikSynlig<HTMLElement>(aktiv)
   return (
@@ -38,10 +41,13 @@ export function Flikrad({
     <nav
       ref={rad}
       aria-label={etikett}
-      className="relative -mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:-mx-6 sm:px-6 md:mx-0 md:overflow-visible md:px-0"
+      className={cn(
+        'relative',
+        !radbryt && '-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:-mx-6 sm:px-6 md:mx-0 md:overflow-visible md:px-0',
+      )}
     >
       {/* Linjen ligger på listan och fliken lägger sin linje över den, så att inget sticker ut under raden som skrollar. */}
-      <ul className="flex w-max min-w-full gap-2 border-b border-border md:w-auto md:flex-wrap md:gap-x-3">
+      <ul className={cn('flex gap-2 border-b border-border md:gap-x-3', radbryt ? 'flex-wrap gap-x-1 sm:gap-x-2' : 'w-max min-w-full md:w-auto md:flex-wrap')}>
         {flikar.map((f) => (
           <li key={f.nyckel} className="-mb-px shrink-0">
             {f.till ? (

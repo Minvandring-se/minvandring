@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { barRaden, basPerKategori, matandelar, matvikter, packvikter, radvikt, startvikter, type Deltagare, type Packrad } from './vikt'
+import { barRaden, basPerKategori, matandelar, matvikter, packvikter, radvikt, startvikter, type Deltagare, type Packrad, viktMedLuckor } from './vikt'
 
 const oscar: Deltagare = { id: 'o', typ: 'person', matandel: null }
 const andreas: Deltagare = { id: 'a', typ: 'person', matandel: null }
@@ -64,12 +64,32 @@ describe('packvikter', () => {
     expect(v.get('o')!.bas).toBe(0)
   })
 
+  it('räknar rader utan vikt i ryggsäcken, men inte 0 g, kroppen eller det som inte ska med', () => {
+    const v = packvikter(
+      [
+        rad({ viktG: null, barsAv: 'o' }),
+        rad({ viktG: null, barsAv: 'o', typ: 'forbrukas' }),
+        rad({ viktG: 0, barsAv: 'o' }),
+        rad({ viktG: null, barsAv: 'o', typ: 'kropp' }),
+        rad({ viktG: null, barsAv: 'o', med: false }),
+      ],
+      [oscar],
+    )
+    expect(v.get('o')!.saknas).toBe(2)
+  })
+
+  it('räknar ens egen modell på en rad som alla ska ha', () => {
+    const rader = [rad({ alla: true, viktG: null, egenVikt: new Map([['o', 900]]) })]
+    expect(packvikter(rader, [oscar, andreas]).get('o')!.saknas).toBe(0)
+    expect(packvikter(rader, [oscar, andreas]).get('a')!.saknas).toBe(1)
+  })
+
   it('delar upp på ryggsäck, förbrukning och kropp', () => {
     const v = packvikter(
       [rad({ viktG: 100, barsAv: 'o' }), rad({ viktG: 50, barsAv: 'o', typ: 'forbrukas' }), rad({ viktG: 30, barsAv: 'o', typ: 'kropp' })],
       [oscar],
     )
-    expect(v.get('o')).toEqual({ bas: 100, forbrukas: 50, kropp: 30 })
+    expect(v.get('o')).toEqual({ bas: 100, forbrukas: 50, kropp: 30, saknas: 0 })
   })
 })
 
@@ -126,8 +146,8 @@ describe('startvikter', () => {
       rad({ alla: true, viktG: 400, typ: 'kropp' }),
     ]
     const v = startvikter(rader, [oscar, andreas], new Map([['o', 2500], ['a', 2500]]))
-    expect(v.get('o')).toEqual({ bas: 1800, forbrukas: 390, kropp: 400, mat: 2500, start: 4690 })
-    expect(v.get('a')).toEqual({ bas: 0, forbrukas: 0, kropp: 400, mat: 2500, start: 2500 })
+    expect(v.get('o')).toEqual({ bas: 1800, forbrukas: 390, kropp: 400, saknas: 0, mat: 2500, start: 4690 })
+    expect(v.get('a')).toEqual({ bas: 0, forbrukas: 0, kropp: 400, saknas: 0, mat: 2500, start: 2500 })
   })
 
   it('räknar 0 g mat för den som inte finns i matvikterna', () => {
@@ -161,5 +181,14 @@ describe('basPerKategori', () => {
   it('räknar var och ens egen modell och bara det deltagaren bär', () => {
     expect(basPerKategori(rader, oscar)).toEqual([{ kategori: 'sov', vikt: 1200 }])
     expect(basPerKategori(rader, bamse)).toEqual([])
+  })
+})
+
+describe('viktMedLuckor', () => {
+  const g = (n: number) => `${n} g`
+  it('skriver minst och hur många vikter som saknas', () => {
+    expect(viktMedLuckor(950, 0, g)).toBe('950 g')
+    expect(viktMedLuckor(950, 1, g)).toBe('minst 950 g · 1 vikt saknas')
+    expect(viktMedLuckor(2600, 3, g)).toBe('minst 2600 g · 3 vikter saknas')
   })
 })

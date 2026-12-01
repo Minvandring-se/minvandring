@@ -5,13 +5,12 @@ import { Namnbrickor } from '@/components/app/Namnbricka'
 import { TillbakaLank } from '@/moduler/turer/komponenter/Tillbaka'
 import { Bricka } from '@/components/ui/bricka'
 import { Flikrad } from '@/components/ui/flikrad'
-import { KommerSnartEtikett } from '@/components/ui/kommerSnart'
 import { knappStil, ikonKnappStil } from '@/components/ui/knappStil'
 import { Nyckeltal } from '@/components/ui/nyckeltal'
 import { Bildkort, Kortbild } from '@/components/ui/bildkort'
 import { arProfilbildHamtad, useProfilbilder } from '@/moduler/konto'
 import { ROLLNAMN, kanAndra, type Roll } from '@/moduler/turer/logik/roller'
-import { aktivTurdel, TURDELAR, turdelAdress } from '@/moduler/turer/logik/turdelar'
+import { aktivTurdel, BYGGDA_TURDELAR, turdelAdress } from '@/moduler/turer/logik/turdelar'
 import { avfardEtikett, dagarVarde, datumIntervall, deltagarNamn, lokaltDatum } from '@/moduler/turer/logik/turlista'
 import type { DeltagareRad, Tur } from '@/lib/typer'
 import { arstidFor, arstidsbild } from '@/lib/arstid'
@@ -49,14 +48,6 @@ export function TurHuvud({ tur, deltagare, minRoll }: { tur: Tur; deltagare: Del
           </span>
         </nav>
         <div className="flex flex-wrap gap-2">
-          {/* Planerade åtgärder. De ser ut som knappar men går inte att trycka på. Från xl, så att Bjud in inte hamnar
-              ensam på en egen rad på smalare skärmar. */}
-          {['Skriv ut packlista', 'Skicka färdplan'].map((text) => (
-            <span key={text} className={cn(knappStil({ variant: 'outline' }), 'hidden cursor-default gap-2.5 text-muted-foreground hover:bg-card xl:inline-flex')}>
-              {text}
-              <KommerSnartEtikett />
-            </span>
-          ))}
           {farBjudaIn && (
             <Link to={bjudIn} state={state} className={knappStil({ variant: 'outline' })}>
               <UserPlus className="size-4" aria-hidden />
@@ -137,9 +128,10 @@ export function TurFlikar({ turId }: { turId: string }) {
   return (
     <Flikrad
       etikett="Turens delar"
+      radbryt
       aktiv={aktivTurdel(pathname)}
       lank={{ replace: true, state }}
-      flikar={TURDELAR.map(({ del, namn, byggd }) => ({ nyckel: del, namn, till: turdelAdress(turId, del), kommerSnart: !byggd }))}
+      flikar={BYGGDA_TURDELAR.map(({ del, namn }) => ({ nyckel: del, namn, till: turdelAdress(turId, del) }))}
     />
   )
 }
