@@ -1,0 +1,123 @@
+import { describe, expect, it } from 'vitest'
+import { kostbehovPerPerson, matPerDag, matradText, packPerPerson, utskriftsdatum } from './utskrift'
+import type { Kostbehov, PackradRad, PackstatusRad } from '@/lib/typer'
+
+const deltagare = [
+  { id: 'a', namn: 'Anna', typ: 'person' as const },
+  { id: 'b', namn: 'Bo', typ: 'person' as const },
+  { id: 'h', namn: 'Hunden Ludde', typ: 'hund' as const },
+]
+
+function rad(id: string, over: Partial<PackradRad> = {}): PackradRad {
+  return {
+    id,
+    tur_id: 't',
+    namn: id,
+    kategori: 'ovrigt',
+    underkategori: null,
+    produkt_id: null,
+    antal: 1,
+    vikt_g: 100,
+    typ: 'ryggsack',
+    bars_av: null,
+    alla: false,
+    gemensam: false,
+    dubblett_ok: false,
+    med: true,
+    notering: null,
+    sortering: 0,
+    ...over,
+  }
+}
+
+function status(packrad_id: string, deltagare_id: string, over: Partial<PackstatusRad> = {}): PackstatusRad {
+  return { packrad_id, deltagare_id, tur_id: 't', packad: false, namn: null, vikt_g: null, produkt_id: null, ...over }
+}
+
+describe('utskriftsdatum', () => {
+  it('skriver dagen och klockslaget med punkt', () => {
+    expect(utskriftsdatum(new Date(2026, 11, 1, 9, 5))).toBe('Utskriven 1 december 2026 kl. 09.05')
+  })
+})
+
+describe('packPerPerson', () => {
+  it('ger var och en det egna, det gemensamma hen bär och det alla ska ha med ens egen modell', () => {
+    const rader = [
+      rad('Tält', { bars_av: 'a', gemensam: true, vikt_g: 1500, sortering: 2 }),
+      rad('Sovsäck', { alla: true, vikt_g: 900, sortering: 1 }),
+      rad('Kniv', { bars_av: 'b', vikt_g: null, sortering: 3 }),
+      rad('Kastrull', { gemensam: true, sortering: 4 }),
+      rad('Glömd', { bars_av: 'a', med: false }),
+    ]
+    const st = [status('Sovsäck', 'a', { namn: 'Annas sovsäck', vikt_g: 700, packad: true }), status('Tält', 'a', { packad: true })]
+    const { personer, ingenBar } = packPerPerson(rader, st, deltagare)
+    expect(personer.map((p) => p.namn)).toEqual(['Anna', 'Bo'])
+    const [anna, bo] = personer
+    expect(anna.rader.map((r) => [r.namn, r.vikt, r.packad, r.gemensam])).toEqual([
+      ['Annas sovsäck', 700, true, false],
+      ['Tält', 1500, true, true],
+    ])
+    expect(anna).toMatchObject({ gram: 2200, saknas: 0 })
+    expect(bo.rader.map((r) => [r.namn, r.vikt])).toEqual([
+      ['Sovsäck', 900],
+      ['Kniv', null],
+    ])
+    expect(bo).toMatchObject({ gram: 900, saknas: 1 })
+    expect(ingenBar).toEqual(['Kastrull'])
+  })
+
+  it('räknar antal gånger vikten och 0 g som en vikt', () => {
+    const { personer } = packPerPerson([rad('Batteri', { bars_av: 'a', antal: 3, vikt_g: 20 }), rad('Lapp', { bars_av: 'a', vikt_g: 0 })], [], deltagare)
+    expect(personer[0]).toMatchObject({ gram: 60, saknas: 0 })
+  })
+})
+
+describe('matPerDag', () => {
+  const plan = {
+    ratter: [
+      { id: 'r1', namn: 'Gröt', matprodukt_id: null },
+      { id: 'r2', namn: 'okänt', matprodukt_id: 'p1' },
+    ],
+    maltider: [
+      { id: 'm1', dag: 1, maltid: 'frukost' as const, ratt_id: 'r1', sortering: 0, bars_av: 'a' },
+      { id: 'm2', dag: 1, maltid: 'frukost' as const, ratt_id: 'r1', sortering: 1, bars_av: 'a' },
+      { id: 'm3', dag: 1, maltid: 'middag' as const, ratt_id: 'r2', sortering: 0, bars_av: null },
+      { id: 'm4', dag: -1, maltid: 'middag' as const, ratt_id: 'r2', sortering: 0, bars_av: 'b' },
+    ],
+    atare: [{ maltid_id: 'm3', deltagare_id: 'b' }],
+    pasar: new Map([['p1', { marke: 'Real Turmat', namn: 'Pasta' }]]),
+  }
+  const namn = new Map(deltagare.map((d) => [d.id, d.namn]))
+  const dagar = [
+    { dag: 1, reserv: false, namn: 'Dag 1' },
+    { dag: 2, reserv: false, namn: 'Dag 2' },
+    { dag: -1, reserv: true, namn: 'Reservdag 1' },
+  ]
+
+  it('ger dagarna i ordning med måltiderna och slår ihop samma rätt', () => {
+    const ut = matPerDag(plan, dagar, '2026-12-04', namn)
+    expect(ut.map((d) => [d.namn, d.datum])).toEqual([
+      ['Dag 1', 'fredag 4 december'],
+      ['Dag 2', 'lördag 5 december'],
+      ['Reservdag 1', null],
+    ])
+    expect(ut[0].maltider).toEqual([
+      { etikett: 'Frukost', ratter: [{ namn: 'Gröt', antal: 2, barsAv: 'Anna', atare: null }] },
+      { etikett: 'Middag', ratter: [{ namn: 'Real Turmat Pasta', antal: 1, barsAv: null, atare: ['Bo'] }] },
+    ])
+    expect(ut[1].maltider).toEqual([])
+    expect(ut[2].maltider[0].ratter[0]).toMatchObject({ barsAv: 'Bo', atare: null })
+  })
+
+  it('skriver bärare och ätare', () => {
+    expect(matradText({ namn: 'x', antal: 1, barsAv: 'Anna', atare: null })).toBe('Bär: Anna')
+    expect(matradText({ namn: 'x', antal: 1, barsAv: null, atare: ['Bo'] })).toBe('Ingen bär än · Äter: Bo')
+  })
+})
+
+describe('kostbehovPerPerson', () => {
+  it('tar bara med dem som har angett kostbehov', () => {
+    const k = (id: string, over: Partial<Kostbehov>): Kostbehov => ({ deltagare_id: id, vegetarisk: false, vegansk: false, glutenfri: false, laktosfri: false, utan: [], samtycke_tid: '', ...over })
+    expect(kostbehovPerPerson([k('a', { vegetarisk: true }), k('b', {})], deltagare)).toEqual([{ namn: 'Anna', text: 'Vegetarisk' }])
+  })
+})

@@ -67,6 +67,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Torka själv i Matkatalogen: 30 recept och 20 råvaruguider att torka hemma, och Kom igång med grundmetod och säkerhet | Finns (`?del=torka`, och ett recept eller en råvara öppnas i den stora detaljvyn med `?torka=<namn>`. Den gamla adressen `/matplanering/katalog/torka-sjalv/<namn>` leder dit), innehållet i `src/moduler/mat/logik/torkasjalvdata.ts`. Äpple och banan har en gemensam sida med receptet |
 | Mina matplaner: nästa tur överst och hur många måltider som saknas i varje tur | Finns (`/matplanering`) |
 | Inköpslista med ansvarig | Finns |
+| Turen som utskrift och PDF | Finns (`/tur/:id/utskrift`, länk på översikten och i turens huvud från sm): en daterad kopia med etapper och nätter, maten per dag med vem som bär och äter, kostbehoven som personerna har samtyckt till att visa, och vad var och en tar med med bockrutor och rader där vikt saknas |
 | Kcal, protein och matvikt per person och dag | Finns |
 | Kostbehov och allergier per deltagare, med samtycke | Finns |
 | Varning när en påse inte passar någon i gruppen | Finns |

@@ -3,6 +3,8 @@
 
 // Används av jamfor, packning, ramen, turer.
 export { useMatkatalog, useMatplan } from './hookar/useMatplan'
+// Används av turer.
+export type { Matplan } from './hookar/useMatplan'
 // Används av jamfor.
 export { useNaringsrader } from './hookar/useNaringskatalog'
 export type { Naringsrad } from './hookar/useNaringskatalog'
@@ -26,6 +28,8 @@ export { formateraPatroner, gasbehov, patronforslag, patronvikt } from './logik/
 export { matviktPerDeltagare } from './logik/handlingslista'
 // Används av jamfor.
 export type { Allergen } from './logik/kost'
+// Används av turer.
+export { behovstext } from './logik/kost'
 // Används av jamfor.
 export { monsterForDatabasen } from './logik/livsmedel'
 // Används av jamfor, packning, start, turer.
