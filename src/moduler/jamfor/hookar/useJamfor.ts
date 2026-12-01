@@ -50,6 +50,11 @@ function prenumerera(l: () => void) {
   }
 }
 
+/** Tar bort meddelandet, när man har gått vidare till något annat. Samma funktion varje gång, så att den går att ha i en effekt. */
+function rensaMeddelande() {
+  if (hamta().meddelande !== null) satt({ meddelande: null })
+}
+
 export function useJamfor() {
   const { saker, meddelande, vantar } = useSyncExternalStore(prenumerera, hamta, () => TOMT)
   return {
@@ -82,5 +87,6 @@ export function useJamfor() {
     avbrytVantan() {
       satt({ vantar: null })
     },
+    rensaMeddelande,
   }
 }

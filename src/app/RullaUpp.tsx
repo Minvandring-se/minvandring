@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useLocation, useNavigationType } from 'react-router'
 import { bladIState } from '@/lib/meny'
-import { rullmal } from '@/lib/rullning'
+import { rullmal, sammaSidaKvar } from '@/lib/rullning'
 
 /** Rullningsläget för varje sida i historiken, så att bakåt hamnar där man var. Lever så länge fliken är öppen. */
 const lagen = new Map<string, number>()
@@ -19,6 +19,7 @@ export function RullaUpp() {
   const aktuell = useRef(key)
   const forraSokvag = useRef(pathname)
   const forraBlad = useRef(false)
+  const forraPanel = useRef(false)
 
   useEffect(() => {
     history.scrollRestoration = 'manual'
@@ -29,14 +30,17 @@ export function RullaUpp() {
 
   // I layoutfasen, innan webbläsaren hinner rulla om den nya sidan och skriva över det sparade läget.
   useLayoutEffect(() => {
-    // Samma sida: ett flikbyte inom samma tur, eller ett blad i mobilmenyn som öppnas eller stängs på samma adress.
+    // Samma sida: ett flikbyte inom samma tur, ett blad i mobilmenyn eller en detaljvy som öppnas eller stängs på samma adress.
     const blad = bladIState(state) !== null
-    const bladByte = pathname === forraSokvag.current && (blad || forraBlad.current)
+    // En detaljvy som öppnas, byts eller stängs på samma sida (?pase=, ?produkt=, ?recept=). Sidan bakom ligger kvar.
+    const panel = (state as { panel?: unknown } | null)?.panel === true
+    const kvar = sammaSidaKvar(pathname === forraSokvag.current, { blad, panel }, { blad: forraBlad.current, panel: forraPanel.current })
     const sammaTur = turId(pathname) !== undefined && turId(pathname) === turId(forraSokvag.current)
     aktuell.current = key
     forraSokvag.current = pathname
     forraBlad.current = blad
-    if (bladByte) return
+    forraPanel.current = panel
+    if (kvar) return
 
     const mal = rullmal(typ, hash !== '', lagen.get(key), sammaTur)
     if (mal === null) return
