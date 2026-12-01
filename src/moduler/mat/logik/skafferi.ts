@@ -164,6 +164,21 @@ export function taPaseSjalv(ledigt: number, portionerRedan: number, nyaPortioner
   return antalPasar(portionerRedan + nyaPortioner, 1, portionerPerPase) <= ledigt || ledigt > antalPasar(portionerRedan, 1, portionerPerPase)
 }
 
+/**
+ * Vem som bär en påse på varje dag när den läggs på flera dagar i ett steg: samma regel som för en dag (taPaseSjalv),
+ * dag för dag, där portionerna man redan har tagit på sig räknas med. Svarar true för de dagar man bär den själv.
+ */
+export function taPaseSjalvPaDagar(antalDagar: number, ledigt: number, portionerRedan: number, portionerPerDag: number, portionerPerPase: number): boolean[] {
+  const ut: boolean[] = []
+  let redan = portionerRedan
+  for (let i = 0; i < antalDagar; i++) {
+    const sjalv = taPaseSjalv(ledigt, redan, portionerPerDag, portionerPerPase)
+    ut.push(sjalv)
+    if (sjalv) redan += portionerPerDag
+  }
+  return ut
+}
+
 // ─── Lägga i skafferiet och bäst före som månad och år ─────────────────────────
 
 

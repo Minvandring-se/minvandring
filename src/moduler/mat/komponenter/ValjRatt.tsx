@@ -8,13 +8,17 @@ import { EgenRattFormular } from '@/moduler/mat/komponenter/EgenRattFormular'
 import { Kostfilterval } from '@/moduler/mat/komponenter/Kostfilterval'
 import { LaggISkafferi } from '@/moduler/mat/komponenter/LaggISkafferi'
 import { PasNamn } from '@/moduler/mat/komponenter/PasNamn'
+import { FleraDagar } from '@/moduler/mat/komponenter/FleraDagar'
 import { Button } from '@/components/ui/button'
 import { Panel } from '@/components/ui/panel'
 import { useMatkatalog } from '@/moduler/mat/hookar/useMatplan'
 import type { Receptlage } from '@/moduler/mat/hookar/useRecept'
+import { useReceptkatalog } from '@/moduler/mat/hookar/useReceptkatalog'
+import { Receptbrickor } from '@/moduler/mat/komponenter/Receptbrickor'
+import { receptPerPortion, type Katalogrecept } from '@/moduler/mat/logik/receptkatalog'
 import { formateraVikt } from '@/moduler/utrustning'
 import { filterForGruppen, passarFilter, TOMT_FILTER, varningar, type Behov, type Kostfilter } from '@/moduler/mat/logik/kost'
-import { filterknappText, forstaAndraNamn, formateraKcal, kcalPer100g, naringForRader, PASAR_TILL, pasdetaljer, paseMatchar, pasnamn, portionText, type Naring, type TolkadIngrediens } from '@/moduler/mat/logik/mat'
+import { filterknappText, forstaAndraNamn, formateraKcal, kcalPer100g, naringForRader, PASAR_TILL, pasdetaljer, paseMatchar, pasnamn, portionText, type Matdag, type Naring, type TolkadIngrediens } from '@/moduler/mat/logik/mat'
 import { rattTillRader, receptMedNamn, receptTillRader } from '@/moduler/mat/logik/recept'
 import { bokadText, datumrad, skafferietForst, type Utgang } from '@/moduler/mat/logik/skafferi'
 import { portionertext } from '@/moduler/mat/logik/skafferiratter'
@@ -66,6 +70,8 @@ export function ValjRatt({
   behov,
   skafferi = TOMT_SKAFFERI,
   recept = [],
+  dagar = [],
+  startdag,
   finnsRedan = () => null,
   laggISkafferi,
   ratterHemma = [],
@@ -73,6 +79,7 @@ export function ValjRatt({
   onValjHemma,
   onValjPase,
   onValjRecept,
+  onValjKatalogrecept,
   onSparaSomRecept,
   onValjRatt,
   onSparaRatt,
@@ -90,8 +97,15 @@ export function ValjRatt({
   skafferi?: EgetSkafferi
   /** Ens egna recept. */
   recept?: Receptlage
-  /** Frågan när en rätt redan ligger i planen, till exempel "Finns redan på lunch dag 1. Lägg till ändå?" */
-  finnsRedan?: (rattId: string) => string | null
+  /** Turens dagar, för Samma på fler dagar. */
+  dagar?: readonly Matdag[]
+  /** Dagen man öppnade Välj rätt från (dagnyckel). Den är alltid vald. */
+  startdag: number
+  /**
+   * Frågan när rätten redan ligger i samma måltid på någon av de valda dagarna, till exempel "Finns redan på frukost
+   * dag 2. Lägg till ändå?" Samma rätt en annan dag ger ingen fråga.
+   */
+  finnsRedan?: (rattId: string, dagar: readonly number[]) => string | null
   /** Lägger en påse i ens skafferi, från raden i listan. */
   laggISkafferi?: LaggISkafferiFn
   /** Ens egna rätter hemma vars bäst före inte har passerat vid turens första dag. */
@@ -100,14 +114,16 @@ export function ValjRatt({
   jamforMed?: string
   /** Lägger en rätt hemma i måltiden som en egen rätt utan ingredienser, som man bär själv. */
   onValjHemma?: (r: Skafferiratt) => Promise<boolean>
-  onValjPase: (p: Matprodukt) => Promise<boolean>
+  onValjPase: (p: Matprodukt, dagar: readonly number[]) => Promise<boolean>
   /** Kopierar receptet till turen, eller använder en rätt med samma ingredienser, och lägger det i måltiden. */
-  onValjRecept?: (r: Recept) => Promise<boolean>
+  onValjRecept?: (r: Recept, dagar: readonly number[]) => Promise<boolean>
+  /** Kopierar ett av MinVandrings recept till turen, eller använder en rätt med samma ingredienser, och lägger det i måltiden. */
+  onValjKatalogrecept?: (r: Katalogrecept, dagar: readonly number[]) => Promise<boolean>
   /** Sparar en egen rätt i turen som recept, eller uppdaterar receptet med samma namn. */
   onSparaSomRecept?: (namn: string, rader: TolkadIngrediens[]) => Promise<boolean>
-  onValjRatt: (rattId: string) => Promise<boolean>
-  /** Sparar en ny eller ändrad egen rätt. En ny läggs också i måltiden. */
-  onSparaRatt: (rattId: string | null, namn: string, rader: TolkadIngrediens[]) => Promise<boolean>
+  onValjRatt: (rattId: string, dagar: readonly number[]) => Promise<boolean>
+  /** Sparar en ny eller ändrad egen rätt. En ny läggs också i måltiden, på de valda dagarna. */
+  onSparaRatt: (rattId: string | null, namn: string, rader: TolkadIngrediens[], dagar: readonly number[]) => Promise<boolean>
   /** Tar bort en egen rätt ur turen. */
   onTaBortRatt: (rattId: string) => Promise<boolean>
   onStang: () => void
@@ -123,10 +139,12 @@ export function ValjRatt({
   const [fel, setFel] = useState(false)
   const [valjer, setValjer] = useState(false)
   const [fraga, setFraga] = useState<{ text: string; gor: () => Promise<boolean> } | null>(null)
+  // Dagarna rätten läggs på: alltid startdagen, och fler med Samma på fler dagar.
+  const [valda, setValda] = useState<number[]>([startdag])
 
-  /** Lägger till, men frågar först om rätten redan ligger i planen. */
+  /** Lägger till, men frågar först om rätten redan ligger i samma måltid på någon av de valda dagarna. */
   async function valj(gor: () => Promise<boolean>, rattId?: string) {
-    const text = rattId ? finnsRedan(rattId) : null
+    const text = rattId ? finnsRedan(rattId, valda) : null
     if (text) setFraga({ text, gor })
     else await laggTill(gor)
   }
@@ -189,7 +207,7 @@ export function ValjRatt({
               : undefined
           }
           onSpara={async (namn, rader) => {
-            const ok = await onSparaRatt(ratt?.id ?? null, namn, rader)
+            const ok = await onSparaRatt(ratt?.id ?? null, namn, rader, valda)
             if (ok && ratt) tillListan()
             return ok
           }}
@@ -235,6 +253,7 @@ export function ValjRatt({
       }
     >
       <div className="space-y-4">
+        <FleraDagar dagar={dagar} maltid={maltid} startdag={startdag} valda={valda} onAndra={setValda} />
         <div role="tablist" aria-label="Typ av rätt" className="flex gap-2">
           {FLIKAR.map(([varde, text], i) => (
             <button
@@ -278,10 +297,15 @@ export function ValjRatt({
               skafferi={skafferi}
               valjer={valjer}
               laggISkafferi={laggISkafferi}
-              onValj={(p) => valj(() => onValjPase(p), ratter.find((r) => r.matprodukt_id === p.id)?.id)}
+              onValj={(p) => valj(() => onValjPase(p, valda), ratter.find((r) => r.matprodukt_id === p.id)?.id)}
             />
           ) : flik === 'recept' ? (
-            <Receptlista recept={recept} valjer={valjer} onValj={(x) => onValjRecept && valj(() => onValjRecept(x))} />
+            <Receptlista
+              recept={recept}
+              valjer={valjer}
+              onValj={(x) => onValjRecept && valj(() => onValjRecept(x, valda))}
+              onValjKatalog={onValjKatalogrecept && ((x) => valj(() => onValjKatalogrecept(x, valda)))}
+            />
           ) : (
             <div className="space-y-4">
               <Button variant="outline" data-autofokus={tillbakaFran === 'ny' || undefined} onClick={() => setVy({ typ: 'ny' })}>
@@ -318,7 +342,7 @@ export function ValjRatt({
                     const portion = perPortion.get(r.id)
                     return (
                       <li key={r.id} className="flex items-center gap-2 py-1">
-                        <button type="button" disabled={valjer} onClick={() => valj(() => onValjRatt(r.id), r.id)} className={cn('min-h-11 min-w-0 flex-1 rounded-md px-2 py-2 text-left hover:bg-muted', fokus)}>
+                        <button type="button" disabled={valjer} onClick={() => valj(() => onValjRatt(r.id, valda), r.id)} className={cn('min-h-11 min-w-0 flex-1 rounded-md px-2 py-2 text-left hover:bg-muted', fokus)}>
                           <span className="block font-medium break-words">{r.namn}</span>
                           {portion && <span className="block text-sm text-muted-foreground tabular-nums">{portionText(portion)}</span>}
                         </button>
@@ -602,41 +626,86 @@ function SparaSomRecept({ namn, finns, onSpara }: { namn: string; finns: boolean
   )
 }
 
-/** Ens recept, med sökning. Ett tryck kopierar receptet till turen och lägger det i måltiden. */
-function Receptlista({ recept, valjer, onValj }: { recept: Receptlage; valjer: boolean; onValj: (r: Recept) => void }) {
+/**
+ * Ens recept och MinVandrings recept, med en gemensam sökning. Ett tryck kopierar receptet till turen och lägger det
+ * i måltiden, på de valda dagarna.
+ */
+function Receptlista({
+  recept,
+  valjer,
+  onValj,
+  onValjKatalog,
+}: {
+  recept: Receptlage
+  valjer: boolean
+  onValj: (r: Recept) => void
+  onValjKatalog?: (r: Katalogrecept) => void
+}) {
+  const id = useId()
   const [sok, setSok] = useState('')
-  if (recept === null) return <Listladdar text="Hämtar dina recept" />
-  // Recepten hämtas av turens mat. Panelen kan stängas och öppnas igen, så här finns ingen Försök igen.
-  if (recept === 'fel') return <Laddfel vad="dina recept" />
-  if (recept.length === 0)
-    return <TomtLage kompakt text="Du har inga recept än. Skapa dem under Matplanering, Recept, eller spara en egen rätt som recept när du ändrar den." />
+  const katalog = useReceptkatalog()
   const s = sok.trim().toLowerCase()
-  const traffar = recept.filter((r) => !s || r.namn.toLowerCase().includes(s))
+  const egna = Array.isArray(recept) ? recept.filter((r) => !s || r.namn.toLowerCase().includes(s)) : []
+  const minvandrings = onValjKatalog && Array.isArray(katalog) ? katalog.filter((r) => !s || r.namn.toLowerCase().includes(s)) : []
+  const knapp = cn('min-h-11 w-full rounded-md px-2 py-2 text-left hover:bg-muted disabled:opacity-60', fokus)
   return (
     <div className="space-y-4">
-      <SokFalt etikett="Sök bland dina recept" varde={sok} onAndra={setSok} />
-      <p className="text-sm text-muted-foreground">Receptet kopieras till turen. Ändrar du receptet senare ändras inte turen.</p>
-      <ul className="divide-y divide-border">
-        {traffar.map((r) => {
-          const portion = naringForRader(receptTillRader(r))
-          return (
-            <li key={r.id} className="py-1">
-              <button
-                type="button"
-                disabled={valjer}
-                onClick={() => onValj(r)}
-                className={cn('min-h-11 w-full rounded-md px-2 py-2 text-left hover:bg-muted disabled:opacity-60', fokus)}
-              >
-                <span className="block font-medium break-words">{r.namn}</span>
-                <span className="block text-sm text-muted-foreground tabular-nums">
-                  {portionText(portion)}
-                </span>
-              </button>
-            </li>
-          )
-        })}
-      </ul>
-      {traffar.length === 0 && <TomtLage kompakt text="Inget recept passar sökningen." />}
+      <SokFalt etikett="Sök bland recepten" varde={sok} onAndra={setSok} />
+      <p className="text-sm text-muted-foreground">Receptet kopieras till turen. Ändras receptet senare ändras inte turen.</p>
+
+      <section aria-labelledby={`${id}-egna`} className="space-y-1">
+        <h3 id={`${id}-egna`} className="font-sans text-sm font-semibold">
+          Dina recept
+        </h3>
+        {/* Recepten hämtas av turens mat. Panelen kan stängas och öppnas igen, så här finns ingen Försök igen. */}
+        {recept === null ? (
+          <Listladdar text="Hämtar dina recept" />
+        ) : recept === 'fel' ? (
+          <Laddfel vad="dina recept" />
+        ) : recept.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Du har inga egna recept än. Skapa ett under Matplanering och Recept, eller spara en egen rätt som recept.</p>
+        ) : egna.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Inget av dina recept passar sökningen.</p>
+        ) : (
+          <ul className="divide-y divide-border">
+            {egna.map((r) => (
+              <li key={r.id} className="py-1">
+                <button type="button" disabled={valjer} onClick={() => onValj(r)} className={knapp}>
+                  <span className="block font-medium break-words">{r.namn}</span>
+                  <span className="block text-sm text-muted-foreground tabular-nums">{portionText(naringForRader(receptTillRader(r)))}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {onValjKatalog && (
+        <section aria-labelledby={`${id}-minvandrings`} className="space-y-1">
+          <h3 id={`${id}-minvandrings`} className="font-sans text-sm font-semibold">
+            MinVandrings recept
+          </h3>
+          {katalog === null ? (
+            <Listladdar text="Hämtar MinVandrings recept" />
+          ) : katalog === 'fel' ? (
+            <Laddfel vad="MinVandrings recept" />
+          ) : minvandrings.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Inget av MinVandrings recept passar sökningen.</p>
+          ) : (
+            <ul className="divide-y divide-border">
+              {minvandrings.map((r) => (
+                <li key={r.id} className="py-1">
+                  <button type="button" disabled={valjer} onClick={() => onValjKatalog(r)} className={cn(knapp, 'space-y-1.5')}>
+                    <span className="block font-medium break-words">{r.namn}</span>
+                    <span className="block text-sm text-muted-foreground tabular-nums">{portionText(naringForRader(receptPerPortion(r)))}</span>
+                    <Receptbrickor recept={r} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
     </div>
   )
 }

@@ -140,6 +140,7 @@ export async function laggIMaltid(turId: string, rattId: string, dag: number, ma
 /**
  * Lägger en påse ur katalogen i en måltid. Rätten för påsen skapas första gången påsen används i turen.
  * Med barsAv (när man har påsen hemma) bär man raden, och då är påsarna hemma bokade till turen.
+ * Svarar med påsens rätt, så att samma rätt kan läggas på fler dagar, eller null när det inte gick.
  */
 export async function laggTillPase(
   turId: string,
@@ -149,8 +150,8 @@ export async function laggTillPase(
   maltid: Maltid,
   sortering: number,
   barsAv: string | null = null,
-): Promise<boolean> {
-  if (!supabase) return false
+): Promise<string | null> {
+  if (!supabase) return null
   let rattId = befintlig?.id
   if (!rattId) {
     const { data, error } = await supabase
@@ -158,10 +159,10 @@ export async function laggTillPase(
       .insert({ tur_id: turId, namn: pasnamn(pase), matprodukt_id: pase.id })
       .select('id')
       .single()
-    if (error) return false
+    if (error) return null
     rattId = data.id as string
   }
-  return laggIMaltid(turId, rattId, dag, maltid, sortering, barsAv)
+  return (await laggIMaltid(turId, rattId, dag, maltid, sortering, barsAv)) ? rattId : null
 }
 
 /** Väljer vem som bär raderna. null: ingen bär dem. Bara ägare och redigerare (RLS). */

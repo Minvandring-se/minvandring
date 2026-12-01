@@ -19,6 +19,7 @@ En måltid ligger på `maltider.dag` och `maltider.reservdag`: Dag 3 är (3, fal
 ## Det viktigaste
 
 - `logik/mat.ts`: måltiderna, matdagarna (`matdagar`), dagssummorna (`dagssummor`) och `matstatus`.
+- Välj rätt (`komponenter/ValjRatt.tsx`) och Samma på fler dagar (`komponenter/FleraDagar.tsx`): en rätt läggs på flera dagar dag för dag i `TurMat` (`laggPaDagar`), med samma bärare som för en dag (`taPaseSjalvPaDagar` i `logik/skafferi.ts`), och dubblettfrågan gäller bara samma måltid (`dubbletterPaDagar`).
 - `logik/handlingslista.ts`: inköpslistan efter vem som bär och vem som äter, och `matviktPerDeltagare`.
 - `logik/handla.ts`: enheterna (`ENHETER`) och butiksavdelningarna (`AVDELNINGAR`).
 - `logik/kost.ts`: allergener och kostval, och `varningarForRatt`.
