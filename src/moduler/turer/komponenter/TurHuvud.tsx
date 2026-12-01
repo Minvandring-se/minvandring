@@ -1,4 +1,4 @@
-import { ChevronLeft, UserPlus } from 'lucide-react'
+import { ChevronLeft, Printer, UserPlus } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
 import { useApp } from '@/hooks/useApp'
 import { Namnbrickor } from '@/components/app/Namnbricka'
@@ -48,6 +48,10 @@ export function TurHuvud({ tur, deltagare, minRoll }: { tur: Tur; deltagare: Del
           </span>
         </nav>
         <div className="flex flex-wrap gap-2">
+          <Link to={`/tur/${tur.id}/utskrift`} className={knappStil({ variant: 'outline' })}>
+            <Printer className="size-4" aria-hidden />
+            Skriv ut
+          </Link>
           {farBjudaIn && (
             <Link to={bjudIn} state={state} className={knappStil({ variant: 'outline' })}>
               <UserPlus className="size-4" aria-hidden />

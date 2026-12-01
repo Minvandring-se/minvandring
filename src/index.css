@@ -403,3 +403,17 @@ input::-ms-clear {
     display: none !important;
   }
 }
+/*
+ * Utskrift och PDF i ljust läge, också när appen visas i Polarnatt: bakgrunder skrivs inte ut, så mörka lägets ljusa
+ * text skulle annars hamna på vitt papper. Linjerna blir mörkare, så att de syns på en svartvit skrivare.
+ */
+@media print {
+  html[data-tema],
+  html:not([data-tema]) {
+    color-scheme: light;
+    --color-background: #ffffff;
+    --color-foreground: #1c2420;
+    --color-muted-foreground: #59625c;
+    --color-border: #59625c;
+  }
+}

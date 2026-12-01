@@ -50,6 +50,8 @@ function Ram({ id }: { id: string | undefined }) {
   const [tur, setTur] = useState<Tur | 'saknas' | 'fel' | undefined>(undefined)
   const [deltagare, setDeltagare] = useState<DeltagareRad[]>([])
   const aktiv = aktivTurdel(pathname)
+  // Utskriften har sin egen rubrik, utan turens bild och flikar.
+  const utskrift = /^\/tur\/[^/]+\/utskrift\/?$/.test(pathname)
 
   const uppdateraDeltagare = useCallback(async () => {
     const rader = await hamtaDeltagare(id)
@@ -113,7 +115,7 @@ function Ram({ id }: { id: string | undefined }) {
   return (
     <div className="space-y-5 lg:space-y-6">
       {/* Fliken Mat har ett eget, kompakt huvud med matplanens läge, så att maten syns direkt i mobil. */}
-      {aktiv !== 'mat' && <TurHuvud tur={tur} deltagare={deltagare} minRoll={kontext.minRoll} />}
+      {aktiv !== 'mat' && !utskrift && <TurHuvud tur={tur} deltagare={deltagare} minRoll={kontext.minRoll} />}
       <Outlet context={kontext} />
     </div>
   )

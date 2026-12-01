@@ -1,6 +1,7 @@
-import { Trash2 } from 'lucide-react'
+import { Printer, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
+import { knappStil } from '@/components/ui/knappStil'
 import { useApp } from '@/hooks/useApp'
 import { glomTurlistan } from '@/moduler/turer/komponenter/turlistaMinne'
 import { Deltagarlista } from '@/moduler/turer/komponenter/Deltagarlista'
@@ -106,19 +107,26 @@ export function TurOversikt() {
         <DetHarKommer className={HEL} />
       </div>
 
-      {arAgare(minRoll) && (
-        <div className="space-y-2 border-t border-border pt-4">
-          <Button variant="ghost" className="text-destructive" onClick={radera}>
-            <Trash2 className="size-4" aria-hidden />
-            Radera turen
-          </Button>
-          {raderfel && (
-            <p role="alert" className="text-sm text-destructive">
-              Det gick inte att radera turen. Kontrollera uppkopplingen och försök igen.
-            </p>
+      <div className="space-y-2 border-t border-border pt-4">
+        <div className="flex flex-wrap gap-2">
+          {/* Turen som en daterad kopia att skriva ut eller spara som PDF, till exempel för fjället utan täckning. */}
+          <Link to={`/tur/${tur.id}/utskrift`} className={knappStil({ variant: 'ghost' })}>
+            <Printer className="size-4" aria-hidden />
+            Skriv ut eller spara som PDF
+          </Link>
+          {arAgare(minRoll) && (
+            <Button variant="ghost" className="text-destructive" onClick={radera}>
+              <Trash2 className="size-4" aria-hidden />
+              Radera turen
+            </Button>
           )}
         </div>
-      )}
+        {raderfel && (
+          <p role="alert" className="text-sm text-destructive">
+            Det gick inte att radera turen. Kontrollera uppkopplingen och försök igen.
+          </p>
+        )}
+      </div>
     </div>
   )
 }

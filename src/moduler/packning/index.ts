@@ -3,6 +3,8 @@
 
 // Används av turer, utrustning.
 export { laggTillPackrader, usePacklista } from './hookar/usePacklista'
+// Används av turer.
+export type { Packlista } from './hookar/usePacklista'
 // Används av utrustning.
 export { laggTillMallrader, skapaMall, usePackmallar } from './hookar/usePackmallar'
 // Används av start, turer, utrustning.
