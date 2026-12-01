@@ -114,7 +114,8 @@ export interface Tur {
   reservdagar: number
 }
 
-export type Boende = 'stuga' | 'talt' | 'annat'
+/** Var man sover efter dagens etapp. ingen: ingen övernattning, till exempel sista dagen när man åker hem. */
+export type Boende = 'stuga' | 'talt' | 'annat' | 'ingen'
 
 /** En dag i turen, som den står i etapper. */
 export interface Etapp {

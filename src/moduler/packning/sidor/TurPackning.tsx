@@ -21,6 +21,7 @@ import {
   satPackad,
   sparaEgenModell,
   andraPackrad,
+  sparaIForradet,
   taBortPackrad,
   taMedGemensam,
   useMittForrad,
@@ -249,13 +250,15 @@ function Packvy({ lista, laddaOm }: { lista: Packlista; laddaOm: () => Promise<v
             }
             return ok
           }}
-          onNySak={async (varden, bars) => {
+          onNySak={async (varden, bars, spara) => {
             const ok = await laggTillPackrader([packradFranVarden(varden, tur.id, bars)])
-            if (ok) {
-              setPanel(null)
-              await laddaOm()
-            }
-            return ok
+            if (!ok) return false
+            // Packlistan först. Går förrådet inte att spara ligger saken ändå i listan, så panelen stängs och felet
+            // säger vad som saknas, så att ett nytt försök inte lägger saken i listan två gånger.
+            if (spara && !(await sparaIForradet(varden))) setFel('Saken ligger i packlistan, men sparades inte i Mitt förråd. Lägg till den i Mitt förråd själv.')
+            setPanel(null)
+            await laddaOm()
+            return true
           }}
         />
       )}
