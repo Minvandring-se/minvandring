@@ -8,7 +8,7 @@ export { KOLUMNER } from './komponenter/PassarMed'
 // Används av jamfor.
 export { SakPanel } from './komponenter/SakPanel'
 // Används av det gemensamma, jamfor, mat, packning, start, turer.
-export { faltFran, formateraVikt, forvaldTyp, KATEGORIER, kategoriFor, medKategori, medUnderkategori, tolkaSak, underkategorierFor, underkategoriFor } from './logik/forrad'
+export { faltFran, formateraVikt, forvaldTyp, KATEGORIER, kategoriFor, medKategori, medUnderkategori, tolkaSak, TYPVAL, typEfterVal, underkategorierFor, underkategoriFor } from './logik/forrad'
 export type { KategoriNyckel, SakVarden, UnderkategoriNyckel } from './logik/forrad'
 // Används av packning.
 export { medKoket } from './logik/forradskok'

@@ -288,9 +288,12 @@ function EtappFormular({
         <Input id={`${id}-km`} inputMode="decimal" className="max-w-32" value={falt.km} onChange={(e) => andra('km', e.target.value)} placeholder="15" />
       </Falt>
       <div className="grid grid-cols-1 gap-3 min-[28rem]:grid-cols-2">
-        <Falt id={`${id}-natt`} etikett="Var ni sover">
-          <Input id={`${id}-natt`} maxLength={MAX_TEXT} value={falt.natt} onChange={(e) => andra('natt', e.target.value)} placeholder="T.ex. Abiskojaure fjällstuga" />
-        </Falt>
+        {/* Med Ingen övernattning finns ingen plats att sova på. */}
+        {falt.boende !== 'ingen' && (
+          <Falt id={`${id}-natt`} etikett="Var ni sover">
+            <Input id={`${id}-natt`} maxLength={MAX_TEXT} value={falt.natt} onChange={(e) => andra('natt', e.target.value)} placeholder="T.ex. Abiskojaure fjällstuga" />
+          </Falt>
+        )}
         <Falt id={`${id}-boende`} etikett="Boende">
           <Select id={`${id}-boende`} value={falt.boende} onChange={(e) => andra('boende', e.target.value as Boende | '')}>
             <option value="">Inget valt</option>
