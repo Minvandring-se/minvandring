@@ -112,7 +112,7 @@ export function ValjEgenModell({
                   setViktfel(false)
                 }}
               />
-              <Button type="submit" disabled={sparar !== null || !vikt.trim()}>
+              <Button type="submit" className="shrink-0 whitespace-nowrap" disabled={sparar !== null || !vikt.trim()}>
                 {sparar === 'vikt' ? 'Sparar …' : 'Spara vikten'}
               </Button>
             </div>

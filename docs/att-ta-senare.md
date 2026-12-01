@@ -265,3 +265,14 @@ Ta bort vän, Ta bort grupp och Ny länk på Vänner använder webbläsarens `co
 ## Matkatalogen: favoriterna i ingredienssökningen
 
 Stjärnorna på butiksvaror och livsmedel (`varufavoriter`) syns i dag bara i Matkatalogen: på korten, i detaljvyn och i filtret Favoriter. När man skriver ingredienser i en egen rätt eller ett recept (`IngrediensSok`) ska favoriterna stå först bland träffarna. Det väntar till en egen PR, så att B bara rör Matkatalogen (beslut 29 november 2026).
+## Packlistan: läsare som tar med en gemensam sak sätter inte vikten
+
+Den som tar med en gemensam rad (tält, gas) väljer modell ur förrådet eller skriver vikten med "Välj modell eller vikt" (PR #302). Det ändrar raden i `packrader`, som bara ägare och redigerare får ändra (RLS), så knappen visas inte för en läsare. En läsare kan ta på sig raden med `ta_med_gemensam` men inte sätta vikten.
+
+Förslag: en funktion `public.satt_gemensam_modell(rad, namn, vikt_g, produkt_id)` som, som `ta_med_gemensam`, bara låter den som bär raden ändra just namn, vikt och produkt. Gör det om läsare i praktiken bär gemensam utrustning.
+
+## Matplanen: riktig koppling mellan vara och livsmedel
+
+En vara i en egen rätt som heter exakt som ett livsmedel (som när man väljer ett förslag) varnar för det livsmedlet innehåller, men räknas aldrig som känd åt andra hållet (`delvis` i `Kostinfo`, PR #302). Byter man namn på varan försvinner varningen, och två livsmedel med samma namn går inte att skilja åt.
+
+Förslag: kolumnen `varor.livsmedel_nummer` (och `receptrader.livsmedel_nummer`) med främmande nyckel till `livsmedel`, som `varukatalog_id`, satt när man väljer förslaget. Det kräver nya versioner av `spara_egen_ratt` och `spara_recept`. Då kan varan räknas som helt känd, som ingredienserna i MinVandrings recept.
