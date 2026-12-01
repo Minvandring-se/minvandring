@@ -69,6 +69,28 @@ export function filterTillAdress(f: Katalogfilter, forut: URLSearchParams): URLS
   return p
 }
 
+/** Längsta sökord som sparas i adressen. */
+export const MAX_SOK = 100
+
+/** Sökordet i adressen (?sok=), så att det finns kvar när sidan laddas om eller länken delas. */
+export function sokFranAdress(p: URLSearchParams): string {
+  return (p.get('sok') ?? '').slice(0, MAX_SOK)
+}
+
+/** Skriver sökordet i adressen. Ett tomt sökord tas bort. Resten av adressen följer med. */
+export function sokTillAdress(sok: string, forut: URLSearchParams): URLSearchParams {
+  const p = new URLSearchParams(forut)
+  const varde = sok.slice(0, MAX_SOK)
+  if (varde.trim()) p.set('sok', varde)
+  else p.delete('sok')
+  return p
+}
+
+/** Påsarna visas när man har sökt, valt en måltid eller valt ett filter (kost, allergen eller märke). */
+export function visaPasar(sok: string, f: Pick<Katalogfilter, 'maltid' | 'marke' | 'val' | 'utan'>): boolean {
+  return sok.trim().length > 0 || f.maltid !== '' || f.marke !== '' || f.val.length > 0 || f.utan.length > 0
+}
+
 /** Märkena i katalogen, i bokstavsordning, för listan att välja i. */
 export function marken(katalog: readonly Pick<Matprodukt, 'marke'>[]): string[] {
   return [...new Set(katalog.map((p) => p.marke))].sort((a, b) => a.localeCompare(b, 'sv'))
@@ -245,7 +267,7 @@ export function kortForLivsmedel(l: Livsmedelskort): Naringskort {
     marke: null,
     namn: l.namn,
     grupp: l.grupp,
-    nyckel: huvudgruppFor(l.grupp),
+    nyckel: huvudgruppFor(l.grupp, l.namn),
     kcal: l.kcal_per_100g,
     protein: l.protein_per_100g === null ? null : Number(l.protein_per_100g),
     vatten: l.vatten_per_100g === null || l.vatten_per_100g === undefined ? null : Number(l.vatten_per_100g),

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Deltagare as Matdeltagare } from '@/moduler/packning'
-import { ingredienserTillDatabasen, pasnamn, type TolkadIngrediens } from '@/moduler/mat/logik/mat'
+import { dagIDatabasen, ingredienserTillDatabasen, medDagnyckel, pasnamn, type TolkadIngrediens } from '@/moduler/mat/logik/mat'
 import { supabase } from '@/lib/supabase'
-import type { Ingrediens, InkopKlart, Kostbehov, Maltid, Maltidsrad, Matatare, Matprodukt, Ratt, Vara, Varukatalogvara } from '@/lib/typer'
+import type { Ingrediens, InkopKlart, Kostbehov, Livsmedel, Maltid, Maltidsrad, Matatare, Matprodukt, Ratt, Vara, Varukatalogvara } from '@/lib/typer'
 
 /** Allt i turens matplan. Påsarna är de som turens rätter pekar på. */
 export interface Matplan {
@@ -17,6 +17,11 @@ export interface Matplan {
   pasar: Map<string, Matprodukt>
   /** Varorna i varukatalogen som turens varor valdes från, för allergenerna i egna rätter. */
   varukatalog: Map<string, Varukatalogvara>
+  /**
+   * Livsmedel som en vara utan koppling heter likadant som (med små bokstäver), som när man väljer ett förslag. Ger
+   * varningar för det livsmedlet innehåller.
+   */
+  livsmedel?: Map<string, Pick<Livsmedel, 'namn' | 'grupp' | 'allergener'>>
   kostbehov: Kostbehov[]
   /** Deltagarna med matandel och hundmat, för vikten per person. */
   matdeltagare: Matdeltagare[]
@@ -32,7 +37,7 @@ async function hamtaMatplan(turId: string): Promise<Matplan | null> {
     supabase.from('ratter').select('id, namn, matprodukt_id, ansvarig, klart').eq('tur_id', turId).order('namn'),
     supabase.from('ingredienser').select('id, ratt_id, vara_id, mangd, enhet, gram_per_portion').eq('tur_id', turId),
     supabase.from('varor').select('id, namn, kcal_per_100g, protein_per_100g, extra_g, varifran, ansvarig, klart, avdelning, varukatalog_id').eq('tur_id', turId).order('namn'),
-    supabase.from('maltider').select('id, dag, maltid, ratt_id, sortering, bars_av').eq('tur_id', turId).order('sortering'),
+    supabase.from('maltider').select('id, dag, reservdag, maltid, ratt_id, sortering, bars_av').eq('tur_id', turId).order('sortering'),
     supabase.from('deltagare').select('id, typ, matandel, hundmat_per_dag_g').eq('tur_id', turId),
     supabase.from('maltid_atare').select('maltid_id, deltagare_id').eq('tur_id', turId),
     supabase.from('inkop_klart').select('deltagare_id, vara_id, ratt_id, mangd').eq('tur_id', turId),
@@ -43,13 +48,15 @@ async function hamtaMatplan(turId: string): Promise<Matplan | null> {
   const deltagarrader = deltagare.data as { id: string; typ: 'person' | 'hund'; matandel: number | null; hundmat_per_dag_g: number | null }[]
   const pasIds = [...new Set(rattrader.map((r) => r.matprodukt_id).filter((id): id is string => id !== null))]
   const varukatalogIds = [...new Set((varor.data as Vara[]).map((v) => v.varukatalog_id).filter((id): id is string => !!id))]
-  const [pasar, kostbehov, katalogvaror] = await Promise.all([
+  const utanKoppling = [...new Set((varor.data as Vara[]).filter((v) => !v.varukatalog_id).map((v) => v.namn))]
+  const [pasar, kostbehov, katalogvaror, livsmedel] = await Promise.all([
     pasIds.length ? supabase.from('matprodukter').select(MATPRODUKT).in('id', pasIds) : Promise.resolve({ data: [], error: null }),
     supabase.from('kostbehov').select('deltagare_id, vegetarisk, vegansk, glutenfri, laktosfri, utan, samtycke_tid').in(
       'deltagare_id',
       deltagarrader.map((d) => d.id),
     ),
     varukatalogIds.length ? supabase.from('varukatalog').select('*').in('id', varukatalogIds) : Promise.resolve({ data: [], error: null }),
+    utanKoppling.length ? supabase.from('livsmedel').select('namn, grupp, allergener').in('namn', utanKoppling) : Promise.resolve({ data: [], error: null }),
   ])
   if (pasar.error || kostbehov.error || katalogvaror.error) return null
 
@@ -58,11 +65,13 @@ async function hamtaMatplan(turId: string): Promise<Matplan | null> {
     // Postgres numeric kommer som text.
     ingredienser: (ingredienser.data as Ingrediens[]).map((i) => ({ ...i, mangd: i.mangd === null ? null : Number(i.mangd) })),
     varor: varor.data as Vara[],
-    maltider: maltider.data as Maltidsrad[],
+    maltider: (maltider.data as (Maltidsrad & { reservdag: boolean })[]).map(medDagnyckel),
     atare: atare.data as Matatare[],
     klart: klart.data as InkopKlart[],
     pasar: new Map((pasar.data as Matprodukt[]).map((p) => [p.id, p])),
     varukatalog: new Map((katalogvaror.data as Varukatalogvara[]).map((v) => [v.id, v])),
+    // Går livsmedlen inte att hämta blir varorna okända, som förut.
+    livsmedel: new Map(livsmedel.error ? [] : (livsmedel.data as Pick<Livsmedel, 'namn' | 'grupp' | 'allergener'>[]).map((l) => [l.namn.toLowerCase(), l])),
     kostbehov: kostbehov.data as Kostbehov[],
     matdeltagare: deltagarrader.map((d) => ({ id: d.id, typ: d.typ, matandel: d.matandel, hundmatPerDagG: d.hundmat_per_dag_g })),
   }
@@ -124,7 +133,7 @@ export function useMatkatalog(): { katalog: Matprodukt[] | null | 'fel'; forsokI
 /** Lägger en rätt som redan finns i turen i en måltid, sist. Med barsAv bärs raden av den deltagaren. */
 export async function laggIMaltid(turId: string, rattId: string, dag: number, maltid: Maltid, sortering: number, barsAv: string | null = null): Promise<boolean> {
   if (!supabase) return false
-  const { error } = await supabase.from('maltider').insert({ tur_id: turId, dag, maltid, ratt_id: rattId, sortering, bars_av: barsAv })
+  const { error } = await supabase.from('maltider').insert({ tur_id: turId, ...dagIDatabasen(dag), maltid, ratt_id: rattId, sortering, bars_av: barsAv })
   return !error
 }
 
@@ -217,9 +226,10 @@ export async function sparaEgenRatt(
     r: rattId,
     ratt_namn: namn,
     rader: ingredienserTillDatabasen(rader),
-    dag_nr: maltid?.dag ?? null,
+    dag_nr: maltid ? dagIDatabasen(maltid.dag).dag : null,
     maltid_typ: maltid?.maltid ?? null,
     plats: maltid?.sortering ?? 0,
+    reserv: maltid ? dagIDatabasen(maltid.dag).reservdag : false,
   })
   return error || typeof data !== 'string' ? null : data
 }

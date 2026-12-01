@@ -122,9 +122,9 @@ describe('aktivSida och flikAktiv', () => {
 })
 
 describe('gruppernas startsidor', () => {
-  it('Planera går till Mina turer och Utrustning till Mitt förråd, och startsidan hör till gruppen', () => {
-    expect(GRUPPSTART).toEqual({ planera: 'turer', utrustning: 'forrad' })
-    for (const [grupp, sida] of Object.entries(GRUPPSTART)) expect(MENYGRUPPER.find((g) => g.nyckel === grupp)?.sidor).toContain(sida)
+  it('alla grupper utom Kommer snart går till sin första sida', () => {
+    expect(GRUPPSTART).toEqual({ planera: 'turer', utrustning: 'forrad', vandrare: 'vanner', minnen: 'kom-ihag' })
+    for (const [grupp, sida] of Object.entries(GRUPPSTART)) expect(MENYGRUPPER.find((g) => g.nyckel === grupp)?.sidor[0]).toBe(sida)
   })
 })
 

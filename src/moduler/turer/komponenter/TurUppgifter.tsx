@@ -1,12 +1,16 @@
 import { Pencil } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Datumfalt } from '@/components/ui/datumfalt'
 import { Input } from '@/components/ui/input'
 import { Sektion } from '@/components/ui/sektion'
 import { dagarMellan } from '@/lib/datum'
+import { useLocation, useNavigate } from 'react-router'
 import { supabase } from '@/lib/supabase'
+import { avbrytMedEscape, useFokusTillbaka } from '@/hooks/useFokusTillbaka'
 import { antalFranFalt, INTE_ANGETT } from '@/moduler/turer/logik/turlista'
+import { dagvarning, hamnarUtanfor } from '@/moduler/turer/logik/dagandring'
+import { medDagnyckel } from '@/moduler/mat'
 import type { Tur } from '@/lib/typer'
 
 interface Props {
@@ -32,11 +36,33 @@ export function TurUppgifter({ tur, kanAndra, onSparad }: Props) {
   const [form, setForm] = useState(tur)
   const [sparar, setSparar] = useState(false)
   const [fel, setFel] = useState('')
+  const andraKnapp = useRef<HTMLButtonElement>(null)
+  // Nästa steg "Välj datum för turen" leder hit (#andra-uppgifter) och öppnar formuläret, en gång per besök på adressen.
+  const { hash, key, pathname, search, state } = useLocation()
+  const navigate = useNavigate()
+  const [oppnadFor, setOppnadFor] = useState<string | null>(null)
+  /** Stänger formuläret. Kom man hit med #andra-uppgifter tas den bort, så att formuläret inte öppnas igen vid omladdning. */
+  function stang() {
+    setRedigerar(false)
+    if (hash === '#andra-uppgifter') navigate(`${pathname}${search}`, { replace: true, state })
+  }
+  if (hash === '#andra-uppgifter' && kanAndra && oppnadFor !== key) {
+    setOppnadFor(key)
+    setForm(tur)
+    setRedigerar(true)
+  }
+  useFokusTillbaka(redigerar, () => andraKnapp.current)
 
   const dagarFranDatum = dagarMellan(form.avresa, form.hemkomst)
+  const dagar = useDagarIPlanen(tur.id, redigerar)
+  const varning = dagar
+    ? dagvarning(hamnarUtanfor(tur, { dagar: dagarFranDatum ?? form.dagar, reservdagar: form.reservdagar }, dagar.maltider, dagar.etapper))
+    : null
 
   function andra<K extends keyof Tur>(nyckel: K, varde: Tur[K]) {
     setForm((f) => ({ ...f, [nyckel]: varde }))
+    // Ett gammalt fel (till exempel hemkomst före avresa) gäller inte längre när man ändrar något.
+    setFel('')
   }
 
   async function spara(e: FormEvent) {
@@ -64,7 +90,7 @@ export function TurUppgifter({ tur, kanAndra, onSparad }: Props) {
       return
     }
     onSparad(data as Tur)
-    setRedigerar(false)
+    stang()
   }
 
   if (!redigerar) {
@@ -75,6 +101,7 @@ export function TurUppgifter({ tur, kanAndra, onSparad }: Props) {
         atgard={
           kanAndra && (
             <Button
+              ref={andraKnapp}
               variant="outline"
               className="px-4 whitespace-nowrap"
               onClick={() => {
@@ -98,9 +125,9 @@ export function TurUppgifter({ tur, kanAndra, onSparad }: Props) {
 
   return (
     <Sektion rubrik="Ändra turen">
-      <form onSubmit={spara} className="space-y-4">
+      <form onSubmit={spara} onKeyDown={avbrytMedEscape(stang)} className="@container space-y-4">
         <Falt etikett="Namn">
-          <Input required maxLength={80} value={form.namn} onChange={(e) => andra('namn', e.target.value)} />
+          <Input autoFocus required maxLength={80} value={form.namn} onChange={(e) => andra('namn', e.target.value)} />
         </Falt>
         <Falt etikett="Destination">
           <Input maxLength={80} placeholder="T.ex. Sarek" value={form.destination ?? ''} onChange={(e) => andra('destination', e.target.value)} />
@@ -109,8 +136,8 @@ export function TurUppgifter({ tur, kanAndra, onSparad }: Props) {
           <Input maxLength={80} placeholder="T.ex. Aktse" value={form.startpunkt ?? ''} onChange={(e) => andra('startpunkt', e.target.value)} />
         </Falt>
 
-        {/* Datumen står under varandra på smala skärmar, så att datumet inte klipps i fältet. */}
-        <div className="grid grid-cols-1 gap-3 min-[28rem]:grid-cols-2">
+        {/* Datumen står under varandra när formuläret är smalt (också i den smala kolumnen på dator), så att datumet inte klipps. */}
+        <div className="grid grid-cols-1 gap-3 @md:grid-cols-2">
           <Falt etikett="Avresa">
             <Datumfalt value={form.avresa ?? ''} onChange={(e) => andra('avresa', e.target.value || null)} />
           </Falt>
@@ -143,6 +170,11 @@ export function TurUppgifter({ tur, kanAndra, onSparad }: Props) {
           </Falt>
         </div>
         {dagarFranDatum !== null && <p className="text-sm text-muted-foreground">Dagarna räknas från datumen.</p>}
+        {varning && (
+          <p role="status" className="rounded-md border border-accent/25 bg-accent-soft px-4 py-3 text-sm">
+            {varning}
+          </p>
+        )}
 
         {fel && (
           <p role="alert" className="text-sm text-destructive">
@@ -154,13 +186,37 @@ export function TurUppgifter({ tur, kanAndra, onSparad }: Props) {
           <Button type="submit" className="flex-1" disabled={sparar || !form.namn.trim()}>
             {sparar ? 'Sparar …' : 'Spara'}
           </Button>
-          <Button type="button" variant="outline" onClick={() => setRedigerar(false)}>
+          <Button type="button" variant="outline" onClick={stang}>
             Avbryt
           </Button>
         </div>
       </form>
     </Sektion>
   )
+}
+
+/** Dagarna som turens måltider och etapper ligger på, för varningen när dagarna ändras. Hämtas när formuläret öppnas. */
+function useDagarIPlanen(turId: string, aktiv: boolean) {
+  const [dagar, setDagar] = useState<{ maltider: { dag: number }[]; etapper: { dag: number }[] } | null>(null)
+  useEffect(() => {
+    if (!aktiv || !supabase) return
+    let aktuell = true
+    Promise.all([
+      supabase.from('maltider').select('dag, reservdag').eq('tur_id', turId),
+      supabase.from('etapper').select('dag').eq('tur_id', turId),
+    ]).then(([maltider, etapper]) => {
+      // Går det inte att hämta visas ingen varning. Inget försvinner ändå ur databasen när turen sparas.
+      if (!aktuell || maltider.error || etapper.error) return
+      setDagar({
+        maltider: (maltider.data as { dag: number; reservdag: boolean }[]).map(medDagnyckel),
+        etapper: etapper.data as { dag: number }[],
+      })
+    })
+    return () => {
+      aktuell = false
+    }
+  }, [turId, aktiv])
+  return aktiv ? dagar : null
 }
 
 function Falt({ etikett, children }: { etikett: string; children: React.ReactNode }) {

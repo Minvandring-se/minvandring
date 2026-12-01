@@ -24,6 +24,7 @@ const FRAN_PLAGG: Record<string, Plaggtyp> = {
   jacka: 'jackor',
   poncho: 'jackor',
   vast: 'jackor',
+  anorak: 'jackor',
   byxor: 'byxor',
   zipoff: 'byxor',
   shorts: 'byxor',

@@ -239,6 +239,28 @@ export function garUtFore(bastFore: string | null, datum: string): boolean {
   return bastFore !== null && bastFore < datum
 }
 
+export type Utgang = 'gatt_ut' | 'fore_turen'
+
+/**
+ * Påsarna hemma som har gått ut eller går ut före turens första dag. Har påsen flera rader gäller den som går ut
+ * senast, så att en färsk påse inte märks för att en gammal ligger kvar.
+ */
+export function utgangPerPase(rader: readonly Pick<Skafferirad, 'matprodukt_id' | 'bast_fore'>[], avresa: string | null, idag: string): Map<string, Utgang> {
+  const senast = new Map<string, string | null>()
+  for (const r of rader) {
+    const forut = senast.get(r.matprodukt_id)
+    if (forut === null) continue
+    senast.set(r.matprodukt_id, r.bast_fore === null || forut === undefined || r.bast_fore > forut ? r.bast_fore : forut)
+  }
+  const ut = new Map<string, Utgang>()
+  for (const [id, bastFore] of senast) {
+    if (bastFore === null) continue
+    if (bastFore < idag) ut.set(id, 'gatt_ut')
+    else if (garUtFore(bastFore, jamforDatum(avresa, idag))) ut.set(id, 'fore_turen')
+  }
+  return ut
+}
+
 export type Skafferistatus = 'gatt_ut' | 'snart'
 
 /** Månaderna innan bäst före som räknas som snart. */

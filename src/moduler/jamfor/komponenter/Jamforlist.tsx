@@ -1,4 +1,6 @@
 import { X } from 'lucide-react'
+import { useEffect, useRef } from 'react'
+import { useLocation } from 'react-router'
 import { Jamforvy } from '@/moduler/jamfor/komponenter/Jamforvy'
 import { Sortikon } from '@/moduler/jamfor/komponenter/Sortikon'
 import { Button } from '@/components/ui/button'
@@ -19,14 +21,39 @@ export function Jamforlist({ dold = false }: { dold?: boolean }) {
   const j = useJamfor()
   const detalj = useDetaljParam('jamfor')
   const visa = j.saker.length > 0 && !dold
+  const { pathname, search } = useLocation()
+  const list = useRef<HTMLElement>(null)
+  const { meddelande, rensaMeddelande } = j
+
+  // Meddelandet gäller det man just tryckte på. Det försvinner när man byter sida eller trycker någon annanstans, så
+  // att det inte står kvar och talar om tält medan man tittar på kläder.
+  useEffect(() => {
+    rensaMeddelande()
+  }, [pathname, search, rensaMeddelande])
+  useEffect(() => {
+    if (!meddelande) return
+    const tryck = (e: PointerEvent) => {
+      if (!(e.target instanceof Node) || !list.current?.contains(e.target)) rensaMeddelande()
+    }
+    document.addEventListener('pointerdown', tryck, true)
+    return () => document.removeEventListener('pointerdown', tryck, true)
+  }, [meddelande, rensaMeddelande])
+
+  // Plats nedanför sidfoten, så att listen inte täcker det sista på sidan (också länkarna i sidfoten).
+  useEffect(() => {
+    if (!visa) return
+    document.documentElement.dataset.jamforlist = ''
+    return () => {
+      delete document.documentElement.dataset.jamforlist
+    }
+  }, [visa])
 
   return (
     <>
       {visa && (
         <>
-          {/* Plats längst ner på sidan, så att listen inte täcker det sista i listan. */}
-          <div aria-hidden className="h-44 lg:h-36" />
           <section
+            ref={list}
             aria-label="Jämförelse"
             className="fixed inset-x-3 bottom-[calc(4rem+1px+env(safe-area-inset-bottom)+0.75rem)] z-30 mx-auto max-w-xl space-y-2 rounded-lg border border-border bg-card p-2 shadow-lyft lg:inset-x-auto lg:right-6 lg:bottom-6 lg:w-[32rem]"
           >

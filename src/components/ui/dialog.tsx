@@ -68,6 +68,9 @@ export function Dialog({
       if (ogonblick) queueMicrotask(() => !d.isConnected && spelaUtgang(ogonblick))
     }
   }, [])
+  // När Esc senast stängde dialogen. Chrome kan stänga den ändå direkt efter (close watcher när den inte öppnades med
+  // ett klick), och då ska close inte stänga en gång till, eftersom varje stängning går ett steg bakåt i historiken.
+  const avbruten = useRef(-Infinity)
   const stang = useRef(() => {
     if (monterad.current) senaste.current()
   })
@@ -101,11 +104,16 @@ export function Dialog({
       tabIndex={fokusPaDialogen ? -1 : undefined}
       onCancel={(e) => {
         e.preventDefault()
+        // React skickar cancel vidare till dialoger runt den här. Bara den översta ska stängas.
+        e.stopPropagation()
+        avbruten.current = performance.now()
         stang.current()
       }}
-      // Webbläsaren kan stänga dialogen själv. Då ska föräldern också veta det.
-      onClose={() => {
-        if (!ref.current?.open) stang.current()
+      // Webbläsaren kan stänga dialogen själv. Då ska föräldern också veta det, om inte Esc redan har stängt den.
+      onClose={(e) => {
+        e.stopPropagation()
+        if (ref.current?.open || performance.now() - avbruten.current < 1000) return
+        stang.current()
       }}
       onMouseDown={(e) => {
         borjadeUtanfor.current = e.target === e.currentTarget

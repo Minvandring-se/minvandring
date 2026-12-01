@@ -106,6 +106,13 @@ export async function sparaEgenModell(
   return !error
 }
 
+/** Ändrar en rad i listan, till exempel modellen och vikten på en gemensam rad. Bara ägare och redigerare (RLS). */
+export async function andraPackrad(id: string, andring: Partial<Pick<PackradRad, 'namn' | 'vikt_g' | 'produkt_id'>>): Promise<boolean> {
+  if (!supabase) return false
+  const { data, error } = await supabase.from('packrader').update(andring).eq('id', id).select('id')
+  return !error && (data?.length ?? 0) === 1
+}
+
 /** Tar på sig en gemensam rad som ingen bär, eller släpper en rad man själv bär. Fungerar även för läsare. */
 export async function taMedGemensam(radId: string, ta: boolean): Promise<boolean> {
   if (!supabase) return false

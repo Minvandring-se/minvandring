@@ -16,7 +16,7 @@ import { formateraVikt } from '@/moduler/utrustning'
 import { filterForGruppen, passarFilter, TOMT_FILTER, varningar, type Behov, type Kostfilter } from '@/moduler/mat/logik/kost'
 import { filterknappText, forstaAndraNamn, formateraKcal, kcalPer100g, naringForRader, PASAR_TILL, pasdetaljer, paseMatchar, pasnamn, portionText, type Naring, type TolkadIngrediens } from '@/moduler/mat/logik/mat'
 import { rattTillRader, receptMedNamn, receptTillRader } from '@/moduler/mat/logik/recept'
-import { bokadText, datumrad, skafferietForst } from '@/moduler/mat/logik/skafferi'
+import { bokadText, datumrad, skafferietForst, type Utgang } from '@/moduler/mat/logik/skafferi'
 import { portionertext } from '@/moduler/mat/logik/skafferiratter'
 import type { Ingrediens, Maltid, Matprodukt, Ratt, Recept, Skafferiratt, Vara } from '@/lib/typer'
 import { SokFalt } from '@/components/ui/sokfalt'
@@ -33,8 +33,8 @@ export interface EgetSkafferi {
   bokade: ReadonlyMap<string, number>
   /** Påsarna man använt senast, den här turens först. */
   senast: readonly string[]
-  /** Påsar hemma vars bäst före är före turens första dag. De går att välja, men märks. */
-  garUt?: ReadonlySet<string>
+  /** Påsar hemma som har gått ut eller går ut före turens första dag. De går att välja, men märks. */
+  utgang?: ReadonlyMap<string, Utgang>
 }
 
 /** Lägger påsar i ens skafferi och svarar med raden som den blev, eller null när det inte gick. */
@@ -115,6 +115,11 @@ export function ValjRatt({
   const id = useId()
   const [flik, setFlik] = useState<Flik>('pasar')
   const [vy, setVy] = useState<Vy>({ typ: 'lista' })
+  // Knappen som öppnade Välj rätt (Lägg till i måltiden). Fokus går dit när Välj rätt stängs, också efter ett formulär.
+  const [oppnare] = useState(() => (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement ? document.activeElement : null))
+  // Formuläret man kom tillbaka från: 'ny' eller rättens id. Knappen som öppnade det får fokus i listan.
+  const [tillbakaFran, setTillbakaFran] = useState<string | null>(null)
+  const aterfokus = () => oppnare
   const [fel, setFel] = useState(false)
   const [valjer, setValjer] = useState(false)
   const [fraga, setFraga] = useState<{ text: string; gor: () => Promise<boolean> } | null>(null)
@@ -140,13 +145,19 @@ export function ValjRatt({
   if (vy.typ !== 'lista') {
     const ratt = vy.typ === 'andra' ? vy.ratt : null
     const forsta = ratt ? { namn: ratt.namn, rader: rattTillRader(ratt.id, ingredienser, varor) } : undefined
+    // Krysset, Esc och Avbryt går alla tillbaka till listan, så att Välj rätt inte stängs mitt i.
+    const tillListan = () => {
+      setTillbakaFran(ratt?.id ?? 'ny')
+      setVy({ typ: 'lista' })
+    }
     return (
         <EgenRattFormular
           ram={(falt, knappar) => (
             <Panel
               mitten
               etikett={ratt ? `Ändra ${ratt.namn}` : 'Ny egen rätt'}
-              onStang={onStang}
+              aterfokus={aterfokus}
+              onStang={tillListan}
               rubrik={<h2 className="text-2xl">{ratt ? 'Ändra rätten' : 'Ny egen rätt'}</h2>}
               fot={knappar}
             >
@@ -164,19 +175,22 @@ export function ValjRatt({
           ny={!ratt}
           forsta={forsta}
           varor={varor}
-          onAvbryt={() => setVy({ typ: 'lista' })}
+          onAvbryt={tillListan}
           onTaBort={
             ratt
               ? async () => {
                   const ok = await onTaBortRatt(ratt.id)
-                  if (ok) setVy({ typ: 'lista' })
+                  if (ok) {
+                    setTillbakaFran('ny')
+                    setVy({ typ: 'lista' })
+                  }
                   return ok
                 }
               : undefined
           }
           onSpara={async (namn, rader) => {
             const ok = await onSparaRatt(ratt?.id ?? null, namn, rader)
-            if (ok && ratt) setVy({ typ: 'lista' })
+            if (ok && ratt) tillListan()
             return ok
           }}
         />
@@ -211,6 +225,7 @@ export function ValjRatt({
         )
       }
       etikett={`Välj rätt till ${rubrik.toLowerCase()}`}
+      aterfokus={aterfokus}
       onStang={onStang}
       rubrik={
         <div className="space-y-1">
@@ -269,7 +284,7 @@ export function ValjRatt({
             <Receptlista recept={recept} valjer={valjer} onValj={(x) => onValjRecept && valj(() => onValjRecept(x))} />
           ) : (
             <div className="space-y-4">
-              <Button variant="outline" onClick={() => setVy({ typ: 'ny' })}>
+              <Button variant="outline" data-autofokus={tillbakaFran === 'ny' || undefined} onClick={() => setVy({ typ: 'ny' })}>
                 Ny egen rätt
               </Button>
               {onValjHemma && ratterHemma.length > 0 && (
@@ -293,7 +308,7 @@ export function ValjRatt({
                 </div>
               )}
               {behov.length > 0 && (
-                <p className="text-sm text-muted-foreground">Egna rätter kontrolleras mot kostbehoven bara för ingredienser som du väljer som butiksvara bland förslagen. Andra ingredienser räknas som okända.</p>
+                <p className="text-sm text-muted-foreground">Egna rätter kontrolleras mot kostbehoven för ingredienser som du väljer bland förslagen. En butiksvara är helt känd. Ett livsmedel ger varningar för sitt innehåll men visar aldrig att det passar. Andra ingredienser räknas som okända.</p>
               )}
               {egna.length === 0 ? (
                 <p className="text-muted-foreground">Turen har inga egna rätter än.</p>
@@ -307,7 +322,7 @@ export function ValjRatt({
                           <span className="block font-medium break-words">{r.namn}</span>
                           {portion && <span className="block text-sm text-muted-foreground tabular-nums">{portionText(portion)}</span>}
                         </button>
-                        <Button variant="ghost" size="ikon" aria-label={`Ändra ${r.namn}`} onClick={() => setVy({ typ: 'andra', ratt: r })}>
+                        <Button variant="ghost" size="ikon" aria-label={`Ändra ${r.namn}`} data-autofokus={tillbakaFran === r.id || undefined} onClick={() => setVy({ typ: 'andra', ratt: r })}>
                           <Pencil className="size-4" aria-hidden />
                         </Button>
                       </li>
@@ -351,17 +366,39 @@ export function Pasar({
   const [visaFilter, setVisaFilter] = useState(false)
   const s = sok.trim().toLowerCase()
 
+  // Filtret och måltiden gäller både sökningen och listorna innan man söker (Hemma, Favoriter och Senast använda).
+  const passar = useMemo(
+    () => (p: Matprodukt) => (allaMaltider || maltid === null || PASAR_TILL[maltid].includes(p.maltid)) && passarFilter(p, filter),
+    [allaMaltider, maltid, filter],
+  )
   const traffar = useMemo(() => {
     if (!Array.isArray(katalog) || !s) return []
-    const passar = katalog.filter(
-      (p) => (allaMaltider || maltid === null || PASAR_TILL[maltid].includes(p.maltid)) && passarFilter(p, filter) && paseMatchar(p, s),
+    return skafferietForst(
+      katalog.filter((p) => passar(p) && paseMatchar(p, s)),
+      skafferi.favoriter,
+      skafferi.hemma,
     )
-    return skafferietForst(passar, skafferi.favoriter, skafferi.hemma)
-  }, [katalog, s, filter, allaMaltider, maltid, skafferi])
-  // Påsar som passar sökningen men döljs av filtret eller måltiden, så att sökningen kan säga det.
-  const dolda = Array.isArray(katalog) && s ? katalog.filter((p) => paseMatchar(p, s)).length - traffar.length : 0
+  }, [katalog, s, passar, skafferi])
 
-  const egna = useMemo(() => (Array.isArray(katalog) ? egnaListor(katalog, skafferi) : []), [katalog, skafferi])
+  const egna = useMemo(() => (Array.isArray(katalog) ? egnaListor(katalog.filter(passar), skafferi) : []), [katalog, passar, skafferi])
+  const allaEgna = useMemo(() => (Array.isArray(katalog) ? egnaListor(katalog, skafferi) : []), [katalog, skafferi])
+  // Påsar som passar sökningen, eller står i de egna listorna, men döljs av filtret eller måltiden, så att listan kan säga det.
+  const dolda = !Array.isArray(katalog)
+    ? 0
+    : s
+      ? katalog.filter((p) => paseMatchar(p, s)).length - traffar.length
+      : antalPasar(allaEgna) - antalPasar(egna)
+  const visaAlla = (
+    <Button
+      variant="outline"
+      onClick={() => {
+        setFilter(TOMT_FILTER)
+        setAllaMaltider(true)
+      }}
+    >
+      Visa alla
+    </Button>
+  )
 
   if (katalog === null) return <Listladdar text="Hämtar katalogen" />
   if (katalog === 'fel') return <Laddfel vad="katalogen" onForsokIgen={forsokIgen} />
@@ -375,7 +412,7 @@ export function Pasar({
       favorit={skafferi.favoriter.has(p.id)}
       hemma={skafferi.hemma.get(p.id) ?? 0}
       bokat={skafferi.bokade.get(p.id) ?? 0}
-      garUt={!!skafferi.garUt?.has(p.id)}
+      utgang={skafferi.utgang?.get(p.id) ?? null}
       valjer={valjer}
       laggISkafferi={laggISkafferi}
       onValj={() => onValj(p)}
@@ -417,33 +454,38 @@ export function Pasar({
             {traffar.length === 0 ? 'Ingen påse passar sökningen och filtret.' : traffar.length === 1 ? 'En påse' : `${traffar.length} påsar`}
             {dolda > 0 && `${traffar.length === 0 ? ' ' : '. '}${dolda === 1 ? 'En påse' : `${dolda} påsar`}${traffar.length === 0 ? '' : ' till'} döljs av filtret.`}
           </p>
-          {dolda > 0 && (
-            <Button
-              variant="outline"
-              onClick={() => {
-                setFilter(TOMT_FILTER)
-                setAllaMaltider(true)
-              }}
-            >
-              Visa alla
-            </Button>
-          )}
+          {dolda > 0 && visaAlla}
           <ul className="divide-y divide-border">{traffar.map(rad)}</ul>
         </>
-      ) : egna.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Sök på märke eller namn. Påsar du har hemma, dina favoriter och påsar du använt i dina turer visas här.</p>
       ) : (
-        egna.map((lista, i) => (
-          <section key={lista.rubrik} aria-labelledby={`${id}-lista-${i}`} className="space-y-1">
-            <h3 id={`${id}-lista-${i}`} className="font-sans text-sm font-semibold">
-              {lista.rubrik}
-            </h3>
-            <ul className="divide-y divide-border">{lista.pasar.map(rad)}</ul>
-          </section>
-        ))
+        <>
+          {egna.length === 0 && dolda === 0 && (
+            <p className="text-sm text-muted-foreground">Sök på märke eller namn. Påsar du har hemma, dina favoriter och påsar du använt i dina turer visas här.</p>
+          )}
+          {egna.map((lista, i) => (
+            <section key={lista.rubrik} aria-labelledby={`${id}-lista-${i}`} className="space-y-1">
+              <h3 id={`${id}-lista-${i}`} className="font-sans text-sm font-semibold">
+                {lista.rubrik}
+              </h3>
+              <ul className="divide-y divide-border">{lista.pasar.map(rad)}</ul>
+            </section>
+          ))}
+          {dolda > 0 && (
+            <>
+              <p aria-live="polite" className="text-sm text-muted-foreground">
+                {dolda === 1 ? 'En av dina påsar' : `${dolda} av dina påsar`} döljs av filtret.
+              </p>
+              {visaAlla}
+            </>
+          )}
+        </>
       )}
     </div>
   )
+}
+
+function antalPasar(listor: readonly { pasar: readonly Matprodukt[] }[]): number {
+  return listor.reduce((n, l) => n + l.pasar.length, 0)
 }
 
 /** Listorna innan man söker: Hemma, Favoriter och Senast använda. Varje påse står i den första lista den hör till. */
@@ -468,7 +510,7 @@ function Pasrad({
   favorit,
   hemma,
   bokat,
-  garUt,
+  utgang,
   valjer,
   laggISkafferi,
   onValj,
@@ -480,8 +522,8 @@ function Pasrad({
   hemma: number
   /** Påsar hemma som går till turer före den här. */
   bokat: number
-  /** Påsen hemma går ut före turen. */
-  garUt: boolean
+  /** Påsen hemma har gått ut eller går ut före turen. */
+  utgang: Utgang | null
   valjer: boolean
   laggISkafferi?: LaggISkafferiFn
   onValj: () => void
@@ -499,7 +541,7 @@ function Pasrad({
             {favorit && <Star className="mt-0.5 size-4 shrink-0 fill-primary text-primary" aria-label="Favorit" role="img" />}
           </span>
           {hemma > 0 && <span className="block text-sm font-medium text-primary">Du har {hemma} hemma</span>}
-          {garUt && <span className="block text-sm font-medium text-accent-strong">Går ut före turen</span>}
+          {utgang && <span className="block text-sm font-medium text-accent-strong">{utgang === 'gatt_ut' ? 'Har gått ut' : 'Går ut före turen'}</span>}
           {bokatText && <span className="block text-sm text-muted-foreground">{bokatText}</span>}
           <span className="block text-sm tabular-nums">
             {formateraVikt(pase.vikt_torr_g)}, {formateraKcal(pase.kcal)}

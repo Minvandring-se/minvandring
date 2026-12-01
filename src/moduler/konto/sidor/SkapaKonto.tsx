@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate, useSearchParams } from 'react-router'
-import { Falt, Felruta, KontoKort, LosenordFalt, Sidlank } from '@/moduler/konto/komponenter/KontoDelar'
+import { Falt, Felruta, GoogleInloggning, KontoKort, LosenordFalt, Sidlank } from '@/moduler/konto/komponenter/KontoDelar'
 import { Button } from '@/components/ui/button'
 import { useSession } from '@/moduler/konto/hookar/useSession'
 import { authFel, kontrolleraEpost, kontrolleraLosenord, kontrolleraNamn, medVidare, MINSTA_LOSENORD, sakerVidare } from '@/moduler/konto/logik/konto'
@@ -14,7 +14,7 @@ interface Fel {
 
 const INGA_FEL: Fel = { namn: null, epost: null, losenord: null }
 
-/** Nytt konto med namn, mejl och lösenord. Namnet blir profilens namn. */
+/** Nytt konto med Google eller med namn, mejl och lösenord. Namnet blir profilens namn. */
 export function SkapaKonto() {
   const session = useSession()
   const [params] = useSearchParams()
@@ -67,6 +67,7 @@ export function SkapaKonto() {
 
   return (
     <KontoKort rubrik="Skapa konto">
+      <GoogleInloggning vidare={vidare} />
       <form onSubmit={skapa} noValidate className="space-y-4">
         <Falt
           etikett="Ditt namn"

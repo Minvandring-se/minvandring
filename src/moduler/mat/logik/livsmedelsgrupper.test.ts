@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { allergenerForLivsmedel, arMatratt, HUVUDGRUPPER, huvudgruppFor, kostForLivsmedel, MATRATTSGRUPPER } from './livsmedelsgrupper'
+import { allergenerForLivsmedel, arMatratt, grupperAttHamta, HUVUDGRUPPER, huvudgruppFor,kostForLivsmedel, MATRATTSGRUPPER, kostForNamngivetLivsmedel } from './livsmedelsgrupper'
 
 describe('arMatratt', () => {
   it('räknar färdiga rätter som maträtter, men inte råvaror', () => {
@@ -151,11 +151,68 @@ describe('huvudgrupper', () => {
   })
 
   it('hittar huvudgruppen för en grupp', () => {
-    expect(huvudgruppFor('Rött kött')).toBe('kott')
-    expect(huvudgruppFor('Hårdost')).toBe('mejeri')
-    expect(huvudgruppFor('Soppa')).toBe('ratter')
-    expect(huvudgruppFor('Kosttillskott och hälsopreparat')).toBeNull()
-    expect(huvudgruppFor(null)).toBeNull()
+    expect(huvudgruppFor('Rött kött', 'Nöt entrecote rå')).toBe('kott')
+    expect(huvudgruppFor('Hårdost', 'Hårdost fett 28%')).toBe('mejeri')
+    expect(huvudgruppFor('Soppa', 'Soppa tomat')).toBe('ratter')
+    expect(huvudgruppFor('Övriga livsmedel', 'Sockerbetsfiber')).toBeNull()
+    expect(huvudgruppFor(null, 'Glass sorbet')).toBeNull()
+  })
+
+  it('lägger all glass under sött, även växtbaserad glass och sorbet', () => {
+    expect(huvudgruppFor('Vegetabiliska mejeriprodukter', 'Glass sojaglass mjölkfri fett 11%')).toBe('sott')
+    expect(huvudgruppFor('Vegetabiliska mejeriprodukter', 'Glass havreglass smaksatt')).toBe('sott')
+    expect(huvudgruppFor('Dessert', 'Glass sorbet')).toBe('sott')
+    expect(huvudgruppFor('Dessert', 'Banan friterad m. glass tillagad på restaurang')).toBe('ratter')
+  })
+
+  it('lägger mjölkalternativen vid mejeri, men tofu och tempeh vid baljväxterna', () => {
+    expect(huvudgruppFor('Vegetabiliska mejeriprodukter', 'Havregurt hallon berikad')).toBe('mejeri')
+    expect(huvudgruppFor('Vegetabiliska mejeriprodukter', 'Kokosbaserad bit riven fett ca 20% som alternativ till ost')).toBe('mejeri')
+    expect(huvudgruppFor('Vegetabiliska mejeriprodukter', 'Tofu fast')).toBe('baljvaxter')
+    expect(huvudgruppFor('Vegetabiliska mejeriprodukter', 'Tempeh')).toBe('baljvaxter')
+  })
+
+  it('hämtar också grupperna där ett undantag hör till den valda huvudgruppen', () => {
+    expect(grupperAttHamta(['sott'])).toEqual(expect.arrayContaining(['Snacks', 'Dessert', 'Vegetabiliska mejeriprodukter']))
+    expect(grupperAttHamta(['baljvaxter'])).toContain('Vegetabiliska mejeriprodukter')
+    expect(grupperAttHamta(['kott'])).not.toContain('Dessert')
+    expect(grupperAttHamta([])).toEqual([])
+  })
+
+  it.each([
+    ['Sås i maträtt', 'Bearnaisesås hemlagad', 'smak'],
+    ['Sås i maträtt', 'Coleslaw', 'ratter'],
+    ['Dryck utan alkohol', 'Havredryck fett 1,5% berikad', 'mejeri'],
+    ['Dessert', 'Äppelpaj m. lock', 'sott'],
+    ['Rött kött', 'Gryta levergryta nöt', 'ratter'],
+    ['Rött kött', 'Nöt entrecote rå', 'kott'],
+    ['Fisk- och skaldjursrätt', 'Lax kokt m. salt', 'fisk'],
+    ['Baknings ingrediens', 'Bakpulver', 'smak'],
+    ['Grönsaksrätter', 'Blomkål kokt m. salt', 'gronsaker'],
+    ['Kosttillskott och hälsopreparat', 'Näringsjäst', 'smak'],
+    ['Ris eller annat spannmål', 'Ris sushiris kokt', 'spannmal'],
+  ])('lägger %s, %s under %s', (grupp, namn, huvudgrupp) => {
+    expect(huvudgruppFor(grupp, namn)).toBe(huvudgrupp)
+  })
+
+  it('räknar en kötträtt bland färdiga rätter fortfarande som kött', () => {
+    expect(kostForLivsmedel('Gryta levergryta nöt', 'Rött kött', null)).toMatchObject({ vegetarisk: false, vegansk: false })
+  })
+
+  it('varnar för jordnötter, nötter och sesam, men gissar inte för sammansatta snacks', () => {
+    expect(allergenerForLivsmedel('Jordnötter rostade', 'Nöt eller frö produkt')).toEqual(['jordnotter'])
+    expect(allergenerForLivsmedel('Pistaschnötter u. salt', 'Nöt eller frö produkt')).toEqual(['notter'])
+    expect(allergenerForLivsmedel('Tahini', 'Nöt eller frö produkt')).toEqual(['sesam'])
+    expect(allergenerForLivsmedel('Japanmix blandade snacks m. inbakade nötter riscracker', 'Nöt eller frö produkt')).toBeNull()
+  })
+
+  it('varnar för det som troligen ingår i friterad ost och smaksatt sill', () => {
+    expect(allergenerForLivsmedel('Vitmögelost camembert friterad', 'Mjukost')).toEqual(['gluten', 'agg', 'mjolk'])
+    expect(allergenerForLivsmedel('Sill inlagd olika smaker', 'Fisk')).toEqual(['agg', 'fisk', 'mjolk', 'senap'])
+  })
+
+  it('räknar inte mjölkalternativen som mejeri för kostvalen', () => {
+    expect(kostForLivsmedel('Havregurt naturell', 'Vegetabiliska mejeriprodukter', null)).toEqual({ vegetarisk: null, vegansk: null, glutenfri: null, laktosfri: null })
   })
 })
 
@@ -184,5 +241,16 @@ describe('kostForLivsmedel', () => {
   it('låter allt annat vara okänt', () => {
     expect(kostForLivsmedel('Köttbullar', 'Kötträtt', null)).toEqual({ vegetarisk: null, vegansk: null, glutenfri: null, laktosfri: null })
     expect(kostForLivsmedel('Chips', 'Snacks', [])).toEqual({ vegetarisk: null, vegansk: null, glutenfri: true, laktosfri: true })
+  })
+})
+
+describe('kostForNamngivetLivsmedel', () => {
+  it('ger det livsmedlet innehåller som delvis känt, och inget när allergenerna är okända', () => {
+    expect(kostForNamngivetLivsmedel({ namn: 'Havregryn fullkorn', grupp: 'Ris eller annat spannmål', allergener: ['gluten'] })).toMatchObject({
+      glutenfri: false,
+      allergener: ['gluten'],
+      delvis: true,
+    })
+    expect(kostForNamngivetLivsmedel({ namn: 'Okänt', grupp: null, allergener: null })).toBeNull()
   })
 })

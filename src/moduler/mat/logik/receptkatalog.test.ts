@@ -53,6 +53,15 @@ describe('kopian per portion', () => {
     ])
   })
 
+  it('tar med katalogens gram per portion när enheten inte är g eller kg', () => {
+    const [ris, buljong] = receptPerPortion({
+      portioner: 2,
+      ingredienser: [ing(1, 'Risottoris', { mangd: 2, enhet: 'dl', gram: 170 }), ing(2, 'Buljongtärning', { mangd: 1, enhet: 'st', gram: 0.8 })],
+    })
+    expect(ris).toMatchObject({ mangd: 1, enhet: 'dl', gram: 85 })
+    expect(buljong).toMatchObject({ mangd: 0.5, enhet: 'st', gram: 1 })
+  })
+
   it('kopierar en kryddning under 1 g per portion utan mängd', () => {
     const [r] = receptPerPortion({ portioner: 1, ingredienser: [ing(1, 'Ingefärspulver', { mangd: 0.3, enhet: 'g' })] })
     expect(r).toMatchObject({ vara: 'Ingefärspulver', mangd: null, enhet: null, gram: null })

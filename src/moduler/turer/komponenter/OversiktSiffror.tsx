@@ -7,6 +7,7 @@ import { knappStil, textlankStil } from '@/components/ui/knappStil'
 import { Nyckeltal } from '@/components/ui/nyckeltal'
 import { Sektion } from '@/components/ui/sektion'
 import { formateraVikt, kategoriFor } from '@/moduler/utrustning'
+import { vikterSaknas, viktMedLuckor } from '@/moduler/packning'
 import { HUVUDMALTIDER, MALTIDER, type Dagssumma } from '@/moduler/mat'
 import { iBitar, type Deltagarvikt, type GemensamSak } from '@/moduler/turer/logik/oversikt'
 import { turdelAdress } from '@/moduler/turer/logik/turdelar'
@@ -45,7 +46,7 @@ export function DinVikt({ turId, lage, className }: Props & { turId: string; lag
     <Sektion rubrik="Din vikt" atgard={<Link to={turdelAdress(turId, 'packning')} className={lankKlass}>Packlistan</Link>} className={className}>
       {lage.lage === 'laddar' && <Hamtar text="Hämtar din vikt" />}
       {lage.lage === 'fel' && <Laddfel vad="packlistan" onForsokIgen={lage.laddaOm} />}
-      {lage.lage === 'klar' && (lage.data === null || lage.data.vikt.start === 0 ? (
+      {lage.lage === 'klar' && (lage.data === null || (lage.data.vikt.start === 0 && lage.data.vikt.saknas === 0) ? (
         <TomtLage kompakt text="Du bär inget i packlistan än. Lägg till det du tar med, så räknas din vikt här." />
       ) : (
         <DinViktInnehall vikt={lage.data} />
@@ -60,8 +61,9 @@ function DinViktInnehall({ vikt }: { vikt: Deltagarvikt }) {
   return (
     <div className="space-y-4">
       <div>
-        <p className="text-sm text-muted-foreground">Total startvikt</p>
+        <p className="text-sm text-muted-foreground">{vikt.vikt.saknas > 0 ? 'Total startvikt (minst)' : 'Total startvikt'}</p>
         <p className="font-heading text-4xl font-bold tracking-tight tabular-nums">{formateraVikt(vikt.vikt.start)}</p>
+        {vikt.vikt.saknas > 0 && <p className="text-sm font-medium text-accent-strong">{vikterSaknas(vikt.vikt.saknas)} i packlistan</p>}
       </div>
       {bas > 0 && (
         <>
@@ -96,13 +98,13 @@ function DinViktInnehall({ vikt }: { vikt: Deltagarvikt }) {
 }
 
 /** Startvikten för var och en, med en stapel mot den som bär mest. */
-export function ViktPerPerson({ lage, className }: Props & { lage: Lage<readonly { id: string; namn: string; startG: number }[]> }) {
+export function ViktPerPerson({ lage, className }: Props & { lage: Lage<readonly { id: string; namn: string; startG: number; saknas: number }[]> }) {
   return (
     <Sektion rubrik="Vikt per person" className={className}>
       {lage.lage === 'laddar' && <Hamtar text="Hämtar vikten per person" />}
       {lage.lage === 'fel' && <Laddfel vad="packlistan" onForsokIgen={lage.laddaOm} />}
       {lage.lage === 'klar' &&
-        (lage.data.every((p) => p.startG === 0) ? (
+        (lage.data.every((p) => p.startG === 0 && p.saknas === 0) ? (
           <TomtLage kompakt text="Ingen bär något i packlistan än." />
         ) : (
           <PersonStaplar personer={lage.data} />
@@ -111,7 +113,7 @@ export function ViktPerPerson({ lage, className }: Props & { lage: Lage<readonly
   )
 }
 
-function PersonStaplar({ personer }: { personer: readonly { id: string; namn: string; startG: number }[] }) {
+function PersonStaplar({ personer }: { personer: readonly { id: string; namn: string; startG: number; saknas: number }[] }) {
   const tyngst = Math.max(...personer.map((p) => p.startG))
   return (
     <div className="space-y-3.5">
@@ -119,7 +121,7 @@ function PersonStaplar({ personer }: { personer: readonly { id: string; namn: st
         <div key={p.id} className="space-y-1.5">
           <div className="flex justify-between gap-3 text-sm">
             <span className="min-w-0 break-words">{p.namn}</span>
-            <span className="shrink-0 font-semibold tabular-nums">{formateraVikt(p.startG)}</span>
+            <span className="shrink-0 text-right font-semibold tabular-nums">{viktMedLuckor(p.startG, p.saknas, formateraVikt)}</span>
           </div>
           <Framsteg varde={tyngst > 0 ? p.startG / tyngst : 0} etikett={`Startvikt för ${p.namn}`} fargKlass={['bg-primary', 'bg-illustration', 'bg-illustration/50'][Math.min(i, 2)]} />
         </div>
@@ -148,10 +150,10 @@ export function GemensamUtrustning({
             {lage.data.map((g) => {
               const barare = g.barsAv ? namnFor(g.barsAv) : undefined
               return (
-                <li key={g.id} className="grid grid-cols-[minmax(0,1fr)_auto_4.5rem] items-center gap-3 py-3">
+                <li key={g.id} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 py-3">
                   <span className="min-w-0 font-medium break-words">{g.namn}</span>
                   <span className={cn('text-sm', barare ? 'text-muted-foreground' : 'font-medium text-accent-strong')}>{barare ?? 'Ingen bär än'}</span>
-                  <span className="text-right tabular-nums">{g.viktG === null ? 'Ingen vikt' : formateraVikt(g.viktG)}</span>
+                  <span className="text-right whitespace-nowrap tabular-nums">{g.viktG === null ? 'Ingen vikt' : formateraVikt(g.viktG)}</span>
                 </li>
               )
             })}
@@ -179,7 +181,12 @@ export function MatPerDag({ turId, lage, className }: Props & { turId: string; l
             {iBitar(lage.data, 7).map((vecka) => (
               <Vecka key={vecka[0].dag.namn} dagar={vecka} />
             ))}
-            <p className="text-sm text-muted-foreground">Energin är snittet per person och dag, efter vem som äter vad.</p>
+            <p className="text-sm text-muted-foreground">
+              Energin är snittet per person och dag, efter vem som äter vad.
+              {lage.data.some((d) => d.naring.ofullstandig) && (
+                <span className="font-medium text-accent-strong"> Uppgifter saknas för någon rätt, så dagar med * kan ha mer energi än det står.</span>
+              )}
+            </p>
             <Link to={`${mat}#inkopslista`} className={knappStil({ variant: 'outline' })}>
               Inköpslista
             </Link>
@@ -219,8 +226,10 @@ function Vecka({ dagar }: { dagar: readonly Dagssumma[] }) {
               </>
             ) : (
               <>
+                {d.naring.ofullstandig && <span className="sr-only">minst </span>}
                 <span className="max-sm:hidden">{kcal.toLocaleString('sv-SE')}</span>
                 <span className="sm:hidden">{(kcal / 1000).toLocaleString('sv-SE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</span>
+                {d.naring.ofullstandig && <span aria-hidden className="text-accent-strong">*</span>}
               </>
             )}
           </span>

@@ -25,17 +25,16 @@ function Forslag({ personer, dagar, arstid }: { personer: number; dagar: number;
 
 /**
  * Patronerna som räcker till turen enligt Primus riktlinje för en person med eget kök, på sommaren och med
- * snösmältning, räknat på personer och dagar med reservdagarna.
+ * snösmältning, räknat på personer och dagar med reservdagarna. En vintertur visar snösmältningen först.
  */
-export function Gasbehov({ personer, dagar }: { personer: number; dagar: number }) {
+export function Gasbehov({ personer, dagar, vinter = false }: { personer: number; dagar: number; vinter?: boolean }) {
   if (gasbehov(personer, dagar) === 0) return null
+  const sommar = { etikett: 'Sommar', varde: <Forslag personer={personer} dagar={dagar} arstid="sommar" /> }
+  const sno = { etikett: 'Med snösmältning', varde: <Forslag personer={personer} dagar={dagar} arstid="vinter" /> }
   return (
     <Sektion rubrik="Gas till köket" ikon={<Ikon namn="gaspatron" storlek={28} className="text-primary" />}>
       <Nyckeltal
-        varden={[
-          { etikett: 'Sommar', varde: <Forslag personer={personer} dagar={dagar} arstid="sommar" /> },
-          { etikett: 'Med snösmältning', varde: <Forslag personer={personer} dagar={dagar} arstid="vinter" /> },
-        ]}
+        varden={vinter ? [sno, sommar] : [sommar, sno]}
       />
       <p className="text-sm text-muted-foreground">
         {personer === 1 ? '1 person' : `${personer} personer`} i {dagar === 1 ? '1 dag' : `${dagar} dagar`} med reservdagarna. Förslaget

@@ -1,69 +1,8 @@
-// Exempelinnehåll för delarna av turen som inte är byggda än. De visas med etiketten "Kommer snart",
-// så att vi ser hur de kommer att se ut. Inget av det här ligger i databasen eller hör till en riktig tur.
-// När en del byggs på riktigt tas dess exempel bort härifrån. När filen är tom kan den tas bort.
-// Namnen är samma exempelnamn som på startsidan (Anna och Erik), inte deltagarna i turen.
+// Exempelinnehåll för de planerade sidorna (Statistik och Dagbok) och Mitt förråds översikt. De visas med etiketten
+// "Kommer snart", så att vi ser hur de kommer att se ut. Inget av det här ligger i databasen. Turens översikt visar
+// inga exempel, bara Det här kommer (KOMMANDE i src/moduler/turer/logik/turdelar.ts). När en del byggs på riktigt tas
+// dess exempel bort härifrån. När filen är tom kan den tas bort.
 
-export const REDO_FOR_AVFARD = {
-  andel: 0.64,
-  kvar: '3 saker kvar innan ni går',
-  klart: ['Rutt och etapper', 'Nattåget bokat', 'Gemensam utrustning fördelad'],
-  ejKlart: ['Packning, 68 % klart', 'Middag dag 3 och 4', 'Färdplan till någon hemma'],
-}
-
-export const RESAN = [
-  { riktning: 'dit' as const, rubrik: 'Dit: nattåg till Abisko', nar: 'Ons 11 aug, kväll' },
-  { riktning: 'hem' as const, rubrik: 'Hem: buss från Nikkaluokta', nar: 'Ons 18 aug, eftermiddag' },
-]
-
-export const KOSTNADER = {
-  rader: [
-    { text: 'Nattåg, Erik betalade', belopp: '2 480 kr' },
-    { text: 'Stugor, Anna betalade', belopp: '1 960 kr' },
-    { text: 'Mat, Anna betalade', belopp: '1 140 kr' },
-  ],
-  slutsats: 'Erik ska swisha Anna',
-  efter: 'när allt är inlagt.',
-}
-
-export const FARDPLAN = {
-  kontakt: 'Namn och telefon',
-  hemkomst: 'Ons 18 aug, kväll',
-  nod: 'Nödläge: 112. Mobiltäckning saknas på stora delar av leden.',
-}
-
-export const SENASTE_I_GRUPPEN = [
-  { vem: 'Erik', vad: 'bockade av nattåget', nar: 'i går' },
-  { vem: 'Anna', vad: 'lade till tältet i gemensam utrustning', nar: 'i förrgår' },
-  { vem: 'Erik', vad: 'röstade på 12–18 aug', nar: '3 dagar sedan' },
-]
-
-export const OMROSTNING = {
-  fraga: 'Rösta om datum, led eller om ni ska sova i stuga eller tält.',
-  alternativ: [
-    { text: '12–18 aug', roster: '2 röster', vald: true },
-    { text: '19–25 aug', roster: '0 röster', vald: false },
-  ],
-}
-
-export const PACKLAGE = {
-  text: 'Stora rutor att bocka av kvällen före, även utan nät.',
-  saker: [
-    { sak: 'Sovsäck', packad: true },
-    { sak: 'Pannlampa', packad: false },
-  ],
-}
-
-export const DELA_OCH_SPARA = ['Dela packlistan med en länk', 'Importera från LighterPack eller CSV', 'Kopiera hela turen']
-
-export const EFTER_TUREN = [
-  { rubrik: 'Dagbok och bilder', text: 'Några rader och bilder per dag.', accent: false },
-  { rubrik: 'Vad användes?', text: 'Bocka av det ni inte använde. Det blir lättare nästa gång.', accent: false },
-  { rubrik: 'Statistik', text: 'Kilometer, nätter och turer genom åren.', accent: false },
-]
-
-// Exempel för sidorna i menyn som inte är byggda än (src/lib/meny.ts). Samma regler som ovan.
-
-/** Statistik, enligt skissen Sidomeny-dator. Kilometer per månad, januari till december. Summan är 312. */
 export const STATISTIK = {
   ar: ['2025', '2026', 'Alla år'],
   valtAr: '2026',
@@ -113,4 +52,3 @@ export const FORRAD_EXEMPEL = {
 }
 
 /** Exempeltexten i Karta och höjdprofil på turens översikt, tills GPX-importen finns. */
-export const HOJDPROFIL = 'Importera en GPX-fil så visas leden, etapperna, stugor och vatten längs vägen.'

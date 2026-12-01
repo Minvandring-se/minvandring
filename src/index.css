@@ -304,6 +304,10 @@ html[data-tema='mork'] {
   body {
     @apply bg-background text-foreground font-sans antialiased;
   }
+  /* Plats under sidfoten när Jämför-listen syns (Jamforlist.tsx), så att den aldrig täcker det sista på sidan. */
+  html[data-jamforlist] body {
+    @apply pb-44 lg:pb-36;
+  }
   /* Rubrikerna i Fraunces, vikt 600, med lite tätare tecken på de stora. */
   h1,
   h2,

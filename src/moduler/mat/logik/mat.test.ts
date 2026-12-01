@@ -12,8 +12,14 @@ import {
   filterknappText,
   ensamAtareText,
   dagensText,
+  ratterMedLuckor,
   kcalPer100g,
   matdagar,
+  dagarUtanforTuren,
+  dagIDatabasen,
+  dagnyckel,
+  maltiderUtanforTuren,
+  medDagnyckel,
   maltidsAdress,
   maltidsord,
   matplanstext,
@@ -82,13 +88,52 @@ describe('matdagar', () => {
     expect(matdagar(2, 1)).toEqual([
       { dag: 1, reserv: false, namn: 'Dag 1' },
       { dag: 2, reserv: false, namn: 'Dag 2' },
-      { dag: 3, reserv: true, namn: 'Reservdag 1' },
+      { dag: -1, reserv: true, namn: 'Reservdag 1' },
     ])
   })
 
   it('är tom tills antalet dagar är angivet', () => {
     expect(matdagar(null, 1)).toEqual([])
     expect(matdagar(0, 1)).toEqual([])
+  })
+})
+
+describe('dagnyckel och dagIDatabasen', () => {
+  it('gör en reservdag till en negativ nyckel och tillbaka', () => {
+    expect(dagnyckel(3, false)).toBe(3)
+    expect(dagnyckel(1, true)).toBe(-1)
+    expect(dagIDatabasen(-1)).toEqual({ dag: 1, reservdag: true })
+    expect(dagIDatabasen(3)).toEqual({ dag: 3, reservdag: false })
+    expect(medDagnyckel({ id: 'a', dag: 2, reservdag: true })).toEqual({ id: 'a', dag: -2 })
+  })
+})
+
+describe('när turens dagar ändras', () => {
+  // Testturen i buggjakten: 3 dagar och 1 reservdag, och sedan kortas turen till 2 dagar.
+  const maltider = [
+    { dag: 1, maltid: 'frukost' as Maltid },
+    { dag: 3, maltid: 'middag' as Maltid },
+    { dag: 3, maltid: 'lunch' as Maltid },
+    { dag: -1, maltid: 'frukost' as Maltid },
+  ]
+
+  it('låter reservdagens mat stanna på reservdagen', () => {
+    const efter = matdagar(2, 1)
+    expect(efter.map((d) => d.namn)).toEqual(['Dag 1', 'Dag 2', 'Reservdag 1'])
+    expect(saknadeMaltider(efter, maltider).some((p) => p.dag.reserv && p.maltid === 'frukost')).toBe(false)
+  })
+
+  it('räknar måltiderna som hamnar utanför turen', () => {
+    expect(maltiderUtanforTuren(2, 1, maltider)).toBe(2)
+    expect(maltiderUtanforTuren(3, 0, maltider)).toBe(1)
+    expect(maltiderUtanforTuren(3, 1, maltider)).toBe(0)
+    expect(maltiderUtanforTuren(null, 1, maltider)).toBe(4)
+  })
+
+  it('ger dagarna utanför turen, vandringsdagarna först', () => {
+    const rader = [...maltider, { dag: -3, maltid: 'lunch' as Maltid }, { dag: 5, maltid: 'lunch' as Maltid }]
+    expect(dagarUtanforTuren(matdagar(2, 1), rader).map((d) => d.namn)).toEqual(['Dag 3', 'Dag 5', 'Reservdag 3'])
+    expect(dagarUtanforTuren(matdagar(3, 1), maltider)).toEqual([])
   })
 })
 
@@ -192,6 +237,11 @@ describe('dagensText', () => {
     const data = plan([maltid(1, 'middag', 'Gröt'), maltid(1, 'middag', 'Gryta')])
     data.atare = [{ maltid_id: data.maltider[0].id, deltagare_id: 'anna' }, { maltid_id: data.maltider[1].id, deltagare_id: 'erik' }]
     expect(dagensText(dagssummor(data, dagar, ['anna', 'erik'])[0])).toBe('423–700 kcal och 120–150 g per person')
+  })
+
+  it('skriver minst när en rätt saknar energi eller vikt', () => {
+    const text = dagensText({ perPerson: new Map([['anna', { kcal: 600, proteinG: 0, gram: 300, ofullstandig: true }]]) })
+    expect(text).toBe('minst 600 kcal och 300 g per person')
   })
 
   it('skriver tusental med mellanslag i spannet', () => {
@@ -424,7 +474,7 @@ describe('saknadeMaltider och matstatus', () => {
   })
 
   it('ger de saknade i ordning, dag för dag med reservdagen sist', () => {
-    const saknas = saknadeMaltider(dagar, [rad(1, 'frukost'), rad(2, 'lunch'), rad(3, 'middag')])
+    const saknas = saknadeMaltider(dagar, [rad(1, 'frukost'), rad(2, 'lunch'), rad(-1, 'middag')])
     expect(saknas.map(text)).toEqual(['Dag 1 lunch', 'Dag 1 middag', 'Dag 2 frukost', 'Dag 2 middag', 'Reservdag 1 frukost', 'Reservdag 1 lunch'])
   })
 
@@ -507,7 +557,7 @@ describe('vemBarVad', () => {
   const data = {
     ratter: [soppa, pase, ratt('tom'), ratt('oanvand', { matprodukt_id: 'mp2' })],
     ingredienser: [ing('soppa', 'linser', 100)],
-    maltider: [bar(2, 'middag', 'p', 'anna'), bar(1, 'middag', 'soppa', 'erik'), bar(1, 'lunch', 'tom'), bar(3, 'frukost', 'soppa', 'erik'), bar(1, 'frukost', 'p')],
+    maltider: [bar(2, 'middag', 'p', 'anna'), bar(1, 'middag', 'soppa', 'erik'), bar(1, 'lunch', 'tom'), bar(-1, 'frukost', 'soppa', 'erik'), bar(1, 'frukost', 'p')],
   }
 
   it('slår ihop raderna per rätt och bärare, i den ordning de äts första gången', () => {
@@ -707,5 +757,12 @@ describe('ensamAtareText', () => {
   it('är tom när personen inte är ensam ätare på någon rad', () => {
     expect(ensamAtareText(atare, 'erik', 'Erik')).toBeNull()
     expect(ensamAtareText([], 'anna', 'Anna')).toBeNull()
+  })
+})
+
+describe('ratterMedLuckor', () => {
+  it('räknar varje rätt en gång, och inte protein', () => {
+    expect(ratterMedLuckor({ vikt: ['Gryta', 'Gröt'], energi: ['Gryta'] })).toBe(2)
+    expect(ratterMedLuckor({ vikt: [], energi: [] })).toBe(0)
   })
 })

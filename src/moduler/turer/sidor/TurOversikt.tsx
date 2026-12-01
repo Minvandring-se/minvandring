@@ -1,30 +1,26 @@
 import { Trash2 } from 'lucide-react'
-import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useEffect, useMemo, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router'
 import { useApp } from '@/hooks/useApp'
 import { glomTurlistan } from '@/moduler/turer/komponenter/turlistaMinne'
 import { Deltagarlista } from '@/moduler/turer/komponenter/Deltagarlista'
 import { AttGoraITuren } from '@/moduler/turer/komponenter/AttGoraITuren'
 import { EtapperIOversikten } from '@/moduler/turer/komponenter/EtapperIOversikten'
-import {
-  DelaOchSpara,
-  DeladeKostnader,
-  EfterTuren,
-  Fardplan,
-  KartaOchHojdprofil,
-  Omrostning,
-  Packlage,
-  RedoForAvfard,
-  ResanDitOchHem,
-  SenasteIGruppen,
-} from '@/moduler/turer/komponenter/Exempelsektioner'
+import { DetHarKommer } from '@/moduler/turer/komponenter/DetHarKommer'
+import { NastaSteg } from '@/moduler/turer/komponenter/NastaSteg'
+import { useEtapper } from '@/moduler/turer/hookar/useEtapper'
+import { useUppgifter } from '@/moduler/turer/hookar/useUppgifter'
+import { etappdagar, etappsumma } from '@/moduler/turer/logik/etapper'
+import { lage as turlage, lokaltDatum } from '@/moduler/turer/logik/turlista'
+import { minaKvar } from '@/moduler/turer/logik/uppgifter'
+import { nastaSteg } from '@/moduler/turer/logik/nastaSteg'
 import { DinVikt, GemensamUtrustning, MatPerDag, ViktPerPerson } from '@/moduler/turer/komponenter/OversiktSiffror'
 import { KomIhagIOversikten } from '@/moduler/turer/komponenter/KomIhagIOversikten'
 import { useTur } from '@/moduler/turer/komponenter/turKontext'
 import { TurUppgifter } from '@/moduler/turer/komponenter/TurUppgifter'
 import { Button } from '@/components/ui/button'
-import { useMatplan, matviktPerDeltagare, dagssummor, matdagar } from '@/moduler/mat'
-import { usePacklista } from '@/moduler/packning'
+import { useMatplan, matviktPerDeltagare, dagssummor, matdagar, matstatus } from '@/moduler/mat'
+import { usePacklista, utanBarare } from '@/moduler/packning'
 import { useProfilbilder } from '@/moduler/konto'
 import { gemensamUtrustning, viktPerDeltagare } from '@/moduler/turer/logik/oversikt'
 import { arAgare, kanAndra } from '@/moduler/turer/logik/roller'
@@ -32,14 +28,13 @@ import { supabase } from '@/lib/supabase'
 
 // Från lg tre kolumner med de breda delarna över två. Innehållet är högst 1200 px brett (AppSkal), så samma
 // rutnät räcker även på stora skärmar.
-const BRED = 'lg:col-span-2'
-const HEL = 'lg:col-span-3'
+const BRED = 'xl:col-span-2'
+const HEL = 'xl:col-span-3'
 
 /**
- * Turens översikt, enligt skissen Dator-v3 och Mobil-v2. Riktiga delar: deltagarna, turens uppgifter, Att göra,
- * etapperna, vikten (din, per person och den gemensamma utrustningen) och maten per dag. Resten visar hur delarna
- * kommer att se ut, med etiketten "Kommer snart" (se Exempelsektioner.tsx).
- * I mobil en kolumn, på dator tre.
+ * Turens översikt: Nästa steg överst, sedan deltagarna, turens uppgifter, Att göra, etapperna, vikten (din, per
+ * person och den gemensamma utrustningen) och maten per dag. Bara turens egna uppgifter, inga exempel. Det som kommer
+ * står samlat längst ner under Det här kommer. En kolumn upp till xl, sedan tre.
  */
 export function TurOversikt() {
   const navigate = useNavigate()
@@ -48,6 +43,14 @@ export function TurOversikt() {
   const { bildUppdaterad } = useApp()
   const bilder = useProfilbilder(deltagare.map((d) => d.user_id), bildUppdaterad)
   const siffror = useSiffror()
+  // Ett steg i Nästa steg kan leda till en del av översikten (#andra-uppgifter eller #att-gora). Sidan rullas dit när
+  // översikten är hämtad, så att delarna ovanför inte flyttar den efteråt.
+  const { hash, key } = useLocation()
+  const hamtad = siffror.steg !== null
+  useEffect(() => {
+    const mal = hash === '#andra-uppgifter' ? 'turens-uppgifter' : hash === '#att-gora' ? 'att-gora' : null
+    if (mal && hamtad) document.getElementById(mal)?.scrollIntoView({ block: 'start' })
+  }, [hash, key, hamtad])
 
   async function radera() {
     if (!supabase) return
@@ -61,8 +64,11 @@ export function TurOversikt() {
 
   return (
     <div className="space-y-8">
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3 lg:items-start">
-        {/* Deltagarna får två kolumner på lg, så att namn och roller ryms. Uppgifterna är korta och får en. */}
+      {/* Det gruppen behöver göra härnäst står först, före allt annat i turen. */}
+      <NastaSteg steg={siffror.steg} />
+      {/* En kolumn upp till xl (1280 px). Med sidomenyn blir högerkolumnen annars för smal vid 1024 px. */}
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3 xl:items-start">
+        {/* Deltagarna får två kolumner på xl, så att namn och roller ryms. Uppgifterna är korta och får en. */}
         <div id="deltagare" className={`scroll-mt-4 ${BRED}`}>
           <Deltagarlista
             tur={tur}
@@ -77,31 +83,25 @@ export function TurOversikt() {
             }}
           />
         </div>
-        <TurUppgifter key={tur.id} tur={tur} kanAndra={kanAndra(minRoll)} onSparad={setTur} />
+        <div id="turens-uppgifter" className="scroll-mt-4">
+          <TurUppgifter key={tur.id} tur={tur} kanAndra={kanAndra(minRoll)} onSparad={setTur} />
+        </div>
         <KomIhagIOversikten turId={tur.id} />
 
-        <RedoForAvfard className={BRED} />
-        <AttGoraITuren
-          turId={tur.id}
-          deltagare={deltagare}
-          mittId={deltagare.find((d) => d.user_id === mittUserId)?.id ?? null}
-          kanAndra={kanAndra(minRoll)}
-          className={BRED}
-        />
-        <ResanDitOchHem />
-        <EtapperIOversikten tur={tur} kanAndra={kanAndra(minRoll)} className={BRED} />
+        <div id="att-gora" className={`scroll-mt-4 ${BRED}`}>
+          <AttGoraITuren
+            turId={tur.id}
+            deltagare={deltagare}
+            mittId={deltagare.find((d) => d.user_id === mittUserId)?.id ?? null}
+            kanAndra={kanAndra(minRoll)}
+          />
+        </div>
+        <EtapperIOversikten tur={tur} kanAndra={kanAndra(minRoll)} etapper={siffror.etapper} className={BRED} />
         <DinVikt turId={tur.id} lage={siffror.dinVikt} />
         <MatPerDag turId={tur.id} lage={siffror.mat} className={BRED} />
         <ViktPerPerson lage={siffror.perPerson} />
         <GemensamUtrustning turId={tur.id} lage={siffror.gemensam} namnFor={siffror.namnFor} className={BRED} />
-        <DeladeKostnader />
-        <KartaOchHojdprofil className={BRED} />
-        <SenasteIGruppen />
-        <Omrostning />
-        <Packlage />
-        <DelaOchSpara />
-        <Fardplan className={HEL} />
-        <EfterTuren className={HEL} />
+        <DetHarKommer className={HEL} />
       </div>
 
       {arAgare(minRoll) && (
@@ -129,8 +129,34 @@ function useSiffror() {
   const { tur, deltagare, mittUserId } = useTur()
   const pack = usePacklista(tur.id)
   const mat = useMatplan(tur.id)
+  const etapper = useEtapper(tur.id)
+  const uppgifter = useUppgifter(tur.id)
   return useMemo(() => {
     const dagar = matdagar(tur.dagar, tur.reservdagar)
+    const mittDeltagarId = deltagare.find((d) => d.user_id === mittUserId)?.id ?? null
+    const personer = deltagare.filter((d) => d.typ === 'person')
+    // Nästa steg väntar tills allt är hämtat, så att inget steg blinkar förbi. Det som inte gick att hämta hoppas över.
+    const laddar = [pack.lage, mat.lage, etapper.lage, uppgifter.lage].some((l) => l.lage === 'laddar')
+    const steg = laddar
+      ? null
+      : nastaSteg({
+          turId: tur.id,
+          avslutad: turlage(tur, lokaltDatum()) === 'tidigare',
+          harDatum: !!tur.avresa,
+          personerMedKonto: personer.filter((d) => d.user_id).length,
+          personerUtanKonto: personer.filter((d) => !d.user_id).length,
+          etapper:
+            etapper.lage.lage === 'klar'
+              ? (() => {
+                  const s = etappsumma(etappdagar(tur.dagar, etapper.lage.etapper))
+                  return { antal: s.planerade, obokadeNatter: s.obokade.length }
+                })()
+              : null,
+          packrader: pack.lage.lage === 'klar' ? pack.lage.lista.rader.length : null,
+          utanBarare: pack.lage.lage === 'klar' ? utanBarare(pack.lage.lista.rader).map((r) => r.namn) : null,
+          mat: mat.lage.lage === 'klar' && dagar.length > 0 ? matstatus(dagar, mat.lage.plan.maltider.filter((m) => mat.lage.lage === 'klar' && mat.lage.plan.ratter.some((r) => r.id === m.ratt_id))) : null,
+          minaUppgifter: uppgifter.lage.lage === 'klar' ? minaKvar(uppgifter.lage.uppgifter, mittDeltagarId) : 0,
+        })
     const namn = new Map(deltagare.map((d) => [d.id, d.namn]))
     const namnFor = (id: string) => namn.get(id)
     const packfel = { lage: 'fel' as const, laddaOm: () => void pack.laddaOm() }
@@ -142,20 +168,22 @@ function useSiffror() {
           : { lage: 'laddar' as const }
     if (pack.lage.lage !== 'klar') {
       const lage = pack.lage.lage === 'fel' ? packfel : { lage: 'laddar' as const }
-      return { dinVikt: lage, perPerson: lage, gemensam: lage, mat: matlage, namnFor }
+      return { dinVikt: lage, perPerson: lage, gemensam: lage, mat: matlage, namnFor, steg, etapper }
     }
     const matvikt = mat.lage.lage === 'klar' ? matviktPerDeltagare(mat.lage.plan, mat.lage.plan.matdeltagare, dagar) : new Map<string, number>()
     const vikter = viktPerDeltagare(pack.lage.lista.rader, pack.lage.lista.status, deltagare, matvikt)
     const mittId = deltagare.find((d) => d.user_id === mittUserId)?.id
     const perPerson = deltagare
       .filter((d) => d.typ === 'person' || (vikter.get(d.id)?.vikt.start ?? 0) > 0)
-      .map((d) => ({ id: d.id, namn: d.id === mittId ? `${d.namn} (du)` : d.namn, startG: vikter.get(d.id)?.vikt.start ?? 0 }))
+      .map((d) => ({ id: d.id, namn: d.id === mittId ? `${d.namn} (du)` : d.namn, startG: vikter.get(d.id)?.vikt.start ?? 0, saknas: vikter.get(d.id)?.vikt.saknas ?? 0 }))
     return {
       dinVikt: { lage: 'klar' as const, data: mittId ? (vikter.get(mittId) ?? null) : null },
       perPerson: { lage: 'klar' as const, data: perPerson },
       gemensam: { lage: 'klar' as const, data: gemensamUtrustning(pack.lage.lista.rader) },
       mat: matlage,
       namnFor,
+      steg,
+      etapper,
     }
-  }, [tur.dagar, tur.reservdagar, deltagare, mittUserId, pack, mat])
+  }, [tur, deltagare, mittUserId, pack, mat, etapper, uppgifter])
 }
