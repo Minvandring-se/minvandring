@@ -8,10 +8,12 @@
 alter table public.maltider add column reservdag boolean not null default false;
 
 -- Raderna som i dag ligger på en reservdag. Rader efter turens sista reservdag är redan utanför turen och lämnas.
+-- En tur utan antal dagar (dagar är null) har ingen matplan i appen (matdagar ger inga dagar), så där går det inte att
+-- veta vilka rader som var reservdagar. De lämnas som vandringsdagar.
 update public.maltider m
   set reservdag = true, dag = m.dag - t.dagar
   from public.turer t
-  where t.id = m.tur_id and m.dag > t.dagar and m.dag <= t.dagar + t.reservdagar;
+  where t.id = m.tur_id and t.dagar is not null and m.dag > t.dagar and m.dag <= t.dagar + t.reservdagar;
 
 drop index public.maltider_tur_dag;
 create index maltider_tur_dag on public.maltider (tur_id, reservdag, dag);
