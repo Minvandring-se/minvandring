@@ -115,6 +115,11 @@ export function ValjRatt({
   const id = useId()
   const [flik, setFlik] = useState<Flik>('pasar')
   const [vy, setVy] = useState<Vy>({ typ: 'lista' })
+  // Knappen som öppnade Välj rätt (Lägg till i måltiden). Fokus går dit när Välj rätt stängs, också efter ett formulär.
+  const [oppnare] = useState(() => (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement ? document.activeElement : null))
+  // Formuläret man kom tillbaka från: 'ny' eller rättens id. Knappen som öppnade det får fokus i listan.
+  const [tillbakaFran, setTillbakaFran] = useState<string | null>(null)
+  const aterfokus = () => oppnare
   const [fel, setFel] = useState(false)
   const [valjer, setValjer] = useState(false)
   const [fraga, setFraga] = useState<{ text: string; gor: () => Promise<boolean> } | null>(null)
@@ -140,13 +145,19 @@ export function ValjRatt({
   if (vy.typ !== 'lista') {
     const ratt = vy.typ === 'andra' ? vy.ratt : null
     const forsta = ratt ? { namn: ratt.namn, rader: rattTillRader(ratt.id, ingredienser, varor) } : undefined
+    // Krysset, Esc och Avbryt går alla tillbaka till listan, så att Välj rätt inte stängs mitt i.
+    const tillListan = () => {
+      setTillbakaFran(ratt?.id ?? 'ny')
+      setVy({ typ: 'lista' })
+    }
     return (
         <EgenRattFormular
           ram={(falt, knappar) => (
             <Panel
               mitten
               etikett={ratt ? `Ändra ${ratt.namn}` : 'Ny egen rätt'}
-              onStang={onStang}
+              aterfokus={aterfokus}
+              onStang={tillListan}
               rubrik={<h2 className="text-2xl">{ratt ? 'Ändra rätten' : 'Ny egen rätt'}</h2>}
               fot={knappar}
             >
@@ -164,19 +175,22 @@ export function ValjRatt({
           ny={!ratt}
           forsta={forsta}
           varor={varor}
-          onAvbryt={() => setVy({ typ: 'lista' })}
+          onAvbryt={tillListan}
           onTaBort={
             ratt
               ? async () => {
                   const ok = await onTaBortRatt(ratt.id)
-                  if (ok) setVy({ typ: 'lista' })
+                  if (ok) {
+                    setTillbakaFran('ny')
+                    setVy({ typ: 'lista' })
+                  }
                   return ok
                 }
               : undefined
           }
           onSpara={async (namn, rader) => {
             const ok = await onSparaRatt(ratt?.id ?? null, namn, rader)
-            if (ok && ratt) setVy({ typ: 'lista' })
+            if (ok && ratt) tillListan()
             return ok
           }}
         />
@@ -211,6 +225,7 @@ export function ValjRatt({
         )
       }
       etikett={`Välj rätt till ${rubrik.toLowerCase()}`}
+      aterfokus={aterfokus}
       onStang={onStang}
       rubrik={
         <div className="space-y-1">
@@ -269,7 +284,7 @@ export function ValjRatt({
             <Receptlista recept={recept} valjer={valjer} onValj={(x) => onValjRecept && valj(() => onValjRecept(x))} />
           ) : (
             <div className="space-y-4">
-              <Button variant="outline" onClick={() => setVy({ typ: 'ny' })}>
+              <Button variant="outline" data-autofokus={tillbakaFran === 'ny' || undefined} onClick={() => setVy({ typ: 'ny' })}>
                 Ny egen rätt
               </Button>
               {onValjHemma && ratterHemma.length > 0 && (
@@ -307,7 +322,7 @@ export function ValjRatt({
                           <span className="block font-medium break-words">{r.namn}</span>
                           {portion && <span className="block text-sm text-muted-foreground tabular-nums">{portionText(portion)}</span>}
                         </button>
-                        <Button variant="ghost" size="ikon" aria-label={`Ändra ${r.namn}`} onClick={() => setVy({ typ: 'andra', ratt: r })}>
+                        <Button variant="ghost" size="ikon" aria-label={`Ändra ${r.namn}`} data-autofokus={tillbakaFran === r.id || undefined} onClick={() => setVy({ typ: 'andra', ratt: r })}>
                           <Pencil className="size-4" aria-hidden />
                         </Button>
                       </li>

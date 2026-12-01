@@ -1,11 +1,12 @@
 import { Pencil } from 'lucide-react'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Datumfalt } from '@/components/ui/datumfalt'
 import { Input } from '@/components/ui/input'
 import { Sektion } from '@/components/ui/sektion'
 import { dagarMellan } from '@/lib/datum'
 import { supabase } from '@/lib/supabase'
+import { avbrytMedEscape, useFokusTillbaka } from '@/hooks/useFokusTillbaka'
 import { antalFranFalt, INTE_ANGETT } from '@/moduler/turer/logik/turlista'
 import { dagvarning, hamnarUtanfor } from '@/moduler/turer/logik/dagandring'
 import { medDagnyckel } from '@/moduler/mat'
@@ -34,6 +35,8 @@ export function TurUppgifter({ tur, kanAndra, onSparad }: Props) {
   const [form, setForm] = useState(tur)
   const [sparar, setSparar] = useState(false)
   const [fel, setFel] = useState('')
+  const andraKnapp = useRef<HTMLButtonElement>(null)
+  useFokusTillbaka(redigerar, () => andraKnapp.current)
 
   const dagarFranDatum = dagarMellan(form.avresa, form.hemkomst)
   const dagar = useDagarIPlanen(tur.id, redigerar)
@@ -81,6 +84,7 @@ export function TurUppgifter({ tur, kanAndra, onSparad }: Props) {
         atgard={
           kanAndra && (
             <Button
+              ref={andraKnapp}
               variant="outline"
               className="px-4 whitespace-nowrap"
               onClick={() => {
@@ -104,9 +108,9 @@ export function TurUppgifter({ tur, kanAndra, onSparad }: Props) {
 
   return (
     <Sektion rubrik="Ändra turen">
-      <form onSubmit={spara} className="space-y-4">
+      <form onSubmit={spara} onKeyDown={avbrytMedEscape(() => setRedigerar(false))} className="space-y-4">
         <Falt etikett="Namn">
-          <Input required maxLength={80} value={form.namn} onChange={(e) => andra('namn', e.target.value)} />
+          <Input autoFocus required maxLength={80} value={form.namn} onChange={(e) => andra('namn', e.target.value)} />
         </Falt>
         <Falt etikett="Destination">
           <Input maxLength={80} placeholder="T.ex. Sarek" value={form.destination ?? ''} onChange={(e) => andra('destination', e.target.value)} />

@@ -1,5 +1,6 @@
 import { Pencil, Plus, Trash2 } from 'lucide-react'
-import { useId, useState, type FormEvent } from 'react'
+import { useId, useRef, useState, type FormEvent } from 'react'
+import { avbrytMedEscape, useFokusTillbaka } from '@/hooks/useFokusTillbaka'
 import { TomtLage } from '@/components/app/TomtLage'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
@@ -35,6 +36,9 @@ export function AttGoraITuren({
 }) {
   const { lage, laddaOm } = useUppgifter(turId)
   const [formular, setFormular] = useState<'ny' | string | null>(null)
+  const nyKnapp = useRef<HTMLButtonElement>(null)
+  // När formuläret stängs går fokus till Ny uppgift eller till Ändra på raden som ändrades.
+  useFokusTillbaka(formular, (f) => (f === 'ny' ? nyKnapp.current : document.querySelector<HTMLElement>(`[data-andra-uppgift="${f}"]`)))
   const [fel, setFel] = useState<string | null>(null)
   const [sparar, setSparar] = useState(false)
   const personer = deltagare.filter((d) => d.typ === 'person')
@@ -62,7 +66,7 @@ export function AttGoraITuren({
       className={className}
       atgard={
         kanAndra && formular !== 'ny' ? (
-          <Button variant="outline" onClick={() => setFormular('ny')}>
+          <Button ref={nyKnapp} variant="outline" onClick={() => setFormular('ny')}>
             <Plus className="size-4" aria-hidden />
             Ny uppgift
           </Button>
@@ -200,7 +204,7 @@ function Uppgiftsrad({
       </label>
       {kanAndra && (
         <>
-          <Button variant="ghost" size="ikon" aria-label={`Ändra ${uppgift.text}`} onClick={onAndra}>
+          <Button variant="ghost" size="ikon" aria-label={`Ändra ${uppgift.text}`} data-andra-uppgift={uppgift.id} onClick={onAndra}>
             <Pencil className="size-4" aria-hidden />
           </Button>
           <Button variant="ghost" size="ikon" aria-label={`Ta bort ${uppgift.text}`} onClick={onTaBort}>
@@ -240,7 +244,7 @@ function Uppgiftsformular({
   }
 
   return (
-    <form onSubmit={spara} noValidate className="space-y-3 rounded-lg border border-border p-3">
+    <form onSubmit={spara} onKeyDown={avbrytMedEscape(onAvbryt)} noValidate className="space-y-3 rounded-lg border border-border p-3">
       <div className="space-y-1">
         <label htmlFor={`${id}-text`} className="block text-sm font-medium">
           Vad ska göras?
