@@ -299,7 +299,9 @@ function spann(varden: readonly number[], text: (n: number) => string): string {
 export function dagensText(summa: Pick<Dagssumma, 'perPerson'>): string | null {
   const varden = [...summa.perPerson.values()]
   if (!varden.some((n) => n.gram > 0)) return null
-  return `${spann(
+  // Saknar en rätt energi eller vikt är summan för låg. Då står det "minst", så att den inte läses som hela dagen.
+  const minst = varden.some((n) => n.ofullstandig) ? 'minst ' : ''
+  return `${minst}${spann(
     varden.map((n) => n.kcal),
     formateraKcal,
   )} och ${spann(
@@ -506,6 +508,11 @@ export function saknasMeningar(s: Saknade): string[] {
 }
 
 /** Vilka rätter i planen (inom turens dagar) som saknar energi, protein eller vikt, i bokstavsordning. */
+/** Hur många olika rätter som saknar vikt eller energi, så att matplanens summor kan vara för låga. */
+export function ratterMedLuckor(s: Pick<Saknade, 'vikt' | 'energi'>): number {
+  return new Set([...s.vikt, ...s.energi]).size
+}
+
 export function ratterSomSaknar(data: Matdata, dagar: readonly Matdag[]): Saknade {
   const anvanda = new Set(inomTuren(data, dagar).map((m) => m.ratt_id))
   const varor = new Map(data.varor.map((v) => [v.id, v]))

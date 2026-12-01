@@ -5,6 +5,7 @@ import { Datumfalt } from '@/components/ui/datumfalt'
 import { Input } from '@/components/ui/input'
 import { Sektion } from '@/components/ui/sektion'
 import { dagarMellan } from '@/lib/datum'
+import { useLocation, useNavigate } from 'react-router'
 import { supabase } from '@/lib/supabase'
 import { avbrytMedEscape, useFokusTillbaka } from '@/hooks/useFokusTillbaka'
 import { antalFranFalt, INTE_ANGETT } from '@/moduler/turer/logik/turlista'
@@ -36,6 +37,20 @@ export function TurUppgifter({ tur, kanAndra, onSparad }: Props) {
   const [sparar, setSparar] = useState(false)
   const [fel, setFel] = useState('')
   const andraKnapp = useRef<HTMLButtonElement>(null)
+  // Nästa steg "Välj datum för turen" leder hit (#andra-uppgifter) och öppnar formuläret, en gång per besök på adressen.
+  const { hash, key, pathname, search, state } = useLocation()
+  const navigate = useNavigate()
+  const [oppnadFor, setOppnadFor] = useState<string | null>(null)
+  /** Stänger formuläret. Kom man hit med #andra-uppgifter tas den bort, så att formuläret inte öppnas igen vid omladdning. */
+  function stang() {
+    setRedigerar(false)
+    if (hash === '#andra-uppgifter') navigate(`${pathname}${search}`, { replace: true, state })
+  }
+  if (hash === '#andra-uppgifter' && kanAndra && oppnadFor !== key) {
+    setOppnadFor(key)
+    setForm(tur)
+    setRedigerar(true)
+  }
   useFokusTillbaka(redigerar, () => andraKnapp.current)
 
   const dagarFranDatum = dagarMellan(form.avresa, form.hemkomst)
@@ -75,7 +90,7 @@ export function TurUppgifter({ tur, kanAndra, onSparad }: Props) {
       return
     }
     onSparad(data as Tur)
-    setRedigerar(false)
+    stang()
   }
 
   if (!redigerar) {
@@ -110,7 +125,7 @@ export function TurUppgifter({ tur, kanAndra, onSparad }: Props) {
 
   return (
     <Sektion rubrik="Ändra turen">
-      <form onSubmit={spara} onKeyDown={avbrytMedEscape(() => setRedigerar(false))} className="@container space-y-4">
+      <form onSubmit={spara} onKeyDown={avbrytMedEscape(stang)} className="@container space-y-4">
         <Falt etikett="Namn">
           <Input autoFocus required maxLength={80} value={form.namn} onChange={(e) => andra('namn', e.target.value)} />
         </Falt>
@@ -171,7 +186,7 @@ export function TurUppgifter({ tur, kanAndra, onSparad }: Props) {
           <Button type="submit" className="flex-1" disabled={sparar || !form.namn.trim()}>
             {sparar ? 'Sparar …' : 'Spara'}
           </Button>
-          <Button type="button" variant="outline" onClick={() => setRedigerar(false)}>
+          <Button type="button" variant="outline" onClick={stang}>
             Avbryt
           </Button>
         </div>

@@ -37,6 +37,11 @@ export interface Vikter {
   forbrukas: number
   /** Bärs på kroppen och ingår inte i ryggsäcken (gram). */
   kropp: number
+  /**
+   * Rader i ryggsäcken (utrustning och förbrukning) som saknar vikt, så att summan är för låg. En rad med 0 g har en
+   * vikt och räknas inte.
+   */
+  saknas: number
 }
 
 /**
@@ -50,6 +55,13 @@ export function radvikt(rad: Packrad, deltagareId?: string): number {
   return antal * (egen ?? rad.viktG ?? 0)
 }
 
+/** Saknar raden vikt för den här bäraren? Gäller bara en tom vikt, inte 0 g. */
+export function saknarVikt(rad: Packrad, deltagareId?: string): boolean {
+  if (!rad.med) return false
+  const egen = rad.alla && deltagareId ? rad.egenVikt?.get(deltagareId) : null
+  return (egen ?? rad.viktG) === null
+}
+
 /** Bär deltagaren den här raden? */
 export function barRaden(rad: Packrad, d: Deltagare): boolean {
   if (!rad.med) return false
@@ -61,9 +73,10 @@ export function barRaden(rad: Packrad, d: Deltagare): boolean {
 export function packvikter(rader: Packrad[], deltagare: Deltagare[]): Map<string, Vikter> {
   const ut = new Map<string, Vikter>()
   for (const d of deltagare) {
-    const v: Vikter = { bas: 0, forbrukas: 0, kropp: 0 }
+    const v: Vikter = { bas: 0, forbrukas: 0, kropp: 0, saknas: 0 }
     for (const rad of rader) {
       if (!barRaden(rad, d)) continue
+      if (rad.typ !== 'kropp' && saknarVikt(rad, d.id)) v.saknas++
       const g = radvikt(rad, d.id)
       if (rad.typ === 'ryggsack') v.bas += g
       else if (rad.typ === 'forbrukas') v.forbrukas += g
@@ -149,4 +162,18 @@ export function basPerKategori(rader: readonly Packrad[], d: Deltagare): Kategor
     .filter(([, vikt]) => vikt > 0)
     .map(([kategori, vikt]) => ({ kategori, vikt }))
     .sort((a, b) => b.vikt - a.vikt || a.kategori.localeCompare(b.kategori, 'sv'))
+}
+
+/**
+ * En vikt som den visas när vikter kan saknas: "2,6 kg", eller "minst 2,6 kg · 3 vikter saknas" när rader saknar
+ * vikt, så att en för låg summa inte läses som hela vikten.
+ */
+export function viktMedLuckor(gram: number, saknas: number, formatera: (g: number) => string): string {
+  if (saknas <= 0) return formatera(gram)
+  return `minst ${formatera(gram)} · ${vikterSaknas(saknas)}`
+}
+
+/** "1 vikt saknas" eller "3 vikter saknas". */
+export function vikterSaknas(antal: number): string {
+  return antal === 1 ? '1 vikt saknas' : `${antal} vikter saknas`
 }

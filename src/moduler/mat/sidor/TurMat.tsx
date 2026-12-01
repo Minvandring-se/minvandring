@@ -22,7 +22,7 @@ import { bockaInkop, laggIMaltid, laggTillPase, sattAtare, sattAvdelning, sattBa
 import type { Behov, Kostinfo } from '@/moduler/mat/logik/kost'
 import { kostinfoForVara } from '@/moduler/mat/logik/varukatalog'
 import { kostForNamngivetLivsmedel } from '@/moduler/mat/logik/livsmedelsgrupper'
-import { dagarUtanforTuren, dagssummor, dubblettText, MALTIDER, maltidsrutaId, matdagar, matstatus, matsummering, atareFor, fordela, platsText, portionerSomBars, rattPerPortion, rattPlatser, ratterSomSaknar, saknadeMaltider, saknasPerPerson, vemBarVad, type Barrad, type Matdag as Dag, type Matstatus } from '@/moduler/mat/logik/mat'
+import { dagarUtanforTuren, dagssummor, ratterMedLuckor, dubblettText, MALTIDER, maltidsrutaId, matdagar, matstatus, matsummering, atareFor, fordela, platsText, portionerSomBars, rattPerPortion, rattPlatser, ratterSomSaknar, saknadeMaltider, saknasPerPerson, vemBarVad, type Barrad, type Matdag as Dag, type Matstatus } from '@/moduler/mat/logik/mat'
 import { arstidFor } from '@/lib/arstid'
 import { dagensDatum } from '@/lib/datum'
 import { handlingslista, matviktPerBarare } from '@/moduler/mat/logik/handlingslista'
@@ -232,6 +232,7 @@ function Matplanvy({ plan, dagar, status, laddaOm }: { plan: Matplan; dagar: Dag
       <div className={cn('grid grid-cols-1 items-start gap-6 lg:gap-8', status.forsta && 'lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]')}>
         <NastaAttPlanera
           status={status}
+          luckor={ratterMedLuckor(ratterSomSaknar(plan, dagar))}
           datum={forstaDatum}
           kanAndra={kanAndra}
           onValj={(plats) => {

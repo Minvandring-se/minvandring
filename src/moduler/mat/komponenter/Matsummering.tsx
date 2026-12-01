@@ -39,7 +39,7 @@ export function Matsummering({
       <Nyckeltal
         tvaKolumnerIMobil
         varden={[
-          { etikett: 'Energi per person och dag', varde: formateraKcal(snittKcal) },
+          { etikett: 'Energi per person och dag', varde: `${summering.ofullstandig ? 'minst ' : ''}${formateraKcal(snittKcal)}` },
           {
             etikett: 'Minst energi en dag',
             varde: (

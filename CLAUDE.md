@@ -104,7 +104,9 @@ Vid prioritering: 1) planera en vandring 2) planera tillsammans 3) packning och 
 - Tillgänglighet: labels på formulär, god kontrast, semantisk HTML, synligt fokus.
 - Använd inte tankstreck som paus i synliga texter.
 - Lova inte funktioner i appens texter som inte finns ännu. Undantag: korten på startsidan får visa planerade funktioner, till exempel Kom ihåg till nästa vandring och Mitt förråd.
-- Planerade delar får visas som de kommer att se ut, med etiketten ”Kommer snart”. Exempelinnehållet i dem ligger i `src/lib/exempeldata.ts`, aldrig i databasen.
+- Turens översikt visar bara turens egna uppgifter, aldrig exempel. Det som kommer i turen står samlat längst ner under Det här kommer, med namn och en mening per del (`KOMMANDE` i `src/moduler/turer/logik/turdelar.ts`), och turens flikrad visar bara byggda delar.
+- Planerade sidor i menyn (Dagbok och Statistik) och Mitt förråds översikt får visas som de kommer att se ut, med etiketten ”Kommer snart”. Exempelinnehållet i dem ligger i `src/lib/exempeldata.ts`, aldrig i databasen.
+- Vikt och energi som saknas räknas aldrig som noll i det man visar: skriv till exempel "minst 2,6 kg · 3 vikter saknas" och "minst 1 850 kcal". Bara en tom vikt saknas, 0 g är en vikt.
 - Allt ska fungera i ljust och mörkt läge. Använd bara färgvariablerna i `src/index.css`.
 - Designriktningen beskrivs i `docs/design/riktning.md` och alla funktioner med status i `docs/funktioner.md`.
 - Varje funktion ska svara ja på: gör detta det enklare att planera en riktig vandring?
