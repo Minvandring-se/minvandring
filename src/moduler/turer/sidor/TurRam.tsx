@@ -8,6 +8,7 @@ import type { TurKontext } from '@/moduler/turer/komponenter/turKontext'
 import { TurHuvud } from '@/moduler/turer/komponenter/TurHuvud'
 import { useSidtitel } from '@/hooks/useSidtitel'
 import { tolkaRad } from '@/lib/hamtning'
+import { arUuid } from '@/lib/id'
 import { supabase } from '@/lib/supabase'
 import { aktivTurdel, turdel } from '@/moduler/turer/logik/turdelar'
 import type { DeltagareRad, Tur } from '@/lib/typer'
@@ -21,7 +22,8 @@ async function hamtaDeltagare(id: string | undefined): Promise<DeltagareRad[] | 
 
 /** Turen och deltagarna. Utan deltagarna vet vi inte vilken roll man har, så då räknas hela hämtningen som misslyckad. */
 async function hamtaTur(id: string | undefined): Promise<{ tur: Tur | 'saknas' | 'fel'; deltagare: DeltagareRad[] }> {
-  if (!supabase || !id) return { tur: 'saknas', deltagare: [] }
+  // Ett id som inte är ett uuid finns inte, och skickas inte till databasen.
+  if (!supabase || !arUuid(id)) return { tur: 'saknas', deltagare: [] }
   const [svar, deltagare] = await Promise.all([
     supabase.from('turer').select('id, namn, destination, startpunkt, avresa, hemkomst, dagar, reservdagar').eq('id', id).maybeSingle(),
     hamtaDeltagare(id),
@@ -72,8 +74,8 @@ function Ram({ id }: { id: string | undefined }) {
         <Skelett className="hidden h-11 w-72 md:block" />
         <Skelett className="h-80 rounded-lg md:h-96 md:rounded-[1.375rem]" />
         <Skelett className="h-11 w-full max-w-2xl" />
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-          <Skelett className="h-56 rounded-lg lg:col-span-2" />
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+          <Skelett className="h-56 rounded-lg xl:col-span-2" />
           <Skelett className="h-56 rounded-lg" />
         </div>
       </Laddar>

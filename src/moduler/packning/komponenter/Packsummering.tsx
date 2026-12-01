@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Sektion } from '@/components/ui/sektion'
 import { formateraVikt, kategoriFor } from '@/moduler/utrustning'
 import type { Kategorivikt, Startvikt } from '@/moduler/packning/logik/vikt'
-import { cn } from '@/lib/utils'
+import { cn, listbredd } from '@/lib/utils'
 
 export interface Personvikt {
   id: string
@@ -27,7 +27,7 @@ export function Packsummering({ personer, mat }: { personer: readonly Personvikt
   const matText = (g: number) => (mat === 'klar' ? `mat ${formateraVikt(g)}` : mat === 'laddar' ? 'mat hämtas' : 'mat saknas')
   return (
     <Sektion rubrik="Startvikt">
-      <ul className="divide-y divide-border">
+      <ul className={cn('divide-y divide-border', listbredd)}>
         {synliga.map((p) => (
           <li key={p.id} className="space-y-1 py-3 first:pt-0 last:pb-0">
             <div className="flex items-baseline justify-between gap-3">

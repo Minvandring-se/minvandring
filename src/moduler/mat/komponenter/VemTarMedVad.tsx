@@ -5,6 +5,7 @@ import type { Person } from '@/moduler/mat/komponenter/RadPanel'
 import { Button } from '@/components/ui/button'
 import { formateraVikt } from '@/moduler/utrustning'
 import { platserText, type Barrad } from '@/moduler/mat/logik/mat'
+import { listbredd } from '@/lib/utils'
 
 /**
  * Vem bär vad, per person: det som ingen bär överst i en kompakt lista, med Jag tar den och Fördela, och sedan
@@ -74,7 +75,7 @@ export function VemTarMedVad({
                   </Button>
                 )}
               </div>
-              <ul className="divide-y divide-accent/20">
+              <ul className={`divide-y divide-accent/20 ${listbredd}`}>
                 {saknar.map((r) => (
                   <li key={r.nyckel} className="flex items-center justify-between gap-3 py-1">
                     <Rad rad={r} pase={pasFor(r.rattId)} />
@@ -94,7 +95,7 @@ export function VemTarMedVad({
               </ul>
             </div>
           )}
-          <ul className="divide-y divide-border">
+          <ul className={`divide-y divide-border ${listbredd}`}>
             {barare.map((b) => {
               const egna = rader.filter((r) => r.barsAv === b)
               if (egna.length === 0) return null

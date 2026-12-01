@@ -79,13 +79,15 @@ export function forslagSomSaknas(rader: readonly PackradRad[]): Forslag[] {
 /**
  * Gasförslaget med patronerna som räcker till turen på sommaren enligt Primus, till exempel "Gas, 2 × 230 g".
  * Samma räkning som Gas till köket i matplanen. Utan personer eller dagar, eller med fler än åtta patroner, står
- * förslaget kvar som Gas.
+ * förslaget kvar som Gas. En vintertur räknas med snösmältning.
  */
-export function medGas(forslag: readonly Forslag[], personer: number, dagar: number): Forslag[] {
-  const patroner = patronforslag(gasbehov(personer, dagar))
+export function medGas(forslag: readonly Forslag[], personer: number, dagar: number, vinter = false): Forslag[] {
+  const patroner = patronforslag(gasbehov(personer, dagar, vinter ? 'vinter' : 'sommar'))
   if (!patroner || patroner.length === 0) return [...forslag]
   const namn = `Gas, ${formateraPatroner(patroner)}`
-  const hjalp = 'Räcker på sommaren enligt Primus. Med snösmältning behövs mer, se Gas till köket i matplanen.'
+  const hjalp = vinter
+    ? 'Räcker med snösmältning enligt Primus, se Gas till köket i matplanen.'
+    : 'Räcker på sommaren enligt Primus. Med snösmältning behövs mer, se Gas till köket i matplanen.'
   const vikt = patronvikt(patroner)
   return forslag.map((f) => (f.underkategori === 'bransle' ? { ...f, namn, hjalp, ...(vikt === null ? {} : { vikt_g: vikt }) } : f))
 }
@@ -243,6 +245,24 @@ export function viktFranFalt(text: string): number | null {
   if (!/^\d+$/.test(siffror)) return null
   const g = Number(siffror)
   return g >= 1 && g <= 100000 ? g : null
+}
+
+/**
+ * Förrådets saker som redan finns i turens packlista: samma produkt i katalogen, eller samma namn (saken kopierades in
+ * med sitt namn). Ens egen modell på en rad som alla ska ha räknas också.
+ */
+export function iPacklistan(
+  saker: readonly Pick<Forradssak, 'id' | 'namn' | 'produkt_id'>[],
+  rader: readonly Pick<PackradRad, 'namn' | 'produkt_id'>[],
+  minaModeller: readonly Pick<PackstatusRad, 'namn' | 'produkt_id'>[] = [],
+): Set<string> {
+  const produkter = new Set<string>()
+  const namn = new Set<string>()
+  for (const r of [...rader, ...minaModeller]) {
+    if (r.produkt_id) produkter.add(r.produkt_id)
+    if (r.namn) namn.add(r.namn.trim().toLocaleLowerCase('sv-SE'))
+  }
+  return new Set(saker.filter((s) => (s.produkt_id && produkter.has(s.produkt_id)) || namn.has(s.namn.trim().toLocaleLowerCase('sv-SE'))).map((s) => s.id))
 }
 
 /** Förrådets saker som passar en rad som alla ska ha: samma underkategori först, sedan samma kategori. */

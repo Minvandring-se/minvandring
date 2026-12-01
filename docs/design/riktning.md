@@ -25,6 +25,7 @@ Läs den här listan innan du bygger en ny sida eller funktion. Skriv inga egna 
 | En knapp med bara en ikon | `IkonKnapp`, eller `ikonKnappStil` på en länk, med `yta` för vanlig yta, bild eller mörkgrön yta |
 | En länk som står för sig själv | `textlankStil`. En textknapp med pil (Visa alla, Tillbaka): `textknappStil` |
 | Siffror | `Nyckeltal` eller `Specrutor`, och `Framsteg` eller `Matare` för en andel |
+| En lista med namn till vänster och vikt eller knapp till höger | `listbredd` (`src/lib/utils.ts`) på listan, så att det som hör ihop inte hamnar långt isär på dator, eller två kolumner (packlistan). Tal och enhet i text hålls ihop med `hallIhop` (`src/lib/texter.ts`) |
 | Etiketter | `Bricka` |
 | Tomt, laddar eller fel | `TomtLage`, `Laddar` med `Skelett` och `Laddfel` |
 | Något som inte är byggt | `KommerSnart` med exempel ur `src/lib/exempeldata.ts` |

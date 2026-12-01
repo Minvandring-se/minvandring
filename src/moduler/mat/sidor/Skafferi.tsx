@@ -38,13 +38,13 @@ import { arReceptfavorit, kopplingsnyckel, portionertext, sorteraRatter } from '
 import { lokaltDatum } from '@/moduler/turer'
 import type { Matprodukt, Recept, Receptkoppling, Skafferiratt } from '@/lib/typer'
 import { FavoritKnapp } from '@/components/ui/favoritKnapp'
-import { cn } from '@/lib/utils'
+import { cn, listbredd } from '@/lib/utils'
 
 const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 const KATALOG = '/matplanering/katalog'
 const RECEPT = '/matplanering/recept'
 const lankKlass = cn(textlankStil, 'text-sm')
-const listKlass = 'divide-y divide-border overflow-hidden rounded-lg border border-border bg-card'
+const listKlass = `divide-y divide-border overflow-hidden rounded-lg border border-border bg-card ${listbredd}`
 
 /** Länken som öppnar påsen i Matkatalogen. */
 

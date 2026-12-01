@@ -14,7 +14,7 @@ import { handlagrupper, inkopsraknare, type Handlarad } from '@/moduler/mat/logi
 import { bokadText, hemma, jamforDatum, kopText, ledigaHemma, manadOchAr, utgangPerPase } from '@/moduler/mat/logik/skafferi'
 import { lokaltDatum } from '@/moduler/turer'
 import type { Skafferirad } from '@/lib/typer'
-import { cn } from '@/lib/utils'
+import { cn, listbredd } from '@/lib/utils'
 
 const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
@@ -144,7 +144,7 @@ export function Inkopslista({
                 {g.avdelningar.map((a) => (
                   <div key={a.avdelning} className="space-y-0.5">
                     <h4 className="font-sans text-sm font-semibold text-muted-foreground">{AVDELNINGAR.find((x) => x.nyckel === a.avdelning)!.etikett}</h4>
-                    <ul className="divide-y divide-border">
+                    <ul className={cn('divide-y divide-border', listbredd)}>
                       {a.rader.map((r) => (
                         <Rad
                           key={r.nyckel}

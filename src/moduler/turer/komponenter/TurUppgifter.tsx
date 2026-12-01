@@ -46,6 +46,8 @@ export function TurUppgifter({ tur, kanAndra, onSparad }: Props) {
 
   function andra<K extends keyof Tur>(nyckel: K, varde: Tur[K]) {
     setForm((f) => ({ ...f, [nyckel]: varde }))
+    // Ett gammalt fel (till exempel hemkomst före avresa) gäller inte längre när man ändrar något.
+    setFel('')
   }
 
   async function spara(e: FormEvent) {
@@ -108,7 +110,7 @@ export function TurUppgifter({ tur, kanAndra, onSparad }: Props) {
 
   return (
     <Sektion rubrik="Ändra turen">
-      <form onSubmit={spara} onKeyDown={avbrytMedEscape(() => setRedigerar(false))} className="space-y-4">
+      <form onSubmit={spara} onKeyDown={avbrytMedEscape(() => setRedigerar(false))} className="@container space-y-4">
         <Falt etikett="Namn">
           <Input autoFocus required maxLength={80} value={form.namn} onChange={(e) => andra('namn', e.target.value)} />
         </Falt>
@@ -119,8 +121,8 @@ export function TurUppgifter({ tur, kanAndra, onSparad }: Props) {
           <Input maxLength={80} placeholder="T.ex. Aktse" value={form.startpunkt ?? ''} onChange={(e) => andra('startpunkt', e.target.value)} />
         </Falt>
 
-        {/* Datumen står under varandra på smala skärmar, så att datumet inte klipps i fältet. */}
-        <div className="grid grid-cols-1 gap-3 min-[28rem]:grid-cols-2">
+        {/* Datumen står under varandra när formuläret är smalt (också i den smala kolumnen på dator), så att datumet inte klipps. */}
+        <div className="grid grid-cols-1 gap-3 @md:grid-cols-2">
           <Falt etikett="Avresa">
             <Datumfalt value={form.avresa ?? ''} onChange={(e) => andra('avresa', e.target.value || null)} />
           </Falt>

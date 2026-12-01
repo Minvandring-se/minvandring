@@ -32,8 +32,8 @@ import { supabase } from '@/lib/supabase'
 
 // Från lg tre kolumner med de breda delarna över två. Innehållet är högst 1200 px brett (AppSkal), så samma
 // rutnät räcker även på stora skärmar.
-const BRED = 'lg:col-span-2'
-const HEL = 'lg:col-span-3'
+const BRED = 'xl:col-span-2'
+const HEL = 'xl:col-span-3'
 
 /**
  * Turens översikt, enligt skissen Dator-v3 och Mobil-v2. Riktiga delar: deltagarna, turens uppgifter, Att göra,
@@ -61,8 +61,9 @@ export function TurOversikt() {
 
   return (
     <div className="space-y-8">
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3 lg:items-start">
-        {/* Deltagarna får två kolumner på lg, så att namn och roller ryms. Uppgifterna är korta och får en. */}
+      {/* En kolumn upp till xl (1280 px). Med sidomenyn blir högerkolumnen annars för smal vid 1024 px. */}
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3 xl:items-start">
+        {/* Deltagarna får två kolumner på xl, så att namn och roller ryms. Uppgifterna är korta och får en. */}
         <div id="deltagare" className={`scroll-mt-4 ${BRED}`}>
           <Deltagarlista
             tur={tur}

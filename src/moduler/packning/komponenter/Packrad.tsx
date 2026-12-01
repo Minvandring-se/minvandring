@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { formateraVikt } from '@/moduler/utrustning'
 import { somPackar, statusnyckel } from '@/moduler/packning/logik/packlista'
 import type { DeltagareRad, PackradRad, PackstatusRad } from '@/lib/typer'
+import { hallIhop } from '@/lib/texter'
 import { cn } from '@/lib/utils'
 
 /** Vem som tar med raden, i ord. */
@@ -61,7 +62,7 @@ export function Packrad({
       {/* Ord bryts aldrig mitt i, och bindestreck är hårda (U+2011), som i förrådet. */}
       <span className={cn('line-clamp-2 min-w-0 [overflow-wrap:normal]', packad && 'text-muted-foreground line-through')}>
         {rad.antal > 1 && `${rad.antal} × `}
-        {rad.namn.replaceAll('-', '‑')}
+        {hallIhop(rad.namn.replaceAll('-', '‑'))}
       </span>
       <span className="shrink-0 text-sm tabular-nums">{vikt === null ? 'Ingen vikt' : formateraVikt(vikt)}</span>
     </span>
