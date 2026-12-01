@@ -252,3 +252,9 @@ export function matviktPerDeltagare(data: Matdata, matdeltagare: Deltagare[], da
   const rest = matvikter(inteFordelat, matdeltagare, dagar.length)
   return new Map(matdeltagare.map((d) => [d.id, (perBarare.get(d.id) ?? 0) + (rest.get(d.id) ?? 0)]))
 }
+
+/** Räknaren i inköpslistan för raderna som visas: de som någon köper och hur många av dem som är klara. */
+export function inkopsraknare(rader: readonly Pick<Handlarad, 'kopare' | 'klart'>[]): { klara: number; totalt: number } {
+  const attKopa = rader.filter((r) => r.kopare !== null)
+  return { klara: attKopa.filter((r) => r.klart).length, totalt: attKopa.length }
+}

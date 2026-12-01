@@ -96,6 +96,13 @@ export function Packrad({
                   <span className="sr-only">: {rad.namn}</span>
                 </Button>
               )}
+              {/* Den som tar med en gemensam sak väljer modellen eller skriver vikten. Raden ändras, så bara ägare och redigerare. */}
+              {rad.gemensam && rad.bars_av !== null && rad.bars_av === mittId && kanAndra && (
+                <Button variant="ghost" className="px-3 text-primary" onClick={onValjEgen}>
+                  {rad.vikt_g === null ? 'Välj modell eller vikt' : 'Byt modell eller vikt'}
+                  <span className="sr-only">: {rad.namn}</span>
+                </Button>
+              )}
               {ingen && (
                 <Button variant="ghost" className="px-3 text-primary" disabled={sparar} onClick={() => onTaMed(true)}>
                   Jag tar med den

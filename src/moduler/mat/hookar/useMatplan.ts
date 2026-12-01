@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { Deltagare as Matdeltagare } from '@/moduler/packning'
 import { dagIDatabasen, ingredienserTillDatabasen, medDagnyckel, pasnamn, type TolkadIngrediens } from '@/moduler/mat/logik/mat'
 import { supabase } from '@/lib/supabase'
-import type { Ingrediens, InkopKlart, Kostbehov, Maltid, Maltidsrad, Matatare, Matprodukt, Ratt, Vara, Varukatalogvara } from '@/lib/typer'
+import type { Ingrediens, InkopKlart, Kostbehov, Livsmedel, Maltid, Maltidsrad, Matatare, Matprodukt, Ratt, Vara, Varukatalogvara } from '@/lib/typer'
 
 /** Allt i turens matplan. Påsarna är de som turens rätter pekar på. */
 export interface Matplan {
@@ -17,6 +17,11 @@ export interface Matplan {
   pasar: Map<string, Matprodukt>
   /** Varorna i varukatalogen som turens varor valdes från, för allergenerna i egna rätter. */
   varukatalog: Map<string, Varukatalogvara>
+  /**
+   * Livsmedel som en vara utan koppling heter likadant som (med små bokstäver), som när man väljer ett förslag. Ger
+   * varningar för det livsmedlet innehåller.
+   */
+  livsmedel?: Map<string, Pick<Livsmedel, 'namn' | 'grupp' | 'allergener'>>
   kostbehov: Kostbehov[]
   /** Deltagarna med matandel och hundmat, för vikten per person. */
   matdeltagare: Matdeltagare[]
@@ -43,13 +48,15 @@ async function hamtaMatplan(turId: string): Promise<Matplan | null> {
   const deltagarrader = deltagare.data as { id: string; typ: 'person' | 'hund'; matandel: number | null; hundmat_per_dag_g: number | null }[]
   const pasIds = [...new Set(rattrader.map((r) => r.matprodukt_id).filter((id): id is string => id !== null))]
   const varukatalogIds = [...new Set((varor.data as Vara[]).map((v) => v.varukatalog_id).filter((id): id is string => !!id))]
-  const [pasar, kostbehov, katalogvaror] = await Promise.all([
+  const utanKoppling = [...new Set((varor.data as Vara[]).filter((v) => !v.varukatalog_id).map((v) => v.namn))]
+  const [pasar, kostbehov, katalogvaror, livsmedel] = await Promise.all([
     pasIds.length ? supabase.from('matprodukter').select(MATPRODUKT).in('id', pasIds) : Promise.resolve({ data: [], error: null }),
     supabase.from('kostbehov').select('deltagare_id, vegetarisk, vegansk, glutenfri, laktosfri, utan, samtycke_tid').in(
       'deltagare_id',
       deltagarrader.map((d) => d.id),
     ),
     varukatalogIds.length ? supabase.from('varukatalog').select('*').in('id', varukatalogIds) : Promise.resolve({ data: [], error: null }),
+    utanKoppling.length ? supabase.from('livsmedel').select('namn, grupp, allergener').in('namn', utanKoppling) : Promise.resolve({ data: [], error: null }),
   ])
   if (pasar.error || kostbehov.error || katalogvaror.error) return null
 
@@ -63,6 +70,8 @@ async function hamtaMatplan(turId: string): Promise<Matplan | null> {
     klart: klart.data as InkopKlart[],
     pasar: new Map((pasar.data as Matprodukt[]).map((p) => [p.id, p])),
     varukatalog: new Map((katalogvaror.data as Varukatalogvara[]).map((v) => [v.id, v])),
+    // Går livsmedlen inte att hämta blir varorna okända, som förut.
+    livsmedel: new Map(livsmedel.error ? [] : (livsmedel.data as Pick<Livsmedel, 'namn' | 'grupp' | 'allergener'>[]).map((l) => [l.namn.toLowerCase(), l])),
     kostbehov: kostbehov.data as Kostbehov[],
     matdeltagare: deltagarrader.map((d) => ({ id: d.id, typ: d.typ, matandel: d.matandel, hundmatPerDagG: d.hundmat_per_dag_g })),
   }

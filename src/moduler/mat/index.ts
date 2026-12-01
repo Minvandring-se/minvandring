@@ -21,7 +21,7 @@ export { Pasvy } from './komponenter/Pasvy'
 // Används av ramen.
 export { Receptvy } from './komponenter/Receptvy'
 // Används av packning.
-export { formateraPatroner, gasbehov, patronforslag } from './logik/bransle'
+export { formateraPatroner, gasbehov, patronforslag, patronvikt } from './logik/bransle'
 // Används av packning, turer.
 export { matviktPerDeltagare } from './logik/handlingslista'
 // Används av jamfor.

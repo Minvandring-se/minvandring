@@ -21,12 +21,13 @@ import { laggISkafferi, useAndraTurer, useSkafferi } from '@/moduler/mat/hookar/
 import { bockaInkop, laggIMaltid, laggTillPase, sattAtare, sattAvdelning, sattBarare, slappRader, sparaEgenRatt, sparaKostbehov, taBortEgenRatt, taBortKostbehov, taBortUrMaltid, taRader, useMatplan, type Matplan } from '@/moduler/mat/hookar/useMatplan'
 import type { Behov, Kostinfo } from '@/moduler/mat/logik/kost'
 import { kostinfoForVara } from '@/moduler/mat/logik/varukatalog'
+import { kostForNamngivetLivsmedel } from '@/moduler/mat/logik/livsmedelsgrupper'
 import { dagarUtanforTuren, dagssummor, dubblettText, MALTIDER, maltidsrutaId, matdagar, matstatus, matsummering, atareFor, fordela, platsText, portionerSomBars, rattPerPortion, rattPlatser, ratterSomSaknar, saknadeMaltider, saknasPerPerson, vemBarVad, type Barrad, type Matdag as Dag, type Matstatus } from '@/moduler/mat/logik/mat'
 import { dagensDatum } from '@/lib/datum'
 import { handlingslista, matviktPerBarare } from '@/moduler/mat/logik/handlingslista'
 import { personfarger } from '@/lib/personfarg'
 import { receptbesked, receptMedNamn, receptTillRader, valForRecept } from '@/moduler/mat/logik/recept'
-import { bokade, garUtFore, hemma, jamforDatum, ledigaHemma, senastAnvanda, taPaseSjalv, turerFore } from '@/moduler/mat/logik/skafferi'
+import { bokade, hemma, jamforDatum, ledigaHemma, senastAnvanda, taPaseSjalv, turerFore, utgangPerPase } from '@/moduler/mat/logik/skafferi'
 import { rattForHemma, ratterHemma } from '@/moduler/mat/logik/skafferiratter'
 import type { DeltagareRad, Maltid, Maltidsrad } from '@/lib/typer'
 import { cn } from '@/lib/utils'
@@ -123,8 +124,8 @@ function Matplanvy({ plan, dagar, status, laddaOm }: { plan: Matplan; dagar: Dag
     return {
       favoriter: skafferi && skafferi !== 'fel' ? skafferi.favoriter : new Set<string>(),
       hemma: ledigaHemma(hemma(egnaRader, lokaltDatum()), bokat),
-      // Påsar hemma som går ut före turens första dag går att välja, men märks.
-      garUt: new Set(egnaRader.filter((r) => garUtFore(r.bast_fore, jamforDatum(tur.avresa, lokaltDatum()))).map((r) => r.matprodukt_id)),
+      // Påsar hemma som har gått ut eller går ut före turens första dag går att välja, men märks.
+      utgang: utgangPerPase(egnaRader, tur.avresa, lokaltDatum()),
       bokade: bokat,
       senast: senastAnvanda([...denna, ...andra.pasar], andra.turer, tur.id),
     }
@@ -149,9 +150,11 @@ function Matplanvy({ plan, dagar, status, laddaOm }: { plan: Matplan; dagar: Dag
       const vara = varor.get(i.vara_id)
       if (!vara) continue
       ingredienser.set(i.ratt_id, [...(ingredienser.get(i.ratt_id) ?? []), vara.namn])
-      // En vara ur varukatalogen har kända allergener. Andra ingredienser är okända.
+      // En vara ur varukatalogen har kända allergener. En vara som heter som ett livsmedel varnar för det livsmedlet
+      // innehåller. Andra ingredienser är okända.
       const katalog = vara.varukatalog_id ? plan.varukatalog.get(vara.varukatalog_id) : undefined
-      kost.set(i.ratt_id, [...(kost.get(i.ratt_id) ?? []), katalog ? kostinfoForVara(katalog) : null])
+      const livsmedel = katalog ? undefined : plan.livsmedel?.get(vara.namn.toLowerCase())
+      kost.set(i.ratt_id, [...(kost.get(i.ratt_id) ?? []), katalog ? kostinfoForVara(katalog) : livsmedel ? kostForNamngivetLivsmedel(livsmedel) : null])
     }
     return { ratter: new Map(plan.ratter.map((r) => [r.id, r])), perPortion, pasar: plan.pasar, ingredienser, kost }
   }, [plan, perPortion])
