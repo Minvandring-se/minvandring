@@ -7,3 +7,6 @@ export { arProfilbildHamtad, useProfilbilder } from './hookar/useProfilbilder'
 export { useSession } from './hookar/useSession'
 // Används av vanner.
 export { kontrolleraEpost } from './logik/konto'
+// Används av turer (förhandsvyn av en inbjudan).
+export { GoogleInloggning } from './komponenter/KontoDelar'
+export { medVidare } from './logik/konto'

@@ -17,7 +17,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 |---|---|
 | Skapa, ändra och se turer | Finns |
 | Nästa steg överst på turens översikt: välj datum, Ska fler med? Bjud in gruppen (bara när man är ensam och turen saknar etapper och packrader), planera första etappen, obokade nätter, gemensamt som ingen bär, nästa måltid och ens egna uppgifter | Finns. Logiken står i `src/moduler/turer/logik/nastaSteg.ts` |
-| Bjud in med länk och roller | Finns |
+| Bjud in med länk och roller | Finns. Den som öppnar länken utan att vara inloggad ser turens namn, datum, vem som bjuder in och rollen, och fortsätter med Google, Skapa konto eller Logga in tillbaka till inbjudan |
 | Dagsetapper med övernattning | Finns (`/tur/:id/etapper`): från, till, km, var ni sover, bokad och anteckning per dag, med summering och i översikten |
 | Bokad eller ej bokad stuga | Senare |
 | Resan dit och hem, biljetter | Senare |

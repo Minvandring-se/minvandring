@@ -6,11 +6,11 @@ Turen själv: Mina turer, att skapa en tur, turens ram med flikarna, översikten
 
 - `/turer`: Mina turer (`MinaTurer`), kommande och tidigare.
 - `/tur/:id`: turens ram (`TurRam`), som hämtar turen och deltagarna en gång. Flikarna: översikten (`TurOversikt`), `etapper` (`TurEtapper`), `anteckningar` (`TurAnteckningar`) och `TurGammalAdress`, som leder de borttagna flikarna (karta, gruppen, kostnader, sakerhet), gamla adresser (packa, rutt) och okända delar till översikten eller den nya fliken. Flikraden visar bara de byggda delarna (`BYGGDA_TURDELAR`).
-- `/ga-med/:kod`: gå med i en tur via inbjudningslänken (`GaMed`).
+- `/ga-med/:kod`: gå med i en tur via inbjudningslänken (`GaMed`). Den som inte är inloggad ser först förhandsvyn (`InbjudanForhandsvy`, `inbjudan_forhandsvy` i databasen) med Fortsätt med Google, Skapa konto och Logga in, som alla leder tillbaka hit med `vidare`.
 
 ## Tabeller och funktioner i databasen
 
-`turer`, `deltagare` (med `roll`), `etapper`, `uppgifter`, `anteckningar` och `inbjudningar`. Funktionerna `ga_med`, `inbjudan`, `ny_inbjudningskod` och `bocka_uppgift`. Behörigheten bygger på `ar_medlem`, `kan_andra` och `ar_agare`.
+`turer`, `deltagare` (med `roll`), `etapper`, `uppgifter`, `anteckningar` och `inbjudningar`. Funktionerna `ga_med`, `inbjudan`, `inbjudan_forhandsvy` (den enda som `anon` når), `ny_inbjudningskod` och `bocka_uppgift`. Behörigheten bygger på `ar_medlem`, `kan_andra` och `ar_agare`.
 
 ## Det viktigaste
 
