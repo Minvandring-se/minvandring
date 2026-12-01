@@ -114,6 +114,15 @@ describe('handlingslista', () => {
     expect(hitta(tre, 'Havregryn', 'anna')).toMatchObject({ mangd: '270 g', klart: false, andradFran: '90 g' })
   })
 
+  it('ger rätt mängd för samma gröt sju frukostar för fyra personer, som när den läggs på flera dagar i ett steg', () => {
+    const sju = matdagar(7, 0)
+    const fyra = ['anna', 'erik', 'lisa', 'olle']
+    const frukostar = sju.map((d) => ({ ...rad(`f${d.dag}`, d.dag, 'Gröt', 'anna'), maltid: 'frukost' as const }))
+    const rader = handlingslista(data(frukostar), sju, fyra)
+    // 90 g havregryn per portion × fyra personer × sju frukostar.
+    expect(hitta(rader, 'Havregryn', 'anna')).toMatchObject({ mangd: '2,52 kg', gram: 2520 })
+  })
+
   it('räknar en gammal bock utan sparad mängd som avbockad', () => {
     const rader = handlingslista(data([rad('m1', 1, 'Gröt', 'anna')], { klart: [{ deltagare_id: 'anna', vara_id: 'Havregryn', ratt_id: null, mangd: null }] }), dagar, ['anna'])
     expect(hitta(rader, 'Havregryn', 'anna')).toMatchObject({ klart: true, andradFran: null })

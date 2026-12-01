@@ -18,6 +18,7 @@ import {
   dagarUtanforTuren,
   dagIDatabasen,
   dagnyckel,
+  dubbletterPaDagar,
   maltiderUtanforTuren,
   medDagnyckel,
   maltidsAdress,
@@ -764,5 +765,16 @@ describe('ratterMedLuckor', () => {
   it('räknar varje rätt en gång, och inte protein', () => {
     expect(ratterMedLuckor({ vikt: ['Gryta', 'Gröt'], energi: ['Gryta'] })).toBe(2)
     expect(ratterMedLuckor({ vikt: [], energi: [] })).toBe(0)
+  })
+})
+
+describe('dubbletterPaDagar', () => {
+  const dagar = matdagar(3, 0)
+  const rad = (dag: number, maltid: Maltid, ratt_id = 'grot') => ({ dag, maltid, ratt_id })
+  const maltider = [rad(1, 'frukost'), rad(2, 'lunch'), rad(3, 'frukost', 'annan')]
+  it('varnar bara för en extra kopia i samma måltid bland de valda dagarna', () => {
+    expect(dubbletterPaDagar(maltider, dagar, 'grot', 'frukost', [2, 3])).toEqual([])
+    expect(dubbletterPaDagar(maltider, dagar, 'grot', 'frukost', [1, 2]).map((p) => `${p.maltid} ${p.dag.namn}`)).toEqual(['frukost Dag 1'])
+    expect(dubbletterPaDagar(maltider, dagar, 'grot', 'lunch', [2])).toHaveLength(1)
   })
 })

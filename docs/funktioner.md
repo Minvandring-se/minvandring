@@ -76,6 +76,8 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Skafferi: påsar hemma med antal och bäst före, och favoriter | Finns (`/matplanering/skafferi`), personligt. Hemma, Favoriter och Recept som tre delar, sortering och kompakta rader som fälls ut |
 | Skafferi: egna rätter hemma och favoritrecept | Finns. En egen rätt hemma har portioner och bäst före och kan kopplas till ett recept. Läggs till i skafferiet eller med Lägg i skafferiet på ett recept, och väljs under Egna rätter i Välj rätt: den läggs i turen utan ingredienser och bärs av den som väljer den. Stjärna på egna recept och MinVandrings recept |
 | Favoriter och det man har hemma först i Välj rätt, och "Köp 2 (du har 1 hemma)" i inköpslistan | Finns |
+| Samma rätt på flera dagar i ett steg i Välj rätt (Samma på fler dagar, hopfälld från början), med samma bärare och ätare som när man lägger till på en dag | Finns. Frågan Lägg till ändå kommer bara när rätten redan ligger i samma måltid på en av de valda dagarna (`dubbletterPaDagar` i `src/moduler/mat/logik/mat.ts`). En rätt hemma läggs bara på en dag |
+| MinVandrings recept i Välj rätt, under Recept bredvid ens egna | Finns. Ett tryck kopierar receptet till turen (eller använder en rätt med samma ingredienser) och lägger det på vald dag och måltid |
 | Egna recept på kontot, att lägga in i vilken tur som helst (kopieras till turen) | Finns (`/matplanering/recept`), personligt |
 | Spara en egen rätt i en tur som recept | Finns |
 | Tips om mat med källor: energi, vatten och bränsle, packning, kcal per 100 g | Finns som artiklar (`/matplanering/tips/<namn>`) med lästid, viktiga siffror och delar som fälls ut. Bilderna är platshållare |
