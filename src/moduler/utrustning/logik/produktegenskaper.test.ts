@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ALLA_EGENSKAPSNYCKLAR, EGENSKAPER, egenskaperFor, tolkaEgenskap, valideraEgenskaper, visaEgenskaper, viktstorlekText, type Egenskap } from './produktegenskaper'
+import { ALLA_EGENSKAPSNYCKLAR, EGENSKAPER, egenskaperFor, tolkaEgenskap, valideraEgenskaper, visaEgenskaper, viktstorlekText, type Egenskap, versionOchViktstorlek } from './produktegenskaper'
 
 const talt = {
   personer: 2,
@@ -985,5 +985,17 @@ describe('egenskaper för kuddar och sittunderlag', () => {
     expect(visaEgenskaper('sittunderlag', { typ: 'sjalvuppblasande' })[0]?.varde).toBe('Självuppblåsande')
     expect(valideraEgenskaper('kudde', { typ: 'skum' })).toEqual({ fel: [], varningar: [] })
     expect(valideraEgenskaper('sittunderlag', { typ: 'kudde' }).fel.map((f) => f.split(':')[0])).toEqual(['typ'])
+  })
+})
+
+describe('versionOchViktstorlek', () => {
+  it('hoppar över versionen när den bara är könet', () => {
+    expect(versionOchViktstorlek('Dam', 'regnklader', { kon: 'dam' })).toEqual(['Dam, storleken för vikten anges inte'])
+    expect(versionOchViktstorlek('Dam', 'regnklader', { kon: 'dam', viktstorlek: 'M' })).toEqual(['Dam, vikt i storlek M'])
+  })
+  it('behåller en annan version, och versionen för annat än kläder', () => {
+    expect(versionOchViktstorlek('Long', 'regnklader', { kon: 'herr' })).toEqual(['Long', 'Herr, storleken för vikten anges inte'])
+    expect(versionOchViktstorlek('2P', 'talt', {})).toEqual(['2P'])
+    expect(versionOchViktstorlek(null, 'talt', {})).toEqual([])
   })
 })
