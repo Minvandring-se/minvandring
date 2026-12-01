@@ -200,6 +200,14 @@ describe('funktionerna i public', () => {
     'public.anvand_packmall(uuid, uuid)',
   ]
 
+  it('anon kan bara anropa förhandsvyn av en inbjudan', async () => {
+    const r = await db.query<{ f: string }>(`
+      select p.oid::regprocedure::text as f from pg_proc p
+      where p.pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute')
+      order by 1`)
+    expect(r.rows.map((x) => x.f)).toEqual(['inbjudan_forhandsvy(text)'])
+  })
+
   it('går inte att anropa utan inloggning', async () => {
     for (const f of [...interna, ...forInloggade]) expect(await kanAnropa('anon', f), f).toBe(false)
     await forvantaFel(somAnon((tx) => tx.query(`select public.ga_med('NAGOT')`)))
@@ -641,6 +649,85 @@ describe('ändra deltagare', () => {
   it('en borttagen redigerare kan inte längre ändra hunden', async () => {
     await som(A, (tx) => tx.query('delete from public.deltagare where id = $1', [redigerare]))
     await forvantaOrord(C, hund)
+  })
+})
+
+describe('förhandsvyn av en inbjudan', () => {
+  let tur: string
+  const vy = (vem: 'anon' | string, kod: string) =>
+    (vem === 'anon' ? somAnon : (f: Parameters<typeof somAnon>[0]) => som(vem, f))((tx) =>
+      tx.query<{ v: Record<string, unknown> | null }>('select public.inbjudan_forhandsvy($1) as v', [kod]),
+    ).then((r) => r.rows[0].v)
+
+  beforeAll(async () => {
+    tur = await skapaTur(A, 'Förhandsvystur')
+    await som(A, (tx) => tx.query(`update public.turer set avresa = '2027-08-07', hemkomst = '2027-08-13', dagar = 7 where id = $1`, [tur]))
+    // En person utan konto, som aldrig får synas i förhandsvyn.
+    await som(A, (tx) => tx.query(`insert into public.deltagare (tur_id, namn, typ) values ($1, 'Hemlig Person', 'person')`, [tur]))
+  })
+
+  it('går att anropa utan inloggning och för inloggade', async () => {
+    expect(await kanAnropa('anon', 'public.inbjudan_forhandsvy(text)')).toBe(true)
+    expect(await kanAnropa('authenticated', 'public.inbjudan_forhandsvy(text)')).toBe(true)
+  })
+
+  it('visar bara namn, datum, vem som bjuder in och rollen', async () => {
+    const v = await vy('anon', await kodFor(tur))
+    const agare = await db.query<{ namn: string }>(`select namn from public.deltagare where tur_id = $1 and roll = 'owner'`, [tur])
+    expect(v).toEqual({ namn: 'Förhandsvystur', avresa: '2027-08-07', hemkomst: '2027-08-13', dagar: 7, bjuder_in: agare.rows[0].namn, roll: 'editor' })
+    expect(JSON.stringify(v)).not.toContain('Hemlig')
+    expect(JSON.stringify(v)).not.toContain(tur)
+  })
+
+  it('svarar null för en kod som inte finns, har fel format eller har bytts ut', async () => {
+    const gammal = await kodFor(tur)
+    expect(await vy('anon', 'A'.repeat(24))).toBeNull()
+    expect(await vy('anon', `${gammal}x`)).toBeNull()
+    expect(await vy('anon', "' or 1=1 --")).toBeNull()
+    expect(await vy('anon', '')).toBeNull()
+    await som(A, (tx) => tx.query('select public.ny_inbjudningskod($1)', [tur]))
+    expect(await vy('anon', gammal)).toBeNull()
+    expect(await vy(B, await kodFor(tur))).toMatchObject({ namn: 'Förhandsvystur' })
+  })
+
+  it('jämför med parametern och inte med kolumnen, så att en kod bara ger sin egen tur', async () => {
+    const annan = await skapaTur(B, 'En annan tur')
+    expect(await vy('anon', await kodFor(annan))).toMatchObject({ namn: 'En annan tur' })
+    expect(await vy('anon', await kodFor(tur))).toMatchObject({ namn: 'Förhandsvystur' })
+  })
+
+  it('tar bort mellanslag runt koden, som ga_med', async () => {
+    expect(await vy('anon', `  ${await kodFor(tur)} `)).toMatchObject({ namn: 'Förhandsvystur' })
+  })
+
+  it('visar ägaren med konto som den som bjuder in, aldrig en ägare utan konto', async () => {
+    const t = await skapaTur(D, 'Tur med ägare utan konto')
+    // Ägaren lägger till en person utan konto först i listan och gör den till ägare.
+    await som(D, (tx) => tx.query(`insert into public.deltagare (tur_id, namn, typ, sortering) values ($1, 'Ägare Utan Konto', 'person', -1)`, [t]))
+    await som(D, (tx) => tx.query(`update public.deltagare set roll = 'owner' where tur_id = $1 and user_id is null`, [t]))
+    const roller = await db.query<{ n: number }>(`select count(*)::int as n from public.deltagare where tur_id = $1 and roll = 'owner'`, [t])
+    expect(roller.rows[0].n).toBe(2)
+    // Äldre än den riktiga ägaren, så att bara villkoret på konto kan välja rätt.
+    await db.query(`update public.deltagare set skapad = now() - interval '1 day' where tur_id = $1 and user_id is null`, [t])
+    const agare = await db.query<{ namn: string }>(`select namn from public.deltagare where tur_id = $1 and user_id = '${D}'`, [t])
+    expect(await vy('anon', await kodFor(t))).toMatchObject({ bjuder_in: agare.rows[0].namn })
+  })
+
+  it('svarar null när turen har tagits bort', async () => {
+    const t = await skapaTur(D, 'Tur som tas bort')
+    const kod = await kodFor(t)
+    await som(D, (tx) => tx.query('delete from public.turer where id = $1', [t]))
+    expect(await vy('anon', kod)).toBeNull()
+  })
+
+  it('skriver ingenting och ger inte anon tillgång till något annat', async () => {
+    const fore = await db.query<{ n: number }>('select count(*)::int as n from public.inbjudningsforsok')
+    for (let i = 0; i < 12; i++) await vy('anon', `gissning-${i}-${'x'.repeat(12)}`)
+    const efter = await db.query<{ n: number }>('select count(*)::int as n from public.inbjudningsforsok')
+    expect(efter.rows[0].n).toBe(fore.rows[0].n)
+    await forvantaFel(somAnon((tx) => tx.query('select public.inbjudan($1)', [`${'A'.repeat(24)}`])))
+    await forvantaFel(somAnon((tx) => tx.query('select public.ga_med($1)', [`${'A'.repeat(24)}`])))
+    await forvantaFel(somAnon((tx) => tx.query('select kod from public.inbjudningar')))
   })
 })
 
