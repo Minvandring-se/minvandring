@@ -22,13 +22,14 @@ import { bockaInkop, laggIMaltid, laggTillPase, sattAtare, sattAvdelning, sattBa
 import type { Behov, Kostinfo } from '@/moduler/mat/logik/kost'
 import { kostinfoForVara } from '@/moduler/mat/logik/varukatalog'
 import { kostForNamngivetLivsmedel } from '@/moduler/mat/logik/livsmedelsgrupper'
-import { dagarUtanforTuren, dagssummor, ratterMedLuckor, dubblettText, MALTIDER, maltidsrutaId, matdagar, matstatus, matsummering, atareFor, fordela, platsText, portionerSomBars, rattPerPortion, rattPlatser, ratterSomSaknar, saknadeMaltider, saknasPerPerson, vemBarVad, type Barrad, type Matdag as Dag, type Matstatus } from '@/moduler/mat/logik/mat'
+import { dagarUtanforTuren, dagssummor, ratterMedLuckor, dubblettText, MALTIDER, maltidsrutaId, matdagar, matstatus, matsummering, atareFor, fordela, platsText, portionerSomBars, rattPerPortion, ratterSomSaknar, dubbletterPaDagar, type TolkadIngrediens, saknadeMaltider, saknasPerPerson, vemBarVad, type Barrad, type Matdag as Dag, type Matstatus } from '@/moduler/mat/logik/mat'
 import { arstidFor } from '@/lib/arstid'
 import { dagensDatum } from '@/lib/datum'
 import { handlingslista, matviktPerBarare } from '@/moduler/mat/logik/handlingslista'
 import { personfarger } from '@/lib/personfarg'
 import { receptbesked, receptMedNamn, receptTillRader, valForRecept } from '@/moduler/mat/logik/recept'
-import { bokade, hemma, jamforDatum, ledigaHemma, senastAnvanda, taPaseSjalv, turerFore, utgangPerPase } from '@/moduler/mat/logik/skafferi'
+import { receptPerPortion } from '@/moduler/mat/logik/receptkatalog'
+import { bokade, hemma, jamforDatum, ledigaHemma, senastAnvanda, taPaseSjalvPaDagar, turerFore, utgangPerPase } from '@/moduler/mat/logik/skafferi'
 import { rattForHemma, ratterHemma } from '@/moduler/mat/logik/skafferiratter'
 import type { DeltagareRad, Maltid, Maltidsrad } from '@/lib/typer'
 import { cn } from '@/lib/utils'
@@ -211,6 +212,36 @@ function Matplanvy({ plan, dagar, status, laddaOm }: { plan: Matplan; dagar: Dag
     fokusera(dag, maltid)
   }
 
+  /**
+   * Lägger en rätt på flera dagar i samma måltid, en dag i taget och med samma regler som för en dag. Den första dagen
+   * kan skapa rätten (lagg får i = 0), de andra lägger samma rätt. Går en dag inte att spara stannar det där, och
+   * planen hämtas om så att det som gick syns.
+   */
+  async function laggPaDagar(dagnycklar: readonly number[], maltid: Maltid, lagg: (dag: number, plats: number, i: number) => Promise<boolean>): Promise<boolean> {
+    for (const [i, dag] of dagnycklar.entries()) {
+      if (!(await lagg(dag, sortering(dag, maltid), i))) {
+        await laddaOm()
+        return false
+      }
+    }
+    await lagdTill(dagnycklar[0], maltid)
+    return true
+  }
+
+  /** Lägger ett recept (kopierat till rader) på de valda dagarna, eller en rätt i turen med samma ingredienser. */
+  async function laggReceptPaDagar(namn: string, rader: TolkadIngrediens[], dagnycklar: readonly number[], maltid: Maltid): Promise<boolean> {
+    const val = valForRecept(namn, rader, plan.ratter, plan.ingredienser, plan.varor)
+    let rattId = val.typ === 'befintlig' ? val.rattId : null
+    const ok = await laggPaDagar(dagnycklar, maltid, async (dag, plats) => {
+      if (rattId) return laggIMaltid(tur.id, rattId, dag, maltid, plats)
+      // Kopian och den första måltiden sparas tillsammans, så att ingen kopia blir kvar i turen om måltiden inte går att spara.
+      rattId = await sparaEgenRatt(tur.id, null, val.namn, rader, { dag, maltid, sortering: plats })
+      return !!rattId
+    })
+    if (ok) setBesked(receptbesked(val, namn))
+    return ok
+  }
+
   const vemBar = vemBarVad(plan, dagar)
   const burenVikt = matvikt.perBarare
   // Det som bara vissa personer saknar. Det som saknas för alla står redan i summeringen.
@@ -371,7 +402,9 @@ function Matplanvy({ plan, dagar, status, laddaOm }: { plan: Matplan; dagar: Dag
           behov={behov}
           skafferi={egetSkafferi}
           recept={recept}
-          finnsRedan={(rattId) => dubblettText(rattPlatser(plan.maltider, dagar, rattId))}
+          dagar={dagar}
+          startdag={valjer.dag.dag}
+          finnsRedan={(rattId, valda) => dubblettText(dubbletterPaDagar(plan.maltider, dagar, rattId, valjer.maltid, valda))}
           laggISkafferi={async (pase, antal, bastFore) => {
             const ny = await laggISkafferi(pase.id, egnaRader.find((r) => r.matprodukt_id === pase.id), antal, bastFore)
             if (ny) await laddaOmSkafferi()
@@ -389,20 +422,8 @@ function Matplanvy({ plan, dagar, status, laddaOm }: { plan: Matplan; dagar: Dag
             else if (val.typ === 'ny') await laddaOm()
             return ok
           }}
-          onValjRecept={async (r) => {
-            const rader = receptTillRader(r)
-            const val = valForRecept(r.namn, rader, plan.ratter, plan.ingredienser, plan.varor)
-            const plats = sortering(valjer.dag.dag, valjer.maltid)
-            let ok: boolean
-            if (val.typ === 'befintlig') ok = await laggIMaltid(tur.id, val.rattId, valjer.dag.dag, valjer.maltid, plats)
-            // Kopian och måltiden sparas tillsammans, så att ingen kopia blir kvar i turen om måltiden inte går att spara.
-            else ok = !!(await sparaEgenRatt(tur.id, null, val.namn, rader, { dag: valjer.dag.dag, maltid: valjer.maltid, sortering: plats }))
-            if (ok) {
-              setBesked(receptbesked(val, r.namn))
-              await lagdTill(valjer.dag.dag, valjer.maltid)
-            }
-            return ok
-          }}
+          onValjRecept={(r, valda) => laggReceptPaDagar(r.namn, receptTillRader(r), valda, valjer.maltid)}
+          onValjKatalogrecept={(r, valda) => laggReceptPaDagar(r.namn, receptPerPortion(r), valda, valjer.maltid)}
           onSparaSomRecept={async (namn, rader) => {
             const finns = Array.isArray(recept) ? receptMedNamn(recept, namn) : undefined
             const id = await sparaRecept(finns?.id ?? null, finns?.namn ?? namn, rader)
@@ -410,35 +431,43 @@ function Matplanvy({ plan, dagar, status, laddaOm }: { plan: Matplan; dagar: Dag
             return !!id
           }}
           onStang={() => setValjer(null)}
-          onValjPase={async (pase) => {
+          onValjPase={async (pase, valda) => {
             const befintlig = plan.ratter.find((r) => r.matprodukt_id === pase.id)
+            let rattId: string | null = befintlig?.id ?? null
             // Har man en påse hemma som inte redan går till raderna man bär, bär man raden själv, så att påsen hemma
-            // är bokad till turen. Bäst före jämförs med turens första dag, som i inköpslistan.
+            // är bokad till turen. Bäst före jämförs med turens första dag, som i inköpslistan. På flera dagar gäller
+            // samma regel dag för dag, med portionerna man redan har tagit på sig.
             const ledigt = ledigaHemma(hemma(egnaRader, jamforDatum(tur.avresa, lokaltDatum())), bokat).get(pase.id) ?? 0
             const redan = mittDeltagareId && befintlig ? portionerSomBars(plan, dagar, personIds, mittDeltagareId, befintlig.id) : 0
-            const ansvarig = mittDeltagareId && taPaseSjalv(ledigt, redan, Math.max(1, personIds.length), pase.portioner) ? mittDeltagareId : null
-            const ok = await laggTillPase(tur.id, pase, befintlig, valjer.dag.dag, valjer.maltid, sortering(valjer.dag.dag, valjer.maltid), ansvarig)
-            if (ok) await lagdTill(valjer.dag.dag, valjer.maltid)
-            return ok
+            const sjalv = taPaseSjalvPaDagar(valda.length, ledigt, redan, Math.max(1, personIds.length), pase.portioner)
+            return laggPaDagar(valda, valjer.maltid, async (dag, plats, i) => {
+              const ansvarig = mittDeltagareId && sjalv[i] ? mittDeltagareId : null
+              // Rätten för påsen skapas första gången. Sedan används den, så att det inte blir en ny rätt per dag.
+              if (rattId) return laggIMaltid(tur.id, rattId, dag, valjer.maltid, plats, ansvarig)
+              rattId = await laggTillPase(tur.id, pase, undefined, dag, valjer.maltid, plats, ansvarig)
+              return !!rattId
+            })
           }}
-          onValjRatt={async (rattId) => {
-            const ok = await laggIMaltid(tur.id, rattId, valjer.dag.dag, valjer.maltid, sortering(valjer.dag.dag, valjer.maltid))
-            if (ok) await lagdTill(valjer.dag.dag, valjer.maltid)
-            return ok
-          }}
+          onValjRatt={(rattId, valda) => laggPaDagar(valda, valjer.maltid, (dag, plats) => laggIMaltid(tur.id, rattId, dag, valjer.maltid, plats))}
           onTaBortRatt={async (rattId) => {
             const ok = await taBortEgenRatt(rattId)
             if (ok) await laddaOm()
             return ok
           }}
-          onSparaRatt={async (rattId, namn, rader) => {
-            // En ny rätt läggs i måltiden i samma transaktion. En ändrad rätt ligger redan där den ligger.
-            const maltid = rattId ? undefined : { dag: valjer.dag.dag, maltid: valjer.maltid, sortering: sortering(valjer.dag.dag, valjer.maltid) }
-            const id = await sparaEgenRatt(tur.id, rattId, namn, rader, maltid)
-            if (!id) return false
-            if (rattId) await laddaOm()
-            else await lagdTill(valjer.dag.dag, valjer.maltid)
-            return true
+          onSparaRatt={async (rattId, namn, rader, valda) => {
+            // En ändrad rätt ligger redan där den ligger.
+            if (rattId) {
+              const id = await sparaEgenRatt(tur.id, rattId, namn, rader)
+              if (id) await laddaOm()
+              return !!id
+            }
+            // En ny rätt läggs i den första måltiden i samma transaktion, och sedan i de andra valda dagarna.
+            let nyId: string | null = null
+            return laggPaDagar(valda, valjer.maltid, async (dag, plats) => {
+              if (nyId) return laggIMaltid(tur.id, nyId, dag, valjer.maltid, plats)
+              nyId = await sparaEgenRatt(tur.id, null, namn, rader, { dag, maltid: valjer.maltid, sortering: plats })
+              return !!nyId
+            })
           }}
         />
       )}

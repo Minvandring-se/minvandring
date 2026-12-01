@@ -425,6 +425,21 @@ export function rattPlatser(maltider: readonly Pick<Maltidsrad, 'dag' | 'maltid'
     .sort((a, b) => ordning.get(a.dag.dag)! - ordning.get(b.dag.dag)! || malOrdning(a.maltid) - malOrdning(b.maltid))
 }
 
+/**
+ * Måltiderna bland de valda dagarna där rätten redan ligger i just den här måltiden, alltså där den skulle få en extra
+ * kopia. Samma rätt en annan dag eller i en annan måltid räknas inte, för det är vanligt att upprepa en frukost.
+ */
+export function dubbletterPaDagar(
+  maltider: readonly Pick<Maltidsrad, 'dag' | 'maltid' | 'ratt_id'>[],
+  dagar: readonly Matdag[],
+  rattId: string,
+  maltid: Maltid,
+  valda: readonly number[],
+): Plats[] {
+  const vald = new Set(valda)
+  return rattPlatser(maltider, dagar, rattId).filter((p) => p.maltid === maltid && vald.has(p.dag.dag))
+}
+
 /** Frågan när en rätt redan ligger i planen: "Finns redan på lunch dag 1. Lägg till ändå?" null när den inte gör det. */
 export function dubblettText(platser: readonly Plats[]): string | null {
   if (platser.length === 0) return null

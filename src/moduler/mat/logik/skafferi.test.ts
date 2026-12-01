@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { datumrad, sorteraSkafferiEfter, garUtFore, jamforDatum, manadOchAr, nyttAntal, skafferibesked, skafferistatus, tidigasteDatum, tillatnaAr, tolkaBastFore, valFranDatum, bastForeStatus, bokade, bokadText, bokningarFranRader, enManadEfter, hemma, kopText, ledigaHemma, senastAnvanda, skafferietForst, sorteraSkafferi, turerFore, taPaseSjalv, utgangPerPase, type Bokningstur } from './skafferi'
+import { datumrad, sorteraSkafferiEfter, garUtFore, jamforDatum, manadOchAr, nyttAntal, skafferibesked, skafferistatus, tidigasteDatum, tillatnaAr, tolkaBastFore, valFranDatum, bastForeStatus, bokade, bokadText, bokningarFranRader, enManadEfter, hemma, kopText, ledigaHemma, senastAnvanda, skafferietForst, sorteraSkafferi, turerFore, taPaseSjalv, taPaseSjalvPaDagar, utgangPerPase, type Bokningstur } from './skafferi'
 import type { Skafferirad } from '@/lib/typer'
 
 const rad = (matprodukt_id: string, antal: number, bast_fore: string | null = null): Skafferirad => ({ id: `r-${matprodukt_id}`, matprodukt_id, antal, bast_fore })
@@ -276,5 +276,19 @@ describe('utgangPerPase', () => {
   })
   it('jämför med i dag när turen saknar datum', () => {
     expect(utgangPerPase([rad('a', '2026-12-03')], null, '2026-12-01').size).toBe(0)
+  })
+})
+
+describe('taPaseSjalvPaDagar', () => {
+  it('bär påsarna dag för dag så länge påsarna hemma räcker, som när man lägger till en dag i taget', () => {
+    // Två påsar hemma, en portion per påse och två personer per dag: första dagen ryms, sedan inte längre.
+    expect(taPaseSjalvPaDagar(3, 2, 0, 2, 1)).toEqual([true, false, false])
+    // Tio påsar hemma räcker för alla tre dagarna.
+    expect(taPaseSjalvPaDagar(3, 10, 0, 2, 1)).toEqual([true, true, true])
+    // Inga påsar hemma: ingen dag.
+    expect(taPaseSjalvPaDagar(2, 0, 0, 2, 1)).toEqual([false, false])
+  })
+  it('ger samma svar för en dag som taPaseSjalv', () => {
+    expect(taPaseSjalvPaDagar(1, 1, 3, 2, 2)).toEqual([taPaseSjalv(1, 3, 2, 2)])
   })
 })
