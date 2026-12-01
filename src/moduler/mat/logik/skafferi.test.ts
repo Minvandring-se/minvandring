@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { datumrad, sorteraSkafferiEfter, garUtFore, jamforDatum, manadOchAr, nyttAntal, skafferibesked, skafferistatus, tidigasteDatum, tillatnaAr, tolkaBastFore, valFranDatum, bastForeStatus, bokade, bokadText, bokningarFranRader, enManadEfter, hemma, kopText, ledigaHemma, senastAnvanda, skafferietForst, sorteraSkafferi, turerFore, taPaseSjalv, type Bokningstur } from './skafferi'
+import { datumrad, sorteraSkafferiEfter, garUtFore, jamforDatum, manadOchAr, nyttAntal, skafferibesked, skafferistatus, tidigasteDatum, tillatnaAr, tolkaBastFore, valFranDatum, bastForeStatus, bokade, bokadText, bokningarFranRader, enManadEfter, hemma, kopText, ledigaHemma, senastAnvanda, skafferietForst, sorteraSkafferi, turerFore, taPaseSjalv, utgangPerPase, type Bokningstur } from './skafferi'
 import type { Skafferirad } from '@/lib/typer'
 
 const rad = (matprodukt_id: string, antal: number, bast_fore: string | null = null): Skafferirad => ({ id: `r-${matprodukt_id}`, matprodukt_id, antal, bast_fore })
@@ -258,5 +258,23 @@ describe('sortera skafferiet', () => {
     expect(ordning('datum')).toEqual(['c', 'a', 'b'])
     expect(ordning('marke')).toEqual(['c', 'b', 'a'])
     expect(ordning('maltid')).toEqual(['b', 'c', 'a'])
+  })
+})
+
+describe('utgangPerPase', () => {
+  const rad = (matprodukt_id: string, bast_fore: string | null) => ({ matprodukt_id, bast_fore })
+  it('skiljer på en påse som har gått ut och en som går ut före turen', () => {
+    const ut = utgangPerPase([rad('a', '2026-08-01'), rad('b', '2026-12-03'), rad('c', '2027-06-01'), rad('d', null)], '2026-12-04', '2026-12-01')
+    expect([...ut]).toEqual([
+      ['a', 'gatt_ut'],
+      ['b', 'fore_turen'],
+    ])
+  })
+  it('låter den rad som går ut senast gälla, och en rad utan datum betyder ingen märkning', () => {
+    expect(utgangPerPase([rad('a', '2026-08-01'), rad('a', '2027-01-01')], '2026-12-04', '2026-12-01').size).toBe(0)
+    expect(utgangPerPase([rad('a', '2026-08-01'), rad('a', null)], '2026-12-04', '2026-12-01').size).toBe(0)
+  })
+  it('jämför med i dag när turen saknar datum', () => {
+    expect(utgangPerPase([rad('a', '2026-12-03')], null, '2026-12-01').size).toBe(0)
   })
 })

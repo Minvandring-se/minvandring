@@ -11,6 +11,7 @@ import {
   forslagSomSaknas,
   packat,
   packradFranForslag,
+  viktFranFalt,
   packradFranSak,
   passarRaden,
   perKategori,
@@ -251,6 +252,9 @@ describe('medGas', () => {
     const r = medGas([gas], 2, 7)
     expect(r[0].namn).toBe('Gas, 2 × 450 g + 100 g')
     expect(r[0].hjalp).toMatch(/Primus/)
+    // Fulla patroner: 645 + 645 + 198 g. Vikten följer med till raden i packlistan.
+    expect(r[0].vikt_g).toBe(1488)
+    expect(packradFranForslag(r[0], 't').vikt_g).toBe(1488)
   })
 
   it('en person i två dagar behöver en 230-grammare', () => {
@@ -262,5 +266,16 @@ describe('medGas', () => {
     expect(medGas([talt, gas], 3, 4)[0]).toEqual(talt)
     expect(medGas([gas], 3, 0)[0]).toEqual(gas)
     expect(medGas([gas], 0, 4)[0]).toEqual(gas)
+  })
+})
+
+describe('viktFranFalt', () => {
+  it('läser hela gram med mellanslag och g, och stoppar det orimliga', () => {
+    expect(viktFranFalt('1 250')).toBe(1250)
+    expect(viktFranFalt('980 g')).toBe(980)
+    expect(viktFranFalt('0')).toBeNull()
+    expect(viktFranFalt('1,5')).toBeNull()
+    expect(viktFranFalt('200000')).toBeNull()
+    expect(viktFranFalt('')).toBeNull()
   })
 })

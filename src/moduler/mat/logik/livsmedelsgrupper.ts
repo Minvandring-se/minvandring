@@ -1,6 +1,6 @@
 // Livsmedlens grupper: vilka som är maträtter, och allergenerna för enkla råvaror. Rena funktioner utan databas.
 // Reglerna står också i docs/katalog/livsmedel.md. Ändra båda ställena samtidigt.
-import type { Allergen } from './kost'
+import type { Allergen, Kostinfo } from './kost'
 
 /**
  * Grupperna i Livsmedelsverkets indelning som är färdiga rätter, inte råvaror. De kommer efter råvarorna när man
@@ -349,4 +349,13 @@ export function kostForLivsmedel(namn: string, grupp: string | null, allergener:
     glutenfri: kand ? !allergener.includes('gluten') : null,
     laktosfri: kand ? !allergener.includes('mjolk') : null,
   }
+}
+
+/**
+ * Kosten för ett livsmedel som en egen rätts vara heter likadant som. Bara det livsmedlet innehåller är känt (delvis),
+ * eftersom varan inte är kopplad. null när livsmedlets allergener är okända.
+ */
+export function kostForNamngivetLivsmedel(l: { namn: string; grupp: string | null; allergener: readonly Allergen[] | null }): Kostinfo | null {
+  if (l.allergener === null) return null
+  return { ...kostForLivsmedel(l.namn, l.grupp, l.allergener), allergener: l.allergener, delvis: true }
 }

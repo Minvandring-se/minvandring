@@ -20,6 +20,7 @@ import {
   laggTillPackrader,
   satPackad,
   sparaEgenModell,
+  andraPackrad,
   taBortPackrad,
   taMedGemensam,
   useMittForrad,
@@ -29,6 +30,7 @@ import {
 import {
   dubbletter,
   egenModell,
+  gemensamModell,
   filtrera,
   forslagSomSaknas,
   medGas,
@@ -263,13 +265,26 @@ function Packvy({ lista, laddaOm }: { lista: Packlista; laddaOm: () => Promise<v
           onForsokIgen={forrad.forsokIgen}
           onStang={() => setPanel(null)}
           onValj={async (sak) => {
-            const ok = await sparaEgenModell(egenModell(sak, panel.rad, mittId))
+            const rad = panel.rad
+            const ok = rad.gemensam ? await andraPackrad(rad.id, gemensamModell(sak)) : await sparaEgenModell(egenModell(sak, rad, mittId))
             if (ok) {
               setPanel(null)
               await laddaOm()
             }
             return ok
           }}
+          onVikt={
+            panel.rad.gemensam
+              ? async (gram) => {
+                  const ok = await andraPackrad(panel.rad.id, { vikt_g: gram })
+                  if (ok) {
+                    setPanel(null)
+                    await laddaOm()
+                  }
+                  return ok
+                }
+              : undefined
+          }
         />
       )}
     </div>

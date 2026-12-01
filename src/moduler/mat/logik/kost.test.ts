@@ -188,6 +188,14 @@ describe('varningarForRatt', () => {
     ])
   })
 
+  it('varnar för det ett delvis känt livsmedel innehåller, men räknar det aldrig som att det passar', () => {
+    const havre: Kostinfo = { vegetarisk: true, vegansk: true, glutenfri: false, laktosfri: true, allergener: ['gluten'], delvis: true }
+    expect(varningarForRatt([havre], [behov('Oscar', { glutenfri: true })])).toEqual([{ text: 'Inte glutenfri, passar inte Oscar', okand: false }])
+    // Laktosfri är inte känd, eftersom bara innehållet är känt.
+    const v = varningarForRatt([havre], [behov('Anna', { laktosfri: true })])
+    expect(v.every((x) => x.okand)).toBe(true)
+  })
+
   it('räknar en ingrediens utan koppling som okänd, aldrig som att den passar', () => {
     const v = varningarForRatt([ost, null], [behov('Anna', { utan: ['notter'] }), behov('Erik', { vegetarisk: true })])
     expect(v).toEqual([

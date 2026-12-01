@@ -1,5 +1,5 @@
 // Packlistan i en tur: det gruppen behöver gemensamt, vem som tar med vad och dubbletter. Rena funktioner utan databas.
-import { formateraPatroner, gasbehov, patronforslag } from '@/moduler/mat'
+import { formateraPatroner, gasbehov, patronforslag, patronvikt } from '@/moduler/mat'
 import { KATEGORIER, type SakVarden } from '@/moduler/utrustning'
 import type { Forradssak, PackradRad, PackstatusRad } from '@/lib/typer'
 import type { Packrad, Typ } from './vikt'
@@ -55,6 +55,8 @@ export interface Forslag {
   typ: Typ
   /** En rad under förslaget, till exempel varför gasen räcker. */
   hjalp?: string
+  /** Vikten när förslaget vet den, till exempel fulla gaspatroner. */
+  vikt_g?: number
 }
 
 /** Det en grupp brukar behöva gemensamt. Det man väljer blir gemensamma rader utan bärare. */
@@ -84,7 +86,8 @@ export function medGas(forslag: readonly Forslag[], personer: number, dagar: num
   if (!patroner || patroner.length === 0) return [...forslag]
   const namn = `Gas, ${formateraPatroner(patroner)}`
   const hjalp = 'Räcker på sommaren enligt Primus. Med snösmältning behövs mer, se Gas till köket i matplanen.'
-  return forslag.map((f) => (f.underkategori === 'bransle' ? { ...f, namn, hjalp } : f))
+  const vikt = patronvikt(patroner)
+  return forslag.map((f) => (f.underkategori === 'bransle' ? { ...f, namn, hjalp, ...(vikt === null ? {} : { vikt_g: vikt }) } : f))
 }
 
 function sortFor(underkategori: string): string {
@@ -214,7 +217,7 @@ export function packradFranForslag(f: Forslag, turId: string): NyPackrad {
     underkategori: f.underkategori,
     produkt_id: null,
     antal: 1,
-    vikt_g: null,
+    vikt_g: f.vikt_g ?? null,
     typ: f.typ,
     notering: null,
     ...barsKolumner({ som: 'gemensam', id: null }),
@@ -224,6 +227,22 @@ export function packradFranForslag(f: Forslag, turId: string): NyPackrad {
 /** Ens egen modell på en rad som alla ska ha, ur förrådet. */
 export function egenModell(sak: Forradssak, rad: PackradRad, deltagareId: string): Pick<PackstatusRad, 'packrad_id' | 'deltagare_id' | 'tur_id' | 'namn' | 'vikt_g' | 'produkt_id'> {
   return { packrad_id: rad.id, deltagare_id: deltagareId, tur_id: rad.tur_id, namn: sak.namn, vikt_g: sak.vikt_g, produkt_id: sak.produkt_id }
+}
+
+/**
+ * Modellen på en gemensam rad, ur förrådet hos den som tar med den. Raden får sakens namn och vikt, så att hela
+ * gruppen ser vad som kommer med och vikten räknas.
+ */
+export function gemensamModell(sak: Forradssak): Pick<PackradRad, 'namn' | 'vikt_g' | 'produkt_id'> {
+  return { namn: sak.namn, vikt_g: sak.vikt_g, produkt_id: sak.produkt_id }
+}
+
+/** Vikten i gram från ett fält, till exempel "1 250" eller "1250 g". null när den inte går att läsa eller är orimlig. */
+export function viktFranFalt(text: string): number | null {
+  const siffror = text.replace(/\s/g, '').replace(/g$/i, '')
+  if (!/^\d+$/.test(siffror)) return null
+  const g = Number(siffror)
+  return g >= 1 && g <= 100000 ? g : null
 }
 
 /** Förrådets saker som passar en rad som alla ska ha: samma underkategori först, sedan samma kategori. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { allergenerForLivsmedel, arMatratt, grupperAttHamta, HUVUDGRUPPER, huvudgruppFor,kostForLivsmedel, MATRATTSGRUPPER } from './livsmedelsgrupper'
+import { allergenerForLivsmedel, arMatratt, grupperAttHamta, HUVUDGRUPPER, huvudgruppFor,kostForLivsmedel, MATRATTSGRUPPER, kostForNamngivetLivsmedel } from './livsmedelsgrupper'
 
 describe('arMatratt', () => {
   it('räknar färdiga rätter som maträtter, men inte råvaror', () => {
@@ -241,5 +241,16 @@ describe('kostForLivsmedel', () => {
   it('låter allt annat vara okänt', () => {
     expect(kostForLivsmedel('Köttbullar', 'Kötträtt', null)).toEqual({ vegetarisk: null, vegansk: null, glutenfri: null, laktosfri: null })
     expect(kostForLivsmedel('Chips', 'Snacks', [])).toEqual({ vegetarisk: null, vegansk: null, glutenfri: true, laktosfri: true })
+  })
+})
+
+describe('kostForNamngivetLivsmedel', () => {
+  it('ger det livsmedlet innehåller som delvis känt, och inget när allergenerna är okända', () => {
+    expect(kostForNamngivetLivsmedel({ namn: 'Havregryn fullkorn', grupp: 'Ris eller annat spannmål', allergener: ['gluten'] })).toMatchObject({
+      glutenfri: false,
+      allergener: ['gluten'],
+      delvis: true,
+    })
+    expect(kostForNamngivetLivsmedel({ namn: 'Okänt', grupp: null, allergener: null })).toBeNull()
   })
 })

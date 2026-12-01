@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { handlagrupper, handlingslista, matviktPerBarare, matviktPerDeltagare, summeraMangder } from './handlingslista'
+import { handlagrupper, handlingslista, matviktPerBarare, matviktPerDeltagare, summeraMangder, inkopsraknare } from './handlingslista'
 import { matdagar, type Matdata, type Pase } from './mat'
 import type { Ingrediens, InkopKlart, Maltidsrad, Ratt, Vara } from '@/lib/typer'
 
@@ -227,5 +227,18 @@ describe('matvikten per bärare', () => {
       expect(vikt.get('hund')).toBe(300 * 2)
       expect(vikt.get('anna')).toBe(200)
     })
+  })
+})
+
+describe('inkopsraknare', () => {
+  it('räknar bara raderna som visas och som någon köper', () => {
+    const rader = [
+      { kopare: 'oscar', klart: true },
+      { kopare: 'oscar', klart: false },
+      { kopare: 'erik', klart: true },
+      { kopare: null, klart: false },
+    ]
+    expect(inkopsraknare(rader)).toEqual({ klara: 2, totalt: 3 })
+    expect(inkopsraknare(rader.filter((r) => r.kopare === 'oscar'))).toEqual({ klara: 1, totalt: 2 })
   })
 })
