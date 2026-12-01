@@ -12,6 +12,7 @@ import {
   packat,
   packradFranForslag,
   viktFranFalt,
+  iPacklistan,
   packradFranSak,
   passarRaden,
   perKategori,
@@ -257,6 +258,13 @@ describe('medGas', () => {
     expect(packradFranForslag(r[0], 't').vikt_g).toBe(1488)
   })
 
+  it('räknar med snösmältning för en vintertur', () => {
+    // Två personer i sju dagar på vintern: 2 × 680 g = 1 360 g. Fyra patroner, och den som ger exakt 1 360 g.
+    const r = medGas([gas], 2, 7, true)
+    expect(r[0].namn).toBe('Gas, 2 × 450 g + 2 × 230 g')
+    expect(r[0].hjalp).toMatch(/snösmältning enligt Primus/)
+  })
+
   it('en person i två dagar behöver en 230-grammare', () => {
     expect(medGas([gas], 1, 2)[0].namn).toBe('Gas, 230 g')
   })
@@ -277,5 +285,22 @@ describe('viktFranFalt', () => {
     expect(viktFranFalt('1,5')).toBeNull()
     expect(viktFranFalt('200000')).toBeNull()
     expect(viktFranFalt('')).toBeNull()
+  })
+})
+
+describe('iPacklistan', () => {
+  it('hittar saker med samma produkt eller samma namn, och ens egen modell', () => {
+    const saker = [
+      { id: 'a', namn: 'Fjällräven Kajka 85', produkt_id: 'p1' },
+      { id: 'b', namn: 'Min sovsäck', produkt_id: null },
+      { id: 'c', namn: 'Tält', produkt_id: 'p3' },
+      { id: 'd', namn: 'Stormkök', produkt_id: null },
+    ]
+    const rader = [
+      { namn: 'Kajka 85 (omdöpt)', produkt_id: 'p1' },
+      { namn: 'min sovsäck ', produkt_id: null },
+    ]
+    expect([...iPacklistan(saker, rader, [{ namn: 'Tält', produkt_id: null }])].sort()).toEqual(['a', 'b', 'c'])
+    expect(iPacklistan(saker, []).size).toBe(0)
   })
 })

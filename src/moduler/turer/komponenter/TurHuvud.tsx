@@ -38,8 +38,9 @@ export function TurHuvud({ tur, deltagare, minRoll }: { tur: Tur; deltagare: Del
 
   return (
     <div className="space-y-4 lg:space-y-6">
-      {/* Brödsmulor och åtgärder, på dator. I mobil ligger Tillbaka och Bjud in på bilden. */}
-      <div className="hidden flex-wrap items-center justify-between gap-3 md:flex">
+      {/* Brödsmulor och åtgärder från sm. I mobil ligger Tillbaka och Bjud in på bilden. Från sm kan bilden stå bredvid
+          texten, och då skulle de runda knapparna hamna på bildens kant. */}
+      <div className="hidden flex-wrap items-center justify-between gap-3 sm:flex">
         <nav aria-label="Brödsmulor" className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
           <TillbakaLank className={cn('inline-flex min-h-11 items-center rounded-md hover:text-foreground', fokus)}>Mina turer</TillbakaLank>
           <span aria-hidden>/</span>
@@ -48,9 +49,10 @@ export function TurHuvud({ tur, deltagare, minRoll }: { tur: Tur; deltagare: Del
           </span>
         </nav>
         <div className="flex flex-wrap gap-2">
-          {/* Planerade åtgärder. De ser ut som knappar men går inte att trycka på. */}
+          {/* Planerade åtgärder. De ser ut som knappar men går inte att trycka på. Från xl, så att Bjud in inte hamnar
+              ensam på en egen rad på smalare skärmar. */}
           {['Skriv ut packlista', 'Skicka färdplan'].map((text) => (
-            <span key={text} className={cn(knappStil({ variant: 'outline' }), 'cursor-default gap-2.5 text-muted-foreground hover:bg-card')}>
+            <span key={text} className={cn(knappStil({ variant: 'outline' }), 'hidden cursor-default gap-2.5 text-muted-foreground hover:bg-card xl:inline-flex')}>
               {text}
               <KommerSnartEtikett />
             </span>
@@ -71,7 +73,7 @@ export function TurHuvud({ tur, deltagare, minRoll }: { tur: Tur; deltagare: Del
         paBilden={
           <>
             {/* I mobil: Tillbaka och Bjud in som runda knappar på bilden. */}
-            <div className="absolute inset-x-2 top-2 flex justify-between md:hidden">
+            <div className="absolute inset-x-2 top-2 flex justify-between sm:hidden">
               <TillbakaLank aria-label="Tillbaka till Mina turer" className={ikonKnappStil({ yta: 'paBild' })}>
                 <ChevronLeft className="size-5" aria-hidden />
               </TillbakaLank>

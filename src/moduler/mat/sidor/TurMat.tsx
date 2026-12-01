@@ -23,6 +23,7 @@ import type { Behov, Kostinfo } from '@/moduler/mat/logik/kost'
 import { kostinfoForVara } from '@/moduler/mat/logik/varukatalog'
 import { kostForNamngivetLivsmedel } from '@/moduler/mat/logik/livsmedelsgrupper'
 import { dagarUtanforTuren, dagssummor, dubblettText, MALTIDER, maltidsrutaId, matdagar, matstatus, matsummering, atareFor, fordela, platsText, portionerSomBars, rattPerPortion, rattPlatser, ratterSomSaknar, saknadeMaltider, saknasPerPerson, vemBarVad, type Barrad, type Matdag as Dag, type Matstatus } from '@/moduler/mat/logik/mat'
+import { arstidFor } from '@/lib/arstid'
 import { dagensDatum } from '@/lib/datum'
 import { handlingslista, matviktPerBarare } from '@/moduler/mat/logik/handlingslista'
 import { personfarger } from '@/lib/personfarg'
@@ -256,7 +257,7 @@ function Matplanvy({ plan, dagar, status, laddaOm }: { plan: Matplan; dagar: Dag
         />
       </div>
 
-      <Gasbehov personer={personer} dagar={dagar.length} />
+      <Gasbehov personer={personer} dagar={dagar.length} vinter={arstidFor(tur.avresa) === 'vinter'} />
 
       <Kostbehov
         deltagare={deltagare}

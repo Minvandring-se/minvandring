@@ -31,6 +31,7 @@ import {
   dubbletter,
   egenModell,
   gemensamModell,
+  iPacklistan,
   filtrera,
   forslagSomSaknas,
   medGas,
@@ -45,6 +46,7 @@ import {
 } from '@/moduler/packning/logik/packlista'
 import type { PackradRad } from '@/lib/typer'
 import { cn } from '@/lib/utils'
+import { arstidFor } from '@/lib/arstid'
 
 const FILTER: readonly { varde: Packfilter; text: string }[] = [
   { varde: 'min', text: 'Min packning' },
@@ -127,7 +129,7 @@ function Packvy({ lista, laddaOm }: { lista: Packlista; laddaOm: () => Promise<v
       <Gruppbehov
         dubbletter={dubbletter(rader)}
         utanBarare={utanBarare(rader)}
-        forslag={medGas(forslagSomSaknas(rader), deltagare.filter((d) => d.typ === 'person').length, matdagar(tur.dagar, tur.reservdagar).length)}
+        forslag={medGas(forslagSomSaknas(rader), deltagare.filter((d) => d.typ === 'person').length, matdagar(tur.dagar, tur.reservdagar).length, arstidFor(tur.avresa) === 'vinter')}
         namn={namn}
         kanAndra={kanAndra}
         kanTaMed={mittId !== null}
@@ -184,29 +186,32 @@ function Packvy({ lista, laddaOm }: { lista: Packlista; laddaOm: () => Promise<v
         ) : synliga.length === 0 ? (
           <TomtLage kompakt text={filter === 'gemensamt' ? 'Inget gemensamt än.' : 'Du har inget i packlistan än.'} />
         ) : (
-          perKategori(synliga).map((k) => (
-            <div key={k.nyckel} className="space-y-1">
-              <h3 className="text-base font-semibold">{k.etikett}</h3>
-              <ul className="divide-y divide-border">
-                {k.rader.map((r) => (
-                  <Packrad
-                    key={r.id}
-                    rad={r}
-                    mittId={mittId}
-                    status={statusMap}
-                    deltagare={deltagare}
-                    namn={namn}
-                    kanAndra={kanAndra}
-                    sparar={sparar}
-                    onBock={(packad) => mittId && gor(() => satPackad(r, mittId, packad))}
-                    onValjEgen={() => setPanel({ typ: 'egen', rad: r })}
-                    onTaMed={(ta) => gor(() => taMedGemensam(r.id, ta), ta ? TAMED_FEL : FELTEXT)}
-                    onTaBort={() => gor(() => taBortPackrad(r.id), 'Det gick inte att ta bort. Kontrollera uppkopplingen och försök igen.')}
-                  />
-                ))}
-              </ul>
-            </div>
-          ))
+          // Kategorierna står i två kolumner på breda skärmar, så att raderna inte blir för långa.
+          <div className="grid gap-x-10 gap-y-5 xl:grid-cols-2 xl:items-start">
+            {perKategori(synliga).map((k) => (
+              <div key={k.nyckel} className="space-y-1">
+                <h3 className="text-base font-semibold">{k.etikett}</h3>
+                <ul className="divide-y divide-border">
+                  {k.rader.map((r) => (
+                    <Packrad
+                      key={r.id}
+                      rad={r}
+                      mittId={mittId}
+                      status={statusMap}
+                      deltagare={deltagare}
+                      namn={namn}
+                      kanAndra={kanAndra}
+                      sparar={sparar}
+                      onBock={(packad) => mittId && gor(() => satPackad(r, mittId, packad))}
+                      onValjEgen={() => setPanel({ typ: 'egen', rad: r })}
+                      onTaMed={(ta) => gor(() => taMedGemensam(r.id, ta), ta ? TAMED_FEL : FELTEXT)}
+                      onTaBort={() => gor(() => taBortPackrad(r.id), 'Det gick inte att ta bort. Kontrollera uppkopplingen och försök igen.')}
+                    />
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
         )}
 
         {rader.length > 0 && mittId && (
@@ -233,6 +238,7 @@ function Packvy({ lista, laddaOm }: { lista: Packlista; laddaOm: () => Promise<v
         <LaggTillUtrustning
           saker={forrad.saker}
           mittId={mittId}
+          iListan={Array.isArray(forrad.saker) ? iPacklistan(forrad.saker, rader, status.filter((s) => s.deltagare_id === mittId)) : undefined}
           onForsokIgen={forrad.forsokIgen}
           onStang={() => setPanel(null)}
           onLaggTill={async (saker, bars) => {
