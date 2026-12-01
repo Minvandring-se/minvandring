@@ -276,3 +276,9 @@ Förslag: en funktion `public.satt_gemensam_modell(rad, namn, vikt_g, produkt_id
 En vara i en egen rätt som heter exakt som ett livsmedel (som när man väljer ett förslag) varnar för det livsmedlet innehåller, men räknas aldrig som känd åt andra hållet (`delvis` i `Kostinfo`, PR #302). Byter man namn på varan försvinner varningen, och två livsmedel med samma namn går inte att skilja åt.
 
 Förslag: kolumnen `varor.livsmedel_nummer` (och `receptrader.livsmedel_nummer`) med främmande nyckel till `livsmedel`, som `varukatalog_id`, satt när man väljer förslaget. Det kräver nya versioner av `spara_egen_ratt` och `spara_recept`. Då kan varan räknas som helt känd, som ingredienserna i MinVandrings recept.
+
+## Mejlen: avregistrering med ett klick (One-Click)
+
+Mejlen från `skicka-mejl` har rubriken `List-Unsubscribe` med länken till `/avregistrera/KOD`, men inte `List-Unsubscribe-Post: List-Unsubscribe=One-Click`. Sidan kräver ett tryck på knappen, så att mejltjänster som öppnar länkar i förväg inte avregistrerar någon. Gmail och Yahoo kräver One-Click av stora avsändare, och knappen Avsluta prenumeration i mejlprogrammen fungerar bättre med den.
+
+Tankar om hur: en POST till en egen adress (till exempel en Edge Function eller `avregistrera` via PostgREST) som avregistrerar direkt med koden, och `List-Unsubscribe-Post` i `resendMejl` i `supabase/functions/skicka-mejl/mejl.ts`. GET ska fortsätta att visa sidan med knappen.

@@ -3,6 +3,9 @@
 
 export const WEBBPLATS = 'https://www.minvandring.se'
 
+/** Svar på mejlen kommer till oss. Mejlen skickas från noreply@minvandring.se, som ingen läser. */
+export const SVARSADRESS = 'minvandring.se@gmail.com'
+
 /** En notis i kön, som mejlko() i databasen ger den. */
 export interface Konotis {
   id: string
@@ -94,5 +97,19 @@ export function byggMejl(n: Pick<Konotis, 'typ' | 'text' | 'lank' | 'kod'>): Mej
 <p style="margin:0;font-size:13px;color:#5b665f"><a href="${html(installningar)}" style="color:#1f3d2e">Välj vilka mejl du får</a> · <a href="${html(avregistrera)}" style="color:#1f3d2e">Avregistrera dig</a></p>
 </div>
 </body></html>`,
+  }
+}
+
+/** Det som skickas till Resend för en notis: avsändaren, mottagaren, svarsadressen, mejlet och List-Unsubscribe. */
+export function resendMejl(n: Konotis, fran: string) {
+  const mejl = byggMejl(n)
+  return {
+    from: fran,
+    to: [n.epost],
+    reply_to: SVARSADRESS,
+    subject: mejl.amne,
+    text: mejl.text,
+    html: mejl.html,
+    headers: { 'List-Unsubscribe': `<${mejl.avregistrera}>` },
   }
 }

@@ -4,7 +4,7 @@
 // eftersom jobbet skickar hemligheten och inte en inloggning. Hemligheterna läggs in i Supabase, aldrig i en fil:
 // RESEND_API_KEY, MEJL_FRAN och CRON_HEMLIGHET. SUPABASE_URL och SUPABASE_SERVICE_ROLE_KEY finns redan i funktionen.
 // Service role används bara här på servern, aldrig i appen.
-import { byggMejl, mejlbar, type Konotis } from './mejl.ts'
+import { mejlbar, resendMejl, type Konotis } from './mejl.ts'
 
 declare const Deno: {
   env: { get(namn: string): string | undefined }
@@ -38,18 +38,10 @@ async function rpc<T>(funktion: string, argument: Record<string, unknown>): Prom
 }
 
 async function skicka(n: Konotis): Promise<boolean> {
-  const mejl = byggMejl(n)
   const svar = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${env('RESEND_API_KEY')}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      from: env('MEJL_FRAN'),
-      to: [n.epost],
-      subject: mejl.amne,
-      text: mejl.text,
-      html: mejl.html,
-      headers: { 'List-Unsubscribe': `<${mejl.avregistrera}>` },
-    }),
+    body: JSON.stringify(resendMejl(n, env('MEJL_FRAN'))),
   })
   return svar.ok
 }
