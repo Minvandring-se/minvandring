@@ -7,6 +7,7 @@ import { Gasbehov } from '@/moduler/mat/komponenter/Gasbehov'
 import { Inkopslista } from '@/moduler/mat/komponenter/Inkopslista'
 import { Kostbehov } from '@/moduler/mat/komponenter/Kostbehov'
 import { Matdag } from '@/moduler/mat/komponenter/Matdag'
+import { MaltiderUtanforTuren } from '@/moduler/mat/komponenter/MaltiderUtanforTuren'
 import { Matsummering } from '@/moduler/mat/komponenter/Matsummering'
 import { NastaAttPlanera } from '@/moduler/mat/komponenter/NastaAttPlanera'
 import { RadPanel } from '@/moduler/mat/komponenter/RadPanel'
@@ -20,7 +21,7 @@ import { laggISkafferi, useAndraTurer, useSkafferi } from '@/moduler/mat/hookar/
 import { bockaInkop, laggIMaltid, laggTillPase, sattAtare, sattAvdelning, sattBarare, slappRader, sparaEgenRatt, sparaKostbehov, taBortEgenRatt, taBortKostbehov, taBortUrMaltid, taRader, useMatplan, type Matplan } from '@/moduler/mat/hookar/useMatplan'
 import type { Behov, Kostinfo } from '@/moduler/mat/logik/kost'
 import { kostinfoForVara } from '@/moduler/mat/logik/varukatalog'
-import { dagssummor, dubblettText, MALTIDER, maltidsrutaId, matdagar, matstatus, matsummering, atareFor, fordela, platsText, portionerSomBars, rattPerPortion, rattPlatser, ratterSomSaknar, saknadeMaltider, saknasPerPerson, vemBarVad, type Barrad, type Matdag as Dag, type Matstatus } from '@/moduler/mat/logik/mat'
+import { dagarUtanforTuren, dagssummor, dubblettText, MALTIDER, maltidsrutaId, matdagar, matstatus, matsummering, atareFor, fordela, platsText, portionerSomBars, rattPerPortion, rattPlatser, ratterSomSaknar, saknadeMaltider, saknasPerPerson, vemBarVad, type Barrad, type Matdag as Dag, type Matstatus } from '@/moduler/mat/logik/mat'
 import { dagensDatum } from '@/lib/datum'
 import { handlingslista, matviktPerBarare } from '@/moduler/mat/logik/handlingslista'
 import { personfarger } from '@/lib/personfarg'
@@ -300,6 +301,8 @@ function Matplanvy({ plan, dagar, status, laddaOm }: { plan: Matplan; dagar: Dag
           />
         ))}
       </div>
+
+      <MaltiderUtanforTuren dagar={dagarUtanforTuren(dagar, plan.maltider)} maltider={plan.maltider} ratter={plan.ratter} kanAndra={kanAndra} onTaBort={taBort} />
 
       <Matsummering
         summering={matsummering(summor)}

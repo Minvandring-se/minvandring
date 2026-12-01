@@ -1,5 +1,5 @@
 import { Pencil } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Datumfalt } from '@/components/ui/datumfalt'
 import { Input } from '@/components/ui/input'
@@ -7,6 +7,8 @@ import { Sektion } from '@/components/ui/sektion'
 import { dagarMellan } from '@/lib/datum'
 import { supabase } from '@/lib/supabase'
 import { antalFranFalt, INTE_ANGETT } from '@/moduler/turer/logik/turlista'
+import { dagvarning, hamnarUtanfor } from '@/moduler/turer/logik/dagandring'
+import { medDagnyckel } from '@/moduler/mat'
 import type { Tur } from '@/lib/typer'
 
 interface Props {
@@ -34,6 +36,10 @@ export function TurUppgifter({ tur, kanAndra, onSparad }: Props) {
   const [fel, setFel] = useState('')
 
   const dagarFranDatum = dagarMellan(form.avresa, form.hemkomst)
+  const dagar = useDagarIPlanen(tur.id, redigerar)
+  const varning = dagar
+    ? dagvarning(hamnarUtanfor(tur, { dagar: dagarFranDatum ?? form.dagar, reservdagar: form.reservdagar }, dagar.maltider, dagar.etapper))
+    : null
 
   function andra<K extends keyof Tur>(nyckel: K, varde: Tur[K]) {
     setForm((f) => ({ ...f, [nyckel]: varde }))
@@ -143,6 +149,11 @@ export function TurUppgifter({ tur, kanAndra, onSparad }: Props) {
           </Falt>
         </div>
         {dagarFranDatum !== null && <p className="text-sm text-muted-foreground">Dagarna räknas från datumen.</p>}
+        {varning && (
+          <p role="status" className="rounded-md border border-accent/25 bg-accent-soft px-4 py-3 text-sm">
+            {varning}
+          </p>
+        )}
 
         {fel && (
           <p role="alert" className="text-sm text-destructive">
@@ -161,6 +172,30 @@ export function TurUppgifter({ tur, kanAndra, onSparad }: Props) {
       </form>
     </Sektion>
   )
+}
+
+/** Dagarna som turens måltider och etapper ligger på, för varningen när dagarna ändras. Hämtas när formuläret öppnas. */
+function useDagarIPlanen(turId: string, aktiv: boolean) {
+  const [dagar, setDagar] = useState<{ maltider: { dag: number }[]; etapper: { dag: number }[] } | null>(null)
+  useEffect(() => {
+    if (!aktiv || !supabase) return
+    let aktuell = true
+    Promise.all([
+      supabase.from('maltider').select('dag, reservdag').eq('tur_id', turId),
+      supabase.from('etapper').select('dag').eq('tur_id', turId),
+    ]).then(([maltider, etapper]) => {
+      // Går det inte att hämta visas ingen varning. Inget försvinner ändå ur databasen när turen sparas.
+      if (!aktuell || maltider.error || etapper.error) return
+      setDagar({
+        maltider: (maltider.data as { dag: number; reservdag: boolean }[]).map(medDagnyckel),
+        etapper: etapper.data as { dag: number }[],
+      })
+    })
+    return () => {
+      aktuell = false
+    }
+  }, [turId, aktiv])
+  return aktiv ? dagar : null
 }
 
 function Falt({ etikett, children }: { etikett: string; children: React.ReactNode }) {

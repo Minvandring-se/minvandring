@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Deltagare as Matdeltagare } from '@/moduler/packning'
-import { ingredienserTillDatabasen, pasnamn, type TolkadIngrediens } from '@/moduler/mat/logik/mat'
+import { dagIDatabasen, ingredienserTillDatabasen, medDagnyckel, pasnamn, type TolkadIngrediens } from '@/moduler/mat/logik/mat'
 import { supabase } from '@/lib/supabase'
 import type { Ingrediens, InkopKlart, Kostbehov, Maltid, Maltidsrad, Matatare, Matprodukt, Ratt, Vara, Varukatalogvara } from '@/lib/typer'
 
@@ -32,7 +32,7 @@ async function hamtaMatplan(turId: string): Promise<Matplan | null> {
     supabase.from('ratter').select('id, namn, matprodukt_id, ansvarig, klart').eq('tur_id', turId).order('namn'),
     supabase.from('ingredienser').select('id, ratt_id, vara_id, mangd, enhet, gram_per_portion').eq('tur_id', turId),
     supabase.from('varor').select('id, namn, kcal_per_100g, protein_per_100g, extra_g, varifran, ansvarig, klart, avdelning, varukatalog_id').eq('tur_id', turId).order('namn'),
-    supabase.from('maltider').select('id, dag, maltid, ratt_id, sortering, bars_av').eq('tur_id', turId).order('sortering'),
+    supabase.from('maltider').select('id, dag, reservdag, maltid, ratt_id, sortering, bars_av').eq('tur_id', turId).order('sortering'),
     supabase.from('deltagare').select('id, typ, matandel, hundmat_per_dag_g').eq('tur_id', turId),
     supabase.from('maltid_atare').select('maltid_id, deltagare_id').eq('tur_id', turId),
     supabase.from('inkop_klart').select('deltagare_id, vara_id, ratt_id, mangd').eq('tur_id', turId),
@@ -58,7 +58,7 @@ async function hamtaMatplan(turId: string): Promise<Matplan | null> {
     // Postgres numeric kommer som text.
     ingredienser: (ingredienser.data as Ingrediens[]).map((i) => ({ ...i, mangd: i.mangd === null ? null : Number(i.mangd) })),
     varor: varor.data as Vara[],
-    maltider: maltider.data as Maltidsrad[],
+    maltider: (maltider.data as (Maltidsrad & { reservdag: boolean })[]).map(medDagnyckel),
     atare: atare.data as Matatare[],
     klart: klart.data as InkopKlart[],
     pasar: new Map((pasar.data as Matprodukt[]).map((p) => [p.id, p])),
@@ -124,7 +124,7 @@ export function useMatkatalog(): { katalog: Matprodukt[] | null | 'fel'; forsokI
 /** Lägger en rätt som redan finns i turen i en måltid, sist. Med barsAv bärs raden av den deltagaren. */
 export async function laggIMaltid(turId: string, rattId: string, dag: number, maltid: Maltid, sortering: number, barsAv: string | null = null): Promise<boolean> {
   if (!supabase) return false
-  const { error } = await supabase.from('maltider').insert({ tur_id: turId, dag, maltid, ratt_id: rattId, sortering, bars_av: barsAv })
+  const { error } = await supabase.from('maltider').insert({ tur_id: turId, ...dagIDatabasen(dag), maltid, ratt_id: rattId, sortering, bars_av: barsAv })
   return !error
 }
 
@@ -217,9 +217,10 @@ export async function sparaEgenRatt(
     r: rattId,
     ratt_namn: namn,
     rader: ingredienserTillDatabasen(rader),
-    dag_nr: maltid?.dag ?? null,
+    dag_nr: maltid ? dagIDatabasen(maltid.dag).dag : null,
     maltid_typ: maltid?.maltid ?? null,
     plats: maltid?.sortering ?? 0,
+    reserv: maltid ? dagIDatabasen(maltid.dag).reservdag : false,
   })
   return error || typeof data !== 'string' ? null : data
 }
