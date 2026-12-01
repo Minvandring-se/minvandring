@@ -173,7 +173,7 @@ describe('funktionerna i public', () => {
     'public.ny_inbjudningskod(uuid)',
     'public.delar_tur(uuid)',
     'public.ta_bort_egen_ratt(uuid)',
-    'public.spara_egen_ratt(uuid, uuid, text, jsonb, integer, text, integer)',
+    'public.spara_egen_ratt(uuid, uuid, text, jsonb, integer, text, integer, boolean)',
     'public.spara_recept(uuid, text, jsonb)',
     'public.ta_ratt(uuid)',
     'public.slapp_ratt(uuid)',
@@ -1982,6 +1982,22 @@ describe('matplanen', () => {
         ).rows
 
       const rattnamn = async (ratt: string) => (await db.query<{ namn: string }>('select namn from public.ratter where id = $1', [ratt])).rows[0]?.namn
+
+      it('lägger en rätt på en reservdag som reservdag, så att den stannar där när turens dagar ändras', async () => {
+        const ratt = (
+          await som(REDIGERARE, (tx) =>
+            tx.query<{ id: string }>(`select public.spara_egen_ratt($1::uuid, null, 'Reservgröt', '[]'::jsonb, 1, 'frukost', 0, true) as id`, [tur]),
+          )
+        ).rows[0].id
+        const rad = async () => (await db.query<{ dag: number; reservdag: boolean }>('select dag, reservdag from public.maltider where ratt_id = $1', [ratt])).rows
+        expect(await rad()).toEqual([{ dag: 1, reservdag: true }])
+        // Utan reserv blir det en vandringsdag, som förut.
+        const vanlig = (
+          await som(REDIGERARE, (tx) => tx.query<{ id: string }>(`select public.spara_egen_ratt($1::uuid, null, 'Vanlig gröt', '[]'::jsonb, 1, 'frukost') as id`, [tur]))
+        ).rows[0].id
+        expect((await db.query('select reservdag from public.maltider where ratt_id = $1', [vanlig])).rows).toEqual([{ reservdag: false }])
+        await db.query('delete from public.ratter where id = any($1::uuid[])', [[ratt, vanlig]])
+      })
 
       it('sparar en ny rätt och lägger den i måltiden, och använder en vara som redan finns oavsett stora och små bokstäver', async () => {
         const id = await spara(REDIGERARE, null, 'Havregrynsgröt', [{ vara: 'HAVREGRYN', gram: 50, kcal: 370 }, { vara: 'Lingonsylt', gram: 30, kcal: 200, protein: 0.5 }], [4, 'middag'])
