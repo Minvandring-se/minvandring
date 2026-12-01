@@ -1,6 +1,7 @@
 import { Pencil, Plus } from 'lucide-react'
 import { Ikon } from '@/components/ikoner/Ikon'
-import { useId, useState, type FormEvent } from 'react'
+import { useId, useRef, useState, type FormEvent } from 'react'
+import { avbrytMedEscape, useFokusTillbaka } from '@/hooks/useFokusTillbaka'
 import { Link } from 'react-router'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
@@ -167,6 +168,8 @@ function Dag({
   onTaBort: (id: string) => Promise<boolean>
 }) {
   const { etapp } = dag
+  const knapp = useRef<HTMLButtonElement>(null)
+  useFokusTillbaka(oppen, () => knapp.current)
   const rubrik = etapprubrik(etapp)
   const km = kmFran(etapp?.km)
   const natt = nattText(etapp)
@@ -217,7 +220,7 @@ function Dag({
           <EtappFormular dag={dag} igar={igar} onSpara={onSpara} onTaBort={onTaBort} onAvbryt={onStang} />
         ) : (
           kanAndra && (
-            <Button variant="outline" onClick={onOppna} aria-label={etapp ? `Ändra dag ${dag.dag}` : `Planera dag ${dag.dag}`}>
+            <Button ref={knapp} variant="outline" onClick={onOppna} aria-label={etapp ? `Ändra dag ${dag.dag}` : `Planera dag ${dag.dag}`}>
               {etapp ? <Pencil className="size-4" aria-hidden /> : <Plus className="size-4" aria-hidden />}
               {etapp ? 'Ändra' : 'Planera dagen'}
             </Button>
@@ -272,7 +275,7 @@ function EtappFormular({
   }
 
   return (
-    <form onSubmit={spara} aria-label={`Dag ${dag.dag}`} className="space-y-4 rounded-lg border border-border bg-card p-4">
+    <form onSubmit={spara} onKeyDown={avbrytMedEscape(onAvbryt)} aria-label={`Dag ${dag.dag}`} className="space-y-4 rounded-lg border border-border bg-card p-4">
       <div className="grid grid-cols-1 gap-3 min-[28rem]:grid-cols-2">
         <Falt id={`${id}-fran`} etikett="Från">
           <Input id={`${id}-fran`} autoFocus maxLength={MAX_TEXT} value={falt.fran} onChange={(e) => andra('fran', e.target.value)} placeholder="T.ex. Abisko" />

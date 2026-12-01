@@ -1,5 +1,5 @@
 // Packlistan i en tur: det gruppen behöver gemensamt, vem som tar med vad och dubbletter. Rena funktioner utan databas.
-import { formateraPatroner, gasbehov, patronforslag } from '@/moduler/mat'
+import { formateraPatroner, gasbehov, patronforslag, patronvikt } from '@/moduler/mat'
 import { KATEGORIER, type SakVarden } from '@/moduler/utrustning'
 import type { Forradssak, PackradRad, PackstatusRad } from '@/lib/typer'
 import type { Packrad, Typ } from './vikt'
@@ -55,6 +55,8 @@ export interface Forslag {
   typ: Typ
   /** En rad under förslaget, till exempel varför gasen räcker. */
   hjalp?: string
+  /** Vikten när förslaget vet den, till exempel fulla gaspatroner. */
+  vikt_g?: number
 }
 
 /** Det en grupp brukar behöva gemensamt. Det man väljer blir gemensamma rader utan bärare. */
@@ -77,14 +79,17 @@ export function forslagSomSaknas(rader: readonly PackradRad[]): Forslag[] {
 /**
  * Gasförslaget med patronerna som räcker till turen på sommaren enligt Primus, till exempel "Gas, 2 × 230 g".
  * Samma räkning som Gas till köket i matplanen. Utan personer eller dagar, eller med fler än åtta patroner, står
- * förslaget kvar som Gas.
+ * förslaget kvar som Gas. En vintertur räknas med snösmältning.
  */
-export function medGas(forslag: readonly Forslag[], personer: number, dagar: number): Forslag[] {
-  const patroner = patronforslag(gasbehov(personer, dagar))
+export function medGas(forslag: readonly Forslag[], personer: number, dagar: number, vinter = false): Forslag[] {
+  const patroner = patronforslag(gasbehov(personer, dagar, vinter ? 'vinter' : 'sommar'))
   if (!patroner || patroner.length === 0) return [...forslag]
   const namn = `Gas, ${formateraPatroner(patroner)}`
-  const hjalp = 'Räcker på sommaren enligt Primus. Med snösmältning behövs mer, se Gas till köket i matplanen.'
-  return forslag.map((f) => (f.underkategori === 'bransle' ? { ...f, namn, hjalp } : f))
+  const hjalp = vinter
+    ? 'Räcker med snösmältning enligt Primus, se Gas till köket i matplanen.'
+    : 'Räcker på sommaren enligt Primus. Med snösmältning behövs mer, se Gas till köket i matplanen.'
+  const vikt = patronvikt(patroner)
+  return forslag.map((f) => (f.underkategori === 'bransle' ? { ...f, namn, hjalp, ...(vikt === null ? {} : { vikt_g: vikt }) } : f))
 }
 
 function sortFor(underkategori: string): string {
@@ -214,7 +219,7 @@ export function packradFranForslag(f: Forslag, turId: string): NyPackrad {
     underkategori: f.underkategori,
     produkt_id: null,
     antal: 1,
-    vikt_g: null,
+    vikt_g: f.vikt_g ?? null,
     typ: f.typ,
     notering: null,
     ...barsKolumner({ som: 'gemensam', id: null }),
@@ -224,6 +229,40 @@ export function packradFranForslag(f: Forslag, turId: string): NyPackrad {
 /** Ens egen modell på en rad som alla ska ha, ur förrådet. */
 export function egenModell(sak: Forradssak, rad: PackradRad, deltagareId: string): Pick<PackstatusRad, 'packrad_id' | 'deltagare_id' | 'tur_id' | 'namn' | 'vikt_g' | 'produkt_id'> {
   return { packrad_id: rad.id, deltagare_id: deltagareId, tur_id: rad.tur_id, namn: sak.namn, vikt_g: sak.vikt_g, produkt_id: sak.produkt_id }
+}
+
+/**
+ * Modellen på en gemensam rad, ur förrådet hos den som tar med den. Raden får sakens namn och vikt, så att hela
+ * gruppen ser vad som kommer med och vikten räknas.
+ */
+export function gemensamModell(sak: Forradssak): Pick<PackradRad, 'namn' | 'vikt_g' | 'produkt_id'> {
+  return { namn: sak.namn, vikt_g: sak.vikt_g, produkt_id: sak.produkt_id }
+}
+
+/** Vikten i gram från ett fält, till exempel "1 250" eller "1250 g". null när den inte går att läsa eller är orimlig. */
+export function viktFranFalt(text: string): number | null {
+  const siffror = text.replace(/\s/g, '').replace(/g$/i, '')
+  if (!/^\d+$/.test(siffror)) return null
+  const g = Number(siffror)
+  return g >= 1 && g <= 100000 ? g : null
+}
+
+/**
+ * Förrådets saker som redan finns i turens packlista: samma produkt i katalogen, eller samma namn (saken kopierades in
+ * med sitt namn). Ens egen modell på en rad som alla ska ha räknas också.
+ */
+export function iPacklistan(
+  saker: readonly Pick<Forradssak, 'id' | 'namn' | 'produkt_id'>[],
+  rader: readonly Pick<PackradRad, 'namn' | 'produkt_id'>[],
+  minaModeller: readonly Pick<PackstatusRad, 'namn' | 'produkt_id'>[] = [],
+): Set<string> {
+  const produkter = new Set<string>()
+  const namn = new Set<string>()
+  for (const r of [...rader, ...minaModeller]) {
+    if (r.produkt_id) produkter.add(r.produkt_id)
+    if (r.namn) namn.add(r.namn.trim().toLocaleLowerCase('sv-SE'))
+  }
+  return new Set(saker.filter((s) => (s.produkt_id && produkter.has(s.produkt_id)) || namn.has(s.namn.trim().toLocaleLowerCase('sv-SE'))).map((s) => s.id))
 }
 
 /** Förrådets saker som passar en rad som alla ska ha: samma underkategori först, sedan samma kategori. */

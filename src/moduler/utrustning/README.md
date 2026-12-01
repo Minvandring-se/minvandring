@@ -1,0 +1,23 @@
+# utrustning
+
+Mitt förråd, ens egna saker med vikt, och Utrustningskatalogen med MinVandrings produkter.
+
+## Sidor
+
+- `/forrad`: Mitt förråd (`Forrad`): lägga till från katalogen eller en egen sak, ändra, se vikten per kategori, ditt kök och lägga saker i en tur.
+- `/utrustning`: Utrustningskatalogen (`Utrustningskatalog`), med sök och filter.
+
+## Tabeller i databasen
+
+`forradssaker` (bara ägaren når sina), `produkter` (katalogen, fylls bara via migreringar från `supabase/katalog/`), `kategorier` och `underkategorier`. När saker läggs i en tur skrivs de till `packrader` och `packstatus`.
+
+## Det viktigaste
+
+- `logik/forrad.ts`: kategorierna (`KATEGORIER`, samma nycklar som i databasen), `tolkaSak` och `formateraVikt`.
+- `logik/forradskok.ts`: ditt kök, kokkärl och bränsle som hör till en brännare (`medKoket`).
+- `logik/produktsok.ts`: sökningen i katalogen och `grupperaModeller` för herr och dam.
+- `logik/kladstorlek.ts`: ens storlek mot produktens viktstorlek.
+- `logik/produktegenskaper.ts`: egenskaperna som visas för en produkt.
+- `logik/forradTillTur.ts`: att lägga saker i en tur (`turerAttPackaI`, `packraderTillTur`).
+- `logik/katalogimport.ts` och `logik/granskning.ts`: läser katalogens CSV-filer, och granskningsnivåerna.
+- `komponenter/SakPanel.tsx`: panelen för en sak, som andra moduler också visar.

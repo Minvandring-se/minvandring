@@ -16,6 +16,7 @@ Läs den här listan innan du bygger en ny sida eller funktion. Skriv inga egna 
 | En läsvy med mycket innehåll (recept, guide) | `DetaljVy` med `stor`, och `SkrivUt` om den ska gå att skriva ut |
 | Ett formulär eller ett val som öppnas | `Panel` med rubrik och huvudknappen i `fot`, till exempel `SakPanel` |
 | En kort fråga | `Dialog` mitt på skärmen |
+| Ett formulär som öppnas i sidan i stället för knappen (Ändra uppgifter, en etapp, en uppgift) | `useFokusTillbaka`, så att fokus går tillbaka till knappen, och `avbrytMedEscape` på formuläret. Första fältet har `autoFocus` |
 | Ett datum | `Datumfalt`, aldrig `Input type="date"`. Den har alltid `min` och `max` (`DATUM_MIN` och `DATUM_MAX` i `datum.ts`), annars tar Chrome upp till sex siffror i året och hoppar aldrig till månaden. Ett eget `min` eller `max` går före, till exempel hemkomst efter avresa |
 | Sök i en lista | `SokFalt`. I en katalog med filter: `Sokruta` med `Sokrad`, `Filterpanel` och `AktivaFilter` |
 | Jämföra saker | `JamforKnapp` på kortet och i detaljvyn. `Jamforlist` och `Jamforvy` visar resten |
@@ -24,6 +25,7 @@ Läs den här listan innan du bygger en ny sida eller funktion. Skriv inga egna 
 | En knapp med bara en ikon | `IkonKnapp`, eller `ikonKnappStil` på en länk, med `yta` för vanlig yta, bild eller mörkgrön yta |
 | En länk som står för sig själv | `textlankStil`. En textknapp med pil (Visa alla, Tillbaka): `textknappStil` |
 | Siffror | `Nyckeltal` eller `Specrutor`, och `Framsteg` eller `Matare` för en andel |
+| En lista med namn till vänster och vikt eller knapp till höger | `listbredd` (`src/lib/utils.ts`) på listan, så att det som hör ihop inte hamnar långt isär på dator, eller två kolumner (packlistan). Tal och enhet i text hålls ihop med `hallIhop` (`src/lib/texter.ts`) |
 | Etiketter | `Bricka` |
 | Tomt, laddar eller fel | `TomtLage`, `Laddar` med `Skelett` och `Laddfel` |
 | Något som inte är byggt | `KommerSnart` med exempel ur `src/lib/exempeldata.ts` |
@@ -188,7 +190,7 @@ Det som är öppet och det som är filtrerat står i adressen, så att bakåtkna
 
 - **Detaljvyn:** `?produkt=` (Utrustningskatalogen), `?sak=` (Mitt förråd), `?pase=`, `?vara=`, `?livsmedel=` och `?torka=` (Matkatalogen), `?recept=` (MinVandrings recept). Öppnas och stängs med `useDetaljParam`, och länkas med `DetaljLank`. Påse, vara, livsmedel och recept öppnas där man står (`DetaljerDarManStar`).
 - **Jämförelsen:** `?jamfor=1`.
-- **Filter och sortering:** `?grupp=` (kommaseparerad), `?bra=`, `?favoriter=1`, `?marke=`, `?ordning=`, och i Matkatalogen `?del=`, `?maltid=`, `?flik=` och `?kategori=`. Filter byts med `replace`, så att bakåtknappen inte går igenom varje val.
+- **Filter och sortering:** `?grupp=` (kommaseparerad), `?bra=`, `?favoriter=1`, `?marke=`, `?ordning=`, i Matkatalogen `?del=`, `?maltid=`, `?flik=`, `?kategori=` och sökordet `?sok=`, och i Utrustningskatalogen `?kategori=` och `?sort=`. Filter byts med `replace`, så att bakåtknappen inte går igenom varje val.
 - **Ny tur:** `?ny=1` öppnar Ny tur där man står (Hem, sidomenyn, Mina turer och Ny tur med gruppen på Vänner, som också lägger till `?grupp=`). Rutan är en `Panel` med `mitten` och `stor` (från lg lika bred som recepten och så hög som innehållet, utan bild), med fälten i innehållet och Skapa tur i foten, och öppnas och stängs med `useNyTur`, som bygger på `useDetaljParam`. Bakåtknappen, Esc och krysset stänger den och man står kvar.
 - **Övrigt:** `?tur=` väljer turen när ett recept ska läggas i en tur och `?vidare=` är sidan efter inloggning.
 - En ny parameter läggs till här.

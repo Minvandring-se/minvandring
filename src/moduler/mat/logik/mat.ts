@@ -20,19 +20,59 @@ export const MALTIDER: readonly { nyckel: Maltid; etikett: string }[] = [
 export const HUVUDMALTIDER: readonly Maltid[] = ['frukost', 'lunch', 'middag']
 
 export interface Matdag {
+  /** Dagens nyckel i appen (se dagnyckel): 3 för Dag 3 och -1 för Reservdag 1. */
   dag: number
   reserv: boolean
   /** "Dag 3" eller "Reservdag 1". */
   namn: string
 }
 
+/**
+ * Dagens nyckel i appen. I databasen är maltider.dag numret inom sin sort och maltider.reservdag säger vilken sort,
+ * så att en måltid stannar på sin dag när turens dagar ändras. I appen blir Dag 3 nyckeln 3 och Reservdag 1 nyckeln -1.
+ */
+export function dagnyckel(dag: number, reservdag: boolean): number {
+  return reservdag ? -dag : dag
+}
+
+/** Nyckeln som den sparas i maltider: dag och reservdag. */
+export function dagIDatabasen(nyckel: number): { dag: number; reservdag: boolean } {
+  return { dag: Math.abs(nyckel), reservdag: nyckel < 0 }
+}
+
+/** En rad ur maltider med appens nyckel i dag. */
+export function medDagnyckel<T extends { dag: number; reservdag: boolean }>(rad: T): Omit<T, 'reservdag'> & { dag: number } {
+  const { reservdag, ...rest } = rad
+  return { ...rest, dag: dagnyckel(rad.dag, reservdag) }
+}
+
+function matdag(nyckel: number): Matdag {
+  return nyckel < 0 ? { dag: nyckel, reserv: true, namn: `Reservdag ${-nyckel}` } : { dag: nyckel, reserv: false, namn: `Dag ${nyckel}` }
+}
+
 /** Turens dagar: vandringsdagarna och sedan reservdagarna. Tom lista tills antalet dagar är angivet. */
 export function matdagar(dagar: number | null, reservdagar: number): Matdag[] {
   if (!dagar || dagar < 1) return []
   const ut: Matdag[] = []
-  for (let d = 1; d <= dagar; d++) ut.push({ dag: d, reserv: false, namn: `Dag ${d}` })
-  for (let r = 1; r <= Math.max(0, reservdagar); r++) ut.push({ dag: dagar + r, reserv: true, namn: `Reservdag ${r}` })
+  for (let d = 1; d <= dagar; d++) ut.push(matdag(d))
+  for (let r = 1; r <= Math.max(0, reservdagar); r++) ut.push(matdag(-r))
   return ut
+}
+
+/**
+ * Dagarna med måltider som inte längre finns i turen, för att vandringsdagarna eller reservdagarna har blivit färre:
+ * vandringsdagarna först och sedan reservdagarna, var för sig i ordning. Måltiderna där räknas inte i planen.
+ */
+export function dagarUtanforTuren(dagar: readonly Matdag[], maltider: readonly Pick<Maltidsrad, 'dag'>[]): Matdag[] {
+  const finns = new Set(dagar.map((d) => d.dag))
+  const utanfor = [...new Set(maltider.map((m) => m.dag).filter((d) => !finns.has(d)))]
+  return utanfor.sort((a, b) => (a < 0 === b < 0 ? Math.abs(a) - Math.abs(b) : a < 0 ? 1 : -1)).map(matdag)
+}
+
+/** Hur många måltider som hamnar utanför turen med de nya dagarna, för en varning innan turen sparas. */
+export function maltiderUtanforTuren(dagar: number | null, reservdagar: number, maltider: readonly Pick<Maltidsrad, 'dag'>[]): number {
+  const finns = new Set(matdagar(dagar, reservdagar).map((d) => d.dag))
+  return maltider.filter((m) => !finns.has(m.dag)).length
 }
 
 /** Energi som den visas: "1 250 kcal". */
@@ -259,7 +299,9 @@ function spann(varden: readonly number[], text: (n: number) => string): string {
 export function dagensText(summa: Pick<Dagssumma, 'perPerson'>): string | null {
   const varden = [...summa.perPerson.values()]
   if (!varden.some((n) => n.gram > 0)) return null
-  return `${spann(
+  // Saknar en rätt energi eller vikt är summan för låg. Då står det "minst", så att den inte läses som hela dagen.
+  const minst = varden.some((n) => n.ofullstandig) ? 'minst ' : ''
+  return `${minst}${spann(
     varden.map((n) => n.kcal),
     formateraKcal,
   )} och ${spann(
@@ -466,6 +508,11 @@ export function saknasMeningar(s: Saknade): string[] {
 }
 
 /** Vilka rätter i planen (inom turens dagar) som saknar energi, protein eller vikt, i bokstavsordning. */
+/** Hur många olika rätter som saknar vikt eller energi, så att matplanens summor kan vara för låga. */
+export function ratterMedLuckor(s: Pick<Saknade, 'vikt' | 'energi'>): number {
+  return new Set([...s.vikt, ...s.energi]).size
+}
+
 export function ratterSomSaknar(data: Matdata, dagar: readonly Matdag[]): Saknade {
   const anvanda = new Set(inomTuren(data, dagar).map((m) => m.ratt_id))
   const varor = new Map(data.varor.map((v) => [v.id, v]))

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Button } from '@/components/ui/button'
 import { knappStil } from '@/components/ui/knappStil'
@@ -7,9 +7,10 @@ import { Card } from '@/components/ui/card'
 import { useSession } from '@/moduler/konto'
 import { useSidtitel } from '@/hooks/useSidtitel'
 import { nastaSteg, tolkaInbjudan, type Inbjudan } from '@/moduler/turer/logik/inbjudan'
+import { FEL_LANK_TEXT, InbjudanForhandsvy } from '@/moduler/turer/komponenter/InbjudanForhandsvy'
 import { supabase } from '@/lib/supabase'
 
-const FEL_LANK = 'Inbjudan fungerar inte. Be om en ny länk.'
+const FEL_LANK = `Inbjudan fungerar inte. ${FEL_LANK_TEXT}`
 const FEL_FORSOK = 'Du har provat för många länkar som inte fungerar. Vänta en timme och försök igen.'
 const FEL_NAT = 'Det gick inte att gå med just nu. Kontrollera uppkopplingen och försök igen.'
 
@@ -80,7 +81,18 @@ export function GaMed() {
     navigate(`/tur/${data}`, { replace: true })
   }
 
-  if (session === null) return <Navigate to={`/logga-in?vidare=${encodeURIComponent(`/ga-med/${kod}`)}`} replace />
+  // Den som inte är inloggad ser först vad hen bjuds in till, och loggar sedan in eller skapar ett konto.
+  if (session === null) return <InbjudanForhandsvy kod={kod} />
+  if (session === undefined)
+    return (
+      <Card className="mx-auto mt-10 max-w-md">
+        <Laddar text="Hämtar inbjudan">
+          <Skelett className="h-4 w-24" />
+          <Skelett className="h-8 w-3/4" />
+          <Skelett className="h-12" />
+        </Laddar>
+      </Card>
+    )
 
   if (lage.steg === 'fel')
     return (

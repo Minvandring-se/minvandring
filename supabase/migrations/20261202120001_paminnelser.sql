@@ -1,10 +1,11 @@
 -- Påminnelser och det dagliga jobbet. Steg 6 i planen för notiser, vänner, grupper och påminnelser
--- (Claude outputs/notiser/plan.md). Bygger på mejl (20261127170000).
+-- (Claude outputs/notiser/plan.md). Bygger på mejl (20261202120000).
 --
 -- Egna påminnelser: en text och ett datum, frivilligt för en tur man är med i. Personliga: bara ägaren når sina
 -- rader. På morgonen den valda dagen blir påminnelsen en notis (och ett mejl om man vill).
 -- Automatiska påminnelser är ingen tabell: det dagliga jobbet skapar notiser med en nyckel, så att samma påminnelse
--- aldrig kommer två gånger. En vecka före och dagen före avresan, till deltagare med konto.
+-- aldrig kommer två gånger. En vecka före och dagen före avresan, till deltagare med konto. Nyckeln har avresan, så
+-- att en tur som flyttas påminner igen inför det nya datumet. Dagar och reservdagar påverkar inte påminnelserna.
 -- Jobbet städar också: förfrågningar och spärrar som har gått ut, dolda notiser om förfrågningar och lästa notiser
 -- som är äldre än 90 dagar.
 
@@ -129,7 +130,7 @@ begin
   select d.user_id, 'auto_paminnelse',
          case when t.avresa = idag + 1 then 'I morgon börjar ' || t.namn || '.' else t.namn || ' börjar om en vecka.' end,
          '/tur/' || t.id, t.id,
-         'auto:' || t.id || ':' || (t.avresa - idag)
+         'auto:' || t.id || ':' || t.avresa || ':' || (t.avresa - idag)
     from public.turer t
     join public.deltagare d on d.tur_id = t.id and d.user_id is not null
    where t.avresa in (idag + 1, idag + 7)

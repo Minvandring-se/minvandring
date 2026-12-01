@@ -128,7 +128,7 @@ function Varuvy({ rad, onByt, onStang }: { rad: Extract<Naringsrad, { del: 'varo
 
 function Livsmedelsvy({ rad, onByt, onStang }: { rad: Extract<Naringsrad, { del: 'livsmedel' }>['rad']; onByt: (id: string) => void; onStang: () => void }) {
   const nyckeltal = naringsnyckeltal(naringForLivsmedel(rad))
-  const bild = livsmedelsbild(rad.grupp)
+  const bild = livsmedelsbild(rad.grupp, rad.namn)
   const id = String(rad.nummer)
   return (
     <DetaljVy

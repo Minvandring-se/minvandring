@@ -42,6 +42,11 @@ export interface Kostinfo {
   allergener: readonly Allergen[] | null
   /** Kan innehålla spår av. Påverkar inte filtret, men ger en dämpad rad i varningarna. null: okänt. */
   spar?: readonly Allergen[] | null
+  /**
+   * Bara det som ingrediensen innehåller är känt, till exempel ett livsmedel som en egen rätts vara heter likadant som.
+   * Det ger varningar (innehåller gluten), men ingrediensen räknas aldrig som känd åt andra hållet (glutenfri).
+   */
+  delvis?: boolean
 }
 
 /** Det man filtrerar på: kostval som måste stämma och allergener som påsen ska vara utan. */
@@ -153,22 +158,25 @@ export function varningar(p: Kostinfo, behov: readonly Behov[]): Varning[] {
  * rätten passar.
  * - Det de kända ingredienserna innehåller ger samma varningar som för en påse.
  * - Ett kostval är känt bara när alla ingredienser är kända: nej om någon säger nej, ja om alla säger ja.
+ * - En ingrediens som bara är delvis känd (delvis) ger varningar för det den innehåller, men räknas som okänd.
  * - Är någon ingrediens okänd får den som inte tål något en dämpad rad: "Okänt om alla ingredienser är utan nötter".
  * En rätt utan ingredienser ger inga varningar, eftersom det inte finns något att kontrollera.
  */
 export function varningarForRatt(delar: readonly (Kostinfo | null)[], behov: readonly Behov[]): Varning[] {
   if (delar.length === 0 || behov.length === 0) return []
-  const kanda = delar.filter((d): d is Kostinfo => d !== null && d.allergener !== null)
+  const kanda = delar.filter((d): d is Kostinfo => d !== null && d.allergener !== null && !d.delvis)
+  const delvisa = delar.filter((d): d is Kostinfo => d !== null && d.allergener !== null && !!d.delvis)
   const okanda = delar.length - kanda.length
-  if (kanda.length === 0) return varningar({ vegetarisk: null, vegansk: null, glutenfri: null, laktosfri: null, allergener: null }, behov)
+  if (kanda.length === 0 && delvisa.length === 0) return varningar({ vegetarisk: null, vegansk: null, glutenfri: null, laktosfri: null, allergener: null }, behov)
   const val = (k: Kostval): boolean | null => (delar.some((d) => d?.[k] === false) ? false : okanda === 0 && kanda.every((d) => d[k] === true) ? true : null)
+  const innehaller = [...kanda, ...delvisa]
   const samlad: Kostinfo = {
     vegetarisk: val('vegetarisk'),
     vegansk: val('vegansk'),
     glutenfri: val('glutenfri'),
     laktosfri: val('laktosfri'),
-    allergener: [...new Set(kanda.flatMap((d) => d.allergener!))],
-    spar: [...new Set(kanda.flatMap((d) => d.spar ?? []))],
+    allergener: [...new Set(innehaller.flatMap((d) => d.allergener!))],
+    spar: [...new Set(innehaller.flatMap((d) => d.spar ?? []))],
   }
   const ut = varningar(samlad, behov)
   if (okanda === 0) return ut

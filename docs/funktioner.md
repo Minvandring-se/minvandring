@@ -9,14 +9,15 @@ Status:
 - **Senare**: en egen modul längre fram.
 - **Idé**: inte bestämt.
 
-Det som inte finns visas i turens översikt och på sidorna i menyn (Dagbok och Statistik) som det kommer att se ut, med etiketten ”Kommer snart”. Exempelinnehållet ligger i `src/lib/exempeldata.ts` och tas bort när modulen byggs på riktigt.
+Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i turen står samlat längst ner under Det här kommer, med namn och en mening per del och utan exempel (`KOMMANDE` i `src/moduler/turer/logik/turdelar.ts`), och turens flikrad visar bara de byggda delarna. Gamla adresser till de borttagna flikarna (`/tur/:id/karta`, `gruppen`, `kostnader` och `sakerhet`) leder till översikten. Exempeldelarna (Redo för avfärd, Resan dit och hem, Delade kostnader, Karta och höjdprofil, Senaste i gruppen, Omröstning, Packläge, Dela och spara, Färdplan och Efter turen i `src/moduler/turer/komponenter/Exempelsektioner.tsx`, med innehållet i `src/lib/exempeldata.ts`) fanns sist i commit `616aec7` (#305), om de behövs som förlaga när delarna byggs. Sidorna i menyn som inte finns (Dagbok och Statistik) och Mitt förråds översikt visas som de kommer att se ut, med etiketten ”Kommer snart”. Deras exempelinnehåll ligger i `src/lib/exempeldata.ts` och tas bort när delen byggs på riktigt.
 
 ## Turen
 
 | Funktion | Status |
 |---|---|
 | Skapa, ändra och se turer | Finns |
-| Bjud in med länk och roller | Finns |
+| Nästa steg överst på turens översikt: välj datum, Ska fler med? Bjud in gruppen (bara när man är ensam och turen saknar etapper och packrader), planera första etappen, obokade nätter, gemensamt som ingen bär, nästa måltid och ens egna uppgifter | Finns. Logiken står i `src/moduler/turer/logik/nastaSteg.ts` |
+| Bjud in med länk och roller | Finns. Den som öppnar länken utan att vara inloggad ser turens namn, datum, vem som bjuder in och rollen, och fortsätter med Google, Skapa konto eller Logga in tillbaka till inbjudan |
 | Dagsetapper med övernattning | Finns (`/tur/:id/etapper`): från, till, km, var ni sover, bokad och anteckning per dag, med summering och i översikten |
 | Bokad eller ej bokad stuga | Senare |
 | Resan dit och hem, biljetter | Senare |
@@ -40,7 +41,7 @@ Det som inte finns visas i turens översikt och på sidorna i menyn (Dagbok och 
 | Detaljvyn: en produkt, en sak i förrådet, en påse och ett av MinVandrings recept öppnas i samma vy, ett ark i mobil och en panel från höger på dator, där man kan bläddra mellan korten | Finns (`?produkt=`, `?sak=`, `?pase=`, `?recept=`). Produkter och påsar har inga bilder än, så de visar kategorins ikon |
 | Jämför två saker sida vid sida: två produkter av samma sort (från Utrustningskatalogen eller förrådets saker från katalogen) eller två påsar | Finns. Valet sparas i `sessionStorage` och visas i en list i Utrustningskatalogen, Mitt förråd och Matkatalogen. Jämförelsen öppnas med `?jamfor=1`. Logiken står i `src/moduler/jamfor/logik/jamfor.ts` |
 | Packlista per person | Finns (`/tur/:id/packning`): ur förrådet eller som egen sak, bockar per person, Alla har var sin med egen modell |
-| Basvikt, förbrukning och startvikt | Finns, startvikt per person med mat från matplanen |
+| Basvikt, förbrukning och startvikt | Finns, startvikt per person med mat från matplanen. Rader utan vikt (tom vikt, inte 0 g) visas som "minst 2,6 kg · 3 vikter saknas" |
 | Vikt per kategori och person | Finns: under Startvikt fälls basvikten per kategori ut för varje person, med en stapel per kategori |
 | Storlek på kläder i förrådet | Finns: kläder visas som en modell där man väljer herr eller dam och sin storlek, och appen säger om tillverkarens vikt gäller den storleken |
 | Gemensam utrustning och vem som bär | Finns: gemensamma rader, Jag tar med den (även läsare), förslag på det gruppen behöver och frågor om dubbletter |

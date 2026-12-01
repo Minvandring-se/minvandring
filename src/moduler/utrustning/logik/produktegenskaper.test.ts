@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ALLA_EGENSKAPSNYCKLAR, EGENSKAPER, egenskaperFor, tolkaEgenskap, valideraEgenskaper, visaEgenskaper, viktstorlekText, type Egenskap } from './produktegenskaper'
+import { ALLA_EGENSKAPSNYCKLAR, EGENSKAPER, egenskaperFor, tolkaEgenskap, valideraEgenskaper, visaEgenskaper, viktstorlekText, type Egenskap, versionOchViktstorlek } from './produktegenskaper'
 
 const talt = {
   personer: 2,
@@ -154,7 +154,7 @@ describe('tolkaEgenskap', () => {
 
 describe('underkategorier utan egna egenskaper', () => {
   it('tält, tarp, vindsäck, sovsäck, quilt, liggunderlag, ryggsäckar, kök och kokkärl har egenskaper än så länge', () => {
-    expect(Object.keys(EGENSKAPER)).toEqual(['talt', 'tarp', 'vindsack', 'sovsack', 'quilt', 'liggunderlag', 'ryggsack', 'dagsryggsack', 'brannare', 'komplett_kok', 'kastrull', 'bransle', 'filter', 'rening', 'stavar', 'pannlampa', 'understall', 'mellanlager', 'isolering', 'regnklader', 'byxor', 'kangor', 'powerbank', 'flaska', 'dricksystem', 'kudde', 'sittunderlag'])
+    expect(Object.keys(EGENSKAPER)).toEqual(['talt', 'tarp', 'vindsack', 'sovsack', 'quilt', 'liggunderlag', 'ryggsack', 'dagsryggsack', 'brannare', 'komplett_kok', 'kastrull', 'bransle', 'filter', 'rening', 'stavar', 'pannlampa', 'understall', 'mellanlager', 'isolering', 'vindklader', 'regnklader', 'byxor', 'kangor', 'powerbank', 'flaska', 'dricksystem', 'kudde', 'sittunderlag'])
     expect(ALLA_EGENSKAPSNYCKLAR.has('golvyta_m2')).toBe(true)
     expect(ALLA_EGENSKAPSNYCKLAR.has('kommentar')).toBe(false)
   })
@@ -926,6 +926,15 @@ describe('egenskaper för kläder', () => {
     expect(valideraEgenskaper('regnklader', { ...regnjacka, plagg: 'vast' }).fel.map((f) => f.split(':')[0])).toEqual(['plagg'])
   })
 
+  it('godkänner en vindjacka och en anorak men inte ett membran eller ett regnplagg', () => {
+    const vindjacka = { kon: 'herr', viktstorlek: 'M', plagg: 'jacka', material: 'syntet', tyg: 'Pertex Quantum', huva: true }
+    expect(valideraEgenskaper('vindklader', vindjacka)).toEqual({ fel: [], varningar: [] })
+    expect(valideraEgenskaper('vindklader', { ...vindjacka, plagg: 'anorak', material: 'blandat' }).fel).toEqual([])
+    expect(valideraEgenskaper('vindklader', { ...vindjacka, plagg: 'poncho' }).fel.map((f) => f.split(':')[0])).toEqual(['plagg'])
+    expect(valideraEgenskaper('vindklader', { ...vindjacka, material: 'dun' }).fel.map((f) => f.split(':')[0])).toEqual(['material'])
+    expect(viktstorlekText('vindklader', vindjacka)).toBe('Herr, vikt i storlek M')
+  })
+
   it('ger fel när en syntetjacka har fillpower', () => {
     expect(valideraEgenskaper('isolering', { ...dunjacka, fyllning: 'syntet' }).fel.map((f) => f.split(':')[0])).toEqual(['fillpower'])
   })
@@ -976,5 +985,17 @@ describe('egenskaper för kuddar och sittunderlag', () => {
     expect(visaEgenskaper('sittunderlag', { typ: 'sjalvuppblasande' })[0]?.varde).toBe('Självuppblåsande')
     expect(valideraEgenskaper('kudde', { typ: 'skum' })).toEqual({ fel: [], varningar: [] })
     expect(valideraEgenskaper('sittunderlag', { typ: 'kudde' }).fel.map((f) => f.split(':')[0])).toEqual(['typ'])
+  })
+})
+
+describe('versionOchViktstorlek', () => {
+  it('hoppar över versionen när den bara är könet', () => {
+    expect(versionOchViktstorlek('Dam', 'regnklader', { kon: 'dam' })).toEqual(['Dam, storleken för vikten anges inte'])
+    expect(versionOchViktstorlek('Dam', 'regnklader', { kon: 'dam', viktstorlek: 'M' })).toEqual(['Dam, vikt i storlek M'])
+  })
+  it('behåller en annan version, och versionen för annat än kläder', () => {
+    expect(versionOchViktstorlek('Long', 'regnklader', { kon: 'herr' })).toEqual(['Long', 'Herr, storleken för vikten anges inte'])
+    expect(versionOchViktstorlek('2P', 'talt', {})).toEqual(['2P'])
+    expect(versionOchViktstorlek(null, 'talt', {})).toEqual([])
   })
 })

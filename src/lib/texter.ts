@@ -20,3 +20,12 @@ export function initialer(namn: string): string {
   const sista = ord.length > 1 ? [...ord[ord.length - 1]][0] : ''
   return (forsta + sista).toUpperCase()
 }
+
+/**
+ * Håller ihop tal och enhet när texten radbryts: "2 × 450 g + 230 g" bryts aldrig så att "g" eller "× 450" hamnar
+ * ensamt på en rad. Mellanslagen före g, kg, kr och km och runt × blir hårda.
+ */
+export function hallIhop(text: string): string {
+  return text.replace(/(\d) (g|kg|kr|km)\b/g, '$1\u00a0$2').replace(/(\d) × (\d)/g, '$1\u00a0×\u00a0$2')
+}
+

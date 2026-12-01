@@ -1,0 +1,25 @@
+# turer
+
+Turen själv: Mina turer, att skapa en tur, turens ram med flikarna, översikten, dagsetapperna, deltagarna och deras roller, inbjudningar via länk, Att göra och anteckningarna. Andra moduler lägger sina flikar (packning, mat) i turens ram.
+
+## Sidor
+
+- `/turer`: Mina turer (`MinaTurer`), kommande och tidigare.
+- `/tur/:id`: turens ram (`TurRam`), som hämtar turen och deltagarna en gång. Flikarna: översikten (`TurOversikt`), `etapper` (`TurEtapper`), `anteckningar` (`TurAnteckningar`) och `TurGammalAdress`, som leder de borttagna flikarna (karta, gruppen, kostnader, sakerhet), gamla adresser (packa, rutt) och okända delar till översikten eller den nya fliken. Flikraden visar bara de byggda delarna (`BYGGDA_TURDELAR`).
+- `/ga-med/:kod`: gå med i en tur via inbjudningslänken (`GaMed`). Den som inte är inloggad ser först förhandsvyn (`InbjudanForhandsvy`, `inbjudan_forhandsvy` i databasen) med Fortsätt med Google, Skapa konto och Logga in, som alla leder tillbaka hit med `vidare`.
+
+## Tabeller och funktioner i databasen
+
+`turer`, `deltagare` (med `roll`), `etapper`, `uppgifter`, `anteckningar` och `inbjudningar`. Funktionerna `ga_med`, `inbjudan`, `inbjudan_forhandsvy` (den enda som `anon` når), `ny_inbjudningskod` och `bocka_uppgift`. Behörigheten bygger på `ar_medlem`, `kan_andra` och `ar_agare`.
+
+## Det viktigaste
+
+- `logik/roller.ts`: `kanAndra` och `kanAndraKostbehov`, vad varje roll får göra i appen. RLS bestämmer det på riktigt.
+- `logik/turlista.ts`: `delaUppTurer`, `datumIntervall`, `kortNedrakning` och `lokaltDatum`.
+- `logik/etapper.ts`, `logik/uppgifter.ts` och `logik/anteckningar.ts`: reglerna för etapperna, Att göra och anteckningarna.
+- `logik/inbjudan.ts` och `logik/nytur.ts`: inbjudningslänken och att skapa en tur.
+- `logik/oversikt.ts`: `viktPerDeltagare` för översikten.
+- `logik/nastaSteg.ts`: `nastaSteg`, turens nästa steg överst på översikten.
+- `logik/turdelar.ts`: turens delar, `BYGGDA_TURDELAR` för flikraden och `KOMMANDE` för Det här kommer längst ner på översikten.
+- `komponenter/turKontext.ts`: `useTur`, turen och deltagarna för flikarna i ramen, också i packning och mat.
+- `hookar/useDinaTurer.ts` och `hookar/useNyTur.ts`: turerna man är med i och att skapa en ny.

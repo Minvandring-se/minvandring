@@ -345,6 +345,10 @@ export const UNDERSTALLSPLAGG = ['langarmad', 'kortarmad', 'byxor'] as const
 export const BYXMATERIAL = ['syntet', 'blandat', 'ull'] as const
 /** Zipoff är byxor med avtagbara ben. */
 export const BYXPLAGG = ['byxor', 'zipoff', 'shorts', 'kjol'] as const
+/** Anorak är en jacka man drar över huvudet. */
+export const VINDPLAGG = ['jacka', 'byxor', 'vast', 'anorak'] as const
+/** Blandat är till exempel G-1000 och polyester med bomull, annat till exempel ren bomull. */
+export const VINDMATERIAL = ['syntet', 'blandat', 'annat'] as const
 
 /**
  * Gemensamt för kläder. Tillverkarna anger oftast en vikt för en storlek, och den står i viktstorlek, till exempel
@@ -375,6 +379,17 @@ const REGNKLADER: Egenskap[] = [
   { nyckel: 'lager', etikett: 'Lager', sort: 'val', val: MEMBRANLAGER },
   { nyckel: 'vattenpelare_mm', etikett: 'Vattenpelare', sort: 'heltal', min: 1000, max: 100_000, enhet: 'mm', forJamforelse: true },
   { nyckel: 'huva', etikett: 'Huva', sort: 'janej' },
+  { nyckel: 'ventilation', etikett: 'Ventilationsöppningar', sort: 'janej' },
+]
+
+/** Vindjackor, vindbyxor, vindvästar och anoraker utan membran. Vattentäta plagg hör till regnkläderna. */
+const VINDKLADER: Egenskap[] = [
+  ...PLAGG,
+  { nyckel: 'plagg', etikett: 'Plagg', sort: 'val', val: VINDPLAGG, forJamforelse: true, viktig: true },
+  { nyckel: 'material', etikett: 'Material', sort: 'val', val: VINDMATERIAL, forJamforelse: true, viktig: true },
+  // Fri text, till exempel "Pertex Quantum" eller "G-1000 Lite".
+  { nyckel: 'tyg', etikett: 'Tyg', sort: 'text' },
+  { nyckel: 'huva', etikett: 'Huva', sort: 'janej', forJamforelse: true },
   { nyckel: 'ventilation', etikett: 'Ventilationsöppningar', sort: 'janej' },
 ]
 
@@ -427,7 +442,7 @@ const KANGOR: Egenskap[] = [
 ]
 
 /** Underkategorier med kläder, där vikten gäller en viss storlek. */
-const KLADER: readonly string[] = ['understall', 'mellanlager', 'isolering', 'regnklader', 'byxor', 'kangor']
+const KLADER: readonly string[] = ['understall', 'mellanlager', 'isolering', 'vindklader', 'regnklader', 'byxor', 'kangor']
 
 /** Är underkategorin kläder, där vikten gäller en viss storlek och kön? */
 export function arKlader(underkategori: string | null | undefined): boolean {
@@ -444,6 +459,17 @@ export function viktstorlekText(underkategori: string, egenskaper: Record<string
   const kon = typeof e.kon === 'string' && e.kon ? e.kon[0].toUpperCase() + e.kon.slice(1) : null
   const storlek = typeof e.viktstorlek === 'string' && e.viktstorlek.trim() ? `vikt i storlek ${e.viktstorlek.trim()}` : 'storleken för vikten anges inte'
   return kon ? `${kon}, ${storlek}` : storlek[0].toUpperCase() + storlek.slice(1)
+}
+
+/**
+ * Versionen och kön och storleken för vikten, som de står efter namnet: "Dam, vikt i storlek M". Versionen hoppas över
+ * när den bara är könet, så att det inte blir "Dam, Dam, …".
+ */
+export function versionOchViktstorlek(version: string | null, underkategori: string, egenskaper: Record<string, unknown> | null | undefined): string[] {
+  const vikt = viktstorlekText(underkategori, egenskaper)
+  const v = version?.trim() || null
+  const samma = v !== null && vikt !== null && vikt.toLocaleLowerCase('sv-SE').startsWith(`${v.toLocaleLowerCase('sv-SE')},`)
+  return [samma ? null : v, vikt].filter((d): d is string => d !== null)
 }
 
 /** Fillpower anges bara för dun. */
@@ -539,6 +565,7 @@ export const EGENSKAPER: Partial<Record<UnderkategoriNyckel, Egenskap[]>> = {
   understall: UNDERSTALL,
   mellanlager: MELLANLAGER,
   isolering: ISOLERING,
+  vindklader: VINDKLADER,
   regnklader: REGNKLADER,
   byxor: BYXOR,
   kangor: KANGOR,

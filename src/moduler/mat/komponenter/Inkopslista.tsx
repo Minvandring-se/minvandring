@@ -10,11 +10,11 @@ import { knappStil } from '@/components/ui/knappStil'
 import { Sektion } from '@/components/ui/sektion'
 import { Select } from '@/components/ui/select'
 import { AVDELNINGAR } from '@/moduler/mat/logik/handla'
-import { handlagrupper, type Handlarad } from '@/moduler/mat/logik/handlingslista'
-import { bokadText, garUtFore, hemma, jamforDatum, kopText, ledigaHemma, manadOchAr } from '@/moduler/mat/logik/skafferi'
+import { handlagrupper, inkopsraknare, type Handlarad } from '@/moduler/mat/logik/handlingslista'
+import { bokadText, hemma, jamforDatum, kopText, ledigaHemma, manadOchAr, utgangPerPase } from '@/moduler/mat/logik/skafferi'
 import { lokaltDatum } from '@/moduler/turer'
 import type { Skafferirad } from '@/lib/typer'
-import { cn } from '@/lib/utils'
+import { cn, listbredd } from '@/lib/utils'
 
 const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
@@ -62,18 +62,20 @@ export function Inkopslista({
     visade,
     personer.map((p) => p.id),
   )
-  const attKopa = rader.filter((r) => r.kopare !== null)
-  const klara = attKopa.filter((r) => r.klart).length
+  // Räknaren följer det som visas, så att Bara mitt räknar de egna raderna.
+  const { klara, totalt } = inkopsraknare(visade)
 
   const idag = lokaltDatum()
   // En påse räknas som hemma om bäst före är på eller efter turens första dag, eller saknas.
   const iSkafferiet = ledigaHemma(hemma(skafferi, jamforDatum(avresa, idag)), bokade)
+  const utgangen = utgangPerPase(skafferi, avresa, idag)
   /** Det ens eget skafferi säger om en påse man själv köper. */
   const skafferiFor = (r: Handlarad): { text: string | null; bastFore: string | null } | null => {
     if (r.typ !== 'pase' || !r.matproduktId || !mittDeltagareId || r.kopare !== mittDeltagareId) return null
     const rad = skafferi.find((s) => s.matprodukt_id === r.matproduktId)
     const text = [kopText(r.pasar ?? 0, iSkafferiet.get(r.matproduktId) ?? 0), bokadText(bokade.get(r.matproduktId) ?? 0)].filter(Boolean).join(' ') || null
-    const bastFore = rad && garUtFore(rad.bast_fore, jamforDatum(avresa, idag)) ? `Går ut före turen (bäst före ${manadOchAr(rad.bast_fore!)})` : null
+    const utgang = utgangen.get(r.matproduktId)
+    const bastFore = rad?.bast_fore && utgang ? `${utgang === 'gatt_ut' ? 'Har gått ut' : 'Går ut före turen'} (bäst före ${manadOchAr(rad.bast_fore)})` : null
     return text || bastFore ? { text, bastFore } : null
   }
 
@@ -82,7 +84,7 @@ export function Inkopslista({
   }
 
   return (
-    <Sektion rubrik="Inköpslista" ikon={<Ikon namn="inkopslista" storlek={28} className="text-primary" />} atgard={attKopa.length > 0 && <span className="text-sm text-muted-foreground tabular-nums">{klara} av {attKopa.length} klara</span>}>
+    <Sektion rubrik="Inköpslista" ikon={<Ikon namn="inkopslista" storlek={28} className="text-primary" />} atgard={totalt > 0 && <span className="text-sm text-muted-foreground tabular-nums">{klara} av {totalt} klara</span>}>
       {rader.length === 0 ? (
         <TomtLage kompakt text="Listan fylls på när ni lägger rätter i matplanen." />
       ) : (
@@ -142,7 +144,7 @@ export function Inkopslista({
                 {g.avdelningar.map((a) => (
                   <div key={a.avdelning} className="space-y-0.5">
                     <h4 className="font-sans text-sm font-semibold text-muted-foreground">{AVDELNINGAR.find((x) => x.nyckel === a.avdelning)!.etikett}</h4>
-                    <ul className="divide-y divide-border">
+                    <ul className={cn('divide-y divide-border', listbredd)}>
                       {a.rader.map((r) => (
                         <Rad
                           key={r.nyckel}

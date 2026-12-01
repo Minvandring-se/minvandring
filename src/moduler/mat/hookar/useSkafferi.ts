@@ -92,12 +92,12 @@ async function hamtaAndraTurer(turId: string, userId: string): Promise<AndraTure
   if (mina.length === 0) return { turer: turrader, pasar, bokningar: [] }
 
   // Raderna man själv bär i de andra turerna. Bara påsar kan ligga i skafferiet.
-  const burna = await supabase.from('maltider').select('id, tur_id, dag, ratt_id').in('bars_av', mina)
+  const burna = await supabase.from('maltider').select('id, tur_id, dag, reservdag, ratt_id').in('bars_av', mina)
   if (burna.error) return { turer: turrader, pasar, bokningar: [] }
   const pasratt = new Map(rattrader.map((r) => [r.id, r.matprodukt_id]))
-  const rader = (burna.data as { id: string; tur_id: string; dag: number; ratt_id: string }[]).filter((m) => {
+  const rader = (burna.data as { id: string; tur_id: string; dag: number; reservdag: boolean; ratt_id: string }[]).filter((m) => {
     const tur = aktiva.get(m.tur_id)
-    return tur && pasratt.has(m.ratt_id) && m.dag <= (tur.dagar ?? 0) + tur.reservdagar
+    return tur && pasratt.has(m.ratt_id) && m.dag <= (m.reservdag ? tur.reservdagar : (tur.dagar ?? 0))
   })
   if (rader.length === 0) return { turer: turrader, pasar, bokningar: [] }
 

@@ -21,7 +21,7 @@ export { Pasvy } from './komponenter/Pasvy'
 // Används av ramen.
 export { Receptvy } from './komponenter/Receptvy'
 // Används av packning.
-export { formateraPatroner, gasbehov, patronforslag } from './logik/bransle'
+export { formateraPatroner, gasbehov, patronforslag, patronvikt } from './logik/bransle'
 // Används av packning, turer.
 export { matviktPerDeltagare } from './logik/handlingslista'
 // Används av jamfor.
@@ -29,7 +29,7 @@ export type { Allergen } from './logik/kost'
 // Används av jamfor.
 export { monsterForDatabasen } from './logik/livsmedel'
 // Används av jamfor, packning, start, turer.
-export { dagssummor, ensamAtareText, formateraKcal, HUVUDMALTIDER, kcalPer100g, MALTIDER, maltidsAdress, matdagar, matstatus, pasnamn } from './logik/mat'
+export { dagssummor, ensamAtareText, formateraKcal, HUVUDMALTIDER, kcalPer100g, MALTIDER, maltidsAdress, maltidsord, matdagar, maltiderUtanforTuren, matstatus, medDagnyckel, pasnamn } from './logik/mat'
 export type { Dagssumma, Matstatus } from './logik/mat'
 // Används av jamfor.
 export { allergentext } from './logik/matkatalog'

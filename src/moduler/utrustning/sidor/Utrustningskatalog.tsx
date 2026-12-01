@@ -2,7 +2,7 @@ import { Check, ChevronDown, ChevronLeft, Plus } from 'lucide-react'
 import { Kategoriikon } from '@/moduler/utrustning/komponenter/Kategoriikon'
 import { Katalogbild } from '@/components/app/Katalogbild'
 import { useEffect, useId, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { TomtLage } from '@/components/app/TomtLage'
@@ -23,7 +23,8 @@ import { useSidtitel } from '@/hooks/useSidtitel'
 import { finnsHos } from '@/lib/detaljvy'
 import { arKategori, formateraVikt, KATEGORIER, kategoriFor, produktdetaljer, underkategoriFor, underkategorierFor, type KategoriNyckel } from '@/moduler/utrustning/logik/forrad'
 import { forradsadress } from '@/moduler/utrustning/logik/forradslista'
-import { viktstorlekText } from '@/moduler/utrustning/logik/produktegenskaper'
+import { versionOchViktstorlek } from '@/moduler/utrustning/logik/produktegenskaper'
+import { katalogvalFranAdress, katalogvalTillAdress } from '@/moduler/utrustning/logik/katalogval'
 import {
   forvalFranProdukt,
   gArAttSoka,
@@ -83,8 +84,9 @@ export function Utrustningskatalog() {
   useSidtitel('Utrustningskatalog')
   const id = useId()
   const [text, setText] = useState('')
-  const [kategori, setKategori] = useState<KategoriNyckel | ''>('')
-  const [underkategori, setUnderkategori] = useState('')
+  // Kategorin och sorten står i adressen, så att valet finns kvar när sidan laddas om eller länken delas.
+  const [parametrar, setParametrar] = useSearchParams()
+  const { kategori, underkategori } = katalogvalFranAdress(parametrar)
   const [marke, setMarke] = useState('')
   const [antal, setAntal] = useState<number | null>(null)
   const [lage, setLage] = useState<Lage>(null)
@@ -107,8 +109,7 @@ export function Utrustningskatalog() {
 
   function valjKategori(k: string, u: string) {
     const ny = arKategori(k) ? k : ''
-    setKategori(ny)
-    setUnderkategori(ny && underkategoriFor(ny, u) ? u : '')
+    setParametrar((p) => katalogvalTillAdress({ kategori: ny, underkategori: u }, p), { replace: true })
     // Märket hör till kategorin och sorten, så det nollställs.
     setMarke('')
   }
@@ -381,7 +382,7 @@ function Produktkort({ modell, iForradet, onOppna }: { modell: Modell<Katalogpro
               <span className="min-w-0 text-sm text-muted-foreground">
                 {flera
                   ? `${etikett}, ${varianterText(modell, formateraVikt)}`
-                  : [etikett, forsta.version, viktstorlekText(forsta.underkategori, forsta.egenskaper)].filter(Boolean).join(', ')}
+                  : [etikett, ...versionOchViktstorlek(forsta.version, forsta.underkategori, forsta.egenskaper)].filter(Boolean).join(', ')}
               </span>
               <span className="shrink-0 @[24rem]:hidden">{vikt}</span>
             </span>
@@ -450,7 +451,7 @@ function Produktpanel({
   const finns = iForradetFor(modell, iForradet)
   const kategori = kategoriFor(vald.kategori)
   const under = underkategoriFor(vald.kategori, vald.underkategori)
-  const undertitel = [vald.version, viktstorlekText(vald.underkategori, vald.egenskaper)].filter(Boolean).join(', ')
+  const undertitel = versionOchViktstorlek(vald.version, vald.underkategori, vald.egenskaper).join(', ')
   const bild = utrustningsbild(vald.underkategori)
   return (
     <DetaljVy

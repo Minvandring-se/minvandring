@@ -52,6 +52,13 @@ export function Integritet() {
             när som helst i Profil.
           </li>
           <li>Ditt lösenord. Det sparas krypterat hos Supabase, så varken vi eller någon annan kan se det.</li>
+          <li>
+            Om du loggar in med Google: ditt namn, din mejladress, ett id för ditt Google-konto och en länk till din profilbild hos
+            Google. Det är vad Google skickar till oss, och Supabase sparar det tillsammans med inloggningen. Namnet blir ditt namn
+            här om du inte redan har ett, och du kan ändra det i Profil. Mejladressen kopplar ihop inloggningen med ett konto som har
+            samma adress. Profilbilden hos Google använder vi inte. Vi får aldrig ditt lösenord till Google och kan inte se något
+            annat i ditt Google-konto.
+          </li>
           <li>Dina turer och det ni lägger in i dem: deltagare, packning och mat.</li>
           <li>Namn på deltagare utan konto, som någon annan i turen har lagt till, till exempel en kompis eller en hund.</li>
           <li>
@@ -99,6 +106,9 @@ export function Integritet() {
         <ul className="list-disc space-y-1 pl-5">
           <li>Supabase sköter databasen och inloggningen. Uppgifterna ligger i deras datacenter i Stockholm.</li>
           <li>Resend skickar mejlen, till exempel när du skapar konto eller väljer nytt lösenord, och mejl om notiser som du har valt under Inställningar. Mejlen skickas från Irland.</li>
+          <li>
+            Google sköter inloggningen om du väljer Fortsätt med Google. Då får Google veta att du loggar in på MinVandring.
+          </li>
           <li>Vercel driver webbplatsen. När du besöker den behandlar Vercel tekniska uppgifter som behövs för att visa sidan, till exempel din IP-adress.</li>
         </ul>
       </Avsnitt>

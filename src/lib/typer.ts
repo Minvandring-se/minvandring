@@ -347,6 +347,7 @@ export interface InkopKlart {
 /** En rätt i en måltid en viss dag. En måltid kan ha flera rätter. */
 export interface Maltidsrad {
   id: string
+  /** Dagens nyckel i appen: 3 för Dag 3 och -1 för Reservdag 1 (dagnyckel i mat.ts). I databasen är det dag och reservdag. */
   dag: number
   maltid: Maltid
   ratt_id: string

@@ -10,11 +10,14 @@ import { maltidsord, platsText, type Matstatus, type Plats } from '@/moduler/mat
  */
 export function NastaAttPlanera({
   status,
+  luckor = 0,
   datum,
   kanAndra,
   onValj,
 }: {
   status: Matstatus
+  /** Rätter i planen som saknar vikt eller energi (ratterMedLuckor). */
+  luckor?: number
   /** Datumet för den första måltiden som saknas, till exempel "fredag 4 december". */
   datum: string | null
   kanAndra: boolean
@@ -49,6 +52,11 @@ export function NastaAttPlanera({
             Matplanen är klar
           </h2>
           <p className="text-muted-foreground">Alla frukostar, luncher och middagar har minst en rätt. Mellanmål är frivilliga.</p>
+          {luckor > 0 && (
+            <p className="font-medium text-accent-strong">
+              {luckor === 1 ? '1 rätt saknar' : `${luckor} rätter saknar`} vikt eller energi, så summorna kan bli för låga. Se Summering.
+            </p>
+          )}
         </>
       )}
     </section>

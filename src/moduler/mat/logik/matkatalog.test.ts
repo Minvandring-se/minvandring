@@ -22,8 +22,7 @@ import {
   sokPasar,
   spartext,
   TOMT_KATALOGFILTER,
-  type Katalogfilter,
-} from './matkatalog'
+  type Katalogfilter, sokFranAdress, sokTillAdress, visaPasar } from './matkatalog'
 import type { Matprodukt } from '@/lib/typer'
 import { KATEGORIETIKETT } from './varukatalog'
 
@@ -226,5 +225,25 @@ describe('delarna i katalogen', () => {
     expect(naringPer100({ kcal: 352, protein: 12.5 })).toBe('352 kcal, 12,5 g protein per 100 g')
     expect(naringPer100({ kcal: 352, protein: null })).toBe('352 kcal per 100 g')
     expect(naringPer100({ kcal: null, protein: null })).toBeNull()
+  })
+})
+
+describe('visaPasar', () => {
+  const inget = { maltid: '' as const, marke: '', val: [], utan: [] }
+  it('visar påsarna för en sökning, en måltid eller ett filter', () => {
+    expect(visaPasar('', inget)).toBe(false)
+    expect(visaPasar('gryta', inget)).toBe(true)
+    expect(visaPasar('', { ...inget, maltid: 'frukost' })).toBe(true)
+    expect(visaPasar('', { ...inget, marke: "Trek'n Eat" })).toBe(true)
+    expect(visaPasar('', { ...inget, val: ['glutenfri'] })).toBe(true)
+  })
+})
+
+describe('sökordet i adressen', () => {
+  it('skriver och läser sökordet och tar bort det när det är tomt', () => {
+    const p = sokTillAdress('gryta', new URLSearchParams('maltid=frukost'))
+    expect(p.toString()).toBe('maltid=frukost&sok=gryta')
+    expect(sokFranAdress(p)).toBe('gryta')
+    expect(sokTillAdress('  ', p).toString()).toBe('maltid=frukost')
   })
 })

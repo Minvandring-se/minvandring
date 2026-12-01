@@ -26,6 +26,7 @@ const VEM: readonly { varde: Vem; text: string; forklaring: string }[] = [
 export function LaggTillUtrustning({
   saker,
   mittId,
+  iListan = new Set(),
   onForsokIgen,
   onLaggTill,
   onNySak,
@@ -33,6 +34,8 @@ export function LaggTillUtrustning({
 }: {
   saker: Forradssak[] | null | 'fel'
   mittId: string
+  /** Sakerna i förrådet som redan finns i turens packlista. De går att välja, men märks. */
+  iListan?: ReadonlySet<string>
   onForsokIgen: () => void
   onLaggTill: (saker: Forradssak[], bars: Bars) => Promise<boolean>
   onNySak: (varden: SakVarden, bars: Bars) => Promise<boolean>
@@ -144,6 +147,7 @@ export function LaggTillUtrustning({
                       />
                       <span className="min-w-0 flex-1 break-words">
                         {s.namn}
+                        {iListan.has(s.id) && <span className="block text-sm font-medium text-primary">Finns i listan</span>}
                         {antalDelar(s.id) > 0 && (
                           <span className="block text-sm text-muted-foreground">Med {antalDelar(s.id) === 1 ? '1 del' : `${antalDelar(s.id)} delar`} ur ditt kök</span>
                         )}

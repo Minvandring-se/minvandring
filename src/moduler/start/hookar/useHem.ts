@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { type TurMedDeltagare, delaUppTurer, lokaltDatum, minaKvar } from '@/moduler/turer'
 import { attGora, type Attgora } from '@/moduler/start/logik/hem'
-import { matdagar, matstatus } from '@/moduler/mat'
+import { matdagar, matstatus, medDagnyckel } from '@/moduler/mat'
 import { packat, statusKarta, utanBarare } from '@/moduler/packning'
 import { supabase } from '@/lib/supabase'
 import type { Maltid, PackradRad, PackstatusRad } from '@/lib/typer'
@@ -24,7 +24,7 @@ const PACKSTATUS = 'packrad_id, deltagare_id, tur_id, packad, namn, vikt_g, prod
 /** Det som Att göra räknas ur för en tur: måltiderna, packraderna, bockarna och ens egen rad i deltagarna. */
 async function hamtaAttGora(tur: HemTur, anvandarId: string): Promise<Attgora[] | 'fel'> {
   const [maltider, rader, status, deltagare, uppgifter] = await Promise.all([
-    supabase!.from('maltider').select('dag, maltid').eq('tur_id', tur.id),
+    supabase!.from('maltider').select('dag, reservdag, maltid').eq('tur_id', tur.id),
     supabase!.from('packrader').select(PACKRAD).eq('tur_id', tur.id),
     supabase!.from('packstatus').select(PACKSTATUS).eq('tur_id', tur.id),
     supabase!.from('deltagare').select('id, typ, user_id').eq('tur_id', tur.id),
@@ -36,7 +36,7 @@ async function hamtaAttGora(tur: HemTur, anvandarId: string): Promise<Attgora[] 
   const dagar = matdagar(tur.dagar, tur.reservdagar)
   return attGora(tur, {
     // En tur utan antal dagar har ingen matplan att räkna på.
-    mat: dagar.length ? matstatus(dagar, (maltider.data as { dag: number; maltid: Maltid }[] | null) ?? []) : null,
+    mat: dagar.length ? matstatus(dagar, ((maltider.data as { dag: number; reservdag: boolean; maltid: Maltid }[] | null) ?? []).map(medDagnyckel)) : null,
     utanBarare: utanBarare(packrader),
     packat: mig ? packat(packrader, statusKarta((status.data as PackstatusRad[] | null) ?? []), mig) : null,
     // Går uppgifterna inte att hämta (till exempel innan migreringen är körd) visas resten ändå.

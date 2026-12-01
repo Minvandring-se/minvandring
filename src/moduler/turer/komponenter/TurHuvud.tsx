@@ -5,13 +5,12 @@ import { Namnbrickor } from '@/components/app/Namnbricka'
 import { TillbakaLank } from '@/moduler/turer/komponenter/Tillbaka'
 import { Bricka } from '@/components/ui/bricka'
 import { Flikrad } from '@/components/ui/flikrad'
-import { KommerSnartEtikett } from '@/components/ui/kommerSnart'
 import { knappStil, ikonKnappStil } from '@/components/ui/knappStil'
 import { Nyckeltal } from '@/components/ui/nyckeltal'
 import { Bildkort, Kortbild } from '@/components/ui/bildkort'
 import { arProfilbildHamtad, useProfilbilder } from '@/moduler/konto'
 import { ROLLNAMN, kanAndra, type Roll } from '@/moduler/turer/logik/roller'
-import { aktivTurdel, TURDELAR, turdelAdress } from '@/moduler/turer/logik/turdelar'
+import { aktivTurdel, BYGGDA_TURDELAR, turdelAdress } from '@/moduler/turer/logik/turdelar'
 import { avfardEtikett, dagarVarde, datumIntervall, deltagarNamn, lokaltDatum } from '@/moduler/turer/logik/turlista'
 import type { DeltagareRad, Tur } from '@/lib/typer'
 import { arstidFor, arstidsbild } from '@/lib/arstid'
@@ -38,8 +37,9 @@ export function TurHuvud({ tur, deltagare, minRoll }: { tur: Tur; deltagare: Del
 
   return (
     <div className="space-y-4 lg:space-y-6">
-      {/* Brödsmulor och åtgärder, på dator. I mobil ligger Tillbaka och Bjud in på bilden. */}
-      <div className="hidden flex-wrap items-center justify-between gap-3 md:flex">
+      {/* Brödsmulor och åtgärder från sm. I mobil ligger Tillbaka och Bjud in på bilden. Från sm kan bilden stå bredvid
+          texten, och då skulle de runda knapparna hamna på bildens kant. */}
+      <div className="hidden flex-wrap items-center justify-between gap-3 sm:flex">
         <nav aria-label="Brödsmulor" className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
           <TillbakaLank className={cn('inline-flex min-h-11 items-center rounded-md hover:text-foreground', fokus)}>Mina turer</TillbakaLank>
           <span aria-hidden>/</span>
@@ -48,13 +48,6 @@ export function TurHuvud({ tur, deltagare, minRoll }: { tur: Tur; deltagare: Del
           </span>
         </nav>
         <div className="flex flex-wrap gap-2">
-          {/* Planerade åtgärder. De ser ut som knappar men går inte att trycka på. */}
-          {['Skriv ut packlista', 'Skicka färdplan'].map((text) => (
-            <span key={text} className={cn(knappStil({ variant: 'outline' }), 'cursor-default gap-2.5 text-muted-foreground hover:bg-card')}>
-              {text}
-              <KommerSnartEtikett />
-            </span>
-          ))}
           {farBjudaIn && (
             <Link to={bjudIn} state={state} className={knappStil({ variant: 'outline' })}>
               <UserPlus className="size-4" aria-hidden />
@@ -71,7 +64,7 @@ export function TurHuvud({ tur, deltagare, minRoll }: { tur: Tur; deltagare: Del
         paBilden={
           <>
             {/* I mobil: Tillbaka och Bjud in som runda knappar på bilden. */}
-            <div className="absolute inset-x-2 top-2 flex justify-between md:hidden">
+            <div className="absolute inset-x-2 top-2 flex justify-between sm:hidden">
               <TillbakaLank aria-label="Tillbaka till Mina turer" className={ikonKnappStil({ yta: 'paBild' })}>
                 <ChevronLeft className="size-5" aria-hidden />
               </TillbakaLank>
@@ -135,9 +128,10 @@ export function TurFlikar({ turId }: { turId: string }) {
   return (
     <Flikrad
       etikett="Turens delar"
+      radbryt
       aktiv={aktivTurdel(pathname)}
       lank={{ replace: true, state }}
-      flikar={TURDELAR.map(({ del, namn, byggd }) => ({ nyckel: del, namn, till: turdelAdress(turId, del), kommerSnart: !byggd }))}
+      flikar={BYGGDA_TURDELAR.map(({ del, namn }) => ({ nyckel: del, namn, till: turdelAdress(turId, del) }))}
     />
   )
 }

@@ -195,7 +195,7 @@ describe('funktionerna i public', () => {
     'public.ny_inbjudningskod(uuid)',
     'public.delar_tur(uuid)',
     'public.ta_bort_egen_ratt(uuid)',
-    'public.spara_egen_ratt(uuid, uuid, text, jsonb, integer, text, integer)',
+    'public.spara_egen_ratt(uuid, uuid, text, jsonb, integer, text, integer, boolean)',
     'public.spara_recept(uuid, text, jsonb)',
     'public.ta_ratt(uuid)',
     'public.slapp_ratt(uuid)',
@@ -222,6 +222,14 @@ describe('funktionerna i public', () => {
     'public.anvand_packmall(uuid, uuid)',
     'public.mejl_pa_igen()',
   ]
+
+  it('anon kan bara anropa förhandsvyn av en inbjudan och avregistreringen från mejl', async () => {
+    const r = await db.query<{ f: string }>(`
+      select p.oid::regprocedure::text as f from pg_proc p
+      where p.pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute')
+      order by 1`)
+    expect(r.rows.map((x) => x.f)).toEqual(['avregistrera(text)', 'inbjudan_forhandsvy(text)'])
+  })
 
   it('går inte att anropa utan inloggning', async () => {
     for (const f of [...interna, ...forInloggade]) expect(await kanAnropa('anon', f), f).toBe(false)
@@ -664,6 +672,85 @@ describe('ändra deltagare', () => {
   it('en borttagen redigerare kan inte längre ändra hunden', async () => {
     await som(A, (tx) => tx.query('delete from public.deltagare where id = $1', [redigerare]))
     await forvantaOrord(C, hund)
+  })
+})
+
+describe('förhandsvyn av en inbjudan', () => {
+  let tur: string
+  const vy = (vem: 'anon' | string, kod: string) =>
+    (vem === 'anon' ? somAnon : (f: Parameters<typeof somAnon>[0]) => som(vem, f))((tx) =>
+      tx.query<{ v: Record<string, unknown> | null }>('select public.inbjudan_forhandsvy($1) as v', [kod]),
+    ).then((r) => r.rows[0].v)
+
+  beforeAll(async () => {
+    tur = await skapaTur(A, 'Förhandsvystur')
+    await som(A, (tx) => tx.query(`update public.turer set avresa = '2027-08-07', hemkomst = '2027-08-13', dagar = 7 where id = $1`, [tur]))
+    // En person utan konto, som aldrig får synas i förhandsvyn.
+    await som(A, (tx) => tx.query(`insert into public.deltagare (tur_id, namn, typ) values ($1, 'Hemlig Person', 'person')`, [tur]))
+  })
+
+  it('går att anropa utan inloggning och för inloggade', async () => {
+    expect(await kanAnropa('anon', 'public.inbjudan_forhandsvy(text)')).toBe(true)
+    expect(await kanAnropa('authenticated', 'public.inbjudan_forhandsvy(text)')).toBe(true)
+  })
+
+  it('visar bara namn, datum, vem som bjuder in och rollen', async () => {
+    const v = await vy('anon', await kodFor(tur))
+    const agare = await db.query<{ namn: string }>(`select namn from public.deltagare where tur_id = $1 and roll = 'owner'`, [tur])
+    expect(v).toEqual({ namn: 'Förhandsvystur', avresa: '2027-08-07', hemkomst: '2027-08-13', dagar: 7, bjuder_in: agare.rows[0].namn, roll: 'editor' })
+    expect(JSON.stringify(v)).not.toContain('Hemlig')
+    expect(JSON.stringify(v)).not.toContain(tur)
+  })
+
+  it('svarar null för en kod som inte finns, har fel format eller har bytts ut', async () => {
+    const gammal = await kodFor(tur)
+    expect(await vy('anon', 'A'.repeat(24))).toBeNull()
+    expect(await vy('anon', `${gammal}x`)).toBeNull()
+    expect(await vy('anon', "' or 1=1 --")).toBeNull()
+    expect(await vy('anon', '')).toBeNull()
+    await som(A, (tx) => tx.query('select public.ny_inbjudningskod($1)', [tur]))
+    expect(await vy('anon', gammal)).toBeNull()
+    expect(await vy(B, await kodFor(tur))).toMatchObject({ namn: 'Förhandsvystur' })
+  })
+
+  it('jämför med parametern och inte med kolumnen, så att en kod bara ger sin egen tur', async () => {
+    const annan = await skapaTur(B, 'En annan tur')
+    expect(await vy('anon', await kodFor(annan))).toMatchObject({ namn: 'En annan tur' })
+    expect(await vy('anon', await kodFor(tur))).toMatchObject({ namn: 'Förhandsvystur' })
+  })
+
+  it('tar bort mellanslag runt koden, som ga_med', async () => {
+    expect(await vy('anon', `  ${await kodFor(tur)} `)).toMatchObject({ namn: 'Förhandsvystur' })
+  })
+
+  it('visar ägaren med konto som den som bjuder in, aldrig en ägare utan konto', async () => {
+    const t = await skapaTur(D, 'Tur med ägare utan konto')
+    // Ägaren lägger till en person utan konto först i listan och gör den till ägare.
+    await som(D, (tx) => tx.query(`insert into public.deltagare (tur_id, namn, typ, sortering) values ($1, 'Ägare Utan Konto', 'person', -1)`, [t]))
+    await som(D, (tx) => tx.query(`update public.deltagare set roll = 'owner' where tur_id = $1 and user_id is null`, [t]))
+    const roller = await db.query<{ n: number }>(`select count(*)::int as n from public.deltagare where tur_id = $1 and roll = 'owner'`, [t])
+    expect(roller.rows[0].n).toBe(2)
+    // Äldre än den riktiga ägaren, så att bara villkoret på konto kan välja rätt.
+    await db.query(`update public.deltagare set skapad = now() - interval '1 day' where tur_id = $1 and user_id is null`, [t])
+    const agare = await db.query<{ namn: string }>(`select namn from public.deltagare where tur_id = $1 and user_id = '${D}'`, [t])
+    expect(await vy('anon', await kodFor(t))).toMatchObject({ bjuder_in: agare.rows[0].namn })
+  })
+
+  it('svarar null när turen har tagits bort', async () => {
+    const t = await skapaTur(D, 'Tur som tas bort')
+    const kod = await kodFor(t)
+    await som(D, (tx) => tx.query('delete from public.turer where id = $1', [t]))
+    expect(await vy('anon', kod)).toBeNull()
+  })
+
+  it('skriver ingenting och ger inte anon tillgång till något annat', async () => {
+    const fore = await db.query<{ n: number }>('select count(*)::int as n from public.inbjudningsforsok')
+    for (let i = 0; i < 12; i++) await vy('anon', `gissning-${i}-${'x'.repeat(12)}`)
+    const efter = await db.query<{ n: number }>('select count(*)::int as n from public.inbjudningsforsok')
+    expect(efter.rows[0].n).toBe(fore.rows[0].n)
+    await forvantaFel(somAnon((tx) => tx.query('select public.inbjudan($1)', [`${'A'.repeat(24)}`])))
+    await forvantaFel(somAnon((tx) => tx.query('select public.ga_med($1)', [`${'A'.repeat(24)}`])))
+    await forvantaFel(somAnon((tx) => tx.query('select kod from public.inbjudningar')))
   })
 })
 
@@ -2005,6 +2092,22 @@ describe('matplanen', () => {
         ).rows
 
       const rattnamn = async (ratt: string) => (await db.query<{ namn: string }>('select namn from public.ratter where id = $1', [ratt])).rows[0]?.namn
+
+      it('lägger en rätt på en reservdag som reservdag, så att den stannar där när turens dagar ändras', async () => {
+        const ratt = (
+          await som(REDIGERARE, (tx) =>
+            tx.query<{ id: string }>(`select public.spara_egen_ratt($1::uuid, null, 'Reservgröt', '[]'::jsonb, 1, 'frukost', 0, true) as id`, [tur]),
+          )
+        ).rows[0].id
+        const rad = async () => (await db.query<{ dag: number; reservdag: boolean }>('select dag, reservdag from public.maltider where ratt_id = $1', [ratt])).rows
+        expect(await rad()).toEqual([{ dag: 1, reservdag: true }])
+        // Utan reserv blir det en vandringsdag, som förut.
+        const vanlig = (
+          await som(REDIGERARE, (tx) => tx.query<{ id: string }>(`select public.spara_egen_ratt($1::uuid, null, 'Vanlig gröt', '[]'::jsonb, 1, 'frukost') as id`, [tur]))
+        ).rows[0].id
+        expect((await db.query('select reservdag from public.maltider where ratt_id = $1', [vanlig])).rows).toEqual([{ reservdag: false }])
+        await db.query('delete from public.ratter where id = any($1::uuid[])', [[ratt, vanlig]])
+      })
 
       it('sparar en ny rätt och lägger den i måltiden, och använder en vara som redan finns oavsett stora och små bokstäver', async () => {
         const id = await spara(REDIGERARE, null, 'Havregrynsgröt', [{ vara: 'HAVREGRYN', gram: 50, kcal: 370 }, { vara: 'Lingonsylt', gram: 30, kcal: 200, protein: 0.5 }], [4, 'middag'])
@@ -4142,6 +4245,21 @@ describe('längdgränser på textkolumnerna', () => {
     expect(await profilnamn(LD)).toBe('Doris')
   })
 
+  it('ett nytt konto via Google får namnet från Google, men formulärets namn går först', async () => {
+    const nytt = async (epost: string, metadata: Record<string, string>) => {
+      const id = crypto.randomUUID()
+      await db.query('insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)', [id, epost, JSON.stringify(metadata)])
+      return profilnamn(id)
+    }
+    expect(await nytt('g1@gmail.com', { full_name: ' Greta Garbo ', name: 'Greta G', email: 'g1@gmail.com' })).toBe('Greta Garbo')
+    expect(await nytt('g2@gmail.com', { name: 'Gustav' })).toBe('Gustav')
+    expect(await nytt('g3@gmail.com', { full_name: 'G'.repeat(50) })).toBe('G'.repeat(40))
+    // Ett tomt namn från Google hoppas över.
+    expect(await nytt('gunnel@gmail.com', { full_name: '  ', name: '' })).toBe('gunnel')
+    expect(await nytt('g4@gmail.com', { namn: 'Från formuläret', full_name: 'Från Google' })).toBe('Från formuläret')
+    expect(await nytt('g5@gmail.com', { namn: ' ', full_name: 'Gösta' })).toBe('Gösta')
+  })
+
   it('rättens och varans namn och varans kategori får vara högst 80 tecken, varans anteckning högst 300', async () => {
     await som(LA, (tx) => tx.query('insert into public.ratter (tur_id, namn) values ($1, $2)', [tur, text(80)]))
     await forvantaLangd(som(LA, (tx) => tx.query('insert into public.ratter (tur_id, namn) values ($1, $2)', [tur, text(81)])))
@@ -6121,6 +6239,18 @@ describe('påminnelser', () => {
     await db.query(`delete from public.notiser where user_id = '${PIA}' and typ = 'auto_paminnelse'`)
     await db.query('select public.dagliga_paminnelser()')
     expect((await notiser(PIA, 'auto_paminnelse')).map((n) => n.mejl)).toEqual(['ska'])
+  })
+  it('påminner igen när avresan flyttas, men inte när dagarna eller reservdagarna ändras', async () => {
+    await db.query('update public.turer set avresa = $1 where id = $2', [await om(7), tur])
+    await db.query('select public.dagliga_paminnelser()')
+    await db.query('update public.turer set dagar = dagar + 2, reservdagar = reservdagar + 1 where id = $1', [tur])
+    await db.query('select public.dagliga_paminnelser()')
+    expect((await notiser(PIA, 'auto_paminnelse')).map((n) => n.text)).toEqual(['Padjelanta börjar om en vecka.'])
+    // Påminnelsen gällde ett tidigare datum (turen flyttades en vecka framåt efter att den kom). Inför det nya datumet
+    // kommer en ny.
+    await db.query(`update public.notiser set nyckel = replace(nyckel, $1, $2) where user_id = $3`, [await om(7), await om(0), PIA])
+    await db.query('select public.dagliga_paminnelser()')
+    expect((await notiser(PIA, 'auto_paminnelse')).map((n) => n.text)).toEqual(['Padjelanta börjar om en vecka.', 'Padjelanta börjar om en vecka.'])
   })
 
   it('städar lästa notiser äldre än 90 dagar och dolda förfrågningar äldre än 30 dagar', async () => {

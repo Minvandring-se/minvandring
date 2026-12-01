@@ -1,5 +1,6 @@
 import { lazy, Suspense, type ReactNode } from 'react'
-import { Link, Navigate, Route, Routes, useLocation } from 'react-router'
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
+import { FinnsInte } from '@/app/FinnsInte'
 import { Felgrans } from '@/app/Felgrans'
 import { Layout } from '@/app/Layout'
 import { RullaUpp } from '@/app/RullaUpp'
@@ -24,6 +25,13 @@ function Laddar({ text = 'Hämtar …' }: { text?: string }) {
       {text}
     </p>
   )
+}
+
+/** Ramen för en sida som inte finns: den inloggade ramen med sidomenyn, eller den vanliga sidan för den som inte är inloggad. */
+function FinnsInteRam() {
+  const session = useSession()
+  if (session === undefined) return <Laddar />
+  return session ? <AppSkal /> : <Outlet />
 }
 
 /** Sidor som kräver inloggning. Skickar till inloggningen och tillbaka efteråt. */
@@ -69,14 +77,9 @@ export default function App() {
           {mat.inloggadeRutter}
           {vanner.inloggadeRutter}
         </Route>
-        <Route
-          path="*"
-          element={
-            <p>
-              Sidan finns inte. <Link to="/" className="underline hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Till startsidan</Link>
-            </p>
-          }
-        />
+        <Route element={<FinnsInteRam />}>
+          <Route path="*" element={<FinnsInte />} />
+        </Route>
       </Routes>
       </Suspense>
       </Felgrans>

@@ -10,7 +10,7 @@ const MinaTurer = lazy(() => import('./sidor/MinaTurer').then((m) => ({ default:
 const TurOversikt = lazy(() => import('./sidor/TurOversikt').then((m) => ({ default: m.TurOversikt })))
 const TurEtapper = lazy(() => import('./sidor/TurEtapper').then((m) => ({ default: m.TurEtapper })))
 const TurAnteckningar = lazy(() => import('./sidor/TurAnteckningar').then((m) => ({ default: m.TurAnteckningar })))
-const TurKommerSnart = lazy(() => import('./sidor/TurKommerSnart').then((m) => ({ default: m.TurKommerSnart })))
+const TurGammalAdress = lazy(() => import('./sidor/TurGammalAdress').then((m) => ({ default: m.TurGammalAdress })))
 
 /** Turens ram med delsidor. Ramen hämtar turen och deltagarna en gång. Flikarna läggs i den i App.tsx. */
 export const TurRam = lazy(() => import('./sidor/TurRam').then((m) => ({ default: m.TurRam })))
@@ -21,13 +21,13 @@ export const oppnaRutter = <Route path="/ga-med/:kod" element={<GaMed />} />
 /** Sidorna för inloggade, i ramen med sidomeny och bottennavigation. */
 export const inloggadeRutter = <Route path="/turer" element={<MinaTurer />} />
 
-/** Turens flikar, under /tur/:id. Flikarna som inte är byggda än visar Kommer snart, och okända delar översikten. */
+/** Turens flikar, under /tur/:id. Borttagna flikar, gamla adresser och okända delar leder vidare (TurGammalAdress). */
 export const turflikar = (
   <>
     <Route index element={<TurOversikt />} />
     <Route path="etapper" element={<TurEtapper />} />
     <Route path="anteckningar" element={<TurAnteckningar />} />
-    <Route path=":del" element={<TurKommerSnart />} />
-    <Route path="*" element={<TurOversikt />} />
+    <Route path=":del" element={<TurGammalAdress />} />
+    <Route path="*" element={<TurGammalAdress />} />
   </>
 )
