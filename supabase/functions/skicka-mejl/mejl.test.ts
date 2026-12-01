@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { appadress, byggMejl, html, mejlbar } from './mejl'
+import { appadress, byggMejl, html, mejlbar, resendMejl } from './mejl'
 
 const KOD = 'a'.repeat(48)
 
@@ -29,6 +29,17 @@ describe('mejlen om notiser', () => {
     expect(appadress('/tur/1"><script>', '/turer')).toBe('https://www.minvandring.se/turer')
     expect(appadress('/tur/1', '/turer')).toBe('https://www.minvandring.se/tur/1')
     expect(html(`<>&"'`)).toBe('&lt;&gt;&amp;&quot;&#39;')
+  })
+
+  it('har svarsadressen minvandring.se@gmail.com, så att svar når oss', () => {
+    const n = { id: '1', typ: 'tillagd_i_tur', text: 'Oscar lade till dig i Sarek 2027', lank: '/tur/123', epost: 'pia@example.com', kod: KOD }
+    expect(resendMejl(n, 'MinVandring <noreply@minvandring.se>')).toMatchObject({
+      from: 'MinVandring <noreply@minvandring.se>',
+      to: ['pia@example.com'],
+      reply_to: 'minvandring.se@gmail.com',
+      subject: 'Oscar lade till dig i Sarek 2027',
+      headers: { 'List-Unsubscribe': `<https://www.minvandring.se/avregistrera/${KOD}>` },
+    })
   })
 
   it('mejlar bara sorterna som har en text, och stoppar andra', () => {
