@@ -67,7 +67,7 @@ export function nastaSteg(d: Stegdata): Steg[] {
     const { dag, maltid } = d.mat.forsta
     ut.push({
       nyckel: 'mat',
-      text: `Fyll ${maltidsord(maltid)} ${dag.namn.toLowerCase()}`,
+      text: `Planera ${maltidsord(maltid)} ${dag.namn.toLowerCase()}`,
       under: d.mat.saknas === 1 ? '1 måltid saknas' : `${d.mat.saknas} måltider saknas`,
       till: maltidsAdress(d.turId, dag.dag, maltid),
     })
@@ -76,7 +76,7 @@ export function nastaSteg(d: Stegdata): Steg[] {
   if (d.minaUppgifter > 0)
     ut.push({
       nyckel: 'uppgifter',
-      text: d.minaUppgifter === 1 ? 'Du har 1 uppgift i gruppen' : `Du har ${d.minaUppgifter} uppgifter i gruppen`,
+      text: d.minaUppgifter === 1 ? 'Du har 1 sak att göra' : `Du har ${d.minaUppgifter} saker att göra`,
       till: `${oversikt}#att-gora`,
     })
 

@@ -47,9 +47,9 @@ describe('nastaSteg', () => {
       ['Välj datum för turen', null, '/tur/t#andra-uppgifter'],
       ['2 nätter är inte bokade', null, '/tur/t/etapper'],
       ['2 gemensamma saker har ingen som bär', 'Kök och Gas, 2 × 450 g', '/tur/t/packning'],
-      ['Fyll lunch dag 1', '5 måltider saknas', '/tur/t/mat?dag=1&maltid=lunch'],
+      ['Planera lunch dag 1', '5 måltider saknas', '/tur/t/mat?dag=1&maltid=lunch'],
     ])
-    expect(text({ ...d, harDatum: true })).toContain('Du har 1 uppgift i gruppen')
+    expect(text({ ...d, harDatum: true })).toContain('Du har 1 sak att göra')
   })
 
   it('visar inga steg för en tur som har varit', () => {

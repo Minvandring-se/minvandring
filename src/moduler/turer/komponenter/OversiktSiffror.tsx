@@ -61,7 +61,7 @@ function DinViktInnehall({ vikt }: { vikt: Deltagarvikt }) {
   return (
     <div className="space-y-4">
       <div>
-        <p className="text-sm text-muted-foreground">{vikt.vikt.saknas > 0 ? 'Total startvikt, minst' : 'Total startvikt'}</p>
+        <p className="text-sm text-muted-foreground">{vikt.vikt.saknas > 0 ? 'Total startvikt (minst)' : 'Total startvikt'}</p>
         <p className="font-heading text-4xl font-bold tracking-tight tabular-nums">{formateraVikt(vikt.vikt.start)}</p>
         {vikt.vikt.saknas > 0 && <p className="text-sm font-medium text-accent-strong">{vikterSaknas(vikt.vikt.saknas)} i packlistan</p>}
       </div>

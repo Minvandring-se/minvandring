@@ -17,7 +17,7 @@ export function NastaSteg({ steg, className }: { steg: readonly Steg[] | null; c
           <Skelett className="h-11 rounded-lg" />
         </Laddar>
       ) : steg.length === 0 ? (
-        <p className="text-muted-foreground">Allt viktigt är planerat. Titta in igen när något ändras i gruppen.</p>
+        <p className="text-muted-foreground">Inget mer att göra just nu. Titta in igen när något ändras i gruppen.</p>
       ) : (
         <ul className="divide-y divide-border">
           {steg.map((s) => (

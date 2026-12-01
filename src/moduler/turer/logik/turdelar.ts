@@ -72,3 +72,9 @@ export const KOMMANDE: readonly { namn: string; text: string }[] = [
 
 /** Flikarna som visas i turen: bara de delar som är byggda. Det andra står under Det här kommer på översikten. */
 export const BYGGDA_TURDELAR: readonly TurdelInfo[] = TURDELAR.filter((d) => d.byggd)
+
+/** Vart en adress under turen som inte är en flik leder: en byggd del till sin flik, allt annat till översikten. */
+export function malForGammalAdress(turId: string, sokvag: string | undefined): string {
+  const del = delFranSokvag(sokvag)
+  return turdel(del).byggd ? turdelAdress(turId, del) : turdelAdress(turId, 'oversikt')
+}

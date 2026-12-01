@@ -47,7 +47,7 @@ export function Flikrad({
       )}
     >
       {/* Linjen ligger på listan och fliken lägger sin linje över den, så att inget sticker ut under raden som skrollar. */}
-      <ul className={cn('flex gap-2 border-b border-border md:gap-x-3', radbryt ? 'flex-wrap gap-x-1 sm:gap-x-2' : 'w-max min-w-full md:w-auto md:flex-wrap')}>
+      <ul className={cn('flex gap-2 border-b border-border md:gap-x-3', radbryt ? 'flex-wrap' : 'w-max min-w-full md:w-auto md:flex-wrap')}>
         {flikar.map((f) => (
           <li key={f.nyckel} className="-mb-px shrink-0">
             {f.till ? (

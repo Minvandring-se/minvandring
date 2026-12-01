@@ -9,7 +9,7 @@ Status:
 - **Senare**: en egen modul längre fram.
 - **Idé**: inte bestämt.
 
-Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i turen står samlat längst ner under Det här kommer, med namn och en mening per del och utan exempel (`KOMMANDE` i `src/moduler/turer/logik/turdelar.ts`), och turens flikrad visar bara de byggda delarna. Sidorna i menyn som inte finns (Dagbok och Statistik) och Mitt förråds översikt visas som de kommer att se ut, med etiketten ”Kommer snart”. Deras exempelinnehåll ligger i `src/lib/exempeldata.ts` och tas bort när delen byggs på riktigt.
+Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i turen står samlat längst ner under Det här kommer, med namn och en mening per del och utan exempel (`KOMMANDE` i `src/moduler/turer/logik/turdelar.ts`), och turens flikrad visar bara de byggda delarna. Gamla adresser till de borttagna flikarna (`/tur/:id/karta`, `gruppen`, `kostnader` och `sakerhet`) leder till översikten. Exempeldelarna (Redo för avfärd, Resan dit och hem, Delade kostnader, Karta och höjdprofil, Senaste i gruppen, Omröstning, Packläge, Dela och spara, Färdplan och Efter turen i `src/moduler/turer/komponenter/Exempelsektioner.tsx`, med innehållet i `src/lib/exempeldata.ts`) fanns sist i commit `616aec7` (#305), om de behövs som förlaga när delarna byggs. Sidorna i menyn som inte finns (Dagbok och Statistik) och Mitt förråds översikt visas som de kommer att se ut, med etiketten ”Kommer snart”. Deras exempelinnehåll ligger i `src/lib/exempeldata.ts` och tas bort när delen byggs på riktigt.
 
 ## Turen
 

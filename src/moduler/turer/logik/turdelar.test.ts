@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aktivTurdel, delFranSokvag, turdel, turdelAdress, TURDELAR, BYGGDA_TURDELAR, KOMMANDE } from './turdelar'
+import { aktivTurdel, delFranSokvag, turdel, turdelAdress, TURDELAR, BYGGDA_TURDELAR, KOMMANDE, malForGammalAdress } from './turdelar'
 
 describe('turens delar', () => {
   it('har flikarna i skissens ordning', () => {
@@ -49,5 +49,13 @@ describe('flikarna och det som kommer', () => {
     expect(kommande).toContain('Karta')
     expect(kommande).not.toContain('Gruppen')
     expect(kommande.some((n) => BYGGDA_TURDELAR.some((d) => d.namn === n))).toBe(false)
+  })
+})
+
+describe('malForGammalAdress', () => {
+  it('leder borttagna flikar och okända delar till översikten och gamla adresser till sin flik', () => {
+    for (const s of ['karta', 'gruppen', 'kostnader', 'sakerhet', 'finns-inte', undefined]) expect(malForGammalAdress('t', s), String(s)).toBe('/tur/t')
+    expect(malForGammalAdress('t', 'packa')).toBe('/tur/t/packning')
+    expect(malForGammalAdress('t', 'rutt')).toBe('/tur/t/etapper')
   })
 })
