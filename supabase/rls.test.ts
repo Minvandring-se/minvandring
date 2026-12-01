@@ -220,12 +220,12 @@ describe('funktionerna i public', () => {
     'public.mejl_pa_igen()',
   ]
 
-  it('anon kan bara anropa förhandsvyn av en inbjudan', async () => {
+  it('anon kan bara anropa förhandsvyn av en inbjudan och avregistreringen från mejl', async () => {
     const r = await db.query<{ f: string }>(`
       select p.oid::regprocedure::text as f from pg_proc p
       where p.pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute')
       order by 1`)
-    expect(r.rows.map((x) => x.f)).toEqual(['inbjudan_forhandsvy(text)'])
+    expect(r.rows.map((x) => x.f)).toEqual(['avregistrera(text)', 'inbjudan_forhandsvy(text)'])
   })
 
   it('går inte att anropa utan inloggning', async () => {
