@@ -36,7 +36,7 @@ const oppnad = (d: Partial<Matsedelsdata>, utfalld: string | null = null, utanRu
   renderToStaticMarkup(
     <Maltidskolumn
       utanRubrik={utanRubrik}
-      utfalld={utfalld}
+      utfalld={new Set(utfalld ? [utfalld] : [])}
       onUtfall={inget}
       dag={dag1}
       maltid="lunch"
@@ -82,7 +82,7 @@ describe('Maltidsruta', () => {
   it('ger läsaren ingen uppmaning att lägga till', () => {
     const html = ruta({ kanAndra: false })
     expect(html).not.toContain('Lägg till')
-    expect(html).toContain('Inget planerat')
+    expect(html).toContain('>Tom<')
   })
 
   it('markerar en vald tom ruta utan den streckade ramen', () => {

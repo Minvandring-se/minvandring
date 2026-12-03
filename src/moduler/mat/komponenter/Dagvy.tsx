@@ -72,9 +72,9 @@ export function Dagvy({
   perPortion: ReadonlyMap<string, Naring>
   ingredienser: ReadonlyMap<string, readonly string[]>
   atgarder: Maltidsatgarder
-  utfalld: string | null
+  utfalld: ReadonlySet<string>
   markerad: string | null
-  onUtfall: (nyckel: string | null) => void
+  onUtfall: (nyckel: string) => void
   /** Ångra efter Ta bort. */
   fot?: ReactNode
   /** Energin per person för dagen, i snitt. minst när någon rätt saknar energi. */

@@ -43,11 +43,12 @@ export function Maltidskolumn({
   perPortion: ReadonlyMap<string, Naring>
   ingredienser: ReadonlyMap<string, readonly string[]>
   atgarder: Maltidsatgarder
-  /** Nyckeln för den utfällda rätten i dagvyn (utfallningsnyckel). */
-  utfalld: string | null
+  /** Nycklarna för de utfällda rätterna i dagvyn (utfallningsnyckel). */
+  utfalld: ReadonlySet<string>
   /** Nyckeln för rätten som statusraden ledde till. */
   markerad?: string | null
-  onUtfall: (nyckel: string | null) => void
+  /** Fäller ut eller ihop en rätt. */
+  onUtfall: (nyckel: string) => void
   /** Måltiden man öppnade dagen från. Den markeras. */
   vald?: boolean
   utanRubrik?: boolean
@@ -107,9 +108,9 @@ export function Maltidskolumn({
                 portion={perPortion.get(g.rattId)}
                 ingredienser={ingredienser.get(g.rattId) ?? []}
                 vad={vad}
-                utfalld={utfalld === n}
+                utfalld={utfalld.has(n)}
                 markerad={markerad === n}
-                onVaxla={() => onUtfall(utfalld === n ? null : n)}
+                onVaxla={() => onUtfall(n)}
                 onVem={atgarder.onVem}
                 onTaBort={atgarder.onTaBort}
               />
@@ -130,7 +131,7 @@ export function Maltidskolumn({
           )}
         </div>
       )}
-      {!kanAndra && alla.length === 0 && utanRubrik && <p className="px-1 text-sm text-muted-foreground">Inget planerat.</p>}
+      {!kanAndra && alla.length === 0 && utanRubrik && <p className="px-1 text-sm text-muted-foreground">Tom</p>}
     </section>
   )
 }

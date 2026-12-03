@@ -68,15 +68,23 @@ export function Matsedel({
   const vandring = dagar.filter((d) => !d.reserv)
   const reserv = dagar.filter((d) => d.reserv)
   const [reservOppen, setReservOppen] = useState(false)
-  const [utfalld, setUtfalld] = useState<string | null>(markerad?.nyckel ?? null)
+  // Rätterna som är utfällda. Varje rätt fälls ut och ihop för sig, och inget stängs av sig självt.
+  const [utfalld, setUtfalld] = useState<ReadonlySet<string>>(() => new Set(markerad ? [markerad.nyckel] : []))
+  const vaxla = (nyckel: string) =>
+    setUtfalld((u) => {
+      const ny = new Set(u)
+      if (ny.has(nyckel)) ny.delete(nyckel)
+      else ny.add(nyckel)
+      return ny
+    })
   const [borttagen, setBorttagen] = useState<Borttagen | null>(null)
   const [aterstaller, setAterstaller] = useState(false)
 
-  // Statusraden fäller ut rätten den leder till, också samma rätt igen (n räknas upp).
+  // Statusraden fäller ut rätten den leder till, utöver de som redan är öppna (n räknas upp).
   const [settMarkering, setSettMarkering] = useState(markerad?.n ?? 0)
   if (markerad && markerad.n !== settMarkering) {
     setSettMarkering(markerad.n)
-    setUtfalld(markerad.nyckel)
+    setUtfalld((u) => new Set(u).add(markerad.nyckel))
   }
 
   // Dagen i mobil: den öppna, den i adressen, annars den första där något saknas.
@@ -225,7 +233,7 @@ export function Matsedel({
               atgarder={kolumnAtgarder}
               utfalld={utfalld}
               markerad={markerad?.nyckel ?? null}
-              onUtfall={setUtfalld}
+              onUtfall={vaxla}
             />
           </Panel>
         )}
@@ -251,7 +259,7 @@ export function Matsedel({
           <summary className="flex min-h-14 cursor-pointer items-center gap-4 rounded-ruta px-4 py-2 transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
             <span className="shrink-0 font-heading text-lg font-semibold">{reserv.length === 1 ? 'Reservdag' : 'Reservdagar'}</span>
             <span className="min-w-0 flex-1 text-sm text-muted-foreground">
-              {antalReserv === 0 ? 'Inget planerat.' : antalReserv === 1 ? '1 måltid planerad.' : `${antalReserv} måltider planerade.`} {RESERVTEXT}
+              {antalReserv === 0 ? 'Tom.' : antalReserv === 1 ? '1 måltid planerad.' : `${antalReserv} måltider planerade.`} {RESERVTEXT}
             </span>
             <ChevronDown className="size-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
           </summary>
@@ -272,7 +280,7 @@ export function Matsedel({
           atgarder={kolumnAtgarder}
           utfalld={utfalld}
           markerad={markerad?.nyckel ?? null}
-          onUtfall={setUtfalld}
+          onUtfall={vaxla}
           fot={angraRad || undefined}
           energi={energi(oppen.dag)}
           meddelande={meddelande}

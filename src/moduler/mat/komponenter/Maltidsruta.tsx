@@ -1,5 +1,6 @@
 import { Plus, TriangleAlert } from 'lucide-react'
 import { Ikon } from '@/components/ikoner/Ikon'
+import { Initial } from '@/moduler/mat/komponenter/Initial'
 import { IkonKnapp } from '@/components/ui/ikonKnapp'
 import type { ReactNode } from 'react'
 import { MALTIDSIKON } from '@/moduler/mat/komponenter/maltidsikon'
@@ -77,8 +78,8 @@ export function Maltidsruta({
     plus ? (
       <div className="relative h-full">
         {knapp}
-        {/* En gul cirkel med mörkt plus, så att plusset syns också på den vita rutan. Tryckytan är 44 px. */}
-        <IkonKnapp etikett={`Lägg till i ${vad}`} onClick={onSnabbLagg} className="group/plus absolute top-1 right-1">
+        {/* En gul cirkel med mörkt plus i nedre högra hörnet, så att plusset syns också på den vita rutan. Tryckytan är 44 px. */}
+        <IkonKnapp etikett={`Lägg till i ${vad}`} onClick={onSnabbLagg} className="group/plus absolute right-1 bottom-1">
           <span className="flex size-8 items-center justify-center rounded-full bg-hjortron text-yta-stark transition-transform group-hover/plus:scale-110">
             <Plus className="size-5" strokeWidth={2.5} aria-hidden />
           </span>
@@ -87,7 +88,8 @@ export function Maltidsruta({
     ) : (
       knapp
     )
-  const ramMedPlus = cn(ram, 'hover:bg-muted', plus && 'pr-12')
+  // Plusset sitter i nedre högra hörnet. I rutnätet får rätterna hela bredden och plusset en egen rad i botten.
+  const ramMedPlus = cn(ram, 'hover:bg-muted', plus && (medMaltid ? 'pr-12' : 'pb-11'))
   const ikon = medMaltid && (
     <span className="flex w-20 shrink-0 flex-col gap-1 text-sm text-muted-foreground">
       <Ikon namn={MALTIDSIKON[maltid]} className="text-primary" />
@@ -103,7 +105,7 @@ export function Maltidsruta({
         id={maltidsrutaId(dag.dag, maltid)}
         onClick={plus ? onSnabbLagg : onOppna}
         aria-pressed={plus ? undefined : vald}
-        aria-label={data.kanAndra ? `Lägg till ${vad}` : `${namnen} ${dag.namn.toLowerCase()}, inget planerat`}
+        aria-label={data.kanAndra ? `Lägg till ${vad}` : `${namnen} ${dag.namn.toLowerCase()}, tom`}
         className={cn(ram, !vald && 'border-dashed', !vald && (viktig ? 'border-accent' : 'border-border'))}
       >
         {ikon}
@@ -113,7 +115,7 @@ export function Maltidsruta({
             Lägg till {maltidsord(maltid)}
           </span>
         ) : (
-          <span className="text-sm text-muted-foreground">Inget planerat</span>
+          <span className="text-sm text-muted-foreground">Tom</span>
         )}
       </button>
     )
@@ -149,17 +151,19 @@ export function Maltidsruta({
       </span>
       {ikon}
       <span className="flex min-w-0 flex-1 flex-col gap-1 self-stretch text-sm leading-snug">
-        {/* En rad per rätt: en prick i bärarens färg (streckad ring när ingen bär), namnet, antalet och kostvarningen. */}
+        {/* En rad per rätt: bärarens initial i personfärgen (streckad ring när ingen bär), namnet, antalet och kostvarningen. */}
         <span className="flex flex-col divide-y divide-border">
           {ruta.rader.map((r) => {
             const kost = korttext(r.maltider, { uppslag, atare, personer, behov: minaBehov })
             return (
               <span key={r.rattId} className="flex min-w-0 items-start gap-1.5 py-1.5 first:pt-0 last:pb-0">
-                <span aria-hidden className="mt-1.5 flex shrink-0 gap-0.5">
+                <span aria-hidden className="flex shrink-0 gap-0.5">
                   {r.barare.slice(0, 2).map((id) => (
-                    <span key={id} className="size-2 rounded-full" style={{ backgroundColor: farger.get(id) }} />
+                    <Initial key={id} namn={namnFor(id)} farg={farger.get(id)} className="size-[18px] text-[10px]" />
                   ))}
-                  {(r.barare.length === 0 || r.utanBarare) && <span className="size-2 rounded-full border border-dashed border-muted-foreground" />}
+                  {(r.barare.length === 0 || r.utanBarare) && (
+                    <span className="flex size-[18px] items-center justify-center rounded-full border border-dashed border-muted-foreground text-[10px] text-muted-foreground">?</span>
+                  )}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{r.text}</span>
@@ -182,7 +186,7 @@ export function Maltidsruta({
               </span>
             )
           })}
-          {ruta.fler > 0 && <span className="py-1.5 pb-0 pl-3.5 text-muted-foreground">och {ruta.fler} till</span>}
+          {ruta.fler > 0 && <span className="py-1.5 pb-0 pl-3.5 text-muted-foreground">och {ruta.fler} {ruta.fler === 1 ? 'rätt' : 'rätter'} till</span>}
         </span>
         {barareText}
         {saknarText && <span className="text-xs font-medium wrap-anywhere text-accent-strong">{saknarText}</span>}
