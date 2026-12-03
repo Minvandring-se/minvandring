@@ -138,7 +138,8 @@ export function ValjRatt({
   const [oppnare] = useState(() => (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement ? document.activeElement : null))
   // Formuläret man kom tillbaka från: 'ny' eller rättens id. Knappen som öppnade det får fokus i listan.
   const [tillbakaFran, setTillbakaFran] = useState<string | null>(null)
-  const aterfokus = () => oppnare
+  // Har knappen ritats om under tiden (en tom ruta som fick en rätt) hittas den nya med samma id.
+  const aterfokus = () => (oppnare && !oppnare.isConnected && oppnare.id ? document.getElementById(oppnare.id) : oppnare)
   const [fel, setFel] = useState(false)
   const [valjer, setValjer] = useState(false)
   const [fraga, setFraga] = useState<{ text: string; gor: () => Promise<boolean> } | null>(null)

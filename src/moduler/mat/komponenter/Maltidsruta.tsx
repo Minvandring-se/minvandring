@@ -102,7 +102,7 @@ export function Maltidsruta({
         type="button"
         id={maltidsrutaId(dag.dag, maltid)}
         onClick={plus ? onSnabbLagg : onOppna}
-        aria-pressed={vald}
+        aria-pressed={plus ? undefined : vald}
         aria-label={data.kanAndra ? `Lägg till ${vad}` : `${namnen} ${dag.namn.toLowerCase()}, inget planerat`}
         className={cn(ram, !vald && 'border-dashed', !vald && (viktig ? 'border-accent' : 'border-border'))}
       >

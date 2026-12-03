@@ -299,7 +299,6 @@ function etikett(maltid: Maltid): string {
   return ord.charAt(0).toUpperCase() + ord.slice(1)
 }
 
-/** Raden under dagens namn: "Alla har mat", eller det viktigaste som saknas. */
 /**
  * Sant när turen inte har någon rätt alls. Då är inget fel än: tomma måltider är neutrala, dagarna har ingen rost status
  * och statusraden säger hur många måltider det finns att planera.
@@ -308,6 +307,7 @@ export function tomTur(u: Pick<Underlag, 'maltider' | 'uppslag'>): boolean {
   return !u.maltider.some((m) => u.uppslag.ratter.has(m.ratt_id))
 }
 
+/** Raden under dagens namn: "Alla har mat", eller det viktigaste som saknas. */
 export function dagsstatus(dag: Matdag, u: Underlag): { klar: boolean; text: string } {
   const l = dagslage(dag, u)
   if (l.tomma.length > 0) return { klar: false, text: l.tomma.length === 1 ? `${etikett(l.tomma[0])} tom` : `${l.tomma.length} måltider tomma` }
