@@ -55,6 +55,14 @@
   --color-yta-stark-muted: #c9dacf;
   /* Tunna linjer, kanter och förloppslistens spår på den mörkgröna ytan. */
   --color-yta-stark-linje: #4b6a5a;
+  /* Reservdagen: en dämpad blågrå ton, så att den syns som reserv och inte som en vanlig dag. Bandet i dagvyn (reserv),
+     texten på det (reserv-foreground och reserv-muted), kolumnernas och rutornas yta (reserv-soft) och den streckade
+     ramen (reserv-linje). */
+  --color-reserv: #dde4eb;
+  --color-reserv-foreground: #26323d;
+  --color-reserv-muted: #4a5a69;
+  --color-reserv-soft: #f1f4f7;
+  --color-reserv-linje: #8b9bab;
   /* Text och symboler ovanpå foton. Ljus i båda lägena, eftersom fotot inte byter färg. */
   --color-pa-bild: #ffffff;
   /*
@@ -202,6 +210,11 @@ html[data-tema='mork'] {
   --color-yta-stark-foreground: #e8efe9;
   --color-yta-stark-muted: #a3b3a9;
   --color-yta-stark-linje: #3d5a4c;
+  --color-reserv: #2b343d;
+  --color-reserv-foreground: #e4eaf0;
+  --color-reserv-muted: #aebbc7;
+  --color-reserv-soft: #1d242b;
+  --color-reserv-linje: #5f6e7c;
   --color-meny: #090e0c;
   --color-sokfalt: #f7faf7;
   --color-sokfalt-foreground: #1c2420;
@@ -257,6 +270,11 @@ html[data-tema='mork'] {
     --color-yta-stark-foreground: #e8efe9;
     --color-yta-stark-muted: #a3b3a9;
     --color-yta-stark-linje: #3d5a4c;
+    --color-reserv: #2b343d;
+    --color-reserv-foreground: #e4eaf0;
+    --color-reserv-muted: #aebbc7;
+    --color-reserv-soft: #1d242b;
+    --color-reserv-linje: #5f6e7c;
     --color-meny: #090e0c;
     --color-sokfalt: #f7faf7;
     --color-sokfalt-foreground: #1c2420;

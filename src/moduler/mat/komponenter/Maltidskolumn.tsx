@@ -8,7 +8,7 @@ import { Rattrad } from '@/moduler/mat/komponenter/Rattrad'
 import { Button } from '@/components/ui/button'
 import { SokFalt } from '@/components/ui/sokfalt'
 import { atareFor, grupperaMaltid, MALTIDER, maltidsord, type Matdag, type Naring } from '@/moduler/mat/logik/mat'
-import { kolumnstatus, utfallningsnyckel } from '@/moduler/mat/logik/matsedel'
+import { kolumnstatus, kortnamn, utfallningsnyckel } from '@/moduler/mat/logik/matsedel'
 import type { Maltid, Maltidsrad } from '@/lib/typer'
 import { cn } from '@/lib/utils'
 
@@ -78,13 +78,20 @@ export function Maltidskolumn({
   // Den valda personens rätter först. sort är stabil, så ordningen i övrigt står kvar.
   const nedtonad = (r: Maltidsrad) => !!visa && !atareFor(r.id, atare, ids).includes(visa)
   const grupper = grupperaMaltid(alla, nyckel).sort((a, b) => Number(nedtonad(a.rader[0])) - Number(nedtonad(b.rader[0])))
+  // Namnen som står på flera rader, till exempel två påsar som båda heter Kyckling tikka masala. De får märket under.
+  const namn = (rattId: string) => {
+    const r = uppslag.ratter.get(rattId)
+    return r ? kortnamn(r, uppslag.pasar).toLowerCase() : ''
+  }
+  const rattIds = [...new Set(grupper.map((g) => g.rattId))]
+  const dubbla = new Set(rattIds.map(namn).filter((n, i, alla) => alla.indexOf(n) !== i))
   return (
     <section
       aria-labelledby={utanRubrik ? undefined : `kolumn-${dag.dag}-${maltid}`}
       aria-current={vald && !utanRubrik ? 'true' : undefined}
       className={cn(
         'flex min-w-0 flex-col gap-2 rounded-ruta',
-        !utanRubrik && 'border border-border bg-muted/50 p-2.5',
+        !utanRubrik && (dag.reserv ? 'border border-dashed border-reserv-linje bg-reserv-soft p-2.5' : 'border border-border bg-muted/50 p-2.5'),
         !utanRubrik && problem && 'border-t-4 border-t-accent',
         vald && !utanRubrik && 'ring-2 ring-primary',
       )}>
@@ -109,6 +116,7 @@ export function Maltidskolumn({
                 key={g.rader[0].id}
                 rader={g.rader}
                 nedtonad={nedtonad(g.rader[0])}
+                visaMarke={dubbla.has(namn(g.rattId))}
                 tvaRader={utanRubrik}
                 data={data}
                 portion={perPortion.get(g.rattId)}

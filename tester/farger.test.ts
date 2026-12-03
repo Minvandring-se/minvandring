@@ -14,6 +14,10 @@ const enhetensMorka = fargvariabler(/html:not\(\[data-tema\]\) \{([^}]*)\}/.exec
 // Text och yta som används tillsammans. Text kräver 4,5:1 (WCAG AA), accent och fokusring som markering 3:1.
 const PAR: [text: string, yta: string, krav: number][] = [
   ['foreground', 'background', 4.5],
+  ['reserv-foreground', 'reserv', 4.5],
+  ['reserv-muted', 'reserv', 4.5],
+  ['foreground', 'reserv-soft', 4.5],
+  ['muted-foreground', 'reserv-soft', 4.5],
   ['foreground', 'card', 4.5],
   ['foreground', 'muted', 4.5],
   ['foreground', 'primary-soft', 4.5],

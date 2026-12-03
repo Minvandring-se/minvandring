@@ -112,6 +112,17 @@ describe('rutinnehall', () => {
     expect(fem.alla).toHaveLength(5)
   })
 
+  it('visar märket när två påsar i måltiden heter likadant', () => {
+    const tva = { ...uppslag, pasar: new Map([...pasar, ['p-curry2', { ...pasar.get('p-curry')!, id: 'p-curry2', marke: 'Annat märke' }]]), ratter: new Map([...uppslag.ratter, ['curry2', ratt('curry2', 'Annat märke Asian Curry', 'p-curry2')]]) }
+    const r = rader(1, 'lunch', ['curry', ['o']], ['curry2', ['a']], ['soppa', ['e']])
+    const ruta = rutinnehall(r.maltider, tva, r.atare, ids, { korta })
+    expect(ruta.rader.map((x) => [x.text, x.marke])).toEqual([
+      ['Asian Curry', 'Test'],
+      ['Asian Curry', 'Annat märke'],
+      ['Linssoppa', null],
+    ])
+  })
+
   it('kortar bara påsarnas namn, så att Gryta och Gryta (2) går att skilja åt', () => {
     expect(kortnamn(ratt('x', 'Test Asian Curry', 'p-curry'), pasar)).toBe('Asian Curry')
     expect(kortnamn(ratt('x', 'Gryta (2)'), pasar)).toBe('Gryta (2)')
@@ -253,6 +264,9 @@ describe('dagvyn', () => {
     expect(kolumnstatus(dag1, 'lunch', null, u)).toEqual({ ton: 'problem', text: 'Tom' })
     expect(kolumnstatus(dag1, 'mellanmal', null, u)).toEqual({ ton: 'info', text: 'Frivilligt' })
     expect(kolumnstatus(reserv, 'lunch', null, u)).toEqual({ ton: 'info', text: 'Frivilligt' })
+    // Reservdagen visar aldrig rost, inte heller när rätten inte passar eller någon saknar mat.
+    const reservCurry = underlag(rader(-1, 'lunch', ['curry', ['o']]))
+    expect(kolumnstatus(reserv, 'lunch', null, reservCurry)).toEqual({ ton: 'info', text: '1 rätt' })
     const delvis = underlag(rader(1, 'lunch', ['risotto', ['o']]))
     expect(kolumnstatus(dag1, 'lunch', null, delvis)).toEqual({ ton: 'problem', text: '3 saknar mat' })
     // Med en vald person gäller etiketten personen.

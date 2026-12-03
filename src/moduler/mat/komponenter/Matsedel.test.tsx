@@ -127,6 +127,14 @@ describe('Maltidsruta', () => {
     expect(html.indexOf('>Alla<')).toBeLessThan(html.indexOf('lucide-backpack'))
   })
 
+  it('ger reservdagens rutor streckad kant och den blågrå ytan, utan rost kostrad', () => {
+    const [, reserv] = matdagar(1, 1)
+    const html = renderToStaticMarkup(<Maltidsruta dag={reserv} maltid="lunch" data={{ ...grund, maltider: [{ ...rad('m1', 'pase'), dag: -1 }] }} onOppna={inget} />)
+    expect(html).toContain('border-dashed border-reserv-linje bg-reserv-soft')
+    expect(html).toContain('Passar inte Oscar')
+    expect(html).not.toContain('text-accent-strong')
+  })
+
   it('ger namnet två rader med en eller två rätter, och en med fler', () => {
     expect(ruta({ maltider: [rad('m1', 'gryta')] })).toContain('line-clamp-2')
     const tre = ruta({ maltider: [rad('m1', 'gryta'), rad('m2', 'pase'), rad('m3', 'jatte')] })

@@ -95,7 +95,7 @@ export function Maltidsruta({
         onClick={plus ? onSnabbLagg : onOppna}
         aria-pressed={plus ? undefined : vald}
         aria-label={data.kanAndra ? `Lägg till ${vad}` : `${namnen} ${dag.namn.toLowerCase()}, tom`}
-        className={cn(ram, !vald && 'border-dashed', !vald && (viktig ? 'border-accent' : 'border-border'))}
+        className={cn(ram, !vald && 'border-dashed', !vald && (viktig ? 'border-accent' : dag.reserv ? 'border-reserv-linje bg-reserv-soft' : 'border-border'))}
       >
         {ikon}
         {data.kanAndra ? (
@@ -123,7 +123,7 @@ export function Maltidsruta({
       onClick={onOppna}
       aria-pressed={vald}
       title={ruta.alla.join('\n')}
-      className={cn(ramMedPlus, 'border-border bg-card')}
+      className={cn(ramMedPlus, dag.reserv ? 'border-dashed border-reserv-linje bg-reserv-soft' : 'border-border bg-card')}
     >
       <span className="sr-only">
         {namnen} {dag.namn.toLowerCase()}:
@@ -150,8 +150,10 @@ export function Maltidsruta({
                 {!medMaltid && atarna}
                 <span className="min-w-0 flex-1">
                   <Rattnamn namn={r.text} className={cn('block font-medium', fa || medMaltid ? 'line-clamp-2' : 'truncate')} />
+                  {r.marke && <span className="block truncate text-xs text-muted-foreground">{r.marke}</span>}
                   {kost && (
-                    <span className="flex items-start gap-1 text-xs font-medium text-accent-strong">
+                    // En reservdag visar inget i rost, så kosten står dämpad där.
+                    <span className={cn('flex items-start gap-1 text-xs font-medium', dag.reserv ? 'text-muted-foreground' : 'text-accent-strong')}>
                       <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden />
                       <span className="line-clamp-2 wrap-anywhere">{kost}</span>
                     </span>
