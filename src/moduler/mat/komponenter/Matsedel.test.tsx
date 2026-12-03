@@ -113,7 +113,11 @@ describe('Maltidsruta', () => {
     const html = ruta({ maltider: [rad('m1', 'gryta', 'l')] })
     expect(html).toContain('>Alla<')
     expect(html).toContain('title="Lisa bär"')
-    expect(ruta({ maltider: [rad('m1', 'gryta')], atare: [{ maltid_id: 'm1', deltagare_id: 'l' }] })).toContain('>L<')
+    expect(ruta({ maltider: [rad('m1', 'gryta')], atare: [{ maltid_id: 'm1', deltagare_id: 'l' }] })).toContain('title="Lisa äter"')
+    // Ätarna står före namnet och ryggsäcken med bäraren efter.
+    expect(html.indexOf('>Alla<')).toBeLessThan(html.indexOf('>Gryta<'))
+    expect(html.indexOf('lucide-backpack')).toBeGreaterThan(html.indexOf('>Gryta<'))
+    expect(ruta({ maltider: [rad('m1', 'gryta')] })).toContain('title="Ingen bär än"')
   })
 
   it('ger namnet två rader med en eller två rätter, och en med fler', () => {

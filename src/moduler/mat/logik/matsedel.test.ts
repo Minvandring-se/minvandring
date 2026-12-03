@@ -5,6 +5,7 @@ import {
   raderForPerson,
   kortaNamn,
   atartext,
+  atarvisning,
   tolkaVisa,
   dagsstatus,
   grannmaltid,
@@ -304,6 +305,15 @@ describe('adressen', () => {
 })
 
 describe('personfiltret', () => {
+  it('visar vilka som äter som Alla, initialerna för en eller två, eller hur många av alla', () => {
+    expect(atarvisning(ids, ids)).toEqual({ typ: 'alla', personer: ids, antal: null, per: null })
+    expect(atarvisning(['e', 'o'], ids)).toMatchObject({ typ: 'personer', personer: ['o', 'e'] })
+    expect(atarvisning(['o', 'a', 'e'], ids)).toMatchObject({ typ: 'antal', antal: '3 av 4' })
+    expect(atarvisning(ids, ids, 3)).toMatchObject({ typ: 'alla', per: '3 var' })
+    expect(atarvisning(['a'], ids, 6)).toMatchObject({ typ: 'personer', per: '6 st' })
+    expect(atarvisning([], ids, 2)).toMatchObject({ typ: 'ingen', per: null })
+  })
+
   it('ger korta namn som går att skilja åt', () => {
     const namn = kortaNamn([
       { id: '1', namn: 'Adde' },

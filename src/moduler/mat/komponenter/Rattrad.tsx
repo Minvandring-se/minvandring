@@ -1,10 +1,11 @@
 import { ChevronDown, ChevronRight, Trash2, TriangleAlert } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
+import { Atare, Barare } from '@/moduler/mat/komponenter/AtareOchBarare'
 import { Initial } from '@/moduler/mat/komponenter/Initial'
 import type { Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
 import { knappStil } from '@/components/ui/knappStil'
 import { atareFor, formateraKcal, kcalPer100g, orimligPortion, type Naring } from '@/moduler/mat/logik/mat'
-import { atartext, atesAv, kortnamn, radkost, varningarForRad } from '@/moduler/mat/logik/matsedel'
+import { atarvisning, atesAv, kortnamn, radkost, varningarForRad } from '@/moduler/mat/logik/matsedel'
 import type { Maltidsrad } from '@/lib/typer'
 import { uppraknade } from '@/lib/texter'
 import { cn } from '@/lib/utils'
@@ -38,8 +39,8 @@ function Vemrad({ etikett, varde, initial, onAndra, andraEtikett }: { etikett: s
 }
 
 /**
- * En rätt i dagvyn och i mobilens blad, som en kompakt rad: namnet, vilka som äter, bärarens initial och en kort
- * kostrad. Nedtonad när personen i personfiltret inte äter den. Ett tryck fäller ut den på plats med Äter, Bär, varningarna, Detaljer och Ta bort. Bara en rätt är utfälld
+ * En rätt i dagvyn och i mobilens blad, som en kompakt rad: vilka som äter till vänster, namnet och en kort kostrad, och
+ * bäraren med en ryggsäck till höger. Nedtonad när personen i personfiltret inte äter den. Ett tryck fäller ut den på plats med Äter, Bär, varningarna, Detaljer och Ta bort. Bara en rätt är utfälld
  * åt gången, och det styrs av den som ritar raderna. Ligger samma rätt flera gånger med samma ätare och bärare visas
  * den en gång med antalet.
  */
@@ -71,7 +72,7 @@ export function Rattrad({
   onVem: (rader: readonly Maltidsrad[]) => void
   onTaBort: (rad: Maltidsrad) => void
 }) {
-  const { uppslag, personer, farger, korta, visa, atare, behov, kanAndra } = data
+  const { uppslag, personer, farger, visa, atare, behov, kanAndra } = data
   const ref = useRef<HTMLLIElement>(null)
   useEffect(() => {
     if (!markerad) return
@@ -88,7 +89,7 @@ export function Rattrad({
   const pase = ratt.matprodukt_id ? uppslag.pasar.get(ratt.matprodukt_id) : undefined
   const vilka = atareFor(rad.id, atare, ids)
   const antal = vilka.length * rader.length
-  const vemAter = atartext(vilka, ids, korta, rader.length)
+  const visning = atarvisning(vilka, ids, rader.length)
   const namnFor = (id: string) => personer.find((p) => p.id === id)?.namn ?? 'En tidigare deltagare'
   const aterText = vilka.length === ids.length ? (ids.length > 1 ? `Alla ${ids.length}` : (personer[0]?.namn ?? 'Alla')) : uppraknade(personer.filter((p) => vilka.includes(p.id)).map((p) => p.namn))
   const barare = rad.bars_av ? (personer.find((p) => p.id === rad.bars_av)?.namn ?? 'En tidigare deltagare') : null
@@ -112,6 +113,11 @@ export function Rattrad({
         onClick={onVaxla}
         className="flex min-h-13 w-full items-center gap-2 rounded-ruta px-3 py-2.5 text-left text-base leading-snug transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
+        {personer.length > 1 && (
+          <span className={cn('flex min-h-6 shrink-0 items-center self-start', nedtonad && 'opacity-60')}>
+            <Atare visning={visning} namnFor={namnFor} farger={farger} storlek="stor" />
+          </span>
+        )}
         <span className={cn('min-w-0 flex-1', nedtonad && 'text-muted-foreground')}>
           <span className={cn('font-medium wrap-anywhere', !utfalld && 'line-clamp-2')}>{kortnamn(ratt, uppslag.pasar)}</span>
           {kost && (
@@ -122,15 +128,14 @@ export function Rattrad({
           )}
         </span>
         {personer.length > 1 && (
-          <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
-            <span aria-hidden>{vemAter}</span>
-            <span className="sr-only">
-              , {atesAv(vilka, ids, namnFor)}, {antal} {antal === 1 ? 'portion' : 'portioner'}
-            </span>
+          <span className="sr-only">
+            , {atesAv(vilka, ids, namnFor)}, {antal} {antal === 1 ? 'portion' : 'portioner'}
           </span>
         )}
         {nedtonad && visa && <span className="sr-only">, äts inte av {namnFor(visa)}</span>}
-        <span className={cn('flex shrink-0', nedtonad && 'opacity-60')}>{initial}</span>
+        <span className={cn('flex shrink-0', nedtonad && 'opacity-60')}>
+          <Barare barare={rad.bars_av ? [rad.bars_av] : []} namnFor={namnFor} farger={farger} storlek="stor" />
+        </span>
         <span className="sr-only">{barare ? `, ${barare} bär` : ', ingen bär än'}</span>
         <ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform', utfalld && 'rotate-180')} aria-hidden />
       </button>

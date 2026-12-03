@@ -1,0 +1,75 @@
+import { Backpack } from 'lucide-react'
+import { Bricka } from '@/components/ui/bricka'
+import { Initial } from '@/moduler/mat/komponenter/Initial'
+import type { Atarvisning } from '@/moduler/mat/logik/matsedel'
+import { cn } from '@/lib/utils'
+
+/** Storleken på initialerna: liten i rutnätets rutor, större i dagvyns och bladets rader. */
+type Storlek = 'liten' | 'stor'
+const CIRKEL: Record<Storlek, string> = { liten: 'size-[18px] text-[10px]', stor: 'size-6 text-[11px]' }
+
+/**
+ * Vilka som äter, till vänster i en rad: en liten etikett "Alla", initialerna i personfärgen för en eller två, eller
+ * "3 av 4". Var och en äter flera: "3 var" efter. Dekoration: raden säger samma sak för skärmläsare.
+ */
+export function Atare({
+  visning,
+  namnFor,
+  farger,
+  storlek = 'liten',
+}: {
+  visning: Atarvisning
+  namnFor: (id: string) => string
+  farger: ReadonlyMap<string, string>
+  storlek?: Storlek
+}) {
+  return (
+    <span aria-hidden className="flex shrink-0 items-center gap-1 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+      {visning.typ === 'alla' && <Bricka className={cn('px-2 py-0', storlek === 'liten' ? 'text-[11px]' : 'text-xs')}>Alla</Bricka>}
+      {visning.typ === 'personer' && (
+        <span className="flex gap-0.5">
+          {visning.personer.map((id) => (
+            <Initial key={id} namn={namnFor(id)} farg={farger.get(id)} title={`${namnFor(id)} äter`} className={CIRKEL[storlek]} />
+          ))}
+        </span>
+      )}
+      {visning.typ === 'antal' && <span className="font-medium">{visning.antal}</span>}
+      {visning.typ === 'ingen' && <span>Ingen</span>}
+      {visning.per && <span>{visning.per}</span>}
+    </span>
+  )
+}
+
+/**
+ * Vem som bär, till höger i en rad: en liten ryggsäck och bärarens initial i personfärgen, eller en streckad ring med
+ * "?" när ingen bär. Hovring säger "Adde bär". Dekoration: raden säger samma sak för skärmläsare.
+ */
+export function Barare({
+  barare,
+  utanBarare = false,
+  namnFor,
+  farger,
+  storlek = 'liten',
+}: {
+  /** De som bär, i turens ordning. Visar högst två. */
+  barare: readonly string[]
+  /** Någon av raderna har ingen som bär. */
+  utanBarare?: boolean
+  namnFor: (id: string) => string
+  farger: ReadonlyMap<string, string>
+  storlek?: Storlek
+}) {
+  const ingen = barare.length === 0 || utanBarare
+  const title = [...barare.slice(0, 2).map((id) => `${namnFor(id)} bär`), ...(ingen ? ['Ingen bär än'] : [])].join(', ')
+  return (
+    <span aria-hidden title={title} className="flex shrink-0 items-center gap-0.5">
+      <Backpack className={cn('shrink-0 text-muted-foreground', storlek === 'liten' ? 'size-3.5' : 'size-4')} />
+      {barare.slice(0, 2).map((id) => (
+        <Initial key={id} namn={namnFor(id)} farg={farger.get(id)} className={CIRKEL[storlek]} />
+      ))}
+      {ingen && (
+        <span className={cn('flex items-center justify-center rounded-full border border-dashed border-muted-foreground text-muted-foreground', CIRKEL[storlek])}>?</span>
+      )}
+    </span>
+  )
+}

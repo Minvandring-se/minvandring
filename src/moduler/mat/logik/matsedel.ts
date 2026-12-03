@@ -85,7 +85,32 @@ export function kortaNamn(personer: readonly Person[]): Map<string, string> {
 }
 
 /**
- * Vilka som äter en rätt, i högerkanten av rutorna och dagvyns rader: "Alla" när alla som deltar äter, initialerna för
+ * Vilka som äter en rätt, som det visas till vänster i varje rad: alla (en liten etikett "Alla"), en eller två
+ * personer (deras initialer i personfärgen) eller hur många av alla ("3 av 4"). per är "3 var" när var och en äter
+ * flera av samma rätt, och "3 st" för en person.
+ */
+export interface Atarvisning {
+  typ: 'alla' | 'personer' | 'antal' | 'ingen'
+  /** De som äter, i turens ordning. */
+  personer: string[]
+  /** "3 av 4" för typen antal. */
+  antal: string | null
+  per: string | null
+}
+
+export function atarvisning(atare: readonly string[], personer: readonly string[], perPerson = 1): Atarvisning {
+  const vilka = personer.filter((p) => atare.includes(p))
+  const typ = vilka.length === 0 ? 'ingen' : vilka.length === personer.length ? 'alla' : vilka.length <= 2 ? 'personer' : 'antal'
+  return {
+    typ,
+    personer: vilka,
+    antal: typ === 'antal' ? `${vilka.length} av ${personer.length}` : null,
+    per: perPerson > 1 && vilka.length > 0 ? `${perPerson} ${vilka.length === 1 ? 'st' : 'var'}` : null,
+  }
+}
+
+/**
+ * Vilka som äter en rätt i text, för hovringen och listan i en ruta: "Alla" när alla som deltar äter, initialerna för
  * en eller två ("O, E") och annars "3 av 4". Äter var och en flera av samma rätt läggs antalet till: "Alla, 3 var",
  * och för en person "O, 3 st".
  */
@@ -147,6 +172,8 @@ export interface Rutrad {
   atare: string
   /** De som äter rätten i måltiden, i turens ordning. */
   atareIds: string[]
+  /** Hur vilka som äter visas till vänster i raden. */
+  visning: Atarvisning
   portioner: number
   /** Den valda personen i personfiltret äter inte rätten. Raden tonas ner men syns. */
   nedtonad: boolean
@@ -197,6 +224,7 @@ export function rutinnehall(
       text: kortnamn(uppslag.ratter.get(rattId)!, uppslag.pasar),
       atare: atartext(atareIds, personer, val.korta ?? new Map(), lika ? (antal[0] ?? 1) : 1),
       atareIds,
+      visning: atarvisning(atareIds, personer, lika ? (antal[0] ?? 1) : 1),
       portioner,
       nedtonad: !!val.visa && !perPerson.has(val.visa),
       maltider: rs,

@@ -7,8 +7,7 @@ import { Maltidskolumn, type Maltidsatgarder } from '@/moduler/mat/komponenter/M
 import type { Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
 import { Matrutnat } from '@/moduler/mat/komponenter/Matrutnat'
 import { Mobildag } from '@/moduler/mat/komponenter/Mobildag'
-import { Personfilter, Rutforklaring } from '@/moduler/mat/komponenter/Personfilter'
-import { useForklaringDold } from '@/moduler/mat/hookar/useForklaringDold'
+import { Personfilter } from '@/moduler/mat/komponenter/Personfilter'
 import { Button } from '@/components/ui/button'
 import { Panel } from '@/components/ui/panel'
 import { useDetaljParam } from '@/hooks/useDetaljParam'
@@ -144,26 +143,8 @@ export function Matsedel({
   // Fokus tillbaka till rutan man öppnade från, eller till dagens första ruta.
   const aterfokus = () => (oppen ? document.getElementById(maltidsrutaId(oppen.dag.dag, oppen.maltid ?? 'frukost')) : null)
 
-  // Personfiltret och förklaringen av rutorna, när turen har fler än en person. Förklaringen står bredvid filtret på
-  // dator och ovanför dagens måltider i mobil.
+  // Personfiltret, när turen har fler än en person.
   const flera = data.personer.length > 1
-  const [forklaringDold, stangForklaring] = useForklaringDold()
-  const exempel = data.personer.find((p) => p.id === jag) ?? data.personer[0]
-  const forklaring = flera && !forklaringDold && exempel && (
-    <Rutforklaring
-      barare={exempel.namn}
-      farg={data.farger.get(exempel.id)}
-      exempel={data.personer
-        .slice(0, 2)
-        .map((p) => data.korta.get(p.id) ?? p.namn.charAt(0))
-        .join(', ')}
-      onStang={() => {
-        stangForklaring()
-        // Krysset försvinner, så fokus går till det valda i personfiltret.
-        requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-label="Visa maten för"] [aria-pressed="true"]')?.focus())
-      }}
-    />
-  )
   function valjPerson(id: string | null) {
     const p = new URLSearchParams(sok)
     p.delete('min')
@@ -174,7 +155,6 @@ export function Matsedel({
   const filter = flera && (
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
       <Personfilter personer={data.personer} farger={data.farger} jag={jag} vald={data.visa} onValj={valjPerson} />
-      {dator && forklaring}
     </div>
   )
 
@@ -191,7 +171,6 @@ export function Matsedel({
             dag={valdDag}
             data={data}
             datum={datum}
-            forklaring={forklaring || undefined}
             onDag={(d) => andraSok('dag', String(d.dag))}
             onOppna={(d, maltid) => oppnaDag(rutnyckel(d.dag, maltid))}
             onSnabbLagg={(d, maltid) => atgarder.onLaggTill(d, maltid, undefined, true)}

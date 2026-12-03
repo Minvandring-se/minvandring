@@ -1,6 +1,6 @@
 import { Plus, TriangleAlert } from 'lucide-react'
 import { Ikon } from '@/components/ikoner/Ikon'
-import { Initial } from '@/moduler/mat/komponenter/Initial'
+import { Atare, Barare } from '@/moduler/mat/komponenter/AtareOchBarare'
 import { IkonKnapp } from '@/components/ui/ikonKnapp'
 import type { ReactNode } from 'react'
 import { MALTIDSIKON } from '@/moduler/mat/komponenter/maltidsikon'
@@ -22,8 +22,8 @@ export interface Matsedelsdata extends Underlag {
 
 /**
  * En måltid i matsedeln, som en knapp som öppnar dagen: en rad per rätt, upp till fyra (vid fem eller fler tre och "och 2
- * till"), med bärarens initial i personfärgen, namnet, vilka som äter och rättens kostvarning, och en rad om någon
- * saknar mat. Med en eller två rätter får namnet två rader, med fler en. Hovring visar hela listan. Tom: streckad, i
+ * till"), med vilka som äter till vänster (Alla, initialerna eller 3 av 4), namnet och kostvarningen, och bäraren
+ * med en ryggsäck till höger, och en rad om någon saknar mat. Med en eller två rätter får namnet två rader, med fler en. Hovring visar hela listan. Tom: streckad, i
  * rost för frukost, lunch och middag. Med en vald person i personfiltret står rätterna personen äter först, de andra är
  * nedtonade, och bara personens saknade mat och kost står i rost. Med medMaltid står måltidens ikon och namn till
  * vänster, för dagvyn i mobil.
@@ -111,7 +111,7 @@ export function Maltidsruta({
   const ruta = rutinnehall(alla, uppslag, atare, ids, { korta, visa })
   const minaBehov = visa ? behov.filter((b) => b.deltagare_id === visa) : behov
   const saknarText = saknar.length > 0 ? `${uppraknade(saknar.map(namnFor))} saknar ${maltidsord(maltid)}` : null
-  // Vilka som äter står i högerkanten, när turen har fler än en person.
+  // Vilka som äter står till vänster, när turen har fler än en person.
   const visaAtare = personer.length > 1
   // Med en eller två rätter får namnet två rader, med tre eller fyra en.
   const fa = ruta.rader.length + ruta.fler <= 2
@@ -135,14 +135,11 @@ export function Maltidsruta({
             const kost = korttext(r.maltider, { uppslag, atare, personer, behov: minaBehov })
             return (
               <span key={r.rattId} className={cn('flex min-w-0 items-start gap-1.5 py-1.5 first:pt-0 last:pb-0', r.nedtonad && 'text-muted-foreground')}>
-                <span className={cn('flex shrink-0 gap-0.5', r.nedtonad && 'opacity-60')}>
-                  {r.barare.slice(0, 2).map((id) => (
-                    <Initial key={id} namn={namnFor(id)} farg={farger.get(id)} title={`${namnFor(id)} bär`} className="size-[18px] text-[10px]" />
-                  ))}
-                  {(r.barare.length === 0 || r.utanBarare) && (
-                    <span aria-hidden title="Ingen bär än" className="flex size-[18px] items-center justify-center rounded-full border border-dashed border-muted-foreground text-[10px] text-muted-foreground">?</span>
-                  )}
-                </span>
+                {visaAtare && (
+                  <span className={cn('flex min-h-[18px] shrink-0 items-center', r.nedtonad && 'opacity-60')}>
+                    <Atare visning={r.visning} namnFor={namnFor} farger={farger} />
+                  </span>
+                )}
                 <span className="min-w-0 flex-1">
                   <span className={cn('block font-medium wrap-anywhere', fa ? 'line-clamp-2' : 'truncate')}>{r.text}</span>
                   {kost && (
@@ -152,11 +149,9 @@ export function Maltidsruta({
                     </span>
                   )}
                 </span>
-                {visaAtare && (
-                  <span aria-hidden className="shrink-0 text-muted-foreground tabular-nums">
-                    {r.atare}
-                  </span>
-                )}
+                <span className={cn('flex min-h-[18px] shrink-0 items-center', r.nedtonad && 'opacity-60')}>
+                  <Barare barare={r.barare} utanBarare={r.utanBarare} namnFor={namnFor} farger={farger} />
+                </span>
                 <span className="sr-only">
                   {visaAtare && `, ${atesAv(r.atareIds, ids, namnFor)}`}
                   {r.nedtonad && visa && `, äts inte av ${namnFor(visa)}`}
