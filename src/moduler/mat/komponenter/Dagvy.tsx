@@ -131,53 +131,49 @@ export function Dagvy({
       fot={fot}
       rubrik={
         <div>
-          {/* Som turens huvud: bilden till höger och den mörkgröna ytan som tonar in från vänster, med texten i ljust.
-              En reservdag har i stället en dämpad blågrå yta utan bild, så att den syns som reserv.
-              Knapparna för föregående och nästa dag ligger uppe till höger i bandet. */}
-          <div
-            className={cn(
-              'relative flex min-h-[120px] flex-wrap items-start justify-between gap-3 overflow-hidden rounded-ruta px-5 py-4',
-              dag.reserv ? 'border border-dashed border-reserv-linje bg-reserv text-reserv-foreground' : 'bg-yta-stark text-yta-stark-foreground',
-            )}
-          >
+          {/* Ett symmetriskt huvud: föregående dag till vänster, nästa till höger och rubriken i mitten. Vanliga dagar har
+              årstidsbilden över hela bandet med en mörkgrön ton över, kraftigast bakom texten, så att den vita texten går att läsa.
+              En reservdag har en mörk skiffer-blågrå yta utan bild. I mobil står knapparna under rubriken. */}
+          <div className={cn('relative overflow-hidden rounded-ruta px-4 py-4 sm:px-5', dag.reserv ? 'bg-reserv text-reserv-foreground' : 'bg-yta-stark text-yta-stark-foreground')}>
             {!dag.reserv && (
               <>
-                <img {...arstidsbild(arstidFor(tur.avresa))} sizes="80rem" alt="" className="absolute inset-y-0 right-0 h-full w-3/4 object-cover" />
-                <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-yta-stark from-35% to-transparent" />
+                <img {...arstidsbild(arstidFor(tur.avresa))} sizes="80rem" alt="" className="absolute inset-0 h-full w-full object-cover" />
+                {/* Tonen är kraftigast i mitten bakom texten och svagare mot kanterna, så att akvarellen syns på sidorna. */}
+                <div aria-hidden className="absolute inset-0 bg-radial-[ellipse_55%_90%_at_center] from-yta-stark/90 from-35% via-yta-stark/70 via-65% to-yta-stark/30" />
               </>
             )}
-            <div className="relative min-w-0 flex-1 space-y-2 self-center">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <h2 aria-live="polite" className="text-2xl first-letter:uppercase lg:text-[1.75rem]">
-                  {rubrik}
-                </h2>
-                {dag.reserv && <span className="rounded-full bg-reserv-soft px-2.5 py-0.5 text-xs font-semibold">Reserv</span>}
-              </div>
-              {etapprubrik(etapp) && <p className="text-sm text-yta-stark-muted">{etapprubrik(etapp)}</p>}
-              {dag.reserv && <p className="text-sm text-reserv-muted">Äts bara om turen drar ut</p>}
-              <ul aria-label="Om dagen" className="flex flex-wrap gap-1.5">
-                {etiketter.map((t) => (
-                  <li key={t} className={cn('rounded-full px-2.5 py-0.5 text-xs font-medium', dag.reserv ? 'bg-reserv-soft' : 'bg-yta-stark-linje')}>
-                    {t}
-                  </li>
-                ))}
-                {/* Klar står som de andra etiketterna med en bock, så att den syns på den mörkgröna ytan i båda lägena. */}
-                {status &&
-                  (status.klar ? (
-                    <li className="flex items-center gap-1 rounded-full bg-yta-stark-linje px-2.5 py-0.5 text-xs font-medium">
-                      <Check className="size-3.5" aria-hidden />
-                      {status.text}
-                    </li>
-                  ) : (
-                    <li>
-                      <Bricka ton="rost">{status.text}</Bricka>
+            <div className="relative grid min-h-[108px] grid-cols-2 items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+              <div className="col-span-2 min-w-0 space-y-2 text-center sm:col-span-1 sm:col-start-2 sm:row-start-1">
+                <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+                  <h2 aria-live="polite" className="text-[1.75rem] leading-tight first-letter:uppercase sm:text-[2.125rem] lg:text-[2.25rem]">
+                    {rubrik}
+                  </h2>
+                  {dag.reserv && <span className="rounded-full bg-reserv-etikett px-3 py-1 text-sm font-semibold text-reserv-etikett-foreground">Reserv</span>}
+                </div>
+                {etapprubrik(etapp) && <p className={cn('text-sm', dag.reserv ? 'text-reserv-muted' : 'text-yta-stark-muted')}>{etapprubrik(etapp)}</p>}
+                {dag.reserv && <p className="text-sm text-reserv-muted">Äts bara om turen drar ut</p>}
+                <ul aria-label="Om dagen" className="flex flex-wrap justify-center gap-1.5">
+                  {etiketter.map((t) => (
+                    <li key={t} className={cn('rounded-full px-2.5 py-0.5 text-xs font-medium', dag.reserv ? 'bg-reserv-chip' : 'bg-yta-stark-linje')}>
+                      {t}
                     </li>
                   ))}
-              </ul>
-            </div>
-            <div className="relative flex shrink-0 gap-2">
-              {pilknapp(fore, 'fore')}
-              {pilknapp(efter, 'efter')}
+                  {/* Klar står som de andra etiketterna med en bock, så att den syns på den mörka ytan i båda lägena. */}
+                  {status &&
+                    (status.klar ? (
+                      <li className="flex items-center gap-1 rounded-full bg-yta-stark-linje px-2.5 py-0.5 text-xs font-medium">
+                        <Check className="size-3.5" aria-hidden />
+                        {status.text}
+                      </li>
+                    ) : (
+                      <li>
+                        <Bricka ton="rost">{status.text}</Bricka>
+                      </li>
+                    ))}
+                </ul>
+              </div>
+              <div className="justify-self-start sm:col-start-1 sm:row-start-1">{pilknapp(fore, 'fore')}</div>
+              <div className="justify-self-end sm:col-start-3 sm:row-start-1">{pilknapp(efter, 'efter')}</div>
             </div>
           </div>
         </div>

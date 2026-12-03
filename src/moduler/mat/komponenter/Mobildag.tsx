@@ -1,7 +1,7 @@
 import { Maltidsruta, type Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
 import { Dagsstatus } from '@/moduler/mat/komponenter/Matrutnat'
 import { MALTIDER, type Matdag } from '@/moduler/mat/logik/mat'
-import { dagsstatus, kortDatum, RESERVTEXT, tomTur } from '@/moduler/mat/logik/matsedel'
+import { dagsstatus, kortDatum, tomTur } from '@/moduler/mat/logik/matsedel'
 import { useAktivFlikSynlig } from '@/hooks/useAktivFlikSynlig'
 import type { Maltid } from '@/lib/typer'
 import { cn } from '@/lib/utils'
@@ -59,13 +59,23 @@ export function Mobildag({
           )
         })}
       </div>
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0 space-y-0.5">
-          <h2 className="text-xl first-letter:uppercase">{text ?? dag.namn}</h2>
-          <Dagsstatus dag={dag} data={data} />
+      {dag.reserv ? (
+        // Reservdagen har samma mörka skifferband som i dagvyn och rutnätet, så att den syns som reserv.
+        <div className="space-y-1 rounded-ruta bg-reserv px-4 py-3 text-reserv-foreground">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h2 className="text-xl">{dag.namn}</h2>
+            <span className="rounded-full bg-reserv-etikett px-3 py-0.5 text-sm font-semibold text-reserv-etikett-foreground">Reserv</span>
+          </div>
+          <p className="text-sm text-reserv-muted">Äts bara om turen drar ut. Räknas inte i energin per dag, men ingår i inköpslistan och vikten.</p>
         </div>
-      </div>
-      {dag.reserv && <p className="text-sm text-muted-foreground">{RESERVTEXT}</p>}
+      ) : (
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0 space-y-0.5">
+            <h2 className="text-xl first-letter:uppercase">{text ?? dag.namn}</h2>
+            <Dagsstatus dag={dag} data={data} />
+          </div>
+        </div>
+      )}
       <ul className="space-y-2.5">
         {MALTIDER.map(({ nyckel }) => (
           <li key={nyckel}>
