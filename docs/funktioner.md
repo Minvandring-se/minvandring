@@ -106,7 +106,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 
 | Funktion | Status |
 |---|---|
-| Färdplan till någon hemma | Senare |
+| Färdplan till någon hemma | Finns (`/tur/:id/fardplan`, länk i översikten): avresa, hemkomst och när den hemma ska ringa 112 (dagen efter hemkomst kl. 18.00), vilka som är med, leden på kartan och etapperna med nätter. Telefon och bilens plats fylls i för hand. Kontaktperson som sparas i appen kommer senare |
 | Kontaktperson och hemkomst | Senare |
 | Nödinformation, 112 och täckning | Senare |
 | Lavinprognos för vinterturer | Idé |

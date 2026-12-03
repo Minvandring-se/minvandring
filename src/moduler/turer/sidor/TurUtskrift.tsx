@@ -80,7 +80,7 @@ export function TurUtskrift() {
   )
 }
 
-function Del({ rubrik, children }: { rubrik: string; children: ReactNode }) {
+export function Del({ rubrik, children }: { rubrik: string; children: ReactNode }) {
   return (
     <section className="space-y-3">
       <h2 className="break-after-avoid border-b border-border pb-1 text-xl">{rubrik}</h2>
@@ -89,7 +89,7 @@ function Del({ rubrik, children }: { rubrik: string; children: ReactNode }) {
   )
 }
 
-function Etapper({ tur, etapper }: { tur: Tur; etapper: Etapp[] }) {
+export function Etapper({ tur, etapper }: { tur: Tur; etapper: Etapp[] }) {
   const dagar = etappdagar(tur.dagar, etapper)
   return (
     <Del rubrik="Etapper och nätter">

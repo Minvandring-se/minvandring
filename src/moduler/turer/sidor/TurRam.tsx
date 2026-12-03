@@ -51,7 +51,7 @@ function Ram({ id }: { id: string | undefined }) {
   const [deltagare, setDeltagare] = useState<DeltagareRad[]>([])
   const aktiv = aktivTurdel(pathname)
   // Utskriften har sin egen rubrik, utan turens bild och flikar.
-  const utskrift = /^\/tur\/[^/]+\/utskrift\/?$/.test(pathname)
+  const utskrift = /^\/tur\/[^/]+\/(utskrift|fardplan)\/?$/.test(pathname)
 
   const uppdateraDeltagare = useCallback(async () => {
     const rader = await hamtaDeltagare(id)
