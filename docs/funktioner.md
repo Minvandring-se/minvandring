@@ -116,7 +116,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Funktion | Status |
 |---|---|
 | Etapperna på kartan: rita dagens linje, km från linjen | Byggd (Norge i detalj, Sverige med Thunderforest-nyckel) |
-| GPX-import | Senare |
+| GPX-import till etapperna: leden fördelas på dagarna, filen laddas aldrig upp | Byggd |
 | Karta och höjdprofil | Senare |
 | Platser längs rutten: stugor, vatten | Senare |
 | Hundinformation | Senare |
