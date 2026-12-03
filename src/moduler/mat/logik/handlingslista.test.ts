@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { efterKop, handlagrupper, handlingslista, onodigaKop, tolkaMangd, matviktPerBarare, matviktPerDeltagare, summeraMangder, inkopsraknare } from './handlingslista'
+import { avdelningsgrupper, efterKop, handlagrupper, kopradtext, type Handlarad, handlingslista, onodigaKop, tolkaMangd, matviktPerBarare, matviktPerDeltagare, summeraMangder, inkopsraknare } from './handlingslista'
 import { matdagar, type Matdata, type Pase } from './mat'
 import type { Ingrediens, InkopKlart, Maltidsrad, Ratt, Vara } from '@/lib/typer'
 
@@ -285,5 +285,31 @@ describe('efter köpet', () => {
       ],
     }
     expect(onodigaKop(data as never, [{ nyckel: 'o:vara:v1' }], ['o'])).toEqual([{ nyckel: 'o:pase:r1', typ: 'pase', id: 'r1', namn: 'Curry', kopare: 'o', mangd: '3 påsar' }])
+  })
+})
+
+describe('inköpslistans rader', () => {
+  const pase = (pasar: number, svenskt: string | null = 'Krispig granola') => ({ typ: 'pase' as const, namn: 'Real Turmat Crunchy Granola', mangd: `${pasar} påsar`, pasar, pase: { marke: 'Real Turmat', namn: 'Crunchy Granola', svenskt_namn: svenskt } })
+
+  it('skriver mängden först för en påse och räknar av det man har hemma', () => {
+    expect(kopradtext(pase(16), 1)).toEqual({ rubrik: 'Köp 15\u00a0påsar Krispig granola', under: '16 behövs till turen, 1 finns hemma' })
+    expect(kopradtext(pase(16), null)).toEqual({ rubrik: 'Köp 16\u00a0påsar Krispig granola', under: null })
+    expect(kopradtext(pase(2), 1)).toEqual({ rubrik: 'Köp 1\u00a0påse Krispig granola', under: '2 behövs till turen, 1 finns hemma' })
+    expect(kopradtext(pase(3), 5)).toEqual({ rubrik: 'Krispig granola', under: 'Du har alla 3 hemma' })
+    expect(kopradtext(pase(1, null), 0)).toEqual({ rubrik: 'Köp 1\u00a0påse Crunchy Granola', under: null })
+  })
+
+  it('skriver mängden efter namnet för en vara', () => {
+    expect(kopradtext({ typ: 'vara', namn: 'Ris', mangd: '400 g' }, null)).toEqual({ rubrik: 'Ris, 400\u00a0g', under: null })
+    expect(kopradtext({ typ: 'vara', namn: 'Salt', mangd: '' }, null)).toEqual({ rubrik: 'Salt', under: null })
+  })
+
+  it('ordnar efter butiksavdelning och sedan namn och köpare', () => {
+    const r = (namn: string, avdelning: string, kopare: string | null) => ({ namn, avdelning, kopare }) as unknown as Handlarad
+    const g = avdelningsgrupper([r('Ost', 'mejeri', null), r('Ost', 'mejeri', 'b'), r('Ägg', 'mejeri', 'a'), r('Äpple', 'frukt_gront', 'a')], ['a', 'b'])
+    expect(g.map((x) => [x.avdelning, x.rader.map((y) => `${y.namn}:${y.kopare}`)])).toEqual([
+      ['frukt_gront', ['Äpple:a']],
+      ['mejeri', ['Ost:b', 'Ost:null', 'Ägg:a']],
+    ])
   })
 })

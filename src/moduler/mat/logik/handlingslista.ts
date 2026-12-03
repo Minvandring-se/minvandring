@@ -4,7 +4,7 @@ import { arAvdelning, AVDELNINGAR, avdelningFor, type Avdelning, type Enhet } fr
 import { antalPasar, atareFor, type Matdag, type Matdata } from './mat'
 import { matvikter } from './matvikt'
 import type { Deltagare, InkopKlart } from '@/lib/typer'
-import { uppraknade } from '@/lib/texter'
+import { hallIhop, uppraknade } from '@/lib/texter'
 
 // ─── Mängder ─────────────────────────────────────────────────────────────────
 
@@ -76,7 +76,7 @@ export interface Handlarad {
   /** Påsens id i matkatalogen. Bara för påsar, för det man har hemma. */
   matproduktId?: string
   /** Påsens märke och namn, så att listan kan visa dem på två rader. Bara för påsar. */
-  pase?: { marke: string; namn: string }
+  pase?: { marke: string; namn: string; svenskt_namn?: string | null }
   /** Varan tas hemifrån i stället för att köpas. */
   hemifran: boolean
   /** Köparen har bockat av den, och mängden är densamma som då. Aldrig för det som ingen köper. */
@@ -217,7 +217,7 @@ export function handlingslista(data: Matdata & { klart: readonly InkopKlart[] },
         gram: pasar * pase.vikt_torr_g,
         pasar,
         matproduktId: pase.id,
-        pase: pase.marke && pase.namn ? { marke: pase.marke, namn: pase.namn } : undefined,
+        pase: pase.marke && pase.namn ? { marke: pase.marke, namn: pase.namn, svenskt_namn: pase.svenskt_namn ?? null } : undefined,
         hemifran: false,
         ...status(mangd),
       })
@@ -265,6 +265,42 @@ export function handlagrupper(rader: readonly Handlarad[], ordning: readonly str
       return { kopare: k, avdelningar }
     })
     .filter((g) => g.avdelningar.length > 0)
+}
+
+/** En butiksavdelning i inköpslistan med raderna i den, för alla köpare. */
+export interface Avdelningsgrupp {
+  avdelning: Avdelning
+  rader: Handlarad[]
+}
+
+/**
+ * Inköpslistan efter butiksavdelning, i butikens ordning (AVDELNINGAR). Inom avdelningen står raderna i namnordning,
+ * och samma vara hos flera köpare efter köparnas ordning i turen, med det som ingen köper sist.
+ */
+export function avdelningsgrupper(rader: readonly Handlarad[], ordning: readonly string[]): Avdelningsgrupp[] {
+  const plats = (k: string | null) => (k === null ? Infinity : ordning.indexOf(k) === -1 ? ordning.length : ordning.indexOf(k))
+  return AVDELNINGAR.map(({ nyckel }) => ({
+    avdelning: nyckel as Avdelning,
+    rader: rader.filter((r) => r.avdelning === nyckel).sort((a, b) => a.namn.localeCompare(b.namn, 'sv') || plats(a.kopare) - plats(b.kopare)),
+  })).filter((g) => g.rader.length > 0)
+}
+
+/**
+ * Det som står på en rad i inköpslistan: mängden nära namnet. En påse blir "Köp 15 påsar Krispig granola" med "16 behövs
+ * till turen, 1 finns hemma" under, när köparen själv har påsar hemma (skafferiet är privat, så bara den egna listan
+ * räknar av dem). En vara blir "Ris, 400 g". hemma är påsarna man själv har hemma, eller null för andras rader.
+ */
+export function kopradtext(rad: Pick<Handlarad, 'typ' | 'namn' | 'mangd' | 'pasar' | 'pase'>, hemma: number | null): { rubrik: string; under: string | null } {
+  if (rad.typ === 'vara') return { rubrik: rad.mangd ? `${rad.namn}, ${hallIhop(rad.mangd)}` : rad.namn, under: null }
+  const namn = rad.pase ? rad.pase.svenskt_namn || rad.pase.namn : rad.namn
+  const behovs = rad.pasar ?? 0
+  if (behovs <= 0) return { rubrik: namn, under: null }
+  const har = Math.min(Math.max(0, hemma ?? 0), behovs)
+  const kop = behovs - har
+  const pasar = (n: number) => hallIhop(`${n} ${n === 1 ? 'påse' : 'påsar'}`)
+  if (har === 0) return { rubrik: `Köp ${pasar(kop)} ${namn}`, under: null }
+  if (kop === 0) return { rubrik: namn, under: behovs === 1 ? 'Du har den hemma' : `Du har alla ${behovs} hemma` }
+  return { rubrik: `Köp ${pasar(kop)} ${namn}`, under: `${behovs} behövs till turen, ${har} finns hemma` }
 }
 
 // ─── Matvikten ───────────────────────────────────────────────────────────────
