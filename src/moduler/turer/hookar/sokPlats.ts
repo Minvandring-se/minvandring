@@ -1,5 +1,5 @@
 import type { Punkt } from '@/moduler/turer/logik/karta'
-import { supabase } from '@/lib/supabase'
+import { forstaTraff, nominatimAdress, tolkaFraga } from '@/moduler/turer/logik/platssok'
 
 export interface Plats {
   punkt: Punkt
@@ -33,21 +33,29 @@ function spara(nyckel: string, plats: Plats | null) {
 }
 
 /**
- * Ortens plats via Edge Function plats (OpenStreetMaps Nominatim), eller null om den inte hittas eller sökningen
- * misslyckas. Ett misslyckande sparas inte, så att samma ort kan sökas igen senare.
+ * Ortens plats från OpenStreetMaps Nominatim, eller null om den inte hittas eller sökningen misslyckas. Ett
+ * misslyckande sparas inte, så att samma ort kan sökas igen senare.
  */
-export async function sokPlats(fraga: string): Promise<Plats | null> {
-  const nyckel = fraga.trim().toLowerCase()
+export async function sokPlats(text: string): Promise<Plats | null> {
+  const fraga = tolkaFraga(text)
+  if (!fraga) return null
+  const nyckel = fraga.toLowerCase()
   if (minne.has(nyckel)) return minne.get(nyckel) ?? null
   const lagrat = lasLagrat()
   if (nyckel in lagrat) {
     minne.set(nyckel, lagrat[nyckel])
     return lagrat[nyckel]
   }
-  if (!supabase) return null
-  const { data, error } = await supabase.functions.invoke<{ traff: { lat: number; lon: number; namn: string } | null }>('plats', { body: { fraga } })
-  if (error || !data) return null
-  const plats = data.traff ? { punkt: [data.traff.lon, data.traff.lat] as Punkt, namn: data.traff.namn } : null
+  let svar: unknown
+  try {
+    const r = await fetch(nominatimAdress(fraga), { headers: { Accept: 'application/json' }, referrerPolicy: 'origin' })
+    if (!r.ok) return null
+    svar = await r.json()
+  } catch {
+    return null
+  }
+  const traff = forstaTraff(svar)
+  const plats = traff ? { punkt: [traff.lon, traff.lat] as Punkt, namn: traff.namn } : null
   spara(nyckel, plats)
   return plats
 }

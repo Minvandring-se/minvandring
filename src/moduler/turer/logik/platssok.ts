@@ -1,11 +1,10 @@
 // Platssök för kartan via OpenStreetMaps Nominatim: från ortens namn till en punkt, så att kartan kan zooma dit när
-// man börjar rita. Rena funktioner, så att de går att testa utan Deno.
+// man börjar rita. Rena funktioner.
 //
-// Nominatims villkor (https://operations.osmfoundation.org/policies/nominatim/): högst en fråga per sekund för hela
-// appen, en egen User-Agent, källan OpenStreetMap ska visas, svaren ska sparas och ingen sökning medan man skriver.
-// Appen frågar bara när man börjar rita en dag utan linjer, och sparar svaret.
-
-export const USER_AGENT = 'MinVandring/1.0 https://www.minvandring.se minvandring.se@gmail.com'
+// Webbläsaren frågar Nominatim direkt, eftersom Nominatim spärrar Supabases servrar. Appen identifieras med sin
+// adress (Referer). Nominatims villkor (https://operations.osmfoundation.org/policies/nominatim/): högst en fråga per
+// sekund för hela appen, källan OpenStreetMap ska visas, svaren ska sparas och ingen sökning medan man skriver. Appen
+// frågar bara när man börjar rita en dag utan linjer, och sparar svaret (hookar/sokPlats.ts).
 
 /** Bara Norden, där vandringarna finns. */
 const LANDER = 'se,no,fi,dk'

@@ -119,8 +119,9 @@ export function Integritet() {
             din IP-adress eller vilken tur det gäller.
           </li>
           <li>
-            När du börjar rita en dag utan linjer söker vår server fram orten du har skrivit, till exempel startpunkten, hos
-            OpenStreetMaps platssök (Nominatim). Den får ortens namn, men inte vem du är eller din IP-adress.
+            När du börjar rita en dag utan linjer söker appen fram orten du har skrivit, till exempel startpunkten, hos
+            OpenStreetMaps platssök (Nominatim). Den får ortens namn och din IP-adress, men inte vem du är eller vilken tur
+            det gäller.
           </li>
         </ul>
       </Avsnitt>

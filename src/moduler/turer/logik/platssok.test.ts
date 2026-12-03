@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { forstaTraff, nominatimAdress, tolkaFraga, USER_AGENT } from './sok'
+import { forstaTraff, nominatimAdress, tolkaFraga } from './platssok'
 
 describe('platssök', () => {
   it('tar en rimlig fråga', () => {
@@ -14,7 +14,6 @@ describe('platssök', () => {
     const a = new URL(nominatimAdress('Nynäshamn'))
     expect(a.host).toBe('nominatim.openstreetmap.org')
     expect(Object.fromEntries(a.searchParams)).toEqual({ q: 'Nynäshamn', format: 'jsonv2', limit: '1', countrycodes: 'se,no,fi,dk', 'accept-language': 'sv' })
-    expect(USER_AGENT).toMatch(/^MinVandring\/\d/)
   })
 
   it('läser första träffen', () => {
