@@ -3,7 +3,7 @@ import { arPlanerad, etappdagar, etappfalt, etapprubrik, etappsumma, kmFran, kmT
 import type { Etapp } from '@/lib/typer'
 
 function etapp(dag: number, ovrigt: Partial<Etapp> = {}): Etapp {
-  return { id: `e${dag}`, tur_id: 't', dag, fran: null, till: null, km: null, natt: null, boende: null, bokad: false, notering: null, ...ovrigt }
+  return { id: `e${dag}`, tur_id: 't', dag, fran: null, till: null, km: null, natt: null, boende: null, bokad: false, notering: null, linje: null, ...ovrigt }
 }
 
 const tomt: Etappfalt = { fran: '', till: '', km: '', natt: '', boende: '', bokad: false, notering: '' }

@@ -110,6 +110,10 @@ export function Integritet() {
             Google sköter inloggningen om du väljer Fortsätt med Google. Då får Google veta att du loggar in på MinVandring.
           </li>
           <li>Vercel driver webbplatsen. När du besöker den behandlar Vercel tekniska uppgifter som behövs för att visa sidan, till exempel din IP-adress.</li>
+          <li>
+            Kartan över etapperna hämtar kartbilder från Kartverket i Norge och Thunderforest i Storbritannien. De får din IP-adress
+            och vilket område du tittar på, men inte vem du är eller vilken tur det gäller. Linjerna ni ritar sparas bara hos oss.
+          </li>
         </ul>
       </Avsnitt>
 

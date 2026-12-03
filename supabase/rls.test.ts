@@ -186,6 +186,7 @@ describe('funktionerna i public', () => {
     'public.paminnelser_utan_tur()',
     'public.paminnelse_nytt_datum()',
     'public.dagliga_paminnelser()',
+    'public.skydda_etapplinje()',
   ]
   const forInloggade = [
     'public.ar_medlem(uuid)',
@@ -4187,6 +4188,63 @@ describe('dagsetapper', () => {
     expect(redigerare.affectedRows).toBe(1)
     const lasare = await som(ED, (tx) => tx.query(`update public.etapper set boende = 'ingen' where tur_id = $1 and dag = 6`, [tur]))
     expect(lasare.affectedRows).toBe(0)
+  })
+
+  it('redigeraren ritar dagens linje, läsaren och andra kan inte ändra den', async () => {
+    const linje = JSON.stringify([
+      [18.79, 68.35],
+      [18.65, 68.29],
+    ])
+    const r = await som(EC, (tx) => tx.query('update public.etapper set linje = $1 where id = $2', [linje, dag1]))
+    expect(r.affectedRows).toBe(1)
+    const sparad = await som(ED, (tx) => tx.query<{ linje: number[][] }>('select linje from public.etapper where id = $1', [dag1]))
+    expect(sparad.rows[0].linje).toEqual(JSON.parse(linje))
+    const lasare = await som(ED, (tx) => tx.query('update public.etapper set linje = null where id = $1', [dag1]))
+    expect(lasare.affectedRows).toBe(0)
+    const annan = await som(EB, (tx) => tx.query('update public.etapper set linje = null where id = $1', [dag1]))
+    expect(annan.affectedRows).toBe(0)
+    expect((await som(EB, (tx) => tx.query('select linje from public.etapper where id = $1', [dag1]))).rows).toEqual([])
+  })
+
+  it('linjen har 2 till 1000 punkter med longitud och latitud inom gränserna', async () => {
+    const satt = (l: unknown) => som(EA, (tx) => tx.query('update public.etapper set linje = $1 where id = $2', [JSON.stringify(l), dag1]))
+    await forvantaFel(satt([[18.79, 68.35]]))
+    await forvantaFel(satt({ typ: 'linje' }))
+    await forvantaFel(satt([18.79, 68.35]))
+    await forvantaFel(satt([[18.79, 68.35], { lng: 18.6, lat: 68.3 }]))
+    await forvantaFel(satt([[18.79, 68.35], [18.6]]))
+    await forvantaFel(satt([[18.79, 68.35], ['18.6', 68.3]]))
+    await forvantaFel(satt([[18.79, 68.35], [181, 68.3]]))
+    await forvantaFel(satt([[18.79, 68.35], [18.6, 91]]))
+    await forvantaFel(satt(Array.from({ length: 1001 }, (_, i) => [18 + i / 10000, 68])))
+    // JSON-värdet null nekas. Den tomma linjen är SQL:s null, se nedan.
+    await forvantaFel(satt(null))
+    // Långa tal fyller inte raden: högst 64 kB.
+    await forvantaFel(som(EA, (tx) => tx.query(`update public.etapper set linje = ('[[18.' || repeat('1', 70000) || ', 68], [18.6, 68.3]]')::jsonb where id = $1`, [dag1])))
+    expect((await satt([[-180, -90], [180, 90]])).affectedRows).toBe(1)
+    expect((await satt(Array.from({ length: 1000 }, (_, i) => [18 + i / 10000, 68]))).affectedRows).toBe(1)
+    const tom = await som(EA, (tx) => tx.query('update public.etapper set linje = null where id = $1', [dag1]))
+    expect(tom.affectedRows).toBe(1)
+  })
+
+  it('en ny etapp med en ogiltig linje nekas, och läsaren kan inte lägga till en linje', async () => {
+    await forvantaFel(som(EA, (tx) => tx.query(`insert into public.etapper (tur_id, dag, linje) values ($1, 11, '[[18, 68]]')`, [tur])))
+    await forvantaFel(
+      som(EA, (tx) =>
+        tx.query(`insert into public.etapper (tur_id, dag, linje) values ($1, 1, '[[18, 68], [18.1, 68]]') on conflict (tur_id, dag) do update set linje = '[[18, 68]]'`, [tur]),
+      ),
+    )
+    await forvantaFel(som(ED, (tx) => tx.query(`insert into public.etapper (tur_id, dag, linje) values ($1, 12, '[[18, 68], [18.1, 68]]')`, [tur])))
+    await som(EA, (tx) => tx.query(`insert into public.etapper (tur_id, dag, linje) values ($1, 12, '[[18, 68], [18.1, 68]]')`, [tur]))
+  })
+
+  it('kontrollen av linjen går inte att anropa, och etapperna ligger i Realtime med replica identity default', async () => {
+    expect(await kanAnropa('authenticated', 'public.skydda_etapplinje()')).toBe(false)
+    expect(await kanAnropa('anon', 'public.skydda_etapplinje()')).toBe(false)
+    const p = await db.query(`select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'etapper'`)
+    expect(p.rows).toHaveLength(1)
+    const r = await db.query<{ r: string }>(`select relreplident as r from pg_class where oid = 'public.etapper'::regclass`)
+    expect(r.rows[0].r).toBe('d')
   })
 
   it('boendena i appen är samma som i databasens check', async () => {
