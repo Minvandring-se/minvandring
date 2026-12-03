@@ -131,6 +131,8 @@ export interface Etapp {
   boende: Boende | null
   bokad: boolean
   notering: string | null
+  /** Dagens etapp på kartan som [longitud, latitud], i ordning. Sista punkten är där man sover. */
+  linje: [number, number][] | null
 }
 
 export interface DeltagareRad {

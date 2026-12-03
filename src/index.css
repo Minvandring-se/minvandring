@@ -417,3 +417,48 @@ input::-ms-clear {
     --color-border: #59625c;
   }
 }
+
+/*
+ * Kartan över etapperna (Leaflet). Linjerna och punkterna får färgen från variablerna, så att de följer ljust och
+ * mörkt läge. Zoomknapparna är 44 px, som allt annat man trycker på.
+ */
+.etapplinje {
+  stroke: var(--color-primary);
+}
+.etapplinje-ritas {
+  stroke: var(--color-accent);
+  stroke-dasharray: 6 6;
+}
+.etapppunkt {
+  stroke: var(--color-card);
+  fill: var(--color-primary);
+  fill-opacity: 1;
+}
+.etapppunkt-ritas {
+  stroke: var(--color-card);
+  fill: var(--color-accent);
+  fill-opacity: 1;
+}
+.leaflet-container.karta-ritar {
+  cursor: crosshair;
+}
+.leaflet-container {
+  font-family: var(--font-sans);
+  background: var(--color-muted);
+}
+.leaflet-container .leaflet-bar a,
+.leaflet-container.leaflet-touch .leaflet-bar a {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+  color: var(--color-foreground);
+  background: var(--color-card);
+}
+.leaflet-container .leaflet-bar a:hover,
+.leaflet-container .leaflet-bar a:focus-visible {
+  background: var(--color-primary-soft);
+}
+.leaflet-container .leaflet-bar a:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
+}

@@ -1,6 +1,6 @@
 import { Pencil, Plus } from 'lucide-react'
 import { Ikon } from '@/components/ikoner/Ikon'
-import { useId, useRef, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useId, useRef, useState, type FormEvent } from 'react'
 import { avbrytMedEscape, useFokusTillbaka } from '@/hooks/useFokusTillbaka'
 import { Link } from 'react-router'
 import { Laddar, Skelett } from '@/components/app/Laddar'
@@ -13,7 +13,7 @@ import { knappStil } from '@/components/ui/knappStil'
 import { Nyckeltal } from '@/components/ui/nyckeltal'
 import { Sektion } from '@/components/ui/sektion'
 import { Select } from '@/components/ui/select'
-import { sparaEtapp, taBortEtapp, useEtapper } from '@/moduler/turer/hookar/useEtapper'
+import { sparaEtapp, sparaLinje, taBortEtapp, useEtapper } from '@/moduler/turer/hookar/useEtapper'
 import { dagensDatum } from '@/lib/datum'
 import {
   BOENDEN,
@@ -37,6 +37,9 @@ import { turdelAdress } from '@/moduler/turer/logik/turdelar'
 import type { Boende, Etapp } from '@/lib/typer'
 import { cn } from '@/lib/utils'
 import { uppraknade } from '@/lib/texter'
+
+// Leaflet är stort, så kartan laddas först när etappsidan visas.
+const EtappKarta = lazy(() => import('@/moduler/turer/komponenter/EtappKarta').then((m) => ({ default: m.EtappKarta })))
 
 const FELTEXT = 'Det gick inte att spara. Kontrollera uppkopplingen och försök igen.'
 const TOMFEL = 'Det gick inte att tömma dagen. Kontrollera uppkopplingen och försök igen.'
@@ -78,6 +81,17 @@ export function TurEtapper() {
     <div className="space-y-5">
       {!kanAndra && <p className="text-muted-foreground">Du är läsare. Ägare och redigerare planerar etapperna.</p>}
       <Summering summa={summa} dagar={tur.dagar} />
+      <Suspense fallback={<Skelett className="h-80 rounded-yta sm:h-[26rem]" />}>
+        <EtappKarta
+          dagar={dagar}
+          kanAndra={kanAndra}
+          onSparaLinje={async (dag, linje, km) => {
+            const ok = await sparaLinje(tur.id, dag, linje, km)
+            if (ok) await laddaOm()
+            return ok
+          }}
+        />
+      </Suspense>
       <Sektion rubrik="Dag för dag">
         <ol>
           {dagar.map((d, i) => (
