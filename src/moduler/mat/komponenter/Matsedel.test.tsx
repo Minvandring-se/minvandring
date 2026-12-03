@@ -53,15 +53,15 @@ describe('Maltidsruta', () => {
   it('visar rätten utan märke med antalet som äter, bäraren och en kort kostrad', () => {
     const html = ruta({ maltider: [rad('m1', 'pase', 'l')] })
     expect(html).toContain('>Pasta med vete<')
-    expect(html).toContain('>× 2<')
+    expect(html).toMatch(/× (<!-- -->)?2</)
     expect(html).not.toContain('Test Pasta')
-    expect(html).toContain('Passar inte alla')
+    expect(html).toContain('Passar inte Oscar')
     expect(html).toContain('Lisa bär.')
   })
 
   it('varnar inte för den som inte äter, men säger vem som saknar mat', () => {
     const html = ruta({ maltider: [rad('m1', 'pase', 'o')], atare: [{ maltid_id: 'm1', deltagare_id: 'l' }] })
-    expect(html).not.toContain('Passar inte alla')
+    expect(html).not.toContain('Passar inte')
     expect(html).toContain('Oscar saknar lunch')
   })
 

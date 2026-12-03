@@ -141,19 +141,27 @@ describe('statusen', () => {
     const utanLunch = fullDag(1).filter((r) => r.maltider[0].maltid !== 'lunch')
     expect(dagsstatus(dag1, underlag(...utanLunch)).text).toBe('Lunch tom')
     expect(dagsstatus(dag1, underlag(...utanLunch, rader(1, 'lunch', ['risotto', ['o', 'a', 'e']]))).text).toBe('1 saknar mat')
-    expect(dagsstatus(dag1, underlag(...utanLunch, rader(1, 'lunch', ['curry', []]))).text).toBe('Passar inte alla')
+    expect(dagsstatus(dag1, underlag(...utanLunch, rader(1, 'lunch', ['curry', []]))).text).toBe('Passar inte Oscar')
     expect(dagsstatus(dag1, underlag()).text).toBe('3 måltider tomma')
+  })
+
+  it('säger vem en rätt inte passar, och hur många när de är flera', () => {
+    const ebba: Personbehov = { ...oscar, deltagare_id: 'e', namn: 'Ebba' }
+    const u = underlag(...fullDag(1), rader(1, 'mellanmal', ['curry', []], ['soppa', ['o']]))
+    expect(statusdelar([dag1], u, inget, () => null)[0].text).toBe('1 rätt passar inte Oscar')
+    expect(statusdelar([dag1], { ...u, behov: [oscar, ebba] }, inget, () => null)[0].text).toBe('1 rätt passar inte 2')
+    expect(dagsstatus(dag1, { ...u, behov: [oscar, ebba] }).text).toBe('Passar inte 2')
   })
 
   it('samlar det som behöver göras, med var det löses', () => {
     const lunch2 = fullDag(2).filter((r) => r.maltider[0].maltid !== 'lunch')
     const u = underlag(...fullDag(1), ...lunch2, rader(2, 'lunch', ['risotto', ['o', 'a', 'e']]))
     expect(statusdelar([dag1, dag2, reserv], u, { attKopa: 5, utanBarare: 3, egnaKostbehovSaknas: true }, (d) => (d.dag === 2 ? 'lördag' : 'fredag'))).toEqual([
-      { nyckel: 'klara', text: 'Dag 1 klar', mal: null },
       { nyckel: 'saknar', text: 'Mammuri saknar lunch lördag', mal: { typ: 'maltid', dag: 2, maltid: 'lunch' } },
-      { nyckel: 'inkop', text: '5 varor kvar att köpa', mal: { typ: 'inkop' } },
       { nyckel: 'barare', text: '3 rätter utan bärare', mal: { typ: 'packning' } },
+      { nyckel: 'inkop', text: '5 varor kvar att köpa', mal: { typ: 'inkop' } },
       { nyckel: 'kostbehov', text: 'Ange dina kostbehov', mal: { typ: 'kostbehov' } },
+      { nyckel: 'klara', text: 'Dag 1 klar', mal: null },
     ])
   })
 
@@ -162,7 +170,7 @@ describe('statusen', () => {
   })
 
   it('leder till den första måltiden som är tom', () => {
-    expect(statusdelar([dag1, dag2], underlag(...fullDag(1)), inget, () => null)[1]).toEqual({ nyckel: 'tomma', text: '3 måltider tomma', mal: { typ: 'maltid', dag: 2, maltid: 'frukost' } })
+    expect(statusdelar([dag1, dag2], underlag(...fullDag(1)), inget, () => null)[0]).toEqual({ nyckel: 'tomma', text: '3 måltider tomma', mal: { typ: 'maltid', dag: 2, maltid: 'frukost' } })
   })
 })
 

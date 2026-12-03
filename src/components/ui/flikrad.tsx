@@ -32,7 +32,7 @@ export function Flikrad({
   aktiv: string | null
   /** Det som följer med varje länk, till exempel replace och state. */
   lank?: Pick<LinkProps, 'replace' | 'state'>
-  /** Raden bryts på två rader i mobil i stället för att svepas, så att alla flikar syns (turens delar). */
+  /** Raden sveps inte i mobil. Flikarna står tätare, och bryts på två rader om de ändå inte ryms, så att alla syns (turens delar). */
   radbryt?: boolean
 }) {
   const rad = useAktivFlikSynlig<HTMLElement>(aktiv)
@@ -47,7 +47,7 @@ export function Flikrad({
       )}
     >
       {/* Linjen ligger på listan och fliken lägger sin linje över den, så att inget sticker ut under raden som skrollar. */}
-      <ul className={cn('flex gap-2 border-b border-border md:gap-x-3', radbryt ? 'flex-wrap' : 'w-max min-w-full md:w-auto md:flex-wrap')}>
+      <ul className={cn('flex gap-2 border-b border-border md:gap-x-3', radbryt ? 'flex-wrap max-sm:gap-0' : 'w-max min-w-full md:w-auto md:flex-wrap')}>
         {flikar.map((f) => (
           <li key={f.nyckel} className="-mb-px shrink-0">
             {f.till ? (
@@ -57,6 +57,7 @@ export function Flikrad({
                 aria-current={aktiv === f.nyckel ? 'page' : undefined}
                 className={cn(
                   bas,
+                  radbryt && 'max-sm:px-1.5 max-sm:text-sm',
                   'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
                   aktiv === f.nyckel ? 'border-accent font-semibold text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
                 )}

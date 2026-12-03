@@ -136,7 +136,7 @@ export function Matsedel({
   const rutnat = { data, datum, oppen, onOppna: oppna, onLaggTill: atgarder.onLaggTill }
   const antalReserv = new Set(data.maltider.filter((m) => reserv.some((d) => d.dag === m.dag) && data.uppslag.ratter.has(m.ratt_id)).map((m) => `${m.dag}:${m.maltid}`)).size
   return (
-    <div className={cn('grid items-start gap-6', oppen && bredvid && 'grid-cols-[minmax(0,1fr)_22.5rem]')}>
+    <div className={cn('grid items-start gap-5', oppen && bredvid && 'grid-cols-[minmax(0,1fr)_20rem]')}>
       <div className="min-w-0 space-y-4">
         <Matrutnat dagar={vandring} {...rutnat} horn={filter} />
         {reserv.length > 0 && (

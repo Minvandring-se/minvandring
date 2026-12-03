@@ -152,18 +152,38 @@ export function kostlage(lista: readonly Varning[]): Kostlage {
 }
 
 /** Den korta texten i en ruta och vid en dag. Hela varningen står i den öppnade måltiden. */
-export const KOSTTEXT: Record<Exclude<Kostlage, null>, string> = {
-  'passar-inte': 'Passar inte alla',
+const KOSTTEXT: Record<Exclude<Kostlage, null | 'passar-inte'>, string> = {
   gluten: 'Gluten okänt',
   okand: 'Kost okänd',
   spar: 'Kan ha spår',
 }
 
-const STATUSKOST: Record<Exclude<Kostlage, null>, (ratter: string) => string> = {
-  'passar-inte': (r) => `${r} passar inte alla`,
+const STATUSKOST: Record<Exclude<Kostlage, null | 'passar-inte'>, (ratter: string) => string> = {
   gluten: (r) => `${r} med okänt gluten`,
   okand: (r) => `${r} med okänd kost`,
   spar: (r) => `${r} kan ha spår`,
+}
+
+/** "Oscar" när det gäller en person, annars hur många. */
+const vilkaText = (namn: readonly string[]) => (namn.length === 1 ? namn[0] : String(namn.length))
+
+/** Namnen på dem som äter någon av raderna och som rätten säkert inte passar, i turens ordning. */
+export function passarInte(rader: readonly Maltidsrad[], u: Pick<Underlag, 'uppslag' | 'behov' | 'atare' | 'personer'>): string[] {
+  const ids = u.personer.map((p) => p.id)
+  return u.personer
+    .filter((p) => {
+      const mina = u.behov.filter((b) => b.deltagare_id === p.id)
+      return mina.length > 0 && rader.some((r) => varningarForRad(r, u.uppslag, mina, u.atare, ids).some((v) => !v.okand))
+    })
+    .map((p) => p.namn)
+}
+
+/** Den korta kosttexten för en ruta eller en dag: "Passar inte Oscar", "Passar inte 2", "Gluten okänt" eller null. */
+export function korttext(rader: readonly Maltidsrad[], u: Pick<Underlag, 'uppslag' | 'behov' | 'atare' | 'personer'>): string | null {
+  const ids = u.personer.map((p) => p.id)
+  const lage = kostlage(rader.flatMap((r) => varningarForRad(r, u.uppslag, u.behov, u.atare, ids)))
+  if (lage === null) return null
+  return lage === 'passar-inte' ? `Passar inte ${vilkaText(passarInte(rader, u))}` : KOSTTEXT[lage]
 }
 
 function samstaKost(lagen: readonly Kostlage[]): Kostlage {
@@ -185,7 +205,8 @@ interface Dagslage {
   tomma: Maltid[]
   /** Personerna som saknar mat i en måltid där andra har det. */
   saknar: { person: Person; maltid: Maltid }[]
-  kost: Kostlage
+  /** "Passar inte Oscar" eller "Gluten okänt", eller null. */
+  kost: string | null
 }
 
 function dagslage(dag: Matdag, u: Underlag): Dagslage {
@@ -196,7 +217,7 @@ function dagslage(dag: Matdag, u: Underlag): Dagslage {
     dag,
     tomma: HUVUDMALTIDER.filter((m) => rader(m).length === 0),
     saknar: HUVUDMALTIDER.flatMap((maltid) => saknarMat(maltid, rader(maltid), u.atare, ids).map((id) => ({ person: u.personer.find((p) => p.id === id)!, maltid }))),
-    kost: samstaKost(dagens.map((r) => kostlage(varningarForRad(r, u.uppslag, u.behov, u.atare, ids)))),
+    kost: korttext(dagens, u),
   }
 }
 
@@ -211,7 +232,7 @@ export function dagsstatus(dag: Matdag, u: Underlag): { klar: boolean; text: str
   if (l.tomma.length > 0) return { klar: false, text: l.tomma.length === 1 ? `${etikett(l.tomma[0])} tom` : `${l.tomma.length} måltider tomma` }
   const antal = new Set(l.saknar.map((s) => s.person.id)).size
   if (antal > 0) return { klar: false, text: `${antal} saknar mat` }
-  if (l.kost) return { klar: false, text: KOSTTEXT[l.kost] }
+  if (l.kost) return { klar: false, text: l.kost }
   return { klar: true, text: 'Alla har mat' }
 }
 
@@ -234,7 +255,9 @@ function klaraText(klara: readonly Matdag[], totalt: number): string {
 }
 
 /**
- * Statusraden: klara dagar och det som behöver göras, där varje del leder dit det löses. Reservdagarna räknas inte.
+ * Statusraden: det som behöver göras, det viktigaste först, där varje del leder dit det löses, och sist de klara dagarna.
+ * Ordningen: någon saknar mat, rätten passar inte, okänt innehåll, rätter utan bärare, varor kvar att köpa. Reservdagarna
+ * räknas inte.
  * veckodag ger dagens namn i text, till exempel "lördag", eller null när turen saknar datum.
  */
 export function statusdelar(
@@ -247,8 +270,6 @@ export function statusdelar(
   const lagen = vandring.map((d) => dagslage(d, u))
   const ut: Statusdel[] = []
   const klara = vandring.filter((d) => dagsstatus(d, u).klar)
-  if (klara.length > 0) ut.push({ nyckel: 'klara', text: klaraText(klara, vandring.length), mal: null })
-
   const tomma = lagen.flatMap((l) => l.tomma.map((maltid) => ({ dag: l.dag, maltid })))
   if (tomma.length > 0)
     ut.push({ nyckel: 'tomma', text: tomma.length === 1 ? '1 måltid tom' : `${tomma.length} måltider tomma`, mal: { typ: 'maltid', dag: tomma[0].dag.dag, maltid: tomma[0].maltid } })
@@ -276,12 +297,13 @@ export function statusdelar(
     const forst = [...traffar].sort((a, b) => a.rad.dag - b.rad.dag || MALTIDSNYCKLAR.indexOf(a.rad.maltid) - MALTIDSNYCKLAR.indexOf(b.rad.maltid))[0].rad
     const antal = new Set(traffar.map((k) => k.rad.ratt_id)).size
     const ratter = antal === 1 ? '1 rätt' : `${antal} rätter`
-    ut.push({ nyckel: lage, text: STATUSKOST[lage](ratter), mal: { typ: 'maltid', dag: forst.dag, maltid: forst.maltid } })
+    ut.push({ nyckel: lage, text: lage === 'passar-inte' ? `${ratter} passar inte ${vilkaText(passarInte(traffar.map((k) => k.rad), u))}` : STATUSKOST[lage](ratter), mal: { typ: 'maltid', dag: forst.dag, maltid: forst.maltid } })
   }
 
-  if (ovrigt.attKopa > 0) ut.push({ nyckel: 'inkop', text: ovrigt.attKopa === 1 ? '1 vara kvar att köpa' : `${ovrigt.attKopa} varor kvar att köpa`, mal: { typ: 'inkop' } })
   if (ovrigt.utanBarare > 0) ut.push({ nyckel: 'barare', text: ovrigt.utanBarare === 1 ? '1 rätt utan bärare' : `${ovrigt.utanBarare} rätter utan bärare`, mal: { typ: 'packning' } })
+  if (ovrigt.attKopa > 0) ut.push({ nyckel: 'inkop', text: ovrigt.attKopa === 1 ? '1 vara kvar att köpa' : `${ovrigt.attKopa} varor kvar att köpa`, mal: { typ: 'inkop' } })
   if (ovrigt.egnaKostbehovSaknas) ut.push({ nyckel: 'kostbehov', text: 'Ange dina kostbehov', mal: { typ: 'kostbehov' } })
+  if (klara.length > 0) ut.push({ nyckel: 'klara', text: klaraText(klara, vandring.length), mal: null })
   return ut
 }
 

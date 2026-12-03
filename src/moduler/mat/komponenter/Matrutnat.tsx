@@ -8,7 +8,7 @@ import { dagsstatus, kortDatum } from '@/moduler/mat/logik/matsedel'
 import type { Maltid } from '@/lib/typer'
 import { cn } from '@/lib/utils'
 
-const KOLUMNER = 'grid grid-cols-[7.5rem_repeat(4,minmax(0,1fr))] gap-3'
+const KOLUMNER = 'grid grid-cols-[7.5rem_repeat(4,minmax(0,1fr))] gap-2.5'
 
 /** Statusen för en dag: en bock och "Alla har mat", eller en rostprick och det som saknas. Reservdagar har ingen. */
 export function Dagsstatus({ dag, data }: { dag: Matdag; data: Matsedelsdata }) {

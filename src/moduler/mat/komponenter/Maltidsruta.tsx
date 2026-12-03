@@ -3,7 +3,7 @@ import { Ikon } from '@/components/ikoner/Ikon'
 import { Initial } from '@/moduler/mat/komponenter/Initial'
 import { MALTIDSIKON } from '@/moduler/mat/komponenter/maltidsikon'
 import { HUVUDMALTIDER, MALTIDER, maltidsord, maltidsrutaId, type Matdag } from '@/moduler/mat/logik/mat'
-import { baraMinMat, kostlage, KOSTTEXT, rutinnehall, saknarMat, varningarForRad, type Person, type Underlag } from '@/moduler/mat/logik/matsedel'
+import { baraMinMat, korttext, rutinnehall, saknarMat, type Person, type Underlag } from '@/moduler/mat/logik/matsedel'
 import type { CSSProperties } from 'react'
 import type { Maltid } from '@/lib/typer'
 import { uppraknade } from '@/lib/texter'
@@ -81,10 +81,20 @@ export function Maltidsruta({
   }
 
   const ruta = rutinnehall(rader, uppslag, atare, ids)
-  const kost = kostlage(rader.flatMap((r) => varningarForRad(r, uppslag, baraMin ? behov.filter((b) => b.deltagare_id === baraMin) : behov, atare, ids)))
+  const kost = korttext(rader, { uppslag, atare, personer, behov: baraMin ? behov.filter((b) => b.deltagare_id === baraMin) : behov })
   const namnFor = (id: string) => personer.find((p: Person) => p.id === id)?.namn ?? 'Inte längre med i turen'
   const saknarText = saknar.length > 0 ? (baraMin ? `Du saknar ${maltidsord(maltid)}` : `${uppraknade(saknar.map(namnFor))} saknar ${maltidsord(maltid)}`) : null
-  const antal = (n: number) => (personer.length > 1 && !baraMin ? `× ${n}` : '')
+  // Med en grupp står antalet bredvid initialerna, så att namnet får hela bredden. Med två hör det till varsitt namn.
+  const visaAntal = personer.length > 1 && !baraMin
+  const enGrupp = ruta.rader.length === 1
+  const antal = (n: number) => (
+    <>
+      <span aria-hidden className="shrink-0 text-sm tabular-nums">
+        × {n}
+      </span>
+      <span className="sr-only">till {n}.</span>
+    </>
+  )
   return (
     <button
       type="button"
@@ -103,17 +113,9 @@ export function Maltidsruta({
           <span className="font-medium">{ruta.fler} olika rätter</span>
         ) : (
           ruta.rader.map((r, i) => (
-            // Antalet står utanför det som klipps, så att det alltid syns.
             <span key={r.text} className={cn('flex items-end gap-1', i === 0 ? 'font-medium' : 'text-muted-foreground')}>
               <span className="line-clamp-2 min-w-0 wrap-anywhere">{r.text}</span>
-              {antal(r.antal) && (
-                <>
-                  <span aria-hidden className="shrink-0 tabular-nums">
-                    {antal(r.antal)}
-                  </span>
-                  <span className="sr-only">till {r.antal}.</span>
-                </>
-              )}
+              {visaAntal && !enGrupp && antal(r.antal)}
             </span>
           ))
         )}
@@ -121,7 +123,7 @@ export function Maltidsruta({
         {kost && (
           <span className="flex items-center gap-1 text-xs font-medium text-accent-strong">
             <TriangleAlert className="size-3.5 shrink-0" aria-hidden />
-            {KOSTTEXT[kost]}
+            {kost}
           </span>
         )}
       </span>
@@ -135,6 +137,7 @@ export function Maltidsruta({
               ?
             </span>
           )}
+          {visaAntal && enGrupp && <span className="ml-1 text-muted-foreground">{antal(ruta.rader[0].antal)}</span>}
           <span className="sr-only">
             {ruta.barare.length > 0 && `${uppraknade(ruta.barare.map(namnFor))} bär. `}
             {ruta.utanBarare && 'Någon rätt är utan bärare.'}
