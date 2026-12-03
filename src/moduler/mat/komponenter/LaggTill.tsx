@@ -275,6 +275,7 @@ export function LaggTill({
             <p className="text-sm text-muted-foreground">
               {plats}, {maltidsnamn}
             </p>
+            {/* Får bara fokus från koden när steg 2 öppnas, för skärmläsare, och nås inte med Tab. */}
             <h2 ref={rubrikRef} tabIndex={-1} className="text-2xl break-words outline-none">
               {valnamn(val)}
             </h2>
@@ -498,7 +499,7 @@ export function Forslagsrad({
       break
   }
   return (
-    <li className="flex items-center gap-1 py-1">
+    <li className="flex items-center gap-2 py-1">
       <button type="button" onClick={onValj} className={knapp}>
         {innehall}
       </button>

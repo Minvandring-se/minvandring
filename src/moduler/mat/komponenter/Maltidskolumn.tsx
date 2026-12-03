@@ -149,10 +149,11 @@ function LaggTillFalt({ maltid, onLaggTill }: { maltid: Maltid; onLaggTill: (sok
   }
   return (
     <form onSubmit={skicka} className="space-y-2">
-      <SokFalt etikett={`Sök rätt till ${maltidsord(maltid)}`} varde={sok} onAndra={setSok} placeholder="Sök påse, rätt eller recept" />
+      <SokFalt etikett="Vad blir det?" varde={sok} onAndra={setSok} placeholder="Sök påse, rätt eller recept" />
       <Button type="submit">
         <Plus className="size-4 text-hjortron-ikon" aria-hidden />
-        Lägg till
+        Fortsätt
+        <span className="sr-only"> med {maltidsord(maltid)}</span>
       </Button>
     </form>
   )
