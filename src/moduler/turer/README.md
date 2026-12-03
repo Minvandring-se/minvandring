@@ -17,7 +17,7 @@ Turen själv: Mina turer, att skapa en tur, turens ram med flikarna, översikten
 - `logik/roller.ts`: `kanAndra` och `kanAndraKostbehov`, vad varje roll får göra i appen. RLS bestämmer det på riktigt.
 - `logik/turlista.ts`: `delaUppTurer`, `datumIntervall`, `kortNedrakning` och `lokaltDatum`.
 - `logik/etapper.ts`, `logik/uppgifter.ts` och `logik/anteckningar.ts`: reglerna för etapperna, Att göra och anteckningarna.
-- `logik/karta.ts` och `komponenter/EtappKarta.tsx`: kartan överst på etappsidan (Leaflet, laddas först där). Varje dag har en linje (`etapper.linje`, [longitud, latitud]) som ägare och redigerare ritar, och km sätts från linjen när dagen saknar sträcka. Kartbilden kommer från Kartverket (Norge) och Thunderforest (Sverige, bara med `VITE_THUNDERFOREST_KEY`), en i taget.
+- `logik/karta.ts`, `komponenter/Kartvy.tsx`, `komponenter/EtappKarta.tsx` och `komponenter/OversiktKarta.tsx`: kartan överst på etappsidan och en liten karta i översiktens Etapper när någon dag är ritad (Leaflet, laddas först där). Varje dag har en linje (`etapper.linje`, [longitud, latitud]) som ägare och redigerare ritar, och km sätts från linjen när dagen saknar sträcka. Kartbilden kommer från Kartverket (Norge) och Thunderforest (Sverige, bara med `VITE_THUNDERFOREST_KEY`), en i taget.
 - `logik/inbjudan.ts` och `logik/nytur.ts`: inbjudningslänken och att skapa en tur.
 - `logik/oversikt.ts`: `viktPerDeltagare` för översikten.
 - `logik/nastaSteg.ts`: `nastaSteg`, turens nästa steg överst på översikten.
