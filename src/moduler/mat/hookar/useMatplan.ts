@@ -144,39 +144,36 @@ export async function aterstallRad(turId: string, rad: Maltidsrad, atare: readon
   return !svar.error
 }
 
-/** Lägger en rätt som redan finns i turen i en måltid, sist. Med barsAv bärs raden av den deltagaren. */
-export async function laggIMaltid(turId: string, rattId: string, dag: number, maltid: Maltid, sortering: number, barsAv: string | null = null): Promise<boolean> {
-  if (!supabase) return false
-  const { error } = await supabase.from('maltider').insert({ tur_id: turId, ...dagIDatabasen(dag), maltid, ratt_id: rattId, sortering, bars_av: barsAv })
-  return !error
+/**
+ * Lägger en rätt som redan finns i turen i en måltid, sist. Med barsAv bärs raden av den deltagaren. Svarar med den nya
+ * radens id, eller null när det inte gick.
+ */
+export async function laggIMaltid(turId: string, rattId: string, dag: number, maltid: Maltid, sortering: number, barsAv: string | null = null): Promise<string | null> {
+  if (!supabase) return null
+  const { data, error } = await supabase
+    .from('maltider')
+    .insert({ tur_id: turId, ...dagIDatabasen(dag), maltid, ratt_id: rattId, sortering, bars_av: barsAv })
+    .select('id')
+    .single()
+  return error ? null : (data.id as string)
 }
 
 /**
- * Lägger en påse ur katalogen i en måltid. Rätten för påsen skapas första gången påsen används i turen.
- * Med barsAv (när man har påsen hemma) bär man raden, och då är påsarna hemma bokade till turen.
- * Svarar med påsens rätt, så att samma rätt kan läggas på fler dagar, eller null när det inte gick.
+ * Rätten för en påse ur katalogen i turen. Den skapas första gången påsen används i turen. Svarar med rättens id, eller
+ * null när det inte gick.
  */
-export async function laggTillPase(
-  turId: string,
-  pase: Matprodukt,
-  befintlig: Ratt | undefined,
-  dag: number,
-  maltid: Maltid,
-  sortering: number,
-  barsAv: string | null = null,
-): Promise<string | null> {
+export async function rattForPase(turId: string, pase: Matprodukt, befintlig: Ratt | undefined): Promise<string | null> {
+  if (befintlig) return befintlig.id
   if (!supabase) return null
-  let rattId = befintlig?.id
-  if (!rattId) {
-    const { data, error } = await supabase
-      .from('ratter')
-      .insert({ tur_id: turId, namn: pasnamn(pase), matprodukt_id: pase.id })
-      .select('id')
-      .single()
-    if (error) return null
-    rattId = data.id as string
-  }
-  return (await laggIMaltid(turId, rattId, dag, maltid, sortering, barsAv)) ? rattId : null
+  const { data, error } = await supabase.from('ratter').insert({ tur_id: turId, namn: pasnamn(pase), matprodukt_id: pase.id }).select('id').single()
+  return error ? null : (data.id as string)
+}
+
+/** Raden i matplanen för en rätt som just har sparats med en måltid (spara_egen_ratt), eller null. */
+export async function radForNyRatt(rattId: string): Promise<string | null> {
+  if (!supabase) return null
+  const { data, error } = await supabase.from('maltider').select('id').eq('ratt_id', rattId).limit(1)
+  return error || data.length === 0 ? null : (data[0].id as string)
 }
 
 /** Väljer vem som bär raderna. null: ingen bär dem. Bara ägare och redigerare (RLS). */
