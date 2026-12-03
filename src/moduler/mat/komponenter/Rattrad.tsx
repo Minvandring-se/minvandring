@@ -47,6 +47,7 @@ function Vemrad({ etikett, varde, initial, onAndra, andraEtikett }: { etikett: s
 export function Rattrad({
   rader,
   nedtonad = false,
+  tvaRader = false,
   data,
   portion,
   ingredienser,
@@ -60,6 +61,8 @@ export function Rattrad({
   rader: readonly Maltidsrad[]
   /** Personen som är vald i personfiltret äter inte rätten. */
   nedtonad?: boolean
+  /** Namnet överst i hela bredden och ätarna och bäraren under, för mobilens blad. */
+  tvaRader?: boolean
   data: Matsedelsdata
   portion: Naring | undefined
   ingredienser: readonly string[]
@@ -105,39 +108,64 @@ export function Rattrad({
       ?
     </span>
   )
+  // Delarna i raden. Med tvaRader (mobilens blad) står namnet i hela bredden överst och ätarna och bäraren under.
+  const atarna = personer.length > 1 && (
+    <span className={cn('flex min-h-6 shrink-0 items-center', !tvaRader && 'self-start', nedtonad && 'opacity-60')}>
+      <Atare visning={visning} namnFor={namnFor} farger={farger} storlek="stor" />
+    </span>
+  )
+  const namnet = (
+    <span className={cn('min-w-0 flex-1', nedtonad && 'text-muted-foreground')}>
+      <span className={cn('font-medium wrap-anywhere', !utfalld && 'line-clamp-2')}>{kortnamn(ratt, uppslag.pasar)}</span>
+      {kost && (
+        <span className="mt-0.5 flex items-center gap-1 text-xs font-medium text-accent-strong">
+          <TriangleAlert className="size-3.5 shrink-0" aria-hidden />
+          {kost}
+        </span>
+      )}
+    </span>
+  )
+  const skarmlasare = (
+    <span className="sr-only">
+      {personer.length > 1 && `, ${atesAv(vilka, ids, namnFor)}, ${antal} ${antal === 1 ? 'portion' : 'portioner'}`}
+      {nedtonad && visa && `, äts inte av ${namnFor(visa)}`}
+      {barare ? `, ${barare} bär` : ', ingen bär än'}
+    </span>
+  )
+  const bararen = (
+    <span className={cn('flex shrink-0', nedtonad && 'opacity-60')}>
+      <Barare barare={rad.bars_av ? [rad.bars_av] : []} namnFor={namnFor} farger={farger} storlek="stor" />
+    </span>
+  )
+  const pilen = <ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform', utfalld && 'rotate-180')} aria-hidden />
   return (
     <li ref={ref} className={cn('scroll-my-3 rounded-ruta border border-border bg-card shadow-soft', markerad && 'ring-2 ring-accent')}>
       <button
         type="button"
         aria-expanded={utfalld}
         onClick={onVaxla}
-        className="flex min-h-13 w-full items-center gap-2 rounded-ruta px-3 py-2.5 text-left text-base leading-snug transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className={cn(
+          'flex min-h-13 w-full gap-2 rounded-ruta px-3 py-2.5 text-left text-base leading-snug transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+          tvaRader ? 'flex-col' : 'items-center',
+        )}
       >
-        {personer.length > 1 && (
-          <span className={cn('flex min-h-6 shrink-0 items-center self-start', nedtonad && 'opacity-60')}>
-            <Atare visning={visning} namnFor={namnFor} farger={farger} storlek="stor" />
-          </span>
-        )}
-        <span className={cn('min-w-0 flex-1', nedtonad && 'text-muted-foreground')}>
-          <span className={cn('font-medium wrap-anywhere', !utfalld && 'line-clamp-2')}>{kortnamn(ratt, uppslag.pasar)}</span>
-          {kost && (
-            <span className="mt-0.5 flex items-center gap-1 text-xs font-medium text-accent-strong">
-              <TriangleAlert className="size-3.5 shrink-0" aria-hidden />
-              {kost}
+        {!tvaRader && atarna}
+        {namnet}
+        {skarmlasare}
+        {tvaRader ? (
+          <span className="flex items-center justify-between gap-2">
+            {atarna ?? <span />}
+            <span className="flex items-center gap-2">
+              {bararen}
+              {pilen}
             </span>
-          )}
-        </span>
-        {personer.length > 1 && (
-          <span className="sr-only">
-            , {atesAv(vilka, ids, namnFor)}, {antal} {antal === 1 ? 'portion' : 'portioner'}
           </span>
+        ) : (
+          <>
+            {bararen}
+            {pilen}
+          </>
         )}
-        {nedtonad && visa && <span className="sr-only">, äts inte av {namnFor(visa)}</span>}
-        <span className={cn('flex shrink-0', nedtonad && 'opacity-60')}>
-          <Barare barare={rad.bars_av ? [rad.bars_av] : []} namnFor={namnFor} farger={farger} storlek="stor" />
-        </span>
-        <span className="sr-only">{barare ? `, ${barare} bär` : ', ingen bär än'}</span>
-        <ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform', utfalld && 'rotate-180')} aria-hidden />
       </button>
       {utfalld && (
         <div className="space-y-2 border-t border-border px-3 pt-2 pb-2.5">

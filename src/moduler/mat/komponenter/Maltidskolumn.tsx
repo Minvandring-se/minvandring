@@ -107,6 +107,7 @@ export function Maltidskolumn({
                 key={g.rader[0].id}
                 rader={g.rader}
                 nedtonad={nedtonad(g.rader[0])}
+                tvaRader={utanRubrik}
                 data={data}
                 portion={perPortion.get(g.rattId)}
                 ingredienser={ingredienser.get(g.rattId) ?? []}

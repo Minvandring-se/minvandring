@@ -133,15 +133,22 @@ export function Maltidsruta({
         <span className="flex flex-col divide-y divide-border">
           {ruta.rader.map((r) => {
             const kost = korttext(r.maltider, { uppslag, atare, personer, behov: minaBehov })
+            // I mobil (medMaltid) står namnet i hela bredden överst och ätarna och bäraren under.
+            const atarna = visaAtare && (
+              <span className={cn('flex min-h-[18px] shrink-0 items-center', r.nedtonad && 'opacity-60')}>
+                <Atare visning={r.visning} namnFor={namnFor} farger={farger} />
+              </span>
+            )
+            const bararen = (
+              <span className={cn('flex min-h-[18px] shrink-0 items-center', r.nedtonad && 'opacity-60')}>
+                <Barare barare={r.barare} utanBarare={r.utanBarare} namnFor={namnFor} farger={farger} />
+              </span>
+            )
             return (
-              <span key={r.rattId} className={cn('flex min-w-0 items-start gap-1.5 py-1.5 first:pt-0 last:pb-0', r.nedtonad && 'text-muted-foreground')}>
-                {visaAtare && (
-                  <span className={cn('flex min-h-[18px] shrink-0 items-center', r.nedtonad && 'opacity-60')}>
-                    <Atare visning={r.visning} namnFor={namnFor} farger={farger} />
-                  </span>
-                )}
+              <span key={r.rattId} className={cn('flex min-w-0 gap-1.5 py-1.5 first:pt-0 last:pb-0', medMaltid ? 'flex-col' : 'items-start', r.nedtonad && 'text-muted-foreground')}>
+                {!medMaltid && atarna}
                 <span className="min-w-0 flex-1">
-                  <span className={cn('block font-medium wrap-anywhere', fa ? 'line-clamp-2' : 'truncate')}>{r.text}</span>
+                  <span className={cn('block font-medium wrap-anywhere', fa || medMaltid ? 'line-clamp-2' : 'truncate')}>{r.text}</span>
                   {kost && (
                     <span className="flex items-start gap-1 text-xs font-medium text-accent-strong">
                       <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden />
@@ -149,9 +156,14 @@ export function Maltidsruta({
                     </span>
                   )}
                 </span>
-                <span className={cn('flex min-h-[18px] shrink-0 items-center', r.nedtonad && 'opacity-60')}>
-                  <Barare barare={r.barare} utanBarare={r.utanBarare} namnFor={namnFor} farger={farger} />
-                </span>
+                {medMaltid ? (
+                  <span className="flex items-center justify-between gap-2">
+                    {atarna || <span />}
+                    {bararen}
+                  </span>
+                ) : (
+                  bararen
+                )}
                 <span className="sr-only">
                   {visaAtare && `, ${atesAv(r.atareIds, ids, namnFor)}`}
                   {r.nedtonad && visa && `, äts inte av ${namnFor(visa)}`}

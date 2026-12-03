@@ -120,6 +120,12 @@ describe('Maltidsruta', () => {
     expect(ruta({ maltider: [rad('m1', 'gryta')] })).toContain('title="Ingen bär än"')
   })
 
+  it('lägger namnet överst och ätarna och bäraren under i mobil', () => {
+    const html = renderToStaticMarkup(<Maltidsruta dag={dag1} maltid="lunch" medMaltid data={{ ...grund, maltider: [rad('m1', 'gryta', 'l')] }} onOppna={inget} />)
+    expect(html.indexOf('>Gryta<')).toBeLessThan(html.indexOf('>Alla<'))
+    expect(html.indexOf('>Alla<')).toBeLessThan(html.indexOf('lucide-backpack'))
+  })
+
   it('ger namnet två rader med en eller två rätter, och en med fler', () => {
     expect(ruta({ maltider: [rad('m1', 'gryta')] })).toContain('line-clamp-2')
     const tre = ruta({ maltider: [rad('m1', 'gryta'), rad('m2', 'pase'), rad('m3', 'jatte')] })
