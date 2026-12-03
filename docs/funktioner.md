@@ -71,7 +71,8 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Kcal, protein och matvikt per person och dag | Finns |
 | Kostbehov och allergier per deltagare, med samtycke | Finns |
 | Varning när en påse inte passar någon i gruppen | Finns |
-| Fliken Mat: kompakt turhuvud, en ruta per måltid, Nästa att planera och Vem bär vad | Finns |
+| Fliken Mat: kompakt turhuvud, en ruta per måltid och Nästa att planera | Finns |
+| Vem bär maten: ta, släpp och fördela rätterna, med matvikten per person | Finns, på fliken Packning |
 | Förslag med näringsvärden från Livsmedelsverket när man skriver ingredienser i egna rätter och recept | Finns |
 | Kostinformation för egna rätter | Senare |
 | Skafferi: påsar hemma med antal och bäst före, och favoriter | Finns (`/matplanering/skafferi`), personligt. Hemma, Favoriter och Recept som tre delar, sortering och kompakta rader som fälls ut |
@@ -83,7 +84,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Spara en egen rätt i en tur som recept | Finns |
 | Tips om mat med källor: energi, vatten och bränsle, packning, kcal per 100 g | Finns som artiklar (`/matplanering/tips/<namn>`) med lästid, viktiga siffror och delar som fälls ut. Bilderna är platshållare |
 | MinVandrings recept: 29 recept med ingredienser, steg hemma och på turen och källa, kostfilter, Lägg i turen och Spara som eget recept | Finns (`/matplanering/recept?recept=<id>`, i detaljvyn, och den gamla adressen leder dit), migreringen `receptkatalog` behöver köras. Bilderna är platshållare |
-| Gas till köket: patroner som räcker på sommaren och med snösmältning, enligt Primus veckosiffror | Finns, i turens matplan och som förslaget Gas i packlistan |
+| Gas till köket: patroner som räcker på sommaren och med snösmältning, enligt Primus veckosiffror | Finns, på fliken Packning och som förslaget Gas i packlistan |
 | Dela recept med andra användare | Senare |
 | Proviantering i STF-stugor | Senare |
 

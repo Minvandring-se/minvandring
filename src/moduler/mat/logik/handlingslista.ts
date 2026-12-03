@@ -2,8 +2,8 @@
 // Rena funktioner utan databas.
 import { arAvdelning, AVDELNINGAR, avdelningFor, type Avdelning, type Enhet } from './handla'
 import { antalPasar, atareFor, type Matdag, type Matdata } from './mat'
-import type { InkopKlart } from '@/lib/typer'
-import { matvikter, type Deltagare } from '@/moduler/packning'
+import { matvikter } from './matvikt'
+import type { Deltagare, InkopKlart } from '@/lib/typer'
 import { uppraknade } from '@/lib/texter'
 
 // ─── Mängder ─────────────────────────────────────────────────────────────────

@@ -1,9 +1,11 @@
 import { Ikon } from '@/components/ikoner/Ikon'
 import { Link } from 'react-router'
+import { textlankStil } from '@/components/ui/knappStil'
 import { Nyckeltal } from '@/components/ui/nyckeltal'
 import { Sektion } from '@/components/ui/sektion'
-import { type Arstid, formateraPatroner, gasbehov, patronforslag, PRIMUS_G } from '@/moduler/mat/logik/bransle'
-import { formateraVikt } from '@/moduler/utrustning'
+import { type Arstid, formateraPatroner, gasbehov, patronforslag, PRIMUS_G } from '@/moduler/mat'
+import { formateraVikt } from '@/lib/viktformat'
+import { cn } from '@/lib/utils'
 
 /** Primus siffror som patroner, till exempel "100 g för en dag, 230 g för en helg och 2 × 230 g för en vecka". */
 function primusText(arstid: Arstid): string {
@@ -43,7 +45,7 @@ export function Gasbehov({ personer, dagar, vinter = false }: { personer: number
       </p>
       <Link
         to="/matplanering/tips"
-        className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className={cn(textlankStil, 'text-sm')}
       >
         Mer om bränsle i tipsen
       </Link>

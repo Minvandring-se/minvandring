@@ -1,6 +1,6 @@
 import { Nyckeltal } from '@/components/ui/nyckeltal'
 import { Sektion } from '@/components/ui/sektion'
-import { formateraVikt } from '@/moduler/utrustning'
+import { formateraVikt } from '@/lib/viktformat'
 import { formateraKcal, platsText, saknasMeningar, type Matsummering as Summering, type Plats, type Saknade } from '@/moduler/mat/logik/mat'
 import { uppraknade } from '@/lib/texter'
 
@@ -86,7 +86,7 @@ export function Matsummering({
               </li>
             )}
           </ul>
-          {inteFordelat > 0 && <p className="text-sm text-muted-foreground">Välj vem som bär rätterna i ”Vem bär vad”.</p>}
+          {inteFordelat > 0 && <p className="text-sm text-muted-foreground">Välj vem som bär rätterna i ”Vem bär maten” under Packning.</p>}
         </div>
       )}
     </Sektion>

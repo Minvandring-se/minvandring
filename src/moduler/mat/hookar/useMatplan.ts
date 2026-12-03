@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { Deltagare as Matdeltagare } from '@/moduler/packning'
 import { dagIDatabasen, ingredienserTillDatabasen, medDagnyckel, pasnamn, type TolkadIngrediens } from '@/moduler/mat/logik/mat'
 import { supabase } from '@/lib/supabase'
-import type { Ingrediens, InkopKlart, Kostbehov, Livsmedel, Maltid, Maltidsrad, Matatare, Matprodukt, Ratt, Vara, Varukatalogvara } from '@/lib/typer'
+import type { Deltagare, Ingrediens, InkopKlart, Kostbehov, Livsmedel, Maltid, Maltidsrad, Matatare, Matprodukt, Ratt, Vara, Varukatalogvara } from '@/lib/typer'
 
 /** Allt i turens matplan. Påsarna är de som turens rätter pekar på. */
 export interface Matplan {
@@ -24,7 +23,7 @@ export interface Matplan {
   livsmedel?: Map<string, Pick<Livsmedel, 'namn' | 'grupp' | 'allergener'>>
   kostbehov: Kostbehov[]
   /** Deltagarna med matandel och hundmat, för vikten per person. */
-  matdeltagare: Matdeltagare[]
+  matdeltagare: Deltagare[]
 }
 
 export type Matlage = { lage: 'laddar' } | { lage: 'fel' } | { lage: 'klar'; plan: Matplan }

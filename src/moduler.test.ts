@@ -158,6 +158,11 @@ describe('moduler: beroendereglerna följs', () => {
     expect(UNDANTAG).toEqual({})
   })
 
+  it('låter packning läsa från mat, men inte tvärtom', () => {
+    const fel = Object.entries(kallor).filter(([fil, kod]) => fil.startsWith('./moduler/mat/') && importer(kod).some((i) => i.spec.startsWith('@/moduler/packning')))
+    expect(fel.map(([fil]) => fil)).toEqual([])
+  })
+
   it('skriver ut modulerna som beror på varandra (stoppar inte)', () => {
     const grannar = new Map<string, Set<string>>()
     for (const [fil, kod] of Object.entries(kallor)) {

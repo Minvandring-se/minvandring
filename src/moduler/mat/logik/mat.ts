@@ -3,7 +3,7 @@
 // Varje person äter en portion av varje rad hen äter (maltid_atare, inga rader betyder alla). Hundar äter egen mat,
 // som räknas i vikt.ts (hundmat_per_dag_g).
 import { allergenetikett, filterText, type Kostfilter } from './kost'
-import { formateraVikt } from '@/moduler/utrustning'
+import { formateraVikt } from '@/lib/viktformat'
 import { arEnhet, type Enhet } from './handla'
 import type { Ingrediens, Katalogmaltid, Maltid, Maltidsrad, Matatare, Matprodukt, Ratt, Vara } from '@/lib/typer'
 import { uppraknade } from '@/lib/texter'
@@ -384,6 +384,12 @@ export function saknasPerPerson(data: Pick<Matdata, 'maltider' | 'atare'>, dagar
     if (saknas.length > 0) ut.set(p, saknas)
   }
   return ut
+}
+
+/** Om någon reservdag i turen har mat. Den köps och bärs, så vikten säger att reservmaten ingår. */
+export function harReservmat(data: Pick<Matdata, 'maltider'>, dagar: readonly Matdag[]): boolean {
+  const reserv = new Set(dagar.filter((d) => d.reserv).map((d) => d.dag))
+  return data.maltider.some((m) => reserv.has(m.dag))
 }
 
 /** Portionerna en deltagare bär av en rätt inom turens dagar: antalet som äter, för varje rad hen bär. */

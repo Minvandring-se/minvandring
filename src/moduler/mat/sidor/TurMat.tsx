@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { TomtLage } from '@/components/app/TomtLage'
-import { Gasbehov } from '@/moduler/mat/komponenter/Gasbehov'
 import { Inkopslista } from '@/moduler/mat/komponenter/Inkopslista'
 import { Kostbehov } from '@/moduler/mat/komponenter/Kostbehov'
 import { Matdag } from '@/moduler/mat/komponenter/Matdag'
@@ -13,17 +12,15 @@ import { NastaAttPlanera } from '@/moduler/mat/komponenter/NastaAttPlanera'
 import { RadPanel } from '@/moduler/mat/komponenter/RadPanel'
 import { TurMatHuvud } from '@/moduler/mat/komponenter/TurMatHuvud'
 import { ValjRatt } from '@/moduler/mat/komponenter/ValjRatt'
-import { VemTarMedVad } from '@/moduler/mat/komponenter/VemTarMedVad'
 import { TurFlikar, useTur, kanAndra as rollKanAndra, lokaltDatum, turdelAdress } from '@/moduler/turer'
-import { knappStil } from '@/components/ui/knappStil'
+import { knappStil, textlankStil } from '@/components/ui/knappStil'
 import { sparaRecept, useRecept } from '@/moduler/mat/hookar/useRecept'
 import { laggISkafferi, useAndraTurer, useSkafferi } from '@/moduler/mat/hookar/useSkafferi'
-import { bockaInkop, laggIMaltid, laggTillPase, sattAtare, sattAvdelning, sattBarare, slappRader, sparaEgenRatt, sparaKostbehov, taBortEgenRatt, taBortKostbehov, taBortUrMaltid, taRader, useMatplan, type Matplan } from '@/moduler/mat/hookar/useMatplan'
+import { bockaInkop, laggIMaltid, laggTillPase, sattAtare, sattAvdelning, sattBarare, sparaEgenRatt, sparaKostbehov, taBortEgenRatt, taBortKostbehov, taBortUrMaltid, useMatplan, type Matplan } from '@/moduler/mat/hookar/useMatplan'
 import type { Behov, Kostinfo } from '@/moduler/mat/logik/kost'
 import { kostinfoForVara } from '@/moduler/mat/logik/varukatalog'
 import { kostForNamngivetLivsmedel } from '@/moduler/mat/logik/livsmedelsgrupper'
-import { dagarUtanforTuren, dagssummor, ratterMedLuckor, dubblettText, MALTIDER, maltidsrutaId, matdagar, matstatus, matsummering, atareFor, fordela, platsText, portionerSomBars, rattPerPortion, ratterSomSaknar, dubbletterPaDagar, type TolkadIngrediens, saknadeMaltider, saknasPerPerson, vemBarVad, type Barrad, type Matdag as Dag, type Matstatus } from '@/moduler/mat/logik/mat'
-import { arstidFor } from '@/lib/arstid'
+import { dagarUtanforTuren, dagssummor, ratterMedLuckor, dubblettText, MALTIDER, maltidsrutaId, matdagar, matstatus, matsummering, platsText, portionerSomBars, rattPerPortion, ratterSomSaknar, dubbletterPaDagar, type TolkadIngrediens, saknadeMaltider, saknasPerPerson, type Matdag as Dag, type Matstatus } from '@/moduler/mat/logik/mat'
 import { dagensDatum } from '@/lib/datum'
 import { handlingslista, matviktPerBarare } from '@/moduler/mat/logik/handlingslista'
 import { personfarger } from '@/lib/personfarg'
@@ -32,12 +29,11 @@ import { receptPerPortion } from '@/moduler/mat/logik/receptkatalog'
 import { bokade, hemma, jamforDatum, ledigaHemma, senastAnvanda, taPaseSjalvPaDagar, turerFore, utgangPerPase } from '@/moduler/mat/logik/skafferi'
 import { rattForHemma, ratterHemma } from '@/moduler/mat/logik/skafferiratter'
 import type { DeltagareRad, Maltid, Maltidsrad } from '@/lib/typer'
-import { cn } from '@/lib/utils'
-import { matvikter } from '@/moduler/packning'
+import { matvikter } from '@/moduler/mat/logik/matvikt'
 
 /**
  * Turens flik Mat: ett kompakt mörkgrönt huvud med hur många måltider som är planerade, turens flikar, Nästa att
- * planera och Vem bär vad, kostbehoven, en ruta per dag och måltid, och sist summeringen och inköpslistan.
+ * planera, kostbehoven, en ruta per dag och måltid, och sist summeringen och inköpslistan.
  * Ägare och redigerare ändrar, läsare ser.
  */
 export function TurMat() {
@@ -107,6 +103,14 @@ function Matplanvy({ plan, dagar, status, laddaOm }: { plan: Matplan; dagar: Dag
     ruta?.scrollIntoView({ block: fokus.n === 0 ? 'center' : 'nearest' })
   }, [fokus])
   const fokusera = (dag: number, maltid: Maltid) => setFokus((f) => ({ dag, maltid, n: (f?.n ?? 0) + 1 }))
+  // Länkarna till #inkopslista från andra flikar: listan finns först när matplanen är hämtad, så sidan rullar dit här.
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (hash !== '#inkopslista') return
+    const lista = document.getElementById('inkopslista')
+    lista?.focus({ preventScroll: true })
+    lista?.scrollIntoView({ block: 'start' })
+  }, [hash])
   const [valjer, setValjer] = useState<{ dag: Dag; maltid: Maltid } | null>(null)
   const [fel, setFel] = useState<string | null>(null)
   // En kort text om vad som hände när ett recept lades i turen och namnet redan fanns.
@@ -133,7 +137,6 @@ function Matplanvy({ plan, dagar, status, laddaOm }: { plan: Matplan; dagar: Dag
     }
   }, [skafferi, egnaRader, bokat, plan.ratter, andra, tur.id, tur.avresa])
 
-  const personer = plan.matdeltagare.filter((d) => d.typ === 'person').length
   // Personerna i turens ordning, med en färg var. Bara personer bär och äter rätterna.
   const folk = useMemo(() => {
     const lista = deltagare.filter((d) => d.typ === 'person').map((d) => ({ id: d.id, namn: d.namn }))
@@ -193,18 +196,6 @@ function Matplanvy({ plan, dagar, status, laddaOm }: { plan: Matplan; dagar: Dag
     return ok
   }
 
-  /** Delar ut raderna som ingen bär till personerna, så att vikten blir så jämn som möjligt. */
-  async function fordelaRader(): Promise<boolean> {
-    const lediga = vemBar
-      .filter((r) => r.barsAv === null)
-      .flatMap((r) => r.maltidIds.map((id) => ({ id, gram: (perPortion.get(r.rattId)?.gram ?? 0) * atareFor(id, plan.atare, personIds).length })))
-    const till = fordela(lediga, personIds, burenVikt)
-    const perPerson = new Map<string, string[]>()
-    for (const [rad, person] of till) perPerson.set(person, [...(perPerson.get(person) ?? []), rad])
-    const svar = await Promise.all([...perPerson].map(([person, rader]) => sattBarare(rader, person)))
-    return ochLaddaOm(svar.every(Boolean))
-  }
-
   /** Efter att en rätt har lagts till: stäng väljaren, hämta om och stanna på samma måltid. */
   async function lagdTill(dag: number, maltid: Maltid) {
     setValjer(null)
@@ -242,8 +233,6 @@ function Matplanvy({ plan, dagar, status, laddaOm }: { plan: Matplan; dagar: Dag
     return ok
   }
 
-  const vemBar = vemBarVad(plan, dagar)
-  const burenVikt = matvikt.perBarare
   // Det som bara vissa personer saknar. Det som saknas för alla står redan i summeringen.
   const forAlla = new Set(saknadeMaltider(dagar, plan.maltider).map((p) => `${p.dag.dag}:${p.maltid}`))
   const saknasPerson = [...saknasPerPerson(plan, dagar, personIds)]
@@ -255,41 +244,24 @@ function Matplanvy({ plan, dagar, status, laddaOm }: { plan: Matplan; dagar: Dag
     <div className="space-y-6 lg:space-y-8">
       {!kanAndra && (
         <p className="text-muted-foreground">
-          Du är läsare. Du kan se matplanen, ange dina kostbehov, ta och släppa rätter åt dig själv och bocka av det du köper. Ägare och redigerare ändrar resten.
+          Du är läsare. Du kan se matplanen, ange dina kostbehov och bocka av det du köper. Under Packning kan du ta och släppa rätter åt dig själv. Ägare och redigerare ändrar resten.
         </p>
       )}
 
-      {/* När planen är klar är rutan till vänster bara en rad, så då ligger Vem bär vad under i stället för bredvid. */}
-      <div className={cn('grid grid-cols-1 items-start gap-6 lg:gap-8', status.forsta && 'lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]')}>
-        <NastaAttPlanera
-          status={status}
-          luckor={ratterMedLuckor(ratterSomSaknar(plan, dagar))}
-          datum={forstaDatum}
-          kanAndra={kanAndra}
-          onValj={(plats) => {
-            setBesked(null)
-            setValjer({ dag: plats.dag, maltid: plats.maltid })
-          }}
-        />
-        <VemTarMedVad
-          rader={vemBar}
-          personer={folk.personer}
-          farger={folk.farger}
-          vikter={burenVikt}
-          mittDeltagareId={mittDeltagareId}
-          kanAndra={kanAndra}
-          onTa={async (r: Barrad) => ochLaddaOm(await taRader(r.maltidIds))}
-          onSlapp={async (r: Barrad) => ochLaddaOm(await slappRader(r.maltidIds))}
-          onFordela={fordelaRader}
-          pasFor={(rattId) => {
-            const mp = plan.ratter.find((r) => r.id === rattId)?.matprodukt_id
-            const p = mp ? plan.pasar.get(mp) : undefined
-            return p ? { marke: p.marke, namn: p.namn } : undefined
-          }}
-        />
-      </div>
+      <NastaAttPlanera
+        status={status}
+        luckor={ratterMedLuckor(ratterSomSaknar(plan, dagar))}
+        datum={forstaDatum}
+        kanAndra={kanAndra}
+        onValj={(plats) => {
+          setBesked(null)
+          setValjer({ dag: plats.dag, maltid: plats.maltid })
+        }}
+      />
 
-      <Gasbehov personer={personer} dagar={dagar.length} vinter={arstidFor(tur.avresa) === 'vinter'} />
+      <Link to={turdelAdress(tur.id, 'packning')} className={textlankStil}>
+        Se vem som bär maten och gasen till köket under Packning
+      </Link>
 
       <Kostbehov
         deltagare={deltagare}

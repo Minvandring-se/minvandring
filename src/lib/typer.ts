@@ -135,6 +135,16 @@ export interface Etapp {
   linje: [number, number][] | null
 }
 
+/** En deltagare så som vikterna räknas, i packlistan och i maten. */
+export interface Deltagare {
+  id: string
+  typ: 'person' | 'hund'
+  /** Andel av maten (0–1). null = dela resten lika mellan personerna. */
+  matandel: number | null
+  /** Bara hundar: egen mat per dag i gram. */
+  hundmatPerDagG?: number | null
+}
+
 export interface DeltagareRad {
   id: string
   namn: string
