@@ -11,6 +11,7 @@ const TurOversikt = lazy(() => import('./sidor/TurOversikt').then((m) => ({ defa
 const TurEtapper = lazy(() => import('./sidor/TurEtapper').then((m) => ({ default: m.TurEtapper })))
 const TurAnteckningar = lazy(() => import('./sidor/TurAnteckningar').then((m) => ({ default: m.TurAnteckningar })))
 const TurUtskrift = lazy(() => import('./sidor/TurUtskrift').then((m) => ({ default: m.TurUtskrift })))
+const TurFardplan = lazy(() => import('./sidor/TurFardplan').then((m) => ({ default: m.TurFardplan })))
 const TurGammalAdress = lazy(() => import('./sidor/TurGammalAdress').then((m) => ({ default: m.TurGammalAdress })))
 
 /** Turens ram med delsidor. Ramen hämtar turen och deltagarna en gång. Flikarna läggs i den i App.tsx. */
@@ -29,6 +30,7 @@ export const turflikar = (
     <Route path="etapper" element={<TurEtapper />} />
     <Route path="anteckningar" element={<TurAnteckningar />} />
     <Route path="utskrift" element={<TurUtskrift />} />
+    <Route path="fardplan" element={<TurFardplan />} />
     <Route path=":del" element={<TurGammalAdress />} />
     <Route path="*" element={<TurGammalAdress />} />
   </>

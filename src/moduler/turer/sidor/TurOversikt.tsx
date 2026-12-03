@@ -1,4 +1,4 @@
-import { Printer, Trash2 } from 'lucide-react'
+import { Printer, Send, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { knappStil } from '@/components/ui/knappStil'
@@ -114,6 +114,10 @@ export function TurOversikt() {
           <Link to={`/tur/${tur.id}/utskrift`} className={knappStil({ variant: 'ghost' })}>
             <Printer className="size-4" aria-hidden />
             Skriv ut eller spara som PDF
+          </Link>
+          <Link to={`/tur/${tur.id}/fardplan`} className={knappStil({ variant: 'ghost' })}>
+            <Send className="size-4" aria-hidden />
+            Färdplan till någon hemma
           </Link>
           <KopieraTur tur={tur} />
           {arAgare(minRoll) && (
