@@ -8,7 +8,7 @@ import { Rattrad } from '@/moduler/mat/komponenter/Rattrad'
 import { Button } from '@/components/ui/button'
 import { SokFalt } from '@/components/ui/sokfalt'
 import { atareFor, grupperaMaltid, MALTIDER, maltidsord, type Matdag, type Naring } from '@/moduler/mat/logik/mat'
-import { baraMinMat, kolumnstatus, utfallningsnyckel } from '@/moduler/mat/logik/matsedel'
+import { kolumnstatus, utfallningsnyckel } from '@/moduler/mat/logik/matsedel'
 import type { Maltid, Maltidsrad } from '@/lib/typer'
 import { cn } from '@/lib/utils'
 
@@ -22,7 +22,8 @@ export interface Maltidsatgarder {
 
 /**
  * En måltid i dagvyn: rubriken med ikonen och en kort status, rätterna som kompakta rader och Lägg till längst ner. I
- * mobilens blad (utanRubrik) står rubriken i bladet, och en tom måltid visar sökfältet direkt.
+ * mobilens blad (utanRubrik) står rubriken i bladet, och en tom måltid visar sökfältet direkt. Med en vald person i
+ * personfiltret står rätterna personen äter först och de andra är nedtonade.
  */
 export function Maltidskolumn({
   dag,
@@ -53,13 +54,12 @@ export function Maltidskolumn({
   vald?: boolean
   utanRubrik?: boolean
 }) {
-  const { maltider, atare, uppslag, personer, kanAndra, baraMin } = data
+  const { maltider, atare, uppslag, personer, kanAndra, visa } = data
   const ids = personer.map((p) => p.id)
   const alla = maltider.filter((m) => m.dag === dag.dag && m.maltid === maltid && uppslag.ratter.has(m.ratt_id))
-  const rader = baraMin ? baraMinMat(alla, atare, ids, baraMin) : alla
   const etikett = MALTIDER.find((m) => m.nyckel === maltid)!.etikett
   // Något att göra (en tom huvudmåltid, någon saknar mat, en rätt som inte passar) står i rost med en rost kant.
-  const status = kolumnstatus(dag, maltid, rader, data)
+  const status = kolumnstatus(dag, maltid, visa, data)
   const problem = status.ton === 'problem'
   const etikett2 = (
     <Bricka ton={status.ton === 'klar' ? 'gron' : problem ? 'rost' : 'gra'}>
@@ -73,6 +73,9 @@ export function Maltidskolumn({
       .slice()
       .sort()
       .join(',')}`
+  // Den valda personens rätter först. sort är stabil, så ordningen i övrigt står kvar.
+  const nedtonad = (r: Maltidsrad) => !!visa && !atareFor(r.id, atare, ids).includes(visa)
+  const grupper = grupperaMaltid(alla, nyckel).sort((a, b) => Number(nedtonad(a.rader[0])) - Number(nedtonad(b.rader[0])))
   return (
     <section
       aria-labelledby={utanRubrik ? undefined : `kolumn-${dag.dag}-${maltid}`}
@@ -95,15 +98,16 @@ export function Maltidskolumn({
       {utanRubrik && alla.length > 0 && (
         <div>{etikett2}</div>
       )}
-      {baraMin && alla.length > 0 && rader.length === 0 && <p className="px-1 text-sm text-muted-foreground">Du äter inte här.</p>}
-      {rader.length > 0 && (
+      {alla.length > 0 && (
         <ul className="space-y-2">
-          {grupperaMaltid(rader, nyckel).map((g) => {
+          {grupper.map((g) => {
             const n = utfallningsnyckel(dag.dag, maltid, g.rattId)
             return (
               <Rattrad
                 key={g.rader[0].id}
                 rader={g.rader}
+                nedtonad={nedtonad(g.rader[0])}
+                tvaRader={utanRubrik}
                 data={data}
                 portion={perPortion.get(g.rattId)}
                 ingredienser={ingredienser.get(g.rattId) ?? []}

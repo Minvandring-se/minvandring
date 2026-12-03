@@ -27,8 +27,12 @@ const grund: Matsedelsdata = {
     ['o', 'var(--color-person-a)'],
     ['l', 'var(--color-person-b)'],
   ]),
+  korta: new Map([
+    ['o', 'O'],
+    ['l', 'L'],
+  ]),
   kanAndra: true,
-  baraMin: null,
+  visa: null,
 }
 const inget = () => {}
 const ruta = (d: Partial<Matsedelsdata>, maltid: Maltid = 'lunch') => renderToStaticMarkup(<Maltidsruta dag={dag1} maltid={maltid} data={{ ...grund, ...d }} onOppna={inget} />)
@@ -54,10 +58,10 @@ const oppnad = (d: Partial<Matsedelsdata>, utfalld: string | null = null, utanRu
   )
 
 describe('Maltidsruta', () => {
-  it('visar rätten utan märke med antalet som äter, bäraren och en kort kostrad', () => {
+  it('visar rätten utan märke med vilka som äter, bäraren och en kort kostrad', () => {
     const html = ruta({ maltider: [rad('m1', 'pase', 'l')] })
     expect(html).toContain('>Pasta med vete<')
-    expect(html).toMatch(/× (<!-- -->)?2</)
+    expect(html).toContain('>Alla<')
     expect(html).not.toContain('Test Pasta')
     expect(html).toContain('Passar inte Oscar')
     expect(html).toContain('Lisa bär.')
@@ -91,17 +95,42 @@ describe('Maltidsruta', () => {
     expect(html).not.toContain('border-dashed')
   })
 
-  it('visar bara min mat, och att jag saknar mat', () => {
-    const d = { maltider: [rad('m1', 'pase'), rad('m2', 'gryta')], atare: [{ maltid_id: 'm1', deltagare_id: 'l' }, { maltid_id: 'm2', deltagare_id: 'l' }], baraMin: 'o' }
-    expect(ruta(d)).toContain('Du äter inte här')
-    expect(ruta(d)).not.toContain('Pasta med vete')
-    // En rad per rätt, också med Bara min mat.
-    expect(ruta({ ...d, baraMin: 'l' })).toContain('Pasta med vete</span></span><span')
-    expect(ruta({ ...d, baraMin: 'l' })).toContain('Gryta')
-    expect(ruta({ ...d, baraMin: 'l' })).toContain('Ingen bär din portion än')
-    expect(ruta({ ...d, baraMin: 'l', maltider: [rad('m1', 'pase', 'l')], atare: [{ maltid_id: 'm1', deltagare_id: 'l' }] })).toContain('Du bär din portion')
-    expect(ruta({ ...d, baraMin: 'l', maltider: [rad('m1', 'pase', 'o')], atare: [{ maltid_id: 'm1', deltagare_id: 'l' }] })).toContain('Oscar bär<')
-    expect(ruta({ ...d, baraMin: 'l' })).not.toContain('color-mix')
+  it('tonar ner det den valda personen inte äter, och säger att hen saknar mat', () => {
+    const d = { maltider: [rad('m1', 'pase'), rad('m2', 'gryta')], atare: [{ maltid_id: 'm1', deltagare_id: 'l' }, { maltid_id: 'm2', deltagare_id: 'l' }], visa: 'o' }
+    const html = ruta(d)
+    // Andras rätter syns kvar, nedtonade, och Oscar saknar lunch i rost.
+    expect(html).toContain('Pasta med vete')
+    expect(html).toContain('äts inte av Oscar')
+    expect(html).toContain('Oscar saknar lunch')
+    expect(html).not.toContain('Du äter inte här')
+    // Med Lisa vald är inget nedtonat och ingen saknar mat, för Oscars del står inget i rost.
+    expect(ruta({ ...d, visa: 'l' })).not.toContain('äts inte av')
+    expect(ruta({ ...d, visa: 'l' })).not.toContain('saknar lunch')
+    expect(ruta({ ...d, visa: 'l' })).not.toContain('color-mix')
+  })
+
+  it('visar vilka som äter i högerkanten och bäraren vid hovring', () => {
+    const html = ruta({ maltider: [rad('m1', 'gryta', 'l')] })
+    expect(html).toContain('>Alla<')
+    expect(html).toContain('title="Lisa bär"')
+    expect(ruta({ maltider: [rad('m1', 'gryta')], atare: [{ maltid_id: 'm1', deltagare_id: 'l' }] })).toContain('title="Lisa äter"')
+    // Ätarna står före namnet och ryggsäcken med bäraren efter.
+    expect(html.indexOf('>Alla<')).toBeLessThan(html.indexOf('>Gryta<'))
+    expect(html.indexOf('lucide-backpack')).toBeGreaterThan(html.indexOf('>Gryta<'))
+    expect(ruta({ maltider: [rad('m1', 'gryta')] })).toContain('title="Ingen bär än"')
+  })
+
+  it('lägger namnet överst och ätarna och bäraren under i mobil', () => {
+    const html = renderToStaticMarkup(<Maltidsruta dag={dag1} maltid="lunch" medMaltid data={{ ...grund, maltider: [rad('m1', 'gryta', 'l')] }} onOppna={inget} />)
+    expect(html.indexOf('>Gryta<')).toBeLessThan(html.indexOf('>Alla<'))
+    expect(html.indexOf('>Alla<')).toBeLessThan(html.indexOf('lucide-backpack'))
+  })
+
+  it('ger namnet två rader med en eller två rätter, och en med fler', () => {
+    expect(ruta({ maltider: [rad('m1', 'gryta')] })).toContain('line-clamp-2')
+    const tre = ruta({ maltider: [rad('m1', 'gryta'), rad('m2', 'pase'), rad('m3', 'jatte')] })
+    expect(tre).not.toContain('line-clamp-2">')
+    expect(tre).toContain('truncate')
   })
 })
 
@@ -160,7 +189,10 @@ describe('Maltidskolumn och Rattrad', () => {
     expect(oppnad({ kanAndra: false }, null, true)).not.toContain('Sök påse')
   })
 
-  it('säger Du äter inte här med Bara min mat', () => {
-    expect(oppnad({ maltider: [rad('m1', 'gryta')], atare: [{ maltid_id: 'm1', deltagare_id: 'l' }], baraMin: 'o' })).toContain('Du äter inte här')
+  it('tonar ner rätter den valda personen inte äter, och säger att hen saknar mat', () => {
+    const html = oppnad({ maltider: [rad('m1', 'gryta')], atare: [{ maltid_id: 'm1', deltagare_id: 'l' }], visa: 'o' })
+    expect(html).toContain('Gryta')
+    expect(html).toContain('äts inte av Oscar')
+    expect(html).toContain('Oscar saknar mat')
   })
 })

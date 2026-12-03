@@ -23,7 +23,7 @@ import type { Kostinfo } from '@/moduler/mat/logik/kost'
 import { kostinfoForVara } from '@/moduler/mat/logik/varukatalog'
 import { kostForNamngivetLivsmedel } from '@/moduler/mat/logik/livsmedelsgrupper'
 import { dagarUtanforTuren, dagssummor, MALTIDER, maltidsrutaId, matdagar, matstatus, matsummering, platsText, rattPerPortion, ratterSomSaknar, saknadeMaltider, saknasPerPerson, type Matdag as Dag } from '@/moduler/mat/logik/mat'
-import { ratterUtanBarare, rutnyckel, statusdelar, utfallningsnyckel, type Personbehov, type Statusmal } from '@/moduler/mat/logik/matsedel'
+import { kortaNamn, ratterUtanBarare, tolkaVisa, rutnyckel, statusdelar, utfallningsnyckel, type Personbehov, type Statusmal } from '@/moduler/mat/logik/matsedel'
 import { dagensDatum } from '@/lib/datum'
 import { handlingslista, matviktPerBarare, onodigaKop } from '@/moduler/mat/logik/handlingslista'
 import { personfarger } from '@/lib/personfarg'
@@ -143,7 +143,7 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
   // Personerna i turens ordning, med en färg var. Bara personer bär och äter rätterna.
   const folk = useMemo(() => {
     const lista = deltagare.filter((d) => d.typ === 'person').map((d) => ({ id: d.id, namn: d.namn }))
-    return { personer: lista, farger: personfarger(lista.map((p) => p.id)) }
+    return { personer: lista, farger: personfarger(lista.map((p) => p.id)), korta: kortaNamn(lista) }
   }, [deltagare])
   const personIds = folk.personer.map((p) => p.id)
   const behov = useMemo(() => behovMedNamn(plan, deltagare), [plan, deltagare])
@@ -173,7 +173,8 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
     personer: folk.personer,
     farger: folk.farger,
     kanAndra,
-    baraMin: sok.get('min') === '1' ? mittDeltagareId : null,
+    korta: folk.korta,
+    visa: tolkaVisa(sok.get('visa'), sok.get('min'), folk.personer, mittDeltagareId),
   }
   const datum = (dag: Dag) => (dag.reserv ? null : dagensDatum(tur.avresa, dag.dag))
   const summor = dagssummor(plan, dagar, personIds)

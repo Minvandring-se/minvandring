@@ -3,6 +3,7 @@
 import { varningar, varningarForRatt, type Behov, type Kostinfo, type Varning } from './kost'
 import { atareFor, HUVUDMALTIDER, maltidsord, vemBarVad, type Matdag, type Matdata } from './mat'
 import { KORTA_MANADER, MANADER } from '@/lib/datum'
+import { uppraknade } from '@/lib/texter'
 import type { Maltid, Maltidsrad, Matatare, Matprodukt, Ratt } from '@/lib/typer'
 
 export interface Person {
@@ -22,7 +23,15 @@ export interface Rattuppslag {
 
 // ─── Adressen ────────────────────────────────────────────────────────────────
 
-/** Den öppna måltiden i adressen: ?ruta=2-lunch, och ?ruta=r1-lunch för Reservdag 1. */
+/**
+ * Personen i personfiltret: ?visa= med deltagarens id, eller den inloggade med gamla ?min=1. null (Hela gruppen) när
+ * ingen är vald eller personen inte finns i turen.
+ */
+export function tolkaVisa(visa: string | null, min: string | null, personer: readonly Person[], jag: string | null): string | null {
+  const id = visa ?? (min === '1' ? jag : null)
+  return id && personer.some((p) => p.id === id) ? id : null
+}
+
 /** Dagen i adressen: ?dagen=2, och ?dagen=r1 för Reservdag 1. */
 export function dagtext(dag: number): string {
   return dag < 0 ? `r${-dag}` : String(dag)
@@ -54,11 +63,63 @@ export function knappdatum(datum: string): string {
 }
 
 /**
- * Hur många av en rätt i en måltid: "× 4" när var och en äter en, och "6 var" när samma rätt ligger flera gånger, till
- * exempel sex puddingar till var och en.
+ * De korta namnen på personerna i högerkanten av rutorna: första bokstaven, och när flera har samma första bokstav så
+ * många bokstäver att de går att skilja åt ("Ad" och "An").
  */
-export function antalText(rader: number, atare: number): string {
-  return rader > 1 && atare > 1 ? `${rader} var` : `× ${rader * atare}`
+export function kortaNamn(personer: readonly Person[]): Map<string, string> {
+  const grupper = new Map<string, Person[]>()
+  for (const p of personer) {
+    const forsta = p.namn.trim().charAt(0).toLowerCase()
+    grupper.set(forsta, [...(grupper.get(forsta) ?? []), p])
+  }
+  const kort = new Map<string, string>()
+  for (const grupp of grupper.values()) {
+    const namn = grupp.map((p) => p.namn.trim())
+    const langst = Math.max(...namn.map((n) => n.length))
+    let k = 1
+    while (k < langst && new Set(namn.map((n) => n.slice(0, k).toLowerCase())).size < namn.length) k++
+    grupp.forEach((p, i) => kort.set(p.id, namn[i].charAt(0).toUpperCase() + namn[i].slice(1, k)))
+  }
+  // I turens ordning.
+  return new Map(personer.map((p) => [p.id, kort.get(p.id)!]))
+}
+
+/**
+ * Vilka som äter en rätt, som det visas till vänster i varje rad: alla (en liten etikett "Alla"), en eller två
+ * personer (deras initialer i personfärgen) eller hur många av alla ("3 av 4"). per är "3 var" när var och en äter
+ * flera av samma rätt, och "3 st" för en person.
+ */
+export interface Atarvisning {
+  typ: 'alla' | 'personer' | 'antal' | 'ingen'
+  /** De som äter, i turens ordning. */
+  personer: string[]
+  /** "3 av 4" för typen antal. */
+  antal: string | null
+  per: string | null
+}
+
+export function atarvisning(atare: readonly string[], personer: readonly string[], perPerson = 1): Atarvisning {
+  const vilka = personer.filter((p) => atare.includes(p))
+  const typ = vilka.length === 0 ? 'ingen' : vilka.length === personer.length ? 'alla' : vilka.length <= 2 ? 'personer' : 'antal'
+  return {
+    typ,
+    personer: vilka,
+    antal: typ === 'antal' ? `${vilka.length} av ${personer.length}` : null,
+    per: perPerson > 1 && vilka.length > 0 ? `${perPerson} ${vilka.length === 1 ? 'st' : 'var'}` : null,
+  }
+}
+
+/**
+ * Vilka som äter en rätt i text, för hovringen och listan i en ruta: "Alla" när alla som deltar äter, initialerna för
+ * en eller två ("O, E") och annars "3 av 4". Äter var och en flera av samma rätt läggs antalet till: "Alla, 3 var",
+ * och för en person "O, 3 st".
+ */
+export function atartext(atare: readonly string[], personer: readonly string[], korta: ReadonlyMap<string, string>, perPerson = 1): string {
+  const vilka = personer.filter((p) => atare.includes(p))
+  const bas =
+    vilka.length === 0 ? 'Ingen' : vilka.length === personer.length ? 'Alla' : vilka.length <= 2 ? vilka.map((p) => korta.get(p) ?? '?').join(', ') : `${vilka.length} av ${personer.length}`
+  if (perPerson <= 1 || vilka.length === 0) return bas
+  return `${bas}, ${perPerson} ${vilka.length === 1 ? 'st' : 'var'}`
 }
 
 /** Dagen ur adressen, eller null när den inte finns i turen. */
@@ -107,9 +168,15 @@ export function kortnamn(ratt: Ratt, pasar: ReadonlyMap<string, Matprodukt>): st
 export interface Rutrad {
   rattId: string
   text: string
-  /** "× 4", eller "6 var" när samma rätt ligger flera gånger till samma antal. */
-  antal: string
+  /** Vilka som äter: "Alla", "O, E", "3 av 4" eller "Alla, 3 var" (atartext). */
+  atare: string
+  /** De som äter rätten i måltiden, i turens ordning. */
+  atareIds: string[]
+  /** Hur vilka som äter visas till vänster i raden. */
+  visning: Atarvisning
   portioner: number
+  /** Den valda personen i personfiltret äter inte rätten. Raden tonas ner men syns. */
+  nedtonad: boolean
   /** Måltidens rader med rätten, för kostvarningen. */
   maltider: Maltidsrad[]
   /** De som bär rätten, i turens ordning. */
@@ -127,35 +194,57 @@ export interface Ruta {
   alla: string[]
 }
 
-/** Det som står i en ruta: en rad per rätt med antalet och bäraren, flest portioner först. */
-export function rutinnehall(rader: readonly Maltidsrad[], uppslag: Rattuppslag, atare: readonly Matatare[], personer: readonly string[]): Ruta {
+/**
+ * Det som står i en ruta: en rad per rätt med vilka som äter och bäraren, flest portioner först. Med en vald person i
+ * personfiltret (visa) står rätterna personen äter först, och de andra är nedtonade.
+ */
+export function rutinnehall(
+  rader: readonly Maltidsrad[],
+  uppslag: Rattuppslag,
+  atare: readonly Matatare[],
+  personer: readonly string[],
+  val: { korta?: ReadonlyMap<string, string>; visa?: string | null } = {},
+): Ruta {
   const perRatt = new Map<string, Maltidsrad[]>()
   for (const r of rader) {
     if (!uppslag.ratter.has(r.ratt_id)) continue
     perRatt.set(r.ratt_id, [...(perRatt.get(r.ratt_id) ?? []), r])
   }
   const delar: Rutrad[] = [...perRatt].map(([rattId, rs]) => {
-    const n = rs.map((r) => atareFor(r.id, atare, personer).length)
-    const portioner = n.reduce((a, b) => a + b, 0)
+    // Hur många av rätten varje person äter i måltiden.
+    const perPerson = new Map<string, number>()
+    for (const r of rs) for (const p of atareFor(r.id, atare, personer)) perPerson.set(p, (perPerson.get(p) ?? 0) + 1)
+    const antal = [...perPerson.values()]
+    const portioner = antal.reduce((a, b) => a + b, 0)
+    const atareIds = personer.filter((p) => perPerson.has(p))
+    const lika = antal.every((x) => x === antal[0])
     const bar = new Set(rs.map((r) => r.bars_av).filter((b): b is string => !!b))
     return {
       rattId,
       text: kortnamn(uppslag.ratter.get(rattId)!, uppslag.pasar),
-      antal: n.every((x) => x === n[0]) ? antalText(rs.length, n[0]) : `× ${portioner}`,
+      atare: atartext(atareIds, personer, val.korta ?? new Map(), lika ? (antal[0] ?? 1) : 1),
+      atareIds,
+      visning: atarvisning(atareIds, personer, lika ? (antal[0] ?? 1) : 1),
       portioner,
+      nedtonad: !!val.visa && !perPerson.has(val.visa),
       maltider: rs,
       barare: [...personer.filter((p) => bar.has(p)), ...[...bar].filter((b) => !personer.includes(b))],
       utanBarare: rs.some((r) => !r.bars_av),
     }
   })
-  delar.sort((a, b) => b.portioner - a.portioner)
+  delar.sort((a, b) => Number(a.nedtonad) - Number(b.nedtonad) || b.portioner - a.portioner)
   const visas = delar.length > 4 ? 3 : delar.length
-  return { rader: delar.slice(0, visas), fler: delar.length - visas, alla: delar.map((d) => `${d.text} ${d.antal}`) }
+  return { rader: delar.slice(0, visas), fler: delar.length - visas, alla: delar.map((d) => `${d.text}, ${d.atare}`) }
 }
 
-/** Raderna där personen äter. */
-export function baraMinMat(rader: readonly Maltidsrad[], atare: readonly Matatare[], personer: readonly string[], jag: string): Maltidsrad[] {
-  return rader.filter((r) => atareFor(r.id, atare, personer).includes(jag))
+/** Vilka som äter en rätt, för skärmläsare: "äts av alla" eller "äts av Oscar och Ebba". */
+export function atesAv(atare: readonly string[], personer: readonly string[], namnFor: (id: string) => string): string {
+  return atare.length === personer.length ? 'äts av alla' : `äts av ${uppraknade(atare.map(namnFor))}`
+}
+
+/** Raderna som personen äter. */
+export function raderForPerson(rader: readonly Maltidsrad[], atare: readonly Matatare[], personer: readonly string[], person: string): Maltidsrad[] {
+  return rader.filter((r) => atareFor(r.id, atare, personer).includes(person))
 }
 
 /**
@@ -238,24 +327,25 @@ export function radkost(rader: readonly Maltidsrad[], u: Pick<Underlag, 'uppslag
 /**
  * Etiketten överst i en måltid i dagvyn. Ett problem står alltid som det är: "Tom" för en tom frukost, lunch eller
  * middag, "3 saknar mat" eller "Passar inte Oscar". Annars "Alla har mat", eller för mellanmål och reservdagar, som är
- * frivilliga, hur många rätter som visas. visade är raderna som syns, så att antalet stämmer med Bara min mat.
+ * frivilliga, hur många rätter måltiden har. Med en vald person i personfiltret (visa) gäller det personen: "Mammuri
+ * saknar mat", "Passar inte Oscar" bara för den valda, och "Har mat".
  */
 export function kolumnstatus(
   dag: Matdag,
   maltid: Maltid,
-  visade: readonly Maltidsrad[],
+  visa: string | null,
   u: Pick<Underlag, 'maltider' | 'atare' | 'uppslag' | 'personer' | 'behov'>,
 ): { ton: 'klar' | 'problem' | 'info'; text: string } {
   const ids = u.personer.map((p) => p.id)
   const rader = u.maltider.filter((m) => m.dag === dag.dag && m.maltid === maltid && u.uppslag.ratter.has(m.ratt_id))
   const viktig = HUVUDMALTIDER.includes(maltid) && !dag.reserv
   if (rader.length === 0) return viktig && !tomTur(u) ? { ton: 'problem', text: 'Tom' } : { ton: 'info', text: viktig ? 'Tom' : 'Frivilligt' }
-  const saknar = saknarMat(maltid, rader, u.atare, ids).length
-  if (saknar > 0) return { ton: 'problem', text: `${saknar} saknar mat` }
-  const passar = passarInte(visade, u)
+  const saknar = saknarMat(maltid, rader, u.atare, ids).filter((p) => !visa || p === visa)
+  if (saknar.length > 0) return { ton: 'problem', text: visa ? `${u.personer.find((p) => p.id === visa)?.namn ?? 'Personen'} saknar mat` : `${saknar.length} saknar mat` }
+  const passar = passarInte(rader, visa ? { ...u, behov: u.behov.filter((b) => b.deltagare_id === visa) } : u)
   if (passar.length > 0) return { ton: 'problem', text: `Passar inte ${vilkaText(passar)}` }
-  if (viktig) return { ton: 'klar', text: 'Alla har mat' }
-  const ratter = new Set(visade.map((r) => r.ratt_id)).size
+  if (viktig) return { ton: 'klar', text: visa ? 'Har mat' : 'Alla har mat' }
+  const ratter = new Set(rader.map((r) => r.ratt_id)).size
   return { ton: 'info', text: ratter === 1 ? '1 rätt' : `${ratter} rätter` }
 }
 

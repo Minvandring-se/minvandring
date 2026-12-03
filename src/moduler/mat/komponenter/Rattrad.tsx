@@ -1,10 +1,11 @@
 import { ChevronDown, ChevronRight, Trash2, TriangleAlert } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
+import { Atare, Barare } from '@/moduler/mat/komponenter/AtareOchBarare'
 import { Initial } from '@/moduler/mat/komponenter/Initial'
 import type { Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
 import { knappStil } from '@/components/ui/knappStil'
 import { atareFor, formateraKcal, kcalPer100g, orimligPortion, type Naring } from '@/moduler/mat/logik/mat'
-import { antalText, kortnamn, radkost, varningarForRad } from '@/moduler/mat/logik/matsedel'
+import { atarvisning, atesAv, kortnamn, radkost, varningarForRad } from '@/moduler/mat/logik/matsedel'
 import type { Maltidsrad } from '@/lib/typer'
 import { uppraknade } from '@/lib/texter'
 import { cn } from '@/lib/utils'
@@ -38,13 +39,15 @@ function Vemrad({ etikett, varde, initial, onAndra, andraEtikett }: { etikett: s
 }
 
 /**
- * En rätt i dagvyn och i mobilens blad, som en kompakt rad: namnet, hur många som äter, bärarens initial och en kort
- * kostrad. Ett tryck fäller ut den på plats med Äter, Bär, varningarna, Detaljer och Ta bort. Bara en rätt är utfälld
+ * En rätt i dagvyn och i mobilens blad, som en kompakt rad: vilka som äter till vänster, namnet och en kort kostrad, och
+ * bäraren med en ryggsäck till höger. Nedtonad när personen i personfiltret inte äter den. Ett tryck fäller ut den på plats med Äter, Bär, varningarna, Detaljer och Ta bort. Bara en rätt är utfälld
  * åt gången, och det styrs av den som ritar raderna. Ligger samma rätt flera gånger med samma ätare och bärare visas
  * den en gång med antalet.
  */
 export function Rattrad({
   rader,
+  nedtonad = false,
+  tvaRader = false,
   data,
   portion,
   ingredienser,
@@ -56,6 +59,10 @@ export function Rattrad({
   onTaBort,
 }: {
   rader: readonly Maltidsrad[]
+  /** Personen som är vald i personfiltret äter inte rätten. */
+  nedtonad?: boolean
+  /** Namnet överst i hela bredden och ätarna och bäraren under, för mobilens blad. */
+  tvaRader?: boolean
   data: Matsedelsdata
   portion: Naring | undefined
   ingredienser: readonly string[]
@@ -68,7 +75,7 @@ export function Rattrad({
   onVem: (rader: readonly Maltidsrad[]) => void
   onTaBort: (rad: Maltidsrad) => void
 }) {
-  const { uppslag, personer, farger, atare, behov, kanAndra } = data
+  const { uppslag, personer, farger, visa, atare, behov, kanAndra } = data
   const ref = useRef<HTMLLIElement>(null)
   useEffect(() => {
     if (!markerad) return
@@ -85,45 +92,80 @@ export function Rattrad({
   const pase = ratt.matprodukt_id ? uppslag.pasar.get(ratt.matprodukt_id) : undefined
   const vilka = atareFor(rad.id, atare, ids)
   const antal = vilka.length * rader.length
-  const antalet = antalText(rader.length, vilka.length)
+  const visning = atarvisning(vilka, ids, rader.length)
+  const namnFor = (id: string) => personer.find((p) => p.id === id)?.namn ?? 'En tidigare deltagare'
   const aterText = vilka.length === ids.length ? (ids.length > 1 ? `Alla ${ids.length}` : (personer[0]?.namn ?? 'Alla')) : uppraknade(personer.filter((p) => vilka.includes(p.id)).map((p) => p.namn))
-  const barare = rad.bars_av ? (personer.find((p) => p.id === rad.bars_av)?.namn ?? 'Inte längre med i turen') : null
-  const kost = radkost(rader, data)
-  const varningar = utfalld ? varningarForRad(rad, uppslag, behov, atare, ids) : []
+  const barare = rad.bars_av ? (personer.find((p) => p.id === rad.bars_av)?.namn ?? 'En tidigare deltagare') : null
+  // Med en vald person i personfiltret gäller kostvarningarna bara personen.
+  const sinaBehov = visa ? behov.filter((b) => b.deltagare_id === visa) : behov
+  const kost = radkost(rader, { ...data, behov: sinaBehov })
+  const varningar = utfalld ? varningarForRad(rad, uppslag, sinaBehov, atare, ids) : []
   const per100 = portion ? kcalPer100g(portion.kcal, portion.gram) : null
   const initial = barare ? (
-    <Initial namn={barare} farg={farger.get(rad.bars_av!)} className="size-7 text-xs" />
+    <Initial namn={barare} farg={farger.get(rad.bars_av!)} title={`${barare} bär`} className="size-7 text-xs" />
   ) : (
-    <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-full border border-dashed border-muted-foreground text-xs text-muted-foreground">
+    <span aria-hidden title="Ingen bär än" className="flex size-7 shrink-0 items-center justify-center rounded-full border border-dashed border-muted-foreground text-xs text-muted-foreground">
       ?
     </span>
   )
+  // Delarna i raden. Med tvaRader (mobilens blad) står namnet i hela bredden överst och ätarna och bäraren under.
+  const atarna = personer.length > 1 && (
+    <span className={cn('flex min-h-6 shrink-0 items-center', !tvaRader && 'self-start', nedtonad && 'grayscale')}>
+      <Atare visning={visning} namnFor={namnFor} farger={farger} storlek="stor" />
+    </span>
+  )
+  const namnet = (
+    <span className={cn('min-w-0 flex-1', nedtonad && 'text-muted-foreground')}>
+      <span className={cn('font-medium wrap-anywhere', !utfalld && 'line-clamp-2')}>{kortnamn(ratt, uppslag.pasar)}</span>
+      {kost && (
+        <span className="mt-0.5 flex items-start gap-1 text-xs font-medium text-accent-strong">
+          <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden />
+          <span className="min-w-0 wrap-anywhere">{kost}</span>
+        </span>
+      )}
+    </span>
+  )
+  const skarmlasare = (
+    <span className="sr-only">
+      {personer.length > 1 && `, ${atesAv(vilka, ids, namnFor)}, ${antal} ${antal === 1 ? 'portion' : 'portioner'}`}
+      {nedtonad && visa && `, äts inte av ${namnFor(visa)}`}
+      {barare ? `, ${barare} bär` : ', ingen bär än'}
+    </span>
+  )
+  const bararen = (
+    <span className={cn('flex shrink-0', nedtonad && 'grayscale')}>
+      <Barare barare={rad.bars_av ? [rad.bars_av] : []} namnFor={namnFor} farger={farger} storlek="stor" />
+    </span>
+  )
+  const pilen = <ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform', utfalld && 'rotate-180')} aria-hidden />
   return (
     <li ref={ref} className={cn('scroll-my-3 rounded-ruta border border-border bg-card shadow-soft', markerad && 'ring-2 ring-accent')}>
       <button
         type="button"
         aria-expanded={utfalld}
         onClick={onVaxla}
-        className="flex min-h-13 w-full items-center gap-2 rounded-ruta px-3 py-2.5 text-left text-base leading-snug transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-      >
-        <span className="min-w-0 flex-1">
-          <span className={cn('font-medium wrap-anywhere', !utfalld && 'line-clamp-2')}>{kortnamn(ratt, uppslag.pasar)}</span>
-          {kost && (
-            <span className="mt-0.5 flex items-center gap-1 text-xs font-medium text-accent-strong">
-              <TriangleAlert className="size-3.5 shrink-0" aria-hidden />
-              {kost}
-            </span>
-          )}
-        </span>
-        {personer.length > 1 && (
-          <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
-            <span aria-hidden>{antalet}</span>
-            <span className="sr-only">, {antal} {antal === 1 ? 'portion' : 'portioner'}</span>
-          </span>
+        className={cn(
+          'flex min-h-13 w-full gap-2 rounded-ruta px-3 py-2.5 text-left text-base leading-snug transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+          tvaRader ? 'flex-col' : 'items-center',
         )}
-        {initial}
-        <span className="sr-only">{barare ? `, ${barare} bär` : ', ingen bär än'}</span>
-        <ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform', utfalld && 'rotate-180')} aria-hidden />
+      >
+        {!tvaRader && atarna}
+        {namnet}
+        {skarmlasare}
+        {tvaRader ? (
+          <span className="flex items-center justify-between gap-2">
+            {atarna ?? <span />}
+            <span className="flex items-center gap-2">
+              {bararen}
+              {pilen}
+            </span>
+          </span>
+        ) : (
+          <>
+            {bararen}
+            {pilen}
+          </>
+        )}
       </button>
       {utfalld && (
         <div className="space-y-2 border-t border-border px-3 pt-2 pb-2.5">
