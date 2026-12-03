@@ -4,7 +4,7 @@ Maten: matplanen i turen och inköpslistan, och Matplanering med matkatalogen, b
 
 ## Sidor
 
-- `/tur/:id/mat`: matplanen i turen (`TurMat`), dag för dag, med vem som bär och vem som äter. Vem bär maten (`VemBarMaten`) visas på fliken Packning.
+- `/tur/:id/mat`: maten i turen (`TurMat`) i två delar, Matsedel (`Matsedel`) och Inköpslista (`?del=inkop`). Matsedeln är ett rutnät på dator (`Matrutnat`), en dag i taget i mobil (`Dagvy`), och en öppnad måltid (`?ruta=2-lunch`, `Maltidsinnehall`). Vem bär maten (`VemBarMaten`) visas på fliken Packning.
 - `/tur/:id/mat/inkopslista`: inköpslistan (`TurInkopslista`), per person och butiksavdelning.
 - `/matplanering`: Matplanering (`Matplanering`), med `katalog` (`Matkatalog`), `skafferi` (`Skafferi`), `recept` och `recept/:id` (`Recept`, `Receptsida`) och `tips` och `tips/:nyckel` (`Mattips`, `Mattipsartikel`).
 - `/matplanering/katalog/torka-sjalv/:slug`: den gamla adressen till Torka själv, som leder vidare (`Torkapost`).
@@ -19,7 +19,8 @@ En måltid ligger på `maltider.dag` och `maltider.reservdag`: Dag 3 är (3, fal
 ## Det viktigaste
 
 - `logik/mat.ts`: måltiderna, matdagarna (`matdagar`), dagssummorna (`dagssummor`) och `matstatus`.
-- Välj rätt (`komponenter/ValjRatt.tsx`) och Samma på fler dagar (`komponenter/FleraDagar.tsx`): en rätt läggs på flera dagar dag för dag i `TurMat` (`laggPaDagar`), med samma bärare som för en dag (`taPaseSjalvPaDagar` i `logik/skafferi.ts`), och dubblettfrågan gäller bara samma måltid (`dubbletterPaDagar`).
+- Välj rätt (`komponenter/ValjRatt.tsx`) och Samma på fler dagar (`komponenter/FleraDagar.tsx`): en rätt läggs på flera dagar dag för dag i `LaggTillRatt` (`laggPaDagar`), med samma bärare som för en dag (`taPaseSjalvPaDagar` i `logik/skafferi.ts`), och dubblettfrågan gäller bara samma måltid (`dubbletterPaDagar`).
+- `logik/matsedel.ts`: vad som står i en ruta (`rutinnehall`), vem som saknar mat, kostvarningarna för dem som äter (`varningarForRad`), `dagsstatus` och `statusdelar`. Reservdagarna räknas inte som saknade eller i energisnittet, men i inköp och vikt.
 - `logik/handlingslista.ts`: inköpslistan efter vem som bär och vem som äter, och `matviktPerDeltagare`.
 - `logik/matvikt.ts`: hur matens vikt delas mellan deltagarna (`matandelar`, `matvikter`). Packning läser från mat, och mat använder aldrig packning (`src/moduler.test.ts`).
 - `logik/handla.ts`: enheterna (`ENHETER`) och butiksavdelningarna (`AVDELNINGAR`).

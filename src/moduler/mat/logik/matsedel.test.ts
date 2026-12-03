@@ -1,0 +1,234 @@
+import { describe, expect, it } from 'vitest'
+import { handlingslista, matviktPerBarare } from './handlingslista'
+import { matdagar, type Matdata } from './mat'
+import {
+  baraMinMat,
+  dagsstatus,
+  grannmaltid,
+  dagtext,
+  kortDatum,
+  tolkaDagtext,
+  kortnamn,
+  kostlage,
+  ratterUtanBarare,
+  rutinnehall,
+  rutnyckel,
+  saknarMat,
+  statusdelar,
+  tolkaRutnyckel,
+  varningarForRad,
+  type Personbehov,
+  type Rattuppslag,
+  type Underlag,
+} from './matsedel'
+import type { Maltid, Maltidsrad, Matatare, Matprodukt, Ratt } from '@/lib/typer'
+
+// Exempelturen: Oscar (glutenfri), Adde, Ebba och Mammuri.
+const personer = [
+  { id: 'o', namn: 'Oscar' },
+  { id: 'a', namn: 'Adde' },
+  { id: 'e', namn: 'Ebba' },
+  { id: 'm', namn: 'Mammuri' },
+]
+const ids = personer.map((p) => p.id)
+const ratt = (id: string, namn: string, matprodukt_id: string | null = null): Ratt => ({ id, namn, matprodukt_id, ansvarig: null, klart: false })
+const pase = (id: string, namn: string, glutenfri: boolean | null): Matprodukt =>
+  ({ id, marke: 'Test', namn, portioner: 1, vikt_torr_g: 100, kcal: 500, protein_g: 20, vegetarisk: true, vegansk: true, laktosfri: true, glutenfri, allergener: glutenfri === false ? ['gluten'] : [], spar: [] }) as unknown as Matprodukt
+
+const pasar = new Map([
+  ['p-curry', pase('p-curry', 'Asian Curry (Standard, 115 g)', false)],
+  ['p-risotto', pase('p-risotto', 'Creamy risotto', true)],
+])
+const allaRatter = [ratt('curry', 'Test Asian Curry', 'p-curry'), ratt('risotto', 'Test Creamy risotto', 'p-risotto'), ratt('soppa', 'Linssoppa'), ratt('ris', 'Ris'), ratt('gryta', 'Linsgryta'), ratt('egen', 'Gröt')]
+const uppslag: Rattuppslag = { ratter: new Map(allaRatter.map((r) => [r.id, r])), pasar }
+const oscar: Personbehov = { deltagare_id: 'o', namn: 'Oscar', vegetarisk: false, vegansk: false, glutenfri: true, laktosfri: false, utan: [] }
+
+let n = 0
+function rader(dag: number, maltid: Maltid, ...delar: [rattId: string, atare: string[], barsAv?: string][]): { maltider: Maltidsrad[]; atare: Matatare[] } {
+  const maltider: Maltidsrad[] = []
+  const atare: Matatare[] = []
+  for (const [ratt_id, vilka, bars_av] of delar) {
+    const id = `rad-${n++}`
+    maltider.push({ id, dag, maltid, ratt_id, sortering: 0, bars_av: bars_av ?? null })
+    for (const deltagare_id of vilka) atare.push({ maltid_id: id, deltagare_id })
+  }
+  return { maltider, atare }
+}
+const rutan = (r: ReturnType<typeof rader>) => rutinnehall(r.maltider, uppslag, r.atare, ids)
+const underlag = (...r: ReturnType<typeof rader>[]): Underlag => ({ maltider: r.flatMap((x) => x.maltider), atare: r.flatMap((x) => x.atare), uppslag, behov: [oscar], personer })
+
+describe('rutinnehall', () => {
+  it('visar grupperna, störst först, utan märke och förpackning', () => {
+    const r = rutan(rader(1, 'lunch', ['soppa', ['o'], 'o'], ['curry', ['a', 'e'], 'a']))
+    expect(r.rader).toEqual([
+      { text: 'Asian Curry', antal: 2 },
+      { text: 'Linssoppa', antal: 1 },
+    ])
+    expect(r.barare).toEqual(['o', 'a'])
+    expect(r.utanBarare).toBe(false)
+  })
+
+  it('räknar inte basen som en egen grupp', () => {
+    const r = rutan(rader(1, 'middag', ['ris', []], ['curry', ['a', 'e', 'm']], ['gryta', ['o']]))
+    expect(r.rader).toEqual([
+      { text: 'Ris + Asian Curry', antal: 3 },
+      { text: 'Linsgryta', antal: 1 },
+    ])
+  })
+
+  it('håller isär en rätt till alla och ett tillägg till en person', () => {
+    expect(rutan(rader(1, 'middag', ['risotto', []], ['egen', ['o']])).rader).toEqual([
+      { text: 'Creamy risotto', antal: 4 },
+      { text: 'Gröt', antal: 1 },
+    ])
+  })
+
+  it('räknar samma rätt flera gånger en gång per person', () => {
+    expect(rutan(rader(1, 'frukost', ['egen', []], ['egen', []], ['egen', []])).rader).toEqual([{ text: 'Gröt', antal: 4 }])
+  })
+
+  it('säger hur många rätter det är när de inte ryms', () => {
+    const r = rutan(rader(2, 'middag', ['curry', ['o']], ['risotto', ['a']], ['soppa', ['e']], ['gryta', ['m']]))
+    expect(r).toMatchObject({ rader: [], fler: 4, utanBarare: true })
+  })
+
+  it('kortar bara påsarnas namn, så att Gryta och Gryta (2) går att skilja åt', () => {
+    expect(kortnamn(ratt('x', 'Test Asian Curry', 'p-curry'), pasar)).toBe('Asian Curry')
+    expect(kortnamn(ratt('x', 'Gryta (2)'), pasar)).toBe('Gryta (2)')
+  })
+})
+
+describe('täckningen', () => {
+  it('säger vem som saknar mat när andra har det', () => {
+    const r = rader(2, 'lunch', ['risotto', ['o', 'a', 'e']])
+    expect(saknarMat('lunch', r.maltider, r.atare, ids)).toEqual(['m'])
+    expect(saknarMat('mellanmal', r.maltider, r.atare, ids)).toEqual([])
+    expect(saknarMat('lunch', [], [], ids)).toEqual([])
+    const reserv = rader(-1, 'lunch', ['risotto', ['o']])
+    expect(saknarMat('lunch', reserv.maltider, reserv.atare, ids)).toEqual([])
+  })
+
+  it('visar bara raderna där jag äter', () => {
+    const r = rader(1, 'lunch', ['curry', ['a']], ['soppa', ['o']], ['ris', []])
+    expect(baraMinMat(r.maltider, r.atare, ids, 'o').map((x) => x.ratt_id)).toEqual(['soppa', 'ris'])
+  })
+})
+
+describe('kostvarningen', () => {
+  it('följer den som äter, inte den som bär', () => {
+    const andra = rader(1, 'lunch', ['curry', ['a', 'e'], 'o'])
+    expect(varningarForRad(andra.maltider[0], uppslag, [oscar], andra.atare, ids)).toEqual([])
+    const egen = rader(1, 'lunch', ['curry', ['o'], 'a'])
+    expect(kostlage(varningarForRad(egen.maltider[0], uppslag, [oscar], egen.atare, ids))).toBe('passar-inte')
+  })
+
+  it('varnar inte för okänt innehåll när den enda som äter är den med kostbehovet', () => {
+    const okand = new Map([...pasar, ['p-okand', pase('p-okand', 'Okänd', null)]])
+    const u: Rattuppslag = { ratter: new Map([['okand', ratt('okand', 'Okänd', 'p-okand')]]), pasar: okand }
+    const ensam = rader(1, 'lunch', ['okand', ['o']])
+    expect(varningarForRad(ensam.maltider[0], u, [oscar], ensam.atare, ids)).toEqual([])
+    const alla = rader(1, 'lunch', ['okand', []])
+    expect(kostlage(varningarForRad(alla.maltider[0], u, [oscar], alla.atare, ids))).toBe('gluten')
+  })
+
+  it('skiljer på okänt, spår och det som inte passar', () => {
+    expect(kostlage([{ text: 'Okänt om den är glutenfri, gäller Oscar', okand: true }])).toBe('gluten')
+    expect(kostlage([{ text: 'Kan innehålla spår av gluten, gäller Oscar', okand: true }])).toBe('spar')
+    expect(kostlage([{ text: 'Okänt om den är vegansk, gäller Ebba', okand: true }])).toBe('okand')
+    expect(kostlage([])).toBeNull()
+  })
+})
+
+describe('statusen', () => {
+  const [dag1, dag2, reserv] = matdagar(2, 1)
+  const fullDag = (dag: number) => [rader(dag, 'frukost', ['risotto', []]), rader(dag, 'lunch', ['risotto', []]), rader(dag, 'middag', ['risotto', []])]
+  const inget = { attKopa: 0, utanBarare: 0, egnaKostbehovSaknas: false }
+
+  it('är klar när alla har mat, också utan mellanmål', () => {
+    expect(dagsstatus(dag1, underlag(...fullDag(1)))).toEqual({ klar: true, text: 'Alla har mat' })
+  })
+
+  it('säger det viktigaste som saknas', () => {
+    const utanLunch = fullDag(1).filter((r) => r.maltider[0].maltid !== 'lunch')
+    expect(dagsstatus(dag1, underlag(...utanLunch)).text).toBe('Lunch tom')
+    expect(dagsstatus(dag1, underlag(...utanLunch, rader(1, 'lunch', ['risotto', ['o', 'a', 'e']]))).text).toBe('1 saknar mat')
+    expect(dagsstatus(dag1, underlag(...utanLunch, rader(1, 'lunch', ['curry', []]))).text).toBe('Passar inte Oscar')
+    // Okänt innehåll står inte vid dagen, bara i statusraden och i den öppnade rätten.
+    const okand = { ...pase('p-okand', 'Okänd', null), id: 'p-okand' }
+    const u = underlag(...utanLunch, rader(1, 'lunch', ['okand', []]))
+    const medOkand = { ...u, uppslag: { ratter: new Map([...uppslag.ratter, ['okand', ratt('okand', 'Okänd', 'p-okand')]]), pasar: new Map([...pasar, ['p-okand', okand]]) } }
+    expect(dagsstatus(dag1, medOkand)).toEqual({ klar: true, text: 'Alla har mat' })
+    expect(statusdelar([dag1], medOkand, inget, () => null)[0]).toMatchObject({ text: '1 rätt med okänt gluten', mal: { typ: 'maltid', dag: 1, maltid: 'lunch', rattId: 'okand' } })
+    expect(dagsstatus(dag1, underlag()).text).toBe('3 måltider tomma')
+  })
+
+  it('säger vem en rätt inte passar, och hur många när de är flera', () => {
+    const ebba: Personbehov = { ...oscar, deltagare_id: 'e', namn: 'Ebba' }
+    const u = underlag(...fullDag(1), rader(1, 'mellanmal', ['curry', []], ['soppa', ['o']]))
+    expect(statusdelar([dag1], u, inget, () => null)[0].text).toBe('1 rätt passar inte Oscar')
+    expect(statusdelar([dag1], { ...u, behov: [oscar, ebba] }, inget, () => null)[0].text).toBe('1 rätt passar inte 2 personer')
+    expect(dagsstatus(dag1, { ...u, behov: [oscar, ebba] }).text).toBe('Passar inte 2 personer')
+  })
+
+  it('samlar det som behöver göras, med var det löses', () => {
+    const lunch2 = fullDag(2).filter((r) => r.maltider[0].maltid !== 'lunch')
+    const u = underlag(...fullDag(1), ...lunch2, rader(2, 'lunch', ['risotto', ['o', 'a', 'e']]))
+    expect(statusdelar([dag1, dag2, reserv], u, { attKopa: 5, utanBarare: 3, egnaKostbehovSaknas: true }, (d) => (d.dag === 2 ? 'lördag' : 'fredag'))).toEqual([
+      { nyckel: 'saknar', text: 'Mammuri saknar lunch lördag', mal: { typ: 'maltid', dag: 2, maltid: 'lunch' } },
+      { nyckel: 'barare', text: '3 rätter utan bärare', mal: { typ: 'packning' } },
+      { nyckel: 'inkop', text: '5 varor kvar att köpa', mal: { typ: 'inkop' } },
+      { nyckel: 'kostbehov', text: 'Ange dina kostbehov', mal: { typ: 'kostbehov' } },
+      { nyckel: 'klara', text: 'Dag 1 klar', mal: null },
+    ])
+  })
+
+  it('räknar inte reservdagen, och säger när allt är klart', () => {
+    expect(statusdelar([dag1, dag2, reserv], underlag(...fullDag(1), ...fullDag(2)), inget, () => null)).toEqual([{ nyckel: 'klara', text: 'Alla dagar klara', mal: null }])
+  })
+
+  it('leder till den första måltiden som är tom', () => {
+    expect(statusdelar([dag1, dag2], underlag(...fullDag(1)), inget, () => null)[0]).toEqual({ nyckel: 'tomma', text: '3 måltider tomma', mal: { typ: 'maltid', dag: 2, maltid: 'frukost' } })
+  })
+})
+
+describe('ratterUtanBarare', () => {
+  it('räknar påsar och rätter med ingredienser, men inte fritext', () => {
+    const r = rader(1, 'lunch', ['curry', []], ['soppa', []], ['gryta', []], ['risotto', [], 'a'])
+    const ingredienser = [{ ratt_id: 'gryta', vara_id: 'linser', gram_per_portion: 50, mangd: 50, enhet: 'g' }] as unknown as Matdata['ingredienser']
+    expect(ratterUtanBarare({ ratter: allaRatter, maltider: r.maltider, ingredienser }, matdagar(1, 0))).toBe(2)
+  })
+})
+
+describe('sexton påsar', () => {
+  it('väger alla sexton hos bäraren, också den som finns hemma', () => {
+    const r = [1, 2, 3, 4].map((dag) => rader(dag, 'frukost', ['curry', [], 'o']))
+    const data: Matdata = { ratter: allaRatter, varor: [], ingredienser: [], pasar, maltider: r.flatMap((x) => x.maltider), atare: [] }
+    const dagar = matdagar(4, 0)
+    expect(handlingslista({ ...data, klart: [] }, dagar, ids)[0].pasar).toBe(16)
+    expect(matviktPerBarare(data, dagar, ids).perBarare.get('o')).toBe(1600)
+  })
+})
+
+it('kortar datumet', () => {
+  expect(kortDatum('fredag 4 december')).toBe('fre 4 dec')
+  expect(kortDatum('lördag 10 juli')).toBe('lör 10 juli')
+  expect(kortDatum('fredag 4 december', false)).toBe('fre 4')
+})
+
+describe('adressen', () => {
+  const dagar = matdagar(2, 1)
+  it('går fram och tillbaka, också för en reservdag', () => {
+    expect(rutnyckel(-1, 'middag')).toBe('r1-middag')
+    expect(tolkaRutnyckel('r1-middag', dagar)).toMatchObject({ dag: { namn: 'Reservdag 1' }, maltid: 'middag' })
+    expect(tolkaRutnyckel(rutnyckel(2, 'lunch'), dagar)).toMatchObject({ dag: { dag: 2 }, maltid: 'lunch' })
+    for (const fel of [null, '', '9-lunch', '1-brunch', 'lunch']) expect(tolkaRutnyckel(fel, dagar)).toBeNull()
+    expect(tolkaDagtext(dagtext(-1), dagar)?.namn).toBe('Reservdag 1')
+    expect(tolkaDagtext('9', dagar)).toBeNull()
+  })
+
+  it('bläddrar över dagsgränsen och stannar i ändarna', () => {
+    expect(grannmaltid(dagar, 1, 'mellanmal', 1)).toMatchObject({ dag: { dag: 2 }, maltid: 'frukost' })
+    expect(grannmaltid(dagar, 1, 'frukost', -1)).toBeNull()
+    expect(grannmaltid(dagar, -1, 'mellanmal', 1)).toBeNull()
+  })
+})

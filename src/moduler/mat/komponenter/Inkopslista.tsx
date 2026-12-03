@@ -10,10 +10,11 @@ import { knappStil } from '@/components/ui/knappStil'
 import { Sektion } from '@/components/ui/sektion'
 import { Select } from '@/components/ui/select'
 import { AVDELNINGAR } from '@/moduler/mat/logik/handla'
-import { handlagrupper, inkopsraknare, type Handlarad } from '@/moduler/mat/logik/handlingslista'
+import { handlagrupper, inkopsraknare, type Handlarad, type Onodigt } from '@/moduler/mat/logik/handlingslista'
 import { bokadText, hemma, jamforDatum, kopText, ledigaHemma, manadOchAr, utgangPerPase } from '@/moduler/mat/logik/skafferi'
 import { lokaltDatum } from '@/moduler/turer'
 import type { Skafferirad } from '@/lib/typer'
+import { Button } from '@/components/ui/button'
 import { cn, listbredd } from '@/lib/utils'
 
 const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
@@ -34,7 +35,9 @@ export function Inkopslista({
   bokade = new Map(),
   avresa = null,
   utskrift,
+  onodiga = [],
   onBocka,
+  onTaBortKop,
   onAvdelning,
 }: {
   rader: readonly Handlarad[]
@@ -51,7 +54,11 @@ export function Inkopslista({
   avresa?: string | null
   /** Adressen till utskriften. */
   utskrift: string
+  /** Det som är köpt men inte behövs längre. */
+  onodiga?: readonly Onodigt[]
   onBocka: (rad: Handlarad, klart: boolean) => Promise<boolean>
+  /** Tar bort bocken för något som inte behövs längre. */
+  onTaBortKop?: (k: Onodigt) => Promise<boolean>
   onAvdelning: (varaId: string, avdelning: string | null) => Promise<boolean>
 }) {
   const [bara, setBara] = useState<'alla' | 'mitt'>('alla')
@@ -162,6 +169,32 @@ export function Inkopslista({
               </div>
             )
           })}
+          {onodiga.length > 0 && (
+            <div className="space-y-1 border-t border-border pt-4">
+              <h3 className="text-base">Köpt men behövs inte längre</h3>
+              <p className="text-sm text-muted-foreground">Rätten har tagits bort, eller någon annan bär den nu. Ta med det ändå, eller använd det till något annat.</p>
+              <ul className={cn('divide-y divide-border', listbredd)}>
+                {onodiga.map((k) => {
+                  const namn = personer.find((p) => p.id === k.kopare)?.namn ?? 'Någon'
+                  return (
+                    <li key={k.nyckel} className="flex min-h-11 items-center justify-between gap-3 py-1">
+                      <span className="min-w-0 break-words">
+                        {k.namn}
+                        <span className="block text-sm text-muted-foreground">
+                          {k.kopare === mittDeltagareId ? 'Du' : namn} köpte {k.mangd ?? 'det'}
+                        </span>
+                      </span>
+                      {onTaBortKop && (kanAndra || k.kopare === mittDeltagareId) && (
+                        <Button variant="ghost" className="shrink-0 px-3 text-muted-foreground" onClick={() => gor(() => onTaBortKop(k))} aria-label={`Ta bort ${k.namn} från listan`}>
+                          Ta bort
+                        </Button>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          )}
         </div>
       )}
     </Sektion>
@@ -203,6 +236,11 @@ function Rad({
         </label>
       ) : (
         <p className={cn('flex min-h-11 items-center gap-3', rad.kopare !== null && 'pl-8')}>{innehall}</p>
+      )}
+      {rad.kopTill && (
+        <p className="pb-2 pl-8 text-sm font-medium text-accent-strong">
+          Köp {rad.kopTill} till<span className="block font-normal text-muted-foreground">Du har köpt {rad.kopt}, och {rad.mangd} behövs nu.</span>
+        </p>
       )}
       {rad.andradFran !== null && (
         <p className="pb-2 pl-8 text-sm font-medium text-accent-strong">

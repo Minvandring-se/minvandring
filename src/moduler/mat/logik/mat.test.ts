@@ -469,38 +469,38 @@ describe('saknadeMaltider och matstatus', () => {
   const rad = (dag: number, m: Maltid) => ({ dag, maltid: m })
   const text = (p: { dag: { namn: string }; maltid: Maltid }) => `${p.dag.namn} ${p.maltid}`
 
-  it('räknar frukost, lunch och middag på alla dagar, reservdagar inräknade, men inte mellanmål', () => {
-    expect(saknadeMaltider(dagar, [])).toHaveLength(9)
-    expect(saknadeMaltider(dagar, [rad(1, 'mellanmal')])).toHaveLength(9)
-    expect(matstatus(dagar, [])).toMatchObject({ totalt: 9, planerade: 0, saknas: 9 })
+  it('räknar frukost, lunch och middag på vandringsdagarna, men inte mellanmål eller reservdagar', () => {
+    expect(saknadeMaltider(dagar, [])).toHaveLength(6)
+    expect(saknadeMaltider(dagar, [rad(1, 'mellanmal')])).toHaveLength(6)
+    expect(matstatus(dagar, [])).toMatchObject({ totalt: 6, planerade: 0, saknas: 6 })
   })
 
-  it('ger de saknade i ordning, dag för dag med reservdagen sist', () => {
+  it('ger de saknade i ordning, dag för dag utan reservdagen', () => {
     const saknas = saknadeMaltider(dagar, [rad(1, 'frukost'), rad(2, 'lunch'), rad(-1, 'middag')])
-    expect(saknas.map(text)).toEqual(['Dag 1 lunch', 'Dag 1 middag', 'Dag 2 frukost', 'Dag 2 middag', 'Reservdag 1 frukost', 'Reservdag 1 lunch'])
+    expect(saknas.map(text)).toEqual(['Dag 1 lunch', 'Dag 1 middag', 'Dag 2 frukost', 'Dag 2 middag'])
   })
 
   it('räknar en måltid med flera rätter en gång', () => {
-    expect(matstatus(dagar, [rad(1, 'frukost'), rad(1, 'frukost')])).toMatchObject({ planerade: 1, saknas: 8 })
+    expect(matstatus(dagar, [rad(1, 'frukost'), rad(1, 'frukost')])).toMatchObject({ planerade: 1, saknas: 5 })
   })
 
   it('bortser från rader på dagar som inte finns i turen', () => {
-    expect(matstatus(dagar, [rad(7, 'frukost')]).saknas).toBe(9)
+    expect(matstatus(dagar, [rad(7, 'frukost')]).saknas).toBe(6)
   })
 
   it('pekar på den första som saknas, och null när planen är klar', () => {
     expect(matstatus(dagar, [rad(1, 'frukost')]).forsta).toMatchObject({ dag: { dag: 1 }, maltid: 'lunch' })
     const allt = dagar.flatMap((d) => (['frukost', 'lunch', 'middag'] as const).map((m) => rad(d.dag, m)))
-    expect(matstatus(dagar, allt)).toMatchObject({ saknas: 0, planerade: 9, forsta: null })
+    expect(matstatus(dagar, allt)).toMatchObject({ saknas: 0, planerade: 6, forsta: null })
   })
 
   it('är tom för en tur utan dagar', () => {
     expect(matstatus([], [])).toEqual({ totalt: 0, planerade: 0, saknas: 0, forsta: null })
   })
 
-  it('ger samma saknade som dagssummor', () => {
+  it('ger samma saknade som dagssummor på vandringsdagarna', () => {
     const data: Matdata = { ratter: [ratt('r1')], ingredienser: [], varor: [], pasar: new Map(), maltider: [maltid(1, 'lunch', 'r1')] }
-    const perDag = dagssummor(data, dagar, []).flatMap((s) => s.saknas.map((m) => `${s.dag.dag}:${m}`))
+    const perDag = dagssummor(data, dagar, []).filter((s) => !s.dag.reserv).flatMap((s) => s.saknas.map((m) => `${s.dag.dag}:${m}`))
     expect(saknadeMaltider(dagar, data.maltider).map((p) => `${p.dag.dag}:${p.maltid}`)).toEqual(perDag)
   })
 })

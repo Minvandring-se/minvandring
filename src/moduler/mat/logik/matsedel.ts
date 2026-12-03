@@ -1,0 +1,323 @@
+// Matsedeln på turens flik Mat: vad som står i en ruta, vem som saknar mat, kostvarningarna för dem som äter och
+// statusen per dag. Rena funktioner utan databas.
+import { varningar, varningarForRatt, type Behov, type Kostinfo, type Varning } from './kost'
+import { atareFor, HUVUDMALTIDER, maltidsord, vemBarVad, type Matdag, type Matdata } from './mat'
+import { KORTA_MANADER, MANADER } from '@/lib/datum'
+import type { Maltid, Maltidsrad, Matatare, Matprodukt, Ratt } from '@/lib/typer'
+
+export interface Person {
+  id: string
+  namn: string
+}
+
+/** Kostbehovet med deltagaren det gäller, så att bara den som äter raden får en varning. */
+export type Personbehov = Behov & { deltagare_id: string }
+
+export interface Rattuppslag {
+  ratter: ReadonlyMap<string, Ratt>
+  pasar: ReadonlyMap<string, Matprodukt>
+  /** Det som är känt om varje ingrediens i en egen rätt. null är okänt. */
+  kost?: ReadonlyMap<string, readonly (Kostinfo | null)[]>
+}
+
+// ─── Adressen ────────────────────────────────────────────────────────────────
+
+/** Den öppna måltiden i adressen: ?ruta=2-lunch, och ?ruta=r1-lunch för Reservdag 1. */
+/** Dagen i adressen: ?dagen=2, och ?dagen=r1 för Reservdag 1. */
+export function dagtext(dag: number): string {
+  return dag < 0 ? `r${-dag}` : String(dag)
+}
+
+export function rutnyckel(dag: number, maltid: Maltid): string {
+  return `${dagtext(dag)}-${maltid}`
+}
+
+/** Dagen ur adressen, eller null när den inte finns i turen. */
+export function tolkaDagtext(text: string | null, dagar: readonly Matdag[]): Matdag | null {
+  return dagar.find((d) => dagtext(d.dag) === text) ?? null
+}
+
+const MALTIDSNYCKLAR: readonly Maltid[] = ['frukost', 'lunch', 'middag', 'mellanmal']
+
+/** Måltiden ur adressen, eller null när den inte finns i turen. */
+export function tolkaRutnyckel(text: string | null, dagar: readonly Matdag[]): { dag: Matdag; maltid: Maltid } | null {
+  const m = /^(r?)(\d{1,2})-([a-z]+)$/.exec(text ?? '')
+  if (!m) return null
+  const nyckel = m[1] ? -Number(m[2]) : Number(m[2])
+  const dag = dagar.find((d) => d.dag === nyckel)
+  const maltid = MALTIDSNYCKLAR.find((x) => x === m[3])
+  return dag && maltid ? { dag, maltid } : null
+}
+
+/** Måltiden före eller efter, över dagsgränsen. null i början och slutet av turen. */
+export function grannmaltid(dagar: readonly Matdag[], dag: number, maltid: Maltid, steg: 1 | -1): { dag: Matdag; maltid: Maltid } | null {
+  const n = dagar.findIndex((d) => d.dag === dag) * MALTIDSNYCKLAR.length + MALTIDSNYCKLAR.indexOf(maltid) + steg
+  const d = dagar[Math.floor(n / MALTIDSNYCKLAR.length)]
+  return n >= 0 && d ? { dag: d, maltid: MALTIDSNYCKLAR[n % MALTIDSNYCKLAR.length] } : null
+}
+
+/** Vad som gäller för reservdagarna, i matsedeln. */
+export const RESERVTEXT = 'Maten behövs bara om turen drar ut. Den räknas inte i energin per dag, men ingår i inköpslistan och vikten.'
+
+/** "fredag 4 december" blir "fre 4 dec", och utan månad "fre 4". */
+export function kortDatum(datum: string, medManad = true): string {
+  const [veckodag, nummer, manad] = datum.split(' ')
+  const kort = KORTA_MANADER[MANADER.findIndex((m) => m === manad)] ?? manad
+  return [veckodag.slice(0, 3), nummer, medManad && kort].filter(Boolean).join(' ')
+}
+
+// ─── Rutan ───────────────────────────────────────────────────────────────────
+
+/** Namnet som det står i en ruta: en påse utan märke och utan förpackningen inom parentes sist. En egen rätt som den är. */
+export function kortnamn(ratt: Ratt, pasar: ReadonlyMap<string, Matprodukt>): string {
+  const namn = ratt.matprodukt_id ? pasar.get(ratt.matprodukt_id)?.namn : undefined
+  if (!namn) return ratt.namn
+  return namn.replace(/\s*\([^()]*\)$/, '') || namn
+}
+
+export interface Ruta {
+  /** Högst två rader, störst grupp först. Tom när rutan har fler, se fler. */
+  rader: { text: string; antal: number }[]
+  /** Antalet olika rätter när de inte ryms på två rader. */
+  fler: number | null
+  /** De som bär rätterna, i turens ordning. */
+  barare: string[]
+  /** Någon rätt har ingen som bär den. */
+  utanBarare: boolean
+}
+
+/**
+ * Det som står i en ruta. Rätter med samma ätare står på samma rad. Det som alla äter hör ihop med den största gruppen
+ * när grupperna tillsammans är alla ("Ris + curry × 3" och "Linsgryta × 1"), så att en bas inte räknas som en egen grupp.
+ */
+export function rutinnehall(rader: readonly Maltidsrad[], uppslag: Rattuppslag, atare: readonly Matatare[], personer: readonly string[]): Ruta {
+  const perRatt = new Map<string, Set<string>>()
+  for (const r of rader) {
+    if (!uppslag.ratter.has(r.ratt_id)) continue
+    const s = perRatt.get(r.ratt_id) ?? new Set<string>()
+    for (const p of atareFor(r.id, atare, personer)) s.add(p)
+    perRatt.set(r.ratt_id, s)
+  }
+  const grupper = new Map<string, { namn: string[]; atare: Set<string> }>()
+  for (const [rattId, vilka] of perRatt) {
+    const nyckel = [...vilka].sort().join(',')
+    const g = grupper.get(nyckel) ?? { namn: [], atare: vilka }
+    g.namn.push(kortnamn(uppslag.ratter.get(rattId)!, uppslag.pasar))
+    grupper.set(nyckel, g)
+  }
+  const bas = [...grupper.values()].find((g) => g.atare.size === personer.length)
+  const delar = [...grupper.values()].filter((g) => g !== bas).sort((a, b) => b.atare.size - a.atare.size)
+  const taljer = new Set(delar.flatMap((g) => [...g.atare])).size === personer.length
+  const ut =
+    bas && delar.length > 0 && taljer
+      ? [{ namn: [...bas.namn, ...delar[0].namn], atare: delar[0].atare }, ...delar.slice(1)]
+      : [...(bas ? [bas] : []), ...delar]
+  const synliga = rader.filter((r) => uppslag.ratter.has(r.ratt_id))
+  const bar = new Set(synliga.map((r) => r.bars_av).filter((b): b is string => !!b))
+  return {
+    rader: ut.length > 2 ? [] : ut.map((g) => ({ text: g.namn.join(' + '), antal: g.atare.size })),
+    fler: ut.length > 2 ? perRatt.size : null,
+    barare: [...personer.filter((p) => bar.has(p)), ...[...bar].filter((b) => !personer.includes(b))],
+    utanBarare: synliga.some((r) => !r.bars_av),
+  }
+}
+
+/** Raderna där personen äter. */
+export function baraMinMat(rader: readonly Maltidsrad[], atare: readonly Matatare[], personer: readonly string[], jag: string): Maltidsrad[] {
+  return rader.filter((r) => atareFor(r.id, atare, personer).includes(jag))
+}
+
+/**
+ * De som inte har någon rad i en huvudmåltid där andra har det. Tom när måltiden är tom (då är den tom för alla) och
+ * för mellanmål och reservdagar, som är frivilliga.
+ */
+export function saknarMat(maltid: Maltid, rader: readonly Maltidsrad[], atare: readonly Matatare[], personer: readonly string[]): string[] {
+  if (rader.length === 0 || rader[0].dag < 0 || !HUVUDMALTIDER.includes(maltid)) return []
+  const har = new Set(rader.flatMap((r) => atareFor(r.id, atare, personer)))
+  return personer.filter((p) => !har.has(p))
+}
+
+// ─── Kosten ──────────────────────────────────────────────────────────────────
+
+/**
+ * Kostvarningarna för en rad, bara för dem som äter den. Vem som bär spelar ingen roll. Äter bara en person raden vet hen
+ * själv vad den innehåller, så då står bara det som säkert inte passar och spår.
+ */
+export function varningarForRad(rad: Maltidsrad, uppslag: Rattuppslag, behov: readonly Personbehov[], atare: readonly Matatare[], personer: readonly string[]): Varning[] {
+  const ratt = uppslag.ratter.get(rad.ratt_id)
+  if (!ratt) return []
+  const vilka = atareFor(rad.id, atare, personer)
+  const deras = behov.filter((b) => vilka.includes(b.deltagare_id))
+  const pase = ratt.matprodukt_id ? uppslag.pasar.get(ratt.matprodukt_id) : undefined
+  const lista = pase ? varningar(pase, deras) : varningarForRatt(uppslag.kost?.get(ratt.id) ?? [], deras)
+  return vilka.length === 1 ? lista.filter((v) => !v.okand || v.text.startsWith('Kan innehålla spår')) : lista
+}
+
+/** Det viktigaste i varningarna: rätten passar inte någon som äter, det är okänt, eller den kan innehålla spår. */
+export type Kostlage = 'passar-inte' | 'gluten' | 'okand' | 'spar' | null
+
+/** Det allvarligaste först. */
+const KOSTORDNING = ['passar-inte', 'gluten', 'okand', 'spar'] as const
+
+export function kostlage(lista: readonly Varning[]): Kostlage {
+  return samstaKost(
+    lista.map((v) => (!v.okand ? 'passar-inte' : v.text.startsWith('Kan innehålla spår') ? 'spar' : /gluten/i.test(v.text) ? 'gluten' : 'okand')),
+  )
+}
+
+/** Den korta texten i en ruta och vid en dag. Hela varningen står i den öppnade måltiden. */
+const STATUSKOST: Record<Exclude<Kostlage, null | 'passar-inte'>, (ratter: string) => string> = {
+  gluten: (r) => `${r} med okänt gluten`,
+  okand: (r) => `${r} med okänd kost`,
+  spar: (r) => `${r} kan ha spår`,
+}
+
+/** "Oscar" när det gäller en person, annars "2 personer". */
+const vilkaText = (namn: readonly string[]) => (namn.length === 1 ? namn[0] : `${namn.length} personer`)
+
+/** Namnen på dem som äter någon av raderna och som rätten säkert inte passar, i turens ordning. */
+export function passarInte(rader: readonly Maltidsrad[], u: Pick<Underlag, 'uppslag' | 'behov' | 'atare' | 'personer'>): string[] {
+  const ids = u.personer.map((p) => p.id)
+  return u.personer
+    .filter((p) => {
+      const mina = u.behov.filter((b) => b.deltagare_id === p.id)
+      return mina.length > 0 && rader.some((r) => varningarForRad(r, u.uppslag, mina, u.atare, ids).some((v) => !v.okand))
+    })
+    .map((p) => p.namn)
+}
+
+/**
+ * Den korta kosttexten för en ruta eller en dag: "Passar inte Oscar" eller "Passar inte 2". Okänt innehåll står bara i
+ * den öppnade rätten och samlat i statusraden.
+ */
+export function korttext(rader: readonly Maltidsrad[], u: Pick<Underlag, 'uppslag' | 'behov' | 'atare' | 'personer'>): string | null {
+  const ids = u.personer.map((p) => p.id)
+  const lage = kostlage(rader.flatMap((r) => varningarForRad(r, u.uppslag, u.behov, u.atare, ids)))
+  return lage === 'passar-inte' ? `Passar inte ${vilkaText(passarInte(rader, u))}` : null
+}
+
+function samstaKost(lagen: readonly Kostlage[]): Kostlage {
+  return KOSTORDNING.find((k) => lagen.includes(k)) ?? null
+}
+
+// ─── Statusen ────────────────────────────────────────────────────────────────
+
+export interface Underlag {
+  maltider: readonly Maltidsrad[]
+  atare: readonly Matatare[]
+  uppslag: Rattuppslag
+  behov: readonly Personbehov[]
+  personer: readonly Person[]
+}
+
+interface Dagslage {
+  dag: Matdag
+  tomma: Maltid[]
+  /** Personerna som saknar mat i en måltid där andra har det. */
+  saknar: { person: Person; maltid: Maltid }[]
+  /** "Passar inte Oscar", eller null. */
+  kost: string | null
+}
+
+function dagslage(dag: Matdag, u: Underlag): Dagslage {
+  const ids = u.personer.map((p) => p.id)
+  const dagens = u.maltider.filter((m) => m.dag === dag.dag && u.uppslag.ratter.has(m.ratt_id))
+  const rader = (maltid: Maltid) => dagens.filter((m) => m.maltid === maltid)
+  return {
+    dag,
+    tomma: HUVUDMALTIDER.filter((m) => rader(m).length === 0),
+    saknar: HUVUDMALTIDER.flatMap((maltid) => saknarMat(maltid, rader(maltid), u.atare, ids).map((id) => ({ person: u.personer.find((p) => p.id === id)!, maltid }))),
+    kost: korttext(dagens, u),
+  }
+}
+
+function etikett(maltid: Maltid): string {
+  const ord = maltidsord(maltid)
+  return ord.charAt(0).toUpperCase() + ord.slice(1)
+}
+
+/** Raden under dagens namn: "Alla har mat", eller det viktigaste som saknas. */
+export function dagsstatus(dag: Matdag, u: Underlag): { klar: boolean; text: string } {
+  const l = dagslage(dag, u)
+  if (l.tomma.length > 0) return { klar: false, text: l.tomma.length === 1 ? `${etikett(l.tomma[0])} tom` : `${l.tomma.length} måltider tomma` }
+  const antal = new Set(l.saknar.map((s) => s.person.id)).size
+  if (antal > 0) return { klar: false, text: `${antal} saknar mat` }
+  if (l.kost) return { klar: false, text: l.kost }
+  return { klar: true, text: 'Alla har mat' }
+}
+
+/** Var en del i statusraden leder. */
+export type Statusmal = { typ: 'maltid'; dag: number; maltid: Maltid; rattId?: string } | { typ: 'inkop' } | { typ: 'packning' } | { typ: 'kostbehov' }
+
+export interface Statusdel {
+  nyckel: string
+  text: string
+  /** Utan mål är delen bara en upplysning (klara dagar). */
+  mal: Statusmal | null
+}
+
+/** "Dag 3 klar", "Dag 1 och 3 klara", och "Alla dagar klara". */
+function klaraText(klara: readonly Matdag[], totalt: number): string {
+  if (klara.length === totalt && totalt > 1) return 'Alla dagar klara'
+  const nummer = klara.map((d) => String(d.dag))
+  if (nummer.length === 1) return `Dag ${nummer[0]} klar`
+  return `Dag ${nummer.slice(0, -1).join(', ')} och ${nummer.at(-1)} klara`
+}
+
+/**
+ * Statusraden: det som behöver göras, det viktigaste först, där varje del leder dit det löses, och sist de klara dagarna.
+ * Ordningen: någon saknar mat, rätten passar inte, okänt innehåll, rätter utan bärare, varor kvar att köpa. Reservdagarna
+ * räknas inte.
+ * veckodag ger dagens namn i text, till exempel "lördag", eller null när turen saknar datum.
+ */
+export function statusdelar(
+  dagar: readonly Matdag[],
+  u: Underlag,
+  ovrigt: { attKopa: number; utanBarare: number; egnaKostbehovSaknas: boolean },
+  veckodag: (dag: Matdag) => string | null,
+): Statusdel[] {
+  const vandring = dagar.filter((d) => !d.reserv)
+  const lagen = vandring.map((d) => dagslage(d, u))
+  const ut: Statusdel[] = []
+  const klara = vandring.filter((d) => dagsstatus(d, u).klar)
+  const tomma = lagen.flatMap((l) => l.tomma.map((maltid) => ({ dag: l.dag, maltid })))
+  if (tomma.length > 0)
+    ut.push({ nyckel: 'tomma', text: tomma.length === 1 ? '1 måltid tom' : `${tomma.length} måltider tomma`, mal: { typ: 'maltid', dag: tomma[0].dag.dag, maltid: tomma[0].maltid } })
+
+  const saknar = lagen.flatMap((l) => l.saknar.map((s) => ({ ...s, dag: l.dag })))
+  if (saknar.length > 0) {
+    const [forst] = saknar
+    const personer = new Set(saknar.map((s) => s.person.id)).size
+    const dagText = veckodag(forst.dag) ?? forst.dag.namn.toLowerCase()
+    const text =
+      saknar.length === 1
+        ? `${forst.person.namn} saknar ${maltidsord(forst.maltid)} ${dagText}`
+        : personer === 1
+          ? `${forst.person.namn} saknar ${saknar.length} måltider`
+          : `${personer} personer saknar mat`
+    ut.push({ nyckel: 'saknar', text, mal: { typ: 'maltid', dag: forst.dag.dag, maltid: forst.maltid } })
+  }
+
+  const ids = u.personer.map((p) => p.id)
+  const finns = new Set(vandring.map((d) => d.dag))
+  const kostrader = u.maltider.filter((m) => finns.has(m.dag)).map((rad) => ({ rad, lage: kostlage(varningarForRad(rad, u.uppslag, u.behov, u.atare, ids)) }))
+  for (const lage of KOSTORDNING) {
+    const traffar = kostrader.filter((k) => k.lage === lage)
+    if (traffar.length === 0) continue
+    const forst = [...traffar].sort((a, b) => a.rad.dag - b.rad.dag || MALTIDSNYCKLAR.indexOf(a.rad.maltid) - MALTIDSNYCKLAR.indexOf(b.rad.maltid))[0].rad
+    const antal = new Set(traffar.map((k) => k.rad.ratt_id)).size
+    const ratter = antal === 1 ? '1 rätt' : `${antal} rätter`
+    ut.push({ nyckel: lage, text: lage === 'passar-inte' ? `${ratter} passar inte ${vilkaText(passarInte(traffar.map((k) => k.rad), u))}` : STATUSKOST[lage](ratter), mal: { typ: 'maltid', dag: forst.dag, maltid: forst.maltid, rattId: forst.ratt_id } })
+  }
+
+  if (ovrigt.utanBarare > 0) ut.push({ nyckel: 'barare', text: ovrigt.utanBarare === 1 ? '1 rätt utan bärare' : `${ovrigt.utanBarare} rätter utan bärare`, mal: { typ: 'packning' } })
+  if (ovrigt.attKopa > 0) ut.push({ nyckel: 'inkop', text: ovrigt.attKopa === 1 ? '1 vara kvar att köpa' : `${ovrigt.attKopa} varor kvar att köpa`, mal: { typ: 'inkop' } })
+  if (ovrigt.egnaKostbehovSaknas) ut.push({ nyckel: 'kostbehov', text: 'Ange dina kostbehov', mal: { typ: 'kostbehov' } })
+  if (klara.length > 0) ut.push({ nyckel: 'klara', text: klaraText(klara, vandring.length), mal: null })
+  return ut
+}
+
+/** Rätter i planen som ingen bär. Egna rätter utan ingredienser har inget att köpa eller väga och räknas inte. */
+export function ratterUtanBarare(data: Pick<Matdata, 'ratter' | 'ingredienser' | 'maltider'>, dagar: readonly Matdag[]): number {
+  return vemBarVad(data, dagar).filter((r) => r.barsAv === null && (r.typ === 'pase' || data.ingredienser.some((i) => i.ratt_id === r.rattId))).length
+}

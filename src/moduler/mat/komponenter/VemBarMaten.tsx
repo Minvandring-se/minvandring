@@ -1,8 +1,8 @@
 import { VemTarMedVad } from '@/moduler/mat/komponenter/VemTarMedVad'
 import { sattBarare, slappRader, taRader, type Matplan } from '@/moduler/mat/hookar/useMatplan'
 import { matviktPerBarare } from '@/moduler/mat/logik/handlingslista'
-import { atareFor, fordela, harReservmat, rattPerPortion, vemBarVad, type Matdag } from '@/moduler/mat/logik/mat'
-import { kanAndra as rollKanAndra, turdelAdress, useTur } from '@/moduler/turer'
+import { atareFor, fordela, harReservmat, inkopsadress, rattPerPortion, vemBarVad, type Matdag } from '@/moduler/mat/logik/mat'
+import { kanAndra as rollKanAndra, useTur } from '@/moduler/turer'
 import { personfarger } from '@/lib/personfarg'
 
 /**
@@ -42,7 +42,7 @@ export function VemBarMaten({ plan, dagar, laddaOm }: { plan: Matplan; dagar: re
       farger={personfarger(personIds)}
       vikter={vikter}
       reservmat={harReservmat(plan, dagar)}
-      inkopslista={`${turdelAdress(tur.id, 'mat')}#inkopslista`}
+      inkopslista={inkopsadress(tur.id)}
       mittDeltagareId={deltagare.find((d) => d.user_id === mittUserId)?.id ?? null}
       kanAndra={rollKanAndra(minRoll)}
       onTa={async (r) => ochLaddaOm(await taRader(r.maltidIds))}

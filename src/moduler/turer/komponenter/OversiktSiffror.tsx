@@ -8,7 +8,7 @@ import { Nyckeltal } from '@/components/ui/nyckeltal'
 import { Sektion } from '@/components/ui/sektion'
 import { formateraVikt, kategoriFor } from '@/moduler/utrustning'
 import { vikterSaknas, viktMedLuckor } from '@/moduler/packning'
-import { HUVUDMALTIDER, MALTIDER, type Dagssumma } from '@/moduler/mat'
+import { HUVUDMALTIDER, inkopsadress, MALTIDER, type Dagssumma } from '@/moduler/mat'
 import { iBitar, type Deltagarvikt, type GemensamSak } from '@/moduler/turer/logik/oversikt'
 import { turdelAdress } from '@/moduler/turer/logik/turdelar'
 import { cn } from '@/lib/utils'
@@ -187,7 +187,7 @@ export function MatPerDag({ turId, lage, className }: Props & { turId: string; l
                 <span className="font-medium text-accent-strong"> Uppgifter saknas för någon rätt, så dagar med * kan ha mer energi än det står.</span>
               )}
             </p>
-            <Link to={`${mat}#inkopslista`} className={knappStil({ variant: 'outline' })}>
+            <Link to={inkopsadress(turId)} className={knappStil({ variant: 'outline' })}>
               Inköpslista
             </Link>
           </div>
@@ -244,7 +244,14 @@ function Maltidsrad({ etikett, dagar, saknas }: { etikett: string; dagar: readon
     <>
       <span className="self-center">{etikett}</span>
       {dagar.map((d) =>
-        saknas(d) ? (
+        // Reservdagen räknas inte som saknad, så den är bara tom.
+        saknas(d) && d.dag.reserv ? (
+          <span key={d.dag.namn} className="h-8 rounded-md border border-dashed border-border">
+            <span className="sr-only">
+              {etikett} inte planerad {d.dag.namn.toLowerCase()}
+            </span>
+          </span>
+        ) : saknas(d) ? (
           <span key={d.dag.namn} className="flex h-8 items-center justify-center rounded-md border-2 border-dashed border-accent font-bold text-accent-strong">
             <span aria-hidden>+</span>
             <span className="sr-only">
