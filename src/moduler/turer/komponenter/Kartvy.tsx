@@ -156,7 +156,11 @@ export function Kartvy({
 
   return (
     <div className="space-y-2">
-      <div ref={behallare} role="region" aria-label={etikett} className={cn('isolate overflow-hidden rounded-ruta border border-border', className)} />
+      {/* Leaflet lägger egna klasser på kartans ruta. Den inre rutan har därför en fast className som React aldrig skriver
+          om, och storleken sitter på den yttre, som kan ändras, till exempel när kartan blir högre medan man ritar. */}
+      <div role="region" aria-label={etikett} className={cn('relative isolate overflow-hidden rounded-ruta border border-border', className)}>
+        <div ref={behallare} className="absolute inset-0" />
+      </div>
       {kartfel && (
         <p className="text-sm font-semibold text-accent-strong" role="status">
           Kartbilden går inte att hämta just nu. Linjerna finns kvar, och kartan syns igen när den går att hämta.
