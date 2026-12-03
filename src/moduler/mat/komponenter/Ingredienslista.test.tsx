@@ -1,0 +1,30 @@
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it } from 'vitest'
+import { Ingredienslista } from '@/moduler/mat/komponenter/Ingredienslista'
+import { mangdrubrik, type Ingrediensfalt } from '@/moduler/mat/logik/mat'
+
+const lista = (falt: Ingrediensfalt[], portioner: number | null) =>
+  renderToStaticMarkup(<Ingredienslista id="t" falt={falt} onAndra={() => {}} varor={[]} varuetikett="I turen" portioner={portioner} />)
+const rad = (extra: Partial<Ingrediensfalt>): Ingrediensfalt => ({ vara: 'Ris', mangd: '400', enhet: 'g', gram: '', kcal: '', protein: '', ...extra })
+
+describe('Ingredienslista', () => {
+  it('säger för hur många portioner mängderna gäller', () => {
+    expect(mangdrubrik(4)).toBe('Mängder för 4 portioner')
+    expect(mangdrubrik(1)).toBe('Mängder för 1 portion')
+    expect(mangdrubrik(null)).toBe('Mängder per portion')
+    expect(lista([rad({})], 4)).toContain('Mängder för 4 portioner')
+  })
+
+  it('visar näringen från valet, och Ange näring själv bara när den saknas', () => {
+    const med = lista([rad({ kcal: '350', protein: '7' })], 4)
+    expect(med).toContain('350 kcal och 7 g protein per 100 g')
+    expect(med).toContain('Ändra näringen')
+    expect(med).not.toContain('Ange näring själv')
+    expect(lista([rad({})], 4)).toContain('Ange näring själv')
+  })
+
+  it('räknar summan per portion av mängderna för alla', () => {
+    // 400 g ris för 4 är 100 g per portion, 350 kcal.
+    expect(lista([rad({ kcal: '350', protein: '7' })], 4)).toMatch(/Per portion: (<!-- -->)?350 kcal/)
+  })
+})

@@ -54,6 +54,7 @@ import {
   namnUnder,
   paseMatchar,
   svensktNamn,
+  naringstext,
 } from './mat'
 import type { Ingrediens, Maltid, Maltidsrad, Matprodukt, Ratt, Vara } from '@/lib/typer'
 
@@ -810,5 +811,39 @@ describe('svenska namn på påsarna', () => {
     expect(namnUnder(utan)).toBe('Mungbönsdal')
     expect(namnUnder({ namn: 'Gulaschgryta', svenskt_namn: 'Gulaschgryta', andra_namn: ['Goulash'] })).toBeNull()
     expect(paseMatchar({ marke: 'Real Turmat', ...med }, 'köttfärssås')).toBe(true)
+  })
+})
+
+describe('formuläret för flera portioner', () => {
+  const rad = (mangd: string, enhet: string, gram = '') => ({ vara: 'Ris', mangd, enhet, gram, kcal: '350', protein: '7' })
+
+  it('delar mängder och vikter med antalet portioner', () => {
+    const svar = tolkaRattformular('Gryta', [rad('500', 'g'), { ...rad('4', 'st', '240'), vara: 'Ägg' }], 4)
+    expect(svar.ok && svar.rader.map((r) => [r.vara, r.mangd, r.enhet, r.gram])).toEqual([
+      ['Ris', 125, 'g', 125],
+      ['Ägg', 1, 'st', 60],
+    ])
+  })
+
+  it('avrundar per portion som databasen sparar, och vikten till hela gram', () => {
+    const svar = tolkaRattformular('Gryta', [rad('500', 'g'), { ...rad('1', 'st', '100'), vara: 'Lök' }], 3)
+    expect(svar.ok && svar.rader.map((r) => [r.mangd, r.gram])).toEqual([
+      [166.67, 167],
+      [0.33, 33],
+    ])
+  })
+
+  it('säger gränserna per portion', () => {
+    expect(tolkaRattformular('Gryta', [rad('0,01', 'g')], 4)).toEqual({ ok: false, fel: 'Ingrediens 1: mängden per portion är för liten.' })
+    expect(tolkaRattformular('Gryta', [rad('50000', 'st')], 4)).toEqual({ ok: false, fel: 'Ingrediens 1: mängden per portion ska vara mellan 0,01 och 10 000.' })
+    expect(tolkaRattformular('Gryta', [rad('1', 'st', '30000')], 2)).toEqual({ ok: false, fel: 'Ingrediens 1: vikten per portion ska vara mellan 1 och 5 000 gram.' })
+    // En portion är som förut.
+    expect(tolkaRattformular('Gryta', [rad('1', 'st', '30,5')])).toEqual({ ok: false, fel: 'Ingrediens 1: skriv vikten som ett heltal mellan 1 och 5 000 gram.' })
+  })
+
+  it('skriver näringen under raden', () => {
+    expect(naringstext({ kcal: '140', protein: '13' })).toBe('140 kcal och 13 g protein per 100 g')
+    expect(naringstext({ kcal: '140', protein: '' })).toBe('140 kcal per 100 g')
+    expect(naringstext({ kcal: '', protein: ' ' })).toBeNull()
   })
 })

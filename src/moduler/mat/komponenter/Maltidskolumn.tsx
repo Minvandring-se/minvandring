@@ -18,6 +18,8 @@ export interface Maltidsatgarder {
   onTaBort: (rad: Maltidsrad) => void
   /** Öppnar valet av vem som äter och bär raderna. */
   onVem: (rader: readonly Maltidsrad[]) => void
+  /** Öppnar en egen rätt för att lägga till ingredienser eller ändra den. */
+  onAndraRatt?: (rader: readonly Maltidsrad[]) => void
 }
 
 /**
@@ -116,6 +118,7 @@ export function Maltidskolumn({
                 markerad={markerad === n}
                 onVaxla={() => onUtfall(n)}
                 onVem={atgarder.onVem}
+                onAndraRatt={atgarder.onAndraRatt}
                 onTaBort={atgarder.onTaBort}
               />
             )

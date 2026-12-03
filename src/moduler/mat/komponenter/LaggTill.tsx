@@ -1,11 +1,12 @@
-import { ArrowLeft, BookmarkPlus, Pencil, Plus, Star } from 'lucide-react'
+import { ArrowLeft, Pencil, Plus, Star } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { Button } from '@/components/ui/button'
 import { Panel } from '@/components/ui/panel'
 import { SokFalt } from '@/components/ui/sokfalt'
-import { EgenRattFormular } from '@/moduler/mat/komponenter/EgenRattFormular'
+import { Ingredienslista } from '@/moduler/mat/komponenter/Ingredienslista'
+import { RattPanel } from '@/moduler/mat/komponenter/RattPanel'
 import { FleraDagar } from '@/moduler/mat/komponenter/FleraDagar'
 import { PasNamn } from '@/moduler/mat/komponenter/PasNamn'
 import type { EgetSkafferi } from '@/moduler/mat/komponenter/Pasar'
@@ -16,8 +17,8 @@ import type { Receptlage } from '@/moduler/mat/hookar/useRecept'
 import { useReceptkatalog } from '@/moduler/mat/hookar/useReceptkatalog'
 import type { Behov } from '@/moduler/mat/logik/kost'
 import { forslag, forslagUtanSok, passarInteText, portionstext, type Forslag } from '@/moduler/mat/logik/laggtill'
-import { formateraKcal, namnUnder, naringForRader, portionText, svensktNamn, type Matdag, type Naring, type TolkadIngrediens } from '@/moduler/mat/logik/mat'
-import { rattTillRader, receptMedNamn, receptTillRader } from '@/moduler/mat/logik/recept'
+import { formateraKcal, namnUnder, naringForRader, portionText, svensktNamn, TOM_INGREDIENS, tolkaRattformular, type Ingrediensfalt, type Matdag, type Naring, type TolkadIngrediens } from '@/moduler/mat/logik/mat'
+import { rattTillRader, receptTillRader } from '@/moduler/mat/logik/recept'
 import { receptPerPortion } from '@/moduler/mat/logik/receptkatalog'
 import { bokadText, datumrad } from '@/moduler/mat/logik/skafferi'
 import { portionertext } from '@/moduler/mat/logik/skafferiratter'
@@ -35,7 +36,7 @@ export interface Vem {
   atare: string[]
 }
 
-type Vy = { typ: 'sok' } | { typ: 'vem'; val: Forslag } | { typ: 'ingredienser'; namn: string } | { typ: 'andra'; ratt: Ratt }
+type Vy = { typ: 'sok' } | { typ: 'vem'; val: Forslag } | { typ: 'andra'; ratt: Ratt }
 
 /** Det valda förslagets namn, som det står överst i steg 2. */
 function valnamn(f: Forslag): string {
@@ -57,7 +58,7 @@ function valnamn(f: Forslag): string {
 function valtyp(f: Forslag): string {
   switch (f.typ) {
     case 'fritext':
-      return 'Egen rätt, utan ingredienser'
+      return 'Ny egen rätt'
     case 'hemma':
       return 'Egen rätt hemma i ditt skafferi'
     case 'egen':
@@ -151,6 +152,8 @@ export function LaggTill({
   const [barare, setBarare] = useState<string | null>(jag)
   const [valda, setValda] = useState<number[]>([startdag])
   const [sparar, setSparar] = useState(false)
+  // Ingredienserna till en ny egen rätt, i steg 2.
+  const [falt, setFalt] = useState<Ingrediensfalt[]>([])
   const [fel, setFel] = useState<string | null>(null)
   const [fraga, setFraga] = useState<string | null>(null)
   const rubrikRef = useRef<HTMLHeadingElement>(null)
@@ -184,11 +187,18 @@ export function LaggTill({
     setVy({ typ: 'vem', val: f })
   }
 
-  async function laggTill(val: Forslag, rader: TolkadIngrediens[] = [], fragat = false): Promise<boolean> {
+  async function laggTill(val: Forslag, fragat = false): Promise<boolean> {
     if (atare.size === 0) {
       setFel('Välj minst en som äter.')
       return false
     }
+    // Ingredienserna till en ny egen rätt är skrivna för dem som äter, och sparas per portion.
+    const tolkat = val.typ === 'fritext' ? tolkaRattformular(val.namn, falt, atare.size) : null
+    if (tolkat && !tolkat.ok) {
+      setFel(tolkat.fel)
+      return false
+    }
+    const rader = tolkat?.ok ? tolkat.rader : []
     const text = fragat ? null : finnsRedan(val, valda)
     if (text) {
       setFraga(text)
@@ -204,58 +214,31 @@ export function LaggTill({
     return ok
   }
 
-  // Formuläret för en egen rätt: ingredienser till en ny rätt, eller en rätt i turen som ändras.
-  if (vy.typ === 'ingredienser' || vy.typ === 'andra') {
-    const ratt = vy.typ === 'andra' ? vy.ratt : null
-    const forsta = ratt ? { namn: ratt.namn, rader: rattTillRader(ratt.id, ingredienser, varor) } : { namn: vy.typ === 'ingredienser' ? vy.namn : '', rader: [] }
-    const tillbaka = () => setVy(ratt ? { typ: 'sok' } : { typ: 'vem', val: { typ: 'fritext', nyckel: 'fritext', namn: forsta.namn } })
+  // En rätt i turen som ändras, från pennan bland förslagen. Mängderna står per portion, eftersom ingen rad är vald.
+  if (vy.typ === 'andra') {
+    const ratt = vy.ratt
     return (
-      <EgenRattFormular
-        ram={(falt, knappar) => (
-          <Panel
-            etikett={ratt ? `Ändra ${ratt.namn}` : `Ingredienser till ${forsta.namn}`}
-            aterfokus={aterfokus}
-            onStang={tillbaka}
-            rubrik={
-              <div className="space-y-1">
-                <p className="text-sm text-muted-foreground">{plats}</p>
-                <h2 className="text-2xl break-words">{ratt ? 'Ändra rätten' : forsta.namn}</h2>
-              </div>
-            }
-            fot={knappar}
-          >
-            {ratt && forsta.rader.length > 0 && onSparaSomRecept && (
-              <SparaSomRecept
-                key={ratt.id}
-                namn={forsta.namn}
-                finns={Array.isArray(recept) && !!receptMedNamn(recept, forsta.namn)}
-                onSpara={() => onSparaSomRecept(forsta.namn, forsta.rader)}
-              />
-            )}
-            {falt}
-          </Panel>
-        )}
-        ny={!ratt}
-        forsta={forsta}
+      <RattPanel
+        key={ratt.id}
+        namn={ratt.namn}
+        rader={rattTillRader(ratt.id, ingredienser, varor)}
         varor={varor}
-        onAvbryt={tillbaka}
-        onTaBort={
-          ratt
-            ? async () => {
-                const ok = await onTaBortRatt(ratt.id)
-                if (ok) setVy({ typ: 'sok' })
-                return ok
-              }
-            : undefined
-        }
-        onSpara={async (namn, rader) => {
-          if (ratt) {
-            const ok = await onSparaRatt(ratt.id, namn, rader)
-            if (ok) setVy({ typ: 'sok' })
-            return ok
-          }
-          return laggTill({ typ: 'fritext', nyckel: 'fritext', namn }, rader, true)
+        portioner={null}
+        sammanhang={null}
+        recept={recept}
+        aterfokus={aterfokus}
+        onStang={() => setVy({ typ: 'sok' })}
+        onTaBort={async () => {
+          const ok = await onTaBortRatt(ratt.id)
+          if (ok) setVy({ typ: 'sok' })
+          return ok
         }}
+        onSpara={async (namn, rader) => {
+          const ok = await onSparaRatt(ratt.id, namn, rader)
+          if (ok) setVy({ typ: 'sok' })
+          return ok
+        }}
+        onSparaSomRecept={onSparaSomRecept}
       />
     )
   }
@@ -295,7 +278,7 @@ export function LaggTill({
               </p>
             )}
             <div className="flex flex-wrap gap-2">
-              <Button disabled={sparar} aria-describedby={fraga ? `${id}-fraga` : undefined} onClick={() => laggTill(val, [], !!fraga)}>
+              <Button disabled={sparar} aria-describedby={fraga ? `${id}-fraga` : undefined} onClick={() => laggTill(val, !!fraga)}>
                 {sparar ? 'Lägger till …' : fraga ? 'Lägg till ändå' : 'Lägg till'}
               </Button>
               <Button variant="outline" onClick={() => setVy({ typ: 'sok' })}>
@@ -317,15 +300,24 @@ export function LaggTill({
             aterHjalp={personer.length > 1 ? portionstext(valdaAtare, personer) : undefined}
           />
           <FleraDagar dagar={dagar} maltid={maltid} startdag={startdag} valda={valda} onAndra={setValda} />
-          {nyEgen && (
-            <div className="space-y-2">
-              <Button variant="outline" onClick={() => setVy({ typ: 'ingredienser', namn: val.namn })}>
-                <Plus className="size-4 text-hjortron-ikon" aria-hidden />
-                Lägg till ingredienser för inköpslistan
-              </Button>
-              <p className="text-sm text-muted-foreground">Utan ingredienser hamnar rätten inte i inköpslistan, och vikt och energi saknas.</p>
-            </div>
-          )}
+          {nyEgen &&
+            (falt.length === 0 ? (
+              <div className="space-y-2">
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setFalt([{ ...TOM_INGREDIENS }])
+                    requestAnimationFrame(() => document.getElementById(`${id}-ing-vara-0`)?.focus())
+                  }}
+                >
+                  <Plus className="size-4 text-hjortron-ikon" aria-hidden />
+                  Lägg till ingredienser för inköpslistan
+                </Button>
+                <p className="text-sm text-muted-foreground">Utan ingredienser hamnar rätten inte i inköpslistan, och vikt och energi saknas.</p>
+              </div>
+            ) : (
+              <Ingredienslista id={`${id}-ing`} falt={falt} onAndra={setFalt} varor={varor} varuetikett="I turen" portioner={atare.size} />
+            ))}
         </div>
       </Panel>
     )
@@ -509,30 +501,6 @@ export function Forslagsrad({
         </Button>
       )}
     </li>
-  )
-}
-
-/** Knappen som sparar en egen rätt i turen som recept på kontot. Det som är sparat i turen blir receptet. */
-function SparaSomRecept({ namn, finns, onSpara }: { namn: string; finns: boolean; onSpara: () => Promise<boolean> }) {
-  const [lage, setLage] = useState<'vilar' | 'sparar' | 'sparat' | 'fel'>('vilar')
-  async function spara() {
-    setLage('sparar')
-    setLage((await onSpara()) ? 'sparat' : 'fel')
-  }
-  return (
-    <div className="mb-5 space-y-2 rounded-md bg-muted p-3">
-      <p className="text-sm">
-        {finns ? `Du har redan ett recept som heter ${namn}. Det uppdateras med den här rättens ingredienser.` : 'Spara rätten som recept, så kan du lägga in den i andra turer.'}
-      </p>
-      <Button variant="outline" disabled={lage === 'sparar'} onClick={spara}>
-        <BookmarkPlus className="size-4" aria-hidden />
-        {finns ? 'Uppdatera receptet' : 'Spara som recept'}
-      </Button>
-      <p aria-live="polite" className="text-sm">
-        {lage === 'sparat' && <span className="font-medium text-primary">Sparat i dina recept.</span>}
-        {lage === 'fel' && <span className="text-destructive">Det gick inte att spara receptet. Kontrollera uppkopplingen och försök igen.</span>}
-      </p>
-    </div>
   )
 }
 

@@ -10,6 +10,7 @@ import { MaltiderUtanforTuren } from '@/moduler/mat/komponenter/MaltiderUtanforT
 import type { Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
 import { Matsedel } from '@/moduler/mat/komponenter/Matsedel'
 import { Matsummering } from '@/moduler/mat/komponenter/Matsummering'
+import { AndraRatt } from '@/moduler/mat/komponenter/AndraRatt'
 import { RadPanel } from '@/moduler/mat/komponenter/RadPanel'
 import { Statusrad } from '@/moduler/mat/komponenter/Statusrad'
 import { TurMatHuvud } from '@/moduler/mat/komponenter/TurMatHuvud'
@@ -22,8 +23,8 @@ import { useDetaljParam } from '@/hooks/useDetaljParam'
 import type { Kostinfo } from '@/moduler/mat/logik/kost'
 import { kostinfoForVara } from '@/moduler/mat/logik/varukatalog'
 import { kostForNamngivetLivsmedel } from '@/moduler/mat/logik/livsmedelsgrupper'
-import { dagarUtanforTuren, dagssummor, MALTIDER, maltidsrutaId, matdagar, matstatus, matsummering, platsText, rattPerPortion, ratterSomSaknar, saknadeMaltider, saknasPerPerson, type Matdag as Dag } from '@/moduler/mat/logik/mat'
-import { kortaNamn, ratterUtanBarare, tolkaVisa, rutnyckel, statusdelar, utfallningsnyckel, type Personbehov, type Statusmal } from '@/moduler/mat/logik/matsedel'
+import { atareFor, dagarUtanforTuren, dagssummor, MALTIDER, maltidsrutaId, matdagar, matstatus, matsummering, platsText, rattPerPortion, ratterSomSaknar, saknadeMaltider, saknasPerPerson, type Matdag as Dag } from '@/moduler/mat/logik/mat'
+import { kortaNamn, kortDatum, ratterUtanBarare, tolkaVisa, rutnyckel, statusdelar, utfallningsnyckel, type Personbehov, type Statusmal } from '@/moduler/mat/logik/matsedel'
 import { dagensDatum } from '@/lib/datum'
 import { handlingslista, matviktPerBarare, onodigaKop } from '@/moduler/mat/logik/handlingslista'
 import { personfarger } from '@/lib/personfarg'
@@ -111,6 +112,8 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
   // Rätten statusraden ledde till. n gör att samma rätt kan markeras igen.
   const [markerad, setMarkerad] = useState<{ nyckel: string; n: number } | null>(null)
   const [andrar, setAndrar] = useState<readonly Maltidsrad[] | null>(null)
+  // Raderna med en egen rätt som ändras från dagvyn: Lägg till ingredienser eller Ändra rätten.
+  const [andrarRatt, setAndrarRatt] = useState<readonly Maltidsrad[] | null>(null)
   const [fel, setFel] = useState<string | null>(null)
   // En kort text om vad som hände när ett recept lades i turen och namnet redan fanns.
   const [besked, setBesked] = useState<string | null>(null)
@@ -301,6 +304,7 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
               },
               onTaBort: taBort,
               onVem: setAndrar,
+              onAndraRatt: setAndrarRatt,
             }}
             onAterstall={aterstall}
             energi={(dag) => {
@@ -367,6 +371,25 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
           }}
         />
       )}
+
+      {andrarRatt && andrarRatt.length > 0 && (() => {
+        const rad = andrarRatt[0]
+        const dag = dagar.find((d) => d.dag === rad.dag)
+        const antal = atareFor(rad.id, plan.atare, personIds).length
+        const dagtext = dag ? (datum(dag) ? kortDatum(datum(dag)!) : dag.namn.toLowerCase()) : ''
+        const maltidsnamn = MALTIDER.find((m) => m.nyckel === rad.maltid)!.etikett
+        return (
+          <AndraRatt
+            plan={plan}
+            rattId={rad.ratt_id}
+            portioner={Math.max(1, antal)}
+            sammanhang={`${maltidsnamn}, ${dagtext}, äts av ${antal}`}
+            aterfokus={() => document.getElementById(maltidsrutaId(rad.dag, rad.maltid))}
+            laddaOm={laddaOm}
+            onStang={() => setAndrarRatt(null)}
+          />
+        )
+      })()}
 
       {valjer && (
         <LaggTillRatt
