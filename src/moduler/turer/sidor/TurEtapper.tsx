@@ -86,6 +86,8 @@ export function TurEtapper() {
         <EtappKarta
           dagar={dagar}
           kanAndra={kanAndra}
+          startpunkt={tur.startpunkt}
+          destination={tur.destination}
           onSparaLinje={async (dag, linje, km) => {
             const ok = await sparaLinje(tur.id, dag, linje, km)
             if (ok) await laddaOm()

@@ -118,6 +118,11 @@ export function Integritet() {
             Vädret på Etapper hämtas från MET Norway i Norge via vår server. MET får platsen där ni sover, men inte vem du är,
             din IP-adress eller vilken tur det gäller.
           </li>
+          <li>
+            När du börjar rita en dag utan linjer söker appen fram orten du har skrivit, till exempel startpunkten, hos
+            OpenStreetMaps platssök (Nominatim). Den får ortens namn och din IP-adress, men inte vem du är eller vilken tur
+            det gäller.
+          </li>
         </ul>
       </Avsnitt>
 
