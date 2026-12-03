@@ -170,7 +170,7 @@ export function Rattrad({
       {utfalld && (
         <div className="space-y-2 border-t border-border px-3 pt-2 pb-2.5">
           {markerad && <p className="sr-only">Markerad från statusraden.</p>}
-          {pase && <p className="text-xs text-muted-foreground">{pase.marke}, påse</p>}
+          {pase && <p className="text-xs text-muted-foreground">{[pase.marke, pase.svenskt_namn && pase.namn, 'påse'].filter(Boolean).join(', ')}</p>}
           {varningar.length > 0 && (
             <ul className="space-y-0.5 text-sm">
               {varningar.map((v) => (

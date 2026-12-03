@@ -10,6 +10,7 @@ export const MATKOLUMNER = [
   'marke',
   'namn',
   'andra_namn',
+  'svenskt_namn',
   'maltid',
   'torkning',
   'vikt_torr_g',
@@ -189,6 +190,9 @@ export function tolkaMatrad(rad: number, falt: Record<string, string>): Matradre
   const andraNamn = rensaAndraNamn(produktnamn, falt.andra_namn ?? '')
   if (andraNamn.borttagna.length) varningar.push(`andra_namn: tog bort ${andraNamn.borttagna.map((b) => `"${b}"`).join(', ')}`)
   if (!ADRESS.test(kalla)) fel.push('kalla: tillverkarens sida, ska börja med http:// eller https://')
+  const svensktNamn = (falt.svenskt_namn ?? '').trim() || null
+  if (svensktNamn === null) varningar.push('svenskt_namn: saknas, originalnamnet visas')
+  if (svensktNamn !== null && svensktNamn.length > 120) fel.push('svenskt_namn: högst 120 tecken')
   // Astras datum är när hon hämtade uppgifterna. Det sparas inte: kontrollerad sätts bara av grundarna efter
   // ett stickprov, så kolumnen läses inte alls.
 
@@ -196,6 +200,7 @@ export function tolkaMatrad(rad: number, falt: Record<string, string>): Matradre
     marke,
     namn: produktnamn,
     andra_namn: andraNamn.namn,
+    svenskt_namn: svensktNamn,
     maltid: maltid ?? 'frukost',
     torkning: ta(val(falt.torkning, 'torkning', TORKNING), null),
     vikt_torr_g: vikt ?? 0,

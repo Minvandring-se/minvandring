@@ -54,6 +54,7 @@ function pase(id: string, extra: Partial<Matprodukt> = {}): Matprodukt {
     marke: 'Testmat',
     namn: `Påse ${id}`,
     andra_namn: [],
+    svenskt_namn: null,
     maltid: 'lunch_middag',
     torkning: null,
     vikt_torr_g: 100,

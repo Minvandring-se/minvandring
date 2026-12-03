@@ -111,7 +111,7 @@ function plus(a: Naring, b: Naring, ganger = 1): Naring {
   }
 }
 
-export type Pase = Pick<Matprodukt, 'id' | 'vikt_torr_g' | 'portioner' | 'kcal' | 'protein_g'> & Partial<Pick<Matprodukt, 'marke' | 'namn'>>
+export type Pase = Pick<Matprodukt, 'id' | 'vikt_torr_g' | 'portioner' | 'kcal' | 'protein_g'> & Partial<Pick<Matprodukt, 'marke' | 'namn' | 'svenskt_namn'>>
 
 /** En portion ur en påse. */
 export function pasePerPortion(p: Pase): Naring {
@@ -634,12 +634,25 @@ export function pasnamn(p: Pick<Matprodukt, 'marke' | 'namn'>): string {
   return `${p.marke} ${p.namn}`
 }
 
+/** Påsens namn i matsedeln, dagvyn och utskriften: det svenska, annars originalnamnet. Utan märke. */
+export function svensktNamn(p: Pick<Matprodukt, 'namn'> & { svenskt_namn?: string | null }): string {
+  return p.svenskt_namn || p.namn
+}
+
+/**
+ * Namnet som står under påsens namn i katalogen och Välj rätt: originalnamnet när påsen har ett svenskt namn (som då
+ * står överst), annars det första andra namnet.
+ */
+export function namnUnder(p: Pick<Matprodukt, 'namn'> & { svenskt_namn?: string | null; andra_namn?: readonly string[] }): string | null {
+  return p.svenskt_namn ? p.namn : forstaAndraNamn(p)
+}
+
 /**
  * Passar påsen det man har skrivit? Varje ord måste finnas i märket, namnet eller ett av de andra namnen, utan hänsyn
  * till stora och små bokstäver. "viltgryta" hittar Real Turmat Reindeer Stew, som också heter Viltgryta.
  */
-export function paseMatchar(p: Pick<Matprodukt, 'marke' | 'namn'> & { andra_namn?: readonly string[] }, sok: string): boolean {
-  return allaOrdFinns([pasnamn(p), ...(p.andra_namn ?? [])].join(' '), sok)
+export function paseMatchar(p: Pick<Matprodukt, 'marke' | 'namn'> & { andra_namn?: readonly string[]; svenskt_namn?: string | null }, sok: string): boolean {
+  return allaOrdFinns([pasnamn(p), p.svenskt_namn ?? '', ...(p.andra_namn ?? [])].join(' '), sok)
 }
 
 /** Det andra namnet som visas under påsens namn, till exempel "Viltgryta". null när påsen inte har något. */

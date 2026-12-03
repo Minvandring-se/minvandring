@@ -203,6 +203,8 @@ export interface Matprodukt {
   namn: string
   /** Andra namn på påsen, till exempel det svenska. Bara för sökningen. Det första visas under namnet. */
   andra_namn: string[]
+  /** Det svenska namnet, som matsedeln, dagvyn och utskriften visar. null när det saknas: då visas namn. */
+  svenskt_namn: string | null
   maltid: Katalogmaltid
   torkning: 'frystorkad' | 'lufttorkad' | null
   vikt_torr_g: number

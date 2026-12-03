@@ -1,5 +1,5 @@
 // Turen som utskrift eller PDF: en daterad kopia av etapperna, maten per dag, vem som bär vad och packlistan.
-import { behovstext, MALTIDER, pasnamn } from '@/moduler/mat'
+import { behovstext, MALTIDER, svensktNamn } from '@/moduler/mat'
 import { dagensDatum, MANADER } from '@/lib/datum'
 import type { DeltagareRad, Kostbehov, Maltidsrad, Matatare, Matprodukt, PackradRad, PackstatusRad, Ratt, Typ } from '@/lib/typer'
 
@@ -118,7 +118,7 @@ export function matPerDag(
     const r = ratter.get(id)
     if (!r) return null
     const pase = r.matprodukt_id ? plan.pasar.get(r.matprodukt_id) : undefined
-    return pase ? pasnamn(pase) : r.namn
+    return pase ? svensktNamn(pase) : r.namn
   }
   return dagar.map((d) => ({
     namn: d.namn,
