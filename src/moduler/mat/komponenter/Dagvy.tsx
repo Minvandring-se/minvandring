@@ -2,20 +2,19 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Maltidskolumn, type Maltidsatgarder } from '@/moduler/mat/komponenter/Maltidskolumn'
 import type { Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
-import { Dagsstatus } from '@/moduler/mat/komponenter/Matrutnat'
+import { Bricka } from '@/components/ui/bricka'
 import { Button } from '@/components/ui/button'
 import { Panel } from '@/components/ui/panel'
-import { MALTIDER, type Matdag, type Naring } from '@/moduler/mat/logik/mat'
-import { RESERVTEXT } from '@/moduler/mat/logik/matsedel'
+import { formateraKcal, MALTIDER, type Matdag, type Naring } from '@/moduler/mat/logik/mat'
+import { dagsstatus, knappdatum, RESERVTEXT } from '@/moduler/mat/logik/matsedel'
 import { etapprubrik, kmFran, kmText, nattText, useEtapper, useTur } from '@/moduler/turer'
 import { arstidFor, arstidsbild } from '@/lib/arstid'
 import type { Maltid } from '@/lib/typer'
+import { cn } from '@/lib/utils'
 
-/** Det som står på knappen för en annan dag: veckodagen när turen har datum, annars dagens namn. */
+/** Det som står på knappen för en annan dag: "Lördag 5 dec" när turen har datum, annars dagens namn. */
 function dagknapp(dag: Matdag, datum: string | null): string {
-  if (!datum) return dag.namn
-  const veckodag = datum.split(' ')[0]
-  return veckodag.charAt(0).toUpperCase() + veckodag.slice(1)
+  return datum ? knappdatum(datum) : dag.namn
 }
 
 /** Piltangenterna byter dag, men inte när man skriver i ett fält eller när en annan dialog ligger ovanpå. */
@@ -41,9 +40,9 @@ function usePiltangenter(fore: (() => void) | null, efter: (() => void) | null) 
 }
 
 /**
- * Hela dagen i en ruta mitt på skärmen: ett smalt band med årstidsbilden, dagen och etappen på en rad, knappar och
- * piltangenter för föregående och nästa dag, och de fyra måltiderna i var sin kolumn med kompakta rader. En vanlig dag
- * ryms utan att rulla vid 1280 × 800. Öppnas med ?dagen=2, och med ?dagen=2-lunch är lunchen markerad.
+ * Hela dagen i en ruta mitt på skärmen: ett huvud som turens, med årstidsbilden bakom rubriken och etiketter för sträcka,
+ * natt och energi, knappar och piltangenter för föregående och nästa dag, och de fyra måltiderna i var sin kolumn med
+ * kompakta rader. Rutan tar det mesta av skärmen, och en vanlig dag ryms utan att rulla vid 1280 × 800. Öppnas med ?dagen=2, och med ?dagen=2-lunch är lunchen markerad.
  */
 export function Dagvy({
   dagar,
@@ -58,6 +57,7 @@ export function Dagvy({
   markerad,
   onUtfall,
   fot,
+  energi = null,
   meddelande = '',
   aterfokus,
   onByt,
@@ -77,6 +77,8 @@ export function Dagvy({
   onUtfall: (nyckel: string | null) => void
   /** Ångra efter Ta bort. */
   fot?: ReactNode
+  /** Energin per person för dagen, i snitt. minst när någon rätt saknar energi. */
+  energi?: { kcal: number; minst: boolean } | null
   /** Läses upp av skärmläsare, till exempel att en rätt togs bort. */
   meddelande?: string
   aterfokus: () => HTMLElement | null
@@ -90,12 +92,17 @@ export function Dagvy({
   const efter = i < dagar.length - 1 ? dagar[i + 1] : null
   usePiltangenter(fore && (() => onByt(fore)), efter && (() => onByt(efter)))
   const etapp = !dag.reserv && lage.lage === 'klar' ? (lage.etapper.find((e) => e.dag === dag.dag) ?? null) : null
-  const etappdelar = [etapprubrik(etapp), kmFran(etapp?.km) !== null ? kmText(kmFran(etapp?.km)!) : null, nattText(etapp)].filter((d): d is string => !!d)
+  const km = kmFran(etapp?.km)
+  const status = dag.reserv ? null : dagsstatus(dag, data)
+  // Ungefärlig energi, avrundad till hundratal. Saknas energi för någon rätt står det "minst".
+  const kcal = energi && energi.kcal > 0 ? `${energi.minst ? 'Minst' : 'Cirka'} ${formateraKcal(Math.round(energi.kcal / 100) * 100)} per person` : null
+  const etiketter = [km !== null ? kmText(km) : null, nattText(etapp), kcal].filter((d): d is string => !!d)
   const text = datum(dag)
   const rubrik = text ? `${dag.namn}, ${text}` : dag.namn
-  // Knappen finns alltid, också vid turens första och sista dag, så att fokus inte försvinner när man bläddrar dit.
+  // Knappen finns alltid och går att fokusera också vid turens första och sista dag (aria-disabled i stället för
+  // disabled), så att fokus inte försvinner när man bläddrar dit.
   const pilknapp = (d: Matdag | null, riktning: 'fore' | 'efter') => (
-    <Button variant="outline" disabled={!d} onClick={() => d && onByt(d)} className="shrink-0 disabled:opacity-40">
+    <Button variant="outline" aria-disabled={!d || undefined} onClick={() => d && onByt(d)} className={cn('shrink-0', !d && 'cursor-default opacity-40 hover:bg-transparent')}>
       {riktning === 'fore' && <ChevronLeft className="size-4" aria-hidden />}
       {d ? (
         <>
@@ -120,29 +127,32 @@ export function Dagvy({
       fot={fot}
       rubrik={
         <div className="space-y-3">
-          <div aria-hidden className="relative h-12 overflow-hidden rounded-ruta">
-            <img {...arstidsbild(arstidFor(tur.avresa))} sizes="80rem" alt="" className="absolute inset-0 size-full object-cover" />
-          </div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            {pilknapp(fore, 'fore')}
-            <div className="min-w-0 flex-1 text-center">
-              <h2 aria-live="polite" className="text-xl first-letter:uppercase lg:text-2xl">
+          {/* Som turens huvud: bilden till höger och den mörkgröna ytan som tonar in från vänster, med texten i ljust. */}
+          <div className="relative flex min-h-[120px] flex-col justify-center gap-2 overflow-hidden rounded-ruta bg-yta-stark px-5 py-4 text-yta-stark-foreground">
+            <img {...arstidsbild(arstidFor(tur.avresa))} sizes="80rem" alt="" className="absolute inset-y-0 right-0 h-full w-3/4 object-cover" />
+            <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-yta-stark from-35% to-transparent" />
+            <div className="relative space-y-2">
+              <h2 aria-live="polite" className="text-2xl first-letter:uppercase lg:text-[1.75rem]">
                 {rubrik}
               </h2>
-              {etappdelar.length > 0 && (
-                <ul className="mt-0.5 flex flex-wrap justify-center text-sm text-muted-foreground">
-                  {etappdelar.map((d, n) => (
-                    <li key={d} className={n > 0 ? 'border-l border-border pl-2.5 ml-2.5' : undefined}>
-                      {d}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {dag.reserv && <p className="mt-0.5 text-sm text-muted-foreground">{RESERVTEXT}</p>}
-              <div className="mt-1 flex justify-center">
-                <Dagsstatus dag={dag} data={data} />
-              </div>
+              {etapprubrik(etapp) && <p className="text-sm text-yta-stark-muted">{etapprubrik(etapp)}</p>}
+              {dag.reserv && <p className="text-sm text-yta-stark-muted">{RESERVTEXT}</p>}
+              <ul aria-label="Om dagen" className="flex flex-wrap gap-1.5">
+                {etiketter.map((t) => (
+                  <li key={t} className="rounded-full bg-yta-stark-linje px-2.5 py-0.5 text-xs font-medium">
+                    {t}
+                  </li>
+                ))}
+                {status && (
+                  <li>
+                    <Bricka ton={status.klar ? 'gron' : 'rost'}>{status.text}</Bricka>
+                  </li>
+                )}
+              </ul>
             </div>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            {pilknapp(fore, 'fore')}
             {pilknapp(efter, 'efter')}
           </div>
         </div>
@@ -151,7 +161,7 @@ export function Dagvy({
       <p role="status" className="sr-only">
         {meddelande}
       </p>
-      <div className="grid items-start gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-2.5 sm:grid-cols-2 lg:min-h-[52dvh] lg:grid-cols-4">
         {MALTIDER.map(({ nyckel }) => (
           <Maltidskolumn
             key={nyckel}

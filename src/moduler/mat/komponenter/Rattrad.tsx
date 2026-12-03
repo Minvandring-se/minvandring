@@ -4,7 +4,7 @@ import { Initial } from '@/moduler/mat/komponenter/Initial'
 import type { Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
 import { Button } from '@/components/ui/button'
 import { atareFor, formateraKcal, kcalPer100g, orimligPortion, type Naring } from '@/moduler/mat/logik/mat'
-import { kortnamn, radkost, varningarForRad } from '@/moduler/mat/logik/matsedel'
+import { antalText, kortnamn, radkost, varningarForRad } from '@/moduler/mat/logik/matsedel'
 import type { Maltidsrad } from '@/lib/typer'
 import { uppraknade } from '@/lib/texter'
 import { cn } from '@/lib/utils'
@@ -85,25 +85,26 @@ export function Rattrad({
   const pase = ratt.matprodukt_id ? uppslag.pasar.get(ratt.matprodukt_id) : undefined
   const vilka = atareFor(rad.id, atare, ids)
   const antal = vilka.length * rader.length
+  const antalet = antalText(rader.length, vilka.length)
   const aterText = vilka.length === ids.length ? (ids.length > 1 ? `Alla ${ids.length}` : (personer[0]?.namn ?? 'Alla')) : uppraknade(personer.filter((p) => vilka.includes(p.id)).map((p) => p.namn))
   const barare = rad.bars_av ? (personer.find((p) => p.id === rad.bars_av)?.namn ?? 'Inte längre med i turen') : null
   const kost = radkost(rader, data)
   const varningar = utfalld ? varningarForRad(rad, uppslag, behov, atare, ids) : []
   const per100 = portion ? kcalPer100g(portion.kcal, portion.gram) : null
   const initial = barare ? (
-    <Initial namn={barare} farg={farger.get(rad.bars_av!)} className="size-6 text-xs" />
+    <Initial namn={barare} farg={farger.get(rad.bars_av!)} className="size-7 text-xs" />
   ) : (
-    <span aria-hidden className="flex size-6 shrink-0 items-center justify-center rounded-full border border-dashed border-muted-foreground text-xs text-muted-foreground">
+    <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-full border border-dashed border-muted-foreground text-xs text-muted-foreground">
       ?
     </span>
   )
   return (
-    <li ref={ref} className={cn('scroll-my-3 rounded-ruta', utfalld ? 'bg-muted/60' : 'bg-transparent', markerad && 'ring-2 ring-accent')}>
+    <li ref={ref} className={cn('scroll-my-3 rounded-ruta border border-border bg-card shadow-soft', markerad && 'ring-2 ring-accent')}>
       <button
         type="button"
         aria-expanded={utfalld}
         onClick={onVaxla}
-        className="flex min-h-11 w-full items-start gap-2 rounded-ruta px-2 py-2 text-left text-sm transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="flex min-h-13 w-full items-center gap-2 rounded-ruta px-3 py-2.5 text-left text-[0.9375rem] leading-snug transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <span className="min-w-0 flex-1">
           <span className={cn('font-medium wrap-anywhere', !utfalld && 'line-clamp-2')}>{kortnamn(ratt, uppslag.pasar)}</span>
@@ -115,17 +116,17 @@ export function Rattrad({
           )}
         </span>
         {personer.length > 1 && (
-          <span className="shrink-0 pt-0.5 text-muted-foreground tabular-nums">
-            <span aria-hidden>× {antal}</span>
+          <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
+            <span aria-hidden>{antalet}</span>
             <span className="sr-only">, {antal} {antal === 1 ? 'portion' : 'portioner'}</span>
           </span>
         )}
         {initial}
         <span className="sr-only">{barare ? `, ${barare} bär` : ', ingen bär än'}</span>
-        <ChevronDown className={cn('mt-1 size-4 shrink-0 text-muted-foreground transition-transform', utfalld && 'rotate-180')} aria-hidden />
+        <ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform', utfalld && 'rotate-180')} aria-hidden />
       </button>
       {utfalld && (
-        <div className="space-y-2 px-2 pb-2">
+        <div className="space-y-2 border-t border-border px-3 pt-2 pb-2.5">
           {markerad && <p className="sr-only">Markerad från statusraden.</p>}
           {pase && <p className="text-xs text-muted-foreground">{pase.marke}, påse</p>}
           {varningar.length > 0 && (

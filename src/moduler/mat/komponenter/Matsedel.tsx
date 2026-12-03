@@ -41,6 +41,7 @@ export function Matsedel({
   ingredienser,
   atgarder,
   onAterstall,
+  energi,
 }: {
   dagar: readonly Matdag[]
   data: Matsedelsdata
@@ -55,6 +56,8 @@ export function Matsedel({
   atgarder: Omit<Maltidsatgarder, 'onTaBort'> & { onTaBort: (rad: Maltidsrad) => Promise<boolean> }
   /** Lägger tillbaka det som togs bort. */
   onAterstall: (rad: Maltidsrad, atare: readonly string[]) => Promise<boolean>
+  /** Energin per person för en dag, i snitt, för dagvyns huvud. */
+  energi: (dag: Matdag) => { kcal: number; minst: boolean } | null
 }) {
   const dator = useMinBredd(64)
   const [sok, setSok] = useSearchParams()
@@ -174,6 +177,7 @@ export function Matsedel({
             datum={datum}
             onDag={(d) => andraSok('dag', String(d.dag))}
             onOppna={(d, maltid) => oppnaDag(rutnyckel(d.dag, maltid))}
+            onSnabbLagg={(d, maltid) => atgarder.onLaggTill(d, maltid, undefined, true)}
           />
         </div>
         {blad && (
@@ -234,6 +238,7 @@ export function Matsedel({
     oppen: oppen?.maltid ? { dag: oppen.dag, maltid: oppen.maltid } : null,
     onOppna: (d: Matdag, maltid: Maltid) => oppnaDag(rutnyckel(d.dag, maltid)),
     onDagen: (d: Matdag) => oppnaDag(dagtext(d.dag)),
+    onSnabbLagg: (d: Matdag, maltid: Maltid) => atgarder.onLaggTill(d, maltid, undefined, true),
   }
   const antalReserv = new Set(data.maltider.filter((m) => reserv.some((d) => d.dag === m.dag) && data.uppslag.ratter.has(m.ratt_id)).map((m) => `${m.dag}:${m.maltid}`)).size
   return (
@@ -268,6 +273,7 @@ export function Matsedel({
           markerad={markerad?.nyckel ?? null}
           onUtfall={setUtfalld}
           fot={angraRad || undefined}
+          energi={energi(oppen.dag)}
           meddelande={meddelande}
           aterfokus={aterfokus}
           onByt={(d) => bytDag(d)}

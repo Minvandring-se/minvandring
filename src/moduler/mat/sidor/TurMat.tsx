@@ -22,7 +22,7 @@ import { useDetaljParam } from '@/hooks/useDetaljParam'
 import type { Kostinfo } from '@/moduler/mat/logik/kost'
 import { kostinfoForVara } from '@/moduler/mat/logik/varukatalog'
 import { kostForNamngivetLivsmedel } from '@/moduler/mat/logik/livsmedelsgrupper'
-import { dagarUtanforTuren, dagssummor, MALTIDER, matdagar, matstatus, matsummering, platsText, rattPerPortion, ratterSomSaknar, saknadeMaltider, saknasPerPerson, type Matdag as Dag } from '@/moduler/mat/logik/mat'
+import { dagarUtanforTuren, dagssummor, MALTIDER, maltidsrutaId, matdagar, matstatus, matsummering, platsText, rattPerPortion, ratterSomSaknar, saknadeMaltider, saknasPerPerson, type Matdag as Dag } from '@/moduler/mat/logik/mat'
 import { ratterUtanBarare, rutnyckel, statusdelar, utfallningsnyckel, type Personbehov, type Statusmal } from '@/moduler/mat/logik/matsedel'
 import { dagensDatum } from '@/lib/datum'
 import { handlingslista, matviktPerBarare, onodigaKop } from '@/moduler/mat/logik/handlingslista'
@@ -98,7 +98,10 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
     setSok(p, { replace: true, state })
   }, [hash, sok, setSok, state, dagar])
 
-  const [valjer, setValjer] = useState<{ dag: Dag; maltid: Maltid; sok?: string } | null>(null)
+  // fore är måltiderna innan, när Vem äter och bär ska öppnas efter valet (plusset i en ruta).
+  const [valjer, setValjer] = useState<{ dag: Dag; maltid: Maltid; sok?: string; fore?: ReadonlySet<string> } | null>(null)
+  // Måltiderna innan och vilken måltid det gäller, medan Vem äter och bär väntar på den nya rätten efter plusset.
+  const [vantarPaNya, setVantarPaNya] = useState<{ fore: ReadonlySet<string>; maltid: Maltid; dag: number } | null>(null)
   // Rätten statusraden ledde till. n gör att samma rätt kan markeras igen.
   const [markerad, setMarkerad] = useState<{ nyckel: string; n: number } | null>(null)
   const [andrar, setAndrar] = useState<readonly Maltidsrad[] | null>(null)
@@ -113,6 +116,16 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
     el?.scrollIntoView({ block: 'center' })
     el?.querySelector('button')?.focus({ preventScroll: true })
   }, [visaKost])
+
+  // Efter plusset i en ruta: när den nya rätten finns i planen öppnas Vem äter och bär för de nya raderna.
+  if (vantarPaNya) {
+    // Bara rader i samma måltid, så att en rad som någon annan lägger till samtidigt inte öppnas.
+    const nya = plan.maltider.filter((m) => !vantarPaNya.fore.has(m.id) && m.maltid === vantarPaNya.maltid)
+    if (nya.length > 0) {
+      setVantarPaNya(null)
+      setAndrar(nya)
+    }
+  }
 
   const mittSkafferi = useTurensSkafferi(tur, plan, mittUserId)
   const jag = deltagare.find((d) => d.user_id === mittUserId)
@@ -285,14 +298,18 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
             perPortion={perPortion}
             ingredienser={ratter.ingredienser}
             atgarder={{
-              onLaggTill: (dag, maltid, sok) => {
+              onLaggTill: (dag, maltid, sok, sedanVem) => {
                 setBesked(null)
-                setValjer({ dag, maltid, sok })
+                setValjer({ dag, maltid, sok, fore: sedanVem ? new Set(plan.maltider.map((m) => m.id)) : undefined })
               },
               onTaBort: taBort,
               onVem: setAndrar,
             }}
             onAterstall={aterstall}
+            energi={(dag) => {
+              const s = summor.find((x) => x.dag.dag === dag.dag)
+              return s ? { kcal: s.naring.kcal, minst: s.naring.ofullstandig } : null
+            }}
           />
 
           <MaltiderUtanforTuren dagar={dagarUtanforTuren(dagar, plan.maltider)} maltider={plan.maltider} ratter={plan.ratter} kanAndra={kanAndra} onTaBort={(rad) => void taBort(rad)} />
@@ -344,6 +361,7 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
           barsAv={andrar[0].bars_av ?? null}
           atare={plan.atare.filter((a) => a.maltid_id === andrar[0].id).map((a) => a.deltagare_id)}
           onStang={() => setAndrar(null)}
+          aterfokus={() => document.getElementById(maltidsrutaId(andrar[0].dag, andrar[0].maltid))}
           onSpara={async (barsAv, atare) => {
             const ids = andrar.map((r) => r.id)
             const ok = (await sattBarare(ids, barsAv)) && (await sattAtare(tur.id, ids, atare))
@@ -365,11 +383,15 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
           mittSkafferi={mittSkafferi}
           laddaOm={laddaOm}
           onLagd={(text) => {
+            if (valjer.fore) setVantarPaNya({ fore: valjer.fore, maltid: valjer.maltid, dag: valjer.dag.dag })
             setBesked(text)
             setFel(null)
             setValjer(null)
           }}
-          onStang={() => setValjer(null)}
+          onStang={() => {
+            setValjer(null)
+            setVantarPaNya(null)
+          }}
         />
       )}
     </div>

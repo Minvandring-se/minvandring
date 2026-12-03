@@ -25,6 +25,7 @@ export function RadPanel({
   atare,
   onSpara,
   onStang,
+  aterfokus,
 }: {
   rubrik: string
   /** Till exempel "Lunch dag 1, 6 st". */
@@ -36,6 +37,8 @@ export function RadPanel({
   atare: readonly string[]
   onSpara: (barsAv: string | null, atare: string[]) => Promise<boolean>
   onStang: () => void
+  /** Det som ska få fokus när panelen stängs, när den öppnades utan att man tryckte på något (efter Välj rätt). */
+  aterfokus?: () => HTMLElement | null
 }) {
   const id = useId()
   const [barare, setBarare] = useState<string | null>(barsAv)
@@ -62,6 +65,7 @@ export function RadPanel({
 
   return (
     <Panel
+      aterfokus={aterfokus}
       mitten
       etikett={`Vem bär och äter ${rubrik}`}
       onStang={onStang}

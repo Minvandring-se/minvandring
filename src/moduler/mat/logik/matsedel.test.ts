@@ -6,6 +6,8 @@ import {
   dagsstatus,
   grannmaltid,
   dagtext,
+  antalText,
+  knappdatum,
   kortDatum,
   maltidsstatus,
   radkost,
@@ -221,11 +223,20 @@ it('kortar datumet', () => {
 describe('dagvyn', () => {
   const [dag1, , reserv] = matdagar(2, 1)
   it('säger läget under varje måltid', () => {
-    expect(maltidsstatus(dag1, 'lunch', underlag())).toEqual({ ton: 'saknas', text: 'Tom' })
+    expect(maltidsstatus(dag1, 'lunch', underlag())).toEqual({ ton: 'tom', text: 'Tom' })
+    // Sex puddingar och en gröt är två rätter, som de visas.
+    expect(maltidsstatus(dag1, 'mellanmal', underlag(rader(1, 'mellanmal', ['egen', []], ['egen', []], ['egen', []], ['soppa', []])))).toEqual({ ton: 'info', text: '2 rätter' })
     expect(maltidsstatus(dag1, 'mellanmal', underlag())).toEqual({ ton: 'info', text: 'Frivilligt' })
     expect(maltidsstatus(dag1, 'lunch', underlag(rader(1, 'lunch', ['risotto', ['o']])))).toEqual({ ton: 'saknas', text: '3 saknar mat' })
     expect(maltidsstatus(dag1, 'lunch', underlag(rader(1, 'lunch', ['risotto', []])))).toEqual({ ton: 'klar', text: 'Alla har mat' })
     expect(maltidsstatus(reserv, 'lunch', underlag())).toEqual({ ton: 'info', text: 'Frivilligt' })
+  })
+
+  it('säger hur många som äter och hur många var', () => {
+    expect(antalText(1, 4)).toBe('× 4')
+    expect(antalText(6, 4)).toBe('6 var')
+    expect(antalText(6, 1)).toBe('× 6')
+    expect(knappdatum('lördag 5 december')).toBe('Lördag 5 dec')
   })
 
   it('ger en kort kostrad per rätt', () => {

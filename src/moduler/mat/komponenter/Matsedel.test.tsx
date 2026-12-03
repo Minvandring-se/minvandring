@@ -105,7 +105,8 @@ describe('Maltidskolumn och Rattrad', () => {
   it('visar en kompakt rad med namn, antal, bärare och kostrad', () => {
     const html = oppnad({ maltider: ['a', 'b', 'c'].map((id) => rad(id, 'pase')) })
     expect(html).toContain('>Pasta med vete<')
-    expect(html).toContain('× 6')
+    // Tre gånger samma påse till två personer är tre var.
+    expect(html).toContain('3 var')
     expect(html).toContain('Passar inte Oscar')
     expect(html).toContain('ingen bär än')
     expect(html).toContain('aria-expanded="false"')

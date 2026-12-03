@@ -31,6 +31,7 @@ export function Matrutnat({
   rubriker = true,
   onDagen,
   onOppna,
+  onSnabbLagg,
 }: {
   dagar: readonly Matdag[]
   data: Matsedelsdata
@@ -42,6 +43,8 @@ export function Matrutnat({
   /** Öppnar hela dagen i den stora vyn. */
   onDagen?: (dag: Matdag) => void
   onOppna: (dag: Matdag, maltid: Maltid) => void
+  /** Plusset i rutans hörn. */
+  onSnabbLagg?: (dag: Matdag, maltid: Maltid) => void
 }) {
   const id = useId()
   return (
@@ -89,6 +92,7 @@ export function Matrutnat({
               data={data}
               vald={oppen?.dag.dag === dag.dag && oppen.maltid === nyckel}
               onOppna={() => onOppna(dag, nyckel)}
+              onSnabbLagg={onSnabbLagg && (() => onSnabbLagg(dag, nyckel))}
             />
           ))}
         </section>

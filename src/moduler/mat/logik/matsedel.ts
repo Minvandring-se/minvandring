@@ -46,6 +46,21 @@ export function tolkaDagvy(text: string | null, dagar: readonly Matdag[]): { dag
 /** Nyckeln för den utfällda rätten i dagvyn: dag, måltid och rätt, så att den står kvar efter en ändring. */
 export const utfallningsnyckel = (dag: number, maltid: Maltid, rattId: string) => `${dag}:${maltid}:${rattId}`
 
+/** "lördag 5 december" blir "Lördag 5 dec", för knapparna som byter dag. */
+export function knappdatum(datum: string): string {
+  const [veckodag, nummer, manad] = datum.split(' ')
+  const kort = KORTA_MANADER[MANADER.findIndex((m) => m === manad)] ?? manad
+  return `${veckodag.charAt(0).toUpperCase()}${veckodag.slice(1)} ${nummer} ${kort}`
+}
+
+/**
+ * Hur många av en rätt i en måltid: "× 4" när var och en äter en, och "6 var" när samma rätt ligger flera gånger, till
+ * exempel sex puddingar till var och en.
+ */
+export function antalText(rader: number, atare: number): string {
+  return rader > 1 && atare > 1 ? `${rader} var` : `× ${rader * atare}`
+}
+
 /** Dagen ur adressen, eller null när den inte finns i turen. */
 export function tolkaDagtext(text: string | null, dagar: readonly Matdag[]): Matdag | null {
   return dagar.find((d) => dagtext(d.dag) === text) ?? null
@@ -219,15 +234,16 @@ export function radkost(rader: readonly Maltidsrad[], u: Pick<Underlag, 'uppslag
 }
 
 /**
- * Statusen under en måltids rubrik i dagvyn: "Alla har mat", "3 saknar mat" eller "Tom". Mellanmål och reservdagar är
- * frivilliga och är aldrig fel. ton säger om det är klart, något saknas eller bara upplysning.
+ * Statusen överst i en måltid i dagvyn: "Alla har mat", "3 saknar mat", "Tom" eller hur många rätter det är. Mellanmål
+ * och reservdagar är frivilliga och är aldrig fel. Rätterna räknas som de visas, så sex puddingar är en rätt.
  */
-export function maltidsstatus(dag: Matdag, maltid: Maltid, u: Pick<Underlag, 'maltider' | 'atare' | 'uppslag' | 'personer'>): { ton: 'klar' | 'saknas' | 'info'; text: string } {
+export function maltidsstatus(dag: Matdag, maltid: Maltid, u: Pick<Underlag, 'maltider' | 'atare' | 'uppslag' | 'personer'>): { ton: 'klar' | 'saknas' | 'tom' | 'info'; text: string } {
   const ids = u.personer.map((p) => p.id)
   const rader = u.maltider.filter((m) => m.dag === dag.dag && m.maltid === maltid && u.uppslag.ratter.has(m.ratt_id))
   const viktig = HUVUDMALTIDER.includes(maltid) && !dag.reserv
-  if (rader.length === 0) return viktig ? { ton: 'saknas', text: 'Tom' } : { ton: 'info', text: 'Frivilligt' }
-  if (!viktig) return { ton: 'info', text: rader.length === 1 ? '1 rätt' : `${rader.length} rätter` }
+  if (rader.length === 0) return viktig ? { ton: 'tom', text: 'Tom' } : { ton: 'info', text: 'Frivilligt' }
+  const ratter = new Set(rader.map((r) => r.ratt_id)).size
+  if (!viktig) return { ton: 'info', text: ratter === 1 ? '1 rätt' : `${ratter} rätter` }
   const saknar = saknarMat(maltid, rader, u.atare, ids).length
   return saknar > 0 ? { ton: 'saknas', text: `${saknar} saknar mat` } : { ton: 'klar', text: 'Alla har mat' }
 }

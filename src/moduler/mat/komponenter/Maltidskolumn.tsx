@@ -1,4 +1,5 @@
 import { Check, Plus } from 'lucide-react'
+import { Bricka } from '@/components/ui/bricka'
 import { useState, type FormEvent } from 'react'
 import { Ikon } from '@/components/ikoner/Ikon'
 import { MALTIDSIKON } from '@/moduler/mat/komponenter/maltidsikon'
@@ -7,13 +8,13 @@ import { Rattrad } from '@/moduler/mat/komponenter/Rattrad'
 import { Button } from '@/components/ui/button'
 import { SokFalt } from '@/components/ui/sokfalt'
 import { atareFor, grupperaMaltid, MALTIDER, maltidsord, type Matdag, type Naring } from '@/moduler/mat/logik/mat'
-import { baraMinMat, maltidsstatus, utfallningsnyckel } from '@/moduler/mat/logik/matsedel'
+import { baraMinMat, maltidsstatus, passarInte, utfallningsnyckel } from '@/moduler/mat/logik/matsedel'
 import type { Maltid, Maltidsrad } from '@/lib/typer'
 import { cn } from '@/lib/utils'
 
 export interface Maltidsatgarder {
-  /** Öppnar Välj rätt, med ett sökord när man har skrivit ett. */
-  onLaggTill: (dag: Matdag, maltid: Maltid, sok?: string) => void
+  /** Öppnar Välj rätt, med ett sökord när man har skrivit ett. Med sedanVem öppnas Vem äter och bär efter valet. */
+  onLaggTill: (dag: Matdag, maltid: Maltid, sok?: string, sedanVem?: boolean) => void
   onTaBort: (rad: Maltidsrad) => void
   /** Öppnar valet av vem som äter och bär raderna. */
   onVem: (rader: readonly Maltidsrad[]) => void
@@ -57,6 +58,14 @@ export function Maltidskolumn({
   const rader = baraMin ? baraMinMat(alla, atare, ids, baraMin) : alla
   const etikett = MALTIDER.find((m) => m.nyckel === maltid)!.etikett
   const status = maltidsstatus(dag, maltid, data)
+  // Något att göra: en huvudmåltid som är tom eller där någon saknar mat, eller en rätt som säkert inte passar någon.
+  const problem = status.ton === 'saknas' || status.ton === 'tom' || passarInte(rader, data).length > 0
+  const etikett2 = (
+    <Bricka ton={status.ton === 'klar' ? 'gron' : status.ton === 'saknas' ? 'rost' : 'gra'}>
+      {status.ton === 'klar' && <Check className="size-3.5" aria-hidden />}
+      {status.text}
+    </Bricka>
+  )
   const vad = `${maltidsord(maltid)} ${dag.namn.toLowerCase()}`
   const nyckel = (r: Maltidsrad) =>
     `${r.bars_av ?? ''}|${atareFor(r.id, atare, ids)
@@ -67,22 +76,23 @@ export function Maltidskolumn({
     <section
       aria-labelledby={utanRubrik ? undefined : `kolumn-${dag.dag}-${maltid}`}
       aria-current={vald && !utanRubrik ? 'true' : undefined}
-      className={cn('flex min-w-0 flex-col gap-2 rounded-ruta', !utanRubrik && 'border border-border p-2.5', vald && !utanRubrik && 'border-primary ring-1 ring-primary')}>
+      className={cn(
+        'flex min-w-0 flex-col gap-2 rounded-ruta',
+        !utanRubrik && 'border border-border bg-muted/50 p-2.5',
+        !utanRubrik && problem && 'border-t-4 border-t-accent',
+        vald && !utanRubrik && 'ring-2 ring-primary',
+      )}>
       {!utanRubrik && (
-        <div className="px-1">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-1 pt-0.5">
           <h3 id={`kolumn-${dag.dag}-${maltid}`} className="flex items-center gap-2 text-base">
             <Ikon namn={MALTIDSIKON[maltid]} className="text-primary" />
             {etikett}
           </h3>
-          <p className={cn('flex items-center gap-1 text-xs font-medium', status.ton === 'klar' ? 'text-primary' : status.ton === 'saknas' ? 'text-accent-strong' : 'text-muted-foreground')}>
-            {status.ton === 'klar' && <Check className="size-3.5" aria-hidden />}
-            {status.ton === 'saknas' && <span aria-hidden className="size-2 rounded-full bg-accent" />}
-            {status.text}
-          </p>
+          {etikett2}
         </div>
       )}
       {utanRubrik && alla.length > 0 && (
-        <p className={cn('text-sm font-medium', status.ton === 'klar' ? 'text-primary' : status.ton === 'saknas' ? 'text-accent-strong' : 'text-muted-foreground')}>{status.text}</p>
+        <div>{etikett2}</div>
       )}
       {baraMin && alla.length > 0 && rader.length === 0 && <p className="px-1 text-sm text-muted-foreground">Du äter inte här.</p>}
       {rader.length > 0 && (

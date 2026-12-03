@@ -14,6 +14,7 @@ export function Mobildag({
   datum,
   onDag,
   onOppna,
+  onSnabbLagg,
 }: {
   dagar: readonly Matdag[]
   dag: Matdag
@@ -21,6 +22,8 @@ export function Mobildag({
   datum: (dag: Matdag) => string | null
   onDag: (dag: Matdag) => void
   onOppna: (dag: Matdag, maltid: Maltid) => void
+  /** Plusset i rutans hörn. */
+  onSnabbLagg?: (dag: Matdag, maltid: Maltid) => void
 }) {
   const rad = useAktivFlikSynlig<HTMLDivElement>(String(dag.dag))
   const text = datum(dag)
@@ -66,7 +69,7 @@ export function Mobildag({
       <ul className="space-y-2.5">
         {MALTIDER.map(({ nyckel }) => (
           <li key={nyckel}>
-            <Maltidsruta dag={dag} maltid={nyckel} data={data} medMaltid onOppna={() => onOppna(dag, nyckel)} />
+            <Maltidsruta dag={dag} maltid={nyckel} data={data} medMaltid onOppna={() => onOppna(dag, nyckel)} onSnabbLagg={onSnabbLagg && (() => onSnabbLagg(dag, nyckel))} />
           </li>
         ))}
       </ul>

@@ -4,14 +4,15 @@ import { cn } from '@/lib/utils'
 /**
  * Bricka: en kort uppgift i en rund form. Tonen säger vad den betyder (docs/design/riktning.md):
  * gra för fakta (storlek, typ, kost), rost för det man ska lägga märke till (avfärd, det som saknas),
- * hjortron för det positiva (det man har, mest energi). Stor används bara i turens huvud och på turkortet.
+ * hjortron för det positiva (det man har, mest energi), gron för det som är klart (alla har mat). Stor används bara i turens huvud och på turkortet.
  */
-export type Brickton = 'gra' | 'rost' | 'hjortron'
+export type Brickton = 'gra' | 'rost' | 'hjortron' | 'gron'
 
 const TON: Record<Brickton, string> = {
   gra: 'bg-muted text-muted-foreground font-medium',
   rost: 'bg-accent-soft text-accent-strong font-semibold',
   hjortron: 'bg-hjortron-soft text-hjortron-strong font-medium',
+  gron: 'bg-primary-soft text-primary font-semibold',
 }
 
 export function Bricka({ ton = 'gra', stor = false, className, children }: { ton?: Brickton; stor?: boolean; className?: string; children: ReactNode }) {

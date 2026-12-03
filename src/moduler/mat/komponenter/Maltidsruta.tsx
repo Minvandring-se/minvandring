@@ -1,5 +1,7 @@
 import { Plus, TriangleAlert } from 'lucide-react'
 import { Ikon } from '@/components/ikoner/Ikon'
+import { IkonKnapp } from '@/components/ui/ikonKnapp'
+import type { ReactNode } from 'react'
 import { Initial } from '@/moduler/mat/komponenter/Initial'
 import { MALTIDSIKON } from '@/moduler/mat/komponenter/maltidsikon'
 import { HUVUDMALTIDER, MALTIDER, maltidsord, maltidsrutaId, type Matdag } from '@/moduler/mat/logik/mat'
@@ -43,6 +45,7 @@ export function Maltidsruta({
   vald = false,
   medMaltid = false,
   onOppna,
+  onSnabbLagg,
 }: {
   dag: Matdag
   maltid: Maltid
@@ -50,6 +53,8 @@ export function Maltidsruta({
   vald?: boolean
   medMaltid?: boolean
   onOppna: () => void
+  /** Plusset i hörnet: lägg till i måltiden direkt, utan att öppna dagen. Bara för den som får ändra, och inte i en tom ruta. */
+  onSnabbLagg?: () => void
 }) {
   const { maltider, atare, uppslag, behov, personer, farger, baraMin } = data
   const ids = personer.map((p) => p.id)
@@ -65,6 +70,23 @@ export function Maltidsruta({
     medMaltid ? 'min-h-20 items-center gap-3' : 'min-h-28 flex-col gap-1.5',
     vald && 'border-transparent bg-primary-soft ring-2 ring-primary',
   )
+  const plus = data.kanAndra && onSnabbLagg
+  // Rutan och plusset bredvid varandra: plusset är en egen knapp i hörnet uppe till höger, alltid synlig.
+  const medPlus = (knapp: ReactNode) =>
+    plus ? (
+      <div className="relative h-full">
+        {knapp}
+        {/* En gul cirkel med mörkt plus, så att plusset syns också på den vita rutan. Tryckytan är 44 px. */}
+        <IkonKnapp etikett={`Lägg till i ${vad}`} onClick={onSnabbLagg} className="group/plus absolute top-1 right-1">
+          <span className="flex size-8 items-center justify-center rounded-full bg-hjortron text-yta-stark transition-transform group-hover/plus:scale-110">
+            <Plus className="size-5" strokeWidth={2.5} aria-hidden />
+          </span>
+        </IkonKnapp>
+      </div>
+    ) : (
+      knapp
+    )
+  const ramMedPlus = cn(ram, 'hover:bg-muted', plus && 'pr-12')
   const ikon = medMaltid && (
     <span className="flex w-20 shrink-0 flex-col gap-1 text-sm text-muted-foreground">
       <Ikon namn={MALTIDSIKON[maltid]} className="text-primary" />
@@ -96,14 +118,14 @@ export function Maltidsruta({
 
   // Med Bara min mat: en måltid där man inte äter något säger bara det.
   if (baraMin !== null && rader.length === 0)
-    return (
-      <button type="button" id={maltidsrutaId(dag.dag, maltid)} onClick={onOppna} aria-pressed={vald} className={cn(ram, !vald && 'border-border bg-transparent')}>
+    return medPlus(
+      <button type="button" id={maltidsrutaId(dag.dag, maltid)} onClick={onOppna} aria-pressed={vald} className={cn(ramMedPlus, !vald && 'border-border bg-transparent')}>
         <span className="sr-only">
           {namnen} {dag.namn.toLowerCase()}:
         </span>
         {ikon}
         <span className="text-sm text-muted-foreground">Du äter inte här</span>
-      </button>
+      </button>,
     )
   const ruta = rutinnehall(rader, uppslag, atare, ids)
   const kost = korttext(rader, { uppslag, atare, personer, behov: baraMin ? behov.filter((b) => b.deltagare_id === baraMin) : behov })
@@ -116,17 +138,17 @@ export function Maltidsruta({
       <span aria-hidden className="shrink-0 text-sm tabular-nums">
         × {n}
       </span>
-      <span className="sr-only">till {n}.</span>
+      <span className="sr-only">{n} portioner.</span>
     </>
   )
   const barareText = baraMin && <span className="text-xs wrap-anywhere text-muted-foreground">{minBarare(rader, baraMin, namnFor)}</span>
-  return (
+  return medPlus(
     <button
       type="button"
       id={maltidsrutaId(dag.dag, maltid)}
       onClick={onOppna}
       aria-pressed={vald}
-      className={cn(ram, 'border-border bg-card')}
+      className={cn(ramMedPlus, 'border-border bg-card')}
     >
       <span className="sr-only">
         {namnen} {dag.namn.toLowerCase()}:
@@ -170,6 +192,6 @@ export function Maltidsruta({
           {visaAntal && enGrupp && <span className="ml-1 text-muted-foreground">{antal(ruta.rader[0].antal)}</span>}
         </span>
       )}
-    </button>
+    </button>,
   )
 }
