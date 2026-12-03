@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { arINorge, avrundaPunkt, dagklass, dagslinjer, ritfokus, avstandKm, forvaldKalla, kartkallor, kmForLinje, linjeKm, omrade, tolkaLinje, type Punkt } from './karta'
+import { arINorge, avrundaPunkt, dagklass, dagslinjer, platsfraga, ritfokus, startutkast, avstandKm, forvaldKalla, kartkallor, kmForLinje, linjeKm, omrade, tolkaLinje, type Punkt } from './karta'
 
 const ABISKO: Punkt = [18.7936, 68.3584]
 const ABISKOJAURE: Punkt = [18.5933, 68.2895]
@@ -110,5 +110,23 @@ describe('dagarnas nyanser och fokus', () => {
     expect(ritfokus(linjer, 2)).toEqual([ABISKOJAURE])
     expect(ritfokus(linjer, 5)).toEqual([ABISKO])
     expect(ritfokus([], 1)).toBeNull()
+  })
+})
+
+describe('att börja rita en dag', () => {
+  const l = (dag: number, linje: Punkt[]) => ({ dag: { dag, etapp: null, efterTuren: false }, linje })
+
+  it('börjar vid förra dagens sovplats, eller med dagens egen linje', () => {
+    const linjer = [l(1, [ABISKO, ABISKOJAURE])]
+    expect(startutkast(linjer, 1)).toEqual([ABISKO, ABISKOJAURE])
+    expect(startutkast(linjer, 2)).toEqual([ABISKOJAURE])
+    expect(startutkast([], 1)).toEqual([])
+  })
+
+  it('söker dagens Från, annars startpunkten och sist destinationen', () => {
+    expect(platsfraga('Nynäshamn', 'Stockholm', 'Sörmland')).toBe('Nynäshamn')
+    expect(platsfraga('  ', 'Nynäshamn', 'Sörmland')).toBe('Nynäshamn')
+    expect(platsfraga(null, null, 'Sörmland')).toBe('Sörmland')
+    expect(platsfraga(null, undefined, 'x')).toBeNull()
   })
 })

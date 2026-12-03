@@ -6,7 +6,8 @@ import { GpxPanel, type GpxLage } from '@/moduler/turer/komponenter/GpxPanel'
 import { Kartvy } from '@/moduler/turer/komponenter/Kartvy'
 import { etapprubrik, kmFran, kmText, type Etappdag } from '@/moduler/turer/logik/etapper'
 import { dagsslut, flyttbart, forenkla, gpxDagar, lasGpx, MAX_GPX_BYTE, narmasteIndex, slaIhop } from '@/moduler/turer/logik/gpx'
-import { dagslinjer, ritfokus, forvaldKalla, kartkallor, kmForLinje, linjeKm, MAX_PUNKTER, MIN_PUNKTER, type Kartkalla, type Punkt } from '@/moduler/turer/logik/karta'
+import { sokPlats } from '@/moduler/turer/hookar/sokPlats'
+import { dagslinjer, platsfraga, ritfokus, startutkast, forvaldKalla, kartkallor, kmForLinje, linjeKm, MAX_PUNKTER, MIN_PUNKTER, type Kartkalla, type Punkt } from '@/moduler/turer/logik/karta'
 import { cn } from '@/lib/utils'
 
 /**
@@ -17,9 +18,14 @@ import { cn } from '@/lib/utils'
 export function EtappKarta({
   dagar,
   kanAndra,
+  startpunkt = null,
+  destination = null,
   onSparaLinje,
 }: {
   dagar: readonly Etappdag[]
+  /** Turens startpunkt och destination, för att zooma till orten när man börjar rita utan linjer. */
+  startpunkt?: string | null
+  destination?: string | null
   kanAndra: boolean
   /** Sparar dagens linje (null tar bort den). km sätts bara när dagen saknar sträcka. */
   onSparaLinje: (dag: number, linje: Punkt[] | null, km?: number) => Promise<boolean>
@@ -31,6 +37,8 @@ export function EtappKarta({
   const [utkast, setUtkast] = useState<Punkt[]>([])
   const [valdDag, setValdDag] = useState<number>(dagar[0]?.dag ?? 1)
   const [sparar, setSparar] = useState(false)
+  // Orten som söktes fram när man började rita en dag utan linjer.
+  const [ort, setOrt] = useState<{ dag: number; punkt: Punkt; namn: string } | null>(null)
   // Ökar när en linje sparas, så att kartan visar alla dagar igen.
   const [sparade, setSparade] = useState(0)
   const [sparfel, setSparfel] = useState(false)
@@ -123,10 +131,17 @@ export function EtappKarta({
     setSparade((n) => n + 1)
   }
 
-  function borjaRita(dag: number) {
-    setUtkast(linjer.find((l) => l.dag.dag === dag)?.linje ?? [])
+  async function borjaRita(dag: number) {
+    setUtkast(startutkast(linjer, dag))
     setRitar(dag)
     setSparfel(false)
+    setOrt(null)
+    // Har dagen inget att visa på kartan söks orten fram, till exempel startpunkten Nynäshamn.
+    if (ritfokus(linjer, dag) !== null) return
+    const fraga = platsfraga(dagar.find((d) => d.dag === dag)?.etapp?.fran, startpunkt, destination)
+    if (!fraga) return
+    const plats = await sokPlats(fraga)
+    if (plats) setOrt({ dag, ...plats })
   }
 
   async function spara(linje: Punkt[] | null) {
@@ -179,8 +194,8 @@ export function EtappKarta({
                 : undefined
           }
           onTaBortPunkt={ritar !== null ? (i) => setUtkast((u) => u.filter((_, j) => j !== i)) : undefined}
-          omradeNyckel={gpx ? `gpx-${gpx.nummer}` : ritar !== null ? `rita-${ritar}` : `sparade-${sparade}`}
-          fokus={ritar !== null ? ritfokus(linjer, ritar) : null}
+          omradeNyckel={gpx ? `gpx-${gpx.nummer}` : ritar !== null ? `rita-${ritar}${ort?.dag === ritar ? '-ort' : ''}` : `sparade-${sparade}`}
+          fokus={ritar !== null ? (ritfokus(linjer, ritar) ?? (ort?.dag === ritar ? [ort.punkt] : null)) : null}
           className={ritar !== null || gpx ? 'h-[70vh] max-h-[40rem] min-h-80' : 'h-80 sm:h-[26rem]'}
         />
         {kallor.length === 1 && <p className="text-sm text-muted-foreground">Kartbilden visar bara Norge i detalj. Linjerna går att rita överallt.</p>}
@@ -242,6 +257,11 @@ export function EtappKarta({
                 {ritdag && etapprubrik(ritdag.etapp) ? `: ${etapprubrik(ritdag.etapp)}` : ''}
               </p>
               <p className="text-sm text-muted-foreground">Tryck på kartan längs leden, i ordning. Sista punkten är där ni sover. Högerklicka på en punkt, eller håll fingret på den, för att ta bort den.</p>
+              {ort?.dag === ritar && (
+                <p className="text-sm text-muted-foreground">
+                  Kartan visar {ort.namn || 'orten'} (platssök från OpenStreetMap).
+                </p>
+              )}
             </div>
             <p className={cn('text-sm', utkast.length < MIN_PUNKTER && 'text-muted-foreground')} aria-live="polite">
               {utkast.length === 0

@@ -84,6 +84,29 @@ export function ritfokus(linjer: readonly Dagslinje[], dag: number): Punkt[] | n
   return forra ? [forra.linje[forra.linje.length - 1]] : null
 }
 
+/**
+ * Punkterna man börjar med när man ritar en dag: dagens linje om den finns, annars förra dagens sovplats, så att dagen
+ * börjar där förra slutade. Den första punkten går att ta bort som alla andra.
+ */
+export function startutkast(linjer: readonly Dagslinje[], dag: number): Punkt[] {
+  const egen = linjer.find((l) => l.dag.dag === dag)
+  if (egen) return [...egen.linje]
+  const forra = linjer.filter((l) => l.dag.dag < dag).at(-1)
+  return forra ? [forra.linje[forra.linje.length - 1]] : []
+}
+
+/**
+ * Orten att zooma till när kartan inte har något att visa för dagen: dagens Från, annars turens startpunkt och sist
+ * destinationen. null när inget är ifyllt.
+ */
+export function platsfraga(fran: string | null | undefined, startpunkt: string | null | undefined, destination: string | null | undefined): string | null {
+  for (const t of [fran, startpunkt, destination]) {
+    const v = t?.trim()
+    if (v && v.length >= 2) return v
+  }
+  return null
+}
+
 export interface Dagslinje {
   dag: Etappdag
   linje: Punkt[]
