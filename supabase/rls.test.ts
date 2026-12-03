@@ -6348,3 +6348,146 @@ describe('påminnelser', () => {
     expect((await db.query(`select 1 from public.paminnelser where user_id = '${PER}'`)).rows).toEqual([])
   })
 })
+
+describe('kopiera en tur', () => {
+  const KA = '00000000-0000-0000-0000-0000000001b1'
+  const KB = '00000000-0000-0000-0000-0000000001b2'
+  const KC = '00000000-0000-0000-0000-0000000001b3'
+  const KUTOM = '00000000-0000-0000-0000-0000000001b4'
+  let tur: string
+  let ka: string
+  let kb: string
+
+  const kopiera = (vem: string, kalla: string, namn = 'Fjälltur 2027', avresa: string | null = '2027-08-02') =>
+    som(vem, (tx) => tx.query<{ id: string }>('select public.kopiera_tur($1, $2, $3) as id', [kalla, namn, avresa])).then((r) => r.rows[0].id)
+  const rader = (sql: string, t: string) => db.query(sql, [t]).then((r) => r.rows)
+
+  beforeAll(async () => {
+    await db.exec(
+      `insert into auth.users (id, email) values ('${KA}', 'ka@exempel.se'), ('${KB}', 'kb@exempel.se'), ('${KC}', 'kc@exempel.se'), ('${KUTOM}', 'kutom@exempel.se');`,
+    )
+    tur = await skapaTur(KA, 'Kungsleden 2026')
+    await som(KA, (tx) => tx.query(`update public.turer set destination = 'Abisko', avresa = '2026-08-03', hemkomst = '2026-08-09', dagar = 5 where id = $1`, [tur]))
+    const kod = await kodFor(tur)
+    await som(KB, (tx) => tx.query('select public.ga_med($1)', [kod]))
+    await som(KC, (tx) => tx.query('select public.ga_med($1)', [kod]))
+    const d = await db.query<{ id: string; user_id: string }>('select id, user_id from public.deltagare where tur_id = $1', [tur])
+    ka = d.rows.find((x) => x.user_id === KA)!.id
+    kb = d.rows.find((x) => x.user_id === KB)!.id
+    const kc = d.rows.find((x) => x.user_id === KC)!.id
+    await som(KA, (tx) => tx.query(`update public.deltagare set roll = 'viewer' where id = $1`, [kc]))
+
+    await som(KA, async (tx) => {
+      await tx.query(`insert into public.etapper (tur_id, dag, fran, till, km, natt, boende, bokad, linje) values ($1, 1, 'Abisko', 'Abiskojaure', 15, 'Abiskojaure', 'stuga', true, '[[18.79, 68.35], [18.59, 68.29]]')`, [tur])
+      await tx.query(`insert into public.packrader (tur_id, namn, bars_av) values ($1, 'Annas tält', $2), ($1, 'Bertils kamera', $3)`, [tur, ka, kb])
+      await tx.query(`insert into public.packrader (tur_id, namn, gemensam, bars_av) values ($1, 'Kök', true, $2)`, [tur, kb])
+      await tx.query(`insert into public.packrader (tur_id, namn) values ($1, 'Karta')`, [tur])
+      const alla = await tx.query<{ id: string }>(`insert into public.packrader (tur_id, namn, alla) values ($1, 'Sovsäck', true) returning id`, [tur])
+      await tx.query(`insert into public.packstatus (packrad_id, deltagare_id, tur_id, packad, namn, vikt_g) values ($1, $2, $3, true, 'Min dunsäck', 900), ($1, $4, $3, true, 'Bertils säck', 1200)`, [alla.rows[0].id, ka, tur, kb])
+      const vara = await tx.query<{ id: string }>(`insert into public.varor (tur_id, namn, kcal_per_100g, ansvarig) values ($1, 'Havregryn', 370, $2) returning id`, [tur, kb])
+      const ratt = await tx.query<{ id: string }>(`insert into public.ratter (tur_id, namn) values ($1, 'Gröt') returning id`, [tur])
+      await tx.query(`insert into public.ingredienser (tur_id, ratt_id, vara_id, gram_per_portion) values ($1, $2, $3, 90)`, [tur, ratt.rows[0].id, vara.rows[0].id])
+      const m = await tx.query<{ id: string }>(`insert into public.maltider (tur_id, dag, maltid, ratt_id, bars_av) values ($1, 1, 'frukost', $2, $3) returning id`, [tur, ratt.rows[0].id, kb])
+      await tx.query(`insert into public.maltid_atare (maltid_id, deltagare_id, tur_id) values ($1, $2, $3)`, [m.rows[0].id, kb, tur])
+      await tx.query(`insert into public.uppgifter (tur_id, text, ansvarig, klart_till, klar) values ($1, 'Boka stugor', $2, '2026-06-01', true)`, [tur, kb])
+      await tx.query(`insert into public.anteckningar (tur_id, text) values ($1, 'Hemligt')`, [tur])
+    })
+    // Det som är känsligt eller hör till någon annan och aldrig ska följa med.
+    await som(KB, async (tx) => {
+      await tx.query('insert into public.kostbehov (deltagare_id, glutenfri) values ($1, true)', [kb])
+      const v = await tx.query<{ id: string }>('select id from public.varor where tur_id = $1', [tur])
+      await tx.query('insert into public.inkop_klart (tur_id, deltagare_id, vara_id) values ($1, $2, $3)', [tur, kb, v.rows[0].id])
+      await tx.query(`insert into public.anteckningar (tur_id, text, privat) values ($1, 'Bertils privata', true)`, [tur])
+    })
+  })
+
+  const ingetKansligt = async (ny: string) => {
+    expect(await rader('select 1 from public.kostbehov k join public.deltagare d on d.id = k.deltagare_id where d.tur_id = $1', ny)).toEqual([])
+    expect(await rader('select 1 from public.inkop_klart where tur_id = $1', ny)).toEqual([])
+    expect(await rader('select 1 from public.anteckningar where tur_id = $1', ny)).toEqual([])
+  }
+
+  it('ger en ny tur där den som kopierar är ensam ägare, med nya datum', async () => {
+    const ny = await kopiera(KA, tur)
+    expect(ny).not.toBe(tur)
+    const t = await rader('select namn, destination, avresa::text, hemkomst::text, dagar from public.turer where id = $1', ny)
+    expect(t).toEqual([{ namn: 'Fjälltur 2027', destination: 'Abisko', avresa: '2027-08-02', hemkomst: '2027-08-08', dagar: 5 }])
+    expect(await rader('select user_id, roll from public.deltagare where tur_id = $1', ny)).toEqual([{ user_id: KA, roll: 'owner' }])
+    expect(await rader('select 1 from public.inbjudningar where tur_id = $1', ny)).toHaveLength(1)
+  })
+
+  it('tar med etapperna, packlistan, maten och Att göra men inte det som hör till andra', async () => {
+    const ny = await kopiera(KA, tur, 'Andra kopian')
+    const jag = (await rader('select id from public.deltagare where tur_id = $1', ny))[0].id
+    expect(await rader('select dag, km, bokad, linje from public.etapper where tur_id = $1', ny)).toEqual([
+      { dag: 1, km: '15.0', bokad: false, linje: [[18.79, 68.35], [18.59, 68.29]] },
+    ])
+    const pack = await rader('select namn, bars_av, gemensam, alla from public.packrader where tur_id = $1 order by namn', ny)
+    expect(pack).toEqual([
+      { namn: 'Annas tält', bars_av: jag, gemensam: false, alla: false },
+      { namn: 'Karta', bars_av: null, gemensam: false, alla: false },
+      { namn: 'Kök', bars_av: null, gemensam: true, alla: false },
+      { namn: 'Sovsäck', bars_av: null, gemensam: false, alla: true },
+    ])
+    expect(await rader('select namn, vikt_g, packad from public.packstatus where tur_id = $1', ny)).toEqual([{ namn: 'Min dunsäck', vikt_g: 900, packad: false }])
+    expect(await rader('select namn, ansvarig from public.varor where tur_id = $1', ny)).toEqual([{ namn: 'Havregryn', ansvarig: null }])
+    const m = await rader(
+      'select m.dag, m.maltid, m.bars_av, r.namn, r.tur_id = m.tur_id as samma from public.maltider m join public.ratter r on r.id = m.ratt_id where m.tur_id = $1',
+      ny,
+    )
+    expect(m).toEqual([{ dag: 1, maltid: 'frukost', bars_av: null, namn: 'Gröt', samma: true }])
+    const ingrediens = await rader('select i.gram_per_portion, v.tur_id = i.tur_id as samma from public.ingredienser i join public.varor v on v.id = i.vara_id where i.tur_id = $1', ny)
+    expect(ingrediens).toEqual([{ gram_per_portion: 90, samma: true }])
+    expect(await rader('select 1 from public.maltid_atare where tur_id = $1', ny)).toEqual([])
+    expect(await rader('select text, ansvarig, klart_till, klar from public.uppgifter where tur_id = $1', ny)).toEqual([{ text: 'Boka stugor', ansvarig: null, klart_till: null, klar: false }])
+    await ingetKansligt(ny)
+  })
+
+  it('en redigerare får med det hen själv bar och sin egen modell, inte ägarens', async () => {
+    const ny = await kopiera(KB, tur, 'Bertils kopia')
+    const jag = (await rader('select id from public.deltagare where tur_id = $1', ny))[0].id
+    expect(await rader('select namn, bars_av from public.packrader where tur_id = $1 order by namn', ny)).toEqual([
+      { namn: 'Bertils kamera', bars_av: jag },
+      { namn: 'Karta', bars_av: null },
+      { namn: 'Kök', bars_av: null },
+      { namn: 'Sovsäck', bars_av: null },
+    ])
+    expect(await rader('select namn, vikt_g, packad from public.packstatus where tur_id = $1', ny)).toEqual([{ namn: 'Bertils säck', vikt_g: 1200, packad: false }])
+    await ingetKansligt(ny)
+  })
+
+  it('en läsare kan kopiera turen till en egen tur, men inte ändra originalet', async () => {
+    const ny = await kopiera(KC, tur, 'Cillas kopia', null)
+    expect(await rader('select user_id, roll from public.deltagare where tur_id = $1', ny)).toEqual([{ user_id: KC, roll: 'owner' }])
+    expect(await rader('select avresa, hemkomst from public.turer where id = $1', ny)).toEqual([{ avresa: null, hemkomst: null }])
+    // Läsaren bar inget, så bara det gemensamma, det alla ska ha och det som ingen bar följer med.
+    expect((await rader('select namn from public.packrader where tur_id = $1 order by namn', ny)).map((r) => r.namn)).toEqual(['Karta', 'Kök', 'Sovsäck'])
+    expect(await rader('select 1 from public.packstatus where tur_id = $1', ny)).toEqual([])
+    await ingetKansligt(ny)
+    // Originalet är oförändrat, och läsaren kan fortfarande inte ändra det.
+    expect(await rader('select bokad from public.etapper where tur_id = $1', tur)).toEqual([{ bokad: true }])
+    expect(await rader('select klar from public.uppgifter where tur_id = $1', tur)).toEqual([{ klar: true }])
+    expect((await rader('select namn from public.packstatus where tur_id = $1 order by namn', tur)).map((r) => r.namn)).toEqual(['Bertils säck', 'Min dunsäck'])
+    const andrad = await som(KC, (tx) => tx.query('update public.etapper set km = 1 where tur_id = $1', [tur]))
+    expect(andrad.affectedRows).toBe(0)
+  })
+
+  it('den som inte är med i turen kan inte kopiera den, och anon kan inte anropa funktionen', async () => {
+    await forvantaFel(kopiera(KUTOM, tur))
+    await forvantaFel(somAnon((tx) => tx.query('select public.kopiera_tur($1, $2, null)', [tur, 'Stöld'])))
+    expect(await kanAnropa('anon', 'public.kopiera_tur(uuid, text, date)')).toBe(false)
+    expect(await kanAnropa('authenticated', 'public.kopiera_tur(uuid, text, date)')).toBe(true)
+  })
+
+  it('kräver ett namn med rimlig längd, och en nekad kopia lämnar ingen tur efter sig', async () => {
+    const fore = (await db.query('select count(*)::int as n from public.turer')).rows[0]
+    await forvantaFel(kopiera(KA, tur, '   '))
+    await forvantaFel(kopiera(KA, tur, 'x'.repeat(500)))
+    expect((await db.query('select count(*)::int as n from public.turer')).rows[0]).toEqual(fore)
+  })
+
+  it('en borttagen deltagare kan inte längre kopiera turen', async () => {
+    await som(KA, (tx) => tx.query('delete from public.deltagare where id = $1', [kb]))
+    await forvantaFel(kopiera(KB, tur))
+  })
+})

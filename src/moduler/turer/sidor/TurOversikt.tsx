@@ -19,6 +19,7 @@ import { nastaSteg } from '@/moduler/turer/logik/nastaSteg'
 import { DinVikt, GemensamUtrustning, MatPerDag, ViktPerPerson } from '@/moduler/turer/komponenter/OversiktSiffror'
 import { KomIhagIOversikten } from '@/moduler/turer/komponenter/KomIhagIOversikten'
 import { useTur } from '@/moduler/turer/komponenter/turKontext'
+import { KopieraTur } from '@/moduler/turer/komponenter/KopieraTur'
 import { TurUppgifter } from '@/moduler/turer/komponenter/TurUppgifter'
 import { Button } from '@/components/ui/button'
 import { useMatplan, matviktPerDeltagare, dagssummor, matdagar, matstatus } from '@/moduler/mat'
@@ -118,6 +119,7 @@ export function TurOversikt() {
             <Send className="size-4" aria-hidden />
             Färdplan till någon hemma
           </Link>
+          <KopieraTur tur={tur} />
           {arAgare(minRoll) && (
             <Button variant="ghost" className="text-destructive" onClick={radera}>
               <Trash2 className="size-4" aria-hidden />
