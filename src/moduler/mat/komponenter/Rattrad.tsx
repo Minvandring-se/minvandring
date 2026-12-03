@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, Trash2, TriangleAlert } from 'lucide-react'
+import { ChevronDown, ChevronRight, Pencil, Plus, Trash2, TriangleAlert } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Atare, Barare } from '@/moduler/mat/komponenter/AtareOchBarare'
 import { Rattnamn } from '@/moduler/mat/komponenter/Rattnamn'
@@ -58,6 +58,7 @@ export function Rattrad({
   onVaxla,
   onVem,
   onTaBort,
+  onAndraRatt,
 }: {
   rader: readonly Maltidsrad[]
   /** Personen som är vald i personfiltret äter inte rätten. */
@@ -74,6 +75,8 @@ export function Rattrad({
   markerad?: boolean
   onVaxla: () => void
   onVem: (rader: readonly Maltidsrad[]) => void
+  /** Öppnar en egen rätt för att lägga till ingredienser eller ändra den. */
+  onAndraRatt?: (rader: readonly Maltidsrad[]) => void
   onTaBort: (rad: Maltidsrad) => void
 }) {
   const { uppslag, personer, farger, visa, atare, behov, kanAndra } = data
@@ -202,6 +205,13 @@ export function Rattrad({
               {ingredienser.length > 0 && <p className="break-words">Ingredienser: {ingredienser.join(', ')}</p>}
             </div>
           </details>
+          {kanAndra && !pase && onAndraRatt && (
+            <button type="button" onClick={() => onAndraRatt(rader)} className={cn(knappStil({ variant: 'outline' }), 'mr-2 px-3')}>
+              {ingredienser.length > 0 ? <Pencil className="size-4" aria-hidden /> : <Plus className="size-4 text-hjortron-ikon" aria-hidden />}
+              {ingredienser.length > 0 ? 'Ändra rätten' : 'Lägg till ingredienser'}
+              <span className="sr-only"> {ingredienser.length > 0 ? ratt.namn : `till ${ratt.namn}`}</span>
+            </button>
+          )}
           {kanAndra && (
             <button
               type="button"

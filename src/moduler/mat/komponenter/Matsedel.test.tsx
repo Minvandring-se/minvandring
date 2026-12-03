@@ -53,7 +53,7 @@ const oppnad = (d: Partial<Matsedelsdata>, utfalld: string | null = null, utanRu
         ])
       }
       ingredienser={new Map([['gryta', ['Älgfärs', 'Potatis']]])}
-      atgarder={{ onLaggTill: inget, onTaBort: inget, onVem: inget }}
+      atgarder={{ onLaggTill: inget, onTaBort: inget, onVem: inget, onAndraRatt: inget }}
     />,
   )
 
@@ -148,6 +148,15 @@ describe('Maltidskolumn och Rattrad', () => {
     expect(html).toContain('ingen bär än')
     expect(html).toContain('aria-expanded="false"')
     expect(html).not.toContain('Detaljer')
+  })
+
+  it('har Ändra rätten för en egen rätt med ingredienser, Lägg till ingredienser utan, och inget för påsar', () => {
+    const utfalldRad = (ratt: string) => oppnad({ maltider: [rad('m1', ratt)] }, utfallningsnyckel(1, 'lunch', ratt))
+    expect(utfalldRad('gryta')).toContain('Ändra rätten')
+    expect(utfalldRad('jatte')).toContain('Lägg till ingredienser')
+    expect(utfalldRad('pase')).not.toContain('Ändra rätten')
+    expect(utfalldRad('pase')).not.toContain('Lägg till ingredienser')
+    expect(oppnad({ maltider: [rad('m1', 'gryta')], kanAndra: false }, utfallningsnyckel(1, 'lunch', 'gryta'))).not.toContain('Ändra rätten')
   })
 
   it('fäller ut rätten med Äter, Bär, varningen, Detaljer och Ta bort', () => {

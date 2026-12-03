@@ -735,8 +735,12 @@ export const MAX_RATTNAMN = 80
 /** Samma gräns som receptrader.vara i databasen, så att en egen rätt alltid går att spara som recept. */
 export const MAX_VARUNAMN = 80
 
-/** Kontrollerar formuläret för en egen rätt. Helt tomma rader hoppas över, och en rätt får sakna ingredienser. */
-export function tolkaRattformular(namn: string, falt: readonly Ingrediensfalt[]): Rattformular {
+/**
+ * Kontrollerar formuläret för en egen rätt. Helt tomma rader hoppas över, och en rätt får sakna ingredienser. Med
+ * portioner är mängderna och vikterna skrivna för så många portioner, och de delas till per portion, som de sparas.
+ */
+export function tolkaRattformular(namn: string, falt: readonly Ingrediensfalt[], portioner = 1): Rattformular {
+  const antalPortioner = Math.max(1, Math.round(portioner))
   const n = namn.trim()
   if (!n) return { ok: false, fel: 'Skriv ett namn.' }
   if (n.length > MAX_RATTNAMN) return { ok: false, fel: `Namnet får vara högst ${MAX_RATTNAMN} tecken.` }
@@ -750,16 +754,20 @@ export function tolkaRattformular(namn: string, falt: readonly Ingrediensfalt[])
     if (vara.length > MAX_VARUNAMN) return { ok: false, fel: `${rad}: namnet får vara högst ${MAX_VARUNAMN} tecken.` }
     if (varor.has(vara.toLowerCase())) return { ok: false, fel: `${vara} står två gånger. Lägg ihop mängden på en rad.` }
     varor.add(vara.toLowerCase())
-    const tal = tolkaTal(f.mangd)
-    if (tal !== null && !(tal > 0 && tal <= 10000)) return { ok: false, fel: `${rad}: skriv mängden som ett tal mellan 0,01 och 10 000.` }
+    const skrivenMangd = tolkaTal(f.mangd)
+    const tal = skrivenMangd === null ? null : skrivenMangd / antalPortioner
+    if (tal !== null && !(tal > 0 && tal <= 10000))
+      return { ok: false, fel: antalPortioner > 1 ? `${rad}: mängden per portion ska vara mellan 0,01 och 10 000.` : `${rad}: skriv mängden som ett tal mellan 0,01 och 10 000.` }
     // Mängden sparas med två decimaler, så vikten räknas från den avrundade mängden.
     const mangd = tal === null ? null : Math.round(tal * 100) / 100
-    if (mangd === 0) return { ok: false, fel: `${rad}: mängden är för liten.` }
+    if (mangd === 0) return { ok: false, fel: antalPortioner > 1 ? `${rad}: mängden per portion är för liten.` : `${rad}: mängden är för liten.` }
     const enhet = mangd === null ? null : arEnhet(f.enhet) ? f.enhet : null
     if (mangd !== null && enhet === null) return { ok: false, fel: `${rad}: välj en enhet.` }
-    const skriven = enhet === 'g' || enhet === 'kg' ? null : tolkaTal(f.gram)
+    const skrivenVikt = enhet === 'g' || enhet === 'kg' ? null : tolkaTal(f.gram)
+    // Vikten för flera portioner delas och avrundas till hela gram per portion.
+    const skriven = skrivenVikt === null || antalPortioner === 1 ? skrivenVikt : Number.isFinite(skrivenVikt) && skrivenVikt > 0 ? Math.max(1, Math.round(skrivenVikt / antalPortioner)) : NaN
     if (skriven !== null && !(Number.isInteger(skriven) && skriven >= 1 && skriven <= 5000))
-      return { ok: false, fel: `${rad}: skriv vikten som ett heltal mellan 1 och 5 000 gram.` }
+      return { ok: false, fel: antalPortioner > 1 ? `${rad}: vikten per portion ska vara mellan 1 och 5 000 gram.` : `${rad}: skriv vikten som ett heltal mellan 1 och 5 000 gram.` }
     const gram = gramFor(mangd, enhet) ?? skriven
     if (gram !== null && (gram < 1 || gram > 5000)) return { ok: false, fel: `${rad}: mängden ska vara mellan 1 g och 5 kg per portion.` }
     const kcal = tolkaTal(f.kcal)
@@ -794,3 +802,25 @@ export function naringForRader(rader: readonly TolkadIngrediens[]): Naring {
     NOLL,
   )
 }
+
+/**
+ * Näringen under en ingrediensrad i formuläret: "140 kcal och 13 g protein per 100 g", bara kcal eller bara protein
+ * när det andra saknas, och null när båda saknas.
+ */
+export function naringstext(f: Pick<Ingrediensfalt, 'kcal' | 'protein'>): string | null {
+  const kcal = f.kcal.trim()
+  const protein = f.protein.trim()
+  if (!kcal && !protein) return null
+  const delar = [kcal && `${kcal} kcal`, protein && `${protein} g protein`].filter(Boolean)
+  return `${delar.join(' och ')} per 100 g`
+}
+
+// Gram är förvalt, eftersom det är det vanligaste för friluftsmat och ger energin direkt.
+export const TOM_INGREDIENS: Ingrediensfalt = { vara: '', mangd: '', enhet: 'g', gram: '', kcal: '', protein: '' }
+
+/** Rubriken över ingredienserna: för hur många portioner mängderna skrivs, eller per portion. */
+export function mangdrubrik(portioner: number | null): string {
+  if (portioner === null || portioner < 1) return 'Mängder per portion'
+  return portioner === 1 ? 'Mängder för 1 portion' : `Mängder för ${portioner} portioner`
+}
+
