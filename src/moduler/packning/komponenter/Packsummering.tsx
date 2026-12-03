@@ -22,7 +22,7 @@ const FORST = 3
  * Startvikten per person överst i packlistan: basvikt, förbrukning och mat, och hur mycket som är packat. Den egna
  * raden kommer först. Med många i gruppen fälls resten ihop, så att listan inte hamnar långt ner.
  */
-export function Packsummering({ personer, mat }: { personer: readonly Personvikt[]; mat: 'laddar' | 'fel' | 'klar' }) {
+export function Packsummering({ personer, mat, reservmat }: { personer: readonly Personvikt[]; mat: 'laddar' | 'fel' | 'klar'; reservmat: boolean }) {
   const [alla, setAlla] = useState(false)
   const synliga = alla || personer.length <= FORST ? personer : personer.slice(0, FORST - 1)
   const matText = (g: number) => (mat === 'klar' ? `mat ${formateraVikt(g)}` : mat === 'laddar' ? 'mat hämtas' : 'mat saknas')
@@ -66,7 +66,7 @@ export function Packsummering({ personer, mat }: { personer: readonly Personvikt
       <p className="text-sm text-muted-foreground">
         {mat === 'fel'
           ? 'Matplanen gick inte att hämta, så maten ingår inte i startvikten.'
-          : 'Startvikten är det som bärs i ryggsäcken vid start. Maten kommer från matplanen.'}
+          : `Startvikten är det som bärs i ryggsäcken vid start. Maten kommer från matplanen${reservmat ? ', inklusive reservmat' : ''}.`}
       </p>
     </Sektion>
   )

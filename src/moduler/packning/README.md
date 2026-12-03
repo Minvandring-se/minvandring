@@ -4,7 +4,7 @@ Packlistan i turen och vikten, och Packlistor: egna mallar och MinVandrings fär
 
 ## Sidor
 
-- `/tur/:id/packning`: packlistan i turen (`TurPackning`), med vem som bär vad, det gemensamma, bockarna och vikten per deltagare.
+- `/tur/:id/packning`: packlistan i turen (`TurPackning`), med vem som bär vad, det gemensamma, bockarna och vikten per deltagare, och Vem bär maten (`VemBarMaten` från mat) och Gas till köket (`Gasbehov`).
 - `/packlistor`: Packlistor (`Packlistor`), ens egna mallar och MinVandrings listor.
 - `/packlistor/:id` och `/packlistor/minvandring/:id`: en lista (`Packlista`).
 
@@ -14,7 +14,7 @@ Packlistan i turen och vikten, och Packlistor: egna mallar och MinVandrings fär
 
 ## Det viktigaste
 
-- `logik/vikt.ts`: `packvikter`, `startvikter`, `basPerKategori`, `matvikter` och `radvikt`, alltså basvikt, förbrukning och total startvikt per deltagare.
+- `logik/vikt.ts`: `packvikter`, `startvikter`, `basPerKategori` och `radvikt`, alltså basvikt, förbrukning och total startvikt per deltagare.
 - `logik/packlista.ts`: vem som bär en rad (`viktrader`, `statusKarta`, `packat`), `dubbletter` och `packradFranSak`.
 - `logik/packmallar.ts`: att spara och använda en mall (`tolkaMallnamn`, `mallraderFranForrad`).
 - `logik/startmallar.ts`: MinVandrings färdiga listor (`STARTMALLAR`, `startmallTillPackrader`).

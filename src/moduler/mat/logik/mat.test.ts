@@ -4,6 +4,7 @@ import {
   borjaMed,
   dagssummor,
   formateraKcal,
+  harReservmat,
   grupperaMaltid,
   orimligPortion,
   ratterSomSaknar,
@@ -776,5 +777,15 @@ describe('dubbletterPaDagar', () => {
     expect(dubbletterPaDagar(maltider, dagar, 'grot', 'frukost', [2, 3])).toEqual([])
     expect(dubbletterPaDagar(maltider, dagar, 'grot', 'frukost', [1, 2]).map((p) => `${p.maltid} ${p.dag.namn}`)).toEqual(['frukost Dag 1'])
     expect(dubbletterPaDagar(maltider, dagar, 'grot', 'lunch', [2])).toHaveLength(1)
+  })
+})
+
+describe('harReservmat', () => {
+  const rad = (dag: number) => ({ id: `m${dag}`, dag, maltid: 'lunch' as const, ratt_id: 'r', sortering: 0, bars_av: null })
+
+  it('är sant bara när en reservdag i turen har mat', () => {
+    expect(harReservmat({ maltider: [rad(1), rad(-1)] }, matdagar(2, 1))).toBe(true)
+    expect(harReservmat({ maltider: [rad(1)] }, matdagar(2, 1))).toBe(false)
+    expect(harReservmat({ maltider: [rad(-1)] }, matdagar(2, 0))).toBe(false)
   })
 })

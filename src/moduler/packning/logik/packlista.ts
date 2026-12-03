@@ -78,7 +78,7 @@ export function forslagSomSaknas(rader: readonly PackradRad[]): Forslag[] {
 
 /**
  * Gasförslaget med patronerna som räcker till turen på sommaren enligt Primus, till exempel "Gas, 2 × 230 g".
- * Samma räkning som Gas till köket i matplanen. Utan personer eller dagar, eller med fler än åtta patroner, står
+ * Samma räkning som Gas till köket. Utan personer eller dagar, eller med fler än åtta patroner, står
  * förslaget kvar som Gas. En vintertur räknas med snösmältning.
  */
 export function medGas(forslag: readonly Forslag[], personer: number, dagar: number, vinter = false): Forslag[] {
@@ -86,8 +86,8 @@ export function medGas(forslag: readonly Forslag[], personer: number, dagar: num
   if (!patroner || patroner.length === 0) return [...forslag]
   const namn = `Gas, ${formateraPatroner(patroner)}`
   const hjalp = vinter
-    ? 'Räcker med snösmältning enligt Primus, se Gas till köket i matplanen.'
-    : 'Räcker på sommaren enligt Primus. Med snösmältning behövs mer, se Gas till köket i matplanen.'
+    ? 'Räcker med snösmältning enligt Primus, se Gas till köket.'
+    : 'Räcker på sommaren enligt Primus. Med snösmältning behövs mer, se Gas till köket.'
   const vikt = patronvikt(patroner)
   return forslag.map((f) => (f.underkategori === 'bransle' ? { ...f, namn, hjalp, ...(vikt === null ? {} : { vikt_g: vikt }) } : f))
 }

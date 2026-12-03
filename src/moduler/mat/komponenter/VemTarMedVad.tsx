@@ -1,15 +1,19 @@
-import { useId, useState } from 'react'
+import { ChevronDown } from 'lucide-react'
+import { useState } from 'react'
+import { Link } from 'react-router'
 import { Initial } from '@/moduler/mat/komponenter/Initial'
 import { PasNamn } from '@/moduler/mat/komponenter/PasNamn'
 import type { Person } from '@/moduler/mat/komponenter/RadPanel'
 import { Button } from '@/components/ui/button'
-import { formateraVikt } from '@/moduler/utrustning'
+import { textknappStil } from '@/components/ui/knappStil'
+import { Sektion } from '@/components/ui/sektion'
+import { formateraVikt } from '@/lib/viktformat'
 import { platserText, type Barrad } from '@/moduler/mat/logik/mat'
 import { listbredd } from '@/lib/utils'
 
 /**
- * Vem bär vad, per person: det som ingen bär överst i en kompakt lista, med Jag tar den och Fördela, och sedan
- * varje person med sin färg, sin matvikt och det hen bär. Alla som är med i turen, även läsare, kan ta en rätt
+ * Vem bär maten, per person: det som ingen bär överst i en kompakt lista, med Jag tar den och Fördela, och sedan
+ * varje person med sin färg, sin matvikt och det hen bär. De andras rätter är ihopfällda från början. Alla som är med i turen, även läsare, kan ta en rätt
  * själva och släppa det de bär. Fördela är för ägare och redigerare.
  */
 export function VemTarMedVad({
@@ -17,6 +21,8 @@ export function VemTarMedVad({
   personer,
   farger,
   vikter,
+  reservmat,
+  inkopslista,
   mittDeltagareId,
   kanAndra,
   onTa,
@@ -29,6 +35,10 @@ export function VemTarMedVad({
   farger: ReadonlyMap<string, string>
   /** Matvikten varje deltagare bär, i gram. */
   vikter: ReadonlyMap<string, number>
+  /** Maten till reservdagarna ingår i vikten. */
+  reservmat: boolean
+  /** Adressen till inköpslistan. */
+  inkopslista: string
   mittDeltagareId: string | null
   kanAndra: boolean
   onTa: (rad: Barrad) => Promise<boolean>
@@ -38,7 +48,6 @@ export function VemTarMedVad({
   /** Märke och namn för en rätt som är en påse ur matkatalogen. */
   pasFor?: (rattId: string) => { marke: string; namn: string } | undefined
 }) {
-  const id = useId()
   const [sparar, setSparar] = useState<string | null>(null)
   const [fel, setFel] = useState(false)
   const saknar = rader.filter((r) => r.barsAv === null)
@@ -52,12 +61,9 @@ export function VemTarMedVad({
   }
 
   return (
-    <section aria-labelledby={id} className="space-y-3">
-      <h2 id={id} className="text-xl lg:text-2xl">
-        Vem bär vad
-      </h2>
+    <Sektion rubrik="Vem bär maten">
       {rader.length === 0 ? (
-        <p className="rounded-ruta border border-dashed border-border p-4 text-sm text-muted-foreground">När ni har lagt rätter i planen syns här vem som tar med vad.</p>
+        <p className="rounded-ruta border border-dashed border-border p-4 text-sm text-muted-foreground">När ni har lagt rätter i matplanen syns här vem som bär vad.</p>
       ) : (
         <div className="overflow-hidden rounded-ruta border border-border bg-card">
           {fel && (
@@ -71,7 +77,7 @@ export function VemTarMedVad({
                 <h3 className="font-sans text-sm font-semibold text-accent-strong">Ingen bär än ({saknar.length})</h3>
                 {kanAndra && personer.length > 0 && (
                   <Button variant="outline" disabled={sparar !== null} onClick={() => gor('fordela', onFordela)}>
-                    {sparar === 'fordela' ? 'Fördelar …' : 'Fördela'}
+                    {sparar === 'fordela' ? 'Fördelar …' : 'Fördela rätterna'}
                   </Button>
                 )}
               </div>
@@ -102,14 +108,17 @@ export function VemTarMedVad({
               const namn = namnFor(b)
               const vikt = vikter.get(b) ?? 0
               return (
-                <li key={b} className="flex items-start gap-3 px-4 py-3 sm:px-5">
-                  <Initial namn={namn} farg={farger.get(b)} />
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <h3 className="flex flex-wrap items-baseline justify-between gap-x-3 font-sans text-base font-semibold">
-                      <span className="min-w-0 wrap-anywhere">{b === mittDeltagareId ? `${namn} (du)` : namn}</span>
-                      {vikt > 0 && <span className="text-sm font-normal text-muted-foreground tabular-nums">{formateraVikt(vikt)}</span>}
-                    </h3>
-                    <ul className="space-y-2">
+                <li key={b}>
+                  <details open={b === mittDeltagareId} className="group">
+                    <summary className="flex min-h-14 cursor-pointer items-center gap-3 px-4 py-2 transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-5 [&::-webkit-details-marker]:hidden">
+                      <Initial namn={namn} farg={farger.get(b)} />
+                      <h3 className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 font-sans text-base font-semibold">
+                        <span className="min-w-0 wrap-anywhere">{b === mittDeltagareId ? `${namn} (du)` : namn}</span>
+                        {vikt > 0 && <span className="text-sm font-normal text-muted-foreground tabular-nums">{formateraVikt(vikt)}</span>}
+                      </h3>
+                      <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
+                    </summary>
+                    <ul className="space-y-2 px-4 pb-3 sm:px-5">
                       {egna.map((r) => (
                         <li key={r.nyckel} className="flex items-center justify-between gap-3">
                           <Rad rad={r} pase={pasFor(r.rattId)} />
@@ -127,19 +136,25 @@ export function VemTarMedVad({
                         </li>
                       ))}
                     </ul>
-                  </div>
+                  </details>
                 </li>
               )
             })}
           </ul>
           <div className="border-t border-border px-4 py-1 sm:px-5">
-            <a href="#inkopslista" className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+            <Link to={inkopslista} className={textknappStil}>
               Till inköpslistan
-            </a>
+            </Link>
           </div>
         </div>
       )}
-    </section>
+      {rader.length > 0 && (
+        <p className="text-sm text-muted-foreground">
+          Vikten räknas i hela påsar, som i inköpslistan{reservmat && ', inklusive reservmat'}.
+          {saknar.length > 0 && ' Det som ingen bär än fördelas på gruppen i startvikten.'}
+        </p>
+      )}
+    </Sektion>
   )
 }
 

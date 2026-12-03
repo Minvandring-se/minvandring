@@ -13,8 +13,8 @@ export type { Bars } from './logik/packlista'
 // Används av utrustning.
 export { MALLNAMN_MAX, mallraderFranForrad, sakerText, tolkaMallnamn } from './logik/packmallar'
 export type { Mallvem } from './logik/packmallar'
-// Används av mat, start, turer, utrustning.
-export { basPerKategori, matvikter, packvikter, radvikt, startvikter, vikterSaknas, viktMedLuckor } from './logik/vikt'
+// Används av start, turer, utrustning.
+export { basPerKategori, packvikter, radvikt, startvikter, vikterSaknas, viktMedLuckor } from './logik/vikt'
 export type { Deltagare, Kategorivikt, Packrad, Startvikt, Typ } from './logik/vikt'
 // Används av utrustning.
 export { MAX_VIKT_G, tolkaVikt, visaTolkning } from './logik/viktfalt'

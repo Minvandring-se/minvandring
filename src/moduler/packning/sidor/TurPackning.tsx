@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { TomtLage } from '@/components/app/TomtLage'
+import { Gasbehov } from '@/moduler/packning/komponenter/Gasbehov'
 import { Gruppbehov } from '@/moduler/packning/komponenter/Gruppbehov'
 import { LaggTillFranMall } from '@/moduler/packning/komponenter/LaggTillFranMall'
 import { LaggTillUtrustning } from '@/moduler/packning/komponenter/LaggTillUtrustning'
@@ -14,7 +15,7 @@ import { useTur, viktPerDeltagare, kanAndra as rollKanAndra } from '@/moduler/tu
 import { FlikAntal } from '@/components/ui/bricka'
 import { Button } from '@/components/ui/button'
 import { Sektion } from '@/components/ui/sektion'
-import { useMatplan, matdagar, matviktPerDeltagare } from '@/moduler/mat'
+import { harReservmat, matdagar, matviktPerDeltagare, useMatplan, VemBarMaten } from '@/moduler/mat'
 import {
   dubbletterBehovs,
   laggTillPackrader,
@@ -86,11 +87,13 @@ function Packvy({ lista, laddaOm }: { lista: Packlista; laddaOm: () => Promise<v
   const [sparar, setSparar] = useState(false)
 
   const { rader, status } = lista
+  const dagar = useMemo(() => matdagar(tur.dagar, tur.reservdagar), [tur.dagar, tur.reservdagar])
+  const antalPersoner = deltagare.filter((d) => d.typ === 'person').length
+  const vinter = arstidFor(tur.avresa) === 'vinter'
   const statusMap = useMemo(() => statusKarta(status), [status])
   const namn = useMemo(() => new Map(deltagare.map((d) => [d.id, d.namn])), [deltagare])
 
   const personvikter = useMemo(() => {
-    const dagar = matdagar(tur.dagar, tur.reservdagar)
     const matvikt = mat.lage.lage === 'klar' ? matviktPerDeltagare(mat.lage.plan, mat.lage.plan.matdeltagare, dagar) : new Map<string, number>()
     const vikter = viktPerDeltagare(rader, status, deltagare, matvikt)
     // Den egna raden först, sedan gruppen i deltagarlistans ordning.
@@ -104,7 +107,7 @@ function Packvy({ lista, laddaOm }: { lista: Packlista; laddaOm: () => Promise<v
         kategorier: vikter.get(d.id)!.kategorier,
         packat: packat(rader, statusMap, d),
       }))
-  }, [rader, status, statusMap, deltagare, mat.lage, tur.dagar, tur.reservdagar, mittId])
+  }, [rader, status, statusMap, deltagare, mat.lage, dagar, mittId])
 
   async function gor(atgard: () => Promise<boolean>, feltext = FELTEXT): Promise<boolean> {
     setFel(null)
@@ -122,15 +125,27 @@ function Packvy({ lista, laddaOm }: { lista: Packlista; laddaOm: () => Promise<v
   return (
     <div className="space-y-5">
       {!kanAndra && (
-        <p className="text-muted-foreground">Du är läsare. Du kan bocka av det du packar, välja din egen modell, ta med gemensamma saker och spara listan som packlista. Ägare och redigerare ändrar listan.</p>
+        <p className="text-muted-foreground">Du är läsare. Du kan bocka av det du packar, välja din egen modell, ta med gemensamma saker, ta och släppa rätter åt dig själv och spara listan som packlista. Ägare och redigerare ändrar listan.</p>
       )}
 
-      {rader.length > 0 && <Packsummering personer={personvikter} mat={mat.lage.lage} />}
+      {rader.length > 0 && <Packsummering personer={personvikter} mat={mat.lage.lage} reservmat={mat.lage.lage === 'klar' && harReservmat(mat.lage.plan, dagar)} />}
+
+      {/* Utan vandringsdagar finns ingen matplan att bära. */}
+      {dagar.length > 0 &&
+        (mat.lage.lage === 'klar' ? (
+          <VemBarMaten plan={mat.lage.plan} dagar={dagar} laddaOm={mat.laddaOm} />
+        ) : mat.lage.lage === 'laddar' ? (
+          <Laddar text="Hämtar matplanen">
+            <Skelett className="h-48 rounded-yta" />
+          </Laddar>
+        ) : (
+          <Laddfel vad="matplanen" onForsokIgen={mat.laddaOm} />
+        ))}
 
       <Gruppbehov
         dubbletter={dubbletter(rader)}
         utanBarare={utanBarare(rader)}
-        forslag={medGas(forslagSomSaknas(rader), deltagare.filter((d) => d.typ === 'person').length, matdagar(tur.dagar, tur.reservdagar).length, arstidFor(tur.avresa) === 'vinter')}
+        forslag={medGas(forslagSomSaknas(rader), antalPersoner, dagar.length, vinter)}
         namn={namn}
         kanAndra={kanAndra}
         kanTaMed={mittId !== null}
@@ -140,6 +155,7 @@ function Packvy({ lista, laddaOm }: { lista: Packlista; laddaOm: () => Promise<v
         onLaggTillForslag={(valda) => gor(() => laggTillPackrader(valda.map((f) => packradFranForslag(f, tur.id))))}
       />
 
+      <Gasbehov personer={antalPersoner} dagar={dagar.length} vinter={vinter} />
 
       <Sektion
         rubrik="Packlistan"

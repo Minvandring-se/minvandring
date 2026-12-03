@@ -4,7 +4,7 @@ Maten: matplanen i turen och inköpslistan, och Matplanering med matkatalogen, b
 
 ## Sidor
 
-- `/tur/:id/mat`: matplanen i turen (`TurMat`), dag för dag, med vem som bär och vem som äter.
+- `/tur/:id/mat`: matplanen i turen (`TurMat`), dag för dag, med vem som bär och vem som äter. Vem bär maten (`VemBarMaten`) visas på fliken Packning.
 - `/tur/:id/mat/inkopslista`: inköpslistan (`TurInkopslista`), per person och butiksavdelning.
 - `/matplanering`: Matplanering (`Matplanering`), med `katalog` (`Matkatalog`), `skafferi` (`Skafferi`), `recept` och `recept/:id` (`Recept`, `Receptsida`) och `tips` och `tips/:nyckel` (`Mattips`, `Mattipsartikel`).
 - `/matplanering/katalog/torka-sjalv/:slug`: den gamla adressen till Torka själv, som leder vidare (`Torkapost`).
@@ -21,11 +21,12 @@ En måltid ligger på `maltider.dag` och `maltider.reservdag`: Dag 3 är (3, fal
 - `logik/mat.ts`: måltiderna, matdagarna (`matdagar`), dagssummorna (`dagssummor`) och `matstatus`.
 - Välj rätt (`komponenter/ValjRatt.tsx`) och Samma på fler dagar (`komponenter/FleraDagar.tsx`): en rätt läggs på flera dagar dag för dag i `TurMat` (`laggPaDagar`), med samma bärare som för en dag (`taPaseSjalvPaDagar` i `logik/skafferi.ts`), och dubblettfrågan gäller bara samma måltid (`dubbletterPaDagar`).
 - `logik/handlingslista.ts`: inköpslistan efter vem som bär och vem som äter, och `matviktPerDeltagare`.
+- `logik/matvikt.ts`: hur matens vikt delas mellan deltagarna (`matandelar`, `matvikter`). Packning läser från mat, och mat använder aldrig packning (`src/moduler.test.ts`).
 - `logik/handla.ts`: enheterna (`ENHETER`) och butiksavdelningarna (`AVDELNINGAR`).
 - `logik/kost.ts`: allergener och kostval, och `varningarForRatt`.
 - `logik/recept.ts` och `logik/receptkatalog.ts`: att kopiera ett recept till turen, och allergener och kost från kopplingarna.
 - `logik/skafferi.ts` och `logik/skafferiratter.ts`: vad man har hemma, och en rätt hemma i turen.
-- `logik/bransle.ts`: gasbehovet (`gasbehov`, `patronforslag`).
+- `logik/bransle.ts`: gasbehovet (`gasbehov`, `patronforslag`). Gas till köket visas på fliken Packning.
 - `logik/tips.ts`: tipsen under Matplanering, med källor.
 - `logik/*import.ts`: läser katalogernas CSV-filer och skriver seed-migreringarna.
 - `hookar/useMatplan.ts`: hämtar och sparar matplanen och lyssnar på Realtime.
