@@ -104,45 +104,53 @@ export function kortnamn(ratt: Ratt, pasar: ReadonlyMap<string, Matprodukt>): st
   return namn.replace(/\s*\([^()]*\)$/, '') || namn
 }
 
-export interface Ruta {
-  /** Högst två rader, en per rätt, flest portioner först. Tom när rutan har fler, se fler. */
-  rader: { text: string; antal: string; portioner: number }[]
-  /** Antalet rätter när de inte ryms på två rader. */
-  fler: number | null
-  /** De som bär rätterna, i turens ordning. */
+export interface Rutrad {
+  rattId: string
+  text: string
+  /** "× 4", eller "6 var" när samma rätt ligger flera gånger till samma antal. */
+  antal: string
+  portioner: number
+  /** Måltidens rader med rätten, för kostvarningen. */
+  maltider: Maltidsrad[]
+  /** De som bär rätten, i turens ordning. */
   barare: string[]
-  /** Någon rätt har ingen som bär den. */
+  /** Någon rad med rätten har ingen som bär den. */
   utanBarare: boolean
 }
 
-/**
- * Det som står i en ruta: en rad per rätt med antalet ("× 4", eller "6 var" när samma rätt ligger flera gånger till
- * samma antal), flest portioner först. Med fler än två rätter står bara hur många de är.
- */
+export interface Ruta {
+  /** Upp till fyra rader, en per rätt, flest portioner först. Med fem eller fler visas tre, se fler. */
+  rader: Rutrad[]
+  /** Hur många rätter som inte visas ("och 2 till"), annars 0. */
+  fler: number
+  /** Alla rätter med antal, för hela listan vid hovring. */
+  alla: string[]
+}
+
+/** Det som står i en ruta: en rad per rätt med antalet och bäraren, flest portioner först. */
 export function rutinnehall(rader: readonly Maltidsrad[], uppslag: Rattuppslag, atare: readonly Matatare[], personer: readonly string[]): Ruta {
   const perRatt = new Map<string, Maltidsrad[]>()
   for (const r of rader) {
     if (!uppslag.ratter.has(r.ratt_id)) continue
     perRatt.set(r.ratt_id, [...(perRatt.get(r.ratt_id) ?? []), r])
   }
-  const delar = [...perRatt].map(([rattId, rs]) => {
+  const delar: Rutrad[] = [...perRatt].map(([rattId, rs]) => {
     const n = rs.map((r) => atareFor(r.id, atare, personer).length)
     const portioner = n.reduce((a, b) => a + b, 0)
+    const bar = new Set(rs.map((r) => r.bars_av).filter((b): b is string => !!b))
     return {
+      rattId,
       text: kortnamn(uppslag.ratter.get(rattId)!, uppslag.pasar),
       antal: n.every((x) => x === n[0]) ? antalText(rs.length, n[0]) : `× ${portioner}`,
       portioner,
+      maltider: rs,
+      barare: [...personer.filter((p) => bar.has(p)), ...[...bar].filter((b) => !personer.includes(b))],
+      utanBarare: rs.some((r) => !r.bars_av),
     }
   })
   delar.sort((a, b) => b.portioner - a.portioner)
-  const synliga = rader.filter((r) => uppslag.ratter.has(r.ratt_id))
-  const bar = new Set(synliga.map((r) => r.bars_av).filter((b): b is string => !!b))
-  return {
-    rader: delar.length > 2 ? [] : delar,
-    fler: delar.length > 2 ? delar.length : null,
-    barare: [...personer.filter((p) => bar.has(p)), ...[...bar].filter((b) => !personer.includes(b))],
-    utanBarare: synliga.some((r) => !r.bars_av),
-  }
+  const visas = delar.length > 4 ? 3 : delar.length
+  return { rader: delar.slice(0, visas), fler: delar.length - visas, alla: delar.map((d) => `${d.text} ${d.antal}`) }
 }
 
 /** Raderna där personen äter. */

@@ -2,7 +2,6 @@ import { Plus, TriangleAlert } from 'lucide-react'
 import { Ikon } from '@/components/ikoner/Ikon'
 import { IkonKnapp } from '@/components/ui/ikonKnapp'
 import type { ReactNode } from 'react'
-import { Initial } from '@/moduler/mat/komponenter/Initial'
 import { MALTIDSIKON } from '@/moduler/mat/komponenter/maltidsikon'
 import { HUVUDMALTIDER, MALTIDER, maltidsord, maltidsrutaId, type Matdag } from '@/moduler/mat/logik/mat'
 import { baraMinMat, korttext, rutinnehall, saknarMat, type Person, type Underlag } from '@/moduler/mat/logik/matsedel'
@@ -33,10 +32,11 @@ function minBarare(rader: readonly Maltidsrad[], jag: string, namnFor: (id: stri
 }
 
 /**
- * En måltid i matsedeln, som en knapp som öppnar dagen: en rad per rätt med antalet, högst två (annars "3 rätter"),
- * bärarnas initialer, och en kort rad om någon saknar mat eller om en rätt säkert inte passar någon. Tom: streckad, i rost
- * för frukost, lunch och middag. Med Bara min mat visas bara det man själv äter, och en måltid där man inte äter något
- * säger "Du äter inte här". Med medMaltid står måltidens ikon och namn till vänster, för dagvyn i mobil.
+ * En måltid i matsedeln, som en knapp som öppnar dagen: en rad per rätt, upp till fyra (vid fem eller fler tre och "och 2
+ * till"), med en prick i bärarens färg, namnet, antalet och rättens kostvarning, och en rad om någon saknar mat. Hovring
+ * visar hela listan. Tom: streckad, i rost för frukost, lunch och middag. Med Bara min mat visas bara det man själv
+ * äter, utan antal, och en måltid där man inte äter något säger "Du äter inte här". Med medMaltid står måltidens ikon
+ * och namn till vänster, för dagvyn i mobil.
  */
 export function Maltidsruta({
   dag,
@@ -128,7 +128,7 @@ export function Maltidsruta({
       </button>,
     )
   const ruta = rutinnehall(rader, uppslag, atare, ids)
-  const kost = korttext(rader, { uppslag, atare, personer, behov: baraMin ? behov.filter((b) => b.deltagare_id === baraMin) : behov })
+  const minaBehov = baraMin ? behov.filter((b) => b.deltagare_id === baraMin) : behov
   const saknarText = saknar.length > 0 ? `${uppraknade(saknar.map(namnFor))} saknar ${maltidsord(maltid)}` : null
   // Antalet står efter varje rätt. Med Bara min mat är det ens egen portion, så det behövs inte.
   const visaAntal = personer.length > 1 && !baraMin
@@ -139,56 +139,52 @@ export function Maltidsruta({
       id={maltidsrutaId(dag.dag, maltid)}
       onClick={onOppna}
       aria-pressed={vald}
+      title={ruta.alla.join('\n')}
       className={cn(ramMedPlus, 'border-border bg-card')}
     >
       <span className="sr-only">
         {namnen} {dag.namn.toLowerCase()}:
       </span>
       {ikon}
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5 self-stretch text-sm leading-snug">
-        {ruta.fler !== null ? (
-          <span className="font-medium">{ruta.fler} rätter</span>
-        ) : (
-          ruta.rader.map((r) => (
-            <span key={r.text} className="flex items-start justify-between gap-2 font-medium">
-              <span className="line-clamp-2 min-w-0 wrap-anywhere">{r.text}</span>
-              {visaAntal && (
-                <>
-                  <span aria-hidden className="shrink-0 font-normal text-muted-foreground tabular-nums">
+      <span className="flex min-w-0 flex-1 flex-col gap-1 self-stretch text-sm leading-snug">
+        {/* En rad per rätt: en prick i bärarens färg (streckad ring när ingen bär), namnet, antalet och kostvarningen. */}
+        <span className="flex flex-col divide-y divide-border">
+          {ruta.rader.map((r) => {
+            const kost = korttext(r.maltider, { uppslag, atare, personer, behov: minaBehov })
+            return (
+              <span key={r.rattId} className="flex min-w-0 items-start gap-1.5 py-1.5 first:pt-0 last:pb-0">
+                <span aria-hidden className="mt-1.5 flex shrink-0 gap-0.5">
+                  {r.barare.slice(0, 2).map((id) => (
+                    <span key={id} className="size-2 rounded-full" style={{ backgroundColor: farger.get(id) }} />
+                  ))}
+                  {(r.barare.length === 0 || r.utanBarare) && <span className="size-2 rounded-full border border-dashed border-muted-foreground" />}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">{r.text}</span>
+                  {kost && (
+                    <span className="flex items-center gap-1 text-xs font-medium text-accent-strong">
+                      <TriangleAlert className="size-3.5 shrink-0" aria-hidden />
+                      <span className="truncate">{kost}</span>
+                    </span>
+                  )}
+                </span>
+                {visaAntal && (
+                  <span aria-hidden className="shrink-0 text-muted-foreground tabular-nums">
                     {r.antal}
                   </span>
-                  <span className="sr-only">, {r.portioner} portioner.</span>
-                </>
-              )}
-            </span>
-          ))
-        )}
-        {medMaltid && barareText}
-        {saknarText && <span className="text-xs font-medium wrap-anywhere text-accent-strong">{saknarText}</span>}
-        {kost && (
-          <span className="flex items-center gap-1 text-xs font-medium text-accent-strong">
-            <TriangleAlert className="size-3.5 shrink-0" aria-hidden />
-            {kost}
-          </span>
-        )}
-      </span>
-      {!medMaltid && barareText}
-      {!baraMin && (
-        <span className="flex shrink-0 flex-wrap items-center gap-1">
-          {ruta.barare.map((id) => (
-            <Initial key={id} namn={namnFor(id)} farg={farger.get(id)} className="size-[26px] text-xs lg:size-6" />
-          ))}
-          {ruta.utanBarare && (
-            <span aria-hidden className="flex size-[26px] items-center justify-center rounded-full border border-dashed border-muted-foreground text-xs text-muted-foreground lg:size-6">
-              ?
-            </span>
-          )}
-          <span className="sr-only">
-            {ruta.barare.length > 0 && `${uppraknade(ruta.barare.map(namnFor))} bär. `}
-            {ruta.utanBarare && 'Någon rätt är utan bärare.'}
-          </span>
+                )}
+                <span className="sr-only">
+                  {visaAntal && `, ${r.portioner} portioner`}
+                  {r.barare.length > 0 ? `, ${uppraknade(r.barare.map(namnFor))} bär` : ', ingen bär än'}.
+                </span>
+              </span>
+            )
+          })}
+          {ruta.fler > 0 && <span className="py-1.5 pb-0 pl-3.5 text-muted-foreground">och {ruta.fler} till</span>}
         </span>
-      )}
+        {barareText}
+        {saknarText && <span className="text-xs font-medium wrap-anywhere text-accent-strong">{saknarText}</span>}
+      </span>
     </button>,
   )
 }

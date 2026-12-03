@@ -63,30 +63,36 @@ const rutan = (r: ReturnType<typeof rader>) => rutinnehall(r.maltider, uppslag, 
 const underlag = (...r: ReturnType<typeof rader>[]): Underlag => ({ maltider: r.flatMap((x) => x.maltider), atare: r.flatMap((x) => x.atare), uppslag, behov: [oscar], personer })
 
 describe('rutinnehall', () => {
-  it('visar en rad per rätt, flest portioner först, utan märke och förpackning', () => {
+  const kort = (r: ReturnType<typeof rutan>) => r.rader.map((x) => ({ text: x.text, antal: x.antal, barare: x.barare, utan: x.utanBarare }))
+
+  it('visar en rad per rätt med bäraren, flest portioner först, utan märke och förpackning', () => {
     const r = rutan(rader(1, 'lunch', ['soppa', ['o'], 'o'], ['curry', ['a', 'e'], 'a']))
-    expect(r.rader).toEqual([
-      { text: 'Asian Curry', antal: '× 2', portioner: 2 },
-      { text: 'Linssoppa', antal: '× 1', portioner: 1 },
+    expect(kort(r)).toEqual([
+      { text: 'Asian Curry', antal: '× 2', barare: ['a'], utan: false },
+      { text: 'Linssoppa', antal: '× 1', barare: ['o'], utan: false },
     ])
-    expect(r.barare).toEqual(['o', 'a'])
-    expect(r.utanBarare).toBe(false)
+    expect(r.fler).toBe(0)
   })
 
   it('slår inte ihop två rätter till samma personer', () => {
-    expect(rutan(rader(3, 'middag', ['ris', []], ['gryta', []])).rader).toEqual([
-      { text: 'Ris', antal: '× 4', portioner: 4 },
-      { text: 'Linsgryta', antal: '× 4', portioner: 4 },
+    expect(kort(rutan(rader(3, 'middag', ['ris', []], ['gryta', []])))).toEqual([
+      { text: 'Ris', antal: '× 4', barare: [], utan: true },
+      { text: 'Linsgryta', antal: '× 4', barare: [], utan: true },
     ])
   })
 
   it('säger "3 var" när samma rätt ligger flera gånger till alla', () => {
-    expect(rutan(rader(1, 'frukost', ['egen', []], ['egen', []], ['egen', []])).rader).toEqual([{ text: 'Gröt', antal: '3 var', portioner: 12 }])
+    expect(rutan(rader(1, 'frukost', ['egen', []], ['egen', []], ['egen', []])).rader[0]).toMatchObject({ text: 'Gröt', antal: '3 var', portioner: 12 })
   })
 
-  it('säger hur många rätter det är när de är fler än två', () => {
-    const r = rutan(rader(2, 'middag', ['curry', ['o']], ['risotto', ['a']], ['soppa', ['e']]))
-    expect(r).toMatchObject({ rader: [], fler: 3, utanBarare: true })
+  it('visar fyra rätter, och vid fem tre och hur många till', () => {
+    const fyra = rutan(rader(2, 'middag', ['curry', ['o']], ['risotto', ['a']], ['soppa', ['e']], ['gryta', ['m']]))
+    expect(fyra.rader).toHaveLength(4)
+    expect(fyra.fler).toBe(0)
+    const fem = rutan(rader(2, 'middag', ['curry', ['o']], ['risotto', ['a']], ['soppa', ['e']], ['gryta', ['m']], ['ris', []]))
+    expect(fem.rader.map((x) => x.text)).toEqual(['Ris', 'Asian Curry', 'Creamy risotto'])
+    expect(fem.fler).toBe(2)
+    expect(fem.alla).toHaveLength(5)
   })
 
   it('kortar bara påsarnas namn, så att Gryta och Gryta (2) går att skilja åt', () => {
