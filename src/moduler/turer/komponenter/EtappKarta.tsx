@@ -6,7 +6,7 @@ import { GpxPanel, type GpxLage } from '@/moduler/turer/komponenter/GpxPanel'
 import { Kartvy } from '@/moduler/turer/komponenter/Kartvy'
 import { etapprubrik, kmFran, kmText, type Etappdag } from '@/moduler/turer/logik/etapper'
 import { dagsslut, flyttbart, forenkla, gpxDagar, lasGpx, MAX_GPX_BYTE, narmasteIndex, slaIhop } from '@/moduler/turer/logik/gpx'
-import { dagslinjer, forvaldKalla, kartkallor, kmForLinje, linjeKm, MAX_PUNKTER, MIN_PUNKTER, type Kartkalla, type Punkt } from '@/moduler/turer/logik/karta'
+import { dagslinjer, ritfokus, forvaldKalla, kartkallor, kmForLinje, linjeKm, MAX_PUNKTER, MIN_PUNKTER, type Kartkalla, type Punkt } from '@/moduler/turer/logik/karta'
 import { cn } from '@/lib/utils'
 
 /**
@@ -31,6 +31,8 @@ export function EtappKarta({
   const [utkast, setUtkast] = useState<Punkt[]>([])
   const [valdDag, setValdDag] = useState<number>(dagar[0]?.dag ?? 1)
   const [sparar, setSparar] = useState(false)
+  // Ökar när en linje sparas, så att kartan visar alla dagar igen.
+  const [sparade, setSparade] = useState(0)
   const [sparfel, setSparfel] = useState(false)
   const [gpx, setGpx] = useState<GpxLage | null>(null)
   const [gpxSparar, setGpxSparar] = useState<string | null>(null)
@@ -118,6 +120,7 @@ export function EtappKarta({
     }
     setGpxSparar(null)
     setGpx(null)
+    setSparade((n) => n + 1)
   }
 
   function borjaRita(dag: number) {
@@ -140,6 +143,7 @@ export function EtappKarta({
     }
     setRitar(null)
     setUtkast([])
+    setSparade((n) => n + 1)
   }
 
   const valId = useId()
@@ -175,7 +179,8 @@ export function EtappKarta({
                 : undefined
           }
           onTaBortPunkt={ritar !== null ? (i) => setUtkast((u) => u.filter((_, j) => j !== i)) : undefined}
-          omradeNyckel={gpx ? `gpx-${gpx.nummer}` : 'sparade'}
+          omradeNyckel={gpx ? `gpx-${gpx.nummer}` : ritar !== null ? `rita-${ritar}` : `sparade-${sparade}`}
+          fokus={ritar !== null ? ritfokus(linjer, ritar) : null}
           className={ritar !== null || gpx ? 'h-[70vh] max-h-[40rem] min-h-80' : 'h-80 sm:h-[26rem]'}
         />
         {kallor.length === 1 && <p className="text-sm text-muted-foreground">Kartbilden visar bara Norge i detalj. Linjerna går att rita överallt.</p>}

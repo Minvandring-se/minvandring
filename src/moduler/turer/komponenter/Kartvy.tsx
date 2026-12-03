@@ -1,7 +1,7 @@
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { useEffect, useRef, useState } from 'react'
-import { avrundaPunkt, omrade, type Dagslinje, type Kartkalla, type Punkt } from '@/moduler/turer/logik/karta'
+import { avrundaPunkt, dagklass, omrade, type Dagslinje, type Kartkalla, type Punkt } from '@/moduler/turer/logik/karta'
 import { cn } from '@/lib/utils'
 
 // Utan linjer visas fjällen från Jämtland till Lappland.
@@ -25,6 +25,7 @@ export function Kartvy({
   onKlick,
   onTaBortPunkt,
   omradeNyckel = '',
+  fokus = null,
   className,
   etikett = 'Karta över etapperna',
 }: {
@@ -39,6 +40,8 @@ export function Kartvy({
   onTaBortPunkt?: (index: number) => void
   /** När den ändras visas alla linjer igen, till exempel när en GPX-fil har lästs. */
   omradeNyckel?: string | number
+  /** Det kartan visar när omradeNyckel ändras, i stället för alla linjer. En enda punkt visas inzoomad. */
+  fokus?: readonly Punkt[] | null
   className?: string
   etikett?: string
 }) {
@@ -103,24 +106,26 @@ export function Kartvy({
     // Alla linjer först och punkterna sist, så att ingen linje lägger sig över en övernattning.
     for (const { linje } of synliga) {
       L.polyline(linje.map(latlng), { className: 'etapplinje-kant', weight: 8, interactive: false }).addTo(g)
-      L.polyline(linje.map(latlng), { className: 'etapplinje', weight: 4, interactive: false }).addTo(g)
+    }
+    for (const { dag, linje } of synliga) {
+      L.polyline(linje.map(latlng), { className: `etapplinje ${dagklass(dag.dag)}`, weight: 4, interactive: false }).addTo(g)
     }
     for (const { dag, linje } of synliga) {
       const natt = dag.etapp?.natt ?? dag.etapp?.till ?? null
-      L.circleMarker(latlng(linje[linje.length - 1]), { className: 'etapppunkt', radius: 7, weight: 2 })
+      L.circleMarker(latlng(linje[linje.length - 1]), { className: `etapppunkt ${dagklass(dag.dag)}`, radius: 7, weight: 2 })
         .bindTooltip(`Dag ${dag.dag}${natt ? `: ${natt}` : ''}`)
         .addTo(g)
     }
     if (ritar !== null && utkast.length > 0) {
       if (utkast.length > 1) {
         L.polyline(utkast.map(latlng), { className: 'etapplinje-kant', weight: 8, interactive: false }).addTo(g)
-        L.polyline(utkast.map(latlng), { className: 'etapplinje-ritas', weight: 4, interactive: false }).addTo(g)
+        L.polyline(utkast.map(latlng), { className: `etapplinje-ritas ${dagklass(ritar)}`, weight: 4, interactive: false }).addTo(g)
       }
       // Varje punkt i utkastet syns och går att ta bort med högerklick eller ett långt tryck. Ett tryck på en punkt
       // lägger inte till en ny.
       utkast.forEach((p, i) => {
         const sista = i === utkast.length - 1
-        L.circleMarker(latlng(p), { className: 'etapppunkt-ritas', radius: sista ? 7 : 5, weight: 2, bubblingMouseEvents: false })
+        L.circleMarker(latlng(p), { className: `etapppunkt-ritas ${dagklass(ritar)}`, radius: sista ? 7 : 5, weight: 2, bubblingMouseEvents: false })
           .on('contextmenu', (e: L.LeafletMouseEvent) => {
             L.DomEvent.preventDefault(e.originalEvent)
             taBort.current?.(i)
@@ -129,14 +134,15 @@ export function Kartvy({
       })
     }
     if (anpassadFor.current !== omradeNyckel) {
-      const o = omrade(linjer.map((l) => l.linje))
+      const o = omrade(fokus && fokus.length > 0 ? [fokus] : linjer.map((l) => l.linje))
       if (o) {
         k.invalidateSize()
-        k.fitBounds(o, { padding: [24, 24], maxZoom: 13 })
+        if (o[0][0] === o[1][0] && o[0][1] === o[1][1]) k.setView(o[0], Math.max(k.getZoom(), 12))
+        else k.fitBounds(o, { padding: [24, 24], maxZoom: 13 })
         anpassadFor.current = omradeNyckel
       }
     }
-  }, [linjer, ritar, utkast, omradeNyckel])
+  }, [linjer, ritar, utkast, omradeNyckel, fokus])
 
   // Medan man trycker ut punkter zoomar inte ett dubbeltryck, så att två snabba tryck blir två punkter.
   const klickbar = onKlick !== undefined

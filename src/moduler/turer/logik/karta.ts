@@ -65,6 +65,25 @@ export function tolkaLinje(varde: unknown): Punkt[] | null {
   return varde.every(arPunkt) ? (varde as Punkt[]) : null
 }
 
+/** Antalet nyanser för dagarnas linjer (--color-kartdag-1 till -6 i src/index.css). Sedan börjar de om. */
+export const DAGNYANSER = 6
+
+/** CSS-klassen med dagens nyans: dag 1 och dag 7 får kartdag-1. */
+export function dagklass(dag: number): string {
+  return `kartdag-${((Math.max(1, dag) - 1) % DAGNYANSER) + 1}`
+}
+
+/**
+ * Vad kartan ska visa när man börjar rita en dag: dagens linje om den finns, annars förra dagens slut, där dagen börjar.
+ * null betyder att kartan stannar där den är.
+ */
+export function ritfokus(linjer: readonly Dagslinje[], dag: number): Punkt[] | null {
+  const egen = linjer.find((l) => l.dag.dag === dag)
+  if (egen) return egen.linje
+  const forra = linjer.filter((l) => l.dag.dag < dag).at(-1)
+  return forra ? [forra.linje[forra.linje.length - 1]] : null
+}
+
 export interface Dagslinje {
   dag: Etappdag
   linje: Punkt[]

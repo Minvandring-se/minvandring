@@ -23,6 +23,12 @@
   /* Linjerna på kartan. Samma i ljust och mörkt läge, eftersom kartbilden alltid är ljus. */
   --color-kartlinje: #b3402a;
   --color-kartlinje-kant: #ffffff;
+  --color-kartdag-1: #b3402a;
+  --color-kartdag-2: #7a2418;
+  --color-kartdag-3: #d8692e;
+  --color-kartdag-4: #9b2f55;
+  --color-kartdag-5: #a9561c;
+  --color-kartdag-6: #c23a3a;
   --color-accent-soft: #f5e4dc;
   /* Text i accentfärg, på accent-soft eller på ytorna. */
   --color-accent-strong: #7a3a24;
@@ -174,6 +180,12 @@ html[data-tema='mork'] {
   --color-accent: #e0a37f;
   --color-kartlinje: #b3402a;
   --color-kartlinje-kant: #ffffff;
+  --color-kartdag-1: #b3402a;
+  --color-kartdag-2: #7a2418;
+  --color-kartdag-3: #d8692e;
+  --color-kartdag-4: #9b2f55;
+  --color-kartdag-5: #a9561c;
+  --color-kartdag-6: #c23a3a;
   --color-accent-soft: #3a2a22;
   --color-accent-strong: #f0c2a6;
   --color-hjortron: #f0b84a;
@@ -223,6 +235,12 @@ html[data-tema='mork'] {
     --color-accent: #e0a37f;
     --color-kartlinje: #b3402a;
     --color-kartlinje-kant: #ffffff;
+    --color-kartdag-1: #b3402a;
+    --color-kartdag-2: #7a2418;
+    --color-kartdag-3: #d8692e;
+    --color-kartdag-4: #9b2f55;
+    --color-kartdag-5: #a9561c;
+    --color-kartdag-6: #c23a3a;
     --color-accent-soft: #3a2a22;
     --color-accent-strong: #f0c2a6;
     --color-hjortron: #f0b84a;
@@ -433,39 +451,58 @@ input::-ms-clear {
   stroke: var(--color-kartlinje-kant);
   stroke-opacity: 0.9;
 }
-.etapplinje {
-  stroke: var(--color-kartlinje);
+/* Varje dag har sin nyans, och efter sex dagar börjar nyanserna om. Utkastet har dagens nyans, streckad. */
+.etapplinje,
+.etapplinje-ritas {
+  stroke: var(--kartdag, var(--color-kartlinje));
 }
 .etapplinje-ritas {
-  stroke: var(--color-kartlinje);
   stroke-dasharray: 8 6;
 }
 .etapppunkt,
 .etapppunkt-ritas {
   stroke: var(--color-kartlinje-kant);
-  fill: var(--color-kartlinje);
+  fill: var(--kartdag, var(--color-kartlinje));
   fill-opacity: 1;
+}
+.kartdag-1 {
+  --kartdag: var(--color-kartdag-1);
+}
+.kartdag-2 {
+  --kartdag: var(--color-kartdag-2);
+}
+.kartdag-3 {
+  --kartdag: var(--color-kartdag-3);
+}
+.kartdag-4 {
+  --kartdag: var(--color-kartdag-4);
+}
+.kartdag-5 {
+  --kartdag: var(--color-kartdag-5);
+}
+.kartdag-6 {
+  --kartdag: var(--color-kartdag-6);
 }
 .leaflet-container.karta-ritar {
   cursor: crosshair;
 }
-.leaflet-container {
+.leaflet-container.leaflet-container {
   font-family: var(--font-sans);
   background: var(--color-muted);
 }
-.leaflet-container .leaflet-bar a,
-.leaflet-container.leaflet-touch .leaflet-bar a {
+.leaflet-container .leaflet-control-zoom.leaflet-bar a,
+.leaflet-container.leaflet-touch .leaflet-control-zoom.leaflet-bar a {
   width: 44px;
   height: 44px;
   line-height: 44px;
   color: var(--color-foreground);
   background: var(--color-card);
 }
-.leaflet-container .leaflet-bar a:hover,
-.leaflet-container .leaflet-bar a:focus-visible {
+.leaflet-container .leaflet-control-zoom.leaflet-bar a:hover,
+.leaflet-container .leaflet-control-zoom.leaflet-bar a:focus-visible {
   background: var(--color-primary-soft);
 }
-.leaflet-container .leaflet-bar a:focus-visible {
+.leaflet-container .leaflet-control-zoom.leaflet-bar a:focus-visible {
   outline: 2px solid var(--color-ring);
   outline-offset: 2px;
 }

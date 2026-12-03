@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { arINorge, avrundaPunkt, dagslinjer, avstandKm, forvaldKalla, kartkallor, kmForLinje, linjeKm, omrade, tolkaLinje, type Punkt } from './karta'
+import { arINorge, avrundaPunkt, dagklass, dagslinjer, ritfokus, avstandKm, forvaldKalla, kartkallor, kmForLinje, linjeKm, omrade, tolkaLinje, type Punkt } from './karta'
 
 const ABISKO: Punkt = [18.7936, 68.3584]
 const ABISKOJAURE: Punkt = [18.5933, 68.2895]
@@ -95,5 +95,20 @@ describe('dagarnas linjer', () => {
       { dag: 4, etapp: etapp(4, [ABISKOJAURE, NARVIK]), efterTuren: false },
     ]
     expect(dagslinjer(dagar).map((d) => d.dag.dag)).toEqual([1, 4])
+  })
+})
+
+describe('dagarnas nyanser och fokus', () => {
+  it('ger varje dag en nyans som börjar om efter sex', () => {
+    expect([1, 2, 6, 7, 13].map(dagklass)).toEqual(['kartdag-1', 'kartdag-2', 'kartdag-6', 'kartdag-1', 'kartdag-1'])
+  })
+
+  it('visar dagens linje, annars förra dagens slut', () => {
+    const l = (dag: number, linje: Punkt[]) => ({ dag: { dag, etapp: null, efterTuren: false }, linje })
+    const linjer = [l(1, [ABISKO, ABISKOJAURE]), l(3, [NARVIK, ABISKO])]
+    expect(ritfokus(linjer, 1)).toEqual([ABISKO, ABISKOJAURE])
+    expect(ritfokus(linjer, 2)).toEqual([ABISKOJAURE])
+    expect(ritfokus(linjer, 5)).toEqual([ABISKO])
+    expect(ritfokus([], 1)).toBeNull()
   })
 })
