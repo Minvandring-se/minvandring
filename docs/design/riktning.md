@@ -27,6 +27,7 @@ Läs den här listan innan du bygger en ny sida eller funktion. Skriv inga egna 
 | Siffror | `Nyckeltal` eller `Specrutor`, och `Framsteg` eller `Matare` för en andel |
 | En lista med namn till vänster och vikt eller knapp till höger | `listbredd` (`src/lib/utils.ts`) på listan, så att det som hör ihop inte hamnar långt isär på dator, eller två kolumner (packlistan). Tal och enhet i text hålls ihop med `hallIhop` (`src/lib/texter.ts`) |
 | Etiketter | `Bricka` |
+| Bocka av något i en lista (inköpslistan) | `Avbockning`, den runda rutan, i en label med texten så att hela raden är tryckytan |
 | Tomt, laddar eller fel | `TomtLage`, `Laddar` med `Skelett` och `Laddfel` |
 | Något som inte är byggt | `KommerSnart` med exempel ur `src/lib/exempeldata.ts` |
 | Logik (vikt, mat, datum, text, sök) | Rena funktioner i modulens `logik/` (`src/moduler/<modul>/logik/`) med test bredvid, eller i `src/lib` när flera moduler använder dem. Datum i `src/lib/datum.ts`, texter som ska vara likadana i `src/lib/texter.ts`, sök i `src/lib/sok.ts` |

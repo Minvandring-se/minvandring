@@ -45,14 +45,28 @@ function rita(kanAndra: boolean) {
 }
 
 describe('Inkopslista', () => {
-  it('grupperar per person och avdelning, med det som ingen köper sist och utan bock', () => {
+  it('ordnar efter butiksavdelning, med vem som köper på raden och mängden nära namnet', () => {
     const html = rita(true)
-    expect(html.indexOf('Oscar (du)')).toBeLessThan(html.indexOf('Lisa'))
-    expect(html.indexOf('Lisa')).toBeLessThan(html.indexOf('Ingen köper än'))
     expect(html).toContain('Mejeri och ägg')
+    expect(html).toContain('Mjölk, 6\u00a0dl')
+    expect(html).toContain('Du köper')
+    expect(html).toContain('Lisa köper')
+    expect(html).toContain('Ingen köper än')
+    expect(html).toContain('Hela gruppen')
+    expect(html).toContain('Mina inköp')
     expect(html).toContain('1 av 2 klara')
-    // Ägaren bockar åt Oscar och Lisa, men det som ingen köper har ingen ruta.
+    // Ägaren bockar åt Oscar och Lisa, men det som ingen köper har ingen ruta. Rutorna är runda.
     expect(html.match(/type="checkbox"/g)?.length).toBe(1 + 2)
+    expect(html).toContain('rounded-full border-2')
+  })
+
+  it('säger matsedeln när listan är tom', () => {
+    const html = renderToStaticMarkup(
+      <MemoryRouter>
+        <Inkopslista rader={[]} personer={personer} farger={new Map()} kanAndra mittDeltagareId="oscar" skafferi={[]} utskrift="/x" onBocka={async () => true} onAvdelning={async () => true} />
+      </MemoryRouter>,
+    )
+    expect(html).toContain('Listan fylls på när ni lägger rätter i matsedeln.')
   })
 
   it('låter en läsare bocka av bara sitt eget', () => {
@@ -81,6 +95,27 @@ describe('Inkopslista, ändrad mängd', () => {
       </MemoryRouter>,
     )
     expect(html).toContain('Mängden har ändrats sedan du bockade av (var 1 dl)')
-    expect(html).not.toContain('checked')
+    expect(html).not.toMatch(/ checked=""/)
+  })
+
+  it('säger vem som köpte på någon annans rad, inte du', () => {
+    const html = renderToStaticMarkup(
+      <MemoryRouter>
+        <Inkopslista
+          rader={[{ ...rad('Havregryn', 'lisa'), mangd: '3 påsar', kopTill: '1 påse', kopt: '2 påsar' }, { ...rad('Mjölk', 'lisa'), andradFran: '1 dl' }]}
+          personer={personer}
+          farger={new Map()}
+          kanAndra
+          mittDeltagareId="oscar"
+          skafferi={[]}
+          utskrift="/tur/t/mat/inkopslista"
+          onBocka={async () => true}
+          onAvdelning={async () => true}
+        />
+      </MemoryRouter>,
+    )
+    expect(html).toContain('Lisa har köpt 2 påsar, och 3 påsar behövs nu.')
+    expect(html).toContain('Mängden har ändrats sedan Lisa bockade av (var 1 dl)')
+    expect(html).not.toContain('Du har köpt')
   })
 })

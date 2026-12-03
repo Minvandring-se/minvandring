@@ -3,27 +3,26 @@ import { Ikon } from '@/components/ikoner/Ikon'
 import { useId, useState } from 'react'
 import { Link } from 'react-router'
 import { TomtLage } from '@/components/app/TomtLage'
-import { Initial } from '@/moduler/mat/komponenter/Initial'
-import { PasNamn } from '@/moduler/mat/komponenter/PasNamn'
 import type { Person } from '@/moduler/mat/komponenter/RadPanel'
+import { Avbockning } from '@/components/ui/avbockning'
+import { Bricka } from '@/components/ui/bricka'
 import { knappStil } from '@/components/ui/knappStil'
 import { Sektion } from '@/components/ui/sektion'
 import { Select } from '@/components/ui/select'
+import { Valchips } from '@/components/ui/valchips'
 import { AVDELNINGAR } from '@/moduler/mat/logik/handla'
-import { handlagrupper, inkopsraknare, type Handlarad, type Onodigt } from '@/moduler/mat/logik/handlingslista'
-import { bokadText, hemma, jamforDatum, kopText, ledigaHemma, manadOchAr, utgangPerPase } from '@/moduler/mat/logik/skafferi'
+import { avdelningsgrupper, inkopsraknare, kopradtext, type Handlarad, type Onodigt } from '@/moduler/mat/logik/handlingslista'
+import { bokadText, hemma, jamforDatum, ledigaHemma, manadOchAr, utgangPerPase } from '@/moduler/mat/logik/skafferi'
 import { lokaltDatum } from '@/moduler/turer'
 import type { Skafferirad } from '@/lib/typer'
 import { Button } from '@/components/ui/button'
 import { cn, listbredd } from '@/lib/utils'
 
-const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
-
 /**
- * Inköpslistan: det var och en köper, grupperat per person och butiksavdelning, och det som ingen köper än sist.
- * Var och en köper det hen bär (Vem bär maten på fliken Packning). Ägare och redigerare bockar av åt alla och väljer avdelning för
- * varorna. Var och en, även en läsare, bockar av sitt eget. Det man har hemma i sitt skafferi står bara i ens egen
- * lista, eftersom skafferiet är privat.
+ * Inköpslistan efter butiksavdelning: en rad per vara eller påse och köpare, med mängden nära namnet ("Köp 15 påsar
+ * Krispig granola") och vem som köper till höger. Var och en köper det hen bär (Vem bär maten på fliken Packning).
+ * Ägare och redigerare bockar av åt alla och väljer avdelning för varorna. Var och en, även en läsare, bockar av sitt
+ * eget. Det man har hemma i sitt skafferi räknas bara av på ens egna rader, eftersom skafferiet är privat.
  */
 export function Inkopslista({
   rader,
@@ -65,25 +64,28 @@ export function Inkopslista({
   const [andraAvdelning, setAndraAvdelning] = useState(false)
   const [fel, setFel] = useState(false)
   const visade = bara === 'mitt' && mittDeltagareId ? rader.filter((r) => r.kopare === mittDeltagareId) : rader
-  const grupper = handlagrupper(
+  const grupper = avdelningsgrupper(
     visade,
     personer.map((p) => p.id),
   )
-  // Räknaren följer det som visas, så att Bara mitt räknar de egna raderna.
+  // Räknaren följer det som visas, så att Mina inköp räknar de egna raderna.
   const { klara, totalt } = inkopsraknare(visade)
+  const namnFor = (id: string) => personer.find((p) => p.id === id)?.namn ?? 'En tidigare deltagare'
 
   const idag = lokaltDatum()
   // En påse räknas som hemma om bäst före är på eller efter turens första dag, eller saknas.
   const iSkafferiet = ledigaHemma(hemma(skafferi, jamforDatum(avresa, idag)), bokade)
   const utgangen = utgangPerPase(skafferi, avresa, idag)
-  /** Det ens eget skafferi säger om en påse man själv köper. */
-  const skafferiFor = (r: Handlarad): { text: string | null; bastFore: string | null } | null => {
+  /** Det ens eget skafferi säger om en påse man själv köper: hur många man har hemma, bokade och bäst före. */
+  const skafferiFor = (r: Handlarad): Skafferiinfo | null => {
     if (r.typ !== 'pase' || !r.matproduktId || !mittDeltagareId || r.kopare !== mittDeltagareId) return null
     const rad = skafferi.find((s) => s.matprodukt_id === r.matproduktId)
-    const text = [kopText(r.pasar ?? 0, iSkafferiet.get(r.matproduktId) ?? 0), bokadText(bokade.get(r.matproduktId) ?? 0)].filter(Boolean).join(' ') || null
     const utgang = utgangen.get(r.matproduktId)
-    const bastFore = rad?.bast_fore && utgang ? `${utgang === 'gatt_ut' ? 'Har gått ut' : 'Går ut före turen'} (bäst före ${manadOchAr(rad.bast_fore)})` : null
-    return text || bastFore ? { text, bastFore } : null
+    return {
+      hemma: iSkafferiet.get(r.matproduktId) ?? 0,
+      bokat: bokadText(bokade.get(r.matproduktId) ?? 0),
+      bastFore: rad?.bast_fore && utgang ? `${utgang === 'gatt_ut' ? 'Har gått ut' : 'Går ut före turen'} (bäst före ${manadOchAr(rad.bast_fore)})` : null,
+    }
   }
 
   async function gor(fn: () => Promise<boolean>) {
@@ -93,33 +95,12 @@ export function Inkopslista({
   return (
     <Sektion rubrik="Inköpslista" ikon={<Ikon namn="inkopslista" storlek={28} className="text-primary" />} atgard={totalt > 0 && <span className="text-sm text-muted-foreground tabular-nums">{klara} av {totalt} klara</span>}>
       {rader.length === 0 ? (
-        <TomtLage kompakt text="Listan fylls på när ni lägger rätter i matplanen." />
+        <TomtLage kompakt text="Listan fylls på när ni lägger rätter i matsedeln." />
       ) : (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center gap-2">
             {mittDeltagareId && (
-              <div role="group" aria-label="Visa" className="flex gap-2">
-                {(
-                  [
-                    ['alla', 'Alla'],
-                    ['mitt', 'Bara mitt'],
-                  ] as const
-                ).map(([varde, text]) => (
-                  <button
-                    key={varde}
-                    type="button"
-                    aria-pressed={bara === varde}
-                    onClick={() => setBara(varde)}
-                    className={cn(
-                      'h-11 rounded-full border px-4 text-sm font-medium transition-colors',
-                      fokus,
-                      bara === varde ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card hover:bg-muted',
-                    )}
-                  >
-                    {text}
-                  </button>
-                ))}
-              </div>
+              <Valchips etikett="Visa inköpen för" alla="Hela gruppen" val={[{ nyckel: 'mitt', namn: 'Mina inköp' }]} vald={bara === 'mitt' ? 'mitt' : ''} onValj={(v) => setBara(v === 'mitt' ? 'mitt' : 'alla')} />
             )}
             <Link to={utskrift} className={cn(knappStil({ variant: 'outline' }), 'ml-auto')}>
               <Printer className="size-4" aria-hidden />
@@ -138,37 +119,30 @@ export function Inkopslista({
             </p>
           )}
           {grupper.length === 0 && <p className="text-muted-foreground">Du köper inget än. Ta en rätt i ”Vem bär maten” under Packning, så hamnar varorna i din lista.</p>}
-          {grupper.map((g) => {
-            const person = personer.find((p) => p.id === g.kopare)
-            const namn = g.kopare === null ? 'Ingen köper än' : (person?.namn ?? 'Inte längre med i turen')
-            return (
-              <div key={g.kopare ?? 'ingen'} className="space-y-3">
-                <h3 className={cn('flex items-center gap-3 text-base', g.kopare === null && 'text-accent-strong')}>
-                  {g.kopare !== null && <Initial namn={namn} farg={farger.get(g.kopare)} className="size-8 text-sm" />}
-                  <span className="min-w-0 wrap-anywhere">{g.kopare === mittDeltagareId ? `${namn} (du)` : namn}</span>
-                </h3>
-                {g.kopare === null && <p className="-mt-2 text-sm text-muted-foreground">Välj vem som bär rätterna i ”Vem bär maten” under Packning, så hamnar varorna i hens lista.</p>}
-                {g.avdelningar.map((a) => (
-                  <div key={a.avdelning} className="space-y-0.5">
-                    <h4 className="font-sans text-sm font-semibold text-muted-foreground">{AVDELNINGAR.find((x) => x.nyckel === a.avdelning)!.etikett}</h4>
-                    <ul className={cn('divide-y divide-border', listbredd)}>
-                      {a.rader.map((r) => (
-                        <Rad
-                          key={r.nyckel}
-                          rad={r}
-                          kanBocka={r.kopare !== null && (kanAndra || r.kopare === mittDeltagareId)}
-                          skafferi={skafferiFor(r)}
-                          andraAvdelning={andraAvdelning && kanAndra && r.typ === 'vara'}
-                          onBocka={(klart) => gor(() => onBocka(r, klart))}
-                          onAvdelning={(avd) => gor(() => onAvdelning(r.id, avd))}
-                        />
-                      ))}
-                    </ul>
-                  </div>
+          {grupper.map((g) => (
+            <section key={g.avdelning} aria-label={AVDELNINGAR.find((x) => x.nyckel === g.avdelning)!.etikett} className="space-y-1">
+              <h3 className="font-sans text-xs font-semibold tracking-wide text-muted-foreground uppercase">{AVDELNINGAR.find((x) => x.nyckel === g.avdelning)!.etikett}</h3>
+              <ul className={cn('divide-y divide-border', listbredd)}>
+                {g.rader.map((r) => (
+                  <Rad
+                    key={r.nyckel}
+                    rad={r}
+                    kanBocka={r.kopare !== null && (kanAndra || r.kopare === mittDeltagareId)}
+                    kopare={bara === 'alla' ? (r.kopare === null ? null : r.kopare === mittDeltagareId ? 'Du' : namnFor(r.kopare)) : undefined}
+                    kopareFarg={r.kopare ? farger.get(r.kopare) : undefined}
+                    vem={r.kopare === mittDeltagareId ? 'du' : r.kopare ? namnFor(r.kopare) : 'någon'}
+                    skafferi={skafferiFor(r)}
+                    andraAvdelning={andraAvdelning && kanAndra && r.typ === 'vara'}
+                    onBocka={(klart) => gor(() => onBocka(r, klart))}
+                    onAvdelning={(avd) => gor(() => onAvdelning(r.id, avd))}
+                  />
                 ))}
-              </div>
-            )
-          })}
+              </ul>
+            </section>
+          ))}
+          {visade.some((r) => r.kopare === null) && (
+            <p className="text-sm text-muted-foreground">Ingen köper det här än, eftersom ingen bär rätten. Välj vem som bär i ”Vem bär maten” under Packning.</p>
+          )}
           {onodiga.length > 0 && (
             <div className="space-y-1 border-t border-border pt-4">
               <h3 className="text-base">Köpt men behövs inte längre</h3>
@@ -201,10 +175,23 @@ export function Inkopslista({
   )
 }
 
-/** En vara eller påse: bocken, namnet och mängden på en rad. */
+/** Det ens eget skafferi säger om en påse man själv köper. */
+interface Skafferiinfo {
+  hemma: number
+  bokat: string | null
+  bastFore: string | null
+}
+
+/**
+ * En vara eller påse: den runda bocken, namnet med mängden ("Köp 15 påsar Krispig granola" eller "Ris, 400 g") och
+ * förklaringen under, och till höger vem som köper. vem är "du" eller köparens namn, för texterna om köpet.
+ */
 function Rad({
   rad,
   kanBocka,
+  kopare,
+  kopareFarg,
+  vem,
   skafferi,
   andraAvdelning,
   onBocka,
@@ -212,49 +199,73 @@ function Rad({
 }: {
   rad: Handlarad
   kanBocka: boolean
-  skafferi: { text: string | null; bastFore: string | null } | null
+  /** "Du", köparens namn, null när ingen köper, eller undefined när köparen inte visas (Mina inköp). */
+  kopare?: string | null
+  /** Köparens personfärg, för pricken i etiketten. */
+  kopareFarg?: string
+  vem: string
+  skafferi: Skafferiinfo | null
   andraAvdelning: boolean
   onBocka: (klart: boolean) => void
   onAvdelning: (avdelning: string | null) => void
 }) {
   const id = useId()
+  const text = kopradtext(rad, skafferi ? skafferi.hemma : null)
+  // Märke och originalnamn under en påse med svenskt namn, och märket under en påse utan.
+  const ursprung = rad.pase ? [rad.pase.marke, rad.pase.svenskt_namn && rad.pase.svenskt_namn.toLowerCase() !== rad.pase.namn.toLowerCase() ? rad.pase.namn : null].filter(Boolean).join(', ') : null
   const innehall = (
-    <>
-      <span className={cn('min-w-0 flex-1 break-words', rad.klart && 'text-muted-foreground line-through')}>
-        {rad.pase ? <PasNamn marke={rad.pase.marke} namn={rad.pase.namn} /> : rad.namn}
-        {rad.hemifran && <span className="text-sm text-muted-foreground"> (hemifrån)</span>}
+    <span className="min-w-0 flex-1 py-1.5">
+      <span className={cn('block font-medium break-words', rad.klart && 'text-muted-foreground line-through')}>
+        {text.rubrik}
+        {rad.hemifran && <span className="font-normal text-muted-foreground"> (hemifrån)</span>}
+        {rad.klart && !kanBocka && <span className="sr-only">, köpt</span>}
       </span>
-      {rad.mangd && <span className="shrink-0 text-sm tabular-nums">{rad.mangd}</span>}
-    </>
+      {ursprung && <span className="block text-xs text-muted-foreground">{ursprung}</span>}
+      {text.under && <span className="block text-sm text-muted-foreground tabular-nums">{text.under}</span>}
+    </span>
   )
+  const etikett =
+    kopare === undefined ? null : kopare === null ? (
+      <span className="shrink-0 rounded-full border border-dashed border-accent px-2.5 py-0.5 text-xs font-medium text-accent-strong">Ingen köper än</span>
+    ) : (
+      <Bricka className="shrink-0">
+        {kopareFarg && <span aria-hidden className="size-2 rounded-full" style={{ backgroundColor: kopareFarg }} />}
+        {kopare} köper
+      </Bricka>
+    )
   return (
     <li className="py-0.5">
       {kanBocka ? (
         <label className="flex min-h-11 cursor-pointer items-center gap-3">
-          <input type="checkbox" checked={rad.klart} onChange={(e) => onBocka(e.target.checked)} className="size-5 shrink-0 accent-primary" />
+          <Avbockning checked={rad.klart} onChange={(e) => onBocka(e.target.checked)} />
           {innehall}
+          {etikett}
         </label>
       ) : (
-        <p className={cn('flex min-h-11 items-center gap-3', rad.kopare !== null && 'pl-8')}>{innehall}</p>
+        <p className="flex min-h-11 items-center gap-3 pl-9">
+          {innehall}
+          {etikett}
+        </p>
       )}
       {rad.kopTill && (
-        <p className="pb-2 pl-8 text-sm font-medium text-accent-strong">
-          Köp {rad.kopTill} till<span className="block font-normal text-muted-foreground">Du har köpt {rad.kopt}, och {rad.mangd} behövs nu.</span>
+        <p className="pb-2 pl-9 text-sm font-medium text-accent-strong">
+          Köp {rad.kopTill} till
+          <span className="block font-normal text-muted-foreground">{`${vem === 'du' ? 'Du' : vem} har köpt ${rad.kopt}, och ${rad.mangd} behövs nu.`}</span>
         </p>
       )}
       {rad.andradFran !== null && (
-        <p className="pb-2 pl-8 text-sm font-medium text-accent-strong">
-          Mängden har ändrats sedan du bockade av{rad.andradFran ? ` (var ${rad.andradFran})` : ''}
+        <p className="pb-2 pl-9 text-sm font-medium text-accent-strong">
+          {`Mängden har ändrats sedan ${vem} bockade av${rad.andradFran ? ` (var ${rad.andradFran})` : ''}`}
         </p>
       )}
-      {skafferi && (
-        <p className="pb-2 pl-8 text-sm">
-          {skafferi.text && <span className="block font-medium text-primary">{skafferi.text}</span>}
+      {skafferi && (skafferi.bokat || skafferi.bastFore) && (
+        <p className="pb-2 pl-9 text-sm">
+          {skafferi.bokat && <span className="block text-muted-foreground">{skafferi.bokat}</span>}
           {skafferi.bastFore && <span className="block font-medium text-accent-strong">{skafferi.bastFore}</span>}
         </p>
       )}
       {andraAvdelning && (
-        <div className="space-y-1 pb-2 pl-8">
+        <div className="space-y-1 pb-2 pl-9">
           <label htmlFor={`${id}-avdelning`} className="block text-sm text-muted-foreground">
             Butiksavdelning för {rad.namn}
           </label>

@@ -4,7 +4,7 @@ Maten: matplanen i turen och inköpslistan, och Matplanering med matkatalogen, b
 
 ## Sidor
 
-- `/tur/:id/mat`: maten i turen (`TurMat`) i två delar, Matsedel (`Matsedel`) och Inköpslista (`?del=inkop`). Matsedeln är ett rutnät på dator (`Matrutnat`) och dagvyn (`?dagen=2` eller `?dagen=2-lunch`, `Dagvy` med `Maltidskolumn` och `Rattrad`). I mobil är det en dag i taget (`Mobildag`) och ett blad per måltid. Personfiltret (`Personfilter`, `?visa=`) visar en person åt gången med de andras rätter nedtonade,. Varje rad visar vilka som äter till vänster (`Atare`: Alla, initialerna eller 3 av 4) och bäraren med en ryggsäck till höger (`Barare`). Vem bär maten (`VemBarMaten`) visas på fliken Packning.
+- `/tur/:id/mat`: maten i turen (`TurMat`) i två delar, Matsedel (`Matsedel`) och Inköpslista (`?del=inkop`). Matsedeln är ett rutnät på dator (`Matrutnat`) och dagvyn (`?dagen=2` eller `?dagen=2-lunch`, `Dagvy` med `Maltidskolumn` och `Rattrad`). I mobil är det en dag i taget (`Mobildag`) och ett blad per måltid. Personfiltret (`Personfilter`, `?visa=`) visar en person åt gången med de andras rätter nedtonade. Varje rad visar vilka som äter till vänster (`Atare`: Alla, initialerna eller 3 av 4) och bäraren med en ryggsäck till höger (`Barare`). Vem bär maten (`VemBarMaten`) visas på fliken Packning.
 - `/tur/:id/mat/inkopslista`: inköpslistan (`TurInkopslista`), per person och butiksavdelning.
 - `/matplanering`: Matplanering (`Matplanering`), med `katalog` (`Matkatalog`), `skafferi` (`Skafferi`), `recept` och `recept/:id` (`Recept`, `Receptsida`) och `tips` och `tips/:nyckel` (`Mattips`, `Mattipsartikel`).
 - `/matplanering/katalog/torka-sjalv/:slug`: den gamla adressen till Torka själv, som leder vidare (`Torkapost`).
@@ -23,7 +23,7 @@ En måltid ligger på `maltider.dag` och `maltider.reservdag`: Dag 3 är (3, fal
 - Ny och ändrad egen rätt: `Ingredienslista` (en rad per ingrediens med sökfält, mängd och enhet, och näringen under) i steg 2 i Lägg till, i `RattPanel` (Ändra rätten, från pennan i Lägg till och från Lägg till ingredienser eller Ändra rätten i dagvyn via `AndraRatt`) och i receptformuläret (`EgenRattFormular`). Mängderna skrivs för dem som äter och sparas per portion (`tolkaRattformular` och `raderTillFalt` med portioner, avrundning i `avrundadMangd`).
 - `komponenter/Rattnamn.tsx`: rättens namn i rutor och rader bryts bara mellan ord, och ett för långt ord kortas med "…".
 - `logik/matsedel.ts`: vad som står i en ruta (`rutinnehall`), vem som saknar mat, kostvarningarna för dem som äter (`varningarForRad`), `dagsstatus` och `statusdelar`. Reservdagarna räknas inte som saknade eller i energisnittet, men i inköp och vikt.
-- `logik/handlingslista.ts`: inköpslistan efter vem som bär och vem som äter, och `matviktPerDeltagare`.
+- `logik/handlingslista.ts`: inköpslistan efter vem som bär och vem som äter, och `matviktPerDeltagare`. På fliken visas den efter butiksavdelning (`avdelningsgrupper`) med mängden nära namnet (`kopradtext`: "Köp 15 påsar Krispig granola" och "16 behövs till turen, 1 finns hemma" på ens egna rader) och vem som köper till höger, med den runda `Avbockning` ur `src/components/ui/`.
 - `logik/matvikt.ts`: hur matens vikt delas mellan deltagarna (`matandelar`, `matvikter`). Packning läser från mat, och mat använder aldrig packning (`src/moduler.test.ts`).
 - `logik/handla.ts`: enheterna (`ENHETER`) och butiksavdelningarna (`AVDELNINGAR`).
 - `logik/kost.ts`: allergener och kostval, och `varningarForRatt`.
