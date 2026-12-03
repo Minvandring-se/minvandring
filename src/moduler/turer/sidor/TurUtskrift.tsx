@@ -196,7 +196,7 @@ function Packning({ deltagare, lista }: { deltagare: DeltagareRad[]; lista: Pack
   const { personer, ingenBar } = packPerPerson(lista.rader, lista.status, deltagare)
   const utanVikt = personer.flatMap((p) => p.rader.filter((r) => r.vikt === null).map((r) => `${r.namn} (${p.namn})`))
   return (
-    <Del rubrik="Vem tar med vad">
+    <Del rubrik="Vem bär vad">
       {personer.length === 0 && ingenBar.length === 0 && <p className="text-muted-foreground">Packlistan är tom.</p>}
       {utanVikt.length > 0 && (
         <p className="break-words">

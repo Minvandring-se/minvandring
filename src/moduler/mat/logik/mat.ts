@@ -172,17 +172,17 @@ export interface Plats {
 }
 
 /**
- * Huvudmåltiderna (frukost, lunch och middag) som saknar en rätt, i ordning: dag för dag med reservdagarna sist,
- * och inom dagen frukost, lunch och middag. Mellanmål är frivilliga och räknas inte. En rad räknas bara på en dag som
+ * Huvudmåltiderna (frukost, lunch och middag) som saknar en rätt, i ordning: dag för dag, och inom dagen frukost, lunch
+ * och middag. Mellanmål är frivilliga och räknas inte, och inte heller reservdagarna. En rad räknas bara på en dag som
  * finns i turen. Samma regel används överallt där saknade måltider visas.
  */
 export function saknadeMaltider(dagar: readonly Matdag[], maltider: readonly Pick<Maltidsrad, 'dag' | 'maltid'>[]): Plats[] {
   const har = new Set(maltider.map((m) => `${m.dag}:${m.maltid}`))
-  return dagar.flatMap((dag) => HUVUDMALTIDER.filter((maltid) => !har.has(`${dag.dag}:${maltid}`)).map((maltid) => ({ dag, maltid })))
+  return dagar.filter((d) => !d.reserv).flatMap((dag) => HUVUDMALTIDER.filter((maltid) => !har.has(`${dag.dag}:${maltid}`)).map((maltid) => ({ dag, maltid })))
 }
 
 export interface Matstatus {
-  /** Huvudmåltider i turen: tre per dag, reservdagar inräknade. */
+  /** Huvudmåltider i turen: tre per vandringsdag. Reservdagarna räknas inte. */
   totalt: number
   /** Huvudmåltider som har minst en rätt. */
   planerade: number
@@ -194,13 +194,18 @@ export interface Matstatus {
 /** Hur långt matplanen har kommit, för Mina matplaner och turens flik Mat. */
 export function matstatus(dagar: readonly Matdag[], maltider: readonly Pick<Maltidsrad, 'dag' | 'maltid'>[]): Matstatus {
   const saknas = saknadeMaltider(dagar, maltider)
-  const totalt = dagar.length * HUVUDMALTIDER.length
+  const totalt = dagar.filter((d) => !d.reserv).length * HUVUDMALTIDER.length
   return { totalt, planerade: totalt - saknas.length, saknas: saknas.length, forsta: saknas[0] ?? null }
 }
 
 /** Adressen till en måltid på turens flik Mat, till exempel /tur/abc/mat?dag=2&maltid=lunch. */
 export function maltidsAdress(turId: string, dag: number, maltid: Maltid): string {
   return `/tur/${turId}/mat?dag=${dag}&maltid=${maltid}`
+}
+
+/** Adressen till inköpslistan på turens flik Mat. Utskriften ligger på /tur/abc/mat/inkopslista. */
+export function inkopsadress(turId: string): string {
+  return `/tur/${turId}/mat?del=inkop`
 }
 
 /** Id:t på en måltidsruta på fliken Mat, så att sidan kan skrolla och flytta fokus dit. */
@@ -257,10 +262,7 @@ export function dagssummor(data: Matdata, dagar: readonly Matdag[], personer: re
   const folk = personer.length > 0 ? personer : [ALLA]
   const ratter = new Map(data.ratter.map((r) => [r.id, r]))
   const perPortion = new Map(data.ratter.map((r) => [r.id, rattPerPortion(r, data)]))
-  const saknas = saknadeMaltider(
-    dagar,
-    data.maltider.filter((m) => ratter.has(m.ratt_id)),
-  )
+  const har = new Set(data.maltider.filter((m) => ratter.has(m.ratt_id)).map((m) => `${m.dag}:${m.maltid}`))
   return dagar.map((dag) => {
     const perPerson = new Map(folk.map((p) => [p, NOLL]))
     for (const m of data.maltider) {
@@ -270,7 +272,7 @@ export function dagssummor(data: Matdata, dagar: readonly Matdag[], personer: re
         if (forut) perPerson.set(p, plus(forut, perPortion.get(m.ratt_id)!))
       }
     }
-    return { dag, perPerson, naring: snitt([...perPerson.values()]), saknas: saknas.filter((p) => p.dag.dag === dag.dag).map((p) => p.maltid) }
+    return { dag, perPerson, naring: snitt([...perPerson.values()]), saknas: HUVUDMALTIDER.filter((maltid) => !har.has(`${dag.dag}:${maltid}`)) }
   })
 }
 
@@ -347,8 +349,8 @@ export interface Barrad {
 }
 
 /**
- * Vem bär vad: varje rad i matplanen inom turens dagar, ihopslagen per rätt och bärare. En egen rätt utan
- * ingredienser har inget att bära och kommer inte med. Ordningen är den ordning rätterna äts första gången.
+ * Vem bär vad: varje rad i matplanen inom turens dagar, ihopslagen per rätt och bärare, också egna rätter
+ * utan ingredienser. Ordningen är den ordning rätterna äts första gången.
  */
 export function vemBarVad(data: Pick<Matdata, 'ratter' | 'ingredienser' | 'maltider'>, dagar: readonly Matdag[]): Barrad[] {
   const ordning = new Map(dagar.map((d, i) => [d.dag, i]))
@@ -380,7 +382,7 @@ export function saknasPerPerson(data: Pick<Matdata, 'maltider' | 'atare'>, dagar
   for (const m of data.maltider) for (const p of atareFor(m.id, data.atare, personer)) har.add(`${p}:${m.dag}:${m.maltid}`)
   const ut = new Map<string, Plats[]>()
   for (const p of personer) {
-    const saknas = dagar.flatMap((dag) => HUVUDMALTIDER.filter((maltid) => !har.has(`${p}:${dag.dag}:${maltid}`)).map((maltid) => ({ dag, maltid })))
+    const saknas = dagar.filter((d) => !d.reserv).flatMap((dag) => HUVUDMALTIDER.filter((maltid) => !har.has(`${p}:${dag.dag}:${maltid}`)).map((maltid) => ({ dag, maltid })))
     if (saknas.length > 0) ut.set(p, saknas)
   }
   return ut
@@ -570,8 +572,12 @@ export interface Matsummering {
   ofullstandig: boolean
 }
 
-/** Översikten i matplanen. Snittet och den lägsta dagen räknas per person, efter vem som äter raderna. */
-export function matsummering(summor: readonly Dagssumma[]): Matsummering {
+/**
+ * Översikten i matplanen. Snittet och den lägsta dagen räknas per person, efter vem som äter raderna. Reservdagarna
+ * räknas inte, eftersom maten där bara äts om turen drar ut.
+ */
+export function matsummering(alla: readonly Dagssumma[]): Matsummering {
+  const summor = alla.filter((s) => !s.dag.reserv)
   const medMat = summor.filter((s) => [...s.perPerson.values()].some((n) => n.gram > 0))
   const varden = medMat.flatMap((s) => [...s.perPerson.values()])
   const medel = (f: (n: Naring) => number) => (varden.length ? varden.reduce((t, n) => t + f(n), 0) / varden.length : 0)

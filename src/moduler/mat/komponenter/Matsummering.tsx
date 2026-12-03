@@ -1,13 +1,14 @@
+import { ChevronDown } from 'lucide-react'
 import { Nyckeltal } from '@/components/ui/nyckeltal'
-import { Sektion } from '@/components/ui/sektion'
 import { formateraVikt } from '@/lib/viktformat'
-import { formateraKcal, platsText, saknasMeningar, type Matsummering as Summering, type Plats, type Saknade } from '@/moduler/mat/logik/mat'
+import { formateraKcal, platsText, ratterMedLuckor, saknasMeningar, type Matsummering as Summering, type Plats, type Saknade } from '@/moduler/mat/logik/mat'
 import { uppraknade } from '@/lib/texter'
 
 /**
  * Siffrorna i matplanen: energi och protein per person och dag, den person och dag som får minst, matvikten för turen
  * och per person, hur många huvudmåltider som saknas, och vilka rätter som saknar vikt, energi eller protein.
- * Energin räknas efter vem som äter, och vikten efter vem som bär, i hela påsar.
+ * Energin räknas efter vem som äter, och vikten efter vem som bär, i hela påsar. Ihopfälld, med
+ * energin och luckorna i raden man öppnar.
  */
 export function Matsummering({
   summering,
@@ -34,8 +35,23 @@ export function Matsummering({
   const { snittKcal, lagsta, snittProteinG, saknadeMaltider } = summering
   const meningar = saknasMeningar(saknade)
   const lagstaNamn = lagsta?.olika ? namnFor(lagsta.person) : undefined
+  const luckor = ratterMedLuckor(saknade)
   return (
-    <Sektion rubrik="Summering">
+    <details className="group min-w-0 rounded-ruta border border-border bg-card">
+      <summary className="flex min-h-14 cursor-pointer items-start gap-3 rounded-ruta px-4 py-3 transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-5 [&::-webkit-details-marker]:hidden">
+        <span className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-4">
+          <span className="shrink-0 text-base font-semibold">Summering</span>
+          <span className="min-w-0 text-sm text-muted-foreground">
+            <span className="block">
+              {summering.ofullstandig ? 'minst ' : ''}
+              {formateraKcal(snittKcal)} per person och dag
+            </span>
+            {luckor > 0 && <span className="block font-medium text-accent-strong">{luckor === 1 ? '1 rätt saknar vikt eller energi' : `${luckor} rätter saknar vikt eller energi`}</span>}
+          </span>
+        </span>
+        <ChevronDown className="mt-0.5 size-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
+      </summary>
+      <div className="space-y-4 border-t border-border p-4 sm:p-5">
       <Nyckeltal
         tvaKolumnerIMobil
         varden={[
@@ -59,7 +75,7 @@ export function Matsummering({
       />
       {saknadeMaltider > 0 && (
         <p className="font-medium text-accent-strong">
-          {saknadeMaltider === 1 ? 'En måltid saknas.' : `${saknadeMaltider} måltider saknas.`} Frukost, lunch och middag räknas, mellanmål är frivilliga.
+          {saknadeMaltider === 1 ? 'En måltid saknas.' : `${saknadeMaltider} måltider saknas.`} Frukost, lunch och middag räknas, inte mellanmål och reservdagar.
         </p>
       )}
       {saknasPerson.map((p) => (
@@ -89,6 +105,7 @@ export function Matsummering({
           {inteFordelat > 0 && <p className="text-sm text-muted-foreground">Välj vem som bär rätterna i ”Vem bär maten” under Packning.</p>}
         </div>
       )}
-    </Sektion>
+      </div>
+    </details>
   )
 }

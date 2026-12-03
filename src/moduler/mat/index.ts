@@ -36,7 +36,7 @@ export { behovstext } from './logik/kost'
 // Används av jamfor.
 export { monsterForDatabasen } from './logik/livsmedel'
 // Används av jamfor, packning, start, turer.
-export { dagssummor, ensamAtareText, formateraKcal, harReservmat, HUVUDMALTIDER, kcalPer100g, MALTIDER, maltidsAdress, maltidsord, matdagar, maltiderUtanforTuren, matstatus, medDagnyckel, pasnamn } from './logik/mat'
+export { dagssummor, ensamAtareText, formateraKcal, harReservmat, HUVUDMALTIDER, inkopsadress, kcalPer100g, MALTIDER, maltidsAdress, maltidsord, matdagar, maltiderUtanforTuren, matstatus, medDagnyckel, pasnamn } from './logik/mat'
 export type { Dagssumma, Matstatus } from './logik/mat'
 // Används av jamfor.
 export { allergentext } from './logik/matkatalog'

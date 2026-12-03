@@ -15,17 +15,20 @@ type Behovsval = Omit<Behovsrad, 'samtycke_tid'>
 const TOMT: Omit<Behovsval, 'deltagare_id'> = { vegetarisk: false, vegansk: false, glutenfri: false, laktosfri: false, utan: [] }
 
 /**
- * Kostbehoven i gruppen som en kompakt rad ovanför måltiderna: de kostbehov som finns syns direkt, och raden går att
+ * Kostbehoven i gruppen som en kompakt rad under matsedeln: de kostbehov som finns syns direkt, och raden går att
  * öppna för alla personer och för att ändra sina egna. Bara personen själv anger sina, eftersom uppgifterna bygger på
  * personens eget samtycke. "Inga kostbehov" (sagt uttryckligen) skiljs från att någon inte har svarat.
  */
 export function Kostbehov({
+  forstOppen = false,
   deltagare,
   kostbehov,
   mittUserId,
   onSpara,
   onTaBort,
 }: {
+  /** Utfälld från början, när statusraden har lett hit. */
+  forstOppen?: boolean
   deltagare: readonly DeltagareRad[]
   kostbehov: readonly Behovsrad[]
   mittUserId: string
@@ -33,7 +36,7 @@ export function Kostbehov({
   onTaBort: (deltagareId: string) => Promise<boolean>
 }) {
   const [andrar, setAndrar] = useState<DeltagareRad | null>(null)
-  const [oppen, setOppen] = useState(false)
+  const [oppen, setOppen] = useState(forstOppen)
   const id = useId()
   const behovFor = (deltagareId: string) => kostbehov.find((k) => k.deltagare_id === deltagareId)
   const personer = deltagare.filter((d) => d.typ === 'person').map((d) => ({ d, svar: kostsvar(d, behovFor(d.id)) }))
