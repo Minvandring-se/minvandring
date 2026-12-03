@@ -6,7 +6,13 @@ import {
   dagsstatus,
   grannmaltid,
   dagtext,
+  antalText,
+  knappdatum,
   kortDatum,
+  kolumnstatus,
+  tomTur,
+  radkost,
+  tolkaDagvy,
   tolkaDagtext,
   kortnamn,
   kostlage,
@@ -58,38 +64,36 @@ const rutan = (r: ReturnType<typeof rader>) => rutinnehall(r.maltider, uppslag, 
 const underlag = (...r: ReturnType<typeof rader>[]): Underlag => ({ maltider: r.flatMap((x) => x.maltider), atare: r.flatMap((x) => x.atare), uppslag, behov: [oscar], personer })
 
 describe('rutinnehall', () => {
-  it('visar grupperna, störst först, utan märke och förpackning', () => {
+  const kort = (r: ReturnType<typeof rutan>) => r.rader.map((x) => ({ text: x.text, antal: x.antal, barare: x.barare, utan: x.utanBarare }))
+
+  it('visar en rad per rätt med bäraren, flest portioner först, utan märke och förpackning', () => {
     const r = rutan(rader(1, 'lunch', ['soppa', ['o'], 'o'], ['curry', ['a', 'e'], 'a']))
-    expect(r.rader).toEqual([
-      { text: 'Asian Curry', antal: 2 },
-      { text: 'Linssoppa', antal: 1 },
+    expect(kort(r)).toEqual([
+      { text: 'Asian Curry', antal: '× 2', barare: ['a'], utan: false },
+      { text: 'Linssoppa', antal: '× 1', barare: ['o'], utan: false },
     ])
-    expect(r.barare).toEqual(['o', 'a'])
-    expect(r.utanBarare).toBe(false)
+    expect(r.fler).toBe(0)
   })
 
-  it('räknar inte basen som en egen grupp', () => {
-    const r = rutan(rader(1, 'middag', ['ris', []], ['curry', ['a', 'e', 'm']], ['gryta', ['o']]))
-    expect(r.rader).toEqual([
-      { text: 'Ris + Asian Curry', antal: 3 },
-      { text: 'Linsgryta', antal: 1 },
+  it('slår inte ihop två rätter till samma personer', () => {
+    expect(kort(rutan(rader(3, 'middag', ['ris', []], ['gryta', []])))).toEqual([
+      { text: 'Ris', antal: '× 4', barare: [], utan: true },
+      { text: 'Linsgryta', antal: '× 4', barare: [], utan: true },
     ])
   })
 
-  it('håller isär en rätt till alla och ett tillägg till en person', () => {
-    expect(rutan(rader(1, 'middag', ['risotto', []], ['egen', ['o']])).rader).toEqual([
-      { text: 'Creamy risotto', antal: 4 },
-      { text: 'Gröt', antal: 1 },
-    ])
+  it('säger "3 var" när samma rätt ligger flera gånger till alla', () => {
+    expect(rutan(rader(1, 'frukost', ['egen', []], ['egen', []], ['egen', []])).rader[0]).toMatchObject({ text: 'Gröt', antal: '3 var', portioner: 12 })
   })
 
-  it('räknar samma rätt flera gånger en gång per person', () => {
-    expect(rutan(rader(1, 'frukost', ['egen', []], ['egen', []], ['egen', []])).rader).toEqual([{ text: 'Gröt', antal: 4 }])
-  })
-
-  it('säger hur många rätter det är när de inte ryms', () => {
-    const r = rutan(rader(2, 'middag', ['curry', ['o']], ['risotto', ['a']], ['soppa', ['e']], ['gryta', ['m']]))
-    expect(r).toMatchObject({ rader: [], fler: 4, utanBarare: true })
+  it('visar fyra rätter, och vid fem tre och hur många till', () => {
+    const fyra = rutan(rader(2, 'middag', ['curry', ['o']], ['risotto', ['a']], ['soppa', ['e']], ['gryta', ['m']]))
+    expect(fyra.rader).toHaveLength(4)
+    expect(fyra.fler).toBe(0)
+    const fem = rutan(rader(2, 'middag', ['curry', ['o']], ['risotto', ['a']], ['soppa', ['e']], ['gryta', ['m']], ['ris', []]))
+    expect(fem.rader.map((x) => x.text)).toEqual(['Ris', 'Asian Curry', 'Creamy risotto'])
+    expect(fem.fler).toBe(2)
+    expect(fem.alla).toHaveLength(5)
   })
 
   it('kortar bara påsarnas namn, så att Gryta och Gryta (2) går att skilja åt', () => {
@@ -215,6 +219,48 @@ it('kortar datumet', () => {
   expect(kortDatum('fredag 4 december', false)).toBe('fre 4')
 })
 
+describe('dagvyn', () => {
+  const [dag1, , reserv] = matdagar(2, 1)
+  it('är neutral i en tur utan rätter, och säger hur många måltider det finns att planera', () => {
+    const u = underlag()
+    expect(tomTur(u)).toBe(true)
+    expect(kolumnstatus(dag1, 'lunch', [], u)).toEqual({ ton: 'info', text: 'Tom' })
+    expect(statusdelar(matdagar(7, 0), u, { attKopa: 0, utanBarare: 0, egnaKostbehovSaknas: false }, () => null)[0]).toMatchObject({ text: '21 måltider att planera', neutral: true })
+  })
+
+  it('säger läget överst i varje måltid, med problemet i första hand', () => {
+    const u = underlag(rader(1, 'frukost', ['risotto', []]))
+    expect(tomTur(u)).toBe(false)
+    expect(kolumnstatus(dag1, 'lunch', [], u)).toEqual({ ton: 'problem', text: 'Tom' })
+    expect(kolumnstatus(dag1, 'mellanmal', [], u)).toEqual({ ton: 'info', text: 'Frivilligt' })
+    expect(kolumnstatus(reserv, 'lunch', [], u)).toEqual({ ton: 'info', text: 'Frivilligt' })
+    const delvis = underlag(rader(1, 'lunch', ['risotto', ['o']]))
+    expect(kolumnstatus(dag1, 'lunch', delvis.maltider, delvis)).toEqual({ ton: 'problem', text: '3 saknar mat' })
+    const curry = underlag(rader(1, 'lunch', ['curry', []]))
+    expect(kolumnstatus(dag1, 'lunch', curry.maltider, curry)).toEqual({ ton: 'problem', text: 'Passar inte Oscar' })
+    const bra = underlag(rader(1, 'lunch', ['risotto', []]))
+    expect(kolumnstatus(dag1, 'lunch', bra.maltider, bra)).toEqual({ ton: 'klar', text: 'Alla har mat' })
+    // Sex puddingar och en gröt är två rätter, som de visas.
+    const mellis = underlag(rader(1, 'mellanmal', ['egen', []], ['egen', []], ['soppa', []]))
+    expect(kolumnstatus(dag1, 'mellanmal', mellis.maltider, mellis)).toEqual({ ton: 'info', text: '2 rätter' })
+    // Med Bara min mat räknas bara de rätter som syns.
+    expect(kolumnstatus(dag1, 'mellanmal', mellis.maltider.slice(2), mellis)).toEqual({ ton: 'info', text: '1 rätt' })
+  })
+
+  it('säger hur många som äter och hur många var', () => {
+    expect(antalText(1, 4)).toBe('× 4')
+    expect(antalText(6, 4)).toBe('6 var')
+    expect(antalText(6, 1)).toBe('× 6')
+    expect(knappdatum('lördag 5 december')).toBe('Lördag 5 dec')
+  })
+
+  it('ger en kort kostrad per rätt', () => {
+    expect(radkost(rader(1, 'lunch', ['curry', []]).maltider, underlag(rader(1, 'lunch', ['curry', []])))).toBe('Passar inte Oscar')
+    const r = rader(1, 'lunch', ['risotto', []])
+    expect(radkost(r.maltider, underlag(r))).toBeNull()
+  })
+})
+
 describe('adressen', () => {
   const dagar = matdagar(2, 1)
   it('går fram och tillbaka, också för en reservdag', () => {
@@ -224,6 +270,9 @@ describe('adressen', () => {
     for (const fel of [null, '', '9-lunch', '1-brunch', 'lunch']) expect(tolkaRutnyckel(fel, dagar)).toBeNull()
     expect(tolkaDagtext(dagtext(-1), dagar)?.namn).toBe('Reservdag 1')
     expect(tolkaDagtext('9', dagar)).toBeNull()
+    expect(tolkaDagvy('2', dagar)).toMatchObject({ dag: { dag: 2 }, maltid: null })
+    expect(tolkaDagvy('r1-lunch', dagar)).toMatchObject({ dag: { namn: 'Reservdag 1' }, maltid: 'lunch' })
+    expect(tolkaDagvy('9', dagar)).toBeNull()
   })
 
   it('bläddrar över dagsgränsen och stannar i ändarna', () => {

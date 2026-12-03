@@ -184,16 +184,32 @@ export function saknadeMaltider(dagar: readonly Matdag[], maltider: readonly Pic
 export interface Matstatus {
   /** Huvudmåltider i turen: tre per vandringsdag. Reservdagarna räknas inte. */
   totalt: number
-  /** Huvudmåltider som har minst en rätt. */
+  /** Huvudmåltider som har minst en rätt, eller med vemAter där alla som deltar har mat. */
   planerade: number
   saknas: number
   /** Den första måltiden som saknas, eller null när planen är klar. */
   forsta: Plats | null
 }
 
-/** Hur långt matplanen har kommit, för Mina matplaner och turens flik Mat. */
-export function matstatus(dagar: readonly Matdag[], maltider: readonly Pick<Maltidsrad, 'dag' | 'maltid'>[]): Matstatus {
-  const saknas = saknadeMaltider(dagar, maltider)
+/**
+ * Hur långt matplanen har kommit, för Mina matplaner och turens flik Mat. Med vemAter räknas en måltid som planerad
+ * först när alla som deltar har mat i den, som i turens huvud på fliken Mat.
+ */
+export function matstatus(
+  dagar: readonly Matdag[],
+  maltider: readonly (Pick<Maltidsrad, 'dag' | 'maltid'> & { id?: string })[],
+  vemAter?: { atare: readonly Matatare[]; personer: readonly string[] },
+): Matstatus {
+  const tomma = saknadeMaltider(dagar, maltider)
+  const saknas = vemAter
+    ? dagar
+        .filter((d) => !d.reserv)
+        .flatMap((dag) => HUVUDMALTIDER.map((maltid) => ({ dag, maltid })))
+        .filter(({ dag, maltid }) => {
+          const har = new Set(maltider.filter((m) => m.dag === dag.dag && m.maltid === maltid).flatMap((m) => atareFor(m.id ?? '', vemAter.atare, vemAter.personer)))
+          return vemAter.personer.some((p) => !har.has(p)) || tomma.some((t) => t.dag.dag === dag.dag && t.maltid === maltid)
+        })
+    : tomma
   const totalt = dagar.filter((d) => !d.reserv).length * HUVUDMALTIDER.length
   return { totalt, planerade: totalt - saknas.length, saknas: saknas.length, forsta: saknas[0] ?? null }
 }

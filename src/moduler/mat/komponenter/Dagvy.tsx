@@ -1,75 +1,207 @@
-import { Maltidsruta, type Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
-import { Dagsstatus } from '@/moduler/mat/komponenter/Matrutnat'
-import { MALTIDER, type Matdag } from '@/moduler/mat/logik/mat'
-import { dagsstatus, kortDatum, RESERVTEXT } from '@/moduler/mat/logik/matsedel'
-import { useAktivFlikSynlig } from '@/hooks/useAktivFlikSynlig'
+import { Check, ChevronLeft, ChevronRight } from 'lucide-react'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { Maltidskolumn, type Maltidsatgarder } from '@/moduler/mat/komponenter/Maltidskolumn'
+import type { Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
+import { Bricka } from '@/components/ui/bricka'
+import { Button } from '@/components/ui/button'
+import { Panel } from '@/components/ui/panel'
+import { formateraKcal, HUVUDMALTIDER, MALTIDER, type Matdag, type Naring } from '@/moduler/mat/logik/mat'
+import { dagsstatus, knappdatum, RESERVTEXT, tomTur } from '@/moduler/mat/logik/matsedel'
+import { etapprubrik, kmFran, kmText, nattText, useEtapper, useTur } from '@/moduler/turer'
+import { arstidFor, arstidsbild } from '@/lib/arstid'
 import type { Maltid } from '@/lib/typer'
 import { cn } from '@/lib/utils'
 
-/** Matsedeln i mobil: en dag i taget, med en knapp per dag överst. En dag där något saknas har en rostprick. */
+/** Det som står på knappen för en annan dag: "Lördag 5 dec" när turen har datum, annars dagens namn. */
+function dagknapp(dag: Matdag, datum: string | null): string {
+  return datum ? knappdatum(datum) : dag.namn
+}
+
+/** Piltangenterna byter dag, men inte när man skriver i ett fält eller när en annan dialog ligger ovanpå. */
+function usePiltangenter(fore: (() => void) | null, efter: (() => void) | null) {
+  const senaste = useRef({ fore, efter })
+  useEffect(() => {
+    senaste.current = { fore, efter }
+  })
+  useEffect(() => {
+    function tangent(e: KeyboardEvent) {
+      // Alt+pil är bakåt och framåt i webbläsaren, och de andra tangenterna gör annat. De ska vara som de är.
+      if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) return
+      const mal = e.target as HTMLElement
+      if (mal.closest('input, textarea, select, [contenteditable="true"]') || document.querySelectorAll('dialog[open]').length > 1) return
+      const gor = e.key === 'ArrowLeft' ? senaste.current.fore : senaste.current.efter
+      if (!gor) return
+      e.preventDefault()
+      gor()
+    }
+    document.addEventListener('keydown', tangent)
+    return () => document.removeEventListener('keydown', tangent)
+  }, [])
+}
+
+/**
+ * Hela dagen i en ruta mitt på skärmen: ett huvud som turens, med årstidsbilden bakom rubriken och etiketter för sträcka,
+ * natt och energi, knappar och piltangenter för föregående och nästa dag, och de fyra måltiderna i var sin kolumn med
+ * kompakta rader. Rutan är nästan hela skärmen oavsett antal rätter, och kolumnerna fyller höjden. Öppnas med ?dagen=2, och med ?dagen=2-lunch är lunchen markerad.
+ */
 export function Dagvy({
   dagar,
   dag,
+  maltid,
   data,
   datum,
-  onDag,
-  onOppna,
+  perPortion,
+  ingredienser,
+  atgarder,
+  utfalld,
+  markerad,
+  onUtfall,
+  fot,
+  energi = null,
+  meddelande = '',
+  aterfokus,
+  onByt,
+  onStang,
 }: {
   dagar: readonly Matdag[]
   dag: Matdag
+  /** Måltiden man öppnade dagen från, eller null. */
+  maltid: Maltid | null
   data: Matsedelsdata
   datum: (dag: Matdag) => string | null
-  onDag: (dag: Matdag) => void
-  onOppna: (dag: Matdag, maltid: Maltid) => void
+  perPortion: ReadonlyMap<string, Naring>
+  ingredienser: ReadonlyMap<string, readonly string[]>
+  atgarder: Maltidsatgarder
+  utfalld: ReadonlySet<string>
+  markerad: string | null
+  onUtfall: (nyckel: string) => void
+  /** Ångra efter Ta bort. */
+  fot?: ReactNode
+  /** Energin per person för dagen, i snitt. minst när någon rätt saknar energi. */
+  energi?: { kcal: number; minst: boolean } | null
+  /** Läses upp av skärmläsare, till exempel att en rätt togs bort. */
+  meddelande?: string
+  aterfokus: () => HTMLElement | null
+  onByt: (dag: Matdag) => void
+  onStang: () => void
 }) {
-  const rad = useAktivFlikSynlig<HTMLDivElement>(String(dag.dag))
+  const { tur } = useTur()
+  const { lage } = useEtapper(tur.id)
+  const i = dagar.findIndex((d) => d.dag === dag.dag)
+  const fore = i > 0 ? dagar[i - 1] : null
+  const efter = i < dagar.length - 1 ? dagar[i + 1] : null
+  usePiltangenter(fore && (() => onByt(fore)), efter && (() => onByt(efter)))
+  const etapp = !dag.reserv && lage.lage === 'klar' ? (lage.etapper.find((e) => e.dag === dag.dag) ?? null) : null
+  const km = kmFran(etapp?.km)
+  const status = dag.reserv || tomTur(data) ? null : dagsstatus(dag, data)
+  // Energin per person, avrundad till hundratal. Saknar någon rätt energi eller är en huvudmåltid tom är det ett minsta
+  // värde, avrundat nedåt, aldrig "cirka".
+  const tomHuvud = !dag.reserv && HUVUDMALTIDER.some((m) => !data.maltider.some((r) => r.dag === dag.dag && r.maltid === m && data.uppslag.ratter.has(r.ratt_id)))
+  const minst = !!energi && (energi.minst || tomHuvud)
+  const kcal = energi && energi.kcal > 0 ? `${minst ? 'Minst' : 'Cirka'} ${formateraKcal((minst ? Math.floor : Math.round)(energi.kcal / 100) * 100)} per person` : null
+  const etiketter = [km !== null ? kmText(km) : null, nattText(etapp), kcal].filter((d): d is string => !!d)
   const text = datum(dag)
+  const rubrik = text ? `${dag.namn}, ${text}` : dag.namn
+  // Knappen finns alltid och går att fokusera också vid turens första och sista dag (aria-disabled i stället för
+  // disabled), så att fokus inte försvinner när man bläddrar dit.
+  const pilknapp = (d: Matdag | null, riktning: 'fore' | 'efter') => (
+    <Button variant="ljus" aria-disabled={!d || undefined} onClick={() => d && onByt(d)} className={cn('shrink-0 px-4', !d && 'cursor-default opacity-60 hover:bg-yta-stark-foreground')}>
+      {riktning === 'fore' && <ChevronLeft className="size-4" aria-hidden />}
+      {d ? (
+        <>
+          <span className="sr-only">{riktning === 'fore' ? 'Föregående dag: ' : 'Nästa dag: '}</span>
+          {dagknapp(d, datum(d))}
+        </>
+      ) : riktning === 'fore' ? (
+        'Första dagen'
+      ) : (
+        'Sista dagen'
+      )}
+      {riktning === 'efter' && <ChevronRight className="size-4" aria-hidden />}
+    </Button>
+  )
   return (
-    <div className="space-y-4">
-      <div ref={rad} role="group" aria-label="Välj dag" className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:-mx-6 sm:px-6">
-        {dagar.map((d) => {
-          const status = d.reserv ? null : dagsstatus(d, data)
-          const vald = d.dag === dag.dag
-          return (
-            <button
-              key={d.dag}
-              type="button"
-              aria-current={vald ? 'true' : undefined}
-              onClick={() => onDag(d)}
-              className={cn(
-                'relative flex min-h-14 min-w-[4.75rem] shrink-0 flex-1 flex-col items-center justify-center rounded-ruta border px-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
-                vald ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card hover:bg-muted',
-              )}
-            >
-              <span className="font-semibold" aria-hidden={d.reserv || undefined}>
-                {d.reserv ? d.namn.replace('Reservdag', 'Reserv') : d.namn}
-              </span>
-              {d.reserv && <span className="sr-only">{d.namn}</span>}
-              {datum(d) && <span className="text-xs">{kortDatum(datum(d)!, false)}</span>}
-              {status && !status.klar && (
-                <>
-                  <span aria-hidden className="absolute top-1.5 right-1.5 size-2.5 rounded-full border border-card bg-accent" />
-                  <span className="sr-only">, {status.text}</span>
-                </>
-              )}
-            </button>
-          )
-        })}
-      </div>
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0 space-y-0.5">
-          <h2 className="text-xl first-letter:uppercase">{text ?? dag.namn}</h2>
-          <Dagsstatus dag={dag} data={data} />
+    <Panel
+      mitten
+      stor
+      hog
+      etikett={rubrik}
+      aterfokus={aterfokus}
+      onStang={onStang}
+      fot={fot}
+      rubrik={
+        <div>
+          {/* Som turens huvud: bilden till höger och den mörkgröna ytan som tonar in från vänster, med texten i ljust.
+              Knapparna för föregående och nästa dag ligger uppe till höger i bandet. */}
+          <div className="relative flex min-h-[120px] flex-wrap items-start justify-between gap-3 overflow-hidden rounded-ruta bg-yta-stark px-5 py-4 text-yta-stark-foreground">
+            <img {...arstidsbild(arstidFor(tur.avresa))} sizes="80rem" alt="" className="absolute inset-y-0 right-0 h-full w-3/4 object-cover" />
+            <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-yta-stark from-35% to-transparent" />
+            <div className="relative min-w-0 flex-1 space-y-2 self-center">
+              <h2 aria-live="polite" className="text-2xl first-letter:uppercase lg:text-[1.75rem]">
+                {rubrik}
+              </h2>
+              {etapprubrik(etapp) && <p className="text-sm text-yta-stark-muted">{etapprubrik(etapp)}</p>}
+              {dag.reserv && <p className="text-sm text-yta-stark-muted">{RESERVTEXT}</p>}
+              <ul aria-label="Om dagen" className="flex flex-wrap gap-1.5">
+                {etiketter.map((t) => (
+                  <li key={t} className="rounded-full bg-yta-stark-linje px-2.5 py-0.5 text-xs font-medium">
+                    {t}
+                  </li>
+                ))}
+                {/* Klar står som de andra etiketterna med en bock, så att den syns på den mörkgröna ytan i båda lägena. */}
+                {status &&
+                  (status.klar ? (
+                    <li className="flex items-center gap-1 rounded-full bg-yta-stark-linje px-2.5 py-0.5 text-xs font-medium">
+                      <Check className="size-3.5" aria-hidden />
+                      {status.text}
+                    </li>
+                  ) : (
+                    <li>
+                      <Bricka ton="rost">{status.text}</Bricka>
+                    </li>
+                  ))}
+              </ul>
+            </div>
+            <div className="relative flex shrink-0 gap-2">
+              {pilknapp(fore, 'fore')}
+              {pilknapp(efter, 'efter')}
+            </div>
+          </div>
         </div>
-      </div>
-      {dag.reserv && <p className="text-sm text-muted-foreground">{RESERVTEXT}</p>}
-      <ul className="space-y-2.5">
+      }
+    >
+      <p role="status" className="sr-only">
+        {meddelande}
+      </p>
+      <div className="grid gap-3 sm:grid-cols-2 lg:min-h-full lg:grid-cols-4">
         {MALTIDER.map(({ nyckel }) => (
-          <li key={nyckel}>
-            <Maltidsruta dag={dag} maltid={nyckel} data={data} medMaltid onOppna={() => onOppna(dag, nyckel)} />
-          </li>
+          <Maltidskolumn
+            key={nyckel}
+            dag={dag}
+            maltid={nyckel}
+            data={data}
+            perPortion={perPortion}
+            ingredienser={ingredienser}
+            atgarder={atgarder}
+            utfalld={utfalld}
+            markerad={markerad}
+            onUtfall={onUtfall}
+            vald={maltid === nyckel}
+          />
         ))}
-      </ul>
-    </div>
+      </div>
+    </Panel>
+  )
+}
+
+/** Raden efter Ta bort: vad som togs bort och Ångra. */
+export function Angra({ namn, onAngra, sparar }: { namn: string; onAngra: () => void; sparar: boolean }) {
+  return (
+    <p className="flex flex-wrap items-center justify-between gap-x-3 text-sm">
+      <span className="min-w-0 wrap-anywhere">{namn} togs bort.</span>
+      <Button variant="outline" disabled={sparar} onClick={onAngra}>
+        {sparar ? 'Lägger tillbaka …' : 'Ångra'}
+      </Button>
+    </p>
   )
 }

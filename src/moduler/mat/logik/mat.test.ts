@@ -496,6 +496,12 @@ describe('saknadeMaltider och matstatus', () => {
 
   it('är tom för en tur utan dagar', () => {
     expect(matstatus([], [])).toEqual({ totalt: 0, planerade: 0, saknas: 0, forsta: null })
+    // I turens huvud räknas en måltid först när alla som deltar har mat.
+    const vem = { atare: [{ maltid_id: 'r1', deltagare_id: 'o' }], personer: ['o', 'a'] }
+    const tva = matdagar(1, 0)
+    const full = [{ id: 'r1', dag: 1, maltid: 'frukost' as const }, { id: 'r2', dag: 1, maltid: 'lunch' as const }, { id: 'r3', dag: 1, maltid: 'middag' as const }]
+    expect(matstatus(tva, full).planerade).toBe(3)
+    expect(matstatus(tva, full, vem)).toMatchObject({ planerade: 2, saknas: 1, forsta: { maltid: 'frukost' } })
   })
 
   it('ger samma saknade som dagssummor på vandringsdagarna', () => {

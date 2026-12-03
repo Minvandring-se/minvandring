@@ -21,10 +21,10 @@ export function Statusrad({ delar, packning, onMal }: { delar: readonly Statusde
   const dolda = delar.length - FORST
   return (
     <ul aria-label="Läget i matsedeln" className="flex flex-wrap gap-2">
-      {delar.map(({ nyckel, text, mal }, i) => {
+      {delar.map(({ nyckel, text, mal, neutral }, i) => {
         const innehall = (
           <>
-            <span aria-hidden className="size-2 shrink-0 rounded-full bg-accent" />
+            <span aria-hidden className={cn('size-2 shrink-0 rounded-full', neutral ? 'bg-muted-foreground' : 'bg-accent')} />
             <span className="min-w-0 wrap-anywhere">{text}</span>
             <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
           </>
