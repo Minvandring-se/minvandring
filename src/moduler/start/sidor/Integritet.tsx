@@ -119,9 +119,9 @@ export function Integritet() {
             din IP-adress eller vilken tur det gäller.
           </li>
           <li>
-            När du börjar rita en dag utan linjer söker appen fram orten du har skrivit, till exempel startpunkten, hos
-            OpenStreetMaps platssök (Nominatim). Den får ortens namn och din IP-adress, men inte vem du är eller vilken tur
-            det gäller.
+            När du söker en ort på kartan, eller börjar rita en dag utan linjer, frågar appen platssöket Photon hos Komoot
+            i Tyskland, som bygger på OpenStreetMap. Photon får det du skriver i sökfältet, även medan du skriver, eller
+            orten du har skrivit i turen, och din IP-adress, men inte vem du är eller vilken tur det gäller.
           </li>
         </ul>
       </Avsnitt>

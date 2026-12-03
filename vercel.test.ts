@@ -30,7 +30,7 @@ describe('säkerhetsrubriker', () => {
     expect(csp).not.toContain('unsafe-inline')
     expect(csp).not.toContain('unsafe-eval')
     // Platssöket på kartan frågar OpenStreetMaps Nominatim direkt.
-    expect(csp).toMatch(/connect-src 'self' https:\/\/[a-z0-9]+\.supabase\.co wss:\/\/[a-z0-9]+\.supabase\.co https:\/\/nominatim\.openstreetmap\.org;/)
+    expect(csp).toMatch(/connect-src 'self' https:\/\/[a-z0-9]+\.supabase\.co wss:\/\/[a-z0-9]+\.supabase\.co https:\/\/photon\.komoot\.io;/)
     // Profilbilder: förhandsvisningen är en blob, och de sparade bilderna kommer från projektets lagring. Kartbilderna
     // kommer från Kartverket och Thunderforest, och inga andra.
     expect(csp).toMatch(/img-src 'self' data: blob: https:\/\/[a-z0-9]+\.supabase\.co https:\/\/cache\.kartverket\.no https:\/\/tile\.thunderforest\.com;/)
