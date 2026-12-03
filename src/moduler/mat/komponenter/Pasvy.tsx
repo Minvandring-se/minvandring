@@ -13,7 +13,7 @@ import { laggISkafferi, sattFavorit, type Skafferi } from '@/moduler/mat/hookar/
 import { finnsHos } from '@/lib/detaljvy'
 import { formateraVikt } from '@/lib/viktformat'
 import { PASBILD } from '@/lib/kategoribilder'
-import { forstaAndraNamn, formateraKcal, kcalPer100g, pasnamn, TILLAGNING } from '@/moduler/mat/logik/mat'
+import { formateraKcal, namnUnder, svensktNamn, kcalPer100g, pasnamn, TILLAGNING } from '@/moduler/mat/logik/mat'
 import { allergentext, KATALOGMALTIDER, kostetiketter, naringstabell, pristext, spartext } from '@/moduler/mat/logik/matkatalog'
 import { manadOchAr, SKAFFERISTATUS_TEXT, skafferistatus } from '@/moduler/mat/logik/skafferi'
 import { laddfelText } from '@/lib/texter'
@@ -70,7 +70,7 @@ export function Pasvy({
   return (
     <DetaljVy
       id={pase.id}
-      rubrik={pase.namn}
+      rubrik={svensktNamn(pase)}
       onByt={onByt}
       onStang={onStang}
       bilder={PASBILD ? [<Katalogbild key="bild" namn={PASBILD} />] : []}
@@ -83,7 +83,7 @@ export function Pasvy({
           ))}
         </>
       }
-      undertitel={[pase.marke, forstaAndraNamn(pase)].filter(Boolean).join(', ')}
+      undertitel={[pase.marke, namnUnder(pase)].filter(Boolean).join(', ')}
       nyckeltal={nyckeltal}
       fot={<Pasfot key={pase.id} pase={pase} skafferi={skafferi} laddaOm={laddaOm} />}
     >

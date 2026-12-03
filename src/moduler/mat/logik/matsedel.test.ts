@@ -115,6 +115,9 @@ describe('rutinnehall', () => {
   it('kortar bara påsarnas namn, så att Gryta och Gryta (2) går att skilja åt', () => {
     expect(kortnamn(ratt('x', 'Test Asian Curry', 'p-curry'), pasar)).toBe('Asian Curry')
     expect(kortnamn(ratt('x', 'Gryta (2)'), pasar)).toBe('Gryta (2)')
+    // Det svenska namnet går före originalnamnet.
+    const svensk = new Map([['p-curry', { ...pasar.get('p-curry')!, svenskt_namn: 'Asiatisk curry' }]])
+    expect(kortnamn(ratt('x', 'Test Asian Curry', 'p-curry'), svensk)).toBe('Asiatisk curry')
   })
 })
 

@@ -444,7 +444,7 @@ function Passok({ lista, utan, onValj, onAvbryt }: { lista: Matprodukt[]; utan: 
     const ord = text.trim().toLowerCase()
     return lista
       .filter((p) => !utan.includes(p.id))
-      .filter((p) => !ord || [p.marke, p.namn, ...p.andra_namn].join(' ').toLowerCase().includes(ord))
+      .filter((p) => !ord || [p.marke, p.namn, p.svenskt_namn ?? '', ...p.andra_namn].join(' ').toLowerCase().includes(ord))
       .sort((a, b) => a.namn.localeCompare(b.namn, 'sv'))
       .slice(0, 60)
   }, [lista, utan, text])

@@ -1787,6 +1787,16 @@ describe('matplanen', () => {
       expect(k.rows).toEqual([{ kcal: 600 }])
     })
 
+    it('har ett svenskt namn som inloggade läser, och som inte får vara tomt eller för långt', async () => {
+      await db.query(`update public.matprodukter set svenskt_namn = 'Gryta med linser' where id = $1`, [pase])
+      const r = await som(LASARE, (tx) => tx.query<{ svenskt_namn: string }>('select svenskt_namn from public.matprodukter where id = $1', [pase]))
+      expect(r.rows).toEqual([{ svenskt_namn: 'Gryta med linser' }])
+      await forvantaFel(som(AGARE, (tx) => tx.query(`update public.matprodukter set svenskt_namn = 'Annat' where id = $1`, [pase])))
+      await forvantaFel(db.query(`update public.matprodukter set svenskt_namn = '  ' where id = $1`, [pase]))
+      await forvantaFel(db.query(`update public.matprodukter set svenskt_namn = repeat('x', 121) where id = $1`, [pase]))
+      await db.query('update public.matprodukter set svenskt_namn = null where id = $1', [pase])
+    })
+
     it('går inte att nå utan inloggning', async () => {
       await forvantaFel(somAnon((tx) => tx.query('select id from public.matprodukter')))
     })
@@ -1819,24 +1829,24 @@ describe('matplanen', () => {
 
     it('seed-SQL:en från importen går att köra, och en ny körning uppdaterar påsen', async () => {
       // Fejkade rader i Astras format. De finns bara här.
-      const csv = (kcal: string) =>
+      const csv = (kcal: string, svenskt = 'Viltgryta') =>
         [
           MATKOLUMNER.join(';'),
-          `Seedmat;Gryta;"Viltgryta;8021";lunch_middag;frystorkad;150;2;${kcal};24,5;;;450;varmt;8;ja;ja;ja;;inga;sesam;129;https://butik.exempel.se/g;https://seedmat.exempel.se/g;2026-11-24`,
-          'Seedmat;Müsli;;frukost;;100;;400;;;;;inget;;;;;;;;;;https://seedmat.exempel.se/m;',
+          `Seedmat;Gryta;"Viltgryta;8021";${svenskt};lunch_middag;frystorkad;150;2;${kcal};24,5;;;450;varmt;8;ja;ja;ja;;inga;sesam;129;https://butik.exempel.se/g;https://seedmat.exempel.se/g;2026-11-24`,
+          'Seedmat;Müsli;;;frukost;;100;;400;;;;;inget;;;;;;;;;;https://seedmat.exempel.se/m;',
         ].join('\n')
-      const korSeed = (kcal: string) => db.exec(matSeedSql(godkandaPasar(importeraMatkatalog(csv(kcal))), ['test.csv']))
+      const korSeed = (kcal: string, svenskt?: string) => db.exec(matSeedSql(godkandaPasar(importeraMatkatalog(csv(kcal, svenskt))), ['test.csv']))
       await korSeed('600')
-      await korSeed('640')
+      await korSeed('640', 'Gryta med vilt')
       const r = await som(LASARE, (tx) =>
-        tx.query<{ namn: string; andra_namn: string[]; kcal: number; protein_g: string; allergener: string[] | null; spar: string[]; pris_kalla: string | null; portioner: number }>(
-          `select namn, andra_namn, kcal, protein_g, allergener, spar, pris_kalla, portioner from public.matprodukter where marke = 'Seedmat' order by namn`,
+        tx.query<{ namn: string; andra_namn: string[]; svenskt_namn: string | null; kcal: number; protein_g: string; allergener: string[] | null; spar: string[]; pris_kalla: string | null; portioner: number }>(
+          `select namn, andra_namn, svenskt_namn, kcal, protein_g, allergener, spar, pris_kalla, portioner from public.matprodukter where marke = 'Seedmat' order by namn`,
         ),
       )
       expect(r.rows).toEqual([
         // Siffror tas bort ur andra namn.
-        { namn: 'Gryta', andra_namn: ['Viltgryta'], kcal: 640, protein_g: '24.5', allergener: [], spar: ['sesam'], pris_kalla: 'https://butik.exempel.se/g', portioner: 2 },
-        { namn: 'Müsli', andra_namn: [], kcal: 400, protein_g: null, allergener: null, spar: null, pris_kalla: null, portioner: 1 },
+        { namn: 'Gryta', andra_namn: ['Viltgryta'], svenskt_namn: 'Gryta med vilt', kcal: 640, protein_g: '24.5', allergener: [], spar: ['sesam'], pris_kalla: 'https://butik.exempel.se/g', portioner: 2 },
+        { namn: 'Müsli', andra_namn: [], svenskt_namn: null, kcal: 400, protein_g: null, allergener: null, spar: null, pris_kalla: null, portioner: 1 },
       ])
     })
 

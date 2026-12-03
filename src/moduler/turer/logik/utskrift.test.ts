@@ -85,7 +85,7 @@ describe('matPerDag', () => {
       { id: 'm4', dag: -1, maltid: 'middag' as const, ratt_id: 'r2', sortering: 0, bars_av: 'b' },
     ],
     atare: [{ maltid_id: 'm3', deltagare_id: 'b' }],
-    pasar: new Map([['p1', { marke: 'Real Turmat', namn: 'Pasta' }]]),
+    pasar: new Map([['p1', { marke: 'Real Turmat', namn: 'Pasta Bolognese', svenskt_namn: 'Pasta med köttfärssås' }]]),
   }
   const namn = new Map(deltagare.map((d) => [d.id, d.namn]))
   const dagar = [
@@ -103,7 +103,7 @@ describe('matPerDag', () => {
     ])
     expect(ut[0].maltider).toEqual([
       { etikett: 'Frukost', ratter: [{ namn: 'Gröt', antal: 2, barsAv: 'Anna', atare: null }] },
-      { etikett: 'Middag', ratter: [{ namn: 'Real Turmat Pasta', antal: 1, barsAv: null, atare: ['Bo'] }] },
+      { etikett: 'Middag', ratter: [{ namn: 'Pasta med köttfärssås', antal: 1, barsAv: null, atare: ['Bo'] }] },
     ])
     expect(ut[1].maltider).toEqual([])
     expect(ut[2].maltider[0].ratter[0]).toMatchObject({ barsAv: 'Bo', atare: null })

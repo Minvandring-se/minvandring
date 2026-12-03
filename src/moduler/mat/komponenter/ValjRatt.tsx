@@ -18,7 +18,7 @@ import { Receptbrickor } from '@/moduler/mat/komponenter/Receptbrickor'
 import { receptPerPortion, type Katalogrecept } from '@/moduler/mat/logik/receptkatalog'
 import { formateraVikt } from '@/lib/viktformat'
 import { filterForGruppen, passarFilter, TOMT_FILTER, varningar, type Behov, type Kostfilter } from '@/moduler/mat/logik/kost'
-import { filterknappText, forstaAndraNamn, formateraKcal, kcalPer100g, naringForRader, PASAR_TILL, pasdetaljer, paseMatchar, pasnamn, portionText, type Matdag, type Naring, type TolkadIngrediens } from '@/moduler/mat/logik/mat'
+import { filterknappText, formateraKcal, namnUnder, svensktNamn, kcalPer100g, naringForRader, PASAR_TILL, pasdetaljer, paseMatchar, pasnamn, portionText, type Matdag, type Naring, type TolkadIngrediens } from '@/moduler/mat/logik/mat'
 import { rattTillRader, receptMedNamn, receptTillRader } from '@/moduler/mat/logik/recept'
 import { bokadText, datumrad, skafferietForst, type Utgang } from '@/moduler/mat/logik/skafferi'
 import { portionertext } from '@/moduler/mat/logik/skafferiratter'
@@ -569,7 +569,7 @@ function Pasrad({
       <div className="flex items-start gap-1">
         <button type="button" disabled={valjer} onClick={onValj} className={cn('min-w-0 flex-1 space-y-1 rounded-md px-2 py-2.5 text-left hover:bg-muted disabled:opacity-60', fokus)}>
           <span className="flex items-start gap-2">
-            <PasNamn marke={pase.marke} namn={pase.namn} ettAnnat={forstaAndraNamn(pase)} className="flex-1" namnKlass="font-medium" />
+            <PasNamn marke={pase.marke} namn={svensktNamn(pase)} ettAnnat={namnUnder(pase)} className="flex-1" namnKlass="font-medium" />
             {favorit && <Star className="mt-0.5 size-4 shrink-0 fill-primary text-primary" aria-label="Favorit" role="img" />}
           </span>
           {hemma > 0 && <span className="block text-sm font-medium text-primary">Du har {hemma} hemma</span>}

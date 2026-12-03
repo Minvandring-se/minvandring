@@ -51,6 +51,9 @@ import {
   type Ingrediensfalt,
   type Matdata,
   type Pase,
+  namnUnder,
+  paseMatchar,
+  svensktNamn,
 } from './mat'
 import type { Ingrediens, Maltid, Maltidsrad, Matprodukt, Ratt, Vara } from '@/lib/typer'
 
@@ -413,6 +416,7 @@ describe('pasdetaljer', () => {
     marke: 'Testmat',
     namn: 'Gryta',
     andra_namn: [],
+    svenskt_namn: null,
     maltid: 'lunch_middag',
     torkning: 'frystorkad',
     vikt_torr_g: 150,
@@ -793,5 +797,17 @@ describe('harReservmat', () => {
     expect(harReservmat({ maltider: [rad(1), rad(-1)] }, matdagar(2, 1))).toBe(true)
     expect(harReservmat({ maltider: [rad(1)] }, matdagar(2, 1))).toBe(false)
     expect(harReservmat({ maltider: [rad(-1)] }, matdagar(2, 0))).toBe(false)
+  })
+})
+
+describe('svenska namn på påsarna', () => {
+  it('visar det svenska namnet, och originalet under', () => {
+    const med = { namn: 'Pasta Bolognese', svenskt_namn: 'Pasta med köttfärssås', andra_namn: ['Pasta Bolognaise'] }
+    const utan = { namn: 'Mung Dal', svenskt_namn: null, andra_namn: ['Mungbönsdal'] }
+    expect(svensktNamn(med)).toBe('Pasta med köttfärssås')
+    expect(namnUnder(med)).toBe('Pasta Bolognese')
+    expect(svensktNamn(utan)).toBe('Mung Dal')
+    expect(namnUnder(utan)).toBe('Mungbönsdal')
+    expect(paseMatchar({ marke: 'Real Turmat', ...med }, 'köttfärssås')).toBe(true)
   })
 })

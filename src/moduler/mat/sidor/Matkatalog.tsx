@@ -30,7 +30,7 @@ import { antalNaringsfilter, BRA, filtreraNaring, harNaringsfilter, naringsfilte
 import { formateraVikt } from '@/lib/viktformat'
 import { allergenetikett, kostvalsetikett, type Kostfilter } from '@/moduler/mat/logik/kost'
 import { HUVUDGRUPPER } from '@/moduler/mat/logik/livsmedelsgrupper'
-import { forstaAndraNamn, formateraKcal, kcalPer100g } from '@/moduler/mat/logik/mat'
+import { formateraKcal, kcalPer100g, namnUnder, svensktNamn } from '@/moduler/mat/logik/mat'
 import {
   antalPerMaltid,
   bytDel,
@@ -672,7 +672,7 @@ function Paskort({ pase, mestEnergi, favorit, visaPris, onOppna }: { pase: Matpr
             </Bricka>
           )}
           <span className="flex w-full items-start gap-3">
-            <PasNamn marke={pase.marke} namn={pase.namn} ettAnnat={forstaAndraNamn(pase)} className="flex-1" namnKlass="font-semibold" />
+            <PasNamn marke={pase.marke} namn={svensktNamn(pase)} ettAnnat={namnUnder(pase)} className="flex-1" namnKlass="font-semibold" />
             {favorit && <Star className="mt-0.5 size-5 shrink-0 fill-primary text-primary" role="img" aria-label="Favorit" />}
           </span>
           <span className="flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums">

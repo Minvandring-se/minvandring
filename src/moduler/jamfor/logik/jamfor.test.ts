@@ -25,6 +25,7 @@ const pase = (id: string, andra: Partial<Matprodukt> = {}): Matprodukt => ({
   marke: 'Real Turmat',
   namn: `Påse ${id}`,
   andra_namn: [],
+  svenskt_namn: null,
   maltid: 'lunch_middag',
   torkning: 'frystorkad',
   vikt_torr_g: 100,

@@ -158,11 +158,15 @@ export function kortDatum(datum: string, medManad = true): string {
 
 // ─── Rutan ───────────────────────────────────────────────────────────────────
 
-/** Namnet som det står i en ruta: en påse utan märke och utan förpackningen inom parentes sist. En egen rätt som den är. */
+/**
+ * Namnet som det står i en ruta: en påse med sitt svenska namn, annars originalnamnet utan förpackningen inom parentes
+ * sist, och utan märke. En egen rätt som den är.
+ */
 export function kortnamn(ratt: Ratt, pasar: ReadonlyMap<string, Matprodukt>): string {
-  const namn = ratt.matprodukt_id ? pasar.get(ratt.matprodukt_id)?.namn : undefined
-  if (!namn) return ratt.namn
-  return namn.replace(/\s*\([^()]*\)$/, '') || namn
+  const pase = ratt.matprodukt_id ? pasar.get(ratt.matprodukt_id) : undefined
+  if (!pase) return ratt.namn
+  if (pase.svenskt_namn) return pase.svenskt_namn
+  return pase.namn.replace(/\s*\([^()]*\)$/, '') || pase.namn
 }
 
 export interface Rutrad {
