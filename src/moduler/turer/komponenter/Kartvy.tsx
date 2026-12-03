@@ -1,7 +1,6 @@
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { useEffect, useRef, useState } from 'react'
-import { nattText } from '@/moduler/turer/logik/etapper'
 import { avrundaPunkt, omrade, type Dagslinje, type Kartkalla, type Punkt } from '@/moduler/turer/logik/karta'
 import { cn } from '@/lib/utils'
 
@@ -97,7 +96,7 @@ export function Kartvy({
       L.polyline(linje.map(latlng), { className: 'etapplinje', weight: 4, interactive: false }).addTo(g)
     }
     for (const { dag, linje } of synliga) {
-      const natt = nattText(dag.etapp) ?? dag.etapp?.till ?? null
+      const natt = dag.etapp?.natt ?? dag.etapp?.till ?? null
       L.circleMarker(latlng(linje[linje.length - 1]), { className: 'etapppunkt', radius: 7, weight: 2 })
         .bindTooltip(`Dag ${dag.dag}${natt ? `: ${natt}` : ''}`)
         .addTo(g)
