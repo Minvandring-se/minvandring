@@ -8,7 +8,7 @@ import { Rattrad } from '@/moduler/mat/komponenter/Rattrad'
 import { Button } from '@/components/ui/button'
 import { SokFalt } from '@/components/ui/sokfalt'
 import { atareFor, grupperaMaltid, MALTIDER, maltidsord, type Matdag, type Naring } from '@/moduler/mat/logik/mat'
-import { baraMinMat, maltidsstatus, passarInte, utfallningsnyckel } from '@/moduler/mat/logik/matsedel'
+import { baraMinMat, kolumnstatus, utfallningsnyckel } from '@/moduler/mat/logik/matsedel'
 import type { Maltid, Maltidsrad } from '@/lib/typer'
 import { cn } from '@/lib/utils'
 
@@ -57,11 +57,11 @@ export function Maltidskolumn({
   const alla = maltider.filter((m) => m.dag === dag.dag && m.maltid === maltid && uppslag.ratter.has(m.ratt_id))
   const rader = baraMin ? baraMinMat(alla, atare, ids, baraMin) : alla
   const etikett = MALTIDER.find((m) => m.nyckel === maltid)!.etikett
-  const status = maltidsstatus(dag, maltid, data)
-  // Något att göra: en huvudmåltid som är tom eller där någon saknar mat, eller en rätt som säkert inte passar någon.
-  const problem = status.ton === 'saknas' || status.ton === 'tom' || passarInte(rader, data).length > 0
+  // Något att göra (en tom huvudmåltid, någon saknar mat, en rätt som inte passar) står i rost med en rost kant.
+  const status = kolumnstatus(dag, maltid, rader, data)
+  const problem = status.ton === 'problem'
   const etikett2 = (
-    <Bricka ton={status.ton === 'klar' ? 'gron' : status.ton === 'saknas' ? 'rost' : 'gra'}>
+    <Bricka ton={status.ton === 'klar' ? 'gron' : problem ? 'rost' : 'gra'}>
       {status.ton === 'klar' && <Check className="size-3.5" aria-hidden />}
       {status.text}
     </Bricka>
@@ -84,7 +84,7 @@ export function Maltidskolumn({
       )}>
       {!utanRubrik && (
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-1 pt-0.5">
-          <h3 id={`kolumn-${dag.dag}-${maltid}`} className="flex items-center gap-2 text-base">
+          <h3 id={`kolumn-${dag.dag}-${maltid}`} className="flex items-center gap-2 text-lg lg:text-xl">
             <Ikon namn={MALTIDSIKON[maltid]} className="text-primary" />
             {etikett}
           </h3>
@@ -118,7 +118,7 @@ export function Maltidskolumn({
         </ul>
       )}
       {kanAndra && (
-        <div className="mt-auto">
+        <div>
           {utanRubrik && alla.length === 0 ? (
             <LaggTillFalt maltid={maltid} onLaggTill={(sok) => atgarder.onLaggTill(dag, maltid, sok)} />
           ) : (

@@ -63,25 +63,26 @@ export function Matrutnat({
       )}
       {dagar.map((dag) => (
         <section key={dag.dag} aria-labelledby={`${id}-${dag.dag}`} className={KOLUMNER}>
-          <div className={cn('space-y-1 border-l-4 py-1 pl-2.5', oppen?.dag.dag === dag.dag ? 'border-primary' : 'border-transparent')}>
+          <div className={cn('flex flex-col justify-center gap-1 self-stretch border-l-4 py-1 pl-2.5', oppen?.dag.dag === dag.dag ? 'border-primary' : 'border-transparent')}>
             <h2 id={`${id}-${dag.dag}`} className="text-lg">
               {onDagen ? (
                 <button
                   type="button"
                   onClick={() => onDagen(dag)}
                   aria-current={oppen?.dag.dag === dag.dag ? 'true' : undefined}
-                  className="group -mx-1.5 inline-flex min-h-11 min-w-11 flex-wrap items-center gap-x-1 rounded-knapp px-1.5 text-left transition-colors hover:bg-muted hover:text-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  title="Visa dagen"
+                  className="group -mx-1.5 inline-flex min-h-11 min-w-11 items-center gap-x-1 rounded-knapp px-1.5 text-left transition-colors hover:bg-muted hover:text-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   {dag.namn}
                   <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary-hover" aria-hidden />
-                  {/* Platsen finns alltid, så att raden inte hoppar. Texten syns vid hovring och fokus och läses alltid av skärmläsare. */}
-                  <span className="basis-full font-sans text-xs font-medium opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">Visa dagen</span>
+                  {/* "Visa dagen" syns som tips vid hovring och läses alltid av skärmläsare. */}
+                  <span className="sr-only">, visa dagen</span>
                 </button>
               ) : (
                 dag.namn
               )}
             </h2>
-            {datum(dag) && <p className="text-xs text-muted-foreground first-letter:uppercase">{kortDatum(datum(dag)!)}</p>}
+            {datum(dag) && <p className="-mt-1.5 text-xs text-muted-foreground first-letter:uppercase">{kortDatum(datum(dag)!)}</p>}
             <Dagsstatus dag={dag} data={data} />
           </div>
           {MALTIDER.map(({ nyckel }) => (

@@ -9,7 +9,7 @@ import {
   antalText,
   knappdatum,
   kortDatum,
-  maltidsstatus,
+  kolumnstatus,
   radkost,
   tolkaDagvy,
   tolkaDagtext,
@@ -63,38 +63,30 @@ const rutan = (r: ReturnType<typeof rader>) => rutinnehall(r.maltider, uppslag, 
 const underlag = (...r: ReturnType<typeof rader>[]): Underlag => ({ maltider: r.flatMap((x) => x.maltider), atare: r.flatMap((x) => x.atare), uppslag, behov: [oscar], personer })
 
 describe('rutinnehall', () => {
-  it('visar grupperna, störst först, utan märke och förpackning', () => {
+  it('visar en rad per rätt, flest portioner först, utan märke och förpackning', () => {
     const r = rutan(rader(1, 'lunch', ['soppa', ['o'], 'o'], ['curry', ['a', 'e'], 'a']))
     expect(r.rader).toEqual([
-      { text: 'Asian Curry', antal: 2 },
-      { text: 'Linssoppa', antal: 1 },
+      { text: 'Asian Curry', antal: '× 2', portioner: 2 },
+      { text: 'Linssoppa', antal: '× 1', portioner: 1 },
     ])
     expect(r.barare).toEqual(['o', 'a'])
     expect(r.utanBarare).toBe(false)
   })
 
-  it('räknar inte basen som en egen grupp', () => {
-    const r = rutan(rader(1, 'middag', ['ris', []], ['curry', ['a', 'e', 'm']], ['gryta', ['o']]))
-    expect(r.rader).toEqual([
-      { text: 'Ris + Asian Curry', antal: 3 },
-      { text: 'Linsgryta', antal: 1 },
+  it('slår inte ihop två rätter till samma personer', () => {
+    expect(rutan(rader(3, 'middag', ['ris', []], ['gryta', []])).rader).toEqual([
+      { text: 'Ris', antal: '× 4', portioner: 4 },
+      { text: 'Linsgryta', antal: '× 4', portioner: 4 },
     ])
   })
 
-  it('håller isär en rätt till alla och ett tillägg till en person', () => {
-    expect(rutan(rader(1, 'middag', ['risotto', []], ['egen', ['o']])).rader).toEqual([
-      { text: 'Creamy risotto', antal: 4 },
-      { text: 'Gröt', antal: 1 },
-    ])
+  it('säger "3 var" när samma rätt ligger flera gånger till alla', () => {
+    expect(rutan(rader(1, 'frukost', ['egen', []], ['egen', []], ['egen', []])).rader).toEqual([{ text: 'Gröt', antal: '3 var', portioner: 12 }])
   })
 
-  it('räknar samma rätt flera gånger en gång per person', () => {
-    expect(rutan(rader(1, 'frukost', ['egen', []], ['egen', []], ['egen', []])).rader).toEqual([{ text: 'Gröt', antal: 4 }])
-  })
-
-  it('säger hur många rätter det är när de inte ryms', () => {
-    const r = rutan(rader(2, 'middag', ['curry', ['o']], ['risotto', ['a']], ['soppa', ['e']], ['gryta', ['m']]))
-    expect(r).toMatchObject({ rader: [], fler: 4, utanBarare: true })
+  it('säger hur många rätter det är när de är fler än två', () => {
+    const r = rutan(rader(2, 'middag', ['curry', ['o']], ['risotto', ['a']], ['soppa', ['e']]))
+    expect(r).toMatchObject({ rader: [], fler: 3, utanBarare: true })
   })
 
   it('kortar bara påsarnas namn, så att Gryta och Gryta (2) går att skilja åt', () => {
@@ -222,14 +214,22 @@ it('kortar datumet', () => {
 
 describe('dagvyn', () => {
   const [dag1, , reserv] = matdagar(2, 1)
-  it('säger läget under varje måltid', () => {
-    expect(maltidsstatus(dag1, 'lunch', underlag())).toEqual({ ton: 'tom', text: 'Tom' })
+  it('säger läget överst i varje måltid, med problemet i första hand', () => {
+    const u = underlag()
+    expect(kolumnstatus(dag1, 'lunch', [], u)).toEqual({ ton: 'problem', text: 'Tom' })
+    expect(kolumnstatus(dag1, 'mellanmal', [], u)).toEqual({ ton: 'info', text: 'Frivilligt' })
+    expect(kolumnstatus(reserv, 'lunch', [], u)).toEqual({ ton: 'info', text: 'Frivilligt' })
+    const delvis = underlag(rader(1, 'lunch', ['risotto', ['o']]))
+    expect(kolumnstatus(dag1, 'lunch', delvis.maltider, delvis)).toEqual({ ton: 'problem', text: '3 saknar mat' })
+    const curry = underlag(rader(1, 'lunch', ['curry', []]))
+    expect(kolumnstatus(dag1, 'lunch', curry.maltider, curry)).toEqual({ ton: 'problem', text: 'Passar inte Oscar' })
+    const bra = underlag(rader(1, 'lunch', ['risotto', []]))
+    expect(kolumnstatus(dag1, 'lunch', bra.maltider, bra)).toEqual({ ton: 'klar', text: 'Alla har mat' })
     // Sex puddingar och en gröt är två rätter, som de visas.
-    expect(maltidsstatus(dag1, 'mellanmal', underlag(rader(1, 'mellanmal', ['egen', []], ['egen', []], ['egen', []], ['soppa', []])))).toEqual({ ton: 'info', text: '2 rätter' })
-    expect(maltidsstatus(dag1, 'mellanmal', underlag())).toEqual({ ton: 'info', text: 'Frivilligt' })
-    expect(maltidsstatus(dag1, 'lunch', underlag(rader(1, 'lunch', ['risotto', ['o']])))).toEqual({ ton: 'saknas', text: '3 saknar mat' })
-    expect(maltidsstatus(dag1, 'lunch', underlag(rader(1, 'lunch', ['risotto', []])))).toEqual({ ton: 'klar', text: 'Alla har mat' })
-    expect(maltidsstatus(reserv, 'lunch', underlag())).toEqual({ ton: 'info', text: 'Frivilligt' })
+    const mellis = underlag(rader(1, 'mellanmal', ['egen', []], ['egen', []], ['soppa', []]))
+    expect(kolumnstatus(dag1, 'mellanmal', mellis.maltider, mellis)).toEqual({ ton: 'info', text: '2 rätter' })
+    // Med Bara min mat räknas bara de rätter som syns.
+    expect(kolumnstatus(dag1, 'mellanmal', mellis.maltider.slice(2), mellis)).toEqual({ ton: 'info', text: '1 rätt' })
   })
 
   it('säger hur många som äter och hur många var', () => {

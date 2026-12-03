@@ -18,7 +18,7 @@ export interface Matsedelsdata extends Underlag {
   baraMin: string | null
 }
 
-/** Vem som bär ens egen portion, med Bara min mat: "Du bär din portion", "Du och Adde bär din portion" eller att ingen gör det. */
+/** Vem som bär ens egen portion, med Bara min mat: "Du bär din portion", "Du och Adde bär" eller att ingen gör det. */
 function minBarare(rader: readonly Maltidsrad[], jag: string, namnFor: (id: string) => string): string {
   const barare = [...new Set(rader.map((r) => r.bars_av ?? null))]
   if (barare.length === 1 && barare[0] === jag) return 'Du bär din portion'
@@ -28,13 +28,13 @@ function minBarare(rader: readonly Maltidsrad[], jag: string, namnFor: (id: stri
     .filter((b): b is string => b !== null)
     .sort((a, b) => Number(b === jag) - Number(a === jag))
     .map((b) => (b === jag ? 'du' : namnFor(b)))
-  const text = `${uppraknade(namn)} bär din portion`
+  const text = `${uppraknade(namn)} bär`
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
 /**
- * En måltid i matsedeln, som en enda knapp som öppnar den: högst två rader med rätterna, bärarnas initialer med hur
- * många som äter, och en kort rad om någon saknar mat eller om en rätt säkert inte passar någon. Tom: streckad, i rost
+ * En måltid i matsedeln, som en knapp som öppnar dagen: en rad per rätt med antalet, högst två (annars "3 rätter"),
+ * bärarnas initialer, och en kort rad om någon saknar mat eller om en rätt säkert inte passar någon. Tom: streckad, i rost
  * för frukost, lunch och middag. Med Bara min mat visas bara det man själv äter, och en måltid där man inte äter något
  * säger "Du äter inte här". Med medMaltid står måltidens ikon och namn till vänster, för dagvyn i mobil.
  */
@@ -130,17 +130,8 @@ export function Maltidsruta({
   const ruta = rutinnehall(rader, uppslag, atare, ids)
   const kost = korttext(rader, { uppslag, atare, personer, behov: baraMin ? behov.filter((b) => b.deltagare_id === baraMin) : behov })
   const saknarText = saknar.length > 0 ? `${uppraknade(saknar.map(namnFor))} saknar ${maltidsord(maltid)}` : null
-  // Med en grupp står antalet bredvid initialerna, så att namnet får hela bredden. Med två hör det till varsitt namn.
+  // Antalet står efter varje rätt. Med Bara min mat är det ens egen portion, så det behövs inte.
   const visaAntal = personer.length > 1 && !baraMin
-  const enGrupp = ruta.rader.length === 1
-  const antal = (n: number) => (
-    <>
-      <span aria-hidden className="shrink-0 text-sm tabular-nums">
-        × {n}
-      </span>
-      <span className="sr-only">{n} portioner.</span>
-    </>
-  )
   const barareText = baraMin && <span className="text-xs wrap-anywhere text-muted-foreground">{minBarare(rader, baraMin, namnFor)}</span>
   return medPlus(
     <button
@@ -156,12 +147,19 @@ export function Maltidsruta({
       {ikon}
       <span className="flex min-w-0 flex-1 flex-col gap-0.5 self-stretch text-sm leading-snug">
         {ruta.fler !== null ? (
-          <span className="font-medium">{ruta.fler} olika rätter</span>
+          <span className="font-medium">{ruta.fler} rätter</span>
         ) : (
-          ruta.rader.map((r, i) => (
-            <span key={r.text} className={cn('flex items-end gap-1', i === 0 ? 'font-medium' : 'text-muted-foreground')}>
+          ruta.rader.map((r) => (
+            <span key={r.text} className="flex items-start justify-between gap-2 font-medium">
               <span className="line-clamp-2 min-w-0 wrap-anywhere">{r.text}</span>
-              {visaAntal && !enGrupp && antal(r.antal)}
+              {visaAntal && (
+                <>
+                  <span aria-hidden className="shrink-0 font-normal text-muted-foreground tabular-nums">
+                    {r.antal}
+                  </span>
+                  <span className="sr-only">, {r.portioner} portioner.</span>
+                </>
+              )}
             </span>
           ))
         )}
@@ -189,7 +187,6 @@ export function Maltidsruta({
             {ruta.barare.length > 0 && `${uppraknade(ruta.barare.map(namnFor))} bär. `}
             {ruta.utanBarare && 'Någon rätt är utan bärare.'}
           </span>
-          {visaAntal && enGrupp && <span className="ml-1 text-muted-foreground">{antal(ruta.rader[0].antal)}</span>}
         </span>
       )}
     </button>,

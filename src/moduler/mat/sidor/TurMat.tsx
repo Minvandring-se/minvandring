@@ -38,7 +38,16 @@ export function TurMat() {
   const { tur, deltagare } = useTur()
   const { lage, laddaOm } = useMatplan(tur.id)
   const dagar = useMemo(() => matdagar(tur.dagar, tur.reservdagar), [tur.dagar, tur.reservdagar])
-  const status = lage.lage === 'klar' ? matstatus(dagar, lage.plan.maltider.filter((m) => lage.plan.ratter.some((r) => r.id === m.ratt_id))) : null
+  // I turens huvud räknas en måltid som planerad först när alla som deltar har mat i den.
+  const personer = deltagare.filter((d) => d.typ === 'person').map((d) => d.id)
+  const status =
+    lage.lage === 'klar'
+      ? matstatus(
+          dagar,
+          lage.plan.maltider.filter((m) => lage.plan.ratter.some((r) => r.id === m.ratt_id)),
+          { atare: lage.plan.atare, personer },
+        )
+      : null
 
   return (
     <div className="space-y-5 lg:space-y-6">

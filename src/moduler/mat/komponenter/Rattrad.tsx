@@ -1,8 +1,8 @@
-import { ChevronDown, ChevronRight, TriangleAlert } from 'lucide-react'
+import { ChevronDown, ChevronRight, Trash2, TriangleAlert } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Initial } from '@/moduler/mat/komponenter/Initial'
 import type { Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
-import { Button } from '@/components/ui/button'
+import { knappStil } from '@/components/ui/knappStil'
 import { atareFor, formateraKcal, kcalPer100g, orimligPortion, type Naring } from '@/moduler/mat/logik/mat'
 import { antalText, kortnamn, radkost, varningarForRad } from '@/moduler/mat/logik/matsedel'
 import type { Maltidsrad } from '@/lib/typer'
@@ -104,7 +104,7 @@ export function Rattrad({
         type="button"
         aria-expanded={utfalld}
         onClick={onVaxla}
-        className="flex min-h-13 w-full items-center gap-2 rounded-ruta px-3 py-2.5 text-left text-[0.9375rem] leading-snug transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="flex min-h-13 w-full items-center gap-2 rounded-ruta px-3 py-2.5 text-left text-base leading-snug transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <span className="min-w-0 flex-1">
           <span className={cn('font-medium wrap-anywhere', !utfalld && 'line-clamp-2')}>{kortnamn(ratt, uppslag.pasar)}</span>
@@ -156,13 +156,18 @@ export function Rattrad({
             </div>
           </details>
           {kanAndra && (
-            <Button variant="ghost" className="-ml-2 px-2" onClick={() => onTaBort(rader.at(-1)!)}>
+            <button
+              type="button"
+              onClick={() => onTaBort(rader.at(-1)!)}
+              className={cn(knappStil({ variant: 'outline' }), 'border-accent/40 px-3 text-accent-strong hover:bg-accent-soft')}
+            >
+              <Trash2 className="size-4" aria-hidden />
               Ta bort
               <span className="sr-only">
                 {' '}
                 {rader.length > 1 ? `en av ${rader.length} ${ratt.namn}` : ratt.namn} från {vad}
               </span>
-            </Button>
+            </button>
           )}
         </div>
       )}

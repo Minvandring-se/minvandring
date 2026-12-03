@@ -91,10 +91,12 @@ describe('Maltidsruta', () => {
     const d = { maltider: [rad('m1', 'pase'), rad('m2', 'gryta')], atare: [{ maltid_id: 'm1', deltagare_id: 'l' }, { maltid_id: 'm2', deltagare_id: 'l' }], baraMin: 'o' }
     expect(ruta(d)).toContain('Du äter inte här')
     expect(ruta(d)).not.toContain('Pasta med vete')
-    expect(ruta({ ...d, baraMin: 'l' })).toContain('Pasta med vete + Gryta')
+    // En rad per rätt, också med Bara min mat.
+    expect(ruta({ ...d, baraMin: 'l' })).toContain('Pasta med vete</span></span><span')
+    expect(ruta({ ...d, baraMin: 'l' })).toContain('Gryta')
     expect(ruta({ ...d, baraMin: 'l' })).toContain('Ingen bär din portion än')
     expect(ruta({ ...d, baraMin: 'l', maltider: [rad('m1', 'pase', 'l')], atare: [{ maltid_id: 'm1', deltagare_id: 'l' }] })).toContain('Du bär din portion')
-    expect(ruta({ ...d, baraMin: 'l', maltider: [rad('m1', 'pase', 'o')], atare: [{ maltid_id: 'm1', deltagare_id: 'l' }] })).toContain('Oscar bär din portion')
+    expect(ruta({ ...d, baraMin: 'l', maltider: [rad('m1', 'pase', 'o')], atare: [{ maltid_id: 'm1', deltagare_id: 'l' }] })).toContain('Oscar bär<')
     expect(ruta({ ...d, baraMin: 'l' })).not.toContain('color-mix')
   })
 })

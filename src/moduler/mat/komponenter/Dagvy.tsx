@@ -5,7 +5,7 @@ import type { Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
 import { Bricka } from '@/components/ui/bricka'
 import { Button } from '@/components/ui/button'
 import { Panel } from '@/components/ui/panel'
-import { formateraKcal, MALTIDER, type Matdag, type Naring } from '@/moduler/mat/logik/mat'
+import { formateraKcal, HUVUDMALTIDER, MALTIDER, type Matdag, type Naring } from '@/moduler/mat/logik/mat'
 import { dagsstatus, knappdatum, RESERVTEXT } from '@/moduler/mat/logik/matsedel'
 import { etapprubrik, kmFran, kmText, nattText, useEtapper, useTur } from '@/moduler/turer'
 import { arstidFor, arstidsbild } from '@/lib/arstid'
@@ -42,7 +42,7 @@ function usePiltangenter(fore: (() => void) | null, efter: (() => void) | null) 
 /**
  * Hela dagen i en ruta mitt på skärmen: ett huvud som turens, med årstidsbilden bakom rubriken och etiketter för sträcka,
  * natt och energi, knappar och piltangenter för föregående och nästa dag, och de fyra måltiderna i var sin kolumn med
- * kompakta rader. Rutan tar det mesta av skärmen, och en vanlig dag ryms utan att rulla vid 1280 × 800. Öppnas med ?dagen=2, och med ?dagen=2-lunch är lunchen markerad.
+ * kompakta rader. Rutan är nästan hela skärmen oavsett antal rätter, och kolumnerna fyller höjden. Öppnas med ?dagen=2, och med ?dagen=2-lunch är lunchen markerad.
  */
 export function Dagvy({
   dagar,
@@ -94,15 +94,18 @@ export function Dagvy({
   const etapp = !dag.reserv && lage.lage === 'klar' ? (lage.etapper.find((e) => e.dag === dag.dag) ?? null) : null
   const km = kmFran(etapp?.km)
   const status = dag.reserv ? null : dagsstatus(dag, data)
-  // Ungefärlig energi, avrundad till hundratal. Saknas energi för någon rätt står det "minst".
-  const kcal = energi && energi.kcal > 0 ? `${energi.minst ? 'Minst' : 'Cirka'} ${formateraKcal(Math.round(energi.kcal / 100) * 100)} per person` : null
+  // Energin per person, avrundad till hundratal. Saknar någon rätt energi eller är en huvudmåltid tom är det ett minsta
+  // värde, avrundat nedåt, aldrig "cirka".
+  const tomHuvud = !dag.reserv && HUVUDMALTIDER.some((m) => !data.maltider.some((r) => r.dag === dag.dag && r.maltid === m && data.uppslag.ratter.has(r.ratt_id)))
+  const minst = !!energi && (energi.minst || tomHuvud)
+  const kcal = energi && energi.kcal > 0 ? `${minst ? 'Minst' : 'Cirka'} ${formateraKcal((minst ? Math.floor : Math.round)(energi.kcal / 100) * 100)} per person` : null
   const etiketter = [km !== null ? kmText(km) : null, nattText(etapp), kcal].filter((d): d is string => !!d)
   const text = datum(dag)
   const rubrik = text ? `${dag.namn}, ${text}` : dag.namn
   // Knappen finns alltid och går att fokusera också vid turens första och sista dag (aria-disabled i stället för
   // disabled), så att fokus inte försvinner när man bläddrar dit.
   const pilknapp = (d: Matdag | null, riktning: 'fore' | 'efter') => (
-    <Button variant="outline" aria-disabled={!d || undefined} onClick={() => d && onByt(d)} className={cn('shrink-0', !d && 'cursor-default opacity-40 hover:bg-transparent')}>
+    <Button variant="ljus" aria-disabled={!d || undefined} onClick={() => d && onByt(d)} className={cn('shrink-0 px-4', !d && 'cursor-default opacity-60 hover:bg-yta-stark-foreground')}>
       {riktning === 'fore' && <ChevronLeft className="size-4" aria-hidden />}
       {d ? (
         <>
@@ -121,17 +124,19 @@ export function Dagvy({
     <Panel
       mitten
       stor
+      hog
       etikett={rubrik}
       aterfokus={aterfokus}
       onStang={onStang}
       fot={fot}
       rubrik={
-        <div className="space-y-3">
-          {/* Som turens huvud: bilden till höger och den mörkgröna ytan som tonar in från vänster, med texten i ljust. */}
-          <div className="relative flex min-h-[120px] flex-col justify-center gap-2 overflow-hidden rounded-ruta bg-yta-stark px-5 py-4 text-yta-stark-foreground">
+        <div>
+          {/* Som turens huvud: bilden till höger och den mörkgröna ytan som tonar in från vänster, med texten i ljust.
+              Knapparna för föregående och nästa dag ligger uppe till höger i bandet. */}
+          <div className="relative flex min-h-[120px] flex-wrap items-start justify-between gap-3 overflow-hidden rounded-ruta bg-yta-stark px-5 py-4 text-yta-stark-foreground">
             <img {...arstidsbild(arstidFor(tur.avresa))} sizes="80rem" alt="" className="absolute inset-y-0 right-0 h-full w-3/4 object-cover" />
             <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-yta-stark from-35% to-transparent" />
-            <div className="relative space-y-2">
+            <div className="relative min-w-0 flex-1 space-y-2 self-center">
               <h2 aria-live="polite" className="text-2xl first-letter:uppercase lg:text-[1.75rem]">
                 {rubrik}
               </h2>
@@ -150,10 +155,10 @@ export function Dagvy({
                 )}
               </ul>
             </div>
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            {pilknapp(fore, 'fore')}
-            {pilknapp(efter, 'efter')}
+            <div className="relative flex shrink-0 gap-2">
+              {pilknapp(fore, 'fore')}
+              {pilknapp(efter, 'efter')}
+            </div>
           </div>
         </div>
       }
@@ -161,7 +166,7 @@ export function Dagvy({
       <p role="status" className="sr-only">
         {meddelande}
       </p>
-      <div className="grid gap-2.5 sm:grid-cols-2 lg:min-h-[52dvh] lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:min-h-full lg:grid-cols-4">
         {MALTIDER.map(({ nyckel }) => (
           <Maltidskolumn
             key={nyckel}
