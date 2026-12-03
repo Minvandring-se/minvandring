@@ -7,9 +7,9 @@ import { Maltidskolumn, type Maltidsatgarder } from '@/moduler/mat/komponenter/M
 import type { Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
 import { Matrutnat } from '@/moduler/mat/komponenter/Matrutnat'
 import { Mobildag } from '@/moduler/mat/komponenter/Mobildag'
+import { Personfilter, Rutforklaring } from '@/moduler/mat/komponenter/Personfilter'
+import { useForklaringDold } from '@/moduler/mat/hookar/useForklaringDold'
 import { Button } from '@/components/ui/button'
-import { Delval } from '@/components/ui/delval'
-import { textknappStil } from '@/components/ui/knappStil'
 import { Panel } from '@/components/ui/panel'
 import { useDetaljParam } from '@/hooks/useDetaljParam'
 import { useMinBredd } from '@/hooks/useMinBredd'
@@ -29,7 +29,7 @@ interface Borttagen {
 /**
  * Matsedeln: ett rutnät med dagar och måltider på dator och en dag i taget i mobil. En ruta, dagens namn och statusraden
  * öppnar dagvyn (?dagen=2, eller ?dagen=2-lunch med lunchen markerad). I mobil öppnar en ruta ett blad med bara
- * måltiden. Den visade dagen i mobil är ?dag=, och ?min=1 visar bara den egna maten. Den utfällda rätten och Ångra
+ * måltiden. Den visade dagen i mobil är ?dag=, och ?visa= är personen i personfiltret (gamla ?min=1 är den inloggade). Den utfällda rätten och Ångra
  * hålls här, så att de står kvar när planen hämtas om efter en ändring.
  */
 export function Matsedel({
@@ -144,30 +144,37 @@ export function Matsedel({
   // Fokus tillbaka till rutan man öppnade från, eller till dagens första ruta.
   const aterfokus = () => (oppen ? document.getElementById(maltidsrutaId(oppen.dag.dag, oppen.maltid ?? 'frukost')) : null)
 
-  // Hela gruppen eller bara den egna maten, och en rad som säger att bara ens egen mat visas.
-  const filter = jag && data.personer.length > 1 && (
-    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-      <Delval
-        etikett="Visa"
-        delar={[
-          { nyckel: 'alla', namn: 'Hela gruppen' },
-          { nyckel: 'min', namn: 'Bara min mat' },
-        ]}
-        vald={data.baraMin ? 'min' : 'alla'}
-        onValj={(v) => andraSok('min', v === 'min' ? '1' : null)}
-        className="w-full sm:w-80"
-      />
-      {/* Finns alltid, så att skärmläsare säger till när bara ens egen mat visas. */}
-      <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground" role="status">
-        {data.baraMin && (
-          <>
-            Visar bara din mat.
-            <button type="button" onClick={() => andraSok('min', null)} className={textknappStil}>
-              Visa hela gruppen
-            </button>
-          </>
-        )}
-      </p>
+  // Personfiltret och förklaringen av rutorna, när turen har fler än en person. Förklaringen står bredvid filtret på
+  // dator och ovanför dagens måltider i mobil.
+  const flera = data.personer.length > 1
+  const [forklaringDold, stangForklaring] = useForklaringDold()
+  const exempel = data.personer.find((p) => p.id === jag) ?? data.personer[0]
+  const forklaring = flera && !forklaringDold && exempel && (
+    <Rutforklaring
+      barare={exempel.namn}
+      farg={data.farger.get(exempel.id)}
+      exempel={data.personer
+        .slice(0, 2)
+        .map((p) => data.korta.get(p.id) ?? p.namn.charAt(0))
+        .join(', ')}
+      onStang={() => {
+        stangForklaring()
+        // Krysset försvinner, så fokus går till det valda i personfiltret.
+        requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-label="Visa maten för"] [aria-pressed="true"]')?.focus())
+      }}
+    />
+  )
+  function valjPerson(id: string | null) {
+    const p = new URLSearchParams(sok)
+    p.delete('min')
+    if (id) p.set('visa', id)
+    else p.delete('visa')
+    setSok(p, { replace: true, state })
+  }
+  const filter = flera && (
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+      <Personfilter personer={data.personer} farger={data.farger} jag={jag} vald={data.visa} onValj={valjPerson} />
+      {dator && forklaring}
     </div>
   )
 
@@ -184,6 +191,7 @@ export function Matsedel({
             dag={valdDag}
             data={data}
             datum={datum}
+            forklaring={forklaring || undefined}
             onDag={(d) => andraSok('dag', String(d.dag))}
             onOppna={(d, maltid) => oppnaDag(rutnyckel(d.dag, maltid))}
             onSnabbLagg={(d, maltid) => atgarder.onLaggTill(d, maltid, undefined, true)}

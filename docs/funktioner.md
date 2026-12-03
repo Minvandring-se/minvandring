@@ -71,7 +71,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Kcal, protein och matvikt per person och dag | Finns |
 | Kostbehov och allergier per deltagare, med samtycke | Finns |
 | Varning när en påse inte passar någon i gruppen | Finns |
-| Fliken Mat: kompakt turhuvud, Matsedel och Inköpslista, statusrad, rutnät på dator och en dag i taget i mobil, den öppnade måltiden och Bara min mat | Finns |
+| Fliken Mat: kompakt turhuvud, Matsedel och Inköpslista, statusrad, rutnät på dator och en dag i taget i mobil, den öppnade måltiden, personfiltret (Hela gruppen eller en person, de andras rätter nedtonade) och vilka som äter i högerkanten ("Alla", "O, E", "3 av 4") | Finns |
 | Vem bär maten: ta, släpp och fördela rätterna, med matvikten per person | Finns, på fliken Packning |
 | Förslag med näringsvärden från Livsmedelsverket när man skriver ingredienser i egna rätter och recept | Finns |
 | Kostinformation för egna rätter | Senare |

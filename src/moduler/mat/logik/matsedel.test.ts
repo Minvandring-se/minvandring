@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { handlingslista, matviktPerBarare } from './handlingslista'
 import { matdagar, type Matdata } from './mat'
 import {
-  baraMinMat,
+  raderForPerson,
+  kortaNamn,
+  atartext,
+  tolkaVisa,
   dagsstatus,
   grannmaltid,
   dagtext,
-  antalText,
   knappdatum,
   kortDatum,
   kolumnstatus,
@@ -60,30 +62,43 @@ function rader(dag: number, maltid: Maltid, ...delar: [rattId: string, atare: st
   }
   return { maltider, atare }
 }
-const rutan = (r: ReturnType<typeof rader>) => rutinnehall(r.maltider, uppslag, r.atare, ids)
+const korta = kortaNamn(personer)
+const rutan = (r: ReturnType<typeof rader>, visa: string | null = null) => rutinnehall(r.maltider, uppslag, r.atare, ids, { korta, visa })
 const underlag = (...r: ReturnType<typeof rader>[]): Underlag => ({ maltider: r.flatMap((x) => x.maltider), atare: r.flatMap((x) => x.atare), uppslag, behov: [oscar], personer })
 
 describe('rutinnehall', () => {
-  const kort = (r: ReturnType<typeof rutan>) => r.rader.map((x) => ({ text: x.text, antal: x.antal, barare: x.barare, utan: x.utanBarare }))
+  const kort = (r: ReturnType<typeof rutan>) => r.rader.map((x) => ({ text: x.text, atare: x.atare, barare: x.barare, utan: x.utanBarare }))
 
   it('visar en rad per rätt med bäraren, flest portioner först, utan märke och förpackning', () => {
     const r = rutan(rader(1, 'lunch', ['soppa', ['o'], 'o'], ['curry', ['a', 'e'], 'a']))
     expect(kort(r)).toEqual([
-      { text: 'Asian Curry', antal: '× 2', barare: ['a'], utan: false },
-      { text: 'Linssoppa', antal: '× 1', barare: ['o'], utan: false },
+      { text: 'Asian Curry', atare: 'A, E', barare: ['a'], utan: false },
+      { text: 'Linssoppa', atare: 'O', barare: ['o'], utan: false },
     ])
     expect(r.fler).toBe(0)
   })
 
   it('slår inte ihop två rätter till samma personer', () => {
     expect(kort(rutan(rader(3, 'middag', ['ris', []], ['gryta', []])))).toEqual([
-      { text: 'Ris', antal: '× 4', barare: [], utan: true },
-      { text: 'Linsgryta', antal: '× 4', barare: [], utan: true },
+      { text: 'Ris', atare: 'Alla', barare: [], utan: true },
+      { text: 'Linsgryta', atare: 'Alla', barare: [], utan: true },
     ])
   })
 
-  it('säger "3 var" när samma rätt ligger flera gånger till alla', () => {
-    expect(rutan(rader(1, 'frukost', ['egen', []], ['egen', []], ['egen', []])).rader[0]).toMatchObject({ text: 'Gröt', antal: '3 var', portioner: 12 })
+  it('säger "Alla, 3 var" när samma rätt ligger flera gånger till alla', () => {
+    expect(rutan(rader(1, 'frukost', ['egen', []], ['egen', []], ['egen', []])).rader[0]).toMatchObject({ text: 'Gröt', atare: 'Alla, 3 var', portioner: 12 })
+    expect(rutan(rader(1, 'frukost', ['egen', ['o', 'e']], ['egen', ['o', 'e']])).rader[0]).toMatchObject({ atare: 'O, E, 2 var', portioner: 4 })
+    // Olika många per person: bara vilka som äter.
+    expect(rutan(rader(1, 'frukost', ['egen', ['o', 'e', 'a']], ['egen', ['o']])).rader[0]).toMatchObject({ atare: '3 av 4', portioner: 4 })
+  })
+
+  it('ställer den valda personens rätter först och tonar ner de andra', () => {
+    const r = rutan(rader(1, 'lunch', ['curry', ['a', 'e']], ['soppa', ['m']]), 'm')
+    expect(r.rader.map((x) => [x.text, x.nedtonad])).toEqual([
+      ['Linssoppa', false],
+      ['Asian Curry', true],
+    ])
+    expect(rutan(rader(1, 'lunch', ['curry', ['a', 'e']], ['soppa', ['m']])).rader.every((x) => !x.nedtonad)).toBe(true)
   })
 
   it('visar fyra rätter, och vid fem tre och hur många till', () => {
@@ -114,7 +129,7 @@ describe('täckningen', () => {
 
   it('visar bara raderna där jag äter', () => {
     const r = rader(1, 'lunch', ['curry', ['a']], ['soppa', ['o']], ['ris', []])
-    expect(baraMinMat(r.maltider, r.atare, ids, 'o').map((x) => x.ratt_id)).toEqual(['soppa', 'ris'])
+    expect(raderForPerson(r.maltider, r.atare, ids, 'o').map((x) => x.ratt_id)).toEqual(['soppa', 'ris'])
   })
 })
 
@@ -224,33 +239,39 @@ describe('dagvyn', () => {
   it('är neutral i en tur utan rätter, och säger hur många måltider det finns att planera', () => {
     const u = underlag()
     expect(tomTur(u)).toBe(true)
-    expect(kolumnstatus(dag1, 'lunch', [], u)).toEqual({ ton: 'info', text: 'Tom' })
+    expect(kolumnstatus(dag1, 'lunch', null, u)).toEqual({ ton: 'info', text: 'Tom' })
     expect(statusdelar(matdagar(7, 0), u, { attKopa: 0, utanBarare: 0, egnaKostbehovSaknas: false }, () => null)[0]).toMatchObject({ text: '21 måltider att planera', neutral: true })
   })
 
   it('säger läget överst i varje måltid, med problemet i första hand', () => {
     const u = underlag(rader(1, 'frukost', ['risotto', []]))
     expect(tomTur(u)).toBe(false)
-    expect(kolumnstatus(dag1, 'lunch', [], u)).toEqual({ ton: 'problem', text: 'Tom' })
-    expect(kolumnstatus(dag1, 'mellanmal', [], u)).toEqual({ ton: 'info', text: 'Frivilligt' })
-    expect(kolumnstatus(reserv, 'lunch', [], u)).toEqual({ ton: 'info', text: 'Frivilligt' })
+    expect(kolumnstatus(dag1, 'lunch', null, u)).toEqual({ ton: 'problem', text: 'Tom' })
+    expect(kolumnstatus(dag1, 'mellanmal', null, u)).toEqual({ ton: 'info', text: 'Frivilligt' })
+    expect(kolumnstatus(reserv, 'lunch', null, u)).toEqual({ ton: 'info', text: 'Frivilligt' })
     const delvis = underlag(rader(1, 'lunch', ['risotto', ['o']]))
-    expect(kolumnstatus(dag1, 'lunch', delvis.maltider, delvis)).toEqual({ ton: 'problem', text: '3 saknar mat' })
+    expect(kolumnstatus(dag1, 'lunch', null, delvis)).toEqual({ ton: 'problem', text: '3 saknar mat' })
+    // Med en vald person gäller etiketten personen.
+    expect(kolumnstatus(dag1, 'lunch', 'm', delvis)).toEqual({ ton: 'problem', text: 'Mammuri saknar mat' })
+    expect(kolumnstatus(dag1, 'lunch', 'o', delvis)).toEqual({ ton: 'klar', text: 'Har mat' })
     const curry = underlag(rader(1, 'lunch', ['curry', []]))
-    expect(kolumnstatus(dag1, 'lunch', curry.maltider, curry)).toEqual({ ton: 'problem', text: 'Passar inte Oscar' })
+    expect(kolumnstatus(dag1, 'lunch', null, curry)).toEqual({ ton: 'problem', text: 'Passar inte Oscar' })
+    expect(kolumnstatus(dag1, 'lunch', 'a', curry)).toEqual({ ton: 'klar', text: 'Har mat' })
     const bra = underlag(rader(1, 'lunch', ['risotto', []]))
-    expect(kolumnstatus(dag1, 'lunch', bra.maltider, bra)).toEqual({ ton: 'klar', text: 'Alla har mat' })
+    expect(kolumnstatus(dag1, 'lunch', null, bra)).toEqual({ ton: 'klar', text: 'Alla har mat' })
     // Sex puddingar och en gröt är två rätter, som de visas.
     const mellis = underlag(rader(1, 'mellanmal', ['egen', []], ['egen', []], ['soppa', []]))
-    expect(kolumnstatus(dag1, 'mellanmal', mellis.maltider, mellis)).toEqual({ ton: 'info', text: '2 rätter' })
-    // Med Bara min mat räknas bara de rätter som syns.
-    expect(kolumnstatus(dag1, 'mellanmal', mellis.maltider.slice(2), mellis)).toEqual({ ton: 'info', text: '1 rätt' })
+    expect(kolumnstatus(dag1, 'mellanmal', null, mellis)).toEqual({ ton: 'info', text: '2 rätter' })
   })
 
-  it('säger hur många som äter och hur många var', () => {
-    expect(antalText(1, 4)).toBe('× 4')
-    expect(antalText(6, 4)).toBe('6 var')
-    expect(antalText(6, 1)).toBe('× 6')
+  it('säger vilka som äter: Alla, initialerna för en eller två, annars hur många av alla', () => {
+    expect(atartext(ids, ids, korta)).toBe('Alla')
+    expect(atartext(['e', 'o'], ids, korta)).toBe('O, E')
+    expect(atartext(['m'], ids, korta)).toBe('M')
+    expect(atartext(['o', 'a', 'e'], ids, korta)).toBe('3 av 4')
+    expect(atartext(ids, ids, korta, 3)).toBe('Alla, 3 var')
+    expect(atartext(['a'], ids, korta, 6)).toBe('A, 6 st')
+    expect(atartext([], ids, korta)).toBe('Ingen')
     expect(knappdatum('lördag 5 december')).toBe('Lördag 5 dec')
   })
 
@@ -279,5 +300,29 @@ describe('adressen', () => {
     expect(grannmaltid(dagar, 1, 'mellanmal', 1)).toMatchObject({ dag: { dag: 2 }, maltid: 'frukost' })
     expect(grannmaltid(dagar, 1, 'frukost', -1)).toBeNull()
     expect(grannmaltid(dagar, -1, 'mellanmal', 1)).toBeNull()
+  })
+})
+
+describe('personfiltret', () => {
+  it('ger korta namn som går att skilja åt', () => {
+    const namn = kortaNamn([
+      { id: '1', namn: 'Adde' },
+      { id: '2', namn: 'Andreas' },
+      { id: '3', namn: 'Oscar' },
+      { id: '4', namn: 'anna' },
+      { id: '5', namn: 'Ebba' },
+    ])
+    expect([...namn.values()]).toEqual(['Add', 'And', 'O', 'Ann', 'E'])
+    expect([...kortaNamn([{ id: '1', namn: 'Ebba' }, { id: '2', namn: 'Erik' }]).values()]).toEqual(['Eb', 'Er'])
+    // Samma namn två gånger går inte att skilja åt, och får hela namnet.
+    expect([...kortaNamn([{ id: '1', namn: 'Lisa' }, { id: '2', namn: 'Lisa' }]).values()]).toEqual(['Lisa', 'Lisa'])
+  })
+
+  it('läser personen ur adressen, och gamla ?min=1 som den inloggade', () => {
+    expect(tolkaVisa('m', null, personer, 'o')).toBe('m')
+    expect(tolkaVisa(null, '1', personer, 'o')).toBe('o')
+    expect(tolkaVisa(null, '1', personer, null)).toBeNull()
+    expect(tolkaVisa('borta', null, personer, 'o')).toBeNull()
+    expect(tolkaVisa(null, null, personer, 'o')).toBeNull()
   })
 })

@@ -4,6 +4,7 @@ import { MALTIDER, type Matdag } from '@/moduler/mat/logik/mat'
 import { dagsstatus, kortDatum, RESERVTEXT, tomTur } from '@/moduler/mat/logik/matsedel'
 import { useAktivFlikSynlig } from '@/hooks/useAktivFlikSynlig'
 import type { Maltid } from '@/lib/typer'
+import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
 /** Matsedeln i mobil: en dag i taget, med en knapp per dag överst. En dag där något saknas har en rostprick. */
@@ -12,6 +13,7 @@ export function Mobildag({
   dag,
   data,
   datum,
+  forklaring,
   onDag,
   onOppna,
   onSnabbLagg,
@@ -20,6 +22,8 @@ export function Mobildag({
   dag: Matdag
   data: Matsedelsdata
   datum: (dag: Matdag) => string | null
+  /** Förklaringen av rutorna, ovanför dagens måltider. */
+  forklaring?: ReactNode
   onDag: (dag: Matdag) => void
   onOppna: (dag: Matdag, maltid: Maltid) => void
   /** Plusset i rutans hörn. */
@@ -66,6 +70,7 @@ export function Mobildag({
         </div>
       </div>
       {dag.reserv && <p className="text-sm text-muted-foreground">{RESERVTEXT}</p>}
+      {forklaring}
       <ul className="space-y-2.5">
         {MALTIDER.map(({ nyckel }) => (
           <li key={nyckel}>
