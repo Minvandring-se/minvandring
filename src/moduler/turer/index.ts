@@ -13,6 +13,9 @@ export { TurFlikar } from './komponenter/TurHuvud'
 // Används av start.
 export { NastaTurKort } from './komponenter/TurKort'
 export type { TurMedDeltagare } from './komponenter/TurKort'
+// Används av mat.
+export { useEtapper } from './hookar/useEtapper'
+export { etapprubrik, kmFran, kmText, nattText } from './logik/etapper'
 // Används av mat, packning.
 export { useTur } from './komponenter/turKontext'
 // Används av packning.

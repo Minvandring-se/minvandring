@@ -16,7 +16,6 @@ export function Dagvy({
   filter,
   onDag,
   onOppna,
-  onLaggTill,
 }: {
   dagar: readonly Matdag[]
   dag: Matdag
@@ -26,7 +25,6 @@ export function Dagvy({
   filter: ReactNode
   onDag: (dag: Matdag) => void
   onOppna: (dag: Matdag, maltid: Maltid) => void
-  onLaggTill: (dag: Matdag, maltid: Maltid) => void
 }) {
   const rad = useAktivFlikSynlig<HTMLDivElement>(String(dag.dag))
   const text = datum(dag)
@@ -73,7 +71,7 @@ export function Dagvy({
       <ul className="space-y-2.5">
         {MALTIDER.map(({ nyckel }) => (
           <li key={nyckel}>
-            <Maltidsruta dag={dag} maltid={nyckel} data={data} medMaltid onOppna={() => onOppna(dag, nyckel)} onLaggTill={() => onLaggTill(dag, nyckel)} />
+            <Maltidsruta dag={dag} maltid={nyckel} data={data} medMaltid onOppna={() => onOppna(dag, nyckel)} />
           </li>
         ))}
       </ul>

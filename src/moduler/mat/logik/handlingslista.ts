@@ -81,8 +81,58 @@ export interface Handlarad {
   hemifran: boolean
   /** Köparen har bockat av den, och mängden är densamma som då. Aldrig för det som ingen köper. */
   klart: boolean
-  /** Mängden när raden bockades av, när den har ändrats sedan dess. Då är raden inte avbockad. */
+  /**
+   * Mängden när raden bockades av, när den har ändrats sedan dess och skillnaden inte går att räkna ut (till exempel
+   * "6 dl och 2 msk"). Då är raden inte avbockad.
+   */
   andradFran: string | null
+  /** Det som behöver köpas till när mängden har ökat efter köpet, till exempel "2 påsar". Raden är då inte avbockad. */
+  kopTill?: string | null
+  /** Mängden som köptes, när kopTill finns. */
+  kopt?: string | null
+}
+
+/** En mängd med en enhet som går att räkna med: gram, milliliter, styck eller påsar. */
+interface Raknebar {
+  tal: number
+  enhet: 'g' | 'ml' | 'st' | 'pase'
+}
+
+const OMRAKNING: Record<string, { enhet: Raknebar['enhet']; faktor: number }> = {
+  g: { enhet: 'g', faktor: 1 },
+  kg: { enhet: 'g', faktor: 1000 },
+  ml: { enhet: 'ml', faktor: 1 },
+  dl: { enhet: 'ml', faktor: 100 },
+  l: { enhet: 'ml', faktor: 1000 },
+  st: { enhet: 'st', faktor: 1 },
+  påse: { enhet: 'pase', faktor: 1 },
+  påsar: { enhet: 'pase', faktor: 1 },
+}
+
+/** "3 påsar", "1,2 kg" eller "6 dl" som ett tal i en enhet. null för det som inte går att räkna med, som "6 dl och 2 msk". */
+export function tolkaMangd(text: string): Raknebar | null {
+  const m = /^(\d+(?:,\d+)?) (\S+)$/.exec(text.trim())
+  const om = m && OMRAKNING[m[2]]
+  return m && om ? { tal: Number(m[1].replace(',', '.')) * om.faktor, enhet: om.enhet } : null
+}
+
+function mangdText(m: Raknebar): string {
+  if (m.enhet === 'pase') return m.tal === 1 ? '1 påse' : `${m.tal} påsar`
+  if (m.enhet === 'st') return `${m.tal} st`
+  return summeraMangder([{ mangd: m.tal, enhet: m.enhet }])
+}
+
+/**
+ * Hur en avbockad rad står sig när mängden har ändrats: räcker det man köpte är raden klar, har mängden ökat står det
+ * hur mycket som ska köpas till, och går det inte att räkna står den gamla mängden.
+ */
+export function efterKop(kopt: string, behovs: string): { klart: boolean; kopTill: string | null; andradFran: string | null } {
+  if (kopt === behovs) return { klart: true, kopTill: null, andradFran: null }
+  const a = tolkaMangd(kopt)
+  const b = tolkaMangd(behovs)
+  if (!a || !b || a.enhet !== b.enhet) return { klart: false, kopTill: null, andradFran: kopt }
+  if (b.tal <= a.tal) return { klart: true, kopTill: null, andradFran: null }
+  return { klart: false, kopTill: mangdText({ tal: Math.round((b.tal - a.tal) * 100) / 100, enhet: a.enhet }), andradFran: null }
 }
 
 interface Samling {
@@ -143,10 +193,12 @@ export function handlingslista(data: Matdata & { klart: readonly InkopKlart[] },
   for (const [nyckel, s] of samlingar) {
     const bock = s.kopare !== null && klart.has(nyckel) ? { mangd: klart.get(nyckel) ?? null } : null
     /** Avbockad när mängden är densamma som när raden bockades av. Annars mängden då. */
-    const status = (mangd: string) => ({
-      klart: bock !== null && (bock.mangd === null || bock.mangd === mangd),
-      andradFran: bock !== null && bock.mangd !== null && bock.mangd !== mangd ? bock.mangd : null,
-    })
+    const status = (mangd: string) => {
+      if (bock === null) return { klart: false, andradFran: null }
+      if (bock.mangd === null) return { klart: true, andradFran: null }
+      const e = efterKop(bock.mangd, mangd)
+      return { klart: e.klart, andradFran: e.andradFran, kopTill: e.kopTill, kopt: e.kopTill ? bock.mangd : null }
+    }
     if (s.typ === 'pase') {
       const ratt = ratter.get(s.id)!
       const pase = ratt.matprodukt_id ? data.pasar.get(ratt.matprodukt_id) : undefined
@@ -251,6 +303,37 @@ export function matviktPerDeltagare(data: Matdata, matdeltagare: Deltagare[], da
   const { perBarare, inteFordelat } = matviktPerBarare(data, dagar, personIds)
   const rest = matvikter(inteFordelat, matdeltagare, dagar.length)
   return new Map(matdeltagare.map((d) => [d.id, (perBarare.get(d.id) ?? 0) + (rest.get(d.id) ?? 0)]))
+}
+
+/** Något som har bockats av som köpt men som inte längre finns i listan, för att rätten är borta eller bäraren bytt. */
+export interface Onodigt {
+  nyckel: string
+  typ: 'vara' | 'pase'
+  /** Varans id, eller rättens id för en påse. */
+  id: string
+  namn: string
+  /** Den som köpte. */
+  kopare: string
+  /** Mängden som köptes, när den är känd. */
+  mangd: string | null
+}
+
+/**
+ * Det som har bockats av men inte behövs längre: bockar i inkop_klart som inte hör till någon rad i inköpslistan, till
+ * exempel när rätten har tagits bort ur måltiden eller någon annan bär den nu. Bara personer som finns i turen.
+ */
+export function onodigaKop(data: Pick<Matdata, 'ratter' | 'varor' | 'pasar'> & { klart: readonly InkopKlart[] }, rader: readonly Pick<Handlarad, 'nyckel'>[], personer: readonly string[]): Onodigt[] {
+  const finns = new Set(rader.map((r) => r.nyckel))
+  return data.klart.flatMap((k) => {
+    const typ = k.vara_id ? ('vara' as const) : ('pase' as const)
+    const id = (k.vara_id ?? k.ratt_id)!
+    const nyckel = `${k.deltagare_id}:${typ}:${id}`
+    if (finns.has(nyckel) || !personer.includes(k.deltagare_id)) return []
+    const ratt = typ === 'pase' ? data.ratter.find((r) => r.id === id) : undefined
+    const pase = ratt?.matprodukt_id ? data.pasar.get(ratt.matprodukt_id) : undefined
+    const namn = typ === 'vara' ? data.varor.find((v) => v.id === id)?.namn : pase ? pase.namn : ratt?.namn
+    return namn ? [{ nyckel, typ, id, namn, kopare: k.deltagare_id, mangd: k.mangd ?? null }] : []
+  })
 }
 
 /** Räknaren i inköpslistan för raderna som visas: de som någon köper och hur många av dem som är klara. */

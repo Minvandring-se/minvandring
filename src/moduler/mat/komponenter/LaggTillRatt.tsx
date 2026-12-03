@@ -31,7 +31,7 @@ export function LaggTillRatt({
 }: {
   plan: Matplan
   dagar: Dag[]
-  valjer: { dag: Dag; maltid: Maltid }
+  valjer: { dag: Dag; maltid: Maltid; sok?: string }
   behov: readonly Behov[]
   perPortion: ReadonlyMap<string, Naring>
   personIds: readonly string[]
@@ -88,6 +88,7 @@ export function LaggTillRatt({
   return (
     <ValjRatt
       rubrik={platsText({ dag: valjer.dag, maltid: valjer.maltid })}
+      forstaSok={valjer.sok}
       maltid={valjer.maltid}
       ratter={plan.ratter}
       perPortion={perPortion}

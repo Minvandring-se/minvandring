@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronLeft, ChevronRight, X } from 'lucide-react'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Ikon } from '@/components/ikoner/Ikon'
 import { IkonKnapp } from '@/components/ui/ikonKnapp'
 import { MALTIDSIKON } from '@/moduler/mat/komponenter/maltidsikon'
@@ -87,6 +87,28 @@ export function Dagmaltider({ oppen, data, onByt, children }: Pick<Props, 'oppen
  * Esc stänger, och Matsedel flyttar fokus tillbaka till rutan.
  */
 export function Dagpanel({ onStang, children, ...props }: Props & { onStang: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLElement>(null)
+  // Panelen är aldrig högre än det som syns av den, också när den börjar en bit ner på sidan. Då kan den alltid rulla
+  // för sig själv, och sidan behöver inte rulla för att visa det som står längst ner.
+  const [hojd, setHojd] = useState<number | null>(null)
+  useEffect(() => {
+    let ram = 0
+    const mat = () => {
+      cancelAnimationFrame(ram)
+      ram = requestAnimationFrame(() => {
+        const topp = ref.current?.getBoundingClientRect().top ?? 0
+        setHojd(Math.max(240, window.innerHeight - Math.max(topp, 16) - 16))
+      })
+    }
+    mat()
+    window.addEventListener('scroll', mat, { passive: true })
+    window.addEventListener('resize', mat)
+    return () => {
+      cancelAnimationFrame(ram)
+      window.removeEventListener('scroll', mat)
+      window.removeEventListener('resize', mat)
+    }
+  }, [])
   const stang = useRef(onStang)
   useEffect(() => {
     stang.current = onStang
@@ -100,7 +122,12 @@ export function Dagpanel({ onStang, children, ...props }: Props & { onStang: () 
     return () => document.removeEventListener('keydown', esc)
   }, [])
   return (
-    <aside aria-label={`${props.oppen.dag.namn}, måltiderna`} className="tunn-scroll sticky top-4 max-h-[calc(100dvh-2rem)] space-y-4 overflow-y-auto rounded-yta border border-border bg-card p-4">
+    <aside
+      ref={ref}
+      aria-label={`${props.oppen.dag.namn}, måltiderna`}
+      style={hojd === null ? undefined : { maxHeight: hojd }}
+      className="tunn-scroll sticky top-4 max-h-[calc(100dvh-2rem)] space-y-4 overflow-y-auto rounded-yta border border-border bg-card p-4"
+    >
       <div className="flex items-start gap-1">
         <div className="min-w-0 flex-1">
           <Dagbyte {...props} />

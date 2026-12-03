@@ -85,7 +85,10 @@ export function ValjRatt({
   onSparaRatt,
   onTaBortRatt,
   onStang,
+  forstaSok = '',
 }: {
+  /** Sökordet från fältet Lägg till i den öppnade måltiden. */
+  forstaSok?: string
   /** Till exempel "Frukost, dag 2". */
   rubrik: string
   maltid: Maltid
@@ -293,6 +296,7 @@ export function ValjRatt({
           {flik === 'pasar' ? (
             <Pasar
               maltid={maltid}
+              forstaSok={forstaSok}
               behov={behov}
               skafferi={skafferi}
               valjer={valjer}
@@ -368,6 +372,7 @@ export function ValjRatt({
  */
 export function Pasar({
   maltid = null,
+  forstaSok = '',
   behov,
   skafferi,
   valjer,
@@ -376,6 +381,8 @@ export function Pasar({
 }: {
   /** Måltiden som påsarna filtreras på. null: alla måltider, till exempel i Skafferi. */
   maltid?: Maltid | null
+  /** Det som står i sökfältet från början. */
+  forstaSok?: string
   laggISkafferi?: LaggISkafferiFn
   behov: readonly Behov[]
   skafferi: EgetSkafferi
@@ -384,7 +391,7 @@ export function Pasar({
 }) {
   const id = useId()
   const { katalog, forsokIgen } = useMatkatalog()
-  const [sok, setSok] = useState('')
+  const [sok, setSok] = useState(forstaSok)
   const [filter, setFilter] = useState<Kostfilter>(() => filterForGruppen(behov))
   const [allaMaltider, setAllaMaltider] = useState(false)
   const [visaFilter, setVisaFilter] = useState(false)

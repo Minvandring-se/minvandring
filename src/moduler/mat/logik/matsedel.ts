@@ -23,8 +23,18 @@ export interface Rattuppslag {
 // ─── Adressen ────────────────────────────────────────────────────────────────
 
 /** Den öppna måltiden i adressen: ?ruta=2-lunch, och ?ruta=r1-lunch för Reservdag 1. */
+/** Dagen i adressen: ?dagen=2, och ?dagen=r1 för Reservdag 1. */
+export function dagtext(dag: number): string {
+  return dag < 0 ? `r${-dag}` : String(dag)
+}
+
 export function rutnyckel(dag: number, maltid: Maltid): string {
-  return `${dag < 0 ? `r${-dag}` : dag}-${maltid}`
+  return `${dagtext(dag)}-${maltid}`
+}
+
+/** Dagen ur adressen, eller null när den inte finns i turen. */
+export function tolkaDagtext(text: string | null, dagar: readonly Matdag[]): Matdag | null {
+  return dagar.find((d) => dagtext(d.dag) === text) ?? null
 }
 
 const MALTIDSNYCKLAR: readonly Maltid[] = ['frukost', 'lunch', 'middag', 'mellanmal']
@@ -129,14 +139,18 @@ export function saknarMat(maltid: Maltid, rader: readonly Maltidsrad[], atare: r
 
 // ─── Kosten ──────────────────────────────────────────────────────────────────
 
-/** Kostvarningarna för en rad, bara för dem som äter den. Vem som bär spelar ingen roll. */
+/**
+ * Kostvarningarna för en rad, bara för dem som äter den. Vem som bär spelar ingen roll. Äter bara en person raden vet hen
+ * själv vad den innehåller, så då står bara det som säkert inte passar och spår.
+ */
 export function varningarForRad(rad: Maltidsrad, uppslag: Rattuppslag, behov: readonly Personbehov[], atare: readonly Matatare[], personer: readonly string[]): Varning[] {
   const ratt = uppslag.ratter.get(rad.ratt_id)
   if (!ratt) return []
   const vilka = atareFor(rad.id, atare, personer)
   const deras = behov.filter((b) => vilka.includes(b.deltagare_id))
   const pase = ratt.matprodukt_id ? uppslag.pasar.get(ratt.matprodukt_id) : undefined
-  return pase ? varningar(pase, deras) : varningarForRatt(uppslag.kost?.get(ratt.id) ?? [], deras)
+  const lista = pase ? varningar(pase, deras) : varningarForRatt(uppslag.kost?.get(ratt.id) ?? [], deras)
+  return vilka.length === 1 ? lista.filter((v) => !v.okand || v.text.startsWith('Kan innehålla spår')) : lista
 }
 
 /** Det viktigaste i varningarna: rätten passar inte någon som äter, det är okänt, eller den kan innehålla spår. */
@@ -152,12 +166,6 @@ export function kostlage(lista: readonly Varning[]): Kostlage {
 }
 
 /** Den korta texten i en ruta och vid en dag. Hela varningen står i den öppnade måltiden. */
-const KOSTTEXT: Record<Exclude<Kostlage, null | 'passar-inte'>, string> = {
-  gluten: 'Gluten okänt',
-  okand: 'Kost okänd',
-  spar: 'Kan ha spår',
-}
-
 const STATUSKOST: Record<Exclude<Kostlage, null | 'passar-inte'>, (ratter: string) => string> = {
   gluten: (r) => `${r} med okänt gluten`,
   okand: (r) => `${r} med okänd kost`,
@@ -178,12 +186,14 @@ export function passarInte(rader: readonly Maltidsrad[], u: Pick<Underlag, 'upps
     .map((p) => p.namn)
 }
 
-/** Den korta kosttexten för en ruta eller en dag: "Passar inte Oscar", "Passar inte 2", "Gluten okänt" eller null. */
+/**
+ * Den korta kosttexten för en ruta eller en dag: "Passar inte Oscar" eller "Passar inte 2". Okänt innehåll står bara i
+ * den öppnade rätten och samlat i statusraden.
+ */
 export function korttext(rader: readonly Maltidsrad[], u: Pick<Underlag, 'uppslag' | 'behov' | 'atare' | 'personer'>): string | null {
   const ids = u.personer.map((p) => p.id)
   const lage = kostlage(rader.flatMap((r) => varningarForRad(r, u.uppslag, u.behov, u.atare, ids)))
-  if (lage === null) return null
-  return lage === 'passar-inte' ? `Passar inte ${vilkaText(passarInte(rader, u))}` : KOSTTEXT[lage]
+  return lage === 'passar-inte' ? `Passar inte ${vilkaText(passarInte(rader, u))}` : null
 }
 
 function samstaKost(lagen: readonly Kostlage[]): Kostlage {
@@ -205,7 +215,7 @@ interface Dagslage {
   tomma: Maltid[]
   /** Personerna som saknar mat i en måltid där andra har det. */
   saknar: { person: Person; maltid: Maltid }[]
-  /** "Passar inte Oscar" eller "Gluten okänt", eller null. */
+  /** "Passar inte Oscar", eller null. */
   kost: string | null
 }
 
@@ -237,7 +247,7 @@ export function dagsstatus(dag: Matdag, u: Underlag): { klar: boolean; text: str
 }
 
 /** Var en del i statusraden leder. */
-export type Statusmal = { typ: 'maltid'; dag: number; maltid: Maltid } | { typ: 'inkop' } | { typ: 'packning' } | { typ: 'kostbehov' }
+export type Statusmal = { typ: 'maltid'; dag: number; maltid: Maltid; rattId?: string } | { typ: 'inkop' } | { typ: 'packning' } | { typ: 'kostbehov' }
 
 export interface Statusdel {
   nyckel: string
@@ -297,7 +307,7 @@ export function statusdelar(
     const forst = [...traffar].sort((a, b) => a.rad.dag - b.rad.dag || MALTIDSNYCKLAR.indexOf(a.rad.maltid) - MALTIDSNYCKLAR.indexOf(b.rad.maltid))[0].rad
     const antal = new Set(traffar.map((k) => k.rad.ratt_id)).size
     const ratter = antal === 1 ? '1 rätt' : `${antal} rätter`
-    ut.push({ nyckel: lage, text: lage === 'passar-inte' ? `${ratter} passar inte ${vilkaText(passarInte(traffar.map((k) => k.rad), u))}` : STATUSKOST[lage](ratter), mal: { typ: 'maltid', dag: forst.dag, maltid: forst.maltid } })
+    ut.push({ nyckel: lage, text: lage === 'passar-inte' ? `${ratter} passar inte ${vilkaText(passarInte(traffar.map((k) => k.rad), u))}` : STATUSKOST[lage](ratter), mal: { typ: 'maltid', dag: forst.dag, maltid: forst.maltid, rattId: forst.ratt_id } })
   }
 
   if (ovrigt.utanBarare > 0) ut.push({ nyckel: 'barare', text: ovrigt.utanBarare === 1 ? '1 rätt utan bärare' : `${ovrigt.utanBarare} rätter utan bärare`, mal: { typ: 'packning' } })

@@ -4,8 +4,7 @@ import { Initial } from '@/moduler/mat/komponenter/Initial'
 import { MALTIDSIKON } from '@/moduler/mat/komponenter/maltidsikon'
 import { HUVUDMALTIDER, MALTIDER, maltidsord, maltidsrutaId, type Matdag } from '@/moduler/mat/logik/mat'
 import { baraMinMat, korttext, rutinnehall, saknarMat, type Person, type Underlag } from '@/moduler/mat/logik/matsedel'
-import type { CSSProperties } from 'react'
-import type { Maltid } from '@/lib/typer'
+import type { Maltid, Maltidsrad } from '@/lib/typer'
 import { uppraknade } from '@/lib/texter'
 import { cn } from '@/lib/utils'
 
@@ -17,10 +16,25 @@ export interface Matsedelsdata extends Underlag {
   baraMin: string | null
 }
 
+/** Vem som bär ens egen portion, med Bara min mat: "Du bär din portion", "Du och Adde bär din portion" eller att ingen gör det. */
+function minBarare(rader: readonly Maltidsrad[], jag: string, namnFor: (id: string) => string): string {
+  const barare = [...new Set(rader.map((r) => r.bars_av ?? null))]
+  if (barare.length === 1 && barare[0] === jag) return 'Du bär din portion'
+  if (barare.every((b) => b === null)) return 'Ingen bär din portion än'
+  // Du först, sedan de andra.
+  const namn = barare
+    .filter((b): b is string => b !== null)
+    .sort((a, b) => Number(b === jag) - Number(a === jag))
+    .map((b) => (b === jag ? 'du' : namnFor(b)))
+  const text = `${uppraknade(namn)} bär din portion`
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
 /**
- * En måltid i matsedeln, som en enda knapp som öppnar den: högst två rader med rätterna och hur många som äter, bärarnas
- * initialer, och en kort rad om någon saknar mat eller kosten behöver kontrolleras. Tom: streckad, och Lägg till för den
- * som får ändra. Med medMaltid står måltidens ikon och namn till vänster, för dagvyn i mobil.
+ * En måltid i matsedeln, som en enda knapp som öppnar den: högst två rader med rätterna, bärarnas initialer med hur
+ * många som äter, och en kort rad om någon saknar mat eller om en rätt säkert inte passar någon. Tom: streckad, i rost
+ * för frukost, lunch och middag. Med Bara min mat visas bara det man själv äter, och rutor där man inte äter tonas ner
+ * med dämpad text och utan yta. Med medMaltid står måltidens ikon och namn till vänster, för dagvyn i mobil.
  */
 export function Maltidsruta({
   dag,
@@ -29,7 +43,6 @@ export function Maltidsruta({
   vald = false,
   medMaltid = false,
   onOppna,
-  onLaggTill,
 }: {
   dag: Matdag
   maltid: Maltid
@@ -37,21 +50,20 @@ export function Maltidsruta({
   vald?: boolean
   medMaltid?: boolean
   onOppna: () => void
-  onLaggTill: () => void
 }) {
-  const { maltider, atare, uppslag, behov, personer, farger, kanAndra, baraMin } = data
+  const { maltider, atare, uppslag, behov, personer, farger, baraMin } = data
   const ids = personer.map((p) => p.id)
   const alla = maltider.filter((m) => m.dag === dag.dag && m.maltid === maltid && uppslag.ratter.has(m.ratt_id))
   const rader = baraMin ? baraMinMat(alla, atare, ids, baraMin) : alla
   const namnen = MALTIDER.find((m) => m.nyckel === maltid)!.etikett
   const vad = `${maltidsord(maltid)} ${dag.namn.toLowerCase()}`
-  const tom = rader.length === 0
   const saknar = saknarMat(maltid, alla, atare, ids).filter((id) => !baraMin || id === baraMin)
   const viktig = HUVUDMALTIDER.includes(maltid) && !dag.reserv
+  const namnFor = (id: string) => personer.find((p: Person) => p.id === id)?.namn ?? 'Inte längre med i turen'
   const ram = cn(
-    'flex h-full w-full rounded-ruta border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+    'flex h-full w-full rounded-ruta border p-3 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
     medMaltid ? 'min-h-20 items-center gap-3' : 'min-h-28 flex-col gap-1.5',
-    vald && 'ring-2 ring-primary',
+    vald && 'border-transparent bg-primary-soft ring-2 ring-primary',
   )
   const ikon = medMaltid && (
     <span className="flex w-20 shrink-0 flex-col gap-1 text-sm text-muted-foreground">
@@ -60,29 +72,32 @@ export function Maltidsruta({
     </span>
   )
 
-  if (tom && alla.length === 0) {
-    const tomram = cn(ram, 'border-dashed', viktig ? 'border-accent' : 'border-border')
-    if (!kanAndra)
-      return (
-        <div id={maltidsrutaId(dag.dag, maltid)} tabIndex={-1} className={tomram}>
-          {ikon}
-          <span className="text-sm text-muted-foreground">{medMaltid ? 'Inget planerat' : `Ingen ${maltidsord(maltid)} planerad`}</span>
-        </div>
-      )
+  if (alla.length === 0)
     return (
-      <button type="button" id={maltidsrutaId(dag.dag, maltid)} onClick={onLaggTill} aria-label={`Lägg till ${vad}`} className={cn(tomram, 'hover:bg-muted')}>
+      <button
+        type="button"
+        id={maltidsrutaId(dag.dag, maltid)}
+        onClick={onOppna}
+        aria-pressed={vald}
+        aria-label={data.kanAndra ? `Lägg till ${vad}` : `${namnen} ${dag.namn.toLowerCase()}, inget planerat`}
+        className={cn(ram, !vald && 'border-dashed', !vald && (viktig ? 'border-accent' : 'border-border'))}
+      >
         {ikon}
-        <span className="flex items-center gap-1.5 text-sm">
-          <Plus className="size-4 shrink-0 text-hjortron" aria-hidden />
-          Lägg till {maltidsord(maltid)}
-        </span>
+        {data.kanAndra ? (
+          <span className="flex items-center gap-1.5 text-sm">
+            <Plus className="size-4 shrink-0 text-hjortron" aria-hidden />
+            Lägg till {maltidsord(maltid)}
+          </span>
+        ) : (
+          <span className="text-sm text-muted-foreground">Inget planerat</span>
+        )}
       </button>
     )
-  }
 
-  const ruta = rutinnehall(rader, uppslag, atare, ids)
+  // Med Bara min mat: en måltid där man inte äter något tonas ner, men det som saknas syns som vanligt.
+  const nedtonad = baraMin !== null && rader.length === 0
+  const ruta = rutinnehall(nedtonad ? alla : rader, uppslag, atare, ids)
   const kost = korttext(rader, { uppslag, atare, personer, behov: baraMin ? behov.filter((b) => b.deltagare_id === baraMin) : behov })
-  const namnFor = (id: string) => personer.find((p: Person) => p.id === id)?.namn ?? 'Inte längre med i turen'
   const saknarText = saknar.length > 0 ? (baraMin ? `Du saknar ${maltidsord(maltid)}` : `${uppraknade(saknar.map(namnFor))} saknar ${maltidsord(maltid)}`) : null
   // Med en grupp står antalet bredvid initialerna, så att namnet får hela bredden. Med två hör det till varsitt namn.
   const visaAntal = personer.length > 1 && !baraMin
@@ -95,30 +110,31 @@ export function Maltidsruta({
       <span className="sr-only">till {n}.</span>
     </>
   )
+  const barareText = baraMin && !nedtonad && <span className="text-xs text-muted-foreground">{minBarare(rader, baraMin, namnFor)}</span>
   return (
     <button
       type="button"
       id={maltidsrutaId(dag.dag, maltid)}
       onClick={onOppna}
       aria-pressed={vald}
-      className={cn(ram, 'border-border hover:bg-muted', baraMin && !tom ? 'bg-(--ton)' : 'bg-card')}
-      style={baraMin && !tom ? ({ '--ton': `color-mix(in srgb, ${farger.get(baraMin)} 14%, var(--color-card))` } as CSSProperties) : undefined}
+      className={cn(ram, nedtonad ? 'border-border bg-transparent' : 'border-border bg-card')}
     >
       <span className="sr-only">
-        {namnen} {dag.namn.toLowerCase()}:
+        {namnen} {dag.namn.toLowerCase()}:{nedtonad && ' du äter inget här.'}
       </span>
       {ikon}
       <span className="flex min-w-0 flex-1 flex-col gap-0.5 self-stretch text-sm leading-snug">
         {ruta.fler !== null ? (
-          <span className="font-medium">{ruta.fler} olika rätter</span>
+          <span className={cn('font-medium', nedtonad && 'font-normal text-muted-foreground')}>{ruta.fler} olika rätter</span>
         ) : (
           ruta.rader.map((r, i) => (
-            <span key={r.text} className={cn('flex items-end gap-1', i === 0 ? 'font-medium' : 'text-muted-foreground')}>
+            <span key={r.text} className={cn('flex items-end gap-1', i === 0 && !nedtonad ? 'font-medium' : 'text-muted-foreground')}>
               <span className="line-clamp-2 min-w-0 wrap-anywhere">{r.text}</span>
               {visaAntal && !enGrupp && antal(r.antal)}
             </span>
           ))
         )}
+        {medMaltid && barareText}
         {saknarText && <span className="text-xs font-medium text-accent-strong">{saknarText}</span>}
         {kost && (
           <span className="flex items-center gap-1 text-xs font-medium text-accent-strong">
@@ -127,7 +143,8 @@ export function Maltidsruta({
           </span>
         )}
       </span>
-      {!tom && (
+      {!medMaltid && barareText}
+      {!baraMin && (
         <span className="flex shrink-0 flex-wrap items-center gap-1">
           {ruta.barare.map((id) => (
             <Initial key={id} namn={namnFor(id)} farg={farger.get(id)} className="size-[26px] text-xs lg:size-6" />
@@ -137,11 +154,11 @@ export function Maltidsruta({
               ?
             </span>
           )}
-          {visaAntal && enGrupp && <span className="ml-1 text-muted-foreground">{antal(ruta.rader[0].antal)}</span>}
           <span className="sr-only">
             {ruta.barare.length > 0 && `${uppraknade(ruta.barare.map(namnFor))} bär. `}
             {ruta.utanBarare && 'Någon rätt är utan bärare.'}
           </span>
+          {visaAntal && enGrupp && <span className="ml-1 text-muted-foreground">{antal(ruta.rader[0].antal)}</span>}
         </span>
       )}
     </button>

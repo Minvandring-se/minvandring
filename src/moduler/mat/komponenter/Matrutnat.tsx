@@ -30,8 +30,8 @@ export function Matrutnat({
   oppen,
   rubriker = true,
   horn,
+  onDagen,
   onOppna,
-  onLaggTill,
 }: {
   dagar: readonly Matdag[]
   data: Matsedelsdata
@@ -42,8 +42,9 @@ export function Matrutnat({
   rubriker?: boolean
   /** Det som står i rubrikradens första ruta, till exempel Bara min mat. */
   horn?: ReactNode
+  /** Öppnar hela dagen i den stora vyn. */
+  onDagen?: (dag: Matdag) => void
   onOppna: (dag: Matdag, maltid: Maltid) => void
-  onLaggTill: (dag: Matdag, maltid: Maltid) => void
 }) {
   const id = useId()
   return (
@@ -64,7 +65,19 @@ export function Matrutnat({
         <section key={dag.dag} aria-labelledby={`${id}-${dag.dag}`} className={KOLUMNER}>
           <div className={cn('space-y-1 border-l-4 py-1 pl-2.5', oppen?.dag.dag === dag.dag ? 'border-primary' : 'border-transparent')}>
             <h2 id={`${id}-${dag.dag}`} className="text-lg">
-              {dag.namn}
+              {onDagen ? (
+                <button
+                  type="button"
+                  onClick={() => onDagen(dag)}
+                  aria-current={oppen?.dag.dag === dag.dag ? 'true' : undefined}
+                  className="-mx-1 inline-flex min-h-11 min-w-11 items-center rounded-knapp px-1 text-left underline-offset-4 transition-colors hover:text-primary-hover hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  {dag.namn}
+                  <span className="sr-only">, visa hela dagen</span>
+                </button>
+              ) : (
+                dag.namn
+              )}
             </h2>
             {datum(dag) && <p className="text-xs text-muted-foreground first-letter:uppercase">{kortDatum(datum(dag)!)}</p>}
             <Dagsstatus dag={dag} data={data} />
@@ -77,7 +90,6 @@ export function Matrutnat({
               data={data}
               vald={oppen?.dag.dag === dag.dag && oppen.maltid === nyckel}
               onOppna={() => onOppna(dag, nyckel)}
-              onLaggTill={() => onLaggTill(dag, nyckel)}
             />
           ))}
         </section>

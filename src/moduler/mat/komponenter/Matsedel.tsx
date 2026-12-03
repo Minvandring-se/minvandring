@@ -2,6 +2,7 @@ import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
 import { Dagbyte, Dagmaltider, Dagpanel } from '@/moduler/mat/komponenter/Dagpanel'
+import { Dagoversikt } from '@/moduler/mat/komponenter/Dagoversikt'
 import { Dagvy } from '@/moduler/mat/komponenter/Dagvy'
 import { Maltidsinnehall, type Maltidsatgarder } from '@/moduler/mat/komponenter/Maltidsinnehall'
 import type { Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
@@ -11,7 +12,7 @@ import { Panel } from '@/components/ui/panel'
 import { useDetaljParam } from '@/hooks/useDetaljParam'
 import { useMinBredd } from '@/hooks/useMinBredd'
 import { MALTIDER, maltidsrutaId, type Matdag, type Naring } from '@/moduler/mat/logik/mat'
-import { dagsstatus, grannmaltid, RESERVTEXT, rutnyckel, tolkaRutnyckel } from '@/moduler/mat/logik/matsedel'
+import { dagsstatus, dagtext, grannmaltid, RESERVTEXT, rutnyckel, tolkaDagtext, tolkaRutnyckel } from '@/moduler/mat/logik/matsedel'
 import type { Maltid } from '@/lib/typer'
 import { cn } from '@/lib/utils'
 
@@ -27,6 +28,7 @@ export function Matsedel({
   data,
   datum,
   jag,
+  markerad = null,
   perPortion,
   ingredienser,
   atgarder,
@@ -36,6 +38,8 @@ export function Matsedel({
   datum: (dag: Matdag) => string | null
   /** Den inloggades rad i turen. */
   jag: string | null
+  /** Rätten som statusraden ledde till. Den markeras i den öppnade måltiden. */
+  markerad?: { rattId: string; n: number } | null
   perPortion: ReadonlyMap<string, Naring>
   ingredienser: ReadonlyMap<string, readonly string[]>
   atgarder: Maltidsatgarder
@@ -45,6 +49,8 @@ export function Matsedel({
   const [sok, setSok] = useSearchParams()
   const { state } = useLocation()
   const detalj = useDetaljParam('ruta')
+  const dagen = useDetaljParam('dagen')
+  const helDag = dator ? tolkaDagtext(dagen.id, dagar) : null
   const oppen = tolkaRutnyckel(detalj.id, dagar)
   const vandring = dagar.filter((d) => !d.reserv)
   const reserv = dagar.filter((d) => d.reserv)
@@ -87,7 +93,7 @@ export function Matsedel({
     </Button>
   )
   const innehall = oppen && (
-    <Maltidsinnehall key={rutnyckel(oppen.dag.dag, oppen.maltid)} dag={oppen.dag} maltid={oppen.maltid} data={data} perPortion={perPortion} ingredienser={ingredienser} atgarder={atgarder} />
+    <Maltidsinnehall key={rutnyckel(oppen.dag.dag, oppen.maltid)} markerad={markerad} dag={oppen.dag} maltid={oppen.maltid} data={data} perPortion={perPortion} ingredienser={ingredienser} atgarder={atgarder} />
   )
   // Fokus tillbaka till måltiden som visas sist, också när man har bläddrat.
   const aterfokus = () => (oppenId ? document.getElementById(oppenId) : null)
@@ -97,7 +103,7 @@ export function Matsedel({
     const efter = oppen && grannmaltid(dagar, oppen.dag.dag, oppen.maltid, 1)
     return (
       <>
-        <Dagvy dagar={dagar} dag={valdDag} data={data} datum={datum} filter={filter} onDag={(d) => andraSok('dag', String(d.dag))} onOppna={oppna} onLaggTill={atgarder.onLaggTill} />
+        <Dagvy dagar={dagar} dag={valdDag} data={data} datum={datum} filter={filter} onDag={(d) => andraSok('dag', String(d.dag))} onOppna={oppna} />
         {oppen && (
           <Panel
             etikett={`${maltidsnamn(oppen.maltid)} ${oppen.dag.namn.toLowerCase()}`}
@@ -133,7 +139,7 @@ export function Matsedel({
     )
   }
 
-  const rutnat = { data, datum, oppen, onOppna: oppna, onLaggTill: atgarder.onLaggTill }
+  const rutnat = { data, datum, oppen, onOppna: oppna, onDagen: (d: Matdag) => dagen.oppna(dagtext(d.dag)) }
   const antalReserv = new Set(data.maltider.filter((m) => reserv.some((d) => d.dag === m.dag) && data.uppslag.ratter.has(m.ratt_id)).map((m) => `${m.dag}:${m.maltid}`)).size
   return (
     <div className={cn('grid items-start gap-5', oppen && bredvid && 'grid-cols-[minmax(0,1fr)_20rem]')}>
@@ -158,6 +164,19 @@ export function Matsedel({
           </details>
         )}
       </div>
+      {helDag && (
+        <Dagoversikt
+          dagar={dagar}
+          dag={helDag}
+          data={data}
+          datum={datum(helDag)}
+          perPortion={perPortion}
+          ingredienser={ingredienser}
+          atgarder={atgarder}
+          onByt={(d) => dagen.byt(dagtext(d.dag))}
+          onStang={dagen.stang}
+        />
+      )}
       {oppen && bredvid && (
         <Dagpanel dagar={dagar} oppen={oppen} data={data} datum={datum(oppen.dag)} onByt={byt} onStang={detalj.stang}>
           {innehall}

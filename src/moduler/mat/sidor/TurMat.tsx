@@ -25,7 +25,7 @@ import { kostForNamngivetLivsmedel } from '@/moduler/mat/logik/livsmedelsgrupper
 import { dagarUtanforTuren, dagssummor, MALTIDER, matdagar, matstatus, matsummering, platsText, rattPerPortion, ratterSomSaknar, saknadeMaltider, saknasPerPerson, type Matdag as Dag } from '@/moduler/mat/logik/mat'
 import { ratterUtanBarare, rutnyckel, statusdelar, type Personbehov, type Statusmal } from '@/moduler/mat/logik/matsedel'
 import { dagensDatum } from '@/lib/datum'
-import { handlingslista, matviktPerBarare } from '@/moduler/mat/logik/handlingslista'
+import { handlingslista, matviktPerBarare, onodigaKop } from '@/moduler/mat/logik/handlingslista'
 import { personfarger } from '@/lib/personfarg'
 import type { DeltagareRad, Maltid, Maltidsrad } from '@/lib/typer'
 import { matvikter } from '@/moduler/mat/logik/matvikt'
@@ -95,7 +95,9 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
     setSok(p, { replace: true, state })
   }, [hash, sok, setSok, state, dagar])
 
-  const [valjer, setValjer] = useState<{ dag: Dag; maltid: Maltid } | null>(null)
+  const [valjer, setValjer] = useState<{ dag: Dag; maltid: Maltid; sok?: string } | null>(null)
+  // Rätten statusraden ledde till. n gör att samma rätt kan markeras igen.
+  const [markerad, setMarkerad] = useState<{ rattId: string; n: number } | null>(null)
   const [andrar, setAndrar] = useState<readonly Maltidsrad[] | null>(null)
   const [fel, setFel] = useState<string | null>(null)
   // En kort text om vad som hände när ett recept lades i turen och namnet redan fanns.
@@ -188,6 +190,7 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
     if (mal.typ === 'inkop') bytDel('inkop')
     else if (mal.typ === 'kostbehov') setVisaKost((n) => n + 1)
     else if (mal.typ === 'maltid') {
+      setMarkerad(mal.rattId ? (m) => ({ rattId: mal.rattId!, n: (m?.n ?? 0) + 1 }) : null)
       const nyckel = rutnyckel(mal.dag, mal.maltid)
       if (detalj.id) detalj.byt(nyckel)
       else detalj.oppna(nyckel)
@@ -239,6 +242,8 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
           bokade={mittSkafferi.bokat}
           avresa={tur.avresa}
           utskrift={`${turdelAdress(tur.id, 'mat')}/inkopslista`}
+          onodiga={onodigaKop(plan, inkop, personIds)}
+          onTaBortKop={async (k) => ochLaddaOm(await bockaInkop(tur.id, k.kopare, k.typ, k.id, false, k.mangd ?? ''))}
           onBocka={async (rad, klart) => {
             if (!rad.kopare) return false
             return ochLaddaOm(await bockaInkop(tur.id, rad.kopare, rad.typ, rad.id, klart, rad.mangd))
@@ -267,12 +272,13 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
             data={data}
             datum={datum}
             jag={mittDeltagareId}
+            markerad={markerad}
             perPortion={perPortion}
             ingredienser={ratter.ingredienser}
             atgarder={{
-              onLaggTill: (dag, maltid) => {
+              onLaggTill: (dag, maltid, sok) => {
                 setBesked(null)
-                setValjer({ dag, maltid })
+                setValjer({ dag, maltid, sok })
               },
               onTaBort: taBort,
               onVem: setAndrar,

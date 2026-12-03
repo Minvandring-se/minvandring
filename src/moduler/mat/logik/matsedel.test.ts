@@ -5,7 +5,9 @@ import {
   baraMinMat,
   dagsstatus,
   grannmaltid,
+  dagtext,
   kortDatum,
+  tolkaDagtext,
   kortnamn,
   kostlage,
   ratterUtanBarare,
@@ -120,6 +122,15 @@ describe('kostvarningen', () => {
     expect(kostlage(varningarForRad(egen.maltider[0], uppslag, [oscar], egen.atare, ids))).toBe('passar-inte')
   })
 
+  it('varnar inte för okänt innehåll när den enda som äter är den med kostbehovet', () => {
+    const okand = new Map([...pasar, ['p-okand', pase('p-okand', 'Okänd', null)]])
+    const u: Rattuppslag = { ratter: new Map([['okand', ratt('okand', 'Okänd', 'p-okand')]]), pasar: okand }
+    const ensam = rader(1, 'lunch', ['okand', ['o']])
+    expect(varningarForRad(ensam.maltider[0], u, [oscar], ensam.atare, ids)).toEqual([])
+    const alla = rader(1, 'lunch', ['okand', []])
+    expect(kostlage(varningarForRad(alla.maltider[0], u, [oscar], alla.atare, ids))).toBe('gluten')
+  })
+
   it('skiljer på okänt, spår och det som inte passar', () => {
     expect(kostlage([{ text: 'Okänt om den är glutenfri, gäller Oscar', okand: true }])).toBe('gluten')
     expect(kostlage([{ text: 'Kan innehålla spår av gluten, gäller Oscar', okand: true }])).toBe('spar')
@@ -142,6 +153,12 @@ describe('statusen', () => {
     expect(dagsstatus(dag1, underlag(...utanLunch)).text).toBe('Lunch tom')
     expect(dagsstatus(dag1, underlag(...utanLunch, rader(1, 'lunch', ['risotto', ['o', 'a', 'e']]))).text).toBe('1 saknar mat')
     expect(dagsstatus(dag1, underlag(...utanLunch, rader(1, 'lunch', ['curry', []]))).text).toBe('Passar inte Oscar')
+    // Okänt innehåll står inte vid dagen, bara i statusraden och i den öppnade rätten.
+    const okand = { ...pase('p-okand', 'Okänd', null), id: 'p-okand' }
+    const u = underlag(...utanLunch, rader(1, 'lunch', ['okand', []]))
+    const medOkand = { ...u, uppslag: { ratter: new Map([...uppslag.ratter, ['okand', ratt('okand', 'Okänd', 'p-okand')]]), pasar: new Map([...pasar, ['p-okand', okand]]) } }
+    expect(dagsstatus(dag1, medOkand)).toEqual({ klar: true, text: 'Alla har mat' })
+    expect(statusdelar([dag1], medOkand, inget, () => null)[0]).toMatchObject({ text: '1 rätt med okänt gluten', mal: { typ: 'maltid', dag: 1, maltid: 'lunch', rattId: 'okand' } })
     expect(dagsstatus(dag1, underlag()).text).toBe('3 måltider tomma')
   })
 
@@ -205,6 +222,8 @@ describe('adressen', () => {
     expect(tolkaRutnyckel('r1-middag', dagar)).toMatchObject({ dag: { namn: 'Reservdag 1' }, maltid: 'middag' })
     expect(tolkaRutnyckel(rutnyckel(2, 'lunch'), dagar)).toMatchObject({ dag: { dag: 2 }, maltid: 'lunch' })
     for (const fel of [null, '', '9-lunch', '1-brunch', 'lunch']) expect(tolkaRutnyckel(fel, dagar)).toBeNull()
+    expect(tolkaDagtext(dagtext(-1), dagar)?.namn).toBe('Reservdag 1')
+    expect(tolkaDagtext('9', dagar)).toBeNull()
   })
 
   it('bläddrar över dagsgränsen och stannar i ändarna', () => {
