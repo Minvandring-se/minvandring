@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { arINorge, avrundaPunkt, avstandKm, forvaldKalla, kartkallor, kmForLinje, linjeKm, omrade, tolkaLinje, type Punkt } from './karta'
+import { arINorge, avrundaPunkt, dagslinjer, avstandKm, forvaldKalla, kartkallor, kmForLinje, linjeKm, omrade, tolkaLinje, type Punkt } from './karta'
 
 const ABISKO: Punkt = [18.7936, 68.3584]
 const ABISKOJAURE: Punkt = [18.5933, 68.2895]
@@ -82,5 +82,18 @@ describe('kartkällorna', () => {
     expect(arINorge([18.07, 59.33])).toBe(false) // Stockholm
     expect(arINorge([13.0, 63.4])).toBe(false) // Åre
     expect(arINorge([10.4, 63.43])).toBe(true) // Trondheim
+  })
+})
+
+describe('dagarnas linjer', () => {
+  it('tar bara dagar med en giltig linje, i ordning', () => {
+    const etapp = (dag: number, linje: unknown) => ({ id: `e${dag}`, tur_id: 't', dag, fran: null, till: null, km: null, natt: null, boende: null, bokad: false, notering: null, linje }) as never
+    const dagar = [
+      { dag: 1, etapp: etapp(1, [ABISKO, ABISKOJAURE]), efterTuren: false },
+      { dag: 2, etapp: null, efterTuren: false },
+      { dag: 3, etapp: etapp(3, [ABISKO]), efterTuren: false },
+      { dag: 4, etapp: etapp(4, [ABISKOJAURE, NARVIK]), efterTuren: false },
+    ]
+    expect(dagslinjer(dagar).map((d) => d.dag.dag)).toEqual([1, 4])
   })
 })

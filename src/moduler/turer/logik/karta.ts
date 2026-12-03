@@ -1,6 +1,6 @@
 // Kartan över etapperna: linjernas längd, kontroll av det som kommer från databasen och kartkällorna. Rena
 // funktioner utan karta och databas.
-import { MAX_KM } from '@/moduler/turer/logik/etapper'
+import { MAX_KM, type Etappdag } from '@/moduler/turer/logik/etapper'
 
 /** En punkt som [longitud, latitud], samma ordning som GeoJSON och databasen. */
 export type Punkt = [number, number]
@@ -63,6 +63,19 @@ function arPunkt(p: unknown): p is Punkt {
 export function tolkaLinje(varde: unknown): Punkt[] | null {
   if (!Array.isArray(varde) || varde.length < MIN_PUNKTER || varde.length > MAX_PUNKTER) return null
   return varde.every(arPunkt) ? (varde as Punkt[]) : null
+}
+
+export interface Dagslinje {
+  dag: Etappdag
+  linje: Punkt[]
+}
+
+/** Dagarna som har en ritad linje, i dagarnas ordning. */
+export function dagslinjer(dagar: readonly Etappdag[]): Dagslinje[] {
+  return dagar.flatMap((d) => {
+    const linje = tolkaLinje(d.etapp?.linje)
+    return linje ? [{ dag: d, linje }] : []
+  })
 }
 
 /** Området som rymmer alla linjer, som [[sydligast, västligast], [nordligast, östligast]], eller null. */
