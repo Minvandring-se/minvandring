@@ -242,7 +242,7 @@ export function Matsedel({
       {filter}
       <Matrutnat dagar={vandring} {...rutnat} />
       {reserv.length > 0 && (
-        <details open={reservOppen || !!oppen?.dag.reserv} onToggle={(e) => setReservOppen(e.currentTarget.open)} className="group rounded-ruta border border-border bg-card">
+        <details open={reservOppen || !!oppen?.dag.reserv} onToggle={(e) => setReservOppen(e.currentTarget.open)} className="group rounded-ruta border border-dashed border-reserv-linje bg-reserv-soft">
           <summary className="flex min-h-14 cursor-pointer items-center gap-4 rounded-ruta px-4 py-2 transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
             <span className="shrink-0 font-heading text-lg font-semibold">{reserv.length === 1 ? 'Reservdag' : 'Reservdagar'}</span>
             <span className="min-w-0 flex-1 text-sm text-muted-foreground">

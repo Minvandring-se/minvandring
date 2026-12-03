@@ -73,13 +73,13 @@ export function Matrutnat({
                   title="Visa dagen"
                   className="group -mx-1.5 inline-flex min-h-11 min-w-11 items-center gap-x-1 rounded-knapp px-1.5 text-left transition-colors hover:bg-muted hover:text-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
-                  {dag.namn}
+                  <Dagnamn dag={dag} />
                   <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary-hover" aria-hidden />
                   {/* "Visa dagen" syns som tips vid hovring och läses alltid av skärmläsare. */}
                   <span className="sr-only">, visa dagen</span>
                 </button>
               ) : (
-                dag.namn
+                <Dagnamn dag={dag} />
               )}
             </h2>
             {datum(dag) && <p className="-mt-1.5 text-xs text-muted-foreground first-letter:uppercase">{kortDatum(datum(dag)!)}</p>}
@@ -99,5 +99,16 @@ export function Matrutnat({
         </section>
       ))}
     </div>
+  )
+}
+
+/** Dagens namn i rutnätets smala dagkolumn: "Reserv 1" för en reservdag, med hela namnet för skärmläsare. */
+function Dagnamn({ dag }: { dag: Matdag }) {
+  if (!dag.reserv) return <>{dag.namn}</>
+  return (
+    <>
+      <span aria-hidden>{dag.namn.replace('Reservdag', 'Reserv')}</span>
+      <span className="sr-only">{dag.namn}</span>
+    </>
   )
 }

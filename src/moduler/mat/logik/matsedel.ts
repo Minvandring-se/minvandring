@@ -181,6 +181,8 @@ export interface Rutrad {
   portioner: number
   /** Den valda personen i personfiltret äter inte rätten. Raden tonas ner men syns. */
   nedtonad: boolean
+  /** Påsens märke när en annan rad i måltiden har samma namn, så att de går att skilja åt. Annars null. */
+  marke: string | null
   /** Måltidens rader med rätten, för kostvarningen. */
   maltider: Maltidsrad[]
   /** De som bär rätten, i turens ordning. */
@@ -231,11 +233,18 @@ export function rutinnehall(
       visning: atarvisning(atareIds, personer, lika ? (antal[0] ?? 1) : 1),
       portioner,
       nedtonad: !!val.visa && !perPerson.has(val.visa),
+      marke: null,
       maltider: rs,
       barare: [...personer.filter((p) => bar.has(p)), ...[...bar].filter((b) => !personer.includes(b))],
       utanBarare: rs.some((r) => !r.bars_av),
     }
   })
+  // Två rader med samma namn (till exempel två påsar Kyckling tikka masala) får sitt märke under namnet.
+  for (const d of delar) {
+    if (delar.filter((x) => x.text.toLowerCase() === d.text.toLowerCase()).length < 2) continue
+    const ratt = uppslag.ratter.get(d.rattId)
+    d.marke = ratt?.matprodukt_id ? (uppslag.pasar.get(ratt.matprodukt_id)?.marke ?? null) : null
+  }
   delar.sort((a, b) => Number(a.nedtonad) - Number(b.nedtonad) || b.portioner - a.portioner)
   const visas = delar.length > 4 ? 3 : delar.length
   return { rader: delar.slice(0, visas), fler: delar.length - visas, alla: delar.map((d) => `${d.text}, ${d.atare}`) }
@@ -343,6 +352,11 @@ export function kolumnstatus(
   const ids = u.personer.map((p) => p.id)
   const rader = u.maltider.filter((m) => m.dag === dag.dag && m.maltid === maltid && u.uppslag.ratter.has(m.ratt_id))
   const viktig = HUVUDMALTIDER.includes(maltid) && !dag.reserv
+  // Reservdagen visar aldrig något i rost: bara hur många rätter den har.
+  if (dag.reserv) {
+    const antal = new Set(rader.map((r) => r.ratt_id)).size
+    return { ton: 'info', text: antal === 0 ? 'Frivilligt' : antal === 1 ? '1 rätt' : `${antal} rätter` }
+  }
   if (rader.length === 0) return viktig && !tomTur(u) ? { ton: 'problem', text: 'Tom' } : { ton: 'info', text: viktig ? 'Tom' : 'Frivilligt' }
   const saknar = saknarMat(maltid, rader, u.atare, ids).filter((p) => !visa || p === visa)
   if (saknar.length > 0) return { ton: 'problem', text: visa ? `${u.personer.find((p) => p.id === visa)?.namn ?? 'Personen'} saknar mat` : `${saknar.length} saknar mat` }

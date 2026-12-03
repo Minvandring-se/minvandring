@@ -6,7 +6,7 @@ import { Bricka } from '@/components/ui/bricka'
 import { Button } from '@/components/ui/button'
 import { Panel } from '@/components/ui/panel'
 import { formateraKcal, HUVUDMALTIDER, MALTIDER, type Matdag, type Naring } from '@/moduler/mat/logik/mat'
-import { dagsstatus, knappdatum, RESERVTEXT, tomTur } from '@/moduler/mat/logik/matsedel'
+import { dagsstatus, knappdatum, tomTur } from '@/moduler/mat/logik/matsedel'
 import { etapprubrik, kmFran, kmText, nattText, useEtapper, useTur } from '@/moduler/turer'
 import { arstidFor, arstidsbild } from '@/lib/arstid'
 import type { Maltid } from '@/lib/typer'
@@ -132,19 +132,32 @@ export function Dagvy({
       rubrik={
         <div>
           {/* Som turens huvud: bilden till höger och den mörkgröna ytan som tonar in från vänster, med texten i ljust.
+              En reservdag har i stället en dämpad blågrå yta utan bild, så att den syns som reserv.
               Knapparna för föregående och nästa dag ligger uppe till höger i bandet. */}
-          <div className="relative flex min-h-[120px] flex-wrap items-start justify-between gap-3 overflow-hidden rounded-ruta bg-yta-stark px-5 py-4 text-yta-stark-foreground">
-            <img {...arstidsbild(arstidFor(tur.avresa))} sizes="80rem" alt="" className="absolute inset-y-0 right-0 h-full w-3/4 object-cover" />
-            <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-yta-stark from-35% to-transparent" />
+          <div
+            className={cn(
+              'relative flex min-h-[120px] flex-wrap items-start justify-between gap-3 overflow-hidden rounded-ruta px-5 py-4',
+              dag.reserv ? 'border border-dashed border-reserv-linje bg-reserv text-reserv-foreground' : 'bg-yta-stark text-yta-stark-foreground',
+            )}
+          >
+            {!dag.reserv && (
+              <>
+                <img {...arstidsbild(arstidFor(tur.avresa))} sizes="80rem" alt="" className="absolute inset-y-0 right-0 h-full w-3/4 object-cover" />
+                <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-yta-stark from-35% to-transparent" />
+              </>
+            )}
             <div className="relative min-w-0 flex-1 space-y-2 self-center">
-              <h2 aria-live="polite" className="text-2xl first-letter:uppercase lg:text-[1.75rem]">
-                {rubrik}
-              </h2>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <h2 aria-live="polite" className="text-2xl first-letter:uppercase lg:text-[1.75rem]">
+                  {rubrik}
+                </h2>
+                {dag.reserv && <span className="rounded-full bg-reserv-soft px-2.5 py-0.5 text-xs font-semibold">Reserv</span>}
+              </div>
               {etapprubrik(etapp) && <p className="text-sm text-yta-stark-muted">{etapprubrik(etapp)}</p>}
-              {dag.reserv && <p className="text-sm text-yta-stark-muted">{RESERVTEXT}</p>}
+              {dag.reserv && <p className="text-sm text-reserv-muted">Äts bara om turen drar ut</p>}
               <ul aria-label="Om dagen" className="flex flex-wrap gap-1.5">
                 {etiketter.map((t) => (
-                  <li key={t} className="rounded-full bg-yta-stark-linje px-2.5 py-0.5 text-xs font-medium">
+                  <li key={t} className={cn('rounded-full px-2.5 py-0.5 text-xs font-medium', dag.reserv ? 'bg-reserv-soft' : 'bg-yta-stark-linje')}>
                     {t}
                   </li>
                 ))}
