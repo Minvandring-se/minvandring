@@ -20,6 +20,9 @@
   --color-muted-foreground: #59625c;
   /* Den enda accentfärgen: rost, som ledkrysset på en fjälled. */
   --color-accent: #a8553a;
+  /* Linjerna på kartan. Samma i ljust och mörkt läge, eftersom kartbilden alltid är ljus. */
+  --color-kartlinje: #b3402a;
+  --color-kartlinje-kant: #ffffff;
   --color-accent-soft: #f5e4dc;
   /* Text i accentfärg, på accent-soft eller på ytorna. */
   --color-accent-strong: #7a3a24;
@@ -169,6 +172,8 @@ html[data-tema='mork'] {
   --color-muted: #2a3830;
   --color-muted-foreground: #a3b3a9;
   --color-accent: #e0a37f;
+  --color-kartlinje: #b3402a;
+  --color-kartlinje-kant: #ffffff;
   --color-accent-soft: #3a2a22;
   --color-accent-strong: #f0c2a6;
   --color-hjortron: #f0b84a;
@@ -216,6 +221,8 @@ html[data-tema='mork'] {
     --color-muted: #2a3830;
     --color-muted-foreground: #a3b3a9;
     --color-accent: #e0a37f;
+    --color-kartlinje: #b3402a;
+    --color-kartlinje-kant: #ffffff;
     --color-accent-soft: #3a2a22;
     --color-accent-strong: #f0c2a6;
     --color-hjortron: #f0b84a;
@@ -419,24 +426,24 @@ input::-ms-clear {
 }
 
 /*
- * Kartan över etapperna (Leaflet). Linjerna och punkterna får färgen från variablerna, så att de följer ljust och
- * mörkt läge. Zoomknapparna är 44 px, som allt annat man trycker på.
+ * Kartan över etapperna (Leaflet). Linjerna är rostfärgade med en vit kant, i både ljust och mörkt läge, så att de
+ * syns på den ljusa kartbilden. Zoomknapparna är 44 px, som allt annat man trycker på.
  */
+.etapplinje-kant {
+  stroke: var(--color-kartlinje-kant);
+  stroke-opacity: 0.9;
+}
 .etapplinje {
-  stroke: var(--color-primary);
+  stroke: var(--color-kartlinje);
 }
 .etapplinje-ritas {
-  stroke: var(--color-accent);
-  stroke-dasharray: 6 6;
+  stroke: var(--color-kartlinje);
+  stroke-dasharray: 8 6;
 }
-.etapppunkt {
-  stroke: var(--color-card);
-  fill: var(--color-primary);
-  fill-opacity: 1;
-}
+.etapppunkt,
 .etapppunkt-ritas {
-  stroke: var(--color-card);
-  fill: var(--color-accent);
+  stroke: var(--color-kartlinje-kant);
+  fill: var(--color-kartlinje);
   fill-opacity: 1;
 }
 .leaflet-container.karta-ritar {

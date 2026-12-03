@@ -90,16 +90,23 @@ export function Kartvy({
     const g = lager.current
     if (!k || !g) return
     g.clearLayers()
-    for (const { dag, linje } of linjer) {
-      if (dag.dag === ritar) continue
+    const synliga = linjer.filter((l) => l.dag.dag !== ritar)
+    // Alla linjer först och punkterna sist, så att ingen linje lägger sig över en övernattning.
+    for (const { linje } of synliga) {
+      L.polyline(linje.map(latlng), { className: 'etapplinje-kant', weight: 8, interactive: false }).addTo(g)
       L.polyline(linje.map(latlng), { className: 'etapplinje', weight: 4, interactive: false }).addTo(g)
+    }
+    for (const { dag, linje } of synliga) {
       const natt = nattText(dag.etapp) ?? dag.etapp?.till ?? null
       L.circleMarker(latlng(linje[linje.length - 1]), { className: 'etapppunkt', radius: 7, weight: 2 })
         .bindTooltip(`Dag ${dag.dag}${natt ? `: ${natt}` : ''}`)
         .addTo(g)
     }
     if (ritar !== null && utkast.length > 0) {
-      if (utkast.length > 1) L.polyline(utkast.map(latlng), { className: 'etapplinje-ritas', weight: 4, interactive: false }).addTo(g)
+      if (utkast.length > 1) {
+        L.polyline(utkast.map(latlng), { className: 'etapplinje-kant', weight: 8, interactive: false }).addTo(g)
+        L.polyline(utkast.map(latlng), { className: 'etapplinje-ritas', weight: 4, interactive: false }).addTo(g)
+      }
       L.circleMarker(latlng(utkast[utkast.length - 1]), { className: 'etapppunkt-ritas', radius: 7, weight: 2, interactive: false }).addTo(g)
     }
     if (anpassadFor.current !== omradeNyckel) {
