@@ -2,7 +2,7 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { useEffect, useRef, useState } from 'react'
 import { nattText } from '@/moduler/turer/logik/etapper'
-import { avrundaPunkt, MAX_PUNKTER, omrade, type Dagslinje, type Kartkalla, type Punkt } from '@/moduler/turer/logik/karta'
+import { avrundaPunkt, omrade, type Dagslinje, type Kartkalla, type Punkt } from '@/moduler/turer/logik/karta'
 import { cn } from '@/lib/utils'
 
 // Utan linjer visas fjällen från Jämtland till Lappland.
@@ -16,14 +16,15 @@ function latlng(p: Punkt): L.LatLngTuple {
 /**
  * Kartan med dagarnas linjer och övernattningarna. Används på etappsidan, där man också ritar, och i översikten.
  * Laddas bara där den visas (Leaflet är stort). Första gången visas alla linjer, sedan flyttas kartan inte av sig
- * själv. Går kartbilden inte att hämta visas ett meddelande under kartan.
+ * själv förrän omradeNyckel ändras. Går kartbilden inte att hämta visas ett meddelande under kartan.
  */
 export function Kartvy({
   linjer,
   kalla,
   ritar = null,
   utkast = [],
-  onLaggTillPunkt,
+  onKlick,
+  omradeNyckel = '',
   className,
   etikett = 'Karta över etapperna',
 }: {
@@ -32,8 +33,10 @@ export function Kartvy({
   /** Dagen som ritas. Dess sparade linje döljs, och utkastet visas i stället. */
   ritar?: number | null
   utkast?: readonly Punkt[]
-  /** Anropas med en punkt när man trycker på kartan medan en dag ritas. */
-  onLaggTillPunkt?: (p: Punkt) => void
+  /** Anropas med punkten man trycker på. Utan den går det inte att trycka på kartan, och då visas inget sikte. */
+  onKlick?: (p: Punkt) => void
+  /** När den ändras visas alla linjer igen, till exempel när en GPX-fil har lästs. */
+  omradeNyckel?: string | number
   className?: string
   etikett?: string
 }) {
@@ -41,11 +44,11 @@ export function Kartvy({
   const behallare = useRef<HTMLDivElement>(null)
   const karta = useRef<L.Map | null>(null)
   const lager = useRef<L.LayerGroup | null>(null)
-  const anpassad = useRef(false)
-  const klick = useRef<{ ritar: number | null; onLaggTillPunkt?: (p: Punkt) => void; antal: number }>({ ritar: null, antal: 0 })
+  const anpassadFor = useRef<string | number | null>(null)
+  const klick = useRef<((p: Punkt) => void) | undefined>(undefined)
   useEffect(() => {
-    klick.current = { ritar, onLaggTillPunkt, antal: utkast.length }
-  }, [ritar, onLaggTillPunkt, utkast.length])
+    klick.current = onKlick
+  }, [onKlick])
 
   useEffect(() => {
     if (!behallare.current) return
@@ -53,9 +56,7 @@ export function Kartvy({
     k.attributionControl.setPrefix('<a href="https://leafletjs.com/">Leaflet</a>')
     lager.current = L.layerGroup().addTo(k)
     k.on('click', (e: L.LeafletMouseEvent) => {
-      const { ritar: dag, onLaggTillPunkt: lagg, antal } = klick.current
-      if (dag === null || !lagg || antal >= MAX_PUNKTER) return
-      lagg(avrundaPunkt(e.latlng.lng, e.latlng.lat))
+      klick.current?.(avrundaPunkt(e.latlng.lng, e.latlng.lat))
     })
     karta.current = k
     return () => {
@@ -101,19 +102,19 @@ export function Kartvy({
       if (utkast.length > 1) L.polyline(utkast.map(latlng), { className: 'etapplinje-ritas', weight: 4, interactive: false }).addTo(g)
       L.circleMarker(latlng(utkast[utkast.length - 1]), { className: 'etapppunkt-ritas', radius: 7, weight: 2, interactive: false }).addTo(g)
     }
-    if (!anpassad.current) {
+    if (anpassadFor.current !== omradeNyckel) {
       const o = omrade(linjer.map((l) => l.linje))
       if (o) {
         k.invalidateSize()
         k.fitBounds(o, { padding: [24, 24], maxZoom: 13 })
-        anpassad.current = true
+        anpassadFor.current = omradeNyckel
       }
     }
-  }, [linjer, ritar, utkast])
+  }, [linjer, ritar, utkast, omradeNyckel])
 
   useEffect(() => {
-    behallare.current?.classList.toggle('karta-ritar', ritar !== null)
-  }, [ritar])
+    behallare.current?.classList.toggle('karta-ritar', onKlick !== undefined)
+  }, [onKlick])
 
   return (
     <div className="space-y-2">
