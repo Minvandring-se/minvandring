@@ -96,7 +96,7 @@ export function Ingredienslista({
   const portion = tolkat.ok && tolkat.rader.length > 0 ? naringForRader(tolkat.rader) : null
 
   return (
-    <fieldset className="@container space-y-3">
+    <fieldset className="@container min-w-0 space-y-3">
       <legend className="text-sm font-medium">{mangdrubrik(portioner)}</legend>
       {falt.map((rad, i) => {
         const naring = naringstext(rad)

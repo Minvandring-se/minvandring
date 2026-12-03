@@ -58,7 +58,7 @@ function valnamn(f: Forslag): string {
 function valtyp(f: Forslag): string {
   switch (f.typ) {
     case 'fritext':
-      return 'Egen rätt, utan ingredienser'
+      return 'Ny egen rätt'
     case 'hemma':
       return 'Egen rätt hemma i ditt skafferi'
     case 'egen':
