@@ -7,6 +7,7 @@ import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { TomtLage } from '@/components/app/TomtLage'
 import { useTur } from '@/moduler/turer/komponenter/turKontext'
+import { VaderIEtapper } from '@/moduler/turer/komponenter/VaderIEtapper'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { knappStil } from '@/components/ui/knappStil'
@@ -92,6 +93,7 @@ export function TurEtapper() {
           }}
         />
       </Suspense>
+      <VaderIEtapper avresa={tur.avresa} dagar={dagar} />
       <Sektion rubrik="Dag för dag">
         <ol>
           {dagar.map((d, i) => (

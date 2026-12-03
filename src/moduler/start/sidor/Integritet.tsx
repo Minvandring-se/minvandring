@@ -114,6 +114,10 @@ export function Integritet() {
             Kartan över etapperna hämtar kartbilder från Kartverket i Norge och Thunderforest i Storbritannien. De får din IP-adress
             och vilket område du tittar på, men inte vem du är eller vilken tur det gäller. Linjerna ni ritar sparas bara hos oss.
           </li>
+          <li>
+            Vädret på Etapper hämtas från MET Norway i Norge via vår server. MET får platsen där ni sover, men inte vem du är,
+            din IP-adress eller vilken tur det gäller.
+          </li>
         </ul>
       </Avsnitt>
 

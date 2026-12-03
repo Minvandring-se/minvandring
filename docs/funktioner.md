@@ -21,7 +21,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Dagsetapper med övernattning | Finns (`/tur/:id/etapper`): från, till, km, var ni sover, bokad och anteckning per dag, med summering och i översikten. Boendet Ingen övernattning (till exempel sista dagen när man åker hem) kan aldrig vara bokat och ger ingen påminnelse |
 | Bokad eller ej bokad stuga | Senare |
 | Resan dit och hem, biljetter | Senare |
-| Väder från SMHI före avfärd | Senare |
+| Väder före avfärd | Finns på Etapper från nio dagar före avresan: temperatur, väder, nederbörd och vind per dag där ni sover, från MET Norway (CC BY 4.0) via Edge Function `vader` |
 | Svårighetsgrad och typ av boende | Senare |
 | Kopiera en tur | Finns: Kopiera turen längst ner i översikten (även läsare). Etapper, packlista (det man själv bar, det gemensamma och det alla ska ha), mat och Att göra följer med, men inte deltagare, bokningar, bockar, anteckningar eller kostbehov (`public.kopiera_tur`) |
 | Tecknad bildruta per tur | Finns |
