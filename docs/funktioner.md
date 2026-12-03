@@ -23,7 +23,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Resan dit och hem, biljetter | Senare |
 | Väder från SMHI före avfärd | Senare |
 | Svårighetsgrad och typ av boende | Senare |
-| Kopiera en tur | Senare |
+| Kopiera en tur | Finns: Kopiera turen längst ner i översikten (även läsare). Etapper, packlista (det man själv bar, det gemensamma och det alla ska ha), mat och Att göra följer med, men inte deltagare, bokningar, bockar, anteckningar eller kostbehov (`public.kopiera_tur`) |
 | Tecknad bildruta per tur | Finns |
 
 ## Packning och vikt
