@@ -70,7 +70,7 @@ export function Maltidsinnehall({
       ) : (
         !dag.reserv && HUVUDMALTIDER.includes(maltid) && personer.length > 1 && <p className="text-sm font-medium text-primary">Alla {personer.length} har mat</p>
       )}
-      {baraMin && rader.length < alla.length && <p className="text-sm text-muted-foreground">Bara din mat visas.</p>}
+      {baraMin && rader.length < alla.length && <p className="text-sm text-muted-foreground">Visar bara din mat.</p>}
       {rader.length > 0 && (
         <ul className="space-y-2.5">
           {grupperaMaltid(rader, nyckel).map((g) => (

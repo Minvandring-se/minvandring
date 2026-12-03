@@ -33,8 +33,8 @@ function minBarare(rader: readonly Maltidsrad[], jag: string, namnFor: (id: stri
 /**
  * En måltid i matsedeln, som en enda knapp som öppnar den: högst två rader med rätterna, bärarnas initialer med hur
  * många som äter, och en kort rad om någon saknar mat eller om en rätt säkert inte passar någon. Tom: streckad, i rost
- * för frukost, lunch och middag. Med Bara min mat visas bara det man själv äter, och rutor där man inte äter tonas ner
- * med dämpad text och utan yta. Med medMaltid står måltidens ikon och namn till vänster, för dagvyn i mobil.
+ * för frukost, lunch och middag. Med Bara min mat visas bara det man själv äter, och en måltid där man inte äter något
+ * säger "Du äter inte här". Med medMaltid står måltidens ikon och namn till vänster, för dagvyn i mobil.
  */
 export function Maltidsruta({
   dag,
@@ -57,7 +57,7 @@ export function Maltidsruta({
   const rader = baraMin ? baraMinMat(alla, atare, ids, baraMin) : alla
   const namnen = MALTIDER.find((m) => m.nyckel === maltid)!.etikett
   const vad = `${maltidsord(maltid)} ${dag.namn.toLowerCase()}`
-  const saknar = saknarMat(maltid, alla, atare, ids).filter((id) => !baraMin || id === baraMin)
+  const saknar = baraMin ? [] : saknarMat(maltid, alla, atare, ids)
   const viktig = HUVUDMALTIDER.includes(maltid) && !dag.reserv
   const namnFor = (id: string) => personer.find((p: Person) => p.id === id)?.namn ?? 'Inte längre med i turen'
   const ram = cn(
@@ -94,11 +94,20 @@ export function Maltidsruta({
       </button>
     )
 
-  // Med Bara min mat: en måltid där man inte äter något tonas ner, men det som saknas syns som vanligt.
-  const nedtonad = baraMin !== null && rader.length === 0
-  const ruta = rutinnehall(nedtonad ? alla : rader, uppslag, atare, ids)
+  // Med Bara min mat: en måltid där man inte äter något säger bara det.
+  if (baraMin !== null && rader.length === 0)
+    return (
+      <button type="button" id={maltidsrutaId(dag.dag, maltid)} onClick={onOppna} aria-pressed={vald} className={cn(ram, 'border-border bg-transparent')}>
+        <span className="sr-only">
+          {namnen} {dag.namn.toLowerCase()}:
+        </span>
+        {ikon}
+        <span className="text-sm text-muted-foreground">Du äter inte här</span>
+      </button>
+    )
+  const ruta = rutinnehall(rader, uppslag, atare, ids)
   const kost = korttext(rader, { uppslag, atare, personer, behov: baraMin ? behov.filter((b) => b.deltagare_id === baraMin) : behov })
-  const saknarText = saknar.length > 0 ? (baraMin ? `Du saknar ${maltidsord(maltid)}` : `${uppraknade(saknar.map(namnFor))} saknar ${maltidsord(maltid)}`) : null
+  const saknarText = saknar.length > 0 ? `${uppraknade(saknar.map(namnFor))} saknar ${maltidsord(maltid)}` : null
   // Med en grupp står antalet bredvid initialerna, så att namnet får hela bredden. Med två hör det till varsitt namn.
   const visaAntal = personer.length > 1 && !baraMin
   const enGrupp = ruta.rader.length === 1
@@ -110,25 +119,25 @@ export function Maltidsruta({
       <span className="sr-only">till {n}.</span>
     </>
   )
-  const barareText = baraMin && !nedtonad && <span className="text-xs text-muted-foreground">{minBarare(rader, baraMin, namnFor)}</span>
+  const barareText = baraMin && <span className="text-xs text-muted-foreground">{minBarare(rader, baraMin, namnFor)}</span>
   return (
     <button
       type="button"
       id={maltidsrutaId(dag.dag, maltid)}
       onClick={onOppna}
       aria-pressed={vald}
-      className={cn(ram, nedtonad ? 'border-border bg-transparent' : 'border-border bg-card')}
+      className={cn(ram, 'border-border bg-card')}
     >
       <span className="sr-only">
-        {namnen} {dag.namn.toLowerCase()}:{nedtonad && ' du äter inget här.'}
+        {namnen} {dag.namn.toLowerCase()}:
       </span>
       {ikon}
       <span className="flex min-w-0 flex-1 flex-col gap-0.5 self-stretch text-sm leading-snug">
         {ruta.fler !== null ? (
-          <span className={cn('font-medium', nedtonad && 'font-normal text-muted-foreground')}>{ruta.fler} olika rätter</span>
+          <span className="font-medium">{ruta.fler} olika rätter</span>
         ) : (
           ruta.rader.map((r, i) => (
-            <span key={r.text} className={cn('flex items-end gap-1', i === 0 && !nedtonad ? 'font-medium' : 'text-muted-foreground')}>
+            <span key={r.text} className={cn('flex items-end gap-1', i === 0 ? 'font-medium' : 'text-muted-foreground')}>
               <span className="line-clamp-2 min-w-0 wrap-anywhere">{r.text}</span>
               {visaAntal && !enGrupp && antal(r.antal)}
             </span>

@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import { Maltidsruta, type Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
 import { Dagsstatus } from '@/moduler/mat/komponenter/Matrutnat'
 import { MALTIDER, type Matdag } from '@/moduler/mat/logik/mat'
@@ -13,7 +12,6 @@ export function Dagvy({
   dag,
   data,
   datum,
-  filter,
   onDag,
   onOppna,
 }: {
@@ -21,8 +19,6 @@ export function Dagvy({
   dag: Matdag
   data: Matsedelsdata
   datum: (dag: Matdag) => string | null
-  /** Bara min mat, bredvid dagens rubrik. */
-  filter: ReactNode
   onDag: (dag: Matdag) => void
   onOppna: (dag: Matdag, maltid: Maltid) => void
 }) {
@@ -65,7 +61,6 @@ export function Dagvy({
           <h2 className="text-xl first-letter:uppercase">{text ?? dag.namn}</h2>
           <Dagsstatus dag={dag} data={data} />
         </div>
-        {filter}
       </div>
       {dag.reserv && <p className="text-sm text-muted-foreground">{RESERVTEXT}</p>}
       <ul className="space-y-2.5">

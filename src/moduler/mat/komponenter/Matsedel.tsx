@@ -8,6 +8,8 @@ import { Maltidsinnehall, type Maltidsatgarder } from '@/moduler/mat/komponenter
 import type { Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
 import { Matrutnat } from '@/moduler/mat/komponenter/Matrutnat'
 import { Button } from '@/components/ui/button'
+import { Delval } from '@/components/ui/delval'
+import { textknappStil } from '@/components/ui/knappStil'
 import { Panel } from '@/components/ui/panel'
 import { useDetaljParam } from '@/hooks/useDetaljParam'
 import { useMinBredd } from '@/hooks/useMinBredd'
@@ -82,15 +84,28 @@ export function Matsedel({
     senast.current = oppenId
   }, [oppenId])
 
+  // Hela gruppen eller bara den egna maten, och en rad som säger att bara ens egen mat visas.
   const filter = jag && data.personer.length > 1 && (
-    <Button
-      variant={data.baraMin ? 'default' : 'outline'}
-      aria-pressed={data.baraMin !== null}
-      onClick={() => andraSok('min', data.baraMin ? null : '1')}
-      className="shrink-0 px-3"
-    >
-      Bara min mat
-    </Button>
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <Delval
+        etikett="Visa maten för"
+        delar={[
+          { nyckel: 'alla', namn: 'Hela gruppen' },
+          { nyckel: 'min', namn: 'Bara min mat' },
+        ]}
+        vald={data.baraMin ? 'min' : 'alla'}
+        onValj={(v) => andraSok('min', v === 'min' ? '1' : null)}
+        className="w-full sm:w-80"
+      />
+      {data.baraMin && (
+        <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground" role="status">
+          Visar bara din mat.
+          <button type="button" onClick={() => andraSok('min', null)} className={textknappStil}>
+            Visa allas
+          </button>
+        </p>
+      )}
+    </div>
   )
   const innehall = oppen && (
     <Maltidsinnehall key={rutnyckel(oppen.dag.dag, oppen.maltid)} markerad={markerad} dag={oppen.dag} maltid={oppen.maltid} data={data} perPortion={perPortion} ingredienser={ingredienser} atgarder={atgarder} />
@@ -103,7 +118,8 @@ export function Matsedel({
     const efter = oppen && grannmaltid(dagar, oppen.dag.dag, oppen.maltid, 1)
     return (
       <>
-        <Dagvy dagar={dagar} dag={valdDag} data={data} datum={datum} filter={filter} onDag={(d) => andraSok('dag', String(d.dag))} onOppna={oppna} />
+        {filter}
+        <Dagvy dagar={dagar} dag={valdDag} data={data} datum={datum} onDag={(d) => andraSok('dag', String(d.dag))} onOppna={oppna} />
         {oppen && (
           <Panel
             etikett={`${maltidsnamn(oppen.maltid)} ${oppen.dag.namn.toLowerCase()}`}
@@ -144,7 +160,8 @@ export function Matsedel({
   return (
     <div className={cn('grid items-start gap-5', oppen && bredvid && 'grid-cols-[minmax(0,1fr)_20rem]')}>
       <div className="min-w-0 space-y-4">
-        <Matrutnat dagar={vandring} {...rutnat} horn={filter} />
+        {filter}
+        <Matrutnat dagar={vandring} {...rutnat} />
         {reserv.length > 0 && (
           <details
             open={reservOppen || !!oppen?.dag.reserv}

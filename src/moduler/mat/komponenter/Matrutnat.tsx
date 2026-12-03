@@ -1,5 +1,5 @@
-import { Check } from 'lucide-react'
-import { useId, type ReactNode } from 'react'
+import { Check, ChevronRight } from 'lucide-react'
+import { useId } from 'react'
 import { Ikon } from '@/components/ikoner/Ikon'
 import { MALTIDSIKON } from '@/moduler/mat/komponenter/maltidsikon'
 import { Maltidsruta, type Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
@@ -29,7 +29,6 @@ export function Matrutnat({
   datum,
   oppen,
   rubriker = true,
-  horn,
   onDagen,
   onOppna,
 }: {
@@ -40,8 +39,6 @@ export function Matrutnat({
   oppen: { dag: Matdag; maltid: Maltid } | null
   /** Måltidernas namn och ikon överst. */
   rubriker?: boolean
-  /** Det som står i rubrikradens första ruta, till exempel Bara min mat. */
-  horn?: ReactNode
   /** Öppnar hela dagen i den stora vyn. */
   onDagen?: (dag: Matdag) => void
   onOppna: (dag: Matdag, maltid: Maltid) => void
@@ -52,7 +49,7 @@ export function Matrutnat({
       {rubriker && (
         // Varje ruta säger själv vilken måltid den är, så rubrikerna är bara för ögat.
         <div className={cn(KOLUMNER, 'items-center')}>
-          <div>{horn}</div>
+          <span />
           {MALTIDER.map(({ nyckel, etikett }) => (
             <span key={nyckel} aria-hidden className="flex items-center gap-2 px-1 text-sm font-medium">
               <Ikon namn={MALTIDSIKON[nyckel]} className="text-primary" />
@@ -70,10 +67,12 @@ export function Matrutnat({
                   type="button"
                   onClick={() => onDagen(dag)}
                   aria-current={oppen?.dag.dag === dag.dag ? 'true' : undefined}
-                  className="-mx-1 inline-flex min-h-11 min-w-11 items-center rounded-knapp px-1 text-left underline-offset-4 transition-colors hover:text-primary-hover hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  className="group -mx-1.5 inline-flex min-h-11 min-w-11 flex-wrap items-center gap-x-1 rounded-knapp px-1.5 text-left transition-colors hover:bg-muted hover:text-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   {dag.namn}
-                  <span className="sr-only">, visa hela dagen</span>
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary-hover" aria-hidden />
+                  {/* Syns vid hovring och fokus, och läses alltid av skärmläsare. */}
+                  <span className="basis-full font-sans text-xs font-medium sr-only group-hover:not-sr-only group-focus-visible:not-sr-only">Visa dagen</span>
                 </button>
               ) : (
                 dag.namn

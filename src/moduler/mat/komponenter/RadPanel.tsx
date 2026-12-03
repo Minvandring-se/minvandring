@@ -13,7 +13,7 @@ export interface Person {
 }
 
 /**
- * Vem som bär en rätt i en måltid och vem som äter den. Gäller alla rader i gruppen, till exempel alla sex
+ * Vem som äter en rätt i en måltid och vem som bär den. Gäller alla rader i gruppen, till exempel alla sex
  * puddingar. Alla ikryssade betyder att alla äter, och då sparas inga ätare.
  */
 export function RadPanel({
@@ -91,21 +91,6 @@ export function RadPanel({
     >
       <div className="space-y-6">
         <fieldset className="space-y-2">
-          <legend className="mb-2 font-sans text-base font-semibold">Vem bär</legend>
-          <label className={val(barare === null)}>
-            <input type="radio" name={`${id}-bar`} checked={barare === null} onChange={() => setBarare(null)} className="size-5 accent-primary" />
-            Ingen än
-          </label>
-          {personer.map((p) => (
-            <label key={p.id} className={val(barare === p.id)}>
-              <input type="radio" name={`${id}-bar`} checked={barare === p.id} onChange={() => setBarare(p.id)} className="size-5 accent-primary" />
-              <Initial namn={p.namn} farg={farger.get(p.id)} className="size-7 text-sm" />
-              <span className="min-w-0 break-words">{p.namn}</span>
-            </label>
-          ))}
-        </fieldset>
-
-        <fieldset className="space-y-2">
           <legend className="mb-1 font-sans text-base font-semibold">Vem äter</legend>
           <p className="mb-2 text-sm text-muted-foreground">Mängderna i inköpslistan räknas efter dem som äter.</p>
           {personer.map((p) => (
@@ -123,6 +108,21 @@ export function RadPanel({
                 }
                 className="size-5 accent-primary"
               />
+              <span className="min-w-0 break-words">{p.namn}</span>
+            </label>
+          ))}
+        </fieldset>
+
+        <fieldset className="space-y-2">
+          <legend className="mb-2 font-sans text-base font-semibold">Vem bär</legend>
+          <label className={val(barare === null)}>
+            <input type="radio" name={`${id}-bar`} checked={barare === null} onChange={() => setBarare(null)} className="size-5 accent-primary" />
+            Ingen än
+          </label>
+          {personer.map((p) => (
+            <label key={p.id} className={val(barare === p.id)}>
+              <input type="radio" name={`${id}-bar`} checked={barare === p.id} onChange={() => setBarare(p.id)} className="size-5 accent-primary" />
+              <Initial namn={p.namn} farg={farger.get(p.id)} className="size-7 text-sm" />
               <span className="min-w-0 break-words">{p.namn}</span>
             </label>
           ))}
