@@ -148,28 +148,33 @@ export function Dagvy({
                   <h2 aria-live="polite" className="text-[1.75rem] leading-tight first-letter:uppercase sm:text-[2.125rem] lg:text-[2.25rem]">
                     {rubrik}
                   </h2>
-                  {dag.reserv && <span className="rounded-full bg-reserv-etikett px-3 py-1 text-sm font-semibold text-reserv-etikett-foreground">Reserv</span>}
+                  {dag.reserv && (
+                    <Bricka ton="reservEtikett" stor>
+                      Reserv
+                    </Bricka>
+                  )}
                 </div>
                 {etapprubrik(etapp) && <p className={cn('text-sm', dag.reserv ? 'text-reserv-muted' : 'text-yta-stark-muted')}>{etapprubrik(etapp)}</p>}
                 {dag.reserv && <p className="text-sm text-reserv-muted">Äts bara om turen drar ut</p>}
-                <ul aria-label="Om dagen" className="flex flex-wrap justify-center gap-1.5">
+                {/* Alla etiketter är Bricka, 24 px höga med texten centrerad, och raden centrerar dem på samma linje. */}
+                <ul aria-label="Om dagen" className="flex flex-wrap items-center justify-center gap-1.5">
                   {etiketter.map((t) => (
-                    <li key={t} className={cn('rounded-full px-2.5 py-0.5 text-xs font-medium', dag.reserv ? 'bg-reserv-chip' : 'bg-yta-stark-linje')}>
-                      {t}
+                    <li key={t} className="flex">
+                      <Bricka ton={dag.reserv ? 'reserv' : 'band'}>{t}</Bricka>
                     </li>
                   ))}
-                  {/* Klar står som de andra etiketterna med en bock, så att den syns på den mörka ytan i båda lägena. */}
-                  {status &&
-                    (status.klar ? (
-                      <li className="flex items-center gap-1 rounded-full bg-yta-stark-linje px-2.5 py-0.5 text-xs font-medium">
-                        <Check className="size-3.5" aria-hidden />
-                        {status.text}
-                      </li>
-                    ) : (
-                      <li>
+                  {status && (
+                    <li className="flex">
+                      {status.klar ? (
+                        <Bricka ton="band">
+                          <Check className="size-3.5" aria-hidden />
+                          {status.text}
+                        </Bricka>
+                      ) : (
                         <Bricka ton="rost">{status.text}</Bricka>
-                      </li>
-                    ))}
+                      )}
+                    </li>
+                  )}
                 </ul>
               </div>
               <div className="justify-self-start sm:col-start-1 sm:row-start-1">{pilknapp(fore, 'fore')}</div>

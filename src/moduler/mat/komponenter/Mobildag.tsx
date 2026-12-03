@@ -4,6 +4,7 @@ import { MALTIDER, type Matdag } from '@/moduler/mat/logik/mat'
 import { dagsstatus, kortDatum, tomTur } from '@/moduler/mat/logik/matsedel'
 import { useAktivFlikSynlig } from '@/hooks/useAktivFlikSynlig'
 import type { Maltid } from '@/lib/typer'
+import { Bricka } from '@/components/ui/bricka'
 import { cn } from '@/lib/utils'
 
 /** Matsedeln i mobil: en dag i taget, med en knapp per dag överst. En dag där något saknas har en rostprick. */
@@ -64,7 +65,9 @@ export function Mobildag({
         <div className="space-y-1 rounded-ruta bg-reserv px-4 py-3 text-reserv-foreground">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h2 className="text-xl">{dag.namn}</h2>
-            <span className="rounded-full bg-reserv-etikett px-3 py-0.5 text-sm font-semibold text-reserv-etikett-foreground">Reserv</span>
+            <Bricka ton="reservEtikett" stor>
+              Reserv
+            </Bricka>
           </div>
           <p className="text-sm text-reserv-muted">Äts bara om turen drar ut. Räknas inte i energin per dag, men ingår i inköpslistan och vikten.</p>
         </div>
