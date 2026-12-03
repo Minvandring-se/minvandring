@@ -4,7 +4,7 @@ Maten: matplanen i turen och inköpslistan, och Matplanering med matkatalogen, b
 
 ## Sidor
 
-- `/tur/:id/mat`: maten i turen (`TurMat`) i två delar, Matsedel (`Matsedel`) och Inköpslista (`?del=inkop`). Matsedeln är ett rutnät på dator (`Matrutnat`), en dag i taget i mobil (`Dagvy`), och en öppnad måltid (`?ruta=2-lunch`, `Maltidsinnehall`). Vem bär maten (`VemBarMaten`) visas på fliken Packning.
+- `/tur/:id/mat`: maten i turen (`TurMat`) i två delar, Matsedel (`Matsedel`) och Inköpslista (`?del=inkop`). Matsedeln är ett rutnät på dator (`Matrutnat`) och dagvyn (`?dagen=2` eller `?dagen=2-lunch`, `Dagvy` med `Maltidskolumn` och `Rattrad`). I mobil är det en dag i taget (`Mobildag`) och ett blad per måltid. Vem bär maten (`VemBarMaten`) visas på fliken Packning.
 - `/tur/:id/mat/inkopslista`: inköpslistan (`TurInkopslista`), per person och butiksavdelning.
 - `/matplanering`: Matplanering (`Matplanering`), med `katalog` (`Matkatalog`), `skafferi` (`Skafferi`), `recept` och `recept/:id` (`Recept`, `Receptsida`) och `tips` och `tips/:nyckel` (`Mattips`, `Mattipsartikel`).
 - `/matplanering/katalog/torka-sjalv/:slug`: den gamla adressen till Torka själv, som leder vidare (`Torkapost`).

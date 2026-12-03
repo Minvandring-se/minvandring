@@ -1,0 +1,144 @@
+import { Check, Plus } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
+import { Ikon } from '@/components/ikoner/Ikon'
+import { MALTIDSIKON } from '@/moduler/mat/komponenter/maltidsikon'
+import type { Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
+import { Rattrad } from '@/moduler/mat/komponenter/Rattrad'
+import { Button } from '@/components/ui/button'
+import { SokFalt } from '@/components/ui/sokfalt'
+import { atareFor, grupperaMaltid, MALTIDER, maltidsord, type Matdag, type Naring } from '@/moduler/mat/logik/mat'
+import { baraMinMat, maltidsstatus, utfallningsnyckel } from '@/moduler/mat/logik/matsedel'
+import type { Maltid, Maltidsrad } from '@/lib/typer'
+import { cn } from '@/lib/utils'
+
+export interface Maltidsatgarder {
+  /** Öppnar Välj rätt, med ett sökord när man har skrivit ett. */
+  onLaggTill: (dag: Matdag, maltid: Maltid, sok?: string) => void
+  onTaBort: (rad: Maltidsrad) => void
+  /** Öppnar valet av vem som äter och bär raderna. */
+  onVem: (rader: readonly Maltidsrad[]) => void
+}
+
+/**
+ * En måltid i dagvyn: rubriken med ikonen och en kort status, rätterna som kompakta rader och Lägg till längst ner. I
+ * mobilens blad (utanRubrik) står rubriken i bladet, och en tom måltid visar sökfältet direkt.
+ */
+export function Maltidskolumn({
+  dag,
+  maltid,
+  data,
+  perPortion,
+  ingredienser,
+  atgarder,
+  utfalld,
+  markerad = null,
+  onUtfall,
+  vald = false,
+  utanRubrik = false,
+}: {
+  dag: Matdag
+  maltid: Maltid
+  data: Matsedelsdata
+  perPortion: ReadonlyMap<string, Naring>
+  ingredienser: ReadonlyMap<string, readonly string[]>
+  atgarder: Maltidsatgarder
+  /** Nyckeln för den utfällda rätten i dagvyn (utfallningsnyckel). */
+  utfalld: string | null
+  /** Nyckeln för rätten som statusraden ledde till. */
+  markerad?: string | null
+  onUtfall: (nyckel: string | null) => void
+  /** Måltiden man öppnade dagen från. Den markeras. */
+  vald?: boolean
+  utanRubrik?: boolean
+}) {
+  const { maltider, atare, uppslag, personer, kanAndra, baraMin } = data
+  const ids = personer.map((p) => p.id)
+  const alla = maltider.filter((m) => m.dag === dag.dag && m.maltid === maltid && uppslag.ratter.has(m.ratt_id))
+  const rader = baraMin ? baraMinMat(alla, atare, ids, baraMin) : alla
+  const etikett = MALTIDER.find((m) => m.nyckel === maltid)!.etikett
+  const status = maltidsstatus(dag, maltid, data)
+  const vad = `${maltidsord(maltid)} ${dag.namn.toLowerCase()}`
+  const nyckel = (r: Maltidsrad) =>
+    `${r.bars_av ?? ''}|${atareFor(r.id, atare, ids)
+      .slice()
+      .sort()
+      .join(',')}`
+  return (
+    <section
+      aria-labelledby={utanRubrik ? undefined : `kolumn-${dag.dag}-${maltid}`}
+      aria-current={vald && !utanRubrik ? 'true' : undefined}
+      className={cn('flex min-w-0 flex-col gap-2 rounded-ruta', !utanRubrik && 'border border-border p-2.5', vald && !utanRubrik && 'border-primary ring-1 ring-primary')}>
+      {!utanRubrik && (
+        <div className="px-1">
+          <h3 id={`kolumn-${dag.dag}-${maltid}`} className="flex items-center gap-2 text-base">
+            <Ikon namn={MALTIDSIKON[maltid]} className="text-primary" />
+            {etikett}
+          </h3>
+          <p className={cn('flex items-center gap-1 text-xs font-medium', status.ton === 'klar' ? 'text-primary' : status.ton === 'saknas' ? 'text-accent-strong' : 'text-muted-foreground')}>
+            {status.ton === 'klar' && <Check className="size-3.5" aria-hidden />}
+            {status.ton === 'saknas' && <span aria-hidden className="size-2 rounded-full bg-accent" />}
+            {status.text}
+          </p>
+        </div>
+      )}
+      {utanRubrik && alla.length > 0 && (
+        <p className={cn('text-sm font-medium', status.ton === 'klar' ? 'text-primary' : status.ton === 'saknas' ? 'text-accent-strong' : 'text-muted-foreground')}>{status.text}</p>
+      )}
+      {baraMin && alla.length > 0 && rader.length === 0 && <p className="px-1 text-sm text-muted-foreground">Du äter inte här.</p>}
+      {rader.length > 0 && (
+        <ul className="space-y-2">
+          {grupperaMaltid(rader, nyckel).map((g) => {
+            const n = utfallningsnyckel(dag.dag, maltid, g.rattId)
+            return (
+              <Rattrad
+                key={g.rader[0].id}
+                rader={g.rader}
+                data={data}
+                portion={perPortion.get(g.rattId)}
+                ingredienser={ingredienser.get(g.rattId) ?? []}
+                vad={vad}
+                utfalld={utfalld === n}
+                markerad={markerad === n}
+                onVaxla={() => onUtfall(utfalld === n ? null : n)}
+                onVem={atgarder.onVem}
+                onTaBort={atgarder.onTaBort}
+              />
+            )
+          })}
+        </ul>
+      )}
+      {kanAndra && (
+        <div className="mt-auto">
+          {utanRubrik && alla.length === 0 ? (
+            <LaggTillFalt maltid={maltid} onLaggTill={(sok) => atgarder.onLaggTill(dag, maltid, sok)} />
+          ) : (
+            <Button variant="ghost" className="-ml-1 px-2 text-primary" onClick={() => atgarder.onLaggTill(dag, maltid)}>
+              <Plus className="size-4 text-hjortron" aria-hidden />
+              Lägg till
+              <span className="sr-only"> {vad}</span>
+            </Button>
+          )}
+        </div>
+      )}
+      {!kanAndra && alla.length === 0 && utanRubrik && <p className="px-1 text-sm text-muted-foreground">Inget planerat.</p>}
+    </section>
+  )
+}
+
+/** Fältet Lägg till i en tom måltid i mobilens blad: det man skriver blir sökordet i Välj rätt. */
+function LaggTillFalt({ maltid, onLaggTill }: { maltid: Maltid; onLaggTill: (sok: string) => void }) {
+  const [sok, setSok] = useState('')
+  function skicka(e: FormEvent) {
+    e.preventDefault()
+    onLaggTill(sok.trim())
+  }
+  return (
+    <form onSubmit={skicka} className="space-y-2">
+      <SokFalt etikett={`Sök rätt till ${maltidsord(maltid)}`} varde={sok} onAndra={setSok} placeholder="Sök påse, rätt eller recept" />
+      <Button type="submit">
+        <Plus className="size-4 text-hjortron-ikon" aria-hidden />
+        {sok.trim() ? 'Sök' : 'Välj rätt'}
+      </Button>
+    </form>
+  )
+}

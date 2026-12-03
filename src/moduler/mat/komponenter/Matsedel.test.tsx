@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { Maltidsinnehall } from '@/moduler/mat/komponenter/Maltidsinnehall'
+import { Maltidskolumn } from '@/moduler/mat/komponenter/Maltidskolumn'
+import { utfallningsnyckel } from '@/moduler/mat/logik/matsedel'
 import { Maltidsruta, type Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
 import { matdagar, type Naring } from '@/moduler/mat/logik/mat'
 import type { Maltid, Maltidsrad, Matprodukt, Ratt } from '@/lib/typer'
@@ -31,9 +32,12 @@ const grund: Matsedelsdata = {
 }
 const inget = () => {}
 const ruta = (d: Partial<Matsedelsdata>, maltid: Maltid = 'lunch') => renderToStaticMarkup(<Maltidsruta dag={dag1} maltid={maltid} data={{ ...grund, ...d }} onOppna={inget} />)
-const oppnad = (d: Partial<Matsedelsdata>) =>
+const oppnad = (d: Partial<Matsedelsdata>, utfalld: string | null = null, utanRubrik = false) =>
   renderToStaticMarkup(
-    <Maltidsinnehall
+    <Maltidskolumn
+      utanRubrik={utanRubrik}
+      utfalld={utfalld}
+      onUtfall={inget}
       dag={dag1}
       maltid="lunch"
       data={{ ...grund, ...d }}
@@ -95,35 +99,61 @@ describe('Maltidsruta', () => {
   })
 })
 
-describe('Maltidsinnehall', () => {
-  it('visar varningen, vem som äter och bär och en rad med antal för samma rätt', () => {
+describe('Maltidskolumn och Rattrad', () => {
+  const utfalld = (rattId: string) => utfallningsnyckel(1, 'lunch', rattId)
+
+  it('visar en kompakt rad med namn, antal, bärare och kostrad', () => {
     const html = oppnad({ maltider: ['a', 'b', 'c'].map((id) => rad(id, 'pase')) })
+    expect(html).toContain('>Pasta med vete<')
+    expect(html).toContain('× 6')
+    expect(html).toContain('Passar inte Oscar')
+    expect(html).toContain('ingen bär än')
+    expect(html).toContain('aria-expanded="false"')
+    expect(html).not.toContain('Detaljer')
+  })
+
+  it('fäller ut rätten med Äter, Bär, varningen, Detaljer och Ta bort', () => {
+    const html = oppnad({ maltider: ['a', 'b', 'c'].map((id) => rad(id, 'pase')) }, utfalld('pase'))
+    expect(html).toContain('aria-expanded="true"')
     expect(html).toContain('Inte glutenfri, passar inte Oscar')
     expect(html).toContain('Alla 2')
     expect(html).toContain('Ingen än')
     expect(html).toContain('vem som äter Test Pasta med vete')
     expect(html).toContain('vem som bär Test Pasta med vete')
-    expect(html).toContain('3 st')
-    expect(html).toContain('aria-label="Ta bort en av 3 Test Pasta med vete från lunch dag 1"')
+    expect(html).toContain('3 gånger i måltiden')
+    expect(html).toContain('en av 3 Test Pasta med vete från lunch dag 1')
   })
 
   it('räknar aldrig saknad vikt och energi som noll, och visar ingredienserna', () => {
-    const html = oppnad({ maltider: [rad('m1', 'gryta')] })
+    const html = oppnad({ maltider: [rad('m1', 'gryta')] }, utfalld('gryta'))
     expect(html).toContain('Energi saknas')
     expect(html).toContain('Vikt saknas')
     expect(html).toContain('Älgfärs, Potatis')
   })
 
   it('ber en att kontrollera en orimlig portion', () => {
-    expect(oppnad({ maltider: [rad('m1', 'jatte')] })).toContain('Kontrollera mängderna')
+    expect(oppnad({ maltider: [rad('m1', 'jatte')] }, utfalld('jatte'))).toContain('Kontrollera mängderna')
   })
 
-  it('ger läsaren inga knappar', () => {
-    expect(oppnad({ maltider: [rad('m1', 'pase')], kanAndra: false })).not.toContain('<button')
+  it('ger läsaren inget att ändra', () => {
+    const html = oppnad({ maltider: [rad('m1', 'pase')], kanAndra: false }, utfalld('pase'))
+    expect(html).not.toContain('Ändra')
+    expect(html).not.toContain('Ta bort')
+    expect(html).not.toContain('Lägg till')
   })
 
-  it('visar fältet Lägg till direkt i en tom måltid', () => {
-    expect(oppnad({})).toContain('Sök påse, rätt eller recept')
-    expect(oppnad({ kanAndra: false })).not.toContain('Sök påse')
+  it('säger läget under rubriken och har Lägg till längst ner', () => {
+    expect(oppnad({})).toContain('Tom')
+    expect(oppnad({})).toContain('Lägg till')
+    expect(oppnad({ maltider: [rad('m1', 'gryta')] })).toContain('Alla har mat')
+  })
+
+  it('visar fältet Lägg till direkt i en tom måltid i mobilens blad', () => {
+    expect(oppnad({}, null, true)).toContain('Sök påse, rätt eller recept')
+    expect(oppnad({ kanAndra: false }, null, true)).not.toContain('Sök påse')
+  })
+
+  it('säger Du äter inte här med Bara min mat', () => {
+    expect(oppnad({ maltider: [rad('m1', 'gryta')], atare: [{ maltid_id: 'm1', deltagare_id: 'l' }], baraMin: 'o' })).toContain('Du äter inte här')
   })
 })

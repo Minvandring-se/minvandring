@@ -129,6 +129,21 @@ export function useMatkatalog(): { katalog: Matprodukt[] | null | 'fel'; forsokI
 // Funktionerna svarar true när det gick. Databasen avgör vem som får ändra (RLS). En ändring eller borttagning som
 // RLS stoppar ger inget fel, bara noll rader, så de funktionerna läser tillbaka raderna och räknar dem.
 
+/**
+ * Lägger tillbaka en rad som just togs bort, med samma id, plats, bärare och ätare, för Ångra. Ätarna försvann med raden,
+ * så de läggs in igen.
+ */
+export async function aterstallRad(turId: string, rad: Maltidsrad, atare: readonly string[]): Promise<boolean> {
+  if (!supabase) return false
+  const { error } = await supabase
+    .from('maltider')
+    .insert({ id: rad.id, tur_id: turId, ...dagIDatabasen(rad.dag), maltid: rad.maltid, ratt_id: rad.ratt_id, sortering: rad.sortering, bars_av: rad.bars_av ?? null })
+  if (error) return false
+  if (atare.length === 0) return true
+  const svar = await supabase.from('maltid_atare').insert(atare.map((deltagare_id) => ({ tur_id: turId, maltid_id: rad.id, deltagare_id })))
+  return !svar.error
+}
+
 /** Lägger en rätt som redan finns i turen i en måltid, sist. Med barsAv bärs raden av den deltagaren. */
 export async function laggIMaltid(turId: string, rattId: string, dag: number, maltid: Maltid, sortering: number, barsAv: string | null = null): Promise<boolean> {
   if (!supabase) return false

@@ -1,0 +1,170 @@
+import { ChevronDown, ChevronRight, TriangleAlert } from 'lucide-react'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { Initial } from '@/moduler/mat/komponenter/Initial'
+import type { Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
+import { Button } from '@/components/ui/button'
+import { atareFor, formateraKcal, kcalPer100g, orimligPortion, type Naring } from '@/moduler/mat/logik/mat'
+import { kortnamn, radkost, varningarForRad } from '@/moduler/mat/logik/matsedel'
+import type { Maltidsrad } from '@/lib/typer'
+import { uppraknade } from '@/lib/texter'
+import { cn } from '@/lib/utils'
+import { formateraVikt } from '@/lib/viktformat'
+
+/** En rad i en utfälld rätt: etiketten, vem, och Ändra för den som får ändra. Hela raden är knappen. */
+function Vemrad({ etikett, varde, initial, onAndra, andraEtikett }: { etikett: string; varde: string; initial?: ReactNode; onAndra?: () => void; andraEtikett: string }) {
+  // Utan aria-label, så att det synliga ("Äter", vem och "Ändra") är knappens namn. Resten står för skärmläsare.
+  const innehall = (
+    <>
+      <span className="w-9 shrink-0 text-muted-foreground">{etikett}</span>
+      {initial}
+      <span className="min-w-0 flex-1 wrap-anywhere">{varde}</span>
+    </>
+  )
+  if (!onAndra) return <p className="flex min-h-9 items-center gap-2 text-sm">{innehall}</p>
+  return (
+    <button
+      type="button"
+      onClick={onAndra}
+      className="-mx-1.5 flex min-h-11 w-[calc(100%+0.75rem)] items-center gap-2 rounded-knapp px-1.5 text-left text-sm transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+    >
+      {innehall}
+      <span className="flex shrink-0 items-center gap-0.5 font-medium text-primary">
+        Ändra
+        <span className="sr-only"> {andraEtikett}</span>
+        <ChevronRight className="size-4" aria-hidden />
+      </span>
+    </button>
+  )
+}
+
+/**
+ * En rätt i dagvyn och i mobilens blad, som en kompakt rad: namnet, hur många som äter, bärarens initial och en kort
+ * kostrad. Ett tryck fäller ut den på plats med Äter, Bär, varningarna, Detaljer och Ta bort. Bara en rätt är utfälld
+ * åt gången, och det styrs av den som ritar raderna. Ligger samma rätt flera gånger med samma ätare och bärare visas
+ * den en gång med antalet.
+ */
+export function Rattrad({
+  rader,
+  data,
+  portion,
+  ingredienser,
+  vad,
+  utfalld,
+  markerad = false,
+  onVaxla,
+  onVem,
+  onTaBort,
+}: {
+  rader: readonly Maltidsrad[]
+  data: Matsedelsdata
+  portion: Naring | undefined
+  ingredienser: readonly string[]
+  /** Till exempel "lunch dag 2", för skärmläsare. */
+  vad: string
+  utfalld: boolean
+  /** Statusraden ledde hit. Raden markeras och rullas fram. */
+  markerad?: boolean
+  onVaxla: () => void
+  onVem: (rader: readonly Maltidsrad[]) => void
+  onTaBort: (rad: Maltidsrad) => void
+}) {
+  const { uppslag, personer, farger, atare, behov, kanAndra } = data
+  const ref = useRef<HTMLLIElement>(null)
+  useEffect(() => {
+    if (!markerad) return
+    // Två bildrutor senare, när dagvyn har fått sin höjd. Bara dagvyns egen yta rullar, inte sidan.
+    let ram = requestAnimationFrame(() => {
+      ram = requestAnimationFrame(() => ref.current?.scrollIntoView({ block: 'nearest' }))
+    })
+    return () => cancelAnimationFrame(ram)
+  }, [markerad])
+  const ids = personer.map((p) => p.id)
+  const [rad] = rader
+  const ratt = uppslag.ratter.get(rad.ratt_id)
+  if (!ratt) return null
+  const pase = ratt.matprodukt_id ? uppslag.pasar.get(ratt.matprodukt_id) : undefined
+  const vilka = atareFor(rad.id, atare, ids)
+  const antal = vilka.length * rader.length
+  const aterText = vilka.length === ids.length ? (ids.length > 1 ? `Alla ${ids.length}` : (personer[0]?.namn ?? 'Alla')) : uppraknade(personer.filter((p) => vilka.includes(p.id)).map((p) => p.namn))
+  const barare = rad.bars_av ? (personer.find((p) => p.id === rad.bars_av)?.namn ?? 'Inte längre med i turen') : null
+  const kost = radkost(rader, data)
+  const varningar = utfalld ? varningarForRad(rad, uppslag, behov, atare, ids) : []
+  const per100 = portion ? kcalPer100g(portion.kcal, portion.gram) : null
+  const initial = barare ? (
+    <Initial namn={barare} farg={farger.get(rad.bars_av!)} className="size-6 text-xs" />
+  ) : (
+    <span aria-hidden className="flex size-6 shrink-0 items-center justify-center rounded-full border border-dashed border-muted-foreground text-xs text-muted-foreground">
+      ?
+    </span>
+  )
+  return (
+    <li ref={ref} className={cn('scroll-my-3 rounded-ruta', utfalld ? 'bg-muted/60' : 'bg-transparent', markerad && 'ring-2 ring-accent')}>
+      <button
+        type="button"
+        aria-expanded={utfalld}
+        onClick={onVaxla}
+        className="flex min-h-11 w-full items-start gap-2 rounded-ruta px-2 py-2 text-left text-sm transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        <span className="min-w-0 flex-1">
+          <span className={cn('font-medium wrap-anywhere', !utfalld && 'line-clamp-2')}>{kortnamn(ratt, uppslag.pasar)}</span>
+          {kost && (
+            <span className="mt-0.5 flex items-center gap-1 text-xs font-medium text-accent-strong">
+              <TriangleAlert className="size-3.5 shrink-0" aria-hidden />
+              {kost}
+            </span>
+          )}
+        </span>
+        {personer.length > 1 && (
+          <span className="shrink-0 pt-0.5 text-muted-foreground tabular-nums">
+            <span aria-hidden>× {antal}</span>
+            <span className="sr-only">, {antal} {antal === 1 ? 'portion' : 'portioner'}</span>
+          </span>
+        )}
+        {initial}
+        <span className="sr-only">{barare ? `, ${barare} bär` : ', ingen bär än'}</span>
+        <ChevronDown className={cn('mt-1 size-4 shrink-0 text-muted-foreground transition-transform', utfalld && 'rotate-180')} aria-hidden />
+      </button>
+      {utfalld && (
+        <div className="space-y-2 px-2 pb-2">
+          {markerad && <p className="sr-only">Markerad från statusraden.</p>}
+          {pase && <p className="text-xs text-muted-foreground">{pase.marke}, påse</p>}
+          {varningar.length > 0 && (
+            <ul className="space-y-0.5 text-sm">
+              {varningar.map((v) => (
+                <li key={v.text} className={v.okand ? 'text-muted-foreground' : 'font-medium text-accent-strong'}>
+                  {v.text}
+                </li>
+              ))}
+            </ul>
+          )}
+          {portion && orimligPortion(portion) && <p className="text-sm font-medium text-accent-strong">Ovanligt stor portion. Kontrollera mängderna.</p>}
+          <Vemrad etikett="Äter" varde={aterText} onAndra={kanAndra ? () => onVem(rader) : undefined} andraEtikett={`vem som äter ${ratt.namn}`} />
+          <Vemrad etikett="Bär" varde={barare ?? 'Ingen än'} initial={initial} onAndra={kanAndra ? () => onVem(rader) : undefined} andraEtikett={`vem som bär ${ratt.namn}`} />
+          <details className="group text-sm">
+            <summary className="flex min-h-11 cursor-pointer items-center gap-1.5 rounded-knapp text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+              <ChevronDown className="size-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden />
+              Detaljer
+              <span className="sr-only"> om {ratt.namn}</span>
+            </summary>
+            <div className="space-y-1 pb-1 text-muted-foreground tabular-nums">
+              {rader.length > 1 && <p>{rader.length} gånger i måltiden</p>}
+              <p>{portion && portion.kcal > 0 ? `${portion.ofullstandig ? 'minst ' : ''}${formateraKcal(portion.kcal)} per portion` : 'Energi saknas'}</p>
+              <p>{portion && portion.gram > 0 ? `${formateraVikt(portion.gram)} per portion` : 'Vikt saknas'}</p>
+              {per100 !== null && <p>{per100} kcal per 100 g</p>}
+              {ingredienser.length > 0 && <p className="break-words">Ingredienser: {ingredienser.join(', ')}</p>}
+            </div>
+          </details>
+          {kanAndra && (
+            <Button variant="ghost" className="-ml-2 px-2" onClick={() => onTaBort(rader.at(-1)!)}>
+              Ta bort
+              <span className="sr-only">
+                {' '}
+                {rader.length > 1 ? `en av ${rader.length} ${ratt.namn}` : ratt.namn} från {vad}
+              </span>
+            </Button>
+          )}
+        </div>
+      )}
+    </li>
+  )
+}

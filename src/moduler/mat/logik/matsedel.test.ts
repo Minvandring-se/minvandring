@@ -7,6 +7,9 @@ import {
   grannmaltid,
   dagtext,
   kortDatum,
+  maltidsstatus,
+  radkost,
+  tolkaDagvy,
   tolkaDagtext,
   kortnamn,
   kostlage,
@@ -215,6 +218,23 @@ it('kortar datumet', () => {
   expect(kortDatum('fredag 4 december', false)).toBe('fre 4')
 })
 
+describe('dagvyn', () => {
+  const [dag1, , reserv] = matdagar(2, 1)
+  it('säger läget under varje måltid', () => {
+    expect(maltidsstatus(dag1, 'lunch', underlag())).toEqual({ ton: 'saknas', text: 'Tom' })
+    expect(maltidsstatus(dag1, 'mellanmal', underlag())).toEqual({ ton: 'info', text: 'Frivilligt' })
+    expect(maltidsstatus(dag1, 'lunch', underlag(rader(1, 'lunch', ['risotto', ['o']])))).toEqual({ ton: 'saknas', text: '3 saknar mat' })
+    expect(maltidsstatus(dag1, 'lunch', underlag(rader(1, 'lunch', ['risotto', []])))).toEqual({ ton: 'klar', text: 'Alla har mat' })
+    expect(maltidsstatus(reserv, 'lunch', underlag())).toEqual({ ton: 'info', text: 'Frivilligt' })
+  })
+
+  it('ger en kort kostrad per rätt', () => {
+    expect(radkost(rader(1, 'lunch', ['curry', []]).maltider, underlag(rader(1, 'lunch', ['curry', []])))).toBe('Passar inte Oscar')
+    const r = rader(1, 'lunch', ['risotto', []])
+    expect(radkost(r.maltider, underlag(r))).toBeNull()
+  })
+})
+
 describe('adressen', () => {
   const dagar = matdagar(2, 1)
   it('går fram och tillbaka, också för en reservdag', () => {
@@ -224,6 +244,9 @@ describe('adressen', () => {
     for (const fel of [null, '', '9-lunch', '1-brunch', 'lunch']) expect(tolkaRutnyckel(fel, dagar)).toBeNull()
     expect(tolkaDagtext(dagtext(-1), dagar)?.namn).toBe('Reservdag 1')
     expect(tolkaDagtext('9', dagar)).toBeNull()
+    expect(tolkaDagvy('2', dagar)).toMatchObject({ dag: { dag: 2 }, maltid: null })
+    expect(tolkaDagvy('r1-lunch', dagar)).toMatchObject({ dag: { namn: 'Reservdag 1' }, maltid: 'lunch' })
+    expect(tolkaDagvy('9', dagar)).toBeNull()
   })
 
   it('bläddrar över dagsgränsen och stannar i ändarna', () => {

@@ -1,12 +1,11 @@
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
-import { Dagbyte, Dagmaltider, Dagpanel } from '@/moduler/mat/komponenter/Dagpanel'
-import { Dagoversikt } from '@/moduler/mat/komponenter/Dagoversikt'
-import { Dagvy } from '@/moduler/mat/komponenter/Dagvy'
-import { Maltidsinnehall, type Maltidsatgarder } from '@/moduler/mat/komponenter/Maltidsinnehall'
+import { Angra, Dagvy } from '@/moduler/mat/komponenter/Dagvy'
+import { Maltidskolumn, type Maltidsatgarder } from '@/moduler/mat/komponenter/Maltidskolumn'
 import type { Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
 import { Matrutnat } from '@/moduler/mat/komponenter/Matrutnat'
+import { Mobildag } from '@/moduler/mat/komponenter/Mobildag'
 import { Button } from '@/components/ui/button'
 import { Delval } from '@/components/ui/delval'
 import { textknappStil } from '@/components/ui/knappStil'
@@ -14,16 +13,23 @@ import { Panel } from '@/components/ui/panel'
 import { useDetaljParam } from '@/hooks/useDetaljParam'
 import { useMinBredd } from '@/hooks/useMinBredd'
 import { MALTIDER, maltidsrutaId, type Matdag, type Naring } from '@/moduler/mat/logik/mat'
-import { dagsstatus, dagtext, grannmaltid, RESERVTEXT, rutnyckel, tolkaDagtext, tolkaRutnyckel } from '@/moduler/mat/logik/matsedel'
-import type { Maltid } from '@/lib/typer'
-import { cn } from '@/lib/utils'
+import { dagsstatus, dagtext, grannmaltid, kortnamn, RESERVTEXT, rutnyckel, tolkaDagvy } from '@/moduler/mat/logik/matsedel'
+import type { Maltid, Maltidsrad } from '@/lib/typer'
 
 const maltidsnamn = (maltid: Maltid) => MALTIDER.find((m) => m.nyckel === maltid)!.etikett
 
+/** Det som togs bort senast, för Ångra: raden, de som åt den och rättens namn. */
+interface Borttagen {
+  rad: Maltidsrad
+  atare: string[]
+  namn: string
+}
+
 /**
- * Matsedeln: ett rutnät med dagar och måltider på dator och en dag i taget i mobil. Den öppna måltiden står i adressen
- * (?ruta=2-lunch). Från 1440 px ligger dagen bredvid rutnätet, på mindre skärmar öppnas den i en panel från höger, och i
- * mobil ett blad med bara måltiden. Den visade dagen i mobil är ?dag=, och ?min=1 visar bara den egna maten.
+ * Matsedeln: ett rutnät med dagar och måltider på dator och en dag i taget i mobil. En ruta, dagens namn och statusraden
+ * öppnar dagvyn (?dagen=2, eller ?dagen=2-lunch med lunchen markerad). I mobil öppnar en ruta ett blad med bara
+ * måltiden. Den visade dagen i mobil är ?dag=, och ?min=1 visar bara den egna maten. Den utfällda rätten och Ångra
+ * hålls här, så att de står kvar när planen hämtas om efter en ändring.
  */
 export function Matsedel({
   dagar,
@@ -34,31 +40,42 @@ export function Matsedel({
   perPortion,
   ingredienser,
   atgarder,
+  onAterstall,
 }: {
   dagar: readonly Matdag[]
   data: Matsedelsdata
   datum: (dag: Matdag) => string | null
   /** Den inloggades rad i turen. */
   jag: string | null
-  /** Rätten som statusraden ledde till. Den markeras i den öppnade måltiden. */
-  markerad?: { rattId: string; n: number } | null
+  /** Rätten som statusraden ledde till (utfallningsnyckel). n gör att samma rätt kan markeras igen. */
+  markerad?: { nyckel: string; n: number } | null
   perPortion: ReadonlyMap<string, Naring>
   ingredienser: ReadonlyMap<string, readonly string[]>
-  atgarder: Maltidsatgarder
+  /** onTaBort svarar om det gick, så att Ångra bara visas då. */
+  atgarder: Omit<Maltidsatgarder, 'onTaBort'> & { onTaBort: (rad: Maltidsrad) => Promise<boolean> }
+  /** Lägger tillbaka det som togs bort. */
+  onAterstall: (rad: Maltidsrad, atare: readonly string[]) => Promise<boolean>
 }) {
   const dator = useMinBredd(64)
-  const bredvid = useMinBredd(90)
   const [sok, setSok] = useSearchParams()
   const { state } = useLocation()
-  const detalj = useDetaljParam('ruta')
   const dagen = useDetaljParam('dagen')
-  const helDag = dator ? tolkaDagtext(dagen.id, dagar) : null
-  const oppen = tolkaRutnyckel(detalj.id, dagar)
+  const oppen = tolkaDagvy(dagen.id, dagar)
   const vandring = dagar.filter((d) => !d.reserv)
   const reserv = dagar.filter((d) => d.reserv)
   const [reservOppen, setReservOppen] = useState(false)
+  const [utfalld, setUtfalld] = useState<string | null>(markerad?.nyckel ?? null)
+  const [borttagen, setBorttagen] = useState<Borttagen | null>(null)
+  const [aterstaller, setAterstaller] = useState(false)
 
-  // Dagen i mobil: den öppna måltidens, den i adressen, annars den första där något saknas.
+  // Statusraden fäller ut rätten den leder till, också samma rätt igen (n räknas upp).
+  const [settMarkering, setSettMarkering] = useState(markerad?.n ?? 0)
+  if (markerad && markerad.n !== settMarkering) {
+    setSettMarkering(markerad.n)
+    setUtfalld(markerad.nyckel)
+  }
+
+  // Dagen i mobil: den öppna, den i adressen, annars den första där något saknas.
   const valdDag = oppen?.dag ?? dagar.find((d) => String(d.dag) === sok.get('dag')) ?? vandring.find((d) => !dagsstatus(d, data).klar) ?? dagar[0]
 
   function andraSok(namn: string, varde: string | null) {
@@ -68,21 +85,52 @@ export function Matsedel({
     setSok(p, { replace: true, state })
   }
 
-  function oppna(dag: Matdag, maltid: Maltid) {
-    const nyckel = rutnyckel(dag.dag, maltid)
-    if (detalj.id === nyckel) detalj.stang()
-    else if (detalj.id) detalj.byt(nyckel)
-    else detalj.oppna(nyckel)
+  function oppnaDag(nyckel: string) {
+    if (dagen.id) dagen.byt(nyckel)
+    else dagen.oppna(nyckel)
   }
-  const byt = (dag: Matdag, maltid: Maltid) => detalj.byt(rutnyckel(dag.dag, maltid))
+  function stang() {
+    setBorttagen(null)
+    dagen.stang()
+  }
+  function bytDag(d: Matdag, maltid: Maltid | null = null) {
+    setBorttagen(null)
+    dagen.byt(maltid ? rutnyckel(d.dag, maltid) : dagtext(d.dag))
+  }
 
-  // När panelen bredvid stängs försvinner knappen som hade fokus, och då går fokus tillbaka till rutan.
-  const senast = useRef<string | null>(null)
-  const oppenId = oppen && maltidsrutaId(oppen.dag.dag, oppen.maltid)
+  async function taBort(rad: Maltidsrad) {
+    const atare = data.atare.filter((a) => a.maltid_id === rad.id).map((a) => a.deltagare_id)
+    const ratt = data.uppslag.ratter.get(rad.ratt_id)
+    if (!(await atgarder.onTaBort(rad))) return
+    setBorttagen({ rad, atare, namn: ratt ? kortnamn(ratt, data.uppslag.pasar) : 'Rätten' })
+  }
+  async function angra() {
+    if (!borttagen) return
+    setAterstaller(true)
+    const ok = await onAterstall(borttagen.rad, borttagen.atare)
+    setAterstaller(false)
+    if (ok) {
+      setBorttagen(null)
+      // Ångra försvinner, så fokus går till dagvyn eller bladet.
+      document.querySelector<HTMLElement>('dialog[open]')?.focus()
+    }
+  }
+  // Knappen Ta bort försvinner med rätten, så fokus går till Ångra.
+  const senastBorttagen = useRef<string | null>(null)
   useEffect(() => {
-    if (!oppenId && senast.current && document.activeElement === document.body) document.getElementById(senast.current)?.focus()
-    senast.current = oppenId
-  }, [oppenId])
+    if (borttagen && senastBorttagen.current !== borttagen.rad.id) document.querySelector<HTMLElement>('dialog[open] [data-angra] button')?.focus()
+    senastBorttagen.current = borttagen?.rad.id ?? null
+  }, [borttagen])
+  const angraRad = borttagen && (
+    <div data-angra>
+      <Angra namn={borttagen.namn} onAngra={angra} sparar={aterstaller} />
+    </div>
+  )
+  const meddelande = borttagen ? `${borttagen.namn} togs bort.` : ''
+  const kolumnAtgarder: Maltidsatgarder = { ...atgarder, onTaBort: (rad) => void taBort(rad) }
+
+  // Fokus tillbaka till rutan man öppnade från, eller till dagens första ruta.
+  const aterfokus = () => (oppen ? document.getElementById(maltidsrutaId(oppen.dag.dag, oppen.maltid ?? 'frukost')) : null)
 
   // Hela gruppen eller bara den egna maten, och en rad som säger att bara ens egen mat visas.
   const filter = jag && data.personer.length > 1 && (
@@ -110,111 +158,121 @@ export function Matsedel({
       </p>
     </div>
   )
-  const innehall = oppen && (
-    <Maltidsinnehall key={rutnyckel(oppen.dag.dag, oppen.maltid)} markerad={markerad} dag={oppen.dag} maltid={oppen.maltid} data={data} perPortion={perPortion} ingredienser={ingredienser} atgarder={atgarder} />
-  )
-  // Fokus tillbaka till måltiden som visas sist, också när man har bläddrat.
-  const aterfokus = () => (oppenId ? document.getElementById(oppenId) : null)
 
   if (!dator) {
-    const fore = oppen && grannmaltid(dagar, oppen.dag.dag, oppen.maltid, -1)
-    const efter = oppen && grannmaltid(dagar, oppen.dag.dag, oppen.maltid, 1)
+    const blad = oppen?.maltid ? { dag: oppen.dag, maltid: oppen.maltid } : null
+    const fore = blad && grannmaltid(dagar, blad.dag.dag, blad.maltid, -1)
+    const efter = blad && grannmaltid(dagar, blad.dag.dag, blad.maltid, 1)
     return (
       <>
         <div className="space-y-4">
           {filter}
-          <Dagvy dagar={dagar} dag={valdDag} data={data} datum={datum} onDag={(d) => andraSok('dag', String(d.dag))} onOppna={oppna} />
+          <Mobildag
+            dagar={dagar}
+            dag={valdDag}
+            data={data}
+            datum={datum}
+            onDag={(d) => andraSok('dag', String(d.dag))}
+            onOppna={(d, maltid) => oppnaDag(rutnyckel(d.dag, maltid))}
+          />
         </div>
-        {oppen && (
+        {blad && (
           <Panel
-            etikett={`${maltidsnamn(oppen.maltid)} ${oppen.dag.namn.toLowerCase()}`}
-            onStang={detalj.stang}
+            etikett={`${maltidsnamn(blad.maltid)} ${blad.dag.namn.toLowerCase()}`}
+            onStang={stang}
             aterfokus={aterfokus}
             rubrik={
               <div>
-                <p className="text-sm text-muted-foreground">{[oppen.dag.namn, datum(oppen.dag)].filter(Boolean).join(', ')}</p>
+                <p className="text-sm text-muted-foreground">{[blad.dag.namn, datum(blad.dag)].filter(Boolean).join(', ')}</p>
                 <h2 id="oppen-maltid" tabIndex={-1} className="text-2xl outline-none">
-                  {maltidsnamn(oppen.maltid)}
+                  {maltidsnamn(blad.maltid)}
                 </h2>
               </div>
             }
             fot={
-              <div className="grid grid-cols-2 gap-2">
-                <Button variant="outline" disabled={!fore} onClick={() => fore && byt(fore.dag, fore.maltid)}>
-                  <ChevronLeft className="size-4" aria-hidden />
-                  {fore && <span className="sr-only">Föregående måltid: </span>}
-                  {fore ? maltidsnamn(fore.maltid) : 'Första måltiden'}
-                </Button>
-                <Button variant="outline" disabled={!efter} onClick={() => efter && byt(efter.dag, efter.maltid)}>
-                  {efter && <span className="sr-only">Nästa måltid: </span>}
-                  {efter ? maltidsnamn(efter.maltid) : 'Sista måltiden'}
-                  <ChevronRight className="size-4" aria-hidden />
-                </Button>
+              <div className="space-y-3">
+                {angraRad}
+                <div className="grid grid-cols-2 gap-2">
+                  <Button variant="outline" disabled={!fore} onClick={() => fore && bytDag(fore.dag, fore.maltid)}>
+                    <ChevronLeft className="size-4" aria-hidden />
+                    {fore && <span className="sr-only">Föregående måltid: </span>}
+                    {fore ? maltidsnamn(fore.maltid) : 'Första måltiden'}
+                  </Button>
+                  <Button variant="outline" disabled={!efter} onClick={() => efter && bytDag(efter.dag, efter.maltid)}>
+                    {efter && <span className="sr-only">Nästa måltid: </span>}
+                    {efter ? maltidsnamn(efter.maltid) : 'Sista måltiden'}
+                    <ChevronRight className="size-4" aria-hidden />
+                  </Button>
+                </div>
               </div>
             }
           >
-            {innehall}
+            <p role="status" className="sr-only">
+              {meddelande}
+            </p>
+            <Maltidskolumn
+              utanRubrik
+              dag={blad.dag}
+              maltid={blad.maltid}
+              data={data}
+              perPortion={perPortion}
+              ingredienser={ingredienser}
+              atgarder={kolumnAtgarder}
+              utfalld={utfalld}
+              markerad={markerad?.nyckel ?? null}
+              onUtfall={setUtfalld}
+            />
           </Panel>
         )}
       </>
     )
   }
 
-  const rutnat = { data, datum, oppen, onOppna: oppna, onDagen: (d: Matdag) => dagen.oppna(dagtext(d.dag)) }
+  const rutnat = {
+    data,
+    datum,
+    oppen: oppen?.maltid ? { dag: oppen.dag, maltid: oppen.maltid } : null,
+    onOppna: (d: Matdag, maltid: Maltid) => oppnaDag(rutnyckel(d.dag, maltid)),
+    onDagen: (d: Matdag) => oppnaDag(dagtext(d.dag)),
+  }
   const antalReserv = new Set(data.maltider.filter((m) => reserv.some((d) => d.dag === m.dag) && data.uppslag.ratter.has(m.ratt_id)).map((m) => `${m.dag}:${m.maltid}`)).size
   return (
-    <div className={cn('grid items-start gap-5', oppen && bredvid && 'grid-cols-[minmax(0,1fr)_20rem]')}>
-      <div className="min-w-0 space-y-4">
-        {filter}
-        <Matrutnat dagar={vandring} {...rutnat} />
-        {reserv.length > 0 && (
-          <details
-            open={reservOppen || !!oppen?.dag.reserv}
-            onToggle={(e) => setReservOppen(e.currentTarget.open)}
-            className="group rounded-ruta border border-border bg-card"
-          >
-            <summary className="flex min-h-14 cursor-pointer items-center gap-4 rounded-ruta px-4 py-2 transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
-              <span className="shrink-0 font-heading text-lg font-semibold">{reserv.length === 1 ? 'Reservdag' : 'Reservdagar'}</span>
-              <span className="min-w-0 flex-1 text-sm text-muted-foreground">
-                {antalReserv === 0 ? 'Inget planerat.' : antalReserv === 1 ? '1 måltid planerad.' : `${antalReserv} måltider planerade.`} {RESERVTEXT}
-              </span>
-              <ChevronDown className="size-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
-            </summary>
-            <div className="border-t border-border p-4">
-              <Matrutnat dagar={reserv} {...rutnat} rubriker={false} />
-            </div>
-          </details>
-        )}
-      </div>
-      {helDag && (
-        <Dagoversikt
+    <div className="space-y-4">
+      {filter}
+      <Matrutnat dagar={vandring} {...rutnat} />
+      {reserv.length > 0 && (
+        <details open={reservOppen || !!oppen?.dag.reserv} onToggle={(e) => setReservOppen(e.currentTarget.open)} className="group rounded-ruta border border-border bg-card">
+          <summary className="flex min-h-14 cursor-pointer items-center gap-4 rounded-ruta px-4 py-2 transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+            <span className="shrink-0 font-heading text-lg font-semibold">{reserv.length === 1 ? 'Reservdag' : 'Reservdagar'}</span>
+            <span className="min-w-0 flex-1 text-sm text-muted-foreground">
+              {antalReserv === 0 ? 'Inget planerat.' : antalReserv === 1 ? '1 måltid planerad.' : `${antalReserv} måltider planerade.`} {RESERVTEXT}
+            </span>
+            <ChevronDown className="size-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
+          </summary>
+          <div className="border-t border-border p-4">
+            <Matrutnat dagar={reserv} {...rutnat} rubriker={false} />
+          </div>
+        </details>
+      )}
+      {oppen && (
+        <Dagvy
           dagar={dagar}
-          dag={helDag}
+          dag={oppen.dag}
+          maltid={oppen.maltid}
           data={data}
-          datum={datum(helDag)}
+          datum={datum}
           perPortion={perPortion}
           ingredienser={ingredienser}
-          atgarder={atgarder}
-          onByt={(d) => dagen.byt(dagtext(d.dag))}
-          onStang={dagen.stang}
-        />
-      )}
-      {oppen && bredvid && (
-        <Dagpanel dagar={dagar} oppen={oppen} data={data} datum={datum(oppen.dag)} onByt={byt} onStang={detalj.stang}>
-          {innehall}
-        </Dagpanel>
-      )}
-      {oppen && !bredvid && (
-        <Panel
-          etikett={`${oppen.dag.namn}, måltiderna`}
-          onStang={detalj.stang}
+          atgarder={kolumnAtgarder}
+          utfalld={utfalld}
+          markerad={markerad?.nyckel ?? null}
+          onUtfall={setUtfalld}
+          fot={angraRad || undefined}
+          meddelande={meddelande}
           aterfokus={aterfokus}
-          rubrik={<Dagbyte dagar={dagar} oppen={oppen} datum={datum(oppen.dag)} onByt={byt} />}
-        >
-          <Dagmaltider oppen={oppen} data={data} onByt={byt}>
-            {innehall}
-          </Dagmaltider>
-        </Panel>
+          onByt={(d) => bytDag(d)}
+          onStang={stang}
+        />
       )}
     </div>
   )

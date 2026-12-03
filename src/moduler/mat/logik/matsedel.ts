@@ -32,6 +32,20 @@ export function rutnyckel(dag: number, maltid: Maltid): string {
   return `${dagtext(dag)}-${maltid}`
 }
 
+/**
+ * Dagvyn ur adressen: ?dagen=2 öppnar dagen, och ?dagen=2-lunch öppnar den med lunchen markerad. null när dagen inte
+ * finns i turen.
+ */
+export function tolkaDagvy(text: string | null, dagar: readonly Matdag[]): { dag: Matdag; maltid: Maltid | null } | null {
+  const ruta = tolkaRutnyckel(text, dagar)
+  if (ruta) return ruta
+  const dag = tolkaDagtext(text, dagar)
+  return dag ? { dag, maltid: null } : null
+}
+
+/** Nyckeln för den utfällda rätten i dagvyn: dag, måltid och rätt, så att den står kvar efter en ändring. */
+export const utfallningsnyckel = (dag: number, maltid: Maltid, rattId: string) => `${dag}:${maltid}:${rattId}`
+
 /** Dagen ur adressen, eller null när den inte finns i turen. */
 export function tolkaDagtext(text: string | null, dagar: readonly Matdag[]): Matdag | null {
   return dagar.find((d) => dagtext(d.dag) === text) ?? null
@@ -194,6 +208,28 @@ export function korttext(rader: readonly Maltidsrad[], u: Pick<Underlag, 'uppsla
   const ids = u.personer.map((p) => p.id)
   const lage = kostlage(rader.flatMap((r) => varningarForRad(r, u.uppslag, u.behov, u.atare, ids)))
   return lage === 'passar-inte' ? `Passar inte ${vilkaText(passarInte(rader, u))}` : null
+}
+
+/** Den korta kostraden för en rätt i dagvyn: "Passar inte Oscar", "Gluten okänt", "Kost okänd", "Kan ha spår" eller null. */
+export function radkost(rader: readonly Maltidsrad[], u: Pick<Underlag, 'uppslag' | 'behov' | 'atare' | 'personer'>): string | null {
+  const ids = u.personer.map((p) => p.id)
+  const lage = kostlage(rader.flatMap((r) => varningarForRad(r, u.uppslag, u.behov, u.atare, ids)))
+  if (lage === null) return null
+  return lage === 'passar-inte' ? `Passar inte ${vilkaText(passarInte(rader, u))}` : { gluten: 'Gluten okänt', okand: 'Kost okänd', spar: 'Kan ha spår' }[lage]
+}
+
+/**
+ * Statusen under en måltids rubrik i dagvyn: "Alla har mat", "3 saknar mat" eller "Tom". Mellanmål och reservdagar är
+ * frivilliga och är aldrig fel. ton säger om det är klart, något saknas eller bara upplysning.
+ */
+export function maltidsstatus(dag: Matdag, maltid: Maltid, u: Pick<Underlag, 'maltider' | 'atare' | 'uppslag' | 'personer'>): { ton: 'klar' | 'saknas' | 'info'; text: string } {
+  const ids = u.personer.map((p) => p.id)
+  const rader = u.maltider.filter((m) => m.dag === dag.dag && m.maltid === maltid && u.uppslag.ratter.has(m.ratt_id))
+  const viktig = HUVUDMALTIDER.includes(maltid) && !dag.reserv
+  if (rader.length === 0) return viktig ? { ton: 'saknas', text: 'Tom' } : { ton: 'info', text: 'Frivilligt' }
+  if (!viktig) return { ton: 'info', text: rader.length === 1 ? '1 rätt' : `${rader.length} rätter` }
+  const saknar = saknarMat(maltid, rader, u.atare, ids).length
+  return saknar > 0 ? { ton: 'saknas', text: `${saknar} saknar mat` } : { ton: 'klar', text: 'Alla har mat' }
 }
 
 function samstaKost(lagen: readonly Kostlage[]): Kostlage {
