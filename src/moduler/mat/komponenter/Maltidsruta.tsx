@@ -135,12 +135,12 @@ export function Maltidsruta({
             const kost = korttext(r.maltider, { uppslag, atare, personer, behov: minaBehov })
             // I mobil (medMaltid) står namnet i hela bredden överst och ätarna och bäraren under.
             const atarna = visaAtare && (
-              <span className={cn('flex min-h-[18px] shrink-0 items-center', r.nedtonad && 'opacity-60')}>
+              <span className={cn('flex min-h-[18px] shrink-0 items-center', r.nedtonad && 'grayscale')}>
                 <Atare visning={r.visning} namnFor={namnFor} farger={farger} />
               </span>
             )
             const bararen = (
-              <span className={cn('flex min-h-[18px] shrink-0 items-center', r.nedtonad && 'opacity-60')}>
+              <span className={cn('flex min-h-[18px] shrink-0 items-center', r.nedtonad && 'grayscale')}>
                 <Barare barare={r.barare} utanBarare={r.utanBarare} namnFor={namnFor} farger={farger} />
               </span>
             )

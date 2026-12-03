@@ -110,7 +110,7 @@ export function Rattrad({
   )
   // Delarna i raden. Med tvaRader (mobilens blad) står namnet i hela bredden överst och ätarna och bäraren under.
   const atarna = personer.length > 1 && (
-    <span className={cn('flex min-h-6 shrink-0 items-center', !tvaRader && 'self-start', nedtonad && 'opacity-60')}>
+    <span className={cn('flex min-h-6 shrink-0 items-center', !tvaRader && 'self-start', nedtonad && 'grayscale')}>
       <Atare visning={visning} namnFor={namnFor} farger={farger} storlek="stor" />
     </span>
   )
@@ -118,9 +118,9 @@ export function Rattrad({
     <span className={cn('min-w-0 flex-1', nedtonad && 'text-muted-foreground')}>
       <span className={cn('font-medium wrap-anywhere', !utfalld && 'line-clamp-2')}>{kortnamn(ratt, uppslag.pasar)}</span>
       {kost && (
-        <span className="mt-0.5 flex items-center gap-1 text-xs font-medium text-accent-strong">
-          <TriangleAlert className="size-3.5 shrink-0" aria-hidden />
-          {kost}
+        <span className="mt-0.5 flex items-start gap-1 text-xs font-medium text-accent-strong">
+          <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden />
+          <span className="min-w-0 wrap-anywhere">{kost}</span>
         </span>
       )}
     </span>
@@ -133,7 +133,7 @@ export function Rattrad({
     </span>
   )
   const bararen = (
-    <span className={cn('flex shrink-0', nedtonad && 'opacity-60')}>
+    <span className={cn('flex shrink-0', nedtonad && 'grayscale')}>
       <Barare barare={rad.bars_av ? [rad.bars_av] : []} namnFor={namnFor} farger={farger} storlek="stor" />
     </span>
   )
