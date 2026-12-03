@@ -174,8 +174,9 @@ export function EtappKarta({
                 ? flyttaDagsslut
                 : undefined
           }
+          onTaBortPunkt={ritar !== null ? (i) => setUtkast((u) => u.filter((_, j) => j !== i)) : undefined}
           omradeNyckel={gpx ? `gpx-${gpx.nummer}` : 'sparade'}
-          className="h-80 sm:h-[26rem]"
+          className={ritar !== null || gpx ? 'h-[70vh] max-h-[40rem] min-h-80' : 'h-80 sm:h-[26rem]'}
         />
         {kallor.length === 1 && <p className="text-sm text-muted-foreground">Kartbilden visar bara Norge i detalj. Linjerna går att rita överallt.</p>}
         {linjer.length === 0 && ritar === null && !gpx && (
@@ -235,7 +236,7 @@ export function EtappKarta({
                 Dag {ritar}
                 {ritdag && etapprubrik(ritdag.etapp) ? `: ${etapprubrik(ritdag.etapp)}` : ''}
               </p>
-              <p className="text-sm text-muted-foreground">Tryck på kartan längs leden, i ordning. Sista punkten är där ni sover.</p>
+              <p className="text-sm text-muted-foreground">Tryck på kartan längs leden, i ordning. Sista punkten är där ni sover. Högerklicka på en punkt, eller håll fingret på den, för att ta bort den.</p>
             </div>
             <p className={cn('text-sm', utkast.length < MIN_PUNKTER && 'text-muted-foreground')} aria-live="polite">
               {utkast.length === 0

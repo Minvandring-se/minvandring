@@ -23,6 +23,7 @@ export function Kartvy({
   ritar = null,
   utkast = [],
   onKlick,
+  onTaBortPunkt,
   omradeNyckel = '',
   className,
   etikett = 'Karta över etapperna',
@@ -34,6 +35,8 @@ export function Kartvy({
   utkast?: readonly Punkt[]
   /** Anropas med punkten man trycker på. Utan den går det inte att trycka på kartan, och då visas inget sikte. */
   onKlick?: (p: Punkt) => void
+  /** Anropas med punktens plats i utkastet vid högerklick, eller ett långt tryck i mobil, på en punkt. */
+  onTaBortPunkt?: (index: number) => void
   /** När den ändras visas alla linjer igen, till exempel när en GPX-fil har lästs. */
   omradeNyckel?: string | number
   className?: string
@@ -45,20 +48,27 @@ export function Kartvy({
   const lager = useRef<L.LayerGroup | null>(null)
   const anpassadFor = useRef<string | number | null>(null)
   const klick = useRef<((p: Punkt) => void) | undefined>(undefined)
+  const taBort = useRef<((index: number) => void) | undefined>(undefined)
   useEffect(() => {
     klick.current = onKlick
-  }, [onKlick])
+    taBort.current = onTaBortPunkt
+  }, [onKlick, onTaBortPunkt])
 
   useEffect(() => {
     if (!behallare.current) return
-    const k = L.map(behallare.current, { center: START, zoom: START_ZOOM, zoomSnap: 0.5 })
+    // Mjukare zoom med scrollhjulet och styrplattan: ett halvt steg i taget.
+    const k = L.map(behallare.current, { center: START, zoom: START_ZOOM, zoomSnap: 0.5, zoomDelta: 0.5, wheelPxPerZoomLevel: 90 })
     k.attributionControl.setPrefix('<a href="https://leafletjs.com/">Leaflet</a>')
     lager.current = L.layerGroup().addTo(k)
     k.on('click', (e: L.LeafletMouseEvent) => {
       klick.current?.(avrundaPunkt(e.latlng.lng, e.latlng.lat))
     })
     karta.current = k
+    // Kartan ritas om när rutan byter storlek, till exempel när den blir högre medan man ritar.
+    const storlek = new ResizeObserver(() => k.invalidateSize())
+    storlek.observe(behallare.current)
     return () => {
+      storlek.disconnect()
       k.remove()
       karta.current = null
     }
@@ -106,7 +116,17 @@ export function Kartvy({
         L.polyline(utkast.map(latlng), { className: 'etapplinje-kant', weight: 8, interactive: false }).addTo(g)
         L.polyline(utkast.map(latlng), { className: 'etapplinje-ritas', weight: 4, interactive: false }).addTo(g)
       }
-      L.circleMarker(latlng(utkast[utkast.length - 1]), { className: 'etapppunkt-ritas', radius: 7, weight: 2, interactive: false }).addTo(g)
+      // Varje punkt i utkastet syns och går att ta bort med högerklick eller ett långt tryck. Ett tryck på en punkt
+      // lägger inte till en ny.
+      utkast.forEach((p, i) => {
+        const sista = i === utkast.length - 1
+        L.circleMarker(latlng(p), { className: 'etapppunkt-ritas', radius: sista ? 7 : 5, weight: 2, bubblingMouseEvents: false })
+          .on('contextmenu', (e: L.LeafletMouseEvent) => {
+            L.DomEvent.preventDefault(e.originalEvent)
+            taBort.current?.(i)
+          })
+          .addTo(g)
+      })
     }
     if (anpassadFor.current !== omradeNyckel) {
       const o = omrade(linjer.map((l) => l.linje))
@@ -118,9 +138,15 @@ export function Kartvy({
     }
   }, [linjer, ritar, utkast, omradeNyckel])
 
+  // Medan man trycker ut punkter zoomar inte ett dubbeltryck, så att två snabba tryck blir två punkter.
+  const klickbar = onKlick !== undefined
   useEffect(() => {
-    behallare.current?.classList.toggle('karta-ritar', onKlick !== undefined)
-  }, [onKlick])
+    behallare.current?.classList.toggle('karta-ritar', klickbar)
+    const k = karta.current
+    if (!k) return
+    if (klickbar) k.doubleClickZoom.disable()
+    else k.doubleClickZoom.enable()
+  }, [klickbar])
 
   return (
     <div className="space-y-2">
