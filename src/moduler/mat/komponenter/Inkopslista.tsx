@@ -141,7 +141,7 @@ export function Inkopslista({
             </section>
           ))}
           {visade.some((r) => r.kopare === null) && (
-            <p className="text-sm text-muted-foreground">Det som ingen köper än hamnar hos den som bär rätten. Välj vem som bär i ”Vem bär maten” under Packning.</p>
+            <p className="text-sm text-muted-foreground">Ingen köper det här än, eftersom ingen bär rätten. Välj vem som bär i ”Vem bär maten” under Packning.</p>
           )}
           {onodiga.length > 0 && (
             <div className="space-y-1 border-t border-border pt-4">
@@ -218,6 +218,7 @@ function Rad({
       <span className={cn('block font-medium break-words', rad.klart && 'text-muted-foreground line-through')}>
         {text.rubrik}
         {rad.hemifran && <span className="font-normal text-muted-foreground"> (hemifrån)</span>}
+        {rad.klart && !kanBocka && <span className="sr-only">, köpt</span>}
       </span>
       {ursprung && <span className="block text-xs text-muted-foreground">{ursprung}</span>}
       {text.under && <span className="block text-sm text-muted-foreground tabular-nums">{text.under}</span>}
