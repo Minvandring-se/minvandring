@@ -249,7 +249,7 @@ export function kolumnstatus(
   const ids = u.personer.map((p) => p.id)
   const rader = u.maltider.filter((m) => m.dag === dag.dag && m.maltid === maltid && u.uppslag.ratter.has(m.ratt_id))
   const viktig = HUVUDMALTIDER.includes(maltid) && !dag.reserv
-  if (rader.length === 0) return viktig ? { ton: 'problem', text: 'Tom' } : { ton: 'info', text: 'Frivilligt' }
+  if (rader.length === 0) return viktig && !tomTur(u) ? { ton: 'problem', text: 'Tom' } : { ton: 'info', text: viktig ? 'Tom' : 'Frivilligt' }
   const saknar = saknarMat(maltid, rader, u.atare, ids).length
   if (saknar > 0) return { ton: 'problem', text: `${saknar} saknar mat` }
   const passar = passarInte(visade, u)
@@ -300,6 +300,14 @@ function etikett(maltid: Maltid): string {
 }
 
 /** Raden under dagens namn: "Alla har mat", eller det viktigaste som saknas. */
+/**
+ * Sant när turen inte har någon rätt alls. Då är inget fel än: tomma måltider är neutrala, dagarna har ingen rost status
+ * och statusraden säger hur många måltider det finns att planera.
+ */
+export function tomTur(u: Pick<Underlag, 'maltider' | 'uppslag'>): boolean {
+  return !u.maltider.some((m) => u.uppslag.ratter.has(m.ratt_id))
+}
+
 export function dagsstatus(dag: Matdag, u: Underlag): { klar: boolean; text: string } {
   const l = dagslage(dag, u)
   if (l.tomma.length > 0) return { klar: false, text: l.tomma.length === 1 ? `${etikett(l.tomma[0])} tom` : `${l.tomma.length} måltider tomma` }
@@ -317,6 +325,8 @@ export interface Statusdel {
   text: string
   /** Utan mål är delen bara en upplysning (klara dagar). */
   mal: Statusmal | null
+  /** Inget fel än, bara något att göra (en tur utan rätter). Pricken är grå. */
+  neutral?: boolean
 }
 
 /** "Dag 3 klar", "Dag 1 och 3 klara", och "Alla dagar klara". */
@@ -345,7 +355,11 @@ export function statusdelar(
   const klara = vandring.filter((d) => dagsstatus(d, u).klar)
   const tomma = lagen.flatMap((l) => l.tomma.map((maltid) => ({ dag: l.dag, maltid })))
   if (tomma.length > 0)
-    ut.push({ nyckel: 'tomma', text: tomma.length === 1 ? '1 måltid tom' : `${tomma.length} måltider tomma`, mal: { typ: 'maltid', dag: tomma[0].dag.dag, maltid: tomma[0].maltid } })
+    ut.push(
+      tomTur(u)
+        ? { nyckel: 'tomma', text: tomma.length === 1 ? '1 måltid att planera' : `${tomma.length} måltider att planera`, mal: { typ: 'maltid', dag: tomma[0].dag.dag, maltid: tomma[0].maltid }, neutral: true }
+        : { nyckel: 'tomma', text: tomma.length === 1 ? '1 måltid tom' : `${tomma.length} måltider tomma`, mal: { typ: 'maltid', dag: tomma[0].dag.dag, maltid: tomma[0].maltid } },
+    )
 
   const saknar = lagen.flatMap((l) => l.saknar.map((s) => ({ ...s, dag: l.dag })))
   if (saknar.length > 0) {

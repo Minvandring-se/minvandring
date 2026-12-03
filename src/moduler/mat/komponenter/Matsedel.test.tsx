@@ -70,8 +70,12 @@ describe('Maltidsruta', () => {
   })
 
   it('har rostram när en huvudmåltid är tom, men inte ett mellanmål', () => {
-    expect(ruta({})).toContain('border-accent')
-    expect(ruta({}, 'mellanmal')).not.toContain('border-accent')
+    // En rätt någon annanstans i turen, så att turen inte är helt tom.
+    const annan = { maltider: [{ ...rad('m9', 'pase'), dag: 2 }] }
+    expect(ruta(annan)).toContain('border-accent')
+    expect(ruta(annan, 'mellanmal')).not.toContain('border-accent')
+    // I en tur utan rätter är den tomma rutan neutral.
+    expect(ruta({})).not.toContain('border-accent')
     expect(ruta({})).toContain('aria-label="Lägg till lunch dag 1"')
   })
 
@@ -120,7 +124,7 @@ describe('Maltidskolumn och Rattrad', () => {
     expect(html).toContain('aria-expanded="true"')
     expect(html).toContain('Inte glutenfri, passar inte Oscar')
     expect(html).toContain('Alla 2')
-    expect(html).toContain('Ingen än')
+    expect(html).toContain('Ingen bär än')
     expect(html).toContain('vem som äter Test Pasta med vete')
     expect(html).toContain('vem som bär Test Pasta med vete')
     expect(html).toContain('3 gånger i måltiden')

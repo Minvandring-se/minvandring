@@ -4,15 +4,15 @@ import { Ikon } from '@/components/ikoner/Ikon'
 import { MALTIDSIKON } from '@/moduler/mat/komponenter/maltidsikon'
 import { Maltidsruta, type Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
 import { MALTIDER, type Matdag } from '@/moduler/mat/logik/mat'
-import { dagsstatus, kortDatum } from '@/moduler/mat/logik/matsedel'
+import { dagsstatus, kortDatum, tomTur } from '@/moduler/mat/logik/matsedel'
 import type { Maltid } from '@/lib/typer'
 import { cn } from '@/lib/utils'
 
 const KOLUMNER = 'grid grid-cols-[7.5rem_repeat(4,minmax(0,1fr))] gap-2.5'
 
-/** Statusen för en dag: en bock och "Alla har mat", eller en rostprick och det som saknas. Reservdagar har ingen. */
+/** Statusen för en dag: en bock och "Alla har mat", eller en rostprick och det som saknas. Reservdagar och en tur utan rätter har ingen. */
 export function Dagsstatus({ dag, data }: { dag: Matdag; data: Matsedelsdata }) {
-  if (dag.reserv) return null
+  if (dag.reserv || tomTur(data)) return null
   const { klar, text } = dagsstatus(dag, data)
   return (
     <p className={cn('flex items-center gap-1.5 text-xs font-medium', klar ? 'text-primary' : 'text-accent-strong')}>

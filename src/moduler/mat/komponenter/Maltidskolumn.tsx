@@ -123,7 +123,7 @@ export function Maltidskolumn({
             <LaggTillFalt maltid={maltid} onLaggTill={(sok) => atgarder.onLaggTill(dag, maltid, sok)} />
           ) : (
             <Button variant="ghost" className="-ml-1 px-2 text-primary" onClick={() => atgarder.onLaggTill(dag, maltid)}>
-              <Plus className="size-4 text-hjortron" aria-hidden />
+              <Plus className="size-4 text-hjortron-ikon" aria-hidden />
               Lägg till
               <span className="sr-only"> {vad}</span>
             </Button>

@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Maltidskolumn, type Maltidsatgarder } from '@/moduler/mat/komponenter/Maltidskolumn'
 import type { Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
@@ -6,7 +6,7 @@ import { Bricka } from '@/components/ui/bricka'
 import { Button } from '@/components/ui/button'
 import { Panel } from '@/components/ui/panel'
 import { formateraKcal, HUVUDMALTIDER, MALTIDER, type Matdag, type Naring } from '@/moduler/mat/logik/mat'
-import { dagsstatus, knappdatum, RESERVTEXT } from '@/moduler/mat/logik/matsedel'
+import { dagsstatus, knappdatum, RESERVTEXT, tomTur } from '@/moduler/mat/logik/matsedel'
 import { etapprubrik, kmFran, kmText, nattText, useEtapper, useTur } from '@/moduler/turer'
 import { arstidFor, arstidsbild } from '@/lib/arstid'
 import type { Maltid } from '@/lib/typer'
@@ -93,7 +93,7 @@ export function Dagvy({
   usePiltangenter(fore && (() => onByt(fore)), efter && (() => onByt(efter)))
   const etapp = !dag.reserv && lage.lage === 'klar' ? (lage.etapper.find((e) => e.dag === dag.dag) ?? null) : null
   const km = kmFran(etapp?.km)
-  const status = dag.reserv ? null : dagsstatus(dag, data)
+  const status = dag.reserv || tomTur(data) ? null : dagsstatus(dag, data)
   // Energin per person, avrundad till hundratal. Saknar någon rätt energi eller är en huvudmåltid tom är det ett minsta
   // värde, avrundat nedåt, aldrig "cirka".
   const tomHuvud = !dag.reserv && HUVUDMALTIDER.some((m) => !data.maltider.some((r) => r.dag === dag.dag && r.maltid === m && data.uppslag.ratter.has(r.ratt_id)))
@@ -148,11 +148,18 @@ export function Dagvy({
                     {t}
                   </li>
                 ))}
-                {status && (
-                  <li>
-                    <Bricka ton={status.klar ? 'gron' : 'rost'}>{status.text}</Bricka>
-                  </li>
-                )}
+                {/* Klar står som de andra etiketterna med en bock, så att den syns på den mörkgröna ytan i båda lägena. */}
+                {status &&
+                  (status.klar ? (
+                    <li className="flex items-center gap-1 rounded-full bg-yta-stark-linje px-2.5 py-0.5 text-xs font-medium">
+                      <Check className="size-3.5" aria-hidden />
+                      {status.text}
+                    </li>
+                  ) : (
+                    <li>
+                      <Bricka ton="rost">{status.text}</Bricka>
+                    </li>
+                  ))}
               </ul>
             </div>
             <div className="relative flex shrink-0 gap-2">

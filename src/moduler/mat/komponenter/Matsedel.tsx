@@ -1,4 +1,5 @@
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
 import { Angra, Dagvy } from '@/moduler/mat/komponenter/Dagvy'
@@ -197,12 +198,12 @@ export function Matsedel({
               <div className="space-y-3">
                 {angraRad}
                 <div className="grid grid-cols-2 gap-2">
-                  <Button variant="outline" disabled={!fore} onClick={() => fore && bytDag(fore.dag, fore.maltid)}>
+                  <Button variant="outline" aria-disabled={!fore || undefined} onClick={() => fore && bytDag(fore.dag, fore.maltid)} className={cn(!fore && 'cursor-default opacity-50 hover:bg-card')}>
                     <ChevronLeft className="size-4" aria-hidden />
                     {fore && <span className="sr-only">Föregående måltid: </span>}
                     {fore ? maltidsnamn(fore.maltid) : 'Första måltiden'}
                   </Button>
-                  <Button variant="outline" disabled={!efter} onClick={() => efter && bytDag(efter.dag, efter.maltid)}>
+                  <Button variant="outline" aria-disabled={!efter || undefined} onClick={() => efter && bytDag(efter.dag, efter.maltid)} className={cn(!efter && 'cursor-default opacity-50 hover:bg-card')}>
                     {efter && <span className="sr-only">Nästa måltid: </span>}
                     {efter ? maltidsnamn(efter.maltid) : 'Sista måltiden'}
                     <ChevronRight className="size-4" aria-hidden />

@@ -140,7 +140,7 @@ export function Rattrad({
           )}
           {portion && orimligPortion(portion) && <p className="text-sm font-medium text-accent-strong">Ovanligt stor portion. Kontrollera mängderna.</p>}
           <Vemrad etikett="Äter" varde={aterText} onAndra={kanAndra ? () => onVem(rader) : undefined} andraEtikett={`vem som äter ${ratt.namn}`} />
-          <Vemrad etikett="Bär" varde={barare ?? 'Ingen än'} initial={initial} onAndra={kanAndra ? () => onVem(rader) : undefined} andraEtikett={`vem som bär ${ratt.namn}`} />
+          <Vemrad etikett="Bär" varde={barare ?? 'Ingen bär än'} initial={initial} onAndra={kanAndra ? () => onVem(rader) : undefined} andraEtikett={`vem som bär ${ratt.namn}`} />
           <details className="group text-sm">
             <summary className="flex min-h-11 cursor-pointer items-center gap-1.5 rounded-knapp text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
               <ChevronDown className="size-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden />

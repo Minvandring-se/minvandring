@@ -1,7 +1,7 @@
 import { Maltidsruta, type Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
 import { Dagsstatus } from '@/moduler/mat/komponenter/Matrutnat'
 import { MALTIDER, type Matdag } from '@/moduler/mat/logik/mat'
-import { dagsstatus, kortDatum, RESERVTEXT } from '@/moduler/mat/logik/matsedel'
+import { dagsstatus, kortDatum, RESERVTEXT, tomTur } from '@/moduler/mat/logik/matsedel'
 import { useAktivFlikSynlig } from '@/hooks/useAktivFlikSynlig'
 import type { Maltid } from '@/lib/typer'
 import { cn } from '@/lib/utils'
@@ -31,7 +31,7 @@ export function Mobildag({
     <div className="space-y-4">
       <div ref={rad} role="group" aria-label="Välj dag" className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:-mx-6 sm:px-6">
         {dagar.map((d) => {
-          const status = d.reserv ? null : dagsstatus(d, data)
+          const status = d.reserv || tomTur(data) ? null : dagsstatus(d, data)
           const vald = d.dag === dag.dag
           return (
             <button

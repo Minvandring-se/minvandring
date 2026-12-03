@@ -10,6 +10,7 @@ import {
   knappdatum,
   kortDatum,
   kolumnstatus,
+  tomTur,
   radkost,
   tolkaDagvy,
   tolkaDagtext,
@@ -220,8 +221,16 @@ it('kortar datumet', () => {
 
 describe('dagvyn', () => {
   const [dag1, , reserv] = matdagar(2, 1)
-  it('säger läget överst i varje måltid, med problemet i första hand', () => {
+  it('är neutral i en tur utan rätter, och säger hur många måltider det finns att planera', () => {
     const u = underlag()
+    expect(tomTur(u)).toBe(true)
+    expect(kolumnstatus(dag1, 'lunch', [], u)).toEqual({ ton: 'info', text: 'Tom' })
+    expect(statusdelar(matdagar(7, 0), u, { attKopa: 0, utanBarare: 0, egnaKostbehovSaknas: false }, () => null)[0]).toMatchObject({ text: '21 måltider att planera', neutral: true })
+  })
+
+  it('säger läget överst i varje måltid, med problemet i första hand', () => {
+    const u = underlag(rader(1, 'frukost', ['risotto', []]))
+    expect(tomTur(u)).toBe(false)
     expect(kolumnstatus(dag1, 'lunch', [], u)).toEqual({ ton: 'problem', text: 'Tom' })
     expect(kolumnstatus(dag1, 'mellanmal', [], u)).toEqual({ ton: 'info', text: 'Frivilligt' })
     expect(kolumnstatus(reserv, 'lunch', [], u)).toEqual({ ton: 'info', text: 'Frivilligt' })
