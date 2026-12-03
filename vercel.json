@@ -7,7 +7,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'sha256-Dii143WG5OWNSvDRDQTrnSinmGpCDNxnZDz0tRrW7Qc=' 'sha256-YkXx8NogRnOFJLMS3pWM9kgVn8GveL2ypTgZ25/Y8K0='; style-src 'self'; img-src 'self' data: blob: https://psvuzkkauiqhimnhtjep.supabase.co https://cache.kartverket.no https://tile.thunderforest.com; font-src 'self'; connect-src 'self' https://psvuzkkauiqhimnhtjep.supabase.co wss://psvuzkkauiqhimnhtjep.supabase.co https://nominatim.openstreetmap.org; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+          "value": "default-src 'self'; script-src 'self' 'sha256-Dii143WG5OWNSvDRDQTrnSinmGpCDNxnZDz0tRrW7Qc=' 'sha256-YkXx8NogRnOFJLMS3pWM9kgVn8GveL2ypTgZ25/Y8K0='; style-src 'self'; img-src 'self' data: blob: https://psvuzkkauiqhimnhtjep.supabase.co https://cache.kartverket.no https://tile.thunderforest.com; font-src 'self'; connect-src 'self' https://psvuzkkauiqhimnhtjep.supabase.co wss://psvuzkkauiqhimnhtjep.supabase.co https://photon.komoot.io; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
         },
         { "key": "X-Frame-Options", "value": "DENY" },
         { "key": "X-Content-Type-Options", "value": "nosniff" },

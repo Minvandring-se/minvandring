@@ -1,5 +1,5 @@
 import type { Punkt } from '@/moduler/turer/logik/karta'
-import { nominatimAdress, tolkaFraga, traffar } from '@/moduler/turer/logik/platssok'
+import { photonAdress, tolkaFraga, traffar } from '@/moduler/turer/logik/platssok'
 
 export interface Plats {
   punkt: Punkt
@@ -7,7 +7,7 @@ export interface Plats {
   lan: string
 }
 
-// Svaren sparas, som Nominatims villkor kräver: i minnet och i webbläsaren, så att samma sökning bara görs en gång.
+// Svaren sparas i minnet och i webbläsaren, så att samma sökning bara görs en gång och Photon får så få frågor som möjligt.
 const minne = new Map<string, Plats[]>()
 const LAGRING = 'minvandring.platssok'
 
@@ -34,11 +34,10 @@ function spara(nyckel: string, platser: Plats[]) {
 }
 
 /**
- * Orter som matchar texten, från OpenStreetMaps Nominatim, högst fem och i Nominatims ordning. null om sökningen
- * misslyckas, som inte sparas, så att samma sökning kan göras igen senare. Söks bara när man ber om det, aldrig medan
- * man skriver, som villkoren kräver.
+ * Orter och platser som matchar texten, från Photon (OpenStreetMap), högst fem och i Photons ordning. null om sökningen
+ * misslyckas eller avbryts, som inte sparas, så att samma sökning kan göras igen senare.
  */
-export async function sokPlatser(text: string): Promise<Plats[] | null> {
+export async function sokPlatser(text: string, signal?: AbortSignal): Promise<Plats[] | null> {
   const fraga = tolkaFraga(text)
   if (!fraga) return []
   const nyckel = fraga.toLowerCase()
@@ -51,7 +50,7 @@ export async function sokPlatser(text: string): Promise<Plats[] | null> {
   }
   let svar: unknown
   try {
-    const r = await fetch(nominatimAdress(fraga, 5), { headers: { Accept: 'application/json' }, referrerPolicy: 'origin' })
+    const r = await fetch(photonAdress(fraga, 5), { headers: { Accept: 'application/json' }, referrerPolicy: 'origin', signal })
     if (!r.ok) return null
     svar = await r.json()
   } catch {
