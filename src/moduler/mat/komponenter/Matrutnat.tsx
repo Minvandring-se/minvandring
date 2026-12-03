@@ -63,7 +63,14 @@ export function Matrutnat({
       )}
       {dagar.map((dag) => (
         <section key={dag.dag} aria-labelledby={`${id}-${dag.dag}`} className={KOLUMNER}>
-          <div className={cn('flex flex-col justify-center gap-1 self-stretch border-l-4 py-1 pl-2.5', oppen?.dag.dag === dag.dag ? 'border-primary' : 'border-transparent')}>
+          {/* En reservdag har ett mörkt skifferband bakom dagnamnet, så att raden syns som reserv. */}
+          <div
+            className={cn(
+              'flex flex-col justify-center gap-1 self-stretch border-l-4 py-1 pl-2.5',
+              oppen?.dag.dag === dag.dag ? 'border-primary' : 'border-transparent',
+              dag.reserv && 'rounded-ruta bg-reserv pr-1.5 text-reserv-foreground',
+            )}
+          >
             <h2 id={`${id}-${dag.dag}`} className="text-lg">
               {onDagen ? (
                 <button
@@ -71,10 +78,13 @@ export function Matrutnat({
                   onClick={() => onDagen(dag)}
                   aria-current={oppen?.dag.dag === dag.dag ? 'true' : undefined}
                   title="Visa dagen"
-                  className="group -mx-1.5 inline-flex min-h-11 min-w-11 items-center gap-x-1 rounded-knapp px-1.5 text-left transition-colors hover:bg-muted hover:text-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  className={cn(
+                    'group -mx-1.5 inline-flex min-h-11 min-w-11 items-center gap-x-1 rounded-knapp px-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                    dag.reserv ? 'hover:bg-reserv-chip' : 'hover:bg-muted hover:text-primary-hover',
+                  )}
                 >
                   <Dagnamn dag={dag} />
-                  <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary-hover" aria-hidden />
+                  <ChevronRight className={cn('size-4 shrink-0 transition-transform group-hover:translate-x-0.5', dag.reserv ? 'text-reserv-muted' : 'text-muted-foreground group-hover:text-primary-hover')} aria-hidden />
                   {/* "Visa dagen" syns som tips vid hovring och läses alltid av skärmläsare. */}
                   <span className="sr-only">, visa dagen</span>
                 </button>

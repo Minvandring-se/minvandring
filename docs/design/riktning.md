@@ -89,7 +89,8 @@ Skandinavisk, lugn och naturnära, som en välgjord fjällkarta. Allt ska gå at
 
 - Grönt (`primary`) bär appen. Resten är neutralt.
 - Rost (`accent`), som ledkrysset på en fjälled, är för det man ska lägga märke till: det som saknas, nedräkningen, aktiv flik.
-- Reservdagen har en egen dämpad blågrå ton (`reserv`, `reserv-foreground`, `reserv-muted`, `reserv-soft` och `reserv-linje`): bandet i dagvyn utan årstidsbild, och streckade kanter och en ljusare yta på kolumnerna, rutorna och raden Reservdag. Den visar aldrig något i rost.
+- Dagvyns huvud är symmetriskt: föregående dag till vänster, nästa till höger, rubriken centrerad i mitten med etappen och etiketterna under. Vanliga dagar har årstidsbilden över hela bandet med en mörkgrön ton som är kraftigast bakom texten och svagare mot kanterna.
+- Reservdagen har en mörk skiffer-blågrå ton (`reserv`, med `reserv-foreground`, `reserv-muted`, `reserv-chip`, `reserv-etikett`, `reserv-soft` och `reserv-linje`): bandet i dagvyn utan bild, bandet bakom dagnamnet i rutnätet och rubriken i mobil, och streckade kanter och en blå yta på kolumnerna och rutorna. Den visar aldrig något i rost.
 - Hjortron (`hjortron`) är för möjligheter och det positiva: tips, vinster och att lägga till något. Den får också användas för sidans viktigaste siffra och för små markeringar: ikonen i huvudknappen (`hjortron-ikon`), det aktiva antalet i en flik och den korta linjen under en rubrik. Den används sparsamt, aldrig som text eller signal på ljusa ytor.
 - I praktiken är hjortron oftast bara två saker på en sida: siffran på den mörkgröna ytan (till exempel "12 måltider saknas" eller en förloppslist) och plustecknet i huvudknappen.
 - Hjortron är aldrig text på ljusa ytor. Den används som fyllning (en prick, `bg-hjortron-soft`) eller som text på den mörkgröna ytan (`yta-stark`). Text på `hjortron-soft` är `hjortron-strong` eller `foreground`, och `hjortron-strong` går också som text på ytorna.

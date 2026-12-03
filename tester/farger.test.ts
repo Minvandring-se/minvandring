@@ -18,6 +18,8 @@ const PAR: [text: string, yta: string, krav: number][] = [
   ['reserv-muted', 'reserv', 4.5],
   ['foreground', 'reserv-soft', 4.5],
   ['muted-foreground', 'reserv-soft', 4.5],
+  ['reserv-foreground', 'reserv-chip', 4.5],
+  ['reserv-etikett-foreground', 'reserv-etikett', 4.5],
   ['foreground', 'card', 4.5],
   ['foreground', 'muted', 4.5],
   ['foreground', 'primary-soft', 4.5],

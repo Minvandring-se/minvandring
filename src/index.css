@@ -55,14 +55,18 @@
   --color-yta-stark-muted: #c9dacf;
   /* Tunna linjer, kanter och förloppslistens spår på den mörkgröna ytan. */
   --color-yta-stark-linje: #4b6a5a;
-  /* Reservdagen: en dämpad blågrå ton, så att den syns som reserv och inte som en vanlig dag. Bandet i dagvyn (reserv),
-     texten på det (reserv-foreground och reserv-muted), kolumnernas och rutornas yta (reserv-soft) och den streckade
+  /* Reservdagen: en mörk skiffer-blågrå, så att den syns som reserv och inte som en vanlig dag. Bandet i dagvyn och
+     bakom dagnamnet i rutnätet (reserv), texten på det (reserv-foreground och reserv-muted), etiketterna på bandet
+     (reserv-chip), etiketten Reserv (reserv-etikett), kolumnernas och rutornas blå yta (reserv-soft) och den streckade
      ramen (reserv-linje). */
-  --color-reserv: #dde4eb;
-  --color-reserv-foreground: #26323d;
-  --color-reserv-muted: #4a5a69;
-  --color-reserv-soft: #f1f4f7;
-  --color-reserv-linje: #8b9bab;
+  --color-reserv: #2f3e4e;
+  --color-reserv-foreground: #ffffff;
+  --color-reserv-muted: #c8d4e0;
+  --color-reserv-chip: #44576b;
+  --color-reserv-etikett: #dce7f2;
+  --color-reserv-etikett-foreground: #1f2b38;
+  --color-reserv-soft: #e4ecf4;
+  --color-reserv-linje: #7a8fa5;
   /* Text och symboler ovanpå foton. Ljus i båda lägena, eftersom fotot inte byter färg. */
   --color-pa-bild: #ffffff;
   /*
@@ -210,11 +214,14 @@ html[data-tema='mork'] {
   --color-yta-stark-foreground: #e8efe9;
   --color-yta-stark-muted: #a3b3a9;
   --color-yta-stark-linje: #3d5a4c;
-  --color-reserv: #2b343d;
-  --color-reserv-foreground: #e4eaf0;
-  --color-reserv-muted: #aebbc7;
-  --color-reserv-soft: #1d242b;
-  --color-reserv-linje: #5f6e7c;
+  --color-reserv: #33465a;
+  --color-reserv-foreground: #f2f6fa;
+  --color-reserv-muted: #c3d0dc;
+  --color-reserv-chip: #46596e;
+  --color-reserv-etikett: #d3e0ec;
+  --color-reserv-etikett-foreground: #1c2733;
+  --color-reserv-soft: #1b2631;
+  --color-reserv-linje: #5a6f85;
   --color-meny: #090e0c;
   --color-sokfalt: #f7faf7;
   --color-sokfalt-foreground: #1c2420;
@@ -270,11 +277,14 @@ html[data-tema='mork'] {
     --color-yta-stark-foreground: #e8efe9;
     --color-yta-stark-muted: #a3b3a9;
     --color-yta-stark-linje: #3d5a4c;
-    --color-reserv: #2b343d;
-    --color-reserv-foreground: #e4eaf0;
-    --color-reserv-muted: #aebbc7;
-    --color-reserv-soft: #1d242b;
-    --color-reserv-linje: #5f6e7c;
+    --color-reserv: #33465a;
+    --color-reserv-foreground: #f2f6fa;
+    --color-reserv-muted: #c3d0dc;
+    --color-reserv-chip: #46596e;
+    --color-reserv-etikett: #d3e0ec;
+    --color-reserv-etikett-foreground: #1c2733;
+    --color-reserv-soft: #1b2631;
+    --color-reserv-linje: #5a6f85;
     --color-meny: #090e0c;
     --color-sokfalt: #f7faf7;
     --color-sokfalt-foreground: #1c2420;
