@@ -16,8 +16,15 @@ export function tolkaFraga(fraga: unknown): string | null {
   return t.length >= 2 && t.length <= 100 ? t : null
 }
 
-export function nominatimAdress(fraga: string): string {
-  const p = new URLSearchParams({ q: fraga, format: 'jsonv2', limit: '1', countrycodes: LANDER, 'accept-language': 'sv' })
+export function nominatimAdress(fraga: string, antal = 1): string {
+  const p = new URLSearchParams({
+    q: fraga,
+    format: 'jsonv2',
+    limit: String(antal),
+    countrycodes: LANDER,
+    'accept-language': 'sv',
+    addressdetails: '1',
+  })
   return `https://nominatim.openstreetmap.org/search?${p}`
 }
 
@@ -25,15 +32,37 @@ export interface Platstraff {
   lat: number
   lon: number
   namn: string
+  /** Länet (fylket i Norge), eller landet när länet saknas. Tom om inget av dem finns. */
+  lan: string
+}
+
+interface NominatimTraff {
+  lat?: unknown
+  lon?: unknown
+  name?: unknown
+  display_name?: unknown
+  address?: { state?: unknown; county?: unknown; country?: unknown }
+}
+
+const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
+
+/** Träffarna i Nominatims svar, i ordning. Träffar utan giltig plats hoppas över, och samma namn i samma län visas en gång. */
+export function traffar(svar: unknown): Platstraff[] {
+  if (!Array.isArray(svar)) return []
+  const ut: Platstraff[] = []
+  for (const t of svar as NominatimTraff[]) {
+    const lat = Number(t?.lat)
+    const lon = Number(t?.lon)
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) continue
+    const namn = text(t.name) || text(t.display_name).split(',')[0].trim()
+    const lan = text(t.address?.state) || text(t.address?.county) || text(t.address?.country)
+    if (ut.some((x) => x.namn === namn && x.lan === lan)) continue
+    ut.push({ lat: Math.round(lat * 1e5) / 1e5, lon: Math.round(lon * 1e5) / 1e5, namn, lan })
+  }
+  return ut
 }
 
 /** Första träffen i Nominatims svar, eller null. */
 export function forstaTraff(svar: unknown): Platstraff | null {
-  if (!Array.isArray(svar) || svar.length === 0) return null
-  const t = svar[0] as { lat?: unknown; lon?: unknown; name?: unknown; display_name?: unknown }
-  const lat = Number(t.lat)
-  const lon = Number(t.lon)
-  if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) return null
-  const namn = typeof t.name === 'string' && t.name ? t.name : typeof t.display_name === 'string' ? t.display_name.split(',')[0] : ''
-  return { lat: Math.round(lat * 1e5) / 1e5, lon: Math.round(lon * 1e5) / 1e5, namn }
+  return traffar(svar)[0] ?? null
 }

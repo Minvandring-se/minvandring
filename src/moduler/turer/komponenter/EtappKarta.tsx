@@ -6,9 +6,14 @@ import { GpxPanel, type GpxLage } from '@/moduler/turer/komponenter/GpxPanel'
 import { Kartvy } from '@/moduler/turer/komponenter/Kartvy'
 import { etapprubrik, kmFran, kmText, type Etappdag } from '@/moduler/turer/logik/etapper'
 import { dagsslut, flyttbart, forenkla, gpxDagar, lasGpx, MAX_GPX_BYTE, narmasteIndex, slaIhop } from '@/moduler/turer/logik/gpx'
-import { sokPlats } from '@/moduler/turer/hookar/sokPlats'
+import { sokPlats, type Plats } from '@/moduler/turer/hookar/sokPlats'
+import { OrtSok } from '@/moduler/turer/komponenter/OrtSok'
 import { dagslinjer, platsfraga, ritfokus, startutkast, forvaldKalla, kartkallor, kmForLinje, linjeKm, MAX_PUNKTER, MIN_PUNKTER, type Kartkalla, type Punkt } from '@/moduler/turer/logik/karta'
 import { cn } from '@/lib/utils'
+
+function platstext(p: Plats): string {
+  return `Kartan visar ${[p.namn, p.lan].filter(Boolean).join(', ') || 'platsen'} (platssök från OpenStreetMap).`
+}
 
 /**
  * Etapperna på kartan: varje dags linje och övernattningen som en punkt. Ägare och redigerare ritar en dag i taget
@@ -37,10 +42,11 @@ export function EtappKarta({
   const [utkast, setUtkast] = useState<Punkt[]>([])
   const [valdDag, setValdDag] = useState<number>(dagar[0]?.dag ?? 1)
   const [sparar, setSparar] = useState(false)
-  // Orten som söktes fram när man började rita en dag utan linjer.
-  const [ort, setOrt] = useState<{ dag: number; punkt: Punkt; namn: string } | null>(null)
-  // Ökar när en linje sparas, så att kartan visar alla dagar igen.
-  const [sparade, setSparade] = useState(0)
+  // Vad kartan visar. Varje gång n ökar flyttar kartan sig: till fokus, eller till alla linjer när fokus är tomt.
+  const [vy, setVy] = useState<{ n: number; fokus: Punkt[] | null; text: string | null }>({ n: 0, fokus: null, text: null })
+  // Orten man senast valde i sökningen. Kartan börjar där när man ritar en dag som inte har något att visa.
+  const [valdPlats, setValdPlats] = useState<Plats | null>(null)
+  const visa = (fokus: Punkt[] | null, text: string | null = null) => setVy((v) => ({ n: v.n + 1, fokus, text }))
   const [sparfel, setSparfel] = useState(false)
   const [gpx, setGpx] = useState<GpxLage | null>(null)
   const [gpxSparar, setGpxSparar] = useState<string | null>(null)
@@ -128,20 +134,21 @@ export function EtappKarta({
     }
     setGpxSparar(null)
     setGpx(null)
-    setSparade((n) => n + 1)
+    visa(null)
   }
 
   async function borjaRita(dag: number) {
     setUtkast(startutkast(linjer, dag))
     setRitar(dag)
     setSparfel(false)
-    setOrt(null)
-    // Har dagen inget att visa på kartan söks orten fram, till exempel startpunkten Nynäshamn.
-    if (ritfokus(linjer, dag) !== null) return
+    const fokus = ritfokus(linjer, dag)
+    if (fokus) return visa(fokus)
+    // Har dagen inget att visa: orten man sökte fram, annars dagens Från, startpunkten eller destinationen.
+    if (valdPlats) return visa([valdPlats.punkt], platstext(valdPlats))
     const fraga = platsfraga(dagar.find((d) => d.dag === dag)?.etapp?.fran, startpunkt, destination)
     if (!fraga) return
     const plats = await sokPlats(fraga)
-    if (plats) setOrt({ dag, ...plats })
+    if (plats) visa([plats.punkt], platstext(plats))
   }
 
   async function spara(linje: Punkt[] | null) {
@@ -158,7 +165,7 @@ export function EtappKarta({
     }
     setRitar(null)
     setUtkast([])
-    setSparade((n) => n + 1)
+    visa(null)
   }
 
   const valId = useId()
@@ -194,10 +201,19 @@ export function EtappKarta({
                 : undefined
           }
           onTaBortPunkt={ritar !== null ? (i) => setUtkast((u) => u.filter((_, j) => j !== i)) : undefined}
-          omradeNyckel={gpx ? `gpx-${gpx.nummer}` : ritar !== null ? `rita-${ritar}${ort?.dag === ritar ? '-ort' : ''}` : `sparade-${sparade}`}
-          fokus={ritar !== null ? (ritfokus(linjer, ritar) ?? (ort?.dag === ritar ? [ort.punkt] : null)) : null}
+          omradeNyckel={gpx ? `gpx-${gpx.nummer}` : vy.n}
+          fokus={gpx ? null : vy.fokus}
           className={ritar !== null || gpx ? 'h-[70vh] max-h-[40rem] min-h-80' : 'h-80 sm:h-[26rem]'}
         />
+        {vy.text && <p className="text-sm text-muted-foreground">{vy.text}</p>}
+        {!gpx && (
+          <OrtSok
+            onValj={(p) => {
+              setValdPlats(p)
+              visa([p.punkt], platstext(p))
+            }}
+          />
+        )}
         {kallor.length === 1 && <p className="text-sm text-muted-foreground">Kartbilden visar bara Norge i detalj. Linjerna går att rita överallt.</p>}
         {linjer.length === 0 && ritar === null && !gpx && (
           <p className="text-sm text-muted-foreground">
@@ -257,11 +273,7 @@ export function EtappKarta({
                 {ritdag && etapprubrik(ritdag.etapp) ? `: ${etapprubrik(ritdag.etapp)}` : ''}
               </p>
               <p className="text-sm text-muted-foreground">Tryck på kartan längs leden, i ordning. Sista punkten är där ni sover. Högerklicka på en punkt, eller håll fingret på den, för att ta bort den.</p>
-              {ort?.dag === ritar && (
-                <p className="text-sm text-muted-foreground">
-                  Kartan visar {ort.namn || 'orten'} (platssök från OpenStreetMap).
-                </p>
-              )}
+
             </div>
             <p className={cn('text-sm', utkast.length < MIN_PUNKTER && 'text-muted-foreground')} aria-live="polite">
               {utkast.length === 0
