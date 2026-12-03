@@ -166,8 +166,8 @@ describe('statusen', () => {
     const ebba: Personbehov = { ...oscar, deltagare_id: 'e', namn: 'Ebba' }
     const u = underlag(...fullDag(1), rader(1, 'mellanmal', ['curry', []], ['soppa', ['o']]))
     expect(statusdelar([dag1], u, inget, () => null)[0].text).toBe('1 rätt passar inte Oscar')
-    expect(statusdelar([dag1], { ...u, behov: [oscar, ebba] }, inget, () => null)[0].text).toBe('1 rätt passar inte 2')
-    expect(dagsstatus(dag1, { ...u, behov: [oscar, ebba] }).text).toBe('Passar inte 2')
+    expect(statusdelar([dag1], { ...u, behov: [oscar, ebba] }, inget, () => null)[0].text).toBe('1 rätt passar inte 2 personer')
+    expect(dagsstatus(dag1, { ...u, behov: [oscar, ebba] }).text).toBe('Passar inte 2 personer')
   })
 
   it('samlar det som behöver göras, med var det löses', () => {

@@ -128,7 +128,7 @@ export function Dagpanel({ onStang, children, ...props }: Props & { onStang: () 
       style={hojd === null ? undefined : { maxHeight: hojd }}
       className="tunn-scroll sticky top-4 max-h-[calc(100dvh-2rem)] space-y-4 overflow-y-auto rounded-yta border border-border bg-card p-4"
     >
-      <div className="flex items-start gap-1">
+      <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <Dagbyte {...props} />
         </div>

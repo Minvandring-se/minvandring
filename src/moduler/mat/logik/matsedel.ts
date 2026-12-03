@@ -172,8 +172,8 @@ const STATUSKOST: Record<Exclude<Kostlage, null | 'passar-inte'>, (ratter: strin
   spar: (r) => `${r} kan ha spår`,
 }
 
-/** "Oscar" när det gäller en person, annars hur många. */
-const vilkaText = (namn: readonly string[]) => (namn.length === 1 ? namn[0] : String(namn.length))
+/** "Oscar" när det gäller en person, annars "2 personer". */
+const vilkaText = (namn: readonly string[]) => (namn.length === 1 ? namn[0] : `${namn.length} personer`)
 
 /** Namnen på dem som äter någon av raderna och som rätten säkert inte passar, i turens ordning. */
 export function passarInte(rader: readonly Maltidsrad[], u: Pick<Underlag, 'uppslag' | 'behov' | 'atare' | 'personer'>): string[] {

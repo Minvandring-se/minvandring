@@ -97,7 +97,7 @@ export function Maltidsruta({
   // Med Bara min mat: en måltid där man inte äter något säger bara det.
   if (baraMin !== null && rader.length === 0)
     return (
-      <button type="button" id={maltidsrutaId(dag.dag, maltid)} onClick={onOppna} aria-pressed={vald} className={cn(ram, 'border-border bg-transparent')}>
+      <button type="button" id={maltidsrutaId(dag.dag, maltid)} onClick={onOppna} aria-pressed={vald} className={cn(ram, !vald && 'border-border bg-transparent')}>
         <span className="sr-only">
           {namnen} {dag.namn.toLowerCase()}:
         </span>
@@ -119,7 +119,7 @@ export function Maltidsruta({
       <span className="sr-only">till {n}.</span>
     </>
   )
-  const barareText = baraMin && <span className="text-xs text-muted-foreground">{minBarare(rader, baraMin, namnFor)}</span>
+  const barareText = baraMin && <span className="text-xs wrap-anywhere text-muted-foreground">{minBarare(rader, baraMin, namnFor)}</span>
   return (
     <button
       type="button"
@@ -144,7 +144,7 @@ export function Maltidsruta({
           ))
         )}
         {medMaltid && barareText}
-        {saknarText && <span className="text-xs font-medium text-accent-strong">{saknarText}</span>}
+        {saknarText && <span className="text-xs font-medium wrap-anywhere text-accent-strong">{saknarText}</span>}
         {kost && (
           <span className="flex items-center gap-1 text-xs font-medium text-accent-strong">
             <TriangleAlert className="size-3.5 shrink-0" aria-hidden />

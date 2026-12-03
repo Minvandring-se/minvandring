@@ -109,7 +109,7 @@ function LaggTillFalt({ maltid, autofokus, onLaggTill }: { maltid: Maltid; autof
   }
   return (
     <form onSubmit={skicka} className="space-y-2">
-      <SokFalt etikett={`Lägg till ${maltidsord(maltid)}`} varde={sok} onAndra={setSok} placeholder="Sök påse, rätt eller recept" autofokus={autofokus} />
+      <SokFalt etikett={`Sök rätt till ${maltidsord(maltid)}`} varde={sok} onAndra={setSok} placeholder="Sök påse, rätt eller recept" autofokus={autofokus} />
       <Button type="submit">
         <Plus className="size-4 text-hjortron-ikon" aria-hidden />
         {sok.trim() ? 'Sök' : 'Välj rätt'}
@@ -213,7 +213,7 @@ function Rattkort({
           </IkonKnapp>
         )}
       </div>
-      {markerad !== null && <p className="sr-only">Statusraden ledde hit.</p>}
+      {markerad !== null && <p className="sr-only">Markerad från statusraden.</p>}
       <p className="leading-snug font-medium break-words">{pase ? <PasNamn marke="" namn={pase.namn} /> : ratt.namn}</p>
       {varningar.length > 0 && (
         <ul className="space-y-0.5 text-sm">

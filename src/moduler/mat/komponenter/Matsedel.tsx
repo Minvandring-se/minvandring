@@ -88,7 +88,7 @@ export function Matsedel({
   const filter = jag && data.personer.length > 1 && (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <Delval
-        etikett="Visa maten för"
+        etikett="Visa"
         delar={[
           { nyckel: 'alla', namn: 'Hela gruppen' },
           { nyckel: 'min', namn: 'Bara min mat' },
@@ -97,14 +97,17 @@ export function Matsedel({
         onValj={(v) => andraSok('min', v === 'min' ? '1' : null)}
         className="w-full sm:w-80"
       />
-      {data.baraMin && (
-        <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground" role="status">
-          Visar bara din mat.
-          <button type="button" onClick={() => andraSok('min', null)} className={textknappStil}>
-            Visa allas
-          </button>
-        </p>
-      )}
+      {/* Finns alltid, så att skärmläsare säger till när bara ens egen mat visas. */}
+      <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground" role="status">
+        {data.baraMin && (
+          <>
+            Visar bara din mat.
+            <button type="button" onClick={() => andraSok('min', null)} className={textknappStil}>
+              Visa hela gruppen
+            </button>
+          </>
+        )}
+      </p>
     </div>
   )
   const innehall = oppen && (
@@ -118,8 +121,10 @@ export function Matsedel({
     const efter = oppen && grannmaltid(dagar, oppen.dag.dag, oppen.maltid, 1)
     return (
       <>
-        {filter}
-        <Dagvy dagar={dagar} dag={valdDag} data={data} datum={datum} onDag={(d) => andraSok('dag', String(d.dag))} onOppna={oppna} />
+        <div className="space-y-4">
+          {filter}
+          <Dagvy dagar={dagar} dag={valdDag} data={data} datum={datum} onDag={(d) => andraSok('dag', String(d.dag))} onOppna={oppna} />
+        </div>
         {oppen && (
           <Panel
             etikett={`${maltidsnamn(oppen.maltid)} ${oppen.dag.namn.toLowerCase()}`}

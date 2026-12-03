@@ -71,8 +71,8 @@ export function Matrutnat({
                 >
                   {dag.namn}
                   <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary-hover" aria-hidden />
-                  {/* Syns vid hovring och fokus, och läses alltid av skärmläsare. */}
-                  <span className="basis-full font-sans text-xs font-medium sr-only group-hover:not-sr-only group-focus-visible:not-sr-only">Visa dagen</span>
+                  {/* Platsen finns alltid, så att raden inte hoppar. Texten syns vid hovring och fokus och läses alltid av skärmläsare. */}
+                  <span className="basis-full font-sans text-xs font-medium opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">Visa dagen</span>
                 </button>
               ) : (
                 dag.namn
