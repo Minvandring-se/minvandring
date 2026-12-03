@@ -1,20 +1,28 @@
 import type { useTurensSkafferi } from '@/moduler/mat/hookar/useTurensSkafferi'
-import { ValjRatt } from '@/moduler/mat/komponenter/ValjRatt'
-import { laggIMaltid, laggTillPase, sparaEgenRatt, taBortEgenRatt, type Matplan } from '@/moduler/mat/hookar/useMatplan'
+import { LaggTill, type Vem } from '@/moduler/mat/komponenter/LaggTill'
+import type { Person } from '@/moduler/mat/komponenter/VemAterOchBar'
+import { laggIMaltid, radForNyRatt, rattForPase, sattAtare, sattBarare, sparaEgenRatt, taBortEgenRatt, type Matplan } from '@/moduler/mat/hookar/useMatplan'
 import { sparaRecept, useRecept } from '@/moduler/mat/hookar/useRecept'
-import { laggISkafferi } from '@/moduler/mat/hookar/useSkafferi'
 import type { Behov } from '@/moduler/mat/logik/kost'
-import { dubblettText, dubbletterPaDagar, platsText, portionerSomBars, type Matdag as Dag, type Naring, type TolkadIngrediens } from '@/moduler/mat/logik/mat'
+import type { Forslag } from '@/moduler/mat/logik/laggtill'
+import { dubblettText, dubbletterPaDagar, maltidsord, type Matdag as Dag, type Naring, type TolkadIngrediens } from '@/moduler/mat/logik/mat'
+import { kortDatum } from '@/moduler/mat/logik/matsedel'
 import { receptbesked, receptMedNamn, receptTillRader, valForRecept } from '@/moduler/mat/logik/recept'
 import { receptPerPortion } from '@/moduler/mat/logik/receptkatalog'
-import { hemma, jamforDatum, ledigaHemma, taPaseSjalvPaDagar } from '@/moduler/mat/logik/skafferi'
+import { jamforDatum } from '@/moduler/mat/logik/skafferi'
 import { rattForHemma } from '@/moduler/mat/logik/skafferiratter'
 import { lokaltDatum, useTur } from '@/moduler/turer'
+import { dagensDatum } from '@/lib/datum'
 import type { Maltid } from '@/lib/typer'
 
+/** Texterna när rätten är tillagd men bäraren eller ätarna inte gick att spara (två anrop tills satt_atare finns). */
+const FEL_BARARE = 'Rätten är tillagd, men det gick inte att spara vem som bär den. Ändra det i måltiden.'
+const FEL_ATARE = 'Rätten är tillagd, men det gick inte att spara vem som äter. Nu äter alla den. Ändra det i måltiden.'
+
 /**
- * Välj rätt för en måltid, och allt som händer när man väljer: påsar, egna rätter, recept och det man har hemma läggs på
- * en eller flera dagar. onLagd anropas när rätten ligger i planen, med en text om ett recept fick ett nytt namn.
+ * Lägg till i en måltid, och allt som händer när man väljer: en ny egen rätt, en rätt i turen, en påse, ett recept
+ * eller en rätt hemma läggs på en eller flera dagar, med bäraren och ätarna. onLagd anropas när rätten ligger i
+ * planen, med en text om ett recept fick ett nytt namn och ett fel om bäraren eller ätarna inte gick att spara.
  */
 export function LaggTillRatt({
   plan,
@@ -22,7 +30,8 @@ export function LaggTillRatt({
   valjer,
   behov,
   perPortion,
-  personIds,
+  personer,
+  farger,
   mittDeltagareId,
   mittSkafferi,
   laddaOm,
@@ -34,62 +43,105 @@ export function LaggTillRatt({
   valjer: { dag: Dag; maltid: Maltid; sok?: string }
   behov: readonly Behov[]
   perPortion: ReadonlyMap<string, Naring>
-  personIds: readonly string[]
+  personer: readonly Person[]
+  farger: ReadonlyMap<string, string>
   mittDeltagareId: string | null
   mittSkafferi: ReturnType<typeof useTurensSkafferi>
   laddaOm: () => Promise<void>
-  onLagd: (besked: string | null) => void
+  onLagd: (besked: string | null, fel: string | null) => void
   onStang: () => void
 }) {
   const { tur } = useTur()
   const { recept, laddaOm: laddaOmRecept } = useRecept()
-  const { egnaRader, egnaRatterHemma, bokat, egetSkafferi, laddaOmSkafferi } = mittSkafferi
+  const { egnaRatterHemma, egetSkafferi } = mittSkafferi
+  const maltid = valjer.maltid
+  const datum = valjer.dag.reserv ? null : dagensDatum(tur.avresa, valjer.dag.dag)
 
   /** Nästa plats i måltiden, så att en ny rätt hamnar sist. */
-  function sortering(dag: number, maltid: Maltid): number {
+  function sortering(dag: number): number {
     const rader = plan.maltider.filter((m) => m.dag === dag && m.maltid === maltid)
     return rader.reduce((s, m) => Math.max(s, m.sortering + 1), 0)
   }
 
-  /** Efter att en rätt har lagts till: hämta om och stäng väljaren. */
-  async function lagdTill(besked: string | null = null) {
-    await laddaOm()
-    onLagd(besked)
+  const harIngredienser = (id: string) => plan.ingredienser.some((i) => i.ratt_id === id)
+  const receptrader = (f: Extract<Forslag, { typ: 'recept' | 'katalogrecept' }>) => (f.typ === 'recept' ? receptTillRader(f.recept) : receptPerPortion(f.recept))
+
+  /** Rätten i turen som det valda blir, när den redan finns. null: en ny rätt skapas. */
+  function befintligRatt(f: Forslag): string | null {
+    switch (f.typ) {
+      case 'egen':
+        return f.ratt.id
+      case 'pase':
+        return plan.ratter.find((r) => r.matprodukt_id === f.pase.id)?.id ?? null
+      case 'hemma': {
+        const v = rattForHemma(f.ratt.namn, plan.ratter, harIngredienser)
+        return v.typ === 'befintlig' ? v.rattId : null
+      }
+      case 'recept':
+      case 'katalogrecept': {
+        const v = valForRecept(f.recept.namn, receptrader(f), plan.ratter, plan.ingredienser, plan.varor)
+        return v.typ === 'befintlig' ? v.rattId : null
+      }
+      case 'fritext':
+        return null
+    }
   }
 
-  /**
-   * Lägger en rätt på flera dagar i samma måltid, en dag i taget och med samma regler som för en dag. Den första dagen
-   * kan skapa rätten (lagg får i = 0), de andra lägger samma rätt. Går en dag inte att spara stannar det där, och
-   * planen hämtas om så att det som gick syns.
-   */
-  async function laggPaDagar(dagnycklar: readonly number[], maltid: Maltid, lagg: (dag: number, plats: number, i: number) => Promise<boolean>, besked: string | null = null): Promise<boolean> {
-    for (const [i, dag] of dagnycklar.entries()) {
-      if (!(await lagg(dag, sortering(dag, maltid), i))) {
+  async function laggTill(f: Forslag, vem: Vem, valda: readonly number[], rader: TolkadIngrediens[]): Promise<boolean> {
+    let besked: string | null = null
+    // Rader vars bärare inte kunde sättas direkt, för att spara_egen_ratt skapade dem.
+    const utanBarare: string[] = []
+    let rattId = befintligRatt(f)
+    // En ny egen rätt sparas med den första måltiden i samma transaktion. Den raden får bäraren efteråt.
+    let ny: { namn: string; rader: TolkadIngrediens[] } | null = null
+
+    if (!rattId) {
+      if (f.typ === 'pase') rattId = await rattForPase(tur.id, f.pase, undefined)
+      else if (f.typ === 'hemma') {
+        // Rätten hemma läggs i turen utan ingredienser, så att inget hamnar i inköpslistan.
+        const v = rattForHemma(f.ratt.namn, plan.ratter, harIngredienser)
+        rattId = await sparaEgenRatt(tur.id, null, v.typ === 'ny' ? v.namn : f.ratt.namn, [])
+      } else if (f.typ === 'recept' || f.typ === 'katalogrecept') {
+        const v = valForRecept(f.recept.namn, receptrader(f), plan.ratter, plan.ingredienser, plan.varor)
+        besked = receptbesked(v, f.recept.namn)
+        if (v.typ !== 'befintlig') ny = { namn: v.namn, rader: receptrader(f) }
+      } else if (f.typ === 'fritext') ny = { namn: f.namn, rader }
+      if (!rattId && !ny) {
         await laddaOm()
         return false
       }
     }
-    await lagdTill(besked)
+
+    const ids: string[] = []
+    for (const dag of valda) {
+      let rad: string | null
+      if (rattId) rad = await laggIMaltid(tur.id, rattId, dag, maltid, sortering(dag), vem.barsAv)
+      else {
+        rattId = await sparaEgenRatt(tur.id, null, ny!.namn, ny!.rader, { dag, maltid, sortering: sortering(dag) })
+        rad = rattId ? await radForNyRatt(rattId) : null
+        if (rad) utanBarare.push(rad)
+      }
+      if (!rad) {
+        await laddaOm()
+        return false
+      }
+      ids.push(rad)
+    }
+
+    let fel: string | null = null
+    if (vem.barsAv && utanBarare.length > 0 && !(await sattBarare(utanBarare, vem.barsAv))) fel = FEL_BARARE
+    if (vem.atare.length > 0 && !(await sattAtare(tur.id, ids, vem.atare))) fel = FEL_ATARE
+    await laddaOm()
+    onLagd(besked, fel)
     return true
   }
 
-  /** Lägger ett recept (kopierat till rader) på de valda dagarna, eller en rätt i turen med samma ingredienser. */
-  async function laggReceptPaDagar(namn: string, rader: TolkadIngrediens[], dagnycklar: readonly number[], maltid: Maltid): Promise<boolean> {
-    const val = valForRecept(namn, rader, plan.ratter, plan.ingredienser, plan.varor)
-    let rattId = val.typ === 'befintlig' ? val.rattId : null
-    return laggPaDagar(dagnycklar, maltid, async (dag, plats) => {
-      if (rattId) return laggIMaltid(tur.id, rattId, dag, maltid, plats)
-      // Kopian och den första måltiden sparas tillsammans, så att ingen kopia blir kvar i turen om måltiden inte går att spara.
-      rattId = await sparaEgenRatt(tur.id, null, val.namn, rader, { dag, maltid, sortering: plats })
-      return !!rattId
-    }, receptbesked(val, namn))
-  }
-
   return (
-    <ValjRatt
-      rubrik={platsText({ dag: valjer.dag, maltid: valjer.maltid })}
+    <LaggTill
+      maltid={maltid}
+      maltidsnamn={maltidsord(maltid)}
+      plats={[valjer.dag.namn, datum && kortDatum(datum)].filter(Boolean).join(', ')}
       forstaSok={valjer.sok}
-      maltid={valjer.maltid}
       ratter={plan.ratter}
       perPortion={perPortion}
       ingredienser={plan.ingredienser}
@@ -97,28 +149,28 @@ export function LaggTillRatt({
       behov={behov}
       skafferi={egetSkafferi}
       recept={recept}
-      dagar={dagar}
-      startdag={valjer.dag.dag}
-      finnsRedan={(rattId, valda) => dubblettText(dubbletterPaDagar(plan.maltider, dagar, rattId, valjer.maltid, valda))}
-      laggISkafferi={async (pase, antal, bastFore) => {
-        const ny = await laggISkafferi(pase.id, egnaRader.find((r) => r.matprodukt_id === pase.id), antal, bastFore)
-        if (ny) await laddaOmSkafferi()
-        return ny
-      }}
       ratterHemma={egnaRatterHemma}
       jamforMed={jamforDatum(tur.avresa, lokaltDatum())}
-      onValjHemma={async (r) => {
-        // Rätten läggs i turen utan ingredienser, så att inget hamnar i inköpslistan, och man bär den själv.
-        const val = rattForHemma(r.namn, plan.ratter, (id) => plan.ingredienser.some((i) => i.ratt_id === id))
-        const rattId = val.typ === 'befintlig' ? val.rattId : await sparaEgenRatt(tur.id, null, val.namn, [])
-        if (!rattId) return false
-        const ok = await laggIMaltid(tur.id, rattId, valjer.dag.dag, valjer.maltid, sortering(valjer.dag.dag, valjer.maltid), mittDeltagareId)
-        if (ok) await lagdTill()
-        else if (val.typ === 'ny') await laddaOm()
+      dagar={dagar}
+      startdag={valjer.dag.dag}
+      personer={personer}
+      farger={farger}
+      jag={mittDeltagareId}
+      finnsRedan={(f, valda) => {
+        const id = befintligRatt(f)
+        return id ? dubblettText(dubbletterPaDagar(plan.maltider, dagar, id, maltid, valda)) : null
+      }}
+      onLaggTill={laggTill}
+      onSparaRatt={async (rattId, namn, rader) => {
+        const id = await sparaEgenRatt(tur.id, rattId, namn, rader)
+        if (id) await laddaOm()
+        return !!id
+      }}
+      onTaBortRatt={async (rattId) => {
+        const ok = await taBortEgenRatt(rattId)
+        if (ok) await laddaOm()
         return ok
       }}
-      onValjRecept={(r, valda) => laggReceptPaDagar(r.namn, receptTillRader(r), valda, valjer.maltid)}
-      onValjKatalogrecept={(r, valda) => laggReceptPaDagar(r.namn, receptPerPortion(r), valda, valjer.maltid)}
       onSparaSomRecept={async (namn, rader) => {
         const finns = Array.isArray(recept) ? receptMedNamn(recept, namn) : undefined
         const id = await sparaRecept(finns?.id ?? null, finns?.namn ?? namn, rader)
@@ -126,44 +178,6 @@ export function LaggTillRatt({
         return !!id
       }}
       onStang={onStang}
-      onValjPase={async (pase, valda) => {
-        const befintlig = plan.ratter.find((r) => r.matprodukt_id === pase.id)
-        let rattId: string | null = befintlig?.id ?? null
-        // Har man en påse hemma som inte redan går till raderna man bär, bär man raden själv, så att påsen hemma
-        // är bokad till turen. Bäst före jämförs med turens första dag, som i inköpslistan. På flera dagar gäller
-        // samma regel dag för dag, med portionerna man redan har tagit på sig.
-        const ledigt = ledigaHemma(hemma(egnaRader, jamforDatum(tur.avresa, lokaltDatum())), bokat).get(pase.id) ?? 0
-        const redan = mittDeltagareId && befintlig ? portionerSomBars(plan, dagar, personIds, mittDeltagareId, befintlig.id) : 0
-        const sjalv = taPaseSjalvPaDagar(valda.length, ledigt, redan, Math.max(1, personIds.length), pase.portioner)
-        return laggPaDagar(valda, valjer.maltid, async (dag, plats, i) => {
-          const ansvarig = mittDeltagareId && sjalv[i] ? mittDeltagareId : null
-          // Rätten för påsen skapas första gången. Sedan används den, så att det inte blir en ny rätt per dag.
-          if (rattId) return laggIMaltid(tur.id, rattId, dag, valjer.maltid, plats, ansvarig)
-          rattId = await laggTillPase(tur.id, pase, undefined, dag, valjer.maltid, plats, ansvarig)
-          return !!rattId
-        })
-      }}
-      onValjRatt={(rattId, valda) => laggPaDagar(valda, valjer.maltid, (dag, plats) => laggIMaltid(tur.id, rattId, dag, valjer.maltid, plats))}
-      onTaBortRatt={async (rattId) => {
-        const ok = await taBortEgenRatt(rattId)
-        if (ok) await laddaOm()
-        return ok
-      }}
-      onSparaRatt={async (rattId, namn, rader, valda) => {
-        // En ändrad rätt ligger redan där den ligger.
-        if (rattId) {
-          const id = await sparaEgenRatt(tur.id, rattId, namn, rader)
-          if (id) await laddaOm()
-          return !!id
-        }
-        // En ny rätt läggs i den första måltiden i samma transaktion, och sedan i de andra valda dagarna.
-        let nyId: string | null = null
-        return laggPaDagar(valda, valjer.maltid, async (dag, plats) => {
-          if (nyId) return laggIMaltid(tur.id, nyId, dag, valjer.maltid, plats)
-          nyId = await sparaEgenRatt(tur.id, null, namn, rader, { dag, maltid: valjer.maltid, sortering: plats })
-          return !!nyId
-        })
-      }}
     />
   )
 }

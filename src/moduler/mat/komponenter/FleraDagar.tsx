@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
 /**
- * Samma på fler dagar i Välj rätt: rätten man väljer läggs i samma måltid på alla valda dagar, till exempel sju
+ * Samma på fler dagar i Lägg till: rätten man väljer läggs i samma måltid på alla valda dagar, till exempel sju
  * frukostar. Hopfälld från början. Dagen man öppnade från är alltid vald.
  */
 export function FleraDagar({

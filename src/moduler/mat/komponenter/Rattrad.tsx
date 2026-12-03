@@ -1,6 +1,7 @@
 import { ChevronDown, ChevronRight, Trash2, TriangleAlert } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Atare, Barare } from '@/moduler/mat/komponenter/AtareOchBarare'
+import { Rattnamn } from '@/moduler/mat/komponenter/Rattnamn'
 import { Initial } from '@/moduler/mat/komponenter/Initial'
 import type { Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
 import { knappStil } from '@/components/ui/knappStil'
@@ -116,7 +117,11 @@ export function Rattrad({
   )
   const namnet = (
     <span className={cn('min-w-0 flex-1', nedtonad && 'text-muted-foreground')}>
-      <span className={cn('font-medium wrap-anywhere', !utfalld && 'line-clamp-2')}>{kortnamn(ratt, uppslag.pasar)}</span>
+      {utfalld ? (
+        <span className="font-medium break-words">{kortnamn(ratt, uppslag.pasar)}</span>
+      ) : (
+        <Rattnamn namn={kortnamn(ratt, uppslag.pasar)} className="line-clamp-2 font-medium" />
+      )}
       {kost && (
         <span className="mt-0.5 flex items-start gap-1 text-xs font-medium text-accent-strong">
           <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden />

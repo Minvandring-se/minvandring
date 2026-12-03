@@ -19,7 +19,8 @@ En måltid ligger på `maltider.dag` och `maltider.reservdag`: Dag 3 är (3, fal
 ## Det viktigaste
 
 - `logik/mat.ts`: måltiderna, matdagarna (`matdagar`), dagssummorna (`dagssummor`) och `matstatus`.
-- Välj rätt (`komponenter/ValjRatt.tsx`) och Samma på fler dagar (`komponenter/FleraDagar.tsx`): en rätt läggs på flera dagar dag för dag i `LaggTillRatt` (`laggPaDagar`), med samma bärare som för en dag (`taPaseSjalvPaDagar` i `logik/skafferi.ts`), och dubblettfrågan gäller bara samma måltid (`dubbletterPaDagar`).
+- Lägg till (`komponenter/LaggTill.tsx`): fältet Vad blir det? med förslag (`forslag` och `forslagUtanSok` i `logik/laggtill.ts`), där det man har skrivit alltid står först som en egen rätt. Steg 2 har Vem äter och Vem bär (`VemAterOchBar`, samma som i `RadPanel`), Samma på fler dagar (`FleraDagar`) och ingredienser för en ny egen rätt. `LaggTillRatt` sparar dag för dag, och dubblettfrågan gäller bara samma måltid (`dubbletterPaDagar`). Påslistan med kostfilter för sidan Skafferi ligger i `komponenter/Pasar.tsx`.
+- `komponenter/Rattnamn.tsx`: rättens namn i rutor och rader bryts bara mellan ord, och ett för långt ord kortas med "…".
 - `logik/matsedel.ts`: vad som står i en ruta (`rutinnehall`), vem som saknar mat, kostvarningarna för dem som äter (`varningarForRad`), `dagsstatus` och `statusdelar`. Reservdagarna räknas inte som saknade eller i energisnittet, men i inköp och vikt.
 - `logik/handlingslista.ts`: inköpslistan efter vem som bär och vem som äter, och `matviktPerDeltagare`.
 - `logik/matvikt.ts`: hur matens vikt delas mellan deltagarna (`matandelar`, `matvikter`). Packning läser från mat, och mat använder aldrig packning (`src/moduler.test.ts`).

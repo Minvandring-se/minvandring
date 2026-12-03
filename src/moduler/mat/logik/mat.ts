@@ -621,7 +621,7 @@ export const PASAR_TILL: Record<Maltid, readonly Katalogmaltid[]> = {
 }
 
 /**
- * Filterknappen i Välj rätt: "Filter: mellanmål, glutenfri". Måltiden står med när påsarna filtreras på den, så att
+ * Filterknappen i påslistan på sidan Skafferi: "Filter: mellanmål, glutenfri". Måltiden står med när påsarna filtreras på den, så att
  * det syns varför en påse inte kommer med i sökningen.
  */
 export function filterknappText(maltid: Maltid | null, allaMaltider: boolean, filter: Kostfilter): string {
@@ -640,11 +640,13 @@ export function svensktNamn(p: Pick<Matprodukt, 'namn'> & { svenskt_namn?: strin
 }
 
 /**
- * Namnet som står under påsens namn i katalogen och Välj rätt: originalnamnet när påsen har ett svenskt namn (som då
+ * Namnet som står under påsens namn i katalogen och Lägg till: originalnamnet när påsen har ett svenskt namn (som då
  * står överst), annars det första andra namnet.
  */
 export function namnUnder(p: Pick<Matprodukt, 'namn'> & { svenskt_namn?: string | null; andra_namn?: readonly string[] }): string | null {
-  return p.svenskt_namn ? p.namn : forstaAndraNamn(p)
+  if (!p.svenskt_namn) return forstaAndraNamn(p)
+  // Blå Bands svenska namn är originalnamnet. Då står inget under.
+  return p.svenskt_namn.trim().toLowerCase() === p.namn.trim().toLowerCase() ? null : p.namn
 }
 
 /**

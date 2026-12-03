@@ -173,7 +173,7 @@ export function Matsedel({
             datum={datum}
             onDag={(d) => andraSok('dag', String(d.dag))}
             onOppna={(d, maltid) => oppnaDag(rutnyckel(d.dag, maltid))}
-            onSnabbLagg={(d, maltid) => atgarder.onLaggTill(d, maltid, undefined, true)}
+            onSnabbLagg={(d, maltid) => atgarder.onLaggTill(d, maltid)}
           />
         </div>
         {blad && (
@@ -234,7 +234,7 @@ export function Matsedel({
     oppen: oppen?.maltid ? { dag: oppen.dag, maltid: oppen.maltid } : null,
     onOppna: (d: Matdag, maltid: Maltid) => oppnaDag(rutnyckel(d.dag, maltid)),
     onDagen: (d: Matdag) => oppnaDag(dagtext(d.dag)),
-    onSnabbLagg: (d: Matdag, maltid: Maltid) => atgarder.onLaggTill(d, maltid, undefined, true),
+    onSnabbLagg: (d: Matdag, maltid: Maltid) => atgarder.onLaggTill(d, maltid),
   }
   const antalReserv = new Set(data.maltider.filter((m) => reserv.some((d) => d.dag === m.dag) && data.uppslag.ratter.has(m.ratt_id)).map((m) => `${m.dag}:${m.maltid}`)).size
   return (

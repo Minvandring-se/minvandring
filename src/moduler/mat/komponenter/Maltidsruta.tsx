@@ -1,6 +1,7 @@
 import { Plus, TriangleAlert } from 'lucide-react'
 import { Ikon } from '@/components/ikoner/Ikon'
 import { Atare, Barare } from '@/moduler/mat/komponenter/AtareOchBarare'
+import { Rattnamn } from '@/moduler/mat/komponenter/Rattnamn'
 import { IkonKnapp } from '@/components/ui/ikonKnapp'
 import type { ReactNode } from 'react'
 import { MALTIDSIKON } from '@/moduler/mat/komponenter/maltidsikon'
@@ -85,7 +86,7 @@ export function Maltidsruta({
     </span>
   )
 
-  // En tom ruta lägger till direkt, som plusset: Välj rätt och sedan Vem äter och bär, utan att öppna dagen.
+  // En tom ruta lägger till direkt, som plusset, utan att öppna dagen.
   if (alla.length === 0)
     return (
       <button
@@ -148,7 +149,7 @@ export function Maltidsruta({
               <span key={r.rattId} className={cn('flex min-w-0 gap-1.5 py-1.5 first:pt-0 last:pb-0', medMaltid ? 'flex-col' : 'items-start', r.nedtonad && 'text-muted-foreground')}>
                 {!medMaltid && atarna}
                 <span className="min-w-0 flex-1">
-                  <span className={cn('block font-medium wrap-anywhere', fa || medMaltid ? 'line-clamp-2' : 'truncate')}>{r.text}</span>
+                  <Rattnamn namn={r.text} className={cn('block font-medium', fa || medMaltid ? 'line-clamp-2' : 'truncate')} />
                   {kost && (
                     <span className="flex items-start gap-1 text-xs font-medium text-accent-strong">
                       <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden />

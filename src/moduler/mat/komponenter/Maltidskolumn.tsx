@@ -13,8 +13,8 @@ import type { Maltid, Maltidsrad } from '@/lib/typer'
 import { cn } from '@/lib/utils'
 
 export interface Maltidsatgarder {
-  /** Öppnar Välj rätt, med ett sökord när man har skrivit ett. Med sedanVem öppnas Vem äter och bär efter valet. */
-  onLaggTill: (dag: Matdag, maltid: Maltid, sok?: string, sedanVem?: boolean) => void
+  /** Öppnar Lägg till, med det man har skrivit när man har skrivit något. */
+  onLaggTill: (dag: Matdag, maltid: Maltid, sok?: string) => void
   onTaBort: (rad: Maltidsrad) => void
   /** Öppnar valet av vem som äter och bär raderna. */
   onVem: (rader: readonly Maltidsrad[]) => void
@@ -140,7 +140,7 @@ export function Maltidskolumn({
   )
 }
 
-/** Fältet Lägg till i en tom måltid i mobilens blad: det man skriver blir sökordet i Välj rätt. */
+/** Fältet Lägg till i en tom måltid i mobilens blad: det man skriver står i fältet Vad blir det? i Lägg till. */
 function LaggTillFalt({ maltid, onLaggTill }: { maltid: Maltid; onLaggTill: (sok: string) => void }) {
   const [sok, setSok] = useState('')
   function skicka(e: FormEvent) {
@@ -152,7 +152,7 @@ function LaggTillFalt({ maltid, onLaggTill }: { maltid: Maltid; onLaggTill: (sok
       <SokFalt etikett={`Sök rätt till ${maltidsord(maltid)}`} varde={sok} onAndra={setSok} placeholder="Sök påse, rätt eller recept" />
       <Button type="submit">
         <Plus className="size-4 text-hjortron-ikon" aria-hidden />
-        {sok.trim() ? 'Sök' : 'Välj rätt'}
+        Lägg till
       </Button>
     </form>
   )

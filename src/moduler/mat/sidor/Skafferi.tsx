@@ -11,7 +11,7 @@ import { LaggISkafferi } from '@/moduler/mat/komponenter/LaggISkafferi'
 import { LaggRattHemma, type Receptval } from '@/moduler/mat/komponenter/LaggRattHemma'
 import { Matflikar } from '@/moduler/mat/komponenter/Matflikar'
 import { PasNamn } from '@/moduler/mat/komponenter/PasNamn'
-import { Pasar } from '@/moduler/mat/komponenter/ValjRatt'
+import { Pasar } from '@/moduler/mat/komponenter/Pasar'
 import { Button } from '@/components/ui/button'
 import { Delval } from '@/components/ui/delval'
 import { knappStil, ikonKnappStil, textlankStil } from '@/components/ui/knappStil'
@@ -435,7 +435,7 @@ function Receptlistrad({ recept, stjarna, onLaggTill }: { recept: Receptrad; stj
 }
 
 /**
- * Lägg till: en påse eller en egen rätt, som två delar överst. En påse väljs med samma sökning som i Välj rätt, och när
+ * Lägg till: en påse eller en egen rätt, som två delar överst. En påse väljs med sökningen i katalogen (`Pasar`), och när
  * den är vald visas antal och bäst före. Mitt på skärmen på dator och som ett blad nerifrån i mobil.
  */
 function LaggTillPanel({

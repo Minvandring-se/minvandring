@@ -808,6 +808,7 @@ describe('svenska namn på påsarna', () => {
     expect(namnUnder(med)).toBe('Pasta Bolognese')
     expect(svensktNamn(utan)).toBe('Mung Dal')
     expect(namnUnder(utan)).toBe('Mungbönsdal')
+    expect(namnUnder({ namn: 'Gulaschgryta', svenskt_namn: 'Gulaschgryta', andra_namn: ['Goulash'] })).toBeNull()
     expect(paseMatchar({ marke: 'Real Turmat', ...med }, 'köttfärssås')).toBe(true)
   })
 })

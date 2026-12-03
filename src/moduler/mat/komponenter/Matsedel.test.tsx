@@ -60,7 +60,8 @@ const oppnad = (d: Partial<Matsedelsdata>, utfalld: string | null = null, utanRu
 describe('Maltidsruta', () => {
   it('visar rätten utan märke med vilka som äter, bäraren och en kort kostrad', () => {
     const html = ruta({ maltider: [rad('m1', 'pase', 'l')] })
-    expect(html).toContain('>Pasta med vete<')
+    // Namnet utan märke, ett ord i taget så att det bara bryts mellan ord.
+    expect(html).toContain('>Pasta</span> <span class="inline-block max-w-full truncate align-top">med</span> <span class="inline-block max-w-full truncate align-top">vete<')
     expect(html).toContain('>Alla<')
     expect(html).not.toContain('Test Pasta')
     expect(html).toContain('Passar inte Oscar')
@@ -99,7 +100,7 @@ describe('Maltidsruta', () => {
     const d = { maltider: [rad('m1', 'pase'), rad('m2', 'gryta')], atare: [{ maltid_id: 'm1', deltagare_id: 'l' }, { maltid_id: 'm2', deltagare_id: 'l' }], visa: 'o' }
     const html = ruta(d)
     // Andras rätter syns kvar, nedtonade, och Oscar saknar lunch i rost.
-    expect(html).toContain('Pasta med vete')
+    expect(html).toContain('>vete<')
     expect(html).toContain('äts inte av Oscar')
     expect(html).toContain('Oscar saknar lunch')
     expect(html).not.toContain('Du äter inte här')
@@ -139,7 +140,8 @@ describe('Maltidskolumn och Rattrad', () => {
 
   it('visar en kompakt rad med namn, antal, bärare och kostrad', () => {
     const html = oppnad({ maltider: ['a', 'b', 'c'].map((id) => rad(id, 'pase')) })
-    expect(html).toContain('>Pasta med vete<')
+    // Namnet utan märke, ett ord i taget så att det bara bryts mellan ord.
+    expect(html).toContain('>Pasta</span> <span class="inline-block max-w-full truncate align-top">med</span> <span class="inline-block max-w-full truncate align-top">vete<')
     // Tre gånger samma påse till två personer är tre var.
     expect(html).toContain('3 var')
     expect(html).toContain('Passar inte Oscar')

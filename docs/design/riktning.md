@@ -145,7 +145,7 @@ Från designinventeringen i november 2026. Utseendet på komponenterna bestäms 
 ### Flikar
 
 - **Byta del av en sida:** `Flikrad`. Det gäller turens delar, Matplaneringens delar och förrådets delar. Flikarna är text på en tunn linje, och den aktiva har en rostfärgad linje under sig, i mobil och på dator. I mobil går raden att svepa och skrollas fram till den aktiva. En del som inte finns än står med ”Snart” och går inte att öppna.
-- **Filtrera en lista:** runda knappar med `role="tab"`, som Kommande och Tidigare i Mina turer och Påsar, Egna rätter och Recept i Välj rätt.
+- **Filtrera en lista:** runda knappar med `role="tab"`, som Kommande och Tidigare i Mina turer.
 - **Välja ett värde:** en segmentväljare, som Utseende och året i Statistik.
 - **Antal i en flik:** `FlikAntal`, en liten prick i hjortron. Aldrig ”(2)”.
 - **Sidomenyn:** en sidas delar står som flikar på sidan och inte i sidomenyn, så att de inte syns två gånger på dator.
