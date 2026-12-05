@@ -187,6 +187,8 @@ describe('funktionerna i public', () => {
     'public.paminnelse_nytt_datum()',
     'public.dagliga_paminnelser()',
     'public.skydda_etapplinje()',
+    'public.skydda_kokdel()',
+    'public.kokdelar_utan_kok()',
   ]
   const forInloggade = [
     'public.ar_medlem(uuid)',
@@ -220,6 +222,7 @@ describe('funktionerna i public', () => {
     'public.vandrat_ihop()',
     'public.lagg_till_vanner(uuid, uuid[])',
     'public.spara_grupp(uuid, text, uuid[])',
+    'public.spara_kok(uuid, text, uuid[])',
     'public.spara_packmall(uuid, text)',
     'public.anvand_packmall(uuid, uuid)',
     'public.mejl_pa_igen()',
@@ -5594,6 +5597,190 @@ describe('vänner i turer', () => {
       `select pg_get_constraintdef(c.oid) as def from pg_constraint c where c.conrelid = 'public.notiser'::regclass and c.contype = 'c' and pg_get_constraintdef(c.oid) like '%typ%'`,
     )
     expect([...r.rows[0].def.matchAll(/'([a-z_]+)'::text/g)].map((m) => m[1])).toEqual([...NOTISTYPER])
+  })
+})
+
+describe('egna kök', () => {
+  const sak = (vem: string, namn: string, kategori = 'kok', underkategori: string | null = null) =>
+    som(vem, (tx) =>
+      tx.query<{ id: string }>('insert into public.forradssaker (namn, kategori, underkategori) values ($1, $2, $3) returning id', [namn, kategori, underkategori]),
+    ).then((r) => r.rows[0].id)
+  const spara = (vem: string, kok: string | null, namn: string, delar: string[]) =>
+    som(vem, (tx) => tx.query<{ id: string }>('select public.spara_kok($1, $2, $3) as id', [kok, namn, delar])).then((r) => r.rows[0].id)
+  const delar = (kok: string) =>
+    db.query<{ sak_id: string }>('select sak_id from public.kokdelar where kok_id = $1 order by sak_id', [kok]).then((r) => r.rows.map((x) => x.sak_id))
+  const kokFor = (vem: string) => som(vem, (tx) => tx.query<{ namn: string }>('select namn from public.kok order by namn')).then((r) => r.rows.map((x) => x.namn))
+  let brannare: string
+  let kastrull: string
+  let gas: string
+  let sommar: string
+
+  beforeAll(async () => {
+    brannare = await sak(A, 'Annas brännare i köket', 'kok', 'brannare')
+    kastrull = await sak(A, 'Annas kastrull i köket', 'kok', 'kastrull')
+    gas = await sak(A, 'Annas gas i köket', 'kok', 'bransle')
+  })
+
+  it('ägaren sparar ett kök med namn och delar, och andras saker hoppas över', async () => {
+    const bertils = await sak(B, 'Bertils kastrull')
+    sommar = await spara(A, null, '  Sommarköket ', [brannare, kastrull, gas, bertils, crypto.randomUUID(), gas])
+    expect(await kokFor(A)).toContain('Sommarköket')
+    expect(await delar(sommar)).toEqual([brannare, kastrull, gas].sort())
+    const r = await db.query<{ user_id: string }>('select user_id from public.kokdelar where kok_id = $1 limit 1', [sommar])
+    expect(r.rows[0].user_id).toBe(A)
+  })
+
+  it('samma sak kan ingå i flera kök, och delarna går att byta', async () => {
+    const vinter = await spara(A, null, 'Vinterköket', [brannare, gas])
+    expect(await delar(vinter)).toEqual([brannare, gas].sort())
+    expect(await delar(sommar)).toContain(brannare)
+    await spara(A, vinter, 'Vinterköket', [brannare])
+    expect(await delar(vinter)).toEqual([brannare])
+    await som(A, (tx) => tx.query('delete from public.kokdelar where kok_id = $1 and sak_id = $2', [vinter, brannare]))
+    expect(await delar(vinter)).toEqual([])
+    await som(A, (tx) => tx.query('insert into public.kokdelar (kok_id, sak_id) values ($1, $2)', [vinter, kastrull]))
+    expect(await delar(vinter)).toEqual([kastrull])
+  })
+
+  it('namnet är unikt per person oavsett stora och små bokstäver, och högst 40 tecken', async () => {
+    await expect(spara(A, null, 'SOMMARKÖKET', [])).rejects.toThrow(/kok_unikt_namn/)
+    await expect(spara(A, null, 'x'.repeat(41), [])).rejects.toThrow()
+    await expect(spara(A, null, '   ', [])).rejects.toThrow()
+    const bertils = await spara(B, null, 'Sommarköket', [])
+    expect(await kokFor(B)).toEqual(['Sommarköket'])
+    await som(B, (tx) => tx.query('delete from public.kok where id = $1', [bertils]))
+  })
+
+  it('bara köksutrustning ingår i ett kök', async () => {
+    const talt = await sak(A, 'Annas tält bredvid köket', 'talt', 'talt')
+    await expect(spara(A, sommar, 'Sommarköket', [brannare, talt])).rejects.toThrow(/Bara köksutrustning/)
+    await forvantaFel(som(A, (tx) => tx.query('insert into public.kokdelar (kok_id, sak_id) values ($1, $2)', [sommar, talt])))
+    expect(await delar(sommar)).toEqual([brannare, kastrull, gas].sort())
+  })
+
+  it('ingen annan ser, ändrar eller lägger till i någon annans kök', async () => {
+    expect(await kokFor(B)).toEqual([])
+    expect((await som(B, (tx) => tx.query('select 1 from public.kokdelar'))).rows).toEqual([])
+    await expect(spara(B, sommar, 'Kapat', [])).rejects.toThrow(/Hittar inget kök/)
+    const bertils = await sak(B, 'Bertils gas')
+    await forvantaFel(som(B, (tx) => tx.query('insert into public.kokdelar (kok_id, sak_id) values ($1, $2)', [sommar, bertils])))
+    await forvantaFel(som(B, (tx) => tx.query(`insert into public.kokdelar (kok_id, sak_id, user_id) values ($1, $2, '${A}')`, [sommar, bertils])))
+    await forvantaFel(som(B, (tx) => tx.query(`insert into public.kok (namn, user_id) values ('Smugglat', '${A}')`)))
+    expect((await som(B, (tx) => tx.query(`update public.kok set namn = 'Bertils' where id = $1`, [sommar]))).affectedRows).toBe(0)
+    expect((await som(B, (tx) => tx.query('delete from public.kok where id = $1', [sommar]))).affectedRows).toBe(0)
+    expect((await som(B, (tx) => tx.query('delete from public.kokdelar where kok_id = $1', [sommar]))).affectedRows).toBe(0)
+    expect(await delar(sommar)).toEqual([brannare, kastrull, gas].sort())
+  })
+
+  it('ägaren kan inte lägga någon annans sak i sitt kök, ge bort köket eller ändra en del', async () => {
+    const bertils = await sak(B, 'Bertils sak till Annas kök')
+    const annasEgen = await sak(A, 'Annas kåsa till test')
+    await forvantaFel(som(A, (tx) => tx.query('insert into public.kokdelar (kok_id, sak_id) values ($1, $2)', [sommar, bertils])))
+    await forvantaFel(som(A, (tx) => tx.query(`update public.kok set user_id = '${B}' where id = $1`, [sommar])))
+    await forvantaFel(som(A, (tx) => tx.query('update public.kokdelar set sak_id = $1 where kok_id = $2', [annasEgen, sommar])))
+    expect(await delar(sommar)).toEqual([brannare, kastrull, gas].sort())
+  })
+
+  it('rättigheterna: RLS är på, anon har inga, och delarna går inte att ändra', async () => {
+    const har = async (roll: string, tabell: string, vad: string) =>
+      (await db.query<{ r: boolean }>(`select has_table_privilege($1, $2, $3) as r`, [roll, `public.${tabell}`, vad])).rows[0].r
+    for (const t of ['kok', 'kokdelar']) {
+      for (const r of ['select', 'insert', 'update', 'delete']) expect(await har('anon', t, r), `${t} ${r}`).toBe(false)
+      expect((await db.query(`select relrowsecurity from pg_class where oid = 'public.${t}'::regclass`)).rows).toEqual([{ relrowsecurity: true }])
+    }
+    expect(await har('authenticated', 'kokdelar', 'update')).toBe(false)
+    expect(await kanAnropa('anon', 'public.spara_kok(uuid, text, uuid[])')).toBe(false)
+  })
+
+  it('nyckeln stoppar en del från någon annans förråd även förbi RLS', async () => {
+    const bertils = await sak(B, 'Bertils kåsa')
+    await expect(db.query('insert into public.kokdelar (kok_id, sak_id, user_id) values ($1, $2, $3)', [sommar, bertils, A])).rejects.toThrow()
+    await expect(db.query('insert into public.kokdelar (kok_id, sak_id, user_id) values ($1, $2, $3)', [sommar, bertils, B])).rejects.toThrow()
+  })
+
+  it('anon når inga kök', async () => {
+    await forvantaFel(somAnon((tx) => tx.query('select 1 from public.kok')))
+    await forvantaFel(somAnon((tx) => tx.query('select 1 from public.kokdelar')))
+  })
+
+  it('en sak som tas bort eller flyttas ur Kök försvinner ur köket, och ett borttaget kök lämnar sakerna kvar', async () => {
+    const tandare = await sak(A, 'Annas tändare')
+    const spork = await sak(A, 'Annas spork')
+    const kok = await spara(A, null, 'Köket som tas bort', [tandare, spork, brannare])
+    await som(A, (tx) => tx.query('delete from public.forradssaker where id = $1', [tandare]))
+    await som(A, (tx) => tx.query(`update public.forradssaker set kategori = 'ovrigt' where id = $1`, [spork]))
+    expect(await delar(kok)).toEqual([brannare])
+    await som(A, (tx) => tx.query(`update public.forradssaker set kategori = 'kok' where id = $1`, [spork]))
+    expect(await delar(kok)).toEqual([brannare])
+    await som(A, (tx) => tx.query('delete from public.kok where id = $1', [kok]))
+    expect(await delar(kok)).toEqual([])
+    expect((await db.query('select 1 from public.forradssaker where id = any($1)', [[brannare, spork]])).rows).toHaveLength(2)
+  })
+
+  it('ett kök har högst 50 delar', async () => {
+    const fler: string[] = []
+    for (let i = 0; i < 51; i++) fler.push(await sak(A, `Kåsa ${i}`))
+    await expect(spara(A, null, 'För stort', fler)).rejects.toThrow(/högst 50/)
+    const kok = await spara(A, null, 'Fullt', fler.slice(0, 50))
+    await forvantaFel(som(A, (tx) => tx.query('insert into public.kokdelar (kok_id, sak_id) values ($1, $2)', [kok, fler[50]])))
+    await som(A, (tx) => tx.query('delete from public.forradssaker where id = any($1)', [fler]))
+    await som(A, (tx) => tx.query('delete from public.kok where id = $1', [kok]))
+  })
+
+  it('ett konto med kök går att ta bort, och köken försvinner med det', async () => {
+    const K = '00000000-0000-0000-0000-0000000000c3'
+    await db.query(`insert into auth.users (id, email) values ('${K}', 'egnakok@exempel.se')`)
+    const b = await sak(K, 'Brännare', 'kok', 'brannare')
+    await spara(K, null, 'Mitt kök', [b])
+    await db.query('delete from auth.users where id = $1', [K])
+    expect((await db.query('select 1 from public.kok where user_id = $1', [K])).rows).toHaveLength(0)
+  })
+})
+
+describe('egna kök: köken från kok_id flyttas', () => {
+  const fil = fs.readdirSync(path.join(import.meta.dirname, 'migrations')).find((f) => f.endsWith('_egna_kok.sql'))!
+  let gammal: PGlite
+  const id = (n: string) => `00000000-0000-0000-0000-0000000005${n}`
+
+  beforeAll(async () => {
+    gammal = await nyDatabas((f) => f < fil)
+    // Anna har två brännare med samma namn, båda med delar, och en ensam brännare. Bertil har ett komplett kök med gas.
+    await gammal.exec(`
+      insert into auth.users (id, email) values ('${A}', 'anna@exempel.se'), ('${B}', 'bertil@exempel.se');
+      insert into public.forradssaker (id, user_id, namn, kategori, underkategori, skapad) values
+        ('${id('01')}', '${A}', 'Primus Lite+', 'kok', 'brannare', '2026-01-01'),
+        ('${id('02')}', '${A}', 'primus lite+', 'kok', 'brannare', '2026-02-01'),
+        ('${id('03')}', '${A}', 'Ensam brännare', 'kok', 'brannare', '2026-01-01'),
+        ('${id('05')}', '${A}', 'Primus Lite+ (2)', 'kok', 'brannare', '2026-01-15'),
+        ('${id('06')}', '${A}', '${'Långt namn '.repeat(5)}', 'kok', 'komplett_kok', '2026-03-01'),
+        ('${id('04')}', '${B}', 'Trangia 27', 'kok', 'komplett_kok', '2026-01-01');
+      insert into public.forradssaker (id, user_id, namn, kategori, underkategori, kok_id) values
+        ('${id('11')}', '${A}', 'Kastrull', 'kok', 'kastrull', '${id('01')}'),
+        ('${id('12')}', '${A}', 'Gas', 'kok', 'bransle', '${id('01')}'),
+        ('${id('13')}', '${A}', 'Gas två', 'kok', 'bransle', '${id('02')}'),
+        ('${id('14')}', '${B}', 'Sprit', 'kok', 'bransle', '${id('04')}'),
+        ('${id('15')}', '${A}', 'Gas tre', 'kok', 'bransle', '${id('05')}'),
+        ('${id('16')}', '${A}', 'Gas fyra', 'kok', 'bransle', '${id('06')}');
+    `)
+    await korMigreringar(gammal, (f) => f >= fil)
+  })
+
+  it('varje brännare med delar blir ett kök med brännarens namn, och ett upptaget namn får en siffra', async () => {
+    const r = await gammal.query<{ user_id: string; namn: string; delar: string[] }>(`
+      select k.user_id, k.namn, array_agg(d.sak_id::text order by d.sak_id) as delar
+        from public.kok k join public.kokdelar d on d.kok_id = k.id group by k.id order by k.user_id, k.namn`)
+    expect(r.rows).toEqual([
+      { user_id: A, namn: 'Långt namn Långt namn Långt namn Långt n', delar: [id('06'), id('16')] },
+      { user_id: A, namn: 'Primus Lite+', delar: [id('01'), id('11'), id('12')] },
+      { user_id: A, namn: 'Primus Lite+ (2)', delar: [id('05'), id('15')] },
+      { user_id: A, namn: 'primus lite+ (3)', delar: [id('02'), id('13')] },
+      { user_id: B, namn: 'Trangia 27', delar: [id('04'), id('14')] },
+    ])
+  })
+
+  it('kok_id töms', async () => {
+    const r = await gammal.query('select 1 from public.forradssaker where kok_id is not null')
+    expect(r.rows).toHaveLength(0)
   })
 })
 

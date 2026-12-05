@@ -6,6 +6,7 @@ import { TomtLage } from '@/components/app/TomtLage'
 import { Button } from '@/components/ui/button'
 import { formateraVikt, underkategoriFor } from '@/moduler/utrustning/logik/forrad'
 import { BRANSLE, bransleMed, bransleRubrik, gemensamtSystem, KOKKARL, KOKVARMARE, kokvikt, passarMed, passarMedRubrik, sakerForKok } from '@/moduler/utrustning/logik/kokkarl'
+import { nyttKoknamn } from '@/moduler/utrustning/logik/egnaKok'
 import { visaEgenskaper } from '@/moduler/utrustning/logik/produktegenskaper'
 import { produktnamn } from '@/moduler/utrustning/logik/produktsok'
 import { supabase } from '@/lib/supabase'
@@ -40,28 +41,33 @@ function Radinnehall({ p, under }: { p: Katalogprodukt; under: string }) {
 }
 
 /**
- * Sparar köket i förrådet: brännaren, om den inte redan finns, och delarna kopplade till den med kok_id.
- * kokId är brännaren i förrådet när den är känd. Annars används den första som inte själv hör till ett annat kök.
- * Ger true om något gick fel.
+ * Sparar köket i förrådet: brännaren, om den inte redan finns, och delarna som egna saker, och ett eget kök med dem
+ * med brännarens namn ("Primus Lite+ (2)" om namnet redan finns). kokId är brännaren i förrådet när den är känd.
+ * Annars används den första med samma produkt. Ger true om något gick fel.
  */
 async function sparaKok(produkt: Katalogprodukt, saker: ReturnType<typeof sakerForKok>, brannarenFinns: boolean, kokId?: string): Promise<boolean> {
   if (!supabase) return true
   const delar = brannarenFinns ? saker : saker.slice(1)
-  const kok = kokId
+  const brannare = kokId
     ? { data: { id: kokId }, error: null }
     : brannarenFinns
-      ? await supabase.from('forradssaker').select('id').eq('produkt_id', produkt.id).is('kok_id', null).order('skapad').limit(1).maybeSingle()
+      ? await supabase.from('forradssaker').select('id').eq('produkt_id', produkt.id).order('skapad').limit(1).maybeSingle()
       : await supabase.from('forradssaker').insert(saker[0]).select('id').single()
-  if (kok.error) return true
+  if (brannare.error) return true
   if (delar.length === 0) return false
-  const { error } = await supabase.from('forradssaker').insert(delar.map((d) => ({ ...d, kok_id: kok.data?.id ?? null })))
+  const nya = await supabase.from('forradssaker').insert(delar).select('id')
+  if (nya.error) return true
+  const befintliga = await supabase.from('kok').select('namn')
+  const namn = nyttKoknamn(produktnamn(produkt), befintliga.data ?? [])
+  const ids = [...(brannare.data?.id ? [brannare.data.id] : []), ...(nya.data ?? []).map((d) => d.id as string)]
+  const { error } = await supabase.rpc('spara_kok', { kok: null, namn, delar: ids })
   return Boolean(error)
 }
 
 /**
  * Det som passar ihop med produkten i köket: kokkärl, stekpannor och bränsle till en brännare eller ett komplett kök,
  * och brännare och kompletta kök till ett kokkärl eller ett bränsle. På en brännare kan man lägga till kokkärl och
- * bränsle i "Ditt kök", som visar den sammanlagda vikten och lägger delarna i förrådet kopplade till brännaren.
+ * bränsle i "Ditt kök", som visar den sammanlagda vikten och lägger delarna i förrådet som ett eget kök med brännarens namn.
  */
 export function PassarMed({
   produkt,
@@ -133,7 +139,7 @@ export function PassarMed({
   const vaxla = (p: Katalogprodukt) => {
     const namn = [p.marke, p.modell, p.version].filter(Boolean).join(' ')
     setBesked(null)
-    setStatus(arVald(p) ? `Borttagen ur ditt kök: ${namn}` : `Tillagd i ditt kök: ${namn}`)
+    setStatus(arVald(p) ? `Borttagen ur köket: ${namn}` : `Tillagd i köket: ${namn}`)
     setValda((v) => (v.some((x) => x.id === p.id) ? v.filter((x) => x.id !== p.id) : [...v, p]))
   }
 
@@ -149,7 +155,15 @@ export function PassarMed({
       return
     }
     onSparat(brannarenFinns ? valda : [produkt, ...valda])
-    setBesked({ fel: false, text: saker.length === 1 ? 'En sak ligger nu i förrådet.' : `${saker.length} saker ligger nu i förrådet.` })
+    setBesked({
+      fel: false,
+      text:
+        valda.length > 0
+          ? `Köket ligger nu under Egna kök i förrådet, med ${saker.length === 1 ? '1 ny sak' : `${saker.length} nya saker`}.`
+          : saker.length === 1
+            ? 'En sak ligger nu i förrådet.'
+            : `${saker.length} saker ligger nu i förrådet.`,
+    })
     setValda(() => [])
     // Knappen försvinner, så fokus flyttas till beskedet.
     requestAnimationFrame(() => beskedRef.current?.focus())
@@ -228,7 +242,7 @@ export function PassarMed({
           {valda.length > 0 && (
             <>
               <h3 ref={kokRubrik} tabIndex={-1} className="font-heading text-lg font-semibold focus:outline-none">
-                Ditt kök
+                Köket du bygger
               </h3>
               <ul className="space-y-2 text-sm">
                 <li className="flex justify-between gap-3">
@@ -249,7 +263,7 @@ export function PassarMed({
                           vaxla(v)
                           kokRubrik.current?.focus()
                         }}
-                        aria-label={`Ta bort ${v.modell} ur ditt kök`} className={ikonKnappStil()}>
+                        aria-label={`Ta bort ${v.modell} ur köket`} className={ikonKnappStil()}>
                         <X className="size-4" aria-hidden />
                       </button>
                     </span>
@@ -261,7 +275,7 @@ export function PassarMed({
                 <span className="tabular-nums">{formateraVikt(kokvikt([produkt, ...valda]))}</span>
               </p>
               <Button variant="outline" onClick={spara} disabled={sparar}>
-                {sparar ? 'Sparar …' : 'Lägg köket i förrådet'}
+                {sparar ? 'Sparar …' : 'Spara som eget kök'}
               </Button>
             </>
           )}
