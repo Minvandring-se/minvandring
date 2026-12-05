@@ -62,7 +62,7 @@ export function DittKok({ sak, alla, onAndrad }: { sak: Forradssak; alla: Forrad
   }
 
   const delar = kokdelar(sak, alla)
-  const { viktG, utanVikt } = kokensVikt(sak, delar)
+  const { viktG, utanVikt, ungefar } = kokensVikt(sak, delar)
   const { passar, ovriga } = kokkandidater(sak, alla)
   const kandidater = [...passar, ...ovriga]
 
@@ -74,8 +74,14 @@ export function DittKok({ sak, alla, onAndrad }: { sak: Forradssak; alla: Forrad
         </h3>
         {delar.length > 0 && (
           <p className="text-sm tabular-nums">
-            Väger <span className="font-semibold">{formateraVikt(viktG)}</span>
-            {utanVikt > 0 && <span className="text-muted-foreground"> ({utanVikt} utan vikt)</span>}
+            Väger{' '}
+            <span className="font-semibold">
+              {utanVikt > 0 ? 'minst ' : ungefar && <span aria-hidden>≈ </span>}
+              {utanVikt === 0 && ungefar && <span className="sr-only">ungefär </span>}
+              {formateraVikt(viktG)}
+            </span>
+            {utanVikt > 0 && <span className="text-muted-foreground"> · {utanVikt} {utanVikt === 1 ? 'vikt saknas' : 'vikter saknas'}</span>}
+            {utanVikt === 0 && ungefar && <span className="text-muted-foreground"> · uppskattad</span>}
           </p>
         )}
       </div>

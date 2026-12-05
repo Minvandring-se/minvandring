@@ -71,7 +71,19 @@ describe('kokkandidater', () => {
 describe('kokensVikt', () => {
   it('räknar köket och delarna med antal, och räknar det som saknar vikt', () => {
     const delar = [sak('k', 'kastrull', { vikt_g: 250 }), sak('g', 'bransle', { vikt_g: 390, antal: 2 }), sak('x', 'kastrull', { vikt_g: null })]
-    expect(kokensVikt(brannare, delar)).toEqual({ viktG: 100 + 250 + 780, utanVikt: 1 })
+    expect(kokensVikt(brannare, delar)).toEqual({ viktG: 100 + 250 + 780, utanVikt: 1, ungefar: true })
+  })
+})
+
+describe('kokensVikt och uppskattade vikter', () => {
+  it('är exakt bara när ingen del har en uppskattad katalogvikt', () => {
+    const egna = [sak('k', 'kastrull', { vikt_g: 250 })]
+    const egenBrannare = sak('b', 'brannare', { vikt_g: 80 })
+    expect(kokensVikt(egenBrannare, egna)).toEqual({ viktG: 330, utanVikt: 0, ungefar: false })
+    const granskad = sak('g', 'brannare', { vikt_g: 100 }, { typ: 'toppmonterat' })
+    granskad.produkter!.granskad = '2026-12-01'
+    expect(kokensVikt(granskad, egna).ungefar).toBe(false)
+    expect(kokensVikt(egenBrannare, [sak('u', 'kastrull', { vikt_g: 100 }, {})]).ungefar).toBe(true)
   })
 })
 
