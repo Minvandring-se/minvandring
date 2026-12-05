@@ -29,7 +29,7 @@ Filerna här ligger medvetet utanför `supabase/katalog/`, så att `npm run kata
 | Vandringsstavar | ✓ 2026-11-24 | ✓ 2026-11-24 | ✓ 2026-11-24 | ✓ 2026-11-24 | ✓ 2026-11-24 |
 | Pannlampor | ✓ 2026-11-24 | ✓ 2026-11-24 | ✓ 2026-11-24 | ✓ 2026-11-24 | ✓ 2026-11-24 |
 | Kläder (fleece från Patagonia och Rab 2026-11-26, underställ från Devold och Icebreaker 2026-11-26) | ✓ 2026-11-25 (dunjackor, regnkläder), 2026-11-26 (fleece: Fjällräven, Tierra, Houdini; underställ: Fjällräven, Tierra, Houdini, Woolpower), 2026-11-29 (vindkläder), 2026-12-02 (fleece), 2026-12-03 (underställ) | ✓ 2026-11-29 (vind- och regnkläder), 2026-12-01 (isolerjackor), 2026-12-02 (fleece), 2026-12-03 (underställ) | ✓ 2026-11-29 (regnkläder), 2026-12-01 (isolerjackor), 2026-12-02 (fleece), 2026-12-03 (underställ) | ✓ 2026-11-29 (vind- och regnkläder), 2026-12-01 (isolerjackor), 2026-12-02 (fleece), 2026-12-03 (underställ) | ✓ 2026-11-29 (vind- och regnkläder), 2026-12-01 (isolerjackor), 2026-12-02 (fleece), 2026-12-03 (underställ) |
-| Kängor (Hanwag hos tillverkaren 2026-11-28, Salomon, Merrell och Meindl 2026-11-29) | – | ✓ 2026-11-29 (LOWA och La Sportiva) | – | – | – |
+| Kängor (Hanwag hos tillverkaren 2026-11-28, Salomon, Merrell och Meindl 2026-11-29) | ✓ 2026-12-05 | ✓ 2026-12-05 | ✓ 2026-12-05 | ✓ 2026-12-05 | ✓ 2026-12-05 |
 
 Powerbanks och flaskor har gåtts igenom direkt hos tillverkarna 2026-11-27: NITECORE och BioLite (powerbanks) och HydraPak (flaskor och vattensäckar), samt Therm-a-Rest och NEMO (kuddar och sittunderlag). Byxor har gåtts igenom hos Fjällräven, Lundhags, Tierra, Haglöfs och Norrøna 2026-11-28, och kängor hos Hanwag samma dag. LOWA anger ingen vikt, så LOWA:s kängor hämtades från Outnorth 2026-11-29, liksom La Sportivas. Salomon, Merrell och Meindl gicks igenom hos tillverkarna samma dag.
 
@@ -101,3 +101,13 @@ Efter varje kommando som ändrar CSV:erna skapas en ny seed med `npm run katalog
 | Komperdell Wild Rambler | Finns inte på komperdell.com (sökning ger bara "Gray Rambler", en annan produkt). | Butiksrad. |
 
 Katadyn Gravity BeFree 3,0 l (vattenrening, inte stavar): tillverkarens produktblad för artikel 8020471 ger 404 och produkten finns inte på katadyn.com eller katadyngroup.com, så vikten 192 g är fortfarande inte bekräftad och raden har ingen nivå.
+
+## Kängors vikt per märke
+
+`packvikt_g` för kängor och vandringsskor är vikten för ett par. Regeln per märke lästes på tillverkarnas sidor 2026-12-05. Där det inte framgår om vikten gäller en sko eller ett par står talet odubblat med kommentaren "Det framgår inte om vikten gäller en sko eller ett par.", och raden får ingen nivå.
+
+| Regel | Märken |
+|---|---|
+| Per sko, dubblat | Arc'teryx ("Weight (1/2 pair)"), Asolo (1/2 pair, UK 8 och UK 5), Columbia ("½ pair", EU 42 och EU 38), Garmont ("1/2 pair 8 UK"), Graninge ("Vikt per känga", storlek 42), Icebug ("Single shoe weight", US M8 och US W7.5), KEEN ("Weight per shoe"), La Sportiva (hjälpsidan: "We weigh our shoes in half pair", EU 42 och EU 38), LOWA ("Single Shoe"), Merrell (halvt par), On ("How heavy an individual shoe"), Salomon ("Vikt per styck", tolkat som en sko), SCARPA (us.scarpa.com: "1/2 size 42", gäller alla SCARPA-rader), The North Face (anger både sko och par), Vivobarefoot ("en enda sko", EU 42 och EU 38), Xero Shoes ("per boot", US 9) och Alfa Munro ("pr shoe/boot"). |
+| Per par | Hanwag ("one pair size 8", UK 8 och UK 5) och Danner ("oz per pair"). |
+| Framgår inte | Alfa (utom Munro), adidas, Altra, Dolomite, Haglöfs, Halti, HOKA, INOV8, Jack Wolfskin, Lundhags, Mammut och Topo Athletic. Lundhags viktguide säger "Vikt per känga" men anger andra tal än produktsidorna, så de modeller där talen skiljer sig är utelämnade. |
