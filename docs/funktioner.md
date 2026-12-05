@@ -32,7 +32,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 |---|---|
 | Mitt förråd med produktkatalog | Finns |
 | Förrådet: Grunden, översikt, sök, kategori, sortering, lista och rutnät | Finns |
-| Ditt kök i förrådet: kokkärl och bränsle kopplade till brännaren, vikten för hela köket, och hela köket i packlistan i ett steg | Finns |
+| Egna kök i förrådet: kök med eget namn av saker ur förrådet (samma sak i flera kök), vikten för hela köket, och köket i packlistan där delar går att bocka ur för turen | Finns |
 | Önskelista, utlånat och pensionerat i förrådet | Senare |
 | Köpt, skick, turer och pris per natt för en sak | Senare |
 | Utrustningskatalog: sök och kategorifilter (`/utrustning`) | Finns |

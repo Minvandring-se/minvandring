@@ -11,7 +11,10 @@ export { SakPanel } from './komponenter/SakPanel'
 export { faltFran, formateraVikt, forvaldTyp, KATEGORIER, kategoriFor, medKategori, medUnderkategori, tolkaSak, TYPVAL, typEfterVal, underkategorierFor, underkategoriFor } from './logik/forrad'
 export type { KategoriNyckel, SakVarden, UnderkategoriNyckel } from './logik/forrad'
 // Används av packning.
-export { medKoket } from './logik/forradskok'
+export { useEgnaKok } from './hookar/useEgnaKok'
+// Används av packning.
+export { anvandsIText, kokssaker } from './logik/egnaKok'
+export type { Kok } from './logik/egnaKok'
 // Används av packning.
 export { granskning } from './logik/granskning'
 // Används av packning.
