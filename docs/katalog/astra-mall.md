@@ -188,7 +188,10 @@ marke;modell;version;underkategori;packvikt_g;minvikt_g;kon;viktstorlek;typ;memb
 - En rad per modell och kön, inte per storlek eller färg. Samma modell för herr och dam blir två rader. Mid, Low och en bred läst (Wide) är egna modeller när tillverkaren har dem som egna produkter, och skrivs i modellnamnet som tillverkaren skriver dem.
 - `version`: tomt, om inte tillverkaren har flera varianter under samma namn som inte syns i modellnamnet
 - `underkategori`: alltid `kangor`
-- `packvikt_g`: ett par, i gram. Anger tillverkaren vikten per sko: dubbla den och skriv "Tillverkaren anger X g per sko, packvikten är ett par." Framgår det inte om vikten gäller en sko eller ett par: skriv vikten som den står och skriv "Det framgår inte om vikten gäller en sko eller ett par." `minvikt_g`: lämna tomt
+- `packvikt_g`: ett par, i gram. Avgör per märke hur tillverkaren anger vikten och gör likadant på alla märkets rader. `minvikt_g`: lämna tomt
+  - Tillverkaren anger vikten per sko (till exempel "per shoe", "1/2 pair" eller "single shoe"): dubbla den och skriv "Tillverkaren anger X g per sko, packvikten är ett par."
+  - Tillverkaren anger vikten per par: skriv vikten som den står.
+  - Tillverkaren säger inte om vikten gäller en sko eller ett par: räkna vikten som en sko, dubbla den och skriv "Tillverkaren anger X g utan att säga om vikten gäller en sko eller ett par. Vikten räknas som en sko och packvikten är ett par." Raden får ingen granskad-nivå, eftersom antagandet inte är läst hos tillverkaren. Beslutet togs av grundarna 2026-12-05.
 - `kon`: `herr`, `dam` eller `unisex`
 - `viktstorlek`: storleken vikten gäller, med storlekssystemet som tillverkaren skriver det, till exempel `EU 42`, `UK 8` eller `US 9`. Tomt om tillverkaren inte anger storleken, och skriv då "Tillverkaren anger inte vilken storlek vikten gäller." i kommentaren
 - `typ`: `kanga` (skaftet går över fotleden, oftast Mid eller High), `vandringssko` (lågt skaft, oftast Low) eller `trailsko` (lätt, löparinspirerad sko som tillverkaren säljer för vandring)

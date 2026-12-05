@@ -429,7 +429,9 @@ export const SKOMATERIAL = ['lader', 'syntet', 'blandat'] as const
 
 /**
  * Kängor och vandringsskor. Vikten i packvikt_g gäller ett par. Anger tillverkaren vikten för en sko dubblas
- * den, och det står i kommentaren. Storleken vikten gäller står i viktstorlek, till exempel "42" eller "UK 8".
+ * den, och det står i kommentaren. Säger tillverkaren inte om vikten gäller en sko eller ett par räknas den
+ * som en sko och dubblas, och raden får ingen granskad-nivå (beslut 2026-12-05, se docs/katalog/README.md).
+ * Storleken vikten gäller står i viktstorlek, till exempel "42" eller "UK 8".
  */
 const KANGOR: Egenskap[] = [
   ...PLAGG,
