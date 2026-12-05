@@ -8,11 +8,11 @@ Formatet (kolumnerna) skiljer sig per kategori. Klistra in rätt block under "Fo
 
 ## Platser som skiljer sig per kategori
 
-| Plats | Tält och vindskydd | Sovsäckar och quilts | Liggunderlag | Ryggsäckar | Kök |
-|---|---|---|---|---|---|
-| {KATEGORI_BESKRIVNING} | tält, tarpar och vindsäckar som passar för vandring | sovsäckar och quilts | liggunderlag | vandringsryggsäckar och dagsryggsäckar för vandring | kök och brännare för vandring: toppmonterade gaskök, slangkök, systemkök, stormkök, spritkök, multibränslekök, vedkök och kök för fast bränsle |
-| {UTELAMNA} | biltält, taktält, campingtält, familjetält, glamping- och bomullstält, festtält, strandtält, popup-tält, isfiske- och bastutält, separata innertält och tillbehör. Riktmärke: tält tyngre än cirka 5 kg för två personer är oftast campingtält | campingsovsäckar, rektangulära täcken, sovsäckslakan, liners, resekuddar och tillbehör | luftmadrasser och bäddar för bil eller camping, tillbehör (reparationssatser, pumpar, lakan, kuddar) | vardags-, pendlar-, dator-, skol-, rese-, cykel-, löpar-, skid- och klätterryggsäckar, duffelväskor, midjeväskor, packpåsar, regnskydd och andra tillbehör | kök för gasolflaska (med slang och regulator), campingkök med två eller fler lågor, grillar, bordsspisar, gaspatroner och bränsle, kåsor och muggar, och tillbehör (vindskydd, patronstativ, tändare, reservdelar, brännare som säljs som reservdel). Stormkök med gasbrännare för skruvpatron (EN 417) ska med |
-| {MINVIKTSREGEL} | tält och tarpar gäller: anger tillverkaren bara en minimivikt (utan pinnar, linor, lock) och ingen totalvikt, lämna ute produkten, även om butiken anger en vikt. | sovsäckar gäller: bara en minimivikt och ingen totalvikt betyder utelämnad. Bara en vikt utan packpåse går in i `packvikt_g` med kommentar. | liggunderlag gäller: bara en minimivikt och ingen totalvikt betyder utelämnad. Bara en vikt utan packpåse eller pumpsäck går in i `packvikt_g` med kommentar. | ryggsäckar gäller: anger tillverkaren bara en minimivikt (utan höftbälte, lock eller ram) och ingen totalvikt, lämna ute produkten. | kök gäller: `packvikt_g` är hela förpackningen utan bränsle. Anger tillverkaren bara brännarens vikt för ett kök som säljs med kokkärl, och ingen totalvikt, lämna ute produkten. Skriv i kommentaren vad vikten omfattar. |
+| Plats | Tält och vindskydd | Sovsäckar och quilts | Liggunderlag | Ryggsäckar | Kök | Kängor |
+|---|---|---|---|---|---|---|
+| {KATEGORI_BESKRIVNING} | tält, tarpar och vindsäckar som passar för vandring | sovsäckar och quilts | liggunderlag | vandringsryggsäckar och dagsryggsäckar för vandring | kök och brännare för vandring: toppmonterade gaskök, slangkök, systemkök, stormkök, spritkök, multibränslekök, vedkök och kök för fast bränsle | vandringskängor och vandringsskor för herr och dam |
+| {UTELAMNA} | biltält, taktält, campingtält, familjetält, glamping- och bomullstält, festtält, strandtält, popup-tält, isfiske- och bastutält, separata innertält och tillbehör. Riktmärke: tält tyngre än cirka 5 kg för två personer är oftast campingtält | campingsovsäckar, rektangulära täcken, sovsäckslakan, liners, resekuddar och tillbehör | luftmadrasser och bäddar för bil eller camping, tillbehör (reparationssatser, pumpar, lakan, kuddar) | vardags-, pendlar-, dator-, skol-, rese-, cykel-, löpar-, skid- och klätterryggsäckar, duffelväskor, midjeväskor, packpåsar, regnskydd och andra tillbehör | kök för gasolflaska (med slang och regulator), campingkök med två eller fler lågor, grillar, bordsspisar, gaspatroner och bränsle, kåsor och muggar, och tillbehör (vindskydd, patronstativ, tändare, reservdelar, brännare som säljs som reservdel). Stormkök med gasbrännare för skruvpatron (EN 417) ska med | barnskor, sandaler och vattenskor, löparskor (också trailskor som säljs för löpning), vinterkängor och vinterstövlar med foder för snö, gummi- och jaktstövlar, approach- och klätterskor, tekniska bergsstövlar för alpin klättring och isklättring, vardags- och fritidsskor, tofflor och tillbehör (sulor, skosnören, damasker, skovård) |
+| {MINVIKTSREGEL} | tält och tarpar gäller: anger tillverkaren bara en minimivikt (utan pinnar, linor, lock) och ingen totalvikt, lämna ute produkten, även om butiken anger en vikt. | sovsäckar gäller: bara en minimivikt och ingen totalvikt betyder utelämnad. Bara en vikt utan packpåse går in i `packvikt_g` med kommentar. | liggunderlag gäller: bara en minimivikt och ingen totalvikt betyder utelämnad. Bara en vikt utan packpåse eller pumpsäck går in i `packvikt_g` med kommentar. | ryggsäckar gäller: anger tillverkaren bara en minimivikt (utan höftbälte, lock eller ram) och ingen totalvikt, lämna ute produkten. | kök gäller: `packvikt_g` är hela förpackningen utan bränsle. Anger tillverkaren bara brännarens vikt för ett kök som säljs med kokkärl, och ingen totalvikt, lämna ute produkten. Skriv i kommentaren vad vikten omfattar. | kängor gäller: `packvikt_g` är ett par. Anger tillverkaren vikten per sko: dubbla den och skriv det i kommentaren. Framgår det inte om vikten gäller en sko eller ett par: skriv vikten som den står och skriv det i kommentaren. |
 
 ---
 
@@ -178,3 +178,26 @@ marke;modell;version;underkategori;packvikt_g;typ;bransle_g;tomvikt_g;volym_l;ga
 - `volym_l`: bara för sprit, bensin och fotogen, med komma
 - `gasblandning`: bara för skruvpatroner, fri text som tillverkaren skriver, till exempel `propan, butan och isobutan`
 - En storlek per rad. Version är storleken, till exempel `230 g`
+
+### Kängor
+
+```
+marke;modell;version;underkategori;packvikt_g;minvikt_g;kon;viktstorlek;typ;membran;material;sula;pris_sek_ca;ean;kalla;kontrollerad_datum;kommentar
+```
+
+- En rad per modell och kön, inte per storlek eller färg. Samma modell för herr och dam blir två rader. Mid, Low och en bred läst (Wide) är egna modeller när tillverkaren har dem som egna produkter, och skrivs i modellnamnet som tillverkaren skriver dem.
+- `version`: tomt, om inte tillverkaren har flera varianter under samma namn som inte syns i modellnamnet
+- `underkategori`: alltid `kangor`
+- `packvikt_g`: ett par, i gram. Anger tillverkaren vikten per sko: dubbla den och skriv "Tillverkaren anger X g per sko, packvikten är ett par." Framgår det inte om vikten gäller en sko eller ett par: skriv vikten som den står och skriv "Det framgår inte om vikten gäller en sko eller ett par." `minvikt_g`: lämna tomt
+- `kon`: `herr`, `dam` eller `unisex`
+- `viktstorlek`: storleken vikten gäller, med storlekssystemet som tillverkaren skriver det, till exempel `EU 42`, `UK 8` eller `US 9`. Tomt om tillverkaren inte anger storleken, och skriv då "Tillverkaren anger inte vilken storlek vikten gäller." i kommentaren
+- `typ`: `kanga` (skaftet går över fotleden, oftast Mid eller High), `vandringssko` (lågt skaft, oftast Low) eller `trailsko` (lätt, löparinspirerad sko som tillverkaren säljer för vandring)
+- `membran`: tillverkarens namn på membranet, till exempel `GORE-TEX` eller `OutDry`. `Inget` när tillverkaren säger att skon saknar membran. Tomt om det inte framgår
+- `material`: ovandelen: `lader`, `syntet` eller `blandat` (läder och textil)
+- `sula`: fri text som tillverkaren skriver den, till exempel `Vibram Megagrip`
+- `pris_sek_ca`: tillverkarens ordinarie svenska pris i kronor, heltal. Tomt om det inte finns
+- Skriv i samma stil som befintliga rader av märket: Hanwag skriver damskorna med "Lady" i namnet, Salomon och Merrell skriver ut "GORE-TEX".
+- Byt i prompten punkt 3 och 6 under Uppgift, eftersom skor har en rad per modell och kön:
+  - 3: "Samma märke, modell och kön som redan finns ska INTE med i CSV:n. Matcha på modell, kön och gärna EAN (till exempel "GTX" och "GORE-TEX", eller "W" och "Lady")."
+  - 6: "Vikten gäller den storlek tillverkaren anger, och den skrivs i `viktstorlek`. Lämna inte ute en sko för att vikten bara anges för en storlek."
+  - Rubriken "Bara minvikt" blir "Vikten för kängor", och listan "Redan i katalogen" har kön i stället för version.
