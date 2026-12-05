@@ -68,7 +68,7 @@ import {
   valjKategori,
   type Listval,
 } from '@/moduler/utrustning/logik/forradslista'
-import { arKok, arKokdel, kokdelar, kokForDel } from '@/moduler/utrustning/logik/forradskok'
+import { arKok, arKokdel, kokdelar, kokensVikt, kokForDel } from '@/moduler/utrustning/logik/forradskok'
 import { granskning } from '@/moduler/utrustning/logik/granskning'
 import { felrapportLank } from '@/lib/kontakt'
 import { raddelar } from '@/moduler/utrustning/logik/forradsrad'
@@ -906,6 +906,48 @@ function Sakrader({ saker, etikett, gruppRubrik, ...radhjalp }: { saker: Forrads
 }
 
 /** En liten rostfärgad prick som säger att något saknas och går att fylla i. Bara en markering, texten bredvid bär betydelsen. */
+/**
+ * Vikten till höger i raden. Ett kök med delar visar vad hela köket väger, eftersom det är det man bär, med ≈ när
+ * någon del har uppskattad vikt och "minst" när någon del saknar vikt. Delarna står också på egna rader.
+ */
+function Radvikt({ sak, alla, egen }: { sak: Forradssak; alla: Forradssak[]; egen: boolean }) {
+  const delar = arKok(sak) ? kokdelar(sak, alla) : []
+  if (delar.length > 0) {
+    const { viktG, utanVikt, ungefar } = kokensVikt(sak, delar)
+    return (
+      <span className="shrink-0 text-right">
+        <span className="block font-bold tabular-nums">
+          {utanVikt > 0 ? 'minst ' : ungefar && <Ungefar />}
+          {formateraVikt(viktG)}
+        </span>
+        <span className="block text-xs text-muted-foreground">Med delarna</span>
+      </span>
+    )
+  }
+  return (
+    <span className="shrink-0 text-right">
+      {sak.vikt_g === null ? (
+        <span className="text-sm text-muted-foreground italic">
+          <Prick />
+          Ingen vikt
+        </span>
+      ) : (
+        <>
+          <span className="block font-bold tabular-nums">
+            {viktstatus(sak) === 'uppskattad' && <Ungefar />}
+            {formateraVikt(sak.antal * sak.vikt_g)}
+          </span>
+          {egen ? (
+            <span className="block text-xs text-muted-foreground">Egen vikt</span>
+          ) : (
+            viktstatus(sak) === 'uppskattad' && <span className="block text-xs text-muted-foreground">Uppskattad</span>
+          )}
+        </>
+      )}
+    </span>
+  )
+}
+
 function Prick() {
   return <span aria-hidden className="mr-1.5 inline-block size-2 rounded-full bg-accent align-middle" />
 }
@@ -982,26 +1024,7 @@ function Sakrad({
             </span>
           )}
         </span>
-        <span className="shrink-0 text-right">
-          {sak.vikt_g === null ? (
-            <span className="text-sm text-muted-foreground italic">
-              <Prick />
-              Ingen vikt
-            </span>
-          ) : (
-            <>
-              <span className="block font-bold tabular-nums">
-                {viktstatus(sak) === 'uppskattad' && <Ungefar />}
-                {formateraVikt(sak.antal * sak.vikt_g)}
-              </span>
-              {egen ? (
-                <span className="block text-xs text-muted-foreground">Egen vikt</span>
-              ) : (
-                viktstatus(sak) === 'uppskattad' && <span className="block text-xs text-muted-foreground">Uppskattad</span>
-              )}
-            </>
-          )}
-        </span>
+        <Radvikt sak={sak} alla={alla} egen={egen} />
         <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
       </button>
     </div>

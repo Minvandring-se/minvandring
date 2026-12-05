@@ -1,3 +1,4 @@
+import { viktstatus } from './forrad'
 import { BRANSLE, KOKKARL, KOKVARMARE, bransleMed, passarMed } from './kokkarl'
 import type { Forradssak } from '@/lib/typer'
 
@@ -46,12 +47,16 @@ export function kokkandidater(kok: Forradssak, saker: readonly Forradssak[]): { 
   return { passar, ovriga: lediga.filter((s) => !s.produkter) }
 }
 
-/** Vad köket väger med alla delar, i gram, och hur många av sakerna som saknar vikt. */
-export function kokensVikt(kok: Forradssak, delar: readonly Forradssak[]): { viktG: number; utanVikt: number } {
+/**
+ * Vad köket väger med alla delar, i gram, hur många av sakerna som saknar vikt och om någon vikt är uppskattad.
+ * En saknad vikt räknas inte som noll i det som visas: då är vikten bara en lägsta vikt.
+ */
+export function kokensVikt(kok: Forradssak, delar: readonly Forradssak[]): { viktG: number; utanVikt: number; ungefar: boolean } {
   const alla = [kok, ...delar]
   return {
     viktG: alla.reduce((summa, s) => summa + (s.vikt_g ?? 0) * s.antal, 0),
     utanVikt: alla.filter((s) => s.vikt_g === null).length,
+    ungefar: alla.some((s) => viktstatus(s) === 'uppskattad'),
   }
 }
 
