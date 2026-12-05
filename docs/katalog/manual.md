@@ -123,6 +123,8 @@ Ett stickprov visar inte att allt är rätt. Det fångar systematiska fel som fe
 
 **Butiksrader.** När tillverkaren saknar produktsida eller vikt får butikens sida användas. `kalla_typ` är `butik`, kommentaren börjar "Vikt och uppgifter från <butik>. ...", raden får aldrig `granskad_datum` eller `kontrollerad_datum`, och butikens vikt ställs aldrig mot tillverkarens.
 
+**Kängornas vikt.** `packvikt_g` för kängor och vandringsskor är alltid ett par. Säger tillverkaren inte om vikten gäller en sko eller ett par räknas talet som en sko och dubblas, och raden får ingen granskad-nivå, eftersom antagandet inte är läst hos tillverkaren. Kommentaren blir "Tillverkaren anger X g utan att säga om vikten gäller en sko eller ett par. Vikten räknas som en sko och packvikten är ett par." Beslutet togs av grundarna 2026-12-05. Regeln per märke står i tabellen "Kängors vikt per märke" i `README.md`.
+
 **Rader som tas bort.** Att ta bort en rad ur CSV:n tar inte bort den ur databasen. Det kräver en egen migrering (skillen `ny-migrering`).
 
 ## 7. Vem gör vad

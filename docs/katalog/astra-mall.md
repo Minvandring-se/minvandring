@@ -178,3 +178,18 @@ marke;modell;version;underkategori;packvikt_g;typ;bransle_g;tomvikt_g;volym_l;ga
 - `volym_l`: bara för sprit, bensin och fotogen, med komma
 - `gasblandning`: bara för skruvpatroner, fri text som tillverkaren skriver, till exempel `propan, butan och isobutan`
 - En storlek per rad. Version är storleken, till exempel `230 g`
+
+### Kängor och vandringsskor
+
+```
+marke;modell;version;underkategori;packvikt_g;minvikt_g;kon;viktstorlek;typ;membran;material;sula;pris_sek_ca;ean;kalla;kontrollerad_datum;kommentar
+```
+
+- `underkategori`: alltid `kangor`
+- `packvikt_g`: alltid ett par. Avgör per märke hur tillverkaren anger vikten och gör likadant på alla märkets rader:
+  - Tillverkaren anger vikten per sko (till exempel "per shoe", "1/2 pair", "single shoe"): dubbla talet. Kommentar: "Tillverkaren anger X g per sko, packvikten är ett par."
+  - Tillverkaren anger vikten per par: skriv talet som det är.
+  - Tillverkaren säger inte om vikten gäller en sko eller ett par: räkna talet som en sko och dubbla det. Kommentar: "Tillverkaren anger X g utan att säga om vikten gäller en sko eller ett par. Vikten räknas som en sko och packvikten är ett par." Raden får ingen granskad-nivå, eftersom antagandet inte är läst hos tillverkaren. Beslutet togs av grundarna 2026-12-05.
+- `kon`: `herr`, `dam` eller `unisex`. `viktstorlek`: storleken vikten gäller, till exempel `EU 42` eller `UK 8`, tomt om det inte framgår
+- `typ`: `kanga`, `vandringssko` eller `trailsko`. `material`: `lader`, `syntet` eller `blandat`. `membran`: fri text, `Inget` utan membran
+- Vinter-, jakt-, fritids-, löpar- och arbetsskor lämnas ute

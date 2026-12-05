@@ -104,10 +104,10 @@ Katadyn Gravity BeFree 3,0 l (vattenrening, inte stavar): tillverkarens produktb
 
 ## Kängors vikt per märke
 
-`packvikt_g` för kängor och vandringsskor är vikten för ett par. Regeln per märke lästes på tillverkarnas sidor 2026-12-05. Där det inte framgår om vikten gäller en sko eller ett par står talet odubblat med kommentaren "Det framgår inte om vikten gäller en sko eller ett par.", och raden får ingen nivå.
+`packvikt_g` för kängor och vandringsskor är vikten för ett par. Regeln per märke lästes på tillverkarnas sidor 2026-12-05. Där det inte framgår om vikten gäller en sko eller ett par räknas talet som en sko och dubblas, och raden får ingen nivå (beslut av grundarna 2026-12-05).
 
 | Regel | Märken |
 |---|---|
 | Per sko, dubblat | Arc'teryx ("Weight (1/2 pair)"), Asolo (1/2 pair, UK 8 och UK 5), Columbia ("½ pair", EU 42 och EU 38), Garmont ("1/2 pair 8 UK"), Graninge ("Vikt per känga", storlek 42), Icebug ("Single shoe weight", US M8 och US W7.5), KEEN ("Weight per shoe"), La Sportiva (hjälpsidan: "We weigh our shoes in half pair", EU 42 och EU 38), LOWA ("Single Shoe"), Merrell (halvt par), On ("How heavy an individual shoe"), Salomon ("Vikt per styck", tolkat som en sko), SCARPA (us.scarpa.com: "1/2 size 42", gäller alla SCARPA-rader), The North Face (anger både sko och par), Vivobarefoot ("en enda sko", EU 42 och EU 38), Xero Shoes ("per boot", US 9) och Alfa Munro ("pr shoe/boot"). |
 | Per par | Hanwag ("one pair size 8", UK 8 och UK 5) och Danner ("oz per pair"). |
-| Framgår inte | Alfa (utom Munro), adidas, Altra, Dolomite, Haglöfs, Halti, HOKA, INOV8, Jack Wolfskin, Lundhags, Mammut och Topo Athletic. Lundhags viktguide säger "Vikt per känga" men anger andra tal än produktsidorna, så de modeller där talen skiljer sig är utelämnade. |
+| Framgår inte, räknas som en sko och dubblas | Alfa (utom Munro), adidas, Altra, Dolomite, Haglöfs, Halti, HOKA, INOV8, Jack Wolfskin, Lundhags, Mammut och Topo Athletic. Lundhags viktguide säger "Vikt per känga" men anger andra tal än produktsidorna, så de modeller där talen skiljer sig är utelämnade. |
