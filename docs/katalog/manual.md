@@ -29,7 +29,7 @@ En genomgång är en butik och en kategori, till exempel Outdoorexperten och lig
    cut -d';' -f1-3 supabase/katalog/ryggsackar.csv | tail -n +2 | sed 's/;/ | /g' | sort
    ```
 
-   Byt filnamn efter kategori: `talt-och-vindskydd.csv`, `sovsackar.csv`, `liggunderlag.csv`, `ryggsackar.csv` eller `kok.csv`. `kok.csv` skapas vid den första kökgenomgången, så första gången är listan tom: skriv "Inga ännu." Listan ska vara hämtad från senaste main (`git pull` först), annars missar Astra det som nyss lagts in.
+   Byt filnamn efter kategori: `talt-och-vindskydd.csv`, `sovsackar.csv`, `liggunderlag.csv`, `ryggsackar.csv`, `kok.csv` eller `kangor.csv`. För kängor tas kön med, eftersom samma modell finns för herr och dam: `cut -d';' -f1,2,7 supabase/katalog/kangor.csv | tail -n +2 | sed 's/;/ | /g' | sort`. `kok.csv` skapas vid den första kökgenomgången, så första gången är listan tom: skriv "Inga ännu." Listan ska vara hämtad från senaste main (`git pull` först), annars missar Astra det som nyss lagts in.
 3. Skicka prompten. En butik och en kategori per körning.
 4. Spara svaret i mappen `Claude outputs/` (den ligger utanför Git): CSV:n som `<butik>-<kategori>.csv` och sammanfattningen som `<butik>-<kategori>-genomgang.md`.
 
