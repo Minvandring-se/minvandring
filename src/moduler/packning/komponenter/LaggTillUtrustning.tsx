@@ -7,7 +7,7 @@ import { Panel } from '@/components/ui/panel'
 import { SokFalt } from '@/components/ui/sokfalt'
 import { Select } from '@/components/ui/select'
 import { useId, useState } from 'react'
-import { faltFran, formateraVikt, KATEGORIER, kategoriFor, medKategori, medUnderkategori, tolkaSak, TYPVAL, typEfterVal, underkategorierFor, type SakVarden, medKoket } from '@/moduler/utrustning'
+import { faltFran, formateraVikt, KATEGORIER, kategoriFor, medKategori, medUnderkategori, tolkaSak, TYPVAL, typEfterVal, underkategorierFor, type SakVarden, anvandsIText, kokssaker, useEgnaKok } from '@/moduler/utrustning'
 import type { Bars } from '@/moduler/packning/logik/packlista'
 import type { Forradssak } from '@/lib/typer'
 
@@ -54,7 +54,19 @@ export function LaggTillUtrustning({
   const bars: Bars = vem === 'alla' ? { som: 'alla' } : { som: vem, id: mittId }
 
   const allaSaker = Array.isArray(saker) ? saker : []
-  const antalDelar = (kokId: string) => medKoket(kokId, allaSaker).length - 1
+  const { kok } = useEgnaKok()
+  const kokLista = Array.isArray(kok) ? kok : []
+  // Ett kök väljer alla sina delar, och en del går sedan att bocka ur för just den här turen.
+  const kokMedDelar = kokLista.map((k) => ({ kok: k, delar: kokssaker(k, allaSaker) })).filter((k) => k.delar.length > 0)
+  const valj = (ids: string[], ja: boolean) =>
+    setValda((v) => {
+      const ny = new Set(v)
+      for (const sakId of ids) {
+        if (ja) ny.add(sakId)
+        else ny.delete(sakId)
+      }
+      return ny
+    })
   const lista = Array.isArray(saker) ? saker.filter((s) => s.namn.toLowerCase().includes(sok.trim().toLowerCase())) : []
 
   async function spara() {
@@ -126,6 +138,40 @@ export function LaggTillUtrustning({
             {Array.isArray(saker) && lista.length === 0 && (
               <TomtLage kompakt text={saker.length === 0 ? 'Ditt förråd är tomt. Skriv in saken som en ny egen sak.' : 'Inga saker med det namnet.'} />
             )}
+            {kokMedDelar.length > 0 && !sok.trim() && (
+              <fieldset className="space-y-1">
+                <legend className="font-semibold">Egna kök</legend>
+                <p className="text-sm text-muted-foreground">Välj ett kök, så väljs alla delar. Bocka sedan ur det du inte behöver på den här turen.</p>
+                <ul className="divide-y divide-border">
+                  {kokMedDelar.map(({ kok: k, delar }) => {
+                    const antalValda = delar.filter((d) => valda.has(d.id)).length
+                    const alla = antalValda === delar.length
+                    return (
+                      <li key={k.id}>
+                        <label className="flex min-h-11 cursor-pointer items-center gap-3 py-2">
+                          <input
+                            type="checkbox"
+                            checked={alla}
+                            // Några av delarna valda: rutan visar ett streck.
+                            ref={(el) => {
+                              if (el) el.indeterminate = antalValda > 0 && !alla
+                            }}
+                            onChange={() => valj(delar.map((d) => d.id), !alla)}
+                            className="size-5 shrink-0 accent-primary"
+                          />
+                          <span className="min-w-0 flex-1 break-words">
+                            {k.namn}
+                            <span className="block text-sm text-muted-foreground">
+                              {antalValda > 0 && !alla ? `${antalValda} av ${delar.length} delar valda` : delar.length === 1 ? '1 del' : `${delar.length} delar`}
+                            </span>
+                          </span>
+                        </label>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </fieldset>
+            )}
             {lista.length > 0 && (
               <ul className="divide-y divide-border">
                 {lista.map((s) => (
@@ -134,25 +180,13 @@ export function LaggTillUtrustning({
                       <input
                         type="checkbox"
                         checked={valda.has(s.id)}
-                        onChange={(e) =>
-                          setValda((v) => {
-                            // Ett kök i förrådet väljs med sina kokkärl och sitt bränsle.
-                            const ny = new Set(v)
-                            for (const sakId of medKoket(s.id, allaSaker)) {
-                              if (e.target.checked) ny.add(sakId)
-                              else ny.delete(sakId)
-                            }
-                            return ny
-                          })
-                        }
+                        onChange={(e) => valj([s.id], e.target.checked)}
                         className="size-5 shrink-0 accent-primary"
                       />
                       <span className="min-w-0 flex-1 break-words">
                         {s.namn}
                         {iListan.has(s.id) && <span className="block text-sm font-medium text-primary">Finns i listan</span>}
-                        {antalDelar(s.id) > 0 && (
-                          <span className="block text-sm text-muted-foreground">Med {antalDelar(s.id) === 1 ? '1 del' : `${antalDelar(s.id)} delar`} ur ditt kök</span>
-                        )}
+                        {anvandsIText(s.id, kokLista) && <span className="block text-sm text-muted-foreground">{anvandsIText(s.id, kokLista)}</span>}
                       </span>
                       <span className="shrink-0 text-sm tabular-nums">{s.vikt_g === null ? 'Ingen vikt' : formateraVikt(s.vikt_g * s.antal)}</span>
                     </label>

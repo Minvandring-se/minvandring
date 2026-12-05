@@ -141,6 +141,10 @@ Genomgången gjordes 2026-11-22 mot `docs/designforslag.md`, `docs/skisser/desig
 
 Inte kontrollerat än: tomt förråd, tangentbordsfokus och den utfällda detaljen med "Produktuppgifterna har inte granskats". Titta på dem med skillen `kor-appen` när vi bygger.
 
+## Den gamla kopplingen för köket
+
+Sedan `egna_kok` (2026-12-05) ligger köken i `kok` och `kokdelar`, och appen använder inte längre `forradssaker.kok_id`. Migreringen tömde kolumnen. Kolumnen, främmande nyckeln `forradssaker_kok_samma_agare`, checken `forradssaker_kok_inte_sig_sjalv`, indexet `forradssaker_kok_id` och triggern `skydda_forradskok` kan tas bort i en egen migrering när den nya versionen har varit ute ett tag, tillsammans med testerna under "köket i förrådet" i `supabase/rls.test.ts`.
+
 ## Fiske och jakt
 
 Idé: ge dem som fiskar eller jagar på vandringen plats för det i appen. Tre delar, i den ordning de bör byggas:
