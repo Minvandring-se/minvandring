@@ -227,7 +227,7 @@ export function LaggTillHelaTuren({
             ? 'Allt som gruppen behöver under turen.'
             : `Det ${bara ? 'du' : 'en person'} behöver per vandringsdag. Inköpslistan räknar med ${vandringsdagar <= 1 ? '1 dag' : `${vandringsdagar} dagar`}.`}{' '}
           {barare === ALLA_DELAR
-            ? 'Var och en bär sin del, och den hamnar i var och ens inköpslista.'
+            ? 'Var och en bär och köper sin egen del.'
             : vem === 'valda' || !mittDeltagareId
               ? 'Det hamnar i inköpslistan hos den som bär.'
               : 'Du bär det, och det hamnar i din inköpslista.'}

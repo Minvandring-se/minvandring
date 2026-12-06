@@ -7366,8 +7366,8 @@ describe('Alla delar i matplanen', () => {
     const id = await lagg(DB, 1, 'middag', true)
     expect(await rader('select alla_delar, bars_av from public.maltider where id = $1', [id])).toEqual([{ alla_delar: true, bars_av: null }])
     // Bärare och Alla delar samtidigt stoppas av checken, både när raden läggs till och när den ändras.
-    await forvantaFel(som(DB, (tx) => tx.query('insert into public.maltider (tur_id, dag, maltid, ratt_id, alla_delar, bars_av) values ($1, 1, $2, $3, true, $4)', [tur, 'lunch', ratt, agaren])))
-    await forvantaFel(som(DB, (tx) => tx.query('update public.maltider set bars_av = $2 where id = $1', [id, agaren])))
+    await expect(som(DB, (tx) => tx.query('insert into public.maltider (tur_id, dag, maltid, ratt_id, alla_delar, bars_av) values ($1, 1, $2, $3, true, $4)', [tur, 'lunch', ratt, agaren]))).rejects.toThrow(/maltider_alla_delar_utan_barare/)
+    await expect(som(DB, (tx) => tx.query('update public.maltider set bars_av = $2 where id = $1', [id, agaren]))).rejects.toThrow(/maltider_alla_delar_utan_barare/)
     // Byta till en bärare för hela raden, och tillbaka, i samma uppdatering.
     await som(DB, (tx) => tx.query('update public.maltider set bars_av = $2, alla_delar = false where id = $1', [id, agaren]))
     expect(await rader('select alla_delar, bars_av from public.maltider where id = $1', [id])).toEqual([{ alla_delar: false, bars_av: agaren }])
@@ -7379,8 +7379,8 @@ describe('Alla delar i matplanen', () => {
     const id = await lagg(DA, null, 'turen', true)
     expect(await rader('select maltid, alla_delar, delas from public.maltider where id = $1', [id])).toEqual([{ maltid: 'turen', alla_delar: true, delas: false }])
     // Kaffe för hela gruppen delas inte upp: varken som ny rad eller genom att göra en rad med Alla delar till gruppens.
-    await forvantaFel(som(DA, (tx) => tx.query(`insert into public.maltider (tur_id, maltid, ratt_id, alla_delar, delas) values ($1, 'turen', $2, true, true)`, [tur, ratt])))
-    await forvantaFel(som(DA, (tx) => tx.query('update public.maltider set delas = true where id = $1', [id])))
+    await expect(som(DA, (tx) => tx.query(`insert into public.maltider (tur_id, maltid, ratt_id, alla_delar, delas) values ($1, 'turen', $2, true, true)`, [tur, ratt]))).rejects.toThrow(/maltider_alla_delar_inte_delas/)
+    await expect(som(DA, (tx) => tx.query('update public.maltider set delas = true where id = $1', [id]))).rejects.toThrow(/maltider_alla_delar_inte_delas/)
     // Byter man till hela gruppen får raden en bärare i samma uppdatering.
     await som(DA, (tx) => tx.query('update public.maltider set delas = true, alla_delar = false, bars_av = $2 where id = $1', [id, agaren]))
     expect(await rader('select alla_delar, delas, bars_av from public.maltider where id = $1', [id])).toEqual([{ alla_delar: false, delas: true, bars_av: agaren }])
@@ -7412,10 +7412,24 @@ describe('Alla delar i matplanen', () => {
     await forvantaFel(lagg(DUTOM, 3, 'lunch', true))
   })
 
+  it('slapp_ratt, spara_egen_ratt för hela gruppen och en borttagen ätare krockar inte med Alla delar', async () => {
+    const id = await lagg(DA, 1, 'frukost', true)
+    const slappt = await som(DC, (tx) => tx.query<{ ok: boolean }>('select public.slapp_ratt($1) as ok', [id]))
+    expect(slappt.rows[0].ok).toBe(false)
+    expect(await rader('select alla_delar, bars_av from public.maltider where id = $1', [id])).toEqual([{ alla_delar: true, bars_av: null }])
+    await som(DA, (tx) => tx.query(`select public.spara_egen_ratt($1, null, 'Kaffe', '[]'::jsonb, null, 'turen', 0, false, true)`, [tur]))
+    expect(await rader(`select m.alla_delar, m.delas from public.maltider m join public.ratter r on r.id = m.ratt_id where r.namn = 'Kaffe' and m.tur_id = $1`, [tur])).toEqual([{ alla_delar: false, delas: true }])
+    // En ätare som tas bort ur turen: raden finns kvar med Alla delar.
+    const utan = (await som(DA, (tx) => tx.query<{ id: string }>(`insert into public.deltagare (tur_id, namn) values ($1, 'Utan konto') returning id`, [tur]))).rows[0].id
+    await som(DA, (tx) => tx.query('insert into public.maltid_atare (tur_id, maltid_id, deltagare_id) values ($1, $2, $3)', [tur, id, utan]))
+    await som(DA, (tx) => tx.query('delete from public.deltagare where id = $1', [utan]))
+    expect(await rader('select alla_delar, bars_av from public.maltider where id = $1', [id])).toEqual([{ alla_delar: true, bars_av: null }])
+  })
+
   it('Kopiera tur tar med Alla delar', async () => {
     const ny = (await som(DB, (tx) => tx.query<{ id: string }>('select public.kopiera_tur($1, $2, null) as id', [tur, 'Kopia med delar']))).rows[0].id
-    const gamla = await rader('select dag, maltid, alla_delar from public.maltider where tur_id = $1 order by maltid, dag', [tur])
-    const kopior = await rader('select dag, maltid, alla_delar, bars_av from public.maltider where tur_id = $1 order by maltid, dag', [ny])
+    const gamla = await rader('select dag, maltid, alla_delar from public.maltider where tur_id = $1 order by maltid, dag, alla_delar, sortering', [tur])
+    const kopior = await rader('select dag, maltid, alla_delar, bars_av from public.maltider where tur_id = $1 order by maltid, dag, alla_delar, sortering', [ny])
     expect(kopior.map(({ bars_av: _b, ...k }) => k)).toEqual(gamla)
     expect(kopior.some((k) => k.alla_delar)).toBe(true)
     expect(kopior.every((k) => k.bars_av === null)).toBe(true)

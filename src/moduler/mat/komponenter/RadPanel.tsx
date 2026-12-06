@@ -139,6 +139,9 @@ export function RadPanel({
               if (v === 'grupp' && barare === ALLA_DELAR) setBarare(null)
             }}
           />
+          <p role="status" className="text-sm text-muted-foreground">
+            {grupp && 'Det som är för hela gruppen delas inte upp, så en person bär det.'}
+          </p>
         </div>
       )}
       <VemAterOchBar

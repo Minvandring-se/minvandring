@@ -68,7 +68,8 @@ export function Barare({
       <Backpack className={cn('shrink-0 text-muted-foreground', storlek === 'liten' ? 'size-3.5' : 'size-4')} />
       {barare.slice(0, 2).map((id) =>
         id === ALLA_DELAR ? (
-          <span key={id} className={cn('font-medium whitespace-nowrap text-muted-foreground', storlek === 'liten' ? 'text-[11px]' : 'text-xs')}>
+          // I rutnätets små rutor står orden på två rader, så att rättens namn får plats.
+          <span key={id} className={cn('font-medium text-muted-foreground', storlek === 'liten' ? 'w-min text-center text-[10px] leading-[1.1]' : 'text-xs whitespace-nowrap')}>
             Alla delar
           </span>
         ) : (

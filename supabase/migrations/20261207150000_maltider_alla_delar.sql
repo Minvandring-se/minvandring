@@ -127,3 +127,6 @@ begin
   return ny;
 end;
 $$;
+
+revoke execute on function public.kopiera_tur(uuid, text, date) from public, anon;
+grant execute on function public.kopiera_tur(uuid, text, date) to authenticated;
