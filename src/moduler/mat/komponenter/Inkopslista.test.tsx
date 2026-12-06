@@ -55,7 +55,7 @@ describe('Inkopslista', () => {
     expect(html).toContain('Ingen köper än')
     expect(html).toContain('Hela gruppen')
     expect(html).toContain('Mina inköp')
-    expect(html).toContain('1 av 2 klara')
+    expect(html).toContain('1 av 3 klara')
     // Ägaren bockar åt Oscar och Lisa, men det som ingen köper har ingen ruta. Rutorna är runda.
     expect(html.match(/type="checkbox"/g)?.length).toBe(1 + 2)
     expect(html).toContain('rounded-full border-2')

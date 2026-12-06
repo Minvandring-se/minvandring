@@ -330,14 +330,14 @@ describe('matvikten per bärare', () => {
 })
 
 describe('inkopsraknare', () => {
-  it('räknar bara raderna som visas och som någon köper', () => {
+  it('räknar allt i raderna som visas, också det som ingen köper än', () => {
     const rader = [
       { kopare: 'oscar', klart: true, hemifran: false },
       { kopare: 'oscar', klart: false, hemifran: false },
       { kopare: 'erik', klart: true, hemifran: false },
       { kopare: null, klart: false, hemifran: false },
     ]
-    expect(inkopsraknare(rader)).toEqual({ klara: 2, totalt: 3 })
+    expect(inkopsraknare(rader)).toEqual({ klara: 2, totalt: 4 })
     expect(inkopsraknare(rader.filter((r) => r.kopare === 'oscar'))).toEqual({ klara: 1, totalt: 2 })
   })
 })
@@ -352,7 +352,7 @@ describe('köpt och hemifrån', () => {
       { kopare: 'erik', klart: false, hemifran: true },
       { kopare: null, klart: false, hemifran: false },
     ]
-    expect(inkopsraknare(rader)).toEqual({ klara: 3, totalt: 4 })
+    expect(inkopsraknare(rader)).toEqual({ klara: 3, totalt: 5 })
     const { kvar, klara } = delaKlara(rader)
     expect(kvar).toEqual([rader[1], rader[4]])
     expect(klara).toEqual([rader[0], rader[2], rader[3]])

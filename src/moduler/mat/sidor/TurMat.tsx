@@ -32,7 +32,7 @@ import { kostForNamngivetLivsmedel } from '@/moduler/mat/logik/livsmedelsgrupper
 import { atareFor, bararval, dagarUtanforTuren, dagssummor, MALTIDER, maltidsrutaId, matdagar, matstatus, matsummering, platsText, rattPerPortion, ratterSomSaknar, saknadeMaltider, saknasPerPerson, turlage, type Matdag as Dag } from '@/moduler/mat/logik/mat'
 import { barradUtanBarare, kortaNamn, kortnamn, kortDatum, tolkaVisa, rutnyckel, statusdelar, utfallningsnyckel, type Personbehov, type Statusmal } from '@/moduler/mat/logik/matsedel'
 import { dagensDatum } from '@/lib/datum'
-import { arAvklarad, handlingslista, matviktPerBarare, onodigaKop, type Handlarad } from '@/moduler/mat/logik/handlingslista'
+import { handlingslista, inkopsraknare, matviktPerBarare, onodigaKop, type Handlarad } from '@/moduler/mat/logik/handlingslista'
 import { personfarger } from '@/lib/personfarg'
 import type { DeltagareRad, Maltid, Maltidsrad, Turmatrad } from '@/lib/typer'
 import { matvikter } from '@/moduler/mat/logik/matvikt'
@@ -189,7 +189,9 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
     .map((d) => ({ id: d.id, namn: d.namn, g: (matvikt.perBarare.get(d.id) ?? 0) + (hundmat.get(d.id) ?? 0) }))
     .filter((p) => p.g > 0)
   const inkop = handlingslista(plan, dagar, personIds)
-  const attKopa = inkop.filter((r) => !arAvklarad(r)).length
+  // Samma räkning som "x av y klara" i listan: allt som ska köpas, också det som ingen köper än.
+  const raknare = inkopsraknare(inkop)
+  const attKopa = raknare.totalt - raknare.klara
 
   async function taBort(rad: Pick<Maltidsrad, 'id'>): Promise<boolean> {
     if (!(await taBortUrMaltid(rad.id))) {
