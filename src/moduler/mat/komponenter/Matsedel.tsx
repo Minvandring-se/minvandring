@@ -29,7 +29,7 @@ interface Borttagen {
 /**
  * Matsedeln: ett rutnät med dagar och måltider på dator och en dag i taget i mobil. En ruta, dagens namn och statusraden
  * öppnar dagvyn (?dagen=2, eller ?dagen=2-lunch med lunchen markerad). I mobil öppnar en ruta ett blad med bara
- * måltiden. Hela turen står under dagarna och före reservdagarna, och i mobil är den knappen Turen (?dag=turen). Den visade dagen i mobil är ?dag=, och ?visa= är personen i personfiltret (gamla ?min=1 är den inloggade). Den utfällda rätten och Ångra
+ * måltiden. Snacks och fika (Hela turen i koden) står under dagarna och före reservdagarna, och i mobil är den knappen Fika (?dag=turen). Den visade dagen i mobil är ?dag=, och ?visa= är personen i personfiltret (gamla ?min=1 är den inloggade). Den utfällda rätten och Ångra
  * hålls här, så att de står kvar när planen hämtas om efter en ändring.
  */
 export function Matsedel({

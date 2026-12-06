@@ -9,7 +9,9 @@ import { textknappStil } from '@/components/ui/knappStil'
 import { Sektion } from '@/components/ui/sektion'
 import { formateraVikt } from '@/lib/viktformat'
 import { platserText, type Barrad } from '@/moduler/mat/logik/mat'
-import type { Fordelning } from '@/moduler/mat/logik/vemBar'
+import { SNACKS_OCH_FIKA } from '@/moduler/mat/logik/helaTuren'
+import type { Fordelning, Personvikt } from '@/moduler/mat/logik/vemBar'
+import { Personvikter } from '@/moduler/mat/komponenter/Personvikter'
 import { cn, listbredd } from '@/lib/utils'
 
 /** Det som går att ångra: texten och raderna i maltider som får tillbaka ingen bärare. */
@@ -27,7 +29,7 @@ function vikttext(v: Vikt): string {
 }
 
 /**
- * Vem bär maten, per person. Överst vikten var och en bär, som uppdateras direkt. Sedan det som ingen bär, där ägare och
+ * Vem bär maten, per person. Överst Vikt per person med utrustning och mat, som uppdateras direkt. Sedan det som ingen bär, där ägare och
  * redigerare trycker på en persons initial för att göra hen till bärare och läsare tar en rad själva, och Fördela jämnt
  * med ett förslag först. Sist varje person med det hen bär, ihopfällt utom ens eget. Det man gör går att ångra.
  */
@@ -36,7 +38,8 @@ export function VemTarMedVad({
   saknar,
   personer,
   farger,
-  vikter,
+  personvikter,
+  lattast,
   viktFor,
   namn,
   reservmat,
@@ -59,8 +62,10 @@ export function VemTarMedVad({
   saknar: readonly Barrad[]
   personer: readonly Person[]
   farger: ReadonlyMap<string, string>
-  /** Matvikten varje deltagare bär, i gram. */
-  vikter: ReadonlyMap<string, number>
+  /** Vikten varje person bär: utrustning, mat och totalt. */
+  personvikter: ReadonlyMap<string, Personvikt>
+  /** Den som bär minst totalt, eller null. Får en ring och "lättast" i Vem bär?. */
+  lattast: string | null
   viktFor: (rad: Barrad) => Vikt
   /** Rättens namn som i matfliken, med påsens svenska namn. */
   namn: (rattId: string) => string
@@ -84,7 +89,7 @@ export function VemTarMedVad({
 }) {
   const barare = [...personer.map((p) => p.id), ...new Set(rader.map((r) => r.barsAv).filter((b): b is string => !!b && !personer.some((p) => p.id === b)))]
   const namnFor = (deltagareId: string) => personer.find((p) => p.id === deltagareId)?.namn ?? 'Inte längre med i turen'
-  const plats = (r: Barrad) => (r.helaTuren ? 'Hela turen' : platserText(r.platser))
+  const plats = (r: Barrad) => (r.helaTuren ? SNACKS_OCH_FIKA : platserText(r.platser))
   // Läsare väljer bara sig själva. Ägare och redigerare väljer vem som helst.
   const valbara = kanAndra ? personer : personer.filter((p) => p.id === mittDeltagareId)
 
@@ -94,15 +99,7 @@ export function VemTarMedVad({
         <p className="rounded-ruta border border-dashed border-border p-4 text-sm text-muted-foreground">När ni har lagt rätter i matplanen syns här vem som bär vad.</p>
       ) : (
         <>
-          <ul aria-label="Matvikt per person" className="flex flex-wrap gap-x-5 gap-y-2">
-            {personer.map((p) => (
-              <li key={p.id} className="flex items-center gap-2 text-sm">
-                <Initial namn={p.namn} farg={farger.get(p.id)} className="size-7 text-xs" />
-                <span className="sr-only">{p.namn}</span>
-                <span className="font-medium tabular-nums">{formateraVikt(vikter.get(p.id) ?? 0)}</span>
-              </li>
-            ))}
-          </ul>
+          <Personvikter personer={personer} farger={farger} vikter={personvikter} mitt={mittDeltagareId} />
 
           <div className="overflow-hidden rounded-ruta border border-border bg-card">
             {fel && (
@@ -124,7 +121,7 @@ export function VemTarMedVad({
                   )}
                 </div>
                 {forslag ? (
-                  <Forslag forslag={forslag} namnFor={namnFor} farger={farger} namn={namn} plats={plats} viktFor={viktFor} sparar={sparar} onAnvand={onAnvand} onAvbryt={onAvbryt} />
+                  <Forslag forslag={forslag} personvikter={personvikter} namnFor={namnFor} farger={farger} namn={namn} plats={plats} viktFor={viktFor} sparar={sparar} onAnvand={onAnvand} onAvbryt={onAvbryt} />
                 ) : (
                   <ul className={cn('divide-y divide-accent/20', listbredd)}>
                     {saknar.map((r) => (
@@ -137,11 +134,30 @@ export function VemTarMedVad({
                           <span className="shrink-0 text-muted-foreground tabular-nums">{vikttext(viktFor(r))}</span>
                         </div>
                         {kanAndra ? (
-                          <div role="group" aria-label={`Vem bär ${namn(r.rattId)}`} className="-ml-1.5 flex flex-wrap">
+                          <div role="group" aria-label={`Vem bär ${namn(r.rattId)}`} className="flex flex-wrap items-center">
+                            <span aria-hidden className="mr-1 text-sm text-muted-foreground">
+                              Vem bär?
+                            </span>
                             {valbara.map((p) => (
-                              <IkonKnapp key={p.id} etikett={`${p.namn} bär ${namn(r.rattId)}`} title={`${p.namn} bär`} disabled={sparar} onClick={() => onGe(r, p.id)}>
-                                <Initial namn={p.namn} farg={farger.get(p.id)} className="size-8 text-sm" />
-                              </IkonKnapp>
+                              <span key={p.id} className="flex items-center">
+                                <IkonKnapp
+                                  etikett={`${p.namn} bär ${namn(r.rattId)}${p.id === lattast ? ', bär minst just nu' : ''}`}
+                                  title={`${p.namn} bär`}
+                                  disabled={sparar}
+                                  onClick={() => onGe(r, p.id)}
+                                >
+                                  <Initial
+                                    namn={p.namn}
+                                    farg={farger.get(p.id)}
+                                    className={cn('size-8 text-sm', p.id === lattast && 'outline-1 outline-offset-2 outline-foreground/60 outline-solid')}
+                                  />
+                                </IkonKnapp>
+                                {p.id === lattast && (
+                                  <span aria-hidden className="mr-2 text-xs text-muted-foreground">
+                                    lättast
+                                  </span>
+                                )}
+                              </span>
                             ))}
                           </div>
                         ) : (
@@ -162,7 +178,7 @@ export function VemTarMedVad({
                 const egna = rader.filter((r) => r.barsAv === b)
                 if (egna.length === 0) return null
                 const personnamn = namnFor(b)
-                const vikt = vikter.get(b) ?? 0
+                const vikt = personvikter.get(b)?.mat ?? 0
                 return (
                   <li key={b}>
                     <details open={b === mittDeltagareId} className="group">
@@ -215,6 +231,7 @@ export function VemTarMedVad({
 /** Förslaget i Fördela jämnt: varje person med det hen får och vikten, och Använd eller Avbryt. */
 function Forslag({
   forslag,
+  personvikter,
   namnFor,
   farger,
   namn,
@@ -225,6 +242,7 @@ function Forslag({
   onAvbryt,
 }: {
   forslag: readonly Fordelning[]
+  personvikter: ReadonlyMap<string, Personvikt>
   namnFor: (id: string) => string
   farger: ReadonlyMap<string, string>
   namn: (rattId: string) => string
@@ -236,17 +254,22 @@ function Forslag({
 }) {
   return (
     <div className="space-y-3 rounded-ruta border border-border bg-card p-3 sm:p-4">
-      <p className="text-sm font-medium">Förslag, så att vikten blir så jämn som möjligt:</p>
+      <p className="text-sm font-medium">Förslag, så att totalvikten med utrustningen blir så jämn som möjligt:</p>
       <ul className="space-y-3">
         {forslag.map((f) => {
           const vikter = f.rader.map(viktFor)
           const summa = { gram: vikter.reduce((s, v) => s + v.gram, 0), saknas: vikter.some((v) => v.saknas) }
+          const fore = personvikter.get(f.person)
+          // Totalvikten efter fördelningen: utrustning, maten hen redan bär och det nya.
+          const efter = { gram: (fore?.totalt ?? 0) + summa.gram, saknas: summa.saknas || (fore?.saknas ?? 0) > 0 }
           return (
             <li key={f.person} className="space-y-1">
               <p className="flex items-center gap-2 text-sm font-semibold">
                 <Initial namn={namnFor(f.person)} farg={farger.get(f.person)} className="size-7 text-xs" />
                 <span className="min-w-0 flex-1 wrap-anywhere">{namnFor(f.person)}</span>
-                <span className="font-normal text-muted-foreground tabular-nums">+ {vikttext(summa)}</span>
+                <span className="text-right font-normal text-muted-foreground tabular-nums">
+                  + {vikttext(summa)}, totalt {vikttext(efter)}
+                </span>
               </p>
               <ul className="space-y-0.5 pl-9 text-sm">
                 {f.rader.map((r) => (

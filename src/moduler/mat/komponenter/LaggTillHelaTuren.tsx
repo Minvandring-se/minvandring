@@ -9,7 +9,7 @@ import { IngrediensSok } from '@/moduler/mat/komponenter/IngrediensSok'
 import { VemAterOchBar, type Person } from '@/moduler/mat/komponenter/VemAterOchBar'
 import { useVanligaIngredienser } from '@/moduler/mat/hookar/useVanligaIngredienser'
 import { ENHETER } from '@/moduler/mat/logik/handla'
-import { MANGDVAL, MAX_TURNAMN, SNABBVAL, snabbmangd, tolkaTurfalt, VEMVAL, type Koppling, type Snabbval } from '@/moduler/mat/logik/helaTuren'
+import { MANGDVAL, MAX_TURNAMN, SNABBVAL, SNACKS_OCH_FIKA, SNACKS_TEXT, snabbmangd, tolkaTurfalt, VEMVAL, type Koppling, type Snabbval } from '@/moduler/mat/logik/helaTuren'
 import type { TolkadIngrediens } from '@/moduler/mat/logik/mat'
 import { varunamnFor } from '@/moduler/mat/logik/varukatalog'
 import { vanligMedNamn } from '@/moduler/mat/logik/vanligaIngredienser'
@@ -116,12 +116,12 @@ export function LaggTillHelaTuren({
   return (
     <Panel
       mitten
-      etikett="Lägg till i Hela turen"
+      etikett={`Lägg till i ${SNACKS_OCH_FIKA}`}
       onStang={onStang}
       rubrik={
         <div className="space-y-1">
-          <h2 className="text-2xl">Lägg till i Hela turen</h2>
-          <p className="text-sm text-muted-foreground">Det som ska räcka hela turen, som snacks, fika och basvaror.</p>
+          <h2 className="text-2xl">Lägg till i {SNACKS_OCH_FIKA}</h2>
+          <p className="text-sm text-muted-foreground">{SNACKS_TEXT}</p>
         </div>
       }
       fot={

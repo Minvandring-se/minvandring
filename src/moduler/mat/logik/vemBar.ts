@@ -1,5 +1,6 @@
 // Vem bär maten, på fliken Packning: det som ingen bär, vikten per rad och Fördela jämnt. Rena funktioner utan databas.
 import { atareFor, fordela, rattPerPortion, turportioner, vemBarVad, type Barrad, type Matdag, type Matdata } from './mat'
+import { formateraVikt } from '@/lib/viktformat'
 
 /** Id:t på Vem bär maten på fliken Packning, som statusraden i matfliken leder till. */
 export const VEM_BAR_MATEN = 'vem-bar-maten'
@@ -84,4 +85,46 @@ export function fordelaJamnt(
       }),
     }))
     .filter((f) => f.rader.length > 0)
+}
+
+/** Vikten en person bär: utrustningen enligt packlistan och maten, i gram, och hur många vikter som saknas. */
+export interface Personvikt {
+  utrustning: number
+  mat: number
+  totalt: number
+  /** Saknade vikter: packrader och Alltid med utan vikt, och rader i matplanen utan vikt som personen bär. */
+  saknas: number
+}
+
+/**
+ * Vikt per person: utrustningen (det personen bär enligt packlistan, gemensamt och Alltid med inräknat) och maten hen
+ * bär (matviktPerBarare). En rad i matplanen utan vikt räknas som saknad, aldrig som noll.
+ */
+export function viktPerPerson(
+  personer: readonly string[],
+  mat: ReadonlyMap<string, number>,
+  utrustning: ReadonlyMap<string, { gram: number; saknas: number }>,
+  rader: readonly Barrad[],
+  viktFor: (rad: Barrad) => { saknas: boolean },
+): Map<string, Personvikt> {
+  return new Map(
+    personer.map((p) => {
+      const u = utrustning.get(p) ?? { gram: 0, saknas: 0 }
+      const m = mat.get(p) ?? 0
+      const matSaknas = rader.filter((r) => r.barsAv === p && viktFor(r).saknas).length
+      return [p, { utrustning: u.gram, mat: m, totalt: u.gram + m, saknas: u.saknas + matSaknas }]
+    }),
+  )
+}
+
+/** Den som bär minst i dag, räknat på totalvikten. Vid lika vikt den som står först. null med färre än två personer. */
+export function lattast(vikter: ReadonlyMap<string, Personvikt>, personer: readonly string[]): string | null {
+  if (personer.length < 2) return null
+  return personer.reduce((a, b) => ((vikter.get(b)?.totalt ?? 0) < (vikter.get(a)?.totalt ?? 0) ? b : a))
+}
+
+/** "1,5 kg mat + 6 kg utrustning = 7,5 kg", eller "= minst 7,5 kg, 2 vikter saknas" när vikter saknas. */
+export function personviktText(v: Personvikt): string {
+  const summa = v.saknas > 0 ? `minst ${formateraVikt(v.totalt)}, ${v.saknas} ${v.saknas === 1 ? 'vikt saknas' : 'vikter saknas'}` : formateraVikt(v.totalt)
+  return `${formateraVikt(v.mat)} mat + ${formateraVikt(v.utrustning)} utrustning = ${summa}`
 }

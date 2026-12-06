@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { matdagar, platsText, type Matdata } from './mat'
-import { barradVikt, fordelaJamnt, ingenBar, medBarare } from './vemBar'
+import { barradVikt, fordelaJamnt, ingenBar, lattast, medBarare, personviktText, viktPerPerson } from './vemBar'
 import type { Ingrediens, Maltid, Maltidsrad, Ratt, Turmatrad } from '@/lib/typer'
 
 const ratt = (id: string, extra: Partial<Ratt> = {}): Ratt => ({ id, namn: id, matprodukt_id: null, ansvarig: null, klart: false, ...extra })
@@ -71,5 +71,34 @@ describe('fordelaJamnt', () => {
 
   it('föreslår ingenting utan personer', () => {
     expect(fordelaJamnt(ingenBar(data(), dagar), data(), [], 2, new Map())).toEqual([])
+  })
+})
+
+describe('vikt per person', () => {
+  const d = data({ maltider: [rad('m1', 1, 'middag', 'gryta', 'anna'), rad('m2', 1, 'lunch', 'fritext', 'erik')], ingredienser: [ing('gryta', 200), ing('fritext', null)] })
+  const barrader = [
+    { nyckel: 'a', rattId: 'gryta', namn: 'gryta', typ: 'egen' as const, barsAv: 'anna', maltidIds: ['m1'], platser: [], helaTuren: false },
+    { nyckel: 'b', rattId: 'fritext', namn: 'fritext', typ: 'egen' as const, barsAv: 'erik', maltidIds: ['m2'], platser: [], helaTuren: false },
+  ]
+  const utrustning = new Map([
+    ['anna', { gram: 6000, saknas: 1 }],
+    ['erik', { gram: 4000, saknas: 0 }],
+  ])
+
+  it('lägger ihop utrustning och mat, och räknar saknade vikter i båda', () => {
+    const v = viktPerPerson(personer, new Map([['anna', 400]]), utrustning, barrader, (r) => barradVikt(r, d, personer, 2))
+    expect(v.get('anna')).toEqual({ utrustning: 6000, mat: 400, totalt: 6400, saknas: 1 })
+    expect(v.get('erik')).toEqual({ utrustning: 4000, mat: 0, totalt: 4000, saknas: 1 })
+  })
+
+  it('säger vem som är lättast på totalvikten, men inte med en person', () => {
+    const v = viktPerPerson(personer, new Map([['erik', 3000]]), utrustning, [], () => ({ saknas: false }))
+    expect(lattast(v, personer)).toBe('anna')
+    expect(lattast(v, ['anna'])).toBeNull()
+  })
+
+  it('skriver mat + utrustning = totalt, och minst när vikter saknas', () => {
+    expect(personviktText({ utrustning: 6000, mat: 1500, totalt: 7500, saknas: 0 })).toBe('1,5 kg mat + 6 kg utrustning = 7,5 kg')
+    expect(personviktText({ utrustning: 6000, mat: 1500, totalt: 7500, saknas: 2 })).toBe('1,5 kg mat + 6 kg utrustning = minst 7,5 kg, 2 vikter saknas')
   })
 })

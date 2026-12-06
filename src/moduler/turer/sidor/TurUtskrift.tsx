@@ -5,7 +5,7 @@ import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { Button } from '@/components/ui/button'
 import { knappStil } from '@/components/ui/knappStil'
-import { KostbehovRad, matdagar, useMatplan, type Matplan } from '@/moduler/mat'
+import { KostbehovRad, matdagar, SNACKS_OCH_FIKA, useMatplan, type Matplan } from '@/moduler/mat'
 import { usePacklista, viktMedLuckor, type Packlista } from '@/moduler/packning'
 import { useTur } from '@/moduler/turer/komponenter/turKontext'
 import { useEtapper } from '@/moduler/turer/hookar/useEtapper'
@@ -189,7 +189,7 @@ function Mat({ tur, deltagare, plan }: { tur: Tur; deltagare: DeltagareRad[]; pl
       )}
       {helaTuren.length > 0 && (
         <div className="space-y-1 break-inside-avoid">
-          <h3 className="break-after-avoid font-sans text-base font-semibold">Hela turen</h3>
+          <h3 className="break-after-avoid font-sans text-base font-semibold">{SNACKS_OCH_FIKA}</h3>
           <ul>
             {helaTuren.map((r, i) => (
               <li key={i} className="break-words">

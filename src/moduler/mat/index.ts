@@ -38,6 +38,7 @@ export { matviktPerDeltagare } from './logik/handlingslista'
 export type { Allergen } from './logik/kost'
 // Används av turer (utskriften).
 export { kostrad } from './logik/kost'
+export { SNACKS_OCH_FIKA } from './logik/helaTuren'
 export type { Kostrad } from './logik/kost'
 export { KostbehovRad } from './komponenter/KostbehovRad'
 // Används av jamfor.
