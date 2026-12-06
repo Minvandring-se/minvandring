@@ -9,6 +9,8 @@ import { ENHETER } from '@/moduler/mat/logik/handla'
 import { faltFranLivsmedel } from '@/moduler/mat/logik/livsmedel'
 import { formateraKcal, mangdrubrik, naringForRader, naringstext, orimligPortion, TOM_INGREDIENS, tolkaRattformular, type Ingrediensfalt } from '@/moduler/mat/logik/mat'
 import { varunamnFor, type Katalogforslag } from '@/moduler/mat/logik/varukatalog'
+import { gramPerEnhet, viktFor } from '@/moduler/mat/logik/vanligaIngredienser'
+import type { VanligMedNaring } from '@/moduler/mat/hookar/useVanligaIngredienser'
 import type { Vara } from '@/lib/typer'
 import { formateraVikt } from '@/lib/viktformat'
 import { cn } from '@/lib/utils'
@@ -36,6 +38,17 @@ function faltForKatalogvara(v: Katalogforslag): Pick<Ingrediensfalt, 'vara' | 'k
     kcal: String(v.kcal_per_100g),
     protein: v.protein_per_100g === null ? '' : String(Math.round(v.protein_per_100g * 10) / 10).replace('.', ','),
     varukatalogId: v.id,
+  }
+}
+
+/** Fälten för en vanlig ingrediens: namnet, den förvalda enheten, kcal och protein, och vikten per st och dl. */
+function faltForVanlig(v: VanligMedNaring): Pick<Ingrediensfalt, 'vara' | 'enhet' | 'kcal' | 'protein' | 'varukatalogId' | 'vikter'> {
+  return {
+    ...faltFranLivsmedel(v),
+    vara: v.namn,
+    enhet: v.enhet,
+    varukatalogId: null,
+    vikter: { gPerSt: v.gPerSt, gPerDl: v.gPerDl },
   }
 }
 
@@ -76,6 +89,9 @@ export function Ingredienslista({
         const nyRad = { ...rad, ...del }
         // Skriver man ett annat namn gäller inte kopplingen till varukatalogen längre.
         if (del.vara !== undefined && !('varukatalogId' in del) && del.vara.trim().toLowerCase() !== rad.vara.trim().toLowerCase()) nyRad.varukatalogId = null
+        // Detsamma gäller vikterna från en vanlig ingrediens. Med dem räknas vikten från mängden och enheten.
+        if (del.vara !== undefined && !('vikter' in del) && del.vara.trim().toLowerCase() !== rad.vara.trim().toLowerCase()) nyRad.vikter = null
+        if (nyRad.vikter && behoverVikt(nyRad.enhet) && gramPerEnhet(nyRad.vikter, nyRad.enhet) !== null) nyRad.gram = viktFor(nyRad.vikter, nyRad.mangd, nyRad.enhet)
         // Väljer man en vara som finns fylls kcal och protein i, om de är tomma.
         const finns = del.vara !== undefined ? varor.find((v) => v.namn.toLowerCase() === del.vara!.trim().toLowerCase()) : undefined
         if (finns) {
@@ -114,6 +130,7 @@ export function Ingredienslista({
                   varde={rad.vara}
                   varor={varor}
                   onAndra={(text) => andra(i, { vara: text })}
+                  onValjVanlig={(v) => andra(i, faltForVanlig(v))}
                   onValjVara={(v) => andra(i, faltForVara(v))}
                   // Värdena kopieras och går att ändra. Raden pekar inte på livsmedlet efteråt.
                   onValjLivsmedel={(l) => andra(i, { vara: l.namn, ...faltFranLivsmedel(l), varukatalogId: null })}
@@ -140,7 +157,21 @@ export function Ingredienslista({
                 </Button>
               </div>
             </div>
-            {behoverVikt(rad.enhet) && (
+            {behoverVikt(rad.enhet) && rad.vikter && gramPerEnhet(rad.vikter, rad.enhet) !== null ? (
+              <p className="flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
+                <span className="tabular-nums">
+                  {rad.gram ? `Väger ca ${rad.gram} g` : `1 ${rad.enhet} väger ca ${formateraGram(gramPerEnhet(rad.vikter, rad.enhet)!)}`}
+                </span>
+                <button type="button" className={cn(textknappStil, 'min-h-11 text-xs')} onClick={() => {
+                    andra(i, { vikter: null })
+                    // Fältet för vikten tar knappens plats, så fokus flyttas dit.
+                    requestAnimationFrame(() => document.getElementById(`${id}-gram-${i}`)?.focus())
+                  }}>
+                  Ändra vikt
+                  <span className="sr-only"> för ingrediens {i + 1}</span>
+                </button>
+              </p>
+            ) : behoverVikt(rad.enhet) && (
               <div className="space-y-1">
                 <Tal id={`${id}-gram-${i}`} etikett="Väger, i gram" varde={rad.gram} onAndra={(v) => andra(i, { gram: v })} className="w-32" />
                 {rad.mangd.trim() !== '' && rad.gram.trim() === '' && <p className="text-xs text-muted-foreground">Skriv vikten om energin ska räknas med.</p>}
@@ -188,6 +219,11 @@ export function Ingredienslista({
       </p>
     </fieldset>
   )
+}
+
+/** Gram med en decimal under 10 g ("0,6 g"), annars hela gram. */
+function formateraGram(g: number): string {
+  return `${g < 10 ? String(Math.round(g * 10) / 10).replace('.', ',') : Math.round(g)} g`
 }
 
 /** Ett fält för ett tal i en ingrediensrad, med etiketten ovanför. */

@@ -96,6 +96,12 @@ describe('rangordnaLivsmedel', () => {
     expect(rangordnaLivsmedel(gronsaker, 'valnötter')[0].namn).toBe('Valnötter')
   })
 
+  it('döljer en ekologisk variant när samma livsmedel finns utan eko.', () => {
+    const agg = [l('Ägg rått eko.', 'ra'), l('Ägg rått', 'ra'), l('Ägg stekt eko.', 'tillagad'), l('Filmjölk eko. fett 3% berikad', null), l('Filmjölk fett 3% berikad', null)]
+    expect(rangordnaLivsmedel(agg, 'ägg').map((x) => x.namn)).toEqual(['Ägg rått', 'Ägg stekt eko.'])
+    expect(rangordnaLivsmedel(agg, 'filmjölk').map((x) => x.namn)).toEqual(['Filmjölk fett 3% berikad'])
+  })
+
   it('bryr sig inte om stora och små bokstäver', () => {
     expect(rangordnaLivsmedel(kandidater, 'PASTA OKOKT')[0].namn).toBe('Pasta okokt')
   })

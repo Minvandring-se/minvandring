@@ -1,0 +1,285 @@
+namn;livsmedel;enhet;g_per_st;g_per_dl;laktosfri;kalla;kalla_ref;saker;anteckning
+Ägg;1225;st;50;;;EU 589/2008;Viktklass M 53–63 g med skal;nej;Ätbar del uppskattad till 50 g, skalandelen saknar källa
+Äggula;1226;st;18;;;Uppskattning;;nej;Ungefär en tredjedel av ett ägg utan skal
+Äggvita;1227;st;32;;;Uppskattning;;nej;Ungefär två tredjedelar av ett ägg utan skal
+Mjölk;123;dl;;99;;Livsmedelsverket PM 2024;Tabell 9 s. 15, standardmjölk 3 %, n=20;ja;
+Mjölk laktosfri;150;dl;;99;ja;Livsmedelsverket PM 2024;Tabell 9 s. 15, mellanmjölk 1,5 %, n=20;ja;Näring från mellanmjölk, inget laktosfritt livsmedel finns
+Lättmjölk;151;dl;;98;;Livsmedelsverket PM 2024;Tabell 9 s. 15, n=20;ja;
+Mellanmjölk;150;dl;;99;;Livsmedelsverket PM 2024;Tabell 9 s. 15, n=20;ja;
+Filmjölk;114;dl;;110;;Livsmedelsverket PM 2024;Tabell 9 s. 15, filmjölk naturell, n=20;ja;
+Yoghurt naturell;124;dl;;105;;Livsmedelsverket PM 2024;Tabell 9 s. 15, turkisk yoghurt, n=10;nej;Mätt på turkisk yoghurt, naturell 3 % kan väga något mer
+Grekisk yoghurt;6113;dl;;108;;Livsmedelsverket PM 2024;Tabell 9 s. 15, n=10;ja;
+Kvarg;3243;dl;;111;;Livsmedelsverket PM 2024;Tabell 9 s. 15, smaksatt kvarg, n=10;nej;Mätt på smaksatt kvarg
+Grädde;1715;dl;;103;;Livsmedelsverket PM 2024;Tabell 9 s. 15, vispgrädde flytande, n=10;ja;
+Vispgrädde;1715;dl;;103;;Livsmedelsverket PM 2024;Tabell 9 s. 15, flytande, n=10;ja;
+Matlagningsgrädde;1717;dl;;103;;Livsmedelsverket PM 2024;Tabell 9 s. 15, vispgrädde flytande;nej;Mätt på vispgrädde
+Kaffegrädde;1714;dl;;103;;Livsmedelsverket PM 2024;Tabell 9 s. 15, vispgrädde flytande;nej;Mätt på vispgrädde
+Crème fraiche;1719;dl;;95;;Livsmedelsverket PM 2024;Tabell 9 s. 15, n=10;ja;
+Crème fraiche lätt;7139;dl;;98;;Livsmedelsverket PM 2024;Tabell 9 s. 15, n=10;ja;
+Crème fraiche laktosfri;7138;dl;;95;ja;Livsmedelsverket PM 2024;Tabell 9 s. 15, crème fraiche, n=10;ja;
+Gräddfil;1713;dl;;98;;Livsmedelsverket PM 2024;Tabell 9 s. 15, crème fraiche lätt;nej;Mätt på lätt crème fraiche
+Smör;29;g;;91;;Beräknad;Densitet ca 0,91 g/ml;nej;Inte uppmätt, 1 msk blir ca 14 g
+Bregott;5;g;;91;;Beräknad;Densitet ca 0,91 g/ml;nej;Inte uppmätt
+Ost;96;g;;;;;;ja;Anges i gram
+Riven ost;96;dl;;40;;Uppskattning;;nej;Riven hårdost, beror på hur hårt den packas
+Parmesan;103;g;;;;;;ja;Anges i gram
+Halloumi;100;g;;;;;;ja;Anges i gram
+Fetaost;94;g;;;;;;ja;Anges i gram
+Mozzarella;2255;g;;;;;;ja;Anges i gram
+Färskost;101;g;;;;;;ja;Anges i gram
+Cottage cheese;70;dl;;100;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Mesost;66;g;;;;;;ja;Anges i gram
+Messmör;68;g;;;;;;ja;Anges i gram
+Mjukost;85;g;;;;;;ja;Anges i gram
+Mjölkpulver;118;dl;;45;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Mjölkpulver hel;4537;dl;;45;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Havredryck;700;dl;;99;;Livsmedelsverket PM 2024;Tabell 11 s. 16, n=30;ja;
+Sojadryck;3668;dl;;98;;Livsmedelsverket PM 2024;Tabell 11 s. 16, n=13;ja;
+Mandeldryck;5150;dl;;97;;Livsmedelsverket PM 2024;Tabell 11 s. 16, n=10;ja;
+Havregurt;5956;dl;;105;;Livsmedelsverket PM 2024;Tabell 11 s. 16, havregurt naturell, n=10;ja;
+Kokosmjölk;1590;dl;;100;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Vetemjöl;1941;dl;;56;;Livsmedelsverket PM 2024;Tabell 5 s. 13, n=50;ja;
+Vetemjöl special;1938;dl;;56;;Livsmedelsverket PM 2024;Tabell 5 s. 13, vetemjöl, n=50;nej;Mätt på vanligt vetemjöl
+Grahamsmjöl;1935;dl;;55;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Rågmjöl;1934;dl;;55;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Havremjöl;6468;dl;;45;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Dinkelmjöl;6494;dl;;56;;Livsmedelsverket PM 2024;Tabell 5 s. 13, vetemjöl;nej;Mätt på vetemjöl
+Bovetemjöl;1930;dl;;60;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Mandelmjöl;6087;dl;;40;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Rismjöl;810;dl;;65;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Teffmjöl;6869;dl;;61;;Livsmedelsverket PM 2024;Tabell 5 s. 13, ljust teffmjöl, n=20;ja;
+Potatismjöl;1946;dl;;75;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Majsstärkelse;1945;dl;;50;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Majsmjöl;1933;dl;;60;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Polenta;6872;dl;;75;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Mannagryn;828;dl;;70;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Havregryn;702;dl;;39;;Livsmedelsverket PM 2024;Tabell 5 s. 13, n=30;ja;
+Müsli;2024;dl;;46;;Livsmedelsverket PM 2024;Tabell 5 s. 13, n=40;ja;
+Granola;6764;dl;;51;;Livsmedelsverket PM 2024;Tabell 5 s. 13, n=20;ja;
+Cornflakes;727;dl;;13;;Livsmedelsverket PM 2024;Tabell 5 s. 12, n=10;ja;
+Boveteflingor;825;dl;;61;;Livsmedelsverket PM 2024;Tabell 5 s. 12, n=10;nej;Näring från hela bovetekorn
+Rågflingor;6481;dl;;40;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Kokosflingor;1564;dl;;35;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Ris;2481;dl;;85;;Uppskattning;;nej;Livsmedelsverket räknar med 85 g ris i ett exempel men anger ingen volymvikt
+Jasminris;2477;dl;;85;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Basmatiris;2475;dl;;85;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Snabbris;2484;dl;;75;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Fullkornsris;2478;dl;;85;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Parboiled ris;2482;dl;;85;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Grötris;2485;dl;;90;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Risottoris;2057;dl;;90;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Vildris;817;dl;;75;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Pasta;845;g;;;;;;ja;Anges i gram
+Makaroner;845;dl;;45;;Uppskattning;;nej;Små makaroner, beror på formen
+Spagetti;845;g;;;;;;ja;Anges i gram
+Fullkornspasta;848;g;;;;;;ja;Anges i gram
+Glutenfri pasta;2220;g;;;;;;ja;Anges i gram
+Äggnudlar;870;g;;;;;;ja;Anges i gram
+Risnudlar;4447;g;;;;;;ja;Anges i gram
+Glasnudlar;819;g;;;;;;ja;Anges i gram
+Couscous;831;dl;;70;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Bulgur;829;dl;;80;;Uppskattning;;nej;Ingen uppmätt volymvikt för okokt bulgur
+Quinoa;7025;dl;;85;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Matvete;6145;dl;;80;;Uppskattning;;nej;Ingen uppmätt volymvikt, näring från kokt matvete
+Hirs;827;dl;;85;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Potatismospulver;7219;dl;;25;;Uppskattning;;nej;Flingor, beror på märket
+Ströbröd;188;dl;;45;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Linser;884;dl;;85;;Uppskattning;;nej;Ingen uppmätt volymvikt för torkade linser
+Röda linser;884;dl;;85;;Uppskattning;;nej;Ingen uppmätt volymvikt, näring från torkade linser
+Kikärtor torkade;881;dl;;80;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Kikärtor;3815;g;;;;;;ja;Konserv, anges i gram
+Vita bönor;879;dl;;80;;Uppskattning;;nej;Ingen uppmätt volymvikt för torkade bönor
+Kidneybönor;877;dl;;80;;Uppskattning;;nej;Ingen uppmätt volymvikt för torkade bönor
+Svarta bönor;3817;g;;;;;;ja;Konserv, anges i gram
+Gula ärtor;891;dl;;80;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Sojabönor;887;dl;;75;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Sojafärs;6287;dl;;45;;Livsmedelsverket PM 2024;Tabell 11 s. 17, sojaproteinfärs rå, n=10;nej;Mätt på färsk sojaproteinfärs, torkad väger mindre
+Tofu;905;g;;;;;;ja;Anges i gram
+Hummus;3051;dl;;100;;Livsmedelsverket PM 2024;Tabell 11 s. 16, n=30;ja;
+Falafel;2064;st;18;;;Livsmedelsverket PM 2024;Tabell 18 s. 22, falafel före stekning;ja;
+Knäckebröd;169;st;13;;;Livsmedelsverket PM 2024;Tabell 4 s. 12, rektangulärt portionsbröd, n=28;ja;
+Knäckebröd runt;169;st;37;;;Livsmedelsverket PM 2024;Tabell 4 s. 12, stor rund hålkaka, n=12;ja;
+Tunnbröd;216;st;36;;;Livsmedelsverket PM 2024;Tabell 4 s. 12, hårt vetetunnbröd hel kaka, n=9;ja;
+Mjukt tunnbröd;217;st;40;;;Uppskattning;;nej;Beror på märket
+Tortilla;5974;st;40;;;Uppskattning;;nej;Medelstor vetetortilla, beror på storleken
+Pitabröd;193;st;60;;;Uppskattning;;nej;Beror på storleken
+Bröd;202;st;30;;;Uppskattning;;nej;En skiva, beror på brödet
+Fullkornsbröd;3794;st;35;;;Uppskattning;;nej;En skiva, beror på brödet
+Skorpor;1597;st;10;;;Uppskattning;;nej;Beror på märket
+Krutonger;3247;dl;;18;;Livsmedelsverket PM 2024;Tabell 4 s. 12, n=10;ja;
+Kanelbulle;6758;st;40;;;Uppskattning;;nej;Butiksbakad, beror på storleken
+Köttfärs;951;g;;;;;;ja;Anges i gram
+Blandfärs;4583;g;;;;;;ja;Anges i gram
+Fläskfärs;992;g;;;;;;ja;Anges i gram
+Bacon;1003;g;20;;;Livsmedelsverket PM 2024;Tabell 8 s. 14, rå skiva, n=42;ja;
+Salami;1498;g;;;;;;ja;Anges i gram
+Skinka;1009;g;6;;;Livsmedelsverket PM 2024;Tabell 8 s. 14, tunna skivor, n=20;ja;
+Kassler;1006;g;;;;;;ja;Anges i gram
+Falukorv;1488;g;;;;;;ja;Anges i gram
+Grillkorv;1503;st;60;;;Livsmedelsverket PM 2024;Tabell 8 s. 14, rå hel, n=7;ja;
+Prinskorv;1516;st;15;;;Uppskattning;;nej;Beror på märket
+Kycklingfilé;1173;st;130;;;Uppskattning;;nej;Beror på storleken
+Kyckling;1173;g;;;;;;ja;Anges i gram
+Renskav;967;g;;;;;;ja;Anges i gram
+Torkat renkött;1002;g;;;;;;ja;Anges i gram
+Lax;1255;st;123;;;Livsmedelsverket PM 2024;Tabell 7 s. 13, rå portionsbit, n=8;ja;
+Varmrökt lax;1288;g;;;;;;ja;Anges i gram
+Kallrökt lax;1269;g;;;;;;ja;Anges i gram
+Torsk;1246;st;125;;;Livsmedelsverket PM 2024;Tabell 7 s. 13, torskrygg rå, n=6;ja;
+Tonfisk;1275;g;;61;;Livsmedelsverket PM 2024;Tabell 7 s. 13, tonfisk i olja, n=10;ja;
+Tonfisk i vatten;1278;g;;61;;Livsmedelsverket PM 2024;Tabell 7 s. 13, tonfisk i olja;nej;Mätt på tonfisk i olja
+Makrill i tomatsås;1296;g;;;;;;ja;Anges i gram
+Sardiner;1271;g;;;;;;ja;Anges i gram
+Räkor;1395;g;;;;;;ja;Anges i gram
+Leverpastej;1474;dl;;97;;Livsmedelsverket PM 2024;Tabell 8 s. 14, bredbar, n=20;ja;
+Kaviar;1378;g;;;;;;ja;Anges i gram
+Potatis;4457;st;100;;;Uppskattning;;nej;Medelstor, beror på storleken
+Sötpotatis;3765;st;300;;;Uppskattning;;nej;Beror på storleken
+Lök;344;st;100;;;Uppskattning;;nej;Medelstor gul lök
+Rödlök;4947;st;100;;;Uppskattning;;nej;Medelstor
+Vitlök;371;st;5;;;Uppskattning;;nej;En klyfta
+Purjolök;354;st;200;;;Uppskattning;;nej;Beror på storleken
+Morot;289;st;70;56;;Uppskattning;Tabell 2 s. 11 för skivad morot 56 g/dl, n=10;nej;Vikten per st är en uppskattning, per dl från Livsmedelsverket PM 2024
+Paprika;392;st;150;;;Uppskattning;;nej;Beror på storleken
+Tomat;364;st;100;;;Uppskattning;;nej;Medelstor
+Körsbärstomater;4937;st;15;;;Uppskattning;;nej;Beror på storleken
+Gurka;339;st;350;;;Uppskattning;;nej;En hel slanggurka
+Squash;362;st;300;;;Uppskattning;;nej;Beror på storleken
+Broccoli;325;st;20;51;;Livsmedelsverket PM 2024;Tabell 2 s. 11, kokt bukett 20 g, hackad 48–51 g/dl, n=20;ja;En bukett
+Blomkål;322;g;;;;;;ja;Anges i gram
+Vitkål;370;g;;;;;;ja;Anges i gram
+Spenat;4941;g;;;;;;ja;Anges i gram
+Champinjoner;333;g;;59;;Livsmedelsverket PM 2024;Tabell 2 s. 11, frysvara skivade, n=10;ja;
+Svamp;333;g;;59;;Livsmedelsverket PM 2024;Tabell 2 s. 11, champinjoner skivade, n=10;nej;Mätt på champinjoner
+Kantareller;5007;g;;;;;;ja;Anges i gram
+Majs;400;dl;;69;;Livsmedelsverket PM 2024;Tabell 2 s. 11, majskorn, n=30;ja;
+Gröna ärtor;374;dl;;65;;Livsmedelsverket PM 2024;Tabell 2 s. 11, ärter majs och paprika kokta, n=10;nej;Mätt på en blandning
+Gröna bönor;331;g;;;;;;ja;Anges i gram
+Sockerärtor;359;g;;;;;;ja;Anges i gram
+Kålrot;288;g;;;;;;ja;Anges i gram
+Palsternacka;290;st;150;;;Uppskattning;;nej;Beror på storleken
+Rödbeta;294;st;100;;;Uppskattning;;nej;Beror på storleken
+Avokado;320;st;150;;;Uppskattning;;nej;Ätbar del, beror på storleken
+Ingefära;2269;g;;;;;;ja;Anges i gram
+Chilipeppar;380;st;10;;;Uppskattning;;nej;Beror på sorten
+Persilja;352;dl;;10;;Uppskattning;;nej;Hackad färsk persilja
+Basilika;379;dl;;10;;Uppskattning;;nej;Färska blad
+Dill;377;dl;;10;;Uppskattning;;nej;Hackad färsk dill
+Soltorkade tomater;4938;dl;;60;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Krossade tomater;422;g;;;;;;ja;Anges i gram
+Tomatpuré;410;dl;;110;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Oliver;402;st;4;;;Uppskattning;;nej;Beror på storleken
+Äpple;588;st;150;;;Uppskattning;;nej;Medelstort
+Banan;553;st;120;;;Uppskattning;;nej;Utan skal, medelstor
+Apelsin;551;st;150;;;Uppskattning;;nej;Utan skal, medelstor
+Citron;559;st;100;;;Uppskattning;;nej;Medelstor
+Lime;572;st;60;;;Uppskattning;;nej;Medelstor
+Päron;583;st;150;;;Uppskattning;;nej;Medelstort
+Kiwi;565;st;70;;;Uppskattning;;nej;Utan skal
+Vindruvor;587;g;;;;;;ja;Anges i gram
+Blåbär;555;dl;;60;;Uppskattning;;nej;Färska blåbär
+Lingon;573;dl;;60;;Uppskattning;;nej;Färska lingon
+Hallon;523;dl;;50;;Uppskattning;;nej;Färska hallon
+Russin;610;dl;;70;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Dadlar;603;st;8;;;Uppskattning;;nej;Torkade, beror på sorten
+Torkade aprikoser;599;st;8;;;Uppskattning;;nej;Beror på storleken
+Torkade fikon;604;st;20;;;Uppskattning;;nej;Beror på storleken
+Torkad mango;612;dl;;47;;Livsmedelsverket PM 2024;Tabell 1 s. 10, torkad mango i bitar, n=25;nej;Näring från torkad frukt, inget livsmedel för torkad mango
+Torkad ananas;612;dl;;42;;Livsmedelsverket PM 2024;Tabell 1 s. 10, i bitar, n=10;nej;Näring från torkad frukt
+Torkad frukt;612;dl;;40;;Livsmedelsverket PM 2024;Tabell 1 s. 10, fruktblandning torkad;ja;
+Torkade blåbär;601;dl;;64;;Livsmedelsverket PM 2024;Tabell 1 s. 10, n=20;ja;
+Torkade äpplen;611;st;1;;;Livsmedelsverket PM 2024;Tabell 1 s. 10, i skivor, n=10;ja;En skiva
+Torkad banan;600;g;;;;;;ja;Anges i gram
+Bananchips;3522;g;;;;;;ja;Anges i gram
+Äppelmos;1809;dl;;106;;Livsmedelsverket PM 2024;Tabell 10 s. 16, n=10;ja;
+Lingonsylt;1798;dl;;107;;Livsmedelsverket PM 2024;Tabell 10 s. 16, lingonsylt squeezy, n=10;ja;
+Jordgubbssylt;1801;dl;;114;;Livsmedelsverket PM 2024;Tabell 10 s. 16, jordgubbssylt squeezy, n=20;ja;
+Hallonsylt;1804;dl;;114;;Livsmedelsverket PM 2024;Tabell 10 s. 16, jordgubbssylt squeezy;nej;Mätt på jordgubbssylt
+Blåbärssylt;1803;dl;;114;;Livsmedelsverket PM 2024;Tabell 10 s. 16, jordgubbssylt squeezy;nej;Mätt på jordgubbssylt
+Honung;1896;dl;;140;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Sirap;1894;dl;;140;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Socker;1892;dl;;85;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Rapsolja;2189;dl;;92;;Beräknad;Densitet ca 0,92 g/ml;nej;Inte uppmätt
+Olivolja;35;dl;;92;;Beräknad;Densitet ca 0,92 g/ml;nej;Inte uppmätt
+Matolja;3418;dl;;92;;Beräknad;Densitet ca 0,92 g/ml;nej;Inte uppmätt
+Kokosolja;6165;dl;;92;;Beräknad;Densitet ca 0,92 g/ml;nej;Inte uppmätt, fast vid rumstemperatur
+Sesamolja;38;dl;;92;;Beräknad;Densitet ca 0,92 g/ml;nej;Inte uppmätt
+Jordnötssmör;1559;dl;;100;;Livsmedelsverket PM 2024;Tabell 10 s. 16, tahini, n=10;nej;Mätt på tahini
+Tahini;3602;dl;;100;;Livsmedelsverket PM 2024;Tabell 10 s. 16, n=10;ja;
+Pesto;2004;dl;;99;;Livsmedelsverket PM 2024;Tabell 10 s. 16, n=30;ja;
+Majonnäs;50;dl;;95;;Livsmedelsverket PM 2024;Tabell 10 s. 16, bearnaisesås;nej;Mätt på bearnaisesås
+Ketchup;1969;dl;;120;;Livsmedelsverket PM 2024;Tabell 10 s. 16, 18 g per msk, n=20;ja;
+Senap;1972;dl;;105;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Sojasås;909;dl;;115;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Chilisås;1968;dl;;115;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Tacosås;5916;dl;;105;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Vinäger;1966;dl;;100;;Beräknad;Densitet ca 1,0 g/ml;ja;
+Buljong;1222;dl;;100;;Beräknad;Färdig buljong, densitet ca 1,0 g/ml;ja;
+Grönsaksbuljong;545;dl;;100;;Beräknad;Färdig buljong, densitet ca 1,0 g/ml;ja;
+Hönsbuljong;1224;dl;;100;;Beräknad;Färdig buljong, densitet ca 1,0 g/ml;ja;
+Fiskbuljong;1422;dl;;100;;Beräknad;Färdig buljong, densitet ca 1,0 g/ml;ja;
+Salt;1975;krm;;120;;Uppskattning;;nej;Ingen uppmätt volymvikt, 1 krm blir ca 1,2 g
+Kanel;2306;tsk;;45;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Kardemumma;7195;tsk;;45;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Gurkmeja;7198;tsk;;45;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Spiskummin;7199;tsk;;40;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Tacokrydda;5973;st;28;;;Uppskattning;;nej;En påse, beror på märket
+Bakpulver;1981;tsk;;80;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Torrjäst;1980;st;11;;;Uppskattning;;nej;En påse, beror på märket
+Jäst;1979;st;50;;;Uppskattning;;nej;Ett paket färsk jäst
+Gelatin;1219;st;2;;;Uppskattning;;nej;Ett gelatinblad
+Kakao;1886;dl;;40;;Uppskattning;;nej;Ingen uppmätt volymvikt
+O'boy;1887;dl;;52;;Livsmedelsverket PM 2024;Tabell 13 s. 17, chokladdryckspulver, n=20;ja;
+Chokladdryckspulver;1887;dl;;52;;Livsmedelsverket PM 2024;Tabell 13 s. 17, n=20;ja;
+Snabbkaffe;1955;tsk;;25;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Kaffe;1957;dl;;100;;Beräknad;Bryggt kaffe, densitet ca 1,0 g/ml;ja;
+Te;1962;dl;;100;;Beräknad;Bryggt te, densitet ca 1,0 g/ml;ja;
+Örtte;1963;dl;;100;;Beräknad;Densitet ca 1,0 g/ml;ja;
+Vatten;1953;dl;;100;;Beräknad;Densitet 1,0 g/ml;ja;
+Saft;1819;dl;;125;;Uppskattning;;nej;Koncentrat, ingen uppmätt volymvikt
+Juice;662;dl;;104;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Apelsinjuice;643;dl;;104;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Blåbärssoppa;1734;dl;;105;;Uppskattning;;nej;Färdig, ingen uppmätt volymvikt
+Nyponsoppa;1751;dl;;105;;Uppskattning;;nej;Färdig, ingen uppmätt volymvikt
+Nyponsoppspulver;607;dl;;60;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Sportdryck;1832;dl;;100;;Beräknad;Densitet ca 1,0 g/ml;ja;
+Mörk choklad;6907;g;;;;;;ja;Anges i gram
+Mjölkchoklad;2055;g;;;;;;ja;Anges i gram
+Bakchoklad;2054;g;;;;;;ja;Anges i gram
+Nötkräm;1860;dl;;120;;Livsmedelsverket PM 2024;Tabell 13 s. 17, nougatpålägg, n=10;ja;
+Nötter;3140;dl;;60;;Uppskattning;;nej;Blandade nötter, ingen uppmätt volymvikt
+Saltade nötter;3139;g;;;;;;ja;Anges i gram
+Studentmix;3258;dl;;60;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Jordnötter;1561;dl;;60;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Saltade jordnötter;1562;dl;;60;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Cashewnötter;1557;dl;;60;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Mandlar;1575;dl;;60;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Hasselnötter;1558;dl;;60;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Valnötter;1576;dl;;45;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Pekannötter;1569;dl;;45;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Paranötter;1568;st;4;;;Uppskattning;;nej;Ingen uppmätt vikt
+Macadamianötter;7024;dl;;60;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Pinjenötter;3071;dl;;60;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Solrosfrön;1574;dl;;60;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Pumpafrön;1571;dl;;60;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Sesamfrön;1573;dl;;60;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Linfrön;1567;dl;;65;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Chiafrön;6157;dl;;65;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Chips;3334;g;;;;;;ja;Anges i gram
+Tortillachips;1581;g;;;;;;ja;Anges i gram
+Ostbågar;1582;g;;;;;;ja;Anges i gram
+Popcorn;1586;dl;;4;;Livsmedelsverket PM 2024;Tabell 13 s. 17, poppade, n=12;ja;
+Salta pinnar;1585;g;;;;;;ja;Anges i gram
+Godis;1863;g;;;;;;ja;Anges i gram
+Lakrits;7000;g;;;;;;ja;Anges i gram
+Kex;1629;g;;;;;;ja;Anges i gram
+Digestivekex;1686;st;15;;;Uppskattning;;nej;Beror på märket
+Mariekex;1614;st;7;;;Uppskattning;;nej;Beror på märket
+Havrekex;1613;st;12;;;Uppskattning;;nej;Beror på märket
+Pepparkakor;1624;st;5;;;Livsmedelsverket PM 2024;Tabell 12 s. 17, medelstora, n=33;ja;
+Riskakor;224;st;8;;;Uppskattning;;nej;Beror på märket
+Energibar;1881;st;40;;;Uppskattning;;nej;Beror på märket
+Müslibar;2071;st;25;;;Uppskattning;;nej;Beror på märket
+Chokladboll;1657;st;40;;;Uppskattning;;nej;Butiksköpt, beror på storleken
+Glass;1697;dl;;55;;Uppskattning;;nej;Ingen uppmätt volymvikt
+Pommes frites;6843;g;;;;;;ja;Anges i gram

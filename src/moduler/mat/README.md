@@ -33,3 +33,11 @@ En måltid ligger på `maltider.dag` och `maltider.reservdag`: Dag 3 är (3, fal
 - `logik/tips.ts`: tipsen under Matplanering, med källor.
 - `logik/*import.ts`: läser katalogernas CSV-filer och skriver seed-migreringarna.
 - `hookar/useMatplan.ts`: hämtar och sparar matplanen och lyssnar på Realtime.
+
+## Vanliga ingredienser
+
+`data/vanliga-ingredienser.csv` är cirka 280 vanliga ingredienser med enkla namn (Ägg, Mjölk, Vetemjöl), var och en med ett livsmedel för näring och allergener, en förvald enhet och vikten per st och dl. Den läses med `logik/vanligaIngredienser.ts` och `hookar/useVanligaIngredienser.ts` (näringen hämtas från `livsmedel` med numren) och står först i ingrediensfältets förslag. Ingen tabell och ingen migrering. Formatet och hur listan kontrolleras står i `docs/katalog/vanliga-ingredienser.md`.
+
+## Sökordningen
+
+`sokniva` i `src/lib/sok.ts` ger ordningen i all sökning i matdelen: exakt, sammansatt ord som slutar på sökningen, ord som börjar på den och sist namn som bara innehåller den. Ingrediensfältet blandar källorna med `blandaForslag` i `logik/ingrediensforslag.ts`.
