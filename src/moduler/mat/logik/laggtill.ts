@@ -2,6 +2,8 @@
 import { varningar, type Behov } from './kost'
 import { PASAR_TILL, paseMatchar, pasnamn } from './mat'
 import type { Katalogrecept } from './receptkatalog'
+import { rangordnaVaror, varunamnFor, type Katalogforslag } from './varukatalog'
+import { tolkaTal, type TolkadIngrediens } from './mat'
 import { sokniva } from '@/lib/sok'
 import { uppraknade } from '@/lib/texter'
 import type { Maltid, Matprodukt, Ratt, Recept, Skafferiratt } from '@/lib/typer'
@@ -20,6 +22,8 @@ export type Forslag =
   | { typ: 'recept'; nyckel: string; recept: Recept }
   /** Ett av MinVandrings recept. */
   | { typ: 'katalogrecept'; nyckel: string; recept: Katalogrecept }
+  /** En vara ur butiksvarorna. Den läggs i turen som en egen rätt med varan som enda ingrediens. */
+  | { typ: 'butik'; nyckel: string; vara: Katalogforslag }
 
 export interface Kallor {
   /** Matkatalogen, eller tom medan den hämtas. */
@@ -28,6 +32,8 @@ export interface Kallor {
   ratter: readonly Ratt[]
   recept: readonly Recept[]
   katalogrecept: readonly Katalogrecept[]
+  /** Butiksvarorna som databasen hittade för det man har skrivit. */
+  butiksvaror?: readonly Katalogforslag[]
   /** Egna rätter hemma vars bäst före inte har passerat. */
   ratterHemma: readonly Skafferiratt[]
   /** Lediga påsar hemma, per påse. */
@@ -122,7 +128,71 @@ export function forslag(sok: string, k: Kallor): Forslag[] {
 
   for (const r of sortera(k.recept, (r) => r.namn)) ut.push({ typ: 'recept', nyckel: `recept:${r.id}`, recept: r })
   for (const r of sortera(k.katalogrecept, (r) => r.namn)) ut.push({ typ: 'katalogrecept', nyckel: `katalogrecept:${r.id}`, recept: r })
+  for (const v of rangordnaVaror(k.butiksvaror ?? [], s, Infinity)) ut.push({ typ: 'butik', nyckel: `butik:${v.id}`, vara: v })
   return ut
+}
+
+/** Flikarna under sökfältet i Lägg till. */
+export const FLIKAR = [
+  { nyckel: 'alla', namn: 'Alla' },
+  { nyckel: 'recept', namn: 'Recept' },
+  { nyckel: 'pasar', namn: 'Påsar' },
+  { nyckel: 'butik', namn: 'Butiksvaror' },
+  { nyckel: 'skafferi', namn: 'I skafferiet' },
+] as const
+export type Flik = (typeof FLIKAR)[number]['nyckel']
+
+/** "påsar" i "Inga påsar för …" och "1 träff i Påsar". */
+export const FLIKORD: Record<Exclude<Flik, 'alla'>, string> = { recept: 'recept', pasar: 'påsar', butik: 'butiksvaror', skafferi: 'saker i skafferiet' }
+
+/** Om förslaget hör till fliken. Fritexten hör till alla flikar, och turens egna rätter bara till Alla. */
+export function iFlik(f: Forslag, flik: Flik): boolean {
+  switch (flik) {
+    case 'alla':
+      return true
+    case 'recept':
+      return f.typ === 'fritext' || f.typ === 'recept' || f.typ === 'katalogrecept'
+    case 'pasar':
+      return f.typ === 'fritext' || f.typ === 'pase'
+    case 'butik':
+      return f.typ === 'fritext' || f.typ === 'butik'
+    case 'skafferi':
+      return f.typ === 'fritext' || f.typ === 'hemma' || (f.typ === 'pase' && f.hemma > 0)
+  }
+}
+
+/**
+ * Förslagen i en flik: i Alla står fritexten (eller turens rätt med samma namn) först, i de andra flikarna sist, så
+ * att man ser det fliken handlar om först men alltid kan skriva sin egen.
+ */
+export function forslagIFlik(alla: readonly Forslag[], flik: Flik): Forslag[] {
+  if (flik === 'alla') return [...alla]
+  const valda = alla.filter((f) => iFlik(f, flik))
+  return [...valda.filter((f) => f.typ !== 'fritext'), ...valda.filter((f) => f.typ === 'fritext')]
+}
+
+/** Antalet träffar i varje flik, utan fritexten och turens egna rätter. */
+export function antalIFlikar(alla: readonly Forslag[]): Record<Flik, number> {
+  const antal = (flik: Flik) => alla.filter((f) => f.typ !== 'fritext' && (flik === 'alla' ? f.typ !== 'egen' : iFlik(f, flik))).length
+  return { alla: antal('alla'), recept: antal('recept'), pasar: antal('pasar'), butik: antal('butik'), skafferi: antal('skafferi') }
+}
+
+/**
+ * Det som visas i en flik innan man har skrivit något. Alla som forslagUtanSok, Recept alla recept i bokstavsordning,
+ * och de andra det i forslagUtanSok som hör till fliken. Butiksvarorna visas först när man söker.
+ */
+export function grupperIFlik(k: Kallor, flik: Flik): Forslagsgrupp[] {
+  if (flik === 'butik') return []
+  if (flik === 'recept') {
+    const namnordning = <T extends { namn: string }>(l: readonly T[]) => [...l].sort((a, b) => a.namn.localeCompare(b.namn, 'sv'))
+    return [
+      { rubrik: 'Dina recept', forslag: namnordning(k.recept).map((r): Forslag => ({ typ: 'recept', nyckel: `recept:${r.id}`, recept: r })) },
+      { rubrik: 'MinVandrings recept', forslag: namnordning(k.katalogrecept).map((r): Forslag => ({ typ: 'katalogrecept', nyckel: `katalogrecept:${r.id}`, recept: r })) },
+    ].filter((g) => g.forslag.length > 0)
+  }
+  return forslagUtanSok(k)
+    .map((g) => ({ ...g, forslag: g.forslag.filter((f) => iFlik(f, flik)) }))
+    .filter((g) => g.forslag.length > 0)
 }
 
 /**
@@ -158,4 +228,30 @@ export function portionstext(atare: readonly string[], personer: readonly { id: 
   if (n === 0) return 'Ingen äter. Välj minst en.'
   if (utan.length === 0) return portioner
   return `${portioner}. ${uppraknade(utan)} får inget här.`
+}
+
+/** Hur många förpackningar av en butiksvara som föreslås: så många som räcker åt ätarna efter portionen, annars en. */
+export function forslagForpackningar(v: Pick<Katalogforslag, 'forpackning_g' | 'portion_g'>, atare: number): number {
+  if (!v.portion_g || v.forpackning_g <= 0) return 1
+  return Math.max(1, Math.ceil((v.portion_g * Math.max(1, atare)) / v.forpackning_g))
+}
+
+/**
+ * Ingrediensen för en butiksvara som läggs i en måltid: förpackningarna delas på ätarna och sparas i gram per
+ * portion, med kopplingen till varan för allergenerna. Gram i stället för st, så att en burk för tre inte blir 0,99 st
+ * i inköpslistan.
+ */
+export function raderForButiksvara(
+  v: Pick<Katalogforslag, 'id' | 'marke' | 'namn' | 'forpackning_g' | 'kcal_per_100g' | 'protein_per_100g'>,
+  antal: string,
+  atare: number,
+): { ok: true; rader: TolkadIngrediens[] } | { ok: false; fel: string } {
+  const n = tolkaTal(antal)
+  if (n === null || !Number.isFinite(n) || n < 0.5 || n > 99) return { ok: false, fel: 'Skriv hur många förpackningar, mellan 0,5 och 99.' }
+  const perPortion = Math.round(((n * v.forpackning_g) / Math.max(1, atare)) * 100) / 100
+  if (perPortion < 1 || perPortion > 5000) return { ok: false, fel: 'Det blir för mycket eller för lite per portion. Ändra antalet förpackningar.' }
+  return {
+    ok: true,
+    rader: [{ vara: varunamnFor(v), mangd: perPortion, enhet: 'g', gram: Math.round(perPortion), kcalPer100g: Math.round(v.kcal_per_100g), proteinPer100g: v.protein_per_100g, varukatalogId: v.id }],
+  }
 }

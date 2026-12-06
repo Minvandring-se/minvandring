@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { forslag, forslagUtanSok, passarInteText, portionstext, rattMedNamn, traffpoang, type Kallor } from './laggtill'
+import {
+  antalIFlikar,
+  forslag,
+  forslagForpackningar,
+  forslagIFlik,
+  forslagUtanSok,
+  grupperIFlik,
+  passarInteText,
+  portionstext,
+  raderForButiksvara,
+  rattMedNamn,
+  traffpoang,
+  type Kallor,
+} from './laggtill'
+import type { Katalogforslag } from './varukatalog'
 import type { Katalogrecept } from './receptkatalog'
 import type { Matprodukt, Ratt, Recept, Skafferiratt } from '@/lib/typer'
 
@@ -114,5 +128,73 @@ describe('hjälparna', () => {
     expect(portionstext(['o', 'a', 'm'], personer)).toBe('3 portioner')
     expect(portionstext(['o'], personer)).toBe('1 portion. Adde och Mammuri får inget här.')
     expect(portionstext([], personer)).toBe('Ingen äter. Välj minst en.')
+  })
+})
+
+const bullens = {
+  id: 'v-bullens',
+  marke: 'Bullens',
+  namn: 'Pilsnerkorv 455 g',
+  kategori: 'korv_chark',
+  forpackning_g: 455,
+  portion_g: null,
+  kcal_per_100g: 200,
+  protein_per_100g: 10,
+  vegetarisk: false,
+  vegansk: false,
+  glutenfri: true,
+  laktosfri: true,
+  allergener: [],
+  spar: [],
+} as Katalogforslag
+
+describe('flikarna i Lägg till', () => {
+  it('tar med butiksvarorna sist i Alla och hittar Bullens', () => {
+    const f = forslag('bullens', kallor({ butiksvaror: [bullens] }))
+    expect(f.map((x) => x.nyckel)).toEqual(['fritext', 'butik:v-bullens'])
+  })
+
+  it('har fritexten först i Alla och sist i de andra flikarna', () => {
+    const f = forslag('gryta', kallor({ butiksvaror: [] }))
+    expect(forslagIFlik(f, 'alla')[0].typ).toBe('fritext')
+    expect(forslagIFlik(f, 'recept').map((x) => x.typ)).toEqual(['recept', 'katalogrecept', 'fritext'])
+    expect(forslagIFlik(f, 'pasar').map((x) => x.typ)).toEqual(['pase', 'pase', 'fritext'])
+    // I skafferiet: rätten hemma och påsen man har två av.
+    expect(forslagIFlik(f, 'skafferi').map((x) => x.nyckel)).toEqual(['hemma:h-gryta', 'pase:p-gryta2', 'fritext'])
+    expect(forslagIFlik(f, 'butik').map((x) => x.typ)).toEqual(['fritext'])
+  })
+
+  it('räknar träffarna per flik utan fritexten', () => {
+    expect(antalIFlikar(forslag('gryta', kallor()))).toEqual({ alla: 5, recept: 2, pasar: 2, butik: 0, skafferi: 2 })
+    expect(antalIFlikar(forslag('bullens', kallor({ butiksvaror: [bullens] })))).toEqual({ alla: 1, recept: 0, pasar: 0, butik: 1, skafferi: 0 })
+  })
+
+  it('visar recept i bokstavsordning och skafferiet utan sökning, och inga butiksvaror', () => {
+    expect(grupperIFlik(kallor(), 'recept').map((g) => [g.rubrik, g.forslag.map((f) => f.nyckel)])).toEqual([
+      ['Dina recept', ['recept:rec-gryta']],
+      ['MinVandrings recept', ['katalogrecept:kat-gryta']],
+    ])
+    expect(grupperIFlik(kallor(), 'skafferi').map((g) => [g.rubrik, g.forslag.map((f) => f.nyckel)])).toEqual([['Hemma', ['hemma:h-gryta', 'pase:p-gryta2']]])
+    expect(grupperIFlik(kallor(), 'pasar').map((g) => g.rubrik)).toEqual(['Hemma', 'Favoriter', 'Senast använda'])
+    expect(grupperIFlik(kallor(), 'butik')).toEqual([])
+  })
+})
+
+describe('en butiksvara i en måltid', () => {
+  it('föreslår så många förpackningar som räcker efter portionen, annars en', () => {
+    expect(forslagForpackningar(bullens, 4)).toBe(1)
+    expect(forslagForpackningar({ forpackning_g: 300, portion_g: 100 }, 4)).toBe(2)
+  })
+
+  it('delar förpackningarna på ätarna i gram per portion, med kopplingen till varan', () => {
+    expect(raderForButiksvara(bullens, '1', 3)).toEqual({
+      ok: true,
+      rader: [{ vara: 'Bullens Pilsnerkorv 455 g', mangd: 151.67, enhet: 'g', gram: 152, kcalPer100g: 200, proteinPer100g: 10, varukatalogId: 'v-bullens' }],
+    })
+    expect(raderForButiksvara(bullens, '0,5', 1)).toMatchObject({ ok: true, rader: [{ mangd: 227.5 }] })
+    expect(raderForButiksvara(bullens, '', 3).ok).toBe(false)
+    expect(raderForButiksvara(bullens, '0,2', 1).ok).toBe(false)
+    expect(raderForButiksvara(bullens, '100', 1).ok).toBe(false)
+    expect(raderForButiksvara(bullens, '20', 1).ok).toBe(false)
   })
 })

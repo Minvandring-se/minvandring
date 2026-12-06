@@ -5,6 +5,10 @@ import { Laddfel } from '@/components/app/Laddfel'
 import { Button } from '@/components/ui/button'
 import { Panel } from '@/components/ui/panel'
 import { SokFalt } from '@/components/ui/sokfalt'
+import { Input } from '@/components/ui/input'
+import { Valchips } from '@/components/ui/valchips'
+import { useVarukatalogForslag } from '@/moduler/mat/hookar/useVarukatalogForslag'
+import { KATEGORIETIKETT, varunamnFor } from '@/moduler/mat/logik/varukatalog'
 import { Ingredienslista } from '@/moduler/mat/komponenter/Ingredienslista'
 import { RattPanel } from '@/moduler/mat/komponenter/RattPanel'
 import { FleraDagar } from '@/moduler/mat/komponenter/FleraDagar'
@@ -16,7 +20,20 @@ import { useMatkatalog } from '@/moduler/mat/hookar/useMatplan'
 import type { Receptlage } from '@/moduler/mat/hookar/useRecept'
 import { useReceptkatalog } from '@/moduler/mat/hookar/useReceptkatalog'
 import type { Behov } from '@/moduler/mat/logik/kost'
-import { forslag, forslagUtanSok, passarInteText, portionstext, type Forslag } from '@/moduler/mat/logik/laggtill'
+import {
+  antalIFlikar,
+  FLIKAR,
+  FLIKORD,
+  forslag,
+  forslagForpackningar,
+  forslagIFlik,
+  grupperIFlik,
+  passarInteText,
+  portionstext,
+  raderForButiksvara,
+  type Flik,
+  type Forslag,
+} from '@/moduler/mat/logik/laggtill'
 import { formateraKcal, namnUnder, naringForRader, portionText, svensktNamn, TOM_INGREDIENS, tolkaRattformular, type Ingrediensfalt, type Matdag, type Naring, type TolkadIngrediens } from '@/moduler/mat/logik/mat'
 import { rattTillRader, receptTillRader } from '@/moduler/mat/logik/recept'
 import { receptPerPortion } from '@/moduler/mat/logik/receptkatalog'
@@ -51,6 +68,8 @@ function valnamn(f: Forslag): string {
     case 'recept':
     case 'katalogrecept':
       return f.recept.namn
+    case 'butik':
+      return varunamnFor(f.vara)
   }
 }
 
@@ -69,6 +88,8 @@ function valtyp(f: Forslag): string {
       return 'Ditt recept. Det kopieras till turen.'
     case 'katalogrecept':
       return 'MinVandrings recept. Det kopieras till turen.'
+    case 'butik':
+      return `Butiksvara, ${f.vara.forpackning_g} g per förpackning. Den läggs till som en egen rätt.`
   }
 }
 
@@ -143,6 +164,8 @@ export function LaggTill({
   const [vy, setVy] = useState<Vy>({ typ: 'sok' })
   const [sok, setSok] = useState(forstaSok)
   const [antal, setAntal] = useState(SIDA)
+  const [flik, setFlik] = useState<Flik>('alla')
+  const butiksvaror = useVarukatalogForslag(sok, 20)
   // Knappen som öppnade panelen. Fokus går dit när panelen stängs.
   const [oppnare] = useState(() => (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement ? document.activeElement : null))
   const aterfokus = () => (oppnare && !oppnare.isConnected && oppnare.id ? document.getElementById(oppnare.id) : oppnare)
@@ -154,6 +177,8 @@ export function LaggTill({
   const [sparar, setSparar] = useState(false)
   // Ingredienserna till en ny egen rätt, i steg 2.
   const [falt, setFalt] = useState<Ingrediensfalt[]>([])
+  // Hur många förpackningar av en butiksvara, i steg 2.
+  const [forpackningar, setForpackningar] = useState('1')
   const [fel, setFel] = useState<string | null>(null)
   const [fraga, setFraga] = useState<string | null>(null)
   const rubrikRef = useRef<HTMLHeadingElement>(null)
@@ -170,11 +195,14 @@ export function LaggTill({
       senast: skafferi.senast,
       behov,
       maltid,
+      butiksvaror,
     }),
-    [katalog, ratter, recept, receptkatalog, ratterHemma, skafferi, behov, maltid],
+    [katalog, ratter, recept, receptkatalog, ratterHemma, skafferi, behov, maltid, butiksvaror],
   )
-  const traffar = useMemo(() => forslag(sok, kallor), [sok, kallor])
-  const grupper = useMemo(() => forslagUtanSok(kallor), [kallor])
+  const allaTraffar = useMemo(() => forslag(sok, kallor), [sok, kallor])
+  const traffar = useMemo(() => forslagIFlik(allaTraffar, flik), [allaTraffar, flik])
+  const antalPerFlik = useMemo(() => antalIFlikar(allaTraffar), [allaTraffar])
+  const grupper = useMemo(() => grupperIFlik(kallor, flik), [kallor, flik])
 
   // Steg 2 får fokus på rubriken, så att skärmläsare hör vad som valdes.
   useEffect(() => {
@@ -184,6 +212,7 @@ export function LaggTill({
   function valj(f: Forslag) {
     setFel(null)
     setFraga(null)
+    if (f.typ === 'butik') setForpackningar(String(forslagForpackningar(f.vara, atare.size)))
     setVy({ typ: 'vem', val: f })
   }
 
@@ -193,7 +222,8 @@ export function LaggTill({
       return false
     }
     // Ingredienserna till en ny egen rätt är skrivna för dem som äter, och sparas per portion.
-    const tolkat = val.typ === 'fritext' ? tolkaRattformular(val.namn, falt, atare.size) : null
+    // En butiksvara delas på ätarna på samma sätt.
+    const tolkat = val.typ === 'fritext' ? tolkaRattformular(val.namn, falt, atare.size) : val.typ === 'butik' ? raderForButiksvara(val.vara, forpackningar, atare.size) : null
     if (tolkat && !tolkat.ok) {
       setFel(tolkat.fel)
       return false
@@ -300,6 +330,17 @@ export function LaggTill({
             aterHjalp={personer.length > 1 ? portionstext(valdaAtare, personer) : undefined}
           />
           <FleraDagar dagar={dagar} maltid={maltid} startdag={startdag} valda={valda} onAndra={setValda} />
+          {val.typ === 'butik' && (
+            <div className="space-y-1">
+              <label htmlFor={`${id}-forpackningar`} className="block text-sm font-medium">
+                Hur många förpackningar?
+              </label>
+              <Input id={`${id}-forpackningar`} inputMode="decimal" className="w-24 tabular-nums" value={forpackningar} onChange={(e) => setForpackningar(e.target.value)} />
+              <p className="text-sm text-muted-foreground">
+                {val.vara.forpackning_g} g per förpackning, delat på dem som äter.
+              </p>
+            </div>
+          )}
           {nyEgen &&
             (falt.length === 0 ? (
               <div className="space-y-2">
@@ -367,14 +408,25 @@ export function LaggTill({
             autofokus
           />
         </form>
+        <Valchips
+          etikett="Visa"
+          alla={s ? `Alla ${antalPerFlik.alla}` : 'Alla'}
+          val={FLIKAR.filter((f) => f.nyckel !== 'alla').map((f) => ({ nyckel: f.nyckel, namn: s ? `${f.namn} ${antalPerFlik[f.nyckel]}` : f.namn }))}
+          vald={flik === 'alla' ? '' : flik}
+          onValj={(n) => {
+            setFlik((n || 'alla') as Flik)
+            setAntal(SIDA)
+          }}
+        />
         {katalog === 'fel' && <Laddfel vad="matkatalogen" onForsokIgen={forsokIgen} />}
         {s ? (
           <>
             <p aria-live="polite" className="sr-only">
-              {traffar.length - 1 === 0 ? 'Inga förslag. Lägg till som en egen rätt.' : `${traffar.length - 1} förslag`}
+              {antalPerFlik[flik] === 0 ? 'Inga förslag. Lägg till som en egen rätt.' : `${antalPerFlik[flik]} förslag`}
             </p>
+            {flik !== 'alla' && antalPerFlik[flik] === 0 && <TomFlik flik={flik} sok={s} antal={antalPerFlik} onVisa={setFlik} />}
             <ul className="divide-y divide-border">{traffar.slice(0, antal).map(rad)}</ul>
-            {katalog === null && <Listladdar text="Hämtar katalogen" />}
+            {katalog === null && (flik === 'alla' || flik === 'pasar') && <Listladdar text="Hämtar katalogen" />}
             {traffar.length > antal && (
               <Button variant="outline" onClick={() => setAntal((n) => n + SIDA)}>
                 Visa fler ({traffar.length - antal})
@@ -382,7 +434,7 @@ export function LaggTill({
             )}
           </>
         ) : grupper.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Skriv vad det blir. Påsar ur katalogen, turens egna rätter och recept föreslås medan du skriver.</p>
+          <p className="text-sm text-muted-foreground">{TOMT_UTAN_SOK[flik]}</p>
         ) : (
           grupper.map((g, i) => (
             <section key={g.rubrik} aria-labelledby={`${id}-grupp-${i}`} className="space-y-1">
@@ -395,6 +447,32 @@ export function LaggTill({
         )}
       </div>
     </Panel>
+  )
+}
+
+/** Texten i en flik som inte har något att visa innan man har skrivit något. */
+const TOMT_UTAN_SOK: Record<Flik, string> = {
+  alla: 'Skriv vad det blir. Påsar ur katalogen, butiksvaror, turens egna rätter och recept föreslås medan du skriver.',
+  recept: 'Du har inga recept än. Skriv för att söka bland MinVandrings recept.',
+  pasar: 'Skriv för att söka bland påsarna i katalogen.',
+  butik: 'Skriv för att söka bland butiksvarorna, till exempel Bullens eller Polarbröd.',
+  skafferi: 'Du har inget hemma i skafferiet som passar här.',
+}
+
+/** En flik utan träffar: det står så, och en knapp leder till fliken med flest träffar. */
+function TomFlik({ flik, sok, antal, onVisa }: { flik: Exclude<Flik, 'alla'>; sok: string; antal: Record<Flik, number>; onVisa: (f: Flik) => void }) {
+  const basta = FLIKAR.filter((f) => f.nyckel !== 'alla' && f.nyckel !== flik && antal[f.nyckel] > 0).sort((a, b) => antal[b.nyckel] - antal[a.nyckel])[0]
+  return (
+    <div className="space-y-2">
+      <p className="text-sm text-muted-foreground">
+        Inga {FLIKORD[flik]} för ”{sok}”.
+      </p>
+      {basta && (
+        <Button variant="outline" onClick={() => onVisa(basta.nyckel)}>
+          Visa {antal[basta.nyckel] === 1 ? '1 träff' : `${antal[basta.nyckel]} träffar`} i {basta.namn}
+        </Button>
+      )}
+    </div>
   )
 }
 
@@ -486,6 +564,16 @@ export function Forslagsrad({
           <span className="block font-medium break-words">{f.recept.namn}</span>
           <span className={liten}>MinVandrings recept, {portionText(naringForRader(receptPerPortion(f.recept)))}</span>
           <Receptbrickor recept={f.recept} />
+        </>
+      )
+      break
+    case 'butik':
+      innehall = (
+        <>
+          <PasNamn marke={f.vara.marke} namn={f.vara.namn} namnKlass="font-medium" />
+          <span className={liten}>
+            {KATEGORIETIKETT[f.vara.kategori]}, {f.vara.kcal_per_100g} kcal per 100 g
+          </span>
         </>
       )
       break

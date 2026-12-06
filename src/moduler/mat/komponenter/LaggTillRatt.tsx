@@ -11,6 +11,7 @@ import { receptbesked, receptMedNamn, receptTillRader, valForRecept } from '@/mo
 import { receptPerPortion } from '@/moduler/mat/logik/receptkatalog'
 import { jamforDatum } from '@/moduler/mat/logik/skafferi'
 import { rattForHemma } from '@/moduler/mat/logik/skafferiratter'
+import { varunamnFor } from '@/moduler/mat/logik/varukatalog'
 import { lokaltDatum, useTur } from '@/moduler/turer'
 import { dagensDatum } from '@/lib/datum'
 import type { Maltid } from '@/lib/typer'
@@ -83,6 +84,8 @@ export function LaggTillRatt({
         return v.typ === 'befintlig' ? v.rattId : null
       }
       case 'fritext':
+      case 'butik':
+        // En butiksvara jämförs med turens rätter när mängden är känd, i laggTill.
         return null
     }
   }
@@ -106,6 +109,12 @@ export function LaggTillRatt({
         besked = receptbesked(v, f.recept.namn)
         if (v.typ !== 'befintlig') ny = { namn: v.namn, rader: receptrader(f) }
       } else if (f.typ === 'fritext') ny = { namn: f.namn, rader }
+      else if (f.typ === 'butik') {
+        // Som ett recept: en egen rätt med samma namn och samma mängd används, annars en ny.
+        const v = valForRecept(varunamnFor(f.vara), rader, plan.ratter, plan.ingredienser, plan.varor)
+        if (v.typ === 'befintlig') rattId = v.rattId
+        else ny = { namn: v.namn, rader }
+      }
       if (!rattId && !ny) {
         await laddaOm()
         return false
