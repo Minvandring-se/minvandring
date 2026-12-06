@@ -15,6 +15,7 @@ import { arUuid } from '@/lib/id'
 import { supabase } from '@/lib/supabase'
 import { aktivTurdel, turdel } from '@/moduler/turer/logik/turdelar'
 import type { DeltagareRad, Tur } from '@/lib/typer'
+import { ProfilkostVisas, visaProfilkostITur } from '@/moduler/mat'
 
 /** Deltagarna i turen, eller null om de inte gick att hämta. */
 async function hamtaDeltagare(id: string | undefined): Promise<DeltagareRad[] | null> {
@@ -52,6 +53,8 @@ function Ram({ id }: { id: string | undefined }) {
   // undefined medan turen hämtas, 'saknas' när den inte finns (eller man inte är med) och 'fel' när den inte gick att hämta.
   const [tur, setTur] = useState<Tur | 'saknas' | 'fel' | undefined>(undefined)
   const [deltagare, setDeltagare] = useState<DeltagareRad[]>([])
+  // Sant när profilens kostbehov just började visas i turen, för att man själv öppnade den efter att ha lagts till.
+  const [profilkostVisas, setProfilkostVisas] = useState(false)
   const aktiv = aktivTurdel(pathname)
   // Ändra i turens huvud (?andra=1) och Välj datum i Nästa steg (?datum=1) öppnar samma lilla ruta.
   const andra = useDetaljParam('andra')
@@ -70,7 +73,11 @@ function Ram({ id }: { id: string | undefined }) {
   }, [])
 
   useEffect(() => {
-    hamtaTur(id).then(visa)
+    // Döljningen tas bort innan delsidorna hämtar kostbehoven, eftersom de visas först när turen är hämtad.
+    Promise.all([hamtaTur(id), arUuid(id) ? visaProfilkostITur(id) : false]).then(([svar, visas]) => {
+      setProfilkostVisas(visas)
+      visa(svar)
+    })
   }, [id, visa])
 
   const delnamn = turdel(aktiv).namn
@@ -109,10 +116,11 @@ function Ram({ id }: { id: string | undefined }) {
       </div>
     )
 
+  const minDeltagare = deltagare.find((d) => d.user_id === mittUserId)
   const kontext: TurKontext = {
     tur,
     deltagare,
-    minRoll: deltagare.find((d) => d.user_id === mittUserId)?.roll ?? null,
+    minRoll: minDeltagare?.roll ?? null,
     mittUserId,
     setTur,
     uppdateraDeltagare,
@@ -122,6 +130,7 @@ function Ram({ id }: { id: string | undefined }) {
     <div className="space-y-5 lg:space-y-6">
       {/* Fliken Mat har ett eget, kompakt huvud med matplanens läge, så att maten syns direkt i mobil. */}
       {aktiv !== 'mat' && !utskrift && <TurHuvud tur={tur} deltagare={deltagare} minRoll={kontext.minRoll} />}
+      {profilkostVisas && minDeltagare && <ProfilkostVisas deltagareId={minDeltagare.id} onKlar={() => setProfilkostVisas(false)} />}
       <Outlet context={kontext} />
       {kanAndra(kontext.minRoll) &&
         (andra.id ? (

@@ -12,7 +12,7 @@ Maten: matplanen i turen och inköpslistan, och Matplanering med matkatalogen, b
 
 ## Tabeller och funktioner i databasen
 
-I turen: `maltider`, `maltid_atare`, `ratter`, `varor`, `ingredienser`, `inkop_klart` och `kostbehov`. Personligt: `skafferi`, `skafferiratter`, `matfavoriter`, `recept`, `receptrader`, `receptfavoriter` och `varufavoriter`. Katalogerna, som bara fylls via migreringar: `matprodukter`, `varukatalog`, `livsmedel`, `receptkatalog`, `receptkatalog_ingredienser` och `receptkatalog_steg`. Funktionerna `spara_egen_ratt`, `ta_bort_egen_ratt`, `spara_recept`, `ta_ratt`, `slapp_ratt` och `bocka_inkop`.
+I turen: `maltider`, `maltid_atare`, `ratter`, `varor`, `ingredienser`, `inkop_klart` och `kostbehov`. Personligt: `profilkostbehov` och `profilkost_dold` (kostbehov på profilen, läses i turen med `kostbehov_i_tur`, se `hookar/useProfilkost.ts` och `komponenter/ProfilKostbehov.tsx`, som Inställningar visar), `skafferi`, `skafferiratter`, `matfavoriter`, `recept`, `receptrader`, `receptfavoriter` och `varufavoriter`. Katalogerna, som bara fylls via migreringar: `matprodukter`, `varukatalog`, `livsmedel`, `receptkatalog`, `receptkatalog_ingredienser` och `receptkatalog_steg`. Funktionerna `spara_egen_ratt`, `ta_bort_egen_ratt`, `spara_recept`, `ta_ratt`, `slapp_ratt` och `bocka_inkop`.
 
 En måltid ligger på `maltider.dag` och `maltider.reservdag`: Dag 3 är (3, false) och Reservdag 1 är (1, true), så att den stannar på sin dag när turens dagar ändras. I appen blir det en nyckel, 3 och -1 (`dagnyckel` och `dagIDatabasen` i `logik/mat.ts`). Måltider på dagar som inte längre finns i turen visas för sig under Inte längre i turen (`MaltiderUtanforTuren`) och räknas inte i planen, vikten eller inköpslistan.
 
