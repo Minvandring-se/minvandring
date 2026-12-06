@@ -41,7 +41,7 @@ export function TurHuvud({ tur, deltagare, minRoll }: { tur: Tur; deltagare: Del
   const nyckeltal = [
     { etikett: 'Datum', varde: datumIntervall(tur.avresa, tur.hemkomst) },
     tur.dagar !== null && { etikett: 'Vandringsdagar', varde: dagarVarde(tur.dagar) },
-    { etikett: 'Reservdagar', varde: String(tur.reservdagar) },
+    tur.reservdagar > 0 && { etikett: 'Reservdagar', varde: String(tur.reservdagar) },
     tur.destination && { etikett: 'Destination', varde: tur.destination },
     tur.startpunkt && { etikett: 'Startpunkt', varde: tur.startpunkt },
   ].filter((v): v is { etikett: string; varde: string } => !!v)
@@ -118,7 +118,7 @@ export function TurHuvud({ tur, deltagare, minRoll }: { tur: Tur; deltagare: Del
         <h1 id="tur-namn" className="text-3xl leading-tight font-semibold break-words hyphens-auto lg:text-4xl xl:text-5xl xl:leading-[1.05]">
           {tur.namn}
         </h1>
-        {/* Datum står alltid, de andra bara när de finns. Två och två i mobil, så att värdena inte blir för smala. */}
+        {/* Datum står alltid, de andra bara när de finns (reservdagar när de är fler än 0). Två och två i mobil, så att värdena inte blir för smala. */}
         <Nyckeltal className="mt-1" tvaKolumnerIMobil={nyckeltal.length > 2} varden={nyckeltal} />
         {personer.length > 0 && (
           // Leder till Deltagare på översikten, även från de andra flikarna.
