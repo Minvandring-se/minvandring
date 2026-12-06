@@ -13,7 +13,9 @@ Varorna föreslås när man skriver en ingrediens i en egen rätt eller ett rece
 
 Den första leveransen är Astras filer från 24 november 2026 (`Claude outputs/varukatalog/`). Rättningarna i `granskning.md` där är gjorda när filerna flyttades hit. Hela måltider i påse hör till matkatalogen och finns inte här. Filen med glutenfria alternativ är fördelad på de vanliga kategorierna. Två rader där kcal gällde en majskaka i stället för 100 g är inte med, och inte heller två varor med samma EAN som en annan.
 
-Snacks och dryckespulver kom 6 december 2026 (`Claude outputs/varukatalog-snacks/`, två omgångar): 286 mellanmål, varav OLW:s och Estrellas chips, och 6 dryckespulver. Storleken står sist i namnet, eftersom flera varor finns i två storlekar. Chips från andra märken kommer i en egen import. Vad som rättades och hoppades över står i `granskning.md` där.
+Snacks och dryckespulver kom 6 december 2026 (`Claude outputs/varukatalog-snacks/`, två omgångar): 286 mellanmål, varav OLW:s och Estrellas chips, och 6 dryckespulver. Storleken står sist i namnet, eftersom flera varor finns i två storlekar. Vad som rättades och hoppades över står i `granskning.md` där.
+
+Chips från åtta märken till (Bjäre Chips, Doritos, Gårdschips, Gotlandschips, Lay's, Pringles, Red Head och Svenska LantChips) kom samma dag i `omgang-3/` i samma mapp: 115 mellanmål, granskade i samma `granskning.md`.
 
 ## Kolumner
 
