@@ -1,6 +1,7 @@
-import { ChevronLeft, Printer, UserPlus } from 'lucide-react'
+import { ChevronLeft, Pencil, Printer, UserPlus } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
 import { useApp } from '@/hooks/useApp'
+import { useDetaljParam } from '@/hooks/useDetaljParam'
 import { Namnbrickor } from '@/components/app/Namnbricka'
 import { TillbakaLank } from '@/moduler/turer/komponenter/Tillbaka'
 import { Bricka } from '@/components/ui/bricka'
@@ -19,7 +20,8 @@ import { cn } from '@/lib/utils'
 const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
 /**
- * Turens huvud på alla flikar: åtgärderna, turen (namn, destination, datum, dagar och deltagarna) med den tecknade
+ * Turens huvud på alla flikar: åtgärderna (Skriv ut, Bjud in och Ändra), turen (namn, datum, vandringsdagar,
+ * reservdagar, destination, startpunkt och deltagarna) med den tecknade
  * bildrutan, och flikraden. På dator står texten till vänster och bilden till höger. I mobil ligger bilden överst
  * och turens kort delvis ovanpå den.
  */
@@ -34,10 +36,19 @@ export function TurHuvud({ tur, deltagare, minRoll }: { tur: Tur; deltagare: Del
   const farBjudaIn = minRoll !== null && kanAndra(minRoll)
   // Bjud in leder till Deltagare på översikten, där inbjudan öppnas direkt.
   const bjudIn = `${turdelAdress(tur.id, 'oversikt')}#bjud-in`
+  // Ändra öppnar Ändra turen där man står (?andra=1), i samma lilla ruta som Välj datum. Rutan visas av TurRam.
+  const andra = useDetaljParam('andra').lank('1')
+  const nyckeltal = [
+    { etikett: 'Datum', varde: datumIntervall(tur.avresa, tur.hemkomst) },
+    tur.dagar !== null && { etikett: 'Vandringsdagar', varde: dagarVarde(tur.dagar) },
+    { etikett: 'Reservdagar', varde: String(tur.reservdagar) },
+    tur.destination && { etikett: 'Destination', varde: tur.destination },
+    tur.startpunkt && { etikett: 'Startpunkt', varde: tur.startpunkt },
+  ].filter((v): v is { etikett: string; varde: string } => !!v)
 
   return (
     <div className="space-y-4 lg:space-y-6">
-      {/* Brödsmulor och åtgärder från sm. I mobil ligger Tillbaka och Bjud in på bilden. Från sm kan bilden stå bredvid
+      {/* Brödsmulor och åtgärder från sm. I mobil ligger Tillbaka, Ändra och Bjud in på bilden. Från sm kan bilden stå bredvid
           texten, och då skulle de runda knapparna hamna på bildens kant. */}
       <div className="hidden flex-wrap items-center justify-between gap-3 sm:flex">
         <nav aria-label="Brödsmulor" className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
@@ -58,6 +69,12 @@ export function TurHuvud({ tur, deltagare, minRoll }: { tur: Tur; deltagare: Del
               Bjud in
             </Link>
           )}
+          {farBjudaIn && (
+            <Link to={andra.to} state={andra.state} className={knappStil({ variant: 'outline' })}>
+              <Pencil className="size-4" aria-hidden />
+              Ändra
+            </Link>
+          )}
         </div>
       </div>
 
@@ -73,9 +90,14 @@ export function TurHuvud({ tur, deltagare, minRoll }: { tur: Tur; deltagare: Del
                 <ChevronLeft className="size-5" aria-hidden />
               </TillbakaLank>
               {farBjudaIn && (
-                <Link to={bjudIn} state={state} aria-label="Bjud in" className={ikonKnappStil({ yta: 'paBild' })}>
-                  <UserPlus className="size-5" aria-hidden />
-                </Link>
+                <div className="flex gap-2">
+                  <Link to={andra.to} state={andra.state} aria-label="Ändra turen" className={ikonKnappStil({ yta: 'paBild' })}>
+                    <Pencil className="size-5" aria-hidden />
+                  </Link>
+                  <Link to={bjudIn} state={state} aria-label="Bjud in" className={ikonKnappStil({ yta: 'paBild' })}>
+                    <UserPlus className="size-5" aria-hidden />
+                  </Link>
+                </div>
               )}
             </div>
           </>
@@ -96,14 +118,8 @@ export function TurHuvud({ tur, deltagare, minRoll }: { tur: Tur; deltagare: Del
         <h1 id="tur-namn" className="text-3xl leading-tight font-semibold break-words hyphens-auto lg:text-4xl xl:text-5xl xl:leading-[1.05]">
           {tur.namn}
         </h1>
-        {tur.destination && <p className="text-muted-foreground break-words lg:text-lg">{tur.destination}</p>}
-        <Nyckeltal
-          className="mt-1"
-          varden={[
-            { etikett: 'Datum', varde: datumIntervall(tur.avresa, tur.hemkomst) },
-            { etikett: 'Vandringsdagar', varde: dagarVarde(tur.dagar) },
-          ]}
-        />
+        {/* Datum står alltid, de andra bara när de finns. Två och två i mobil, så att värdena inte blir för smala. */}
+        <Nyckeltal className="mt-1" tvaKolumnerIMobil={nyckeltal.length > 2} varden={nyckeltal} />
         {personer.length > 0 && (
           // Leder till Deltagare på översikten, även från de andra flikarna.
           <Link

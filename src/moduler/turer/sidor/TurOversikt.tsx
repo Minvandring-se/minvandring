@@ -1,5 +1,5 @@
 import { Printer, Send, Trash2 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { knappStil } from '@/components/ui/knappStil'
 import { useApp } from '@/hooks/useApp'
@@ -10,8 +10,6 @@ import { EtapperIOversikten } from '@/moduler/turer/komponenter/EtapperIOversikt
 import { MinaPaminnelser } from '@/moduler/turer/komponenter/MinaPaminnelser'
 import { DetHarKommer } from '@/moduler/turer/komponenter/DetHarKommer'
 import { NastaSteg } from '@/moduler/turer/komponenter/NastaSteg'
-import { DatumDialog } from '@/moduler/turer/komponenter/DatumDialog'
-import { useDetaljParam } from '@/hooks/useDetaljParam'
 import { useEtapper } from '@/moduler/turer/hookar/useEtapper'
 import { useUppgifter } from '@/moduler/turer/hookar/useUppgifter'
 import { etappdagar, etappsumma } from '@/moduler/turer/logik/etapper'
@@ -22,7 +20,6 @@ import { DinVikt, GemensamUtrustning, MatPerDag, ViktPerPerson } from '@/moduler
 import { KomIhagIOversikten } from '@/moduler/turer/komponenter/KomIhagIOversikten'
 import { useTur } from '@/moduler/turer/komponenter/turKontext'
 import { KopieraTur } from '@/moduler/turer/komponenter/KopieraTur'
-import { TurUppgifter } from '@/moduler/turer/komponenter/TurUppgifter'
 import { Button } from '@/components/ui/button'
 import { useMatplan, matviktPerDeltagare, dagssummor, matdagar, matstatus } from '@/moduler/mat'
 import { usePacklista, utanBarare } from '@/moduler/packning'
@@ -31,19 +28,25 @@ import { gemensamUtrustning, viktPerDeltagare } from '@/moduler/turer/logik/over
 import { arAgare, kanAndra } from '@/moduler/turer/logik/roller'
 import { supabase } from '@/lib/supabase'
 
-// Från lg tre kolumner med de breda delarna över två. Innehållet är högst 1200 px brett (AppSkal), så samma
-// rutnät räcker även på stora skärmar.
-const BRED = 'xl:col-span-2'
-const HEL = 'xl:col-span-3'
+// Från xl två staplar: de breda delarna över två kolumner och de smala i den tredje. Under xl är staplarna bara
+// grupperingar (contents), och delarna står i en kolumn i ordningen från order-klasserna. Innehållet är högst 1200 px
+// brett (AppSkal), så samma rutnät räcker även på stora skärmar.
+const VANSTER = 'contents xl:col-span-2 xl:flex xl:flex-col xl:gap-5'
+const HOGER = 'contents xl:flex xl:flex-col xl:gap-5'
+
+/** En del i översikten med sin plats i mobil. En del som inte visar något tar ingen plats. */
+function Del({ ordning, children }: { ordning: string; children: ReactNode }) {
+  return <div className={`${ordning} empty:hidden xl:order-none`}>{children}</div>
+}
 
 /**
- * Turens översikt: Nästa steg överst, sedan deltagarna, turens uppgifter, Att göra, etapperna, vikten (din, per
+ * Turens översikt: Nästa steg överst, sedan deltagarna, Kom ihåg, Att göra, etapperna, vikten (din, per
  * person och den gemensamma utrustningen) och maten per dag. Bara turens egna uppgifter, inga exempel. Det som kommer
- * står samlat längst ner under Det här kommer. En kolumn upp till xl, sedan tre.
+ * står samlat längst ner under Det här kommer. En kolumn upp till xl, sedan två staplar.
  */
 export function TurOversikt() {
   const navigate = useNavigate()
-  const { tur, deltagare, minRoll, mittUserId, setTur, uppdateraDeltagare } = useTur()
+  const { tur, deltagare, minRoll, mittUserId, uppdateraDeltagare } = useTur()
   const [raderfel, setRaderfel] = useState(false)
   const { bildUppdaterad } = useApp()
   const bilder = useProfilbilder(deltagare.map((d) => d.user_id), bildUppdaterad)
@@ -55,8 +58,7 @@ export function TurOversikt() {
   useEffect(() => {
     if (hash === '#att-gora' && hamtad) document.getElementById('att-gora')?.scrollIntoView({ block: 'start' })
   }, [hash, key, hamtad])
-  // Välj datum i Nästa steg öppnar en liten ruta med bara datumen (?datum=1).
-  const datum = useDetaljParam('datum')
+
 
   async function radera() {
     if (!supabase) return
@@ -72,44 +74,58 @@ export function TurOversikt() {
     <div className="space-y-8">
       {/* Det gruppen behöver göra härnäst står först, före allt annat i turen. */}
       <NastaSteg steg={siffror.steg} />
-      {datum.id && kanAndra(minRoll) && <DatumDialog tur={tur} onSparad={setTur} onStang={datum.stang} />}
-      {/* En kolumn upp till xl (1280 px). Med sidomenyn blir högerkolumnen annars för smal vid 1024 px. */}
+      {/* En kolumn upp till xl (1280 px), med delarna i ordningen order-1 till order-10. Från xl två staplar: de breda
+          delarna till vänster och de smala till höger, så att det aldrig blir hål när en del saknas eller är kort. */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3 xl:items-start">
-        {/* Deltagarna får två kolumner på xl, så att namn och roller ryms. Uppgifterna är korta och får en. */}
-        <div id="deltagare" className={`scroll-mt-4 ${BRED}`}>
-          <Deltagarlista
-            tur={tur}
-            deltagare={deltagare}
-            bilder={bilder}
-            minRoll={minRoll}
-            mittUserId={mittUserId}
-            onAndrad={uppdateraDeltagare}
-            onLamnat={() => {
-              glomTurlistan()
-              navigate('/turer', { replace: true })
-            }}
-          />
+        <div className={VANSTER}>
+          {/* Deltagarna får två kolumner på xl, så att namn och roller ryms. */}
+          <div id="deltagare" className="order-1 scroll-mt-4 xl:order-none">
+            <Deltagarlista
+              tur={tur}
+              deltagare={deltagare}
+              bilder={bilder}
+              minRoll={minRoll}
+              mittUserId={mittUserId}
+              onAndrad={uppdateraDeltagare}
+              onLamnat={() => {
+                glomTurlistan()
+                navigate('/turer', { replace: true })
+              }}
+            />
+          </div>
+          <div id="att-gora" className="order-3 scroll-mt-4 xl:order-none">
+            <AttGoraITuren
+              turId={tur.id}
+              deltagare={deltagare}
+              mittId={deltagare.find((d) => d.user_id === mittUserId)?.id ?? null}
+              kanAndra={kanAndra(minRoll)}
+            />
+          </div>
+          <Del ordning="order-4">
+            <MinaPaminnelser turId={tur.id} />
+          </Del>
+          <Del ordning="order-5">
+            <EtapperIOversikten tur={tur} kanAndra={kanAndra(minRoll)} etapper={siffror.etapper} />
+          </Del>
+          <Del ordning="order-7">
+            <MatPerDag turId={tur.id} lage={siffror.mat} />
+          </Del>
+          <Del ordning="order-9">
+            <GemensamUtrustning turId={tur.id} lage={siffror.gemensam} namnFor={siffror.namnFor} />
+          </Del>
         </div>
-        <div id="turens-uppgifter" className="scroll-mt-4">
-          <TurUppgifter key={tur.id} tur={tur} kanAndra={kanAndra(minRoll)} onSparad={setTur} />
+        <div className={HOGER}>
+          <Del ordning="order-2">
+            <KomIhagIOversikten turId={tur.id} />
+          </Del>
+          <Del ordning="order-6">
+            <DinVikt turId={tur.id} lage={siffror.dinVikt} />
+          </Del>
+          <Del ordning="order-8">
+            <ViktPerPerson lage={siffror.perPerson} />
+          </Del>
         </div>
-        <KomIhagIOversikten turId={tur.id} />
-
-        <div id="att-gora" className={`scroll-mt-4 ${BRED}`}>
-          <AttGoraITuren
-            turId={tur.id}
-            deltagare={deltagare}
-            mittId={deltagare.find((d) => d.user_id === mittUserId)?.id ?? null}
-            kanAndra={kanAndra(minRoll)}
-          />
-        </div>
-        <MinaPaminnelser turId={tur.id} className={BRED} />
-        <EtapperIOversikten tur={tur} kanAndra={kanAndra(minRoll)} etapper={siffror.etapper} className={BRED} />
-        <DinVikt turId={tur.id} lage={siffror.dinVikt} />
-        <MatPerDag turId={tur.id} lage={siffror.mat} className={BRED} />
-        <ViktPerPerson lage={siffror.perPerson} />
-        <GemensamUtrustning turId={tur.id} lage={siffror.gemensam} namnFor={siffror.namnFor} className={BRED} />
-        <DetHarKommer className={HEL} />
+        <DetHarKommer className="order-10 xl:order-none xl:col-span-3" />
       </div>
 
       <div className="space-y-2 border-t border-border pt-4">

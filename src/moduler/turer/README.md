@@ -25,7 +25,7 @@ Turen själv: Mina turer, att skapa en tur, turens ram med flikarna, översikten
 - `logik/inbjudan.ts` och `logik/nytur.ts`: inbjudningslänken och att skapa en tur.
 - `logik/oversikt.ts`: `viktPerDeltagare` för översikten.
 - `logik/nastaSteg.ts`: `nastaSteg`, turens nästa steg överst på översikten.
-- `logik/nytur.ts`: `tolkaNar` och `tolkaNyTur`, datum och vandringsdagar som kan stå samtidigt (Ny tur, Ändra uppgifter och `komponenter/DatumDialog.tsx`, Välj datum med `?datum=1`). Fälten är `komponenter/NarFalt.tsx`.
+- `logik/nytur.ts`: `tolkaNar` och `tolkaNyTur`, datum och vandringsdagar som kan stå samtidigt (Ny tur och `komponenter/AndraTurPanel.tsx`: Ändra i turens huvud med `?andra=1` och Välj datum i Nästa steg med `?datum=1`, båda visas av `TurRam`). Fälten är `komponenter/NarFalt.tsx`.
 - `logik/turdelar.ts`: turens delar, `BYGGDA_TURDELAR` för flikraden och `KOMMANDE` för Det här kommer längst ner på översikten.
 - `komponenter/turKontext.ts`: `useTur`, turen och deltagarna för flikarna i ramen, också i packning och mat.
 - `hookar/useDinaTurer.ts` och `hookar/useNyTur.ts`: turerna man är med i och att skapa en ny.

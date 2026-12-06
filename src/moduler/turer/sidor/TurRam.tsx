@@ -6,6 +6,9 @@ import { Laddfel } from '@/components/app/Laddfel'
 import { Tillbaka } from '@/moduler/turer/komponenter/Tillbaka'
 import type { TurKontext } from '@/moduler/turer/komponenter/turKontext'
 import { TurHuvud } from '@/moduler/turer/komponenter/TurHuvud'
+import { AndraTurPanel } from '@/moduler/turer/komponenter/AndraTurPanel'
+import { useDetaljParam } from '@/hooks/useDetaljParam'
+import { kanAndra } from '@/moduler/turer/logik/roller'
 import { useSidtitel } from '@/hooks/useSidtitel'
 import { tolkaRad } from '@/lib/hamtning'
 import { arUuid } from '@/lib/id'
@@ -50,6 +53,9 @@ function Ram({ id }: { id: string | undefined }) {
   const [tur, setTur] = useState<Tur | 'saknas' | 'fel' | undefined>(undefined)
   const [deltagare, setDeltagare] = useState<DeltagareRad[]>([])
   const aktiv = aktivTurdel(pathname)
+  // Ändra i turens huvud (?andra=1) och Välj datum i Nästa steg (?datum=1) öppnar samma lilla ruta.
+  const andra = useDetaljParam('andra')
+  const datum = useDetaljParam('datum')
   // Utskriften har sin egen rubrik, utan turens bild och flikar.
   const utskrift = /^\/tur\/[^/]+\/(utskrift|fardplan)\/?$/.test(pathname)
 
@@ -117,6 +123,12 @@ function Ram({ id }: { id: string | undefined }) {
       {/* Fliken Mat har ett eget, kompakt huvud med matplanens läge, så att maten syns direkt i mobil. */}
       {aktiv !== 'mat' && !utskrift && <TurHuvud tur={tur} deltagare={deltagare} minRoll={kontext.minRoll} />}
       <Outlet context={kontext} />
+      {kanAndra(kontext.minRoll) &&
+        (andra.id ? (
+          <AndraTurPanel tur={tur} onSparad={setTur} onStang={andra.stang} />
+        ) : (
+          datum.id && <AndraTurPanel tur={tur} baraDatum onSparad={setTur} onStang={datum.stang} />
+        ))}
     </div>
   )
 }
