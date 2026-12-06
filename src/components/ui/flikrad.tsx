@@ -13,12 +13,17 @@ export interface Flik {
   /** En del som finns som sida men inte är byggd. Skärmläsare får "(kommer snart)". */
   kommerSnart?: boolean
   antal?: number
+  /** En ikon före namnet, dekor. Bara i segmentraden. */
+  ikon?: ReactNode
+  /** Något i fliken behöver göras: en liten prick i rost efter namnet. Skärmläsare får "(något att göra)". */
+  prick?: boolean
 }
 
 /**
  * Flikar som byter del av en sida: turens delar, Matplaneringens delar och förrådets delar. Text med en rostfärgad
  * linje under den aktiva fliken, på en tunn linje över hela raden. I mobil går raden att svepa och skrollas fram till
- * den aktiva fliken.
+ * den aktiva fliken. Turens delar är en segmentrad (segment): flikarna med ikon på en tonad bana och den aktiva fylld i
+ * primary, som Segmentval.
  */
 export function Flikrad({
   etikett,
@@ -26,6 +31,8 @@ export function Flikrad({
   aktiv,
   lank,
   radbryt = false,
+  segment = false,
+  className,
 }: {
   etikett: string
   flikar: readonly Flik[]
@@ -34,8 +41,40 @@ export function Flikrad({
   lank?: Pick<LinkProps, 'replace' | 'state'>
   /** Raden sveps inte i mobil. Flikarna står tätare, och bryts på två rader om de ändå inte ryms, så att alla syns (turens delar). */
   radbryt?: boolean
+  /** Segmentraden för turens delar. Går att svepa i mobil. */
+  segment?: boolean
+  className?: string
 }) {
   const rad = useAktivFlikSynlig<HTMLElement>(aktiv)
+  if (segment)
+    return (
+      <nav ref={rad} aria-label={etikett} className={cn('relative min-w-0 overflow-x-auto [scrollbar-width:none]', className)}>
+        <ul className="flex w-max gap-0.5 rounded-md bg-muted p-1">
+          {flikar.map((f) => (
+            <li key={f.nyckel} className="shrink-0">
+              <Link
+                to={f.till ?? '#'}
+                {...lank}
+                aria-current={aktiv === f.nyckel ? 'page' : undefined}
+                className={cn(
+                  'flex min-h-11 items-center gap-2 rounded-[0.625rem] px-2.5 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+                  aktiv === f.nyckel ? 'bg-primary font-semibold text-primary-foreground shadow-soft hover:bg-primary-hover' : 'text-muted-foreground hover:bg-card hover:text-foreground',
+                )}
+              >
+                {f.ikon}
+                {f.namn}
+                {f.prick && (
+                  <>
+                    <span aria-hidden className="-ml-0.5 size-2 shrink-0 rounded-full bg-accent" />
+                    <span className="sr-only"> (något att göra)</span>
+                  </>
+                )}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    )
   return (
     // relative: de dolda texterna för skärmläsare är absolut placerade och ska klippas av raden, inte göra sidan bredare.
     <nav
@@ -43,6 +82,7 @@ export function Flikrad({
       aria-label={etikett}
       className={cn(
         'relative',
+        className,
         !radbryt && '-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:-mx-6 sm:px-6 md:mx-0 md:overflow-visible md:px-0',
       )}
     >

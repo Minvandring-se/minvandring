@@ -9,8 +9,8 @@ import { summeraMangder } from './handlingslista'
 import type { Varusort } from '@/lib/typer'
 
 /** Namnet på Hela turen i appen, och texten under rubriken. I koden och adressen (?dag=turen) heter den fortfarande turen. */
-export const SNACKS_OCH_FIKA = 'Snacks och fika'
-export const SNACKS_TEXT = 'Kaffe, godis, nötter, kryddor och annat som ska räcka hela turen.'
+export const SNACKS_OCH_FIKA = 'Snacks och basvaror'
+export const SNACKS_TEXT = 'Kaffe, godis, nötter, kryddor, olja och annat som ska räcka hela turen.'
 
 /**
  * Ett snabbval: namnet på saken, den vanliga ingrediensen den kopplas till, så att energi och vikt följer med, och en
@@ -216,7 +216,7 @@ export function bandEnergi(energi: { kcal: number; minst: boolean } | null, perP
 }
 
 /**
- * Vem som bär en ny sak i Snacks och fika, tills man väljer själv: per person (per dag eller för hela turen) bär var och
+ * Vem som bär en ny sak i Snacks och basvaror, tills man väljer själv: per person (per dag eller för hela turen) bär var och
  * en sin del (Alla delar) när flera ska ha den, och den som ensam ska ha det bär själv. Det som är för hela gruppen
  * delas aldrig upp och bärs av ingen än, så att det hamnar under Ingen bär än och följer med i Fördela jämnt.
  */

@@ -8,7 +8,6 @@ import type { Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
 import { Matrutnat } from '@/moduler/mat/komponenter/Matrutnat'
 import { Mobildag } from '@/moduler/mat/komponenter/Mobildag'
 import { HelaTurenBand, type Turband } from '@/moduler/mat/komponenter/HelaTurenBand'
-import { Personfilter } from '@/moduler/mat/komponenter/Personfilter'
 import { Button } from '@/components/ui/button'
 import { Panel } from '@/components/ui/panel'
 import { useDetaljParam } from '@/hooks/useDetaljParam'
@@ -29,14 +28,13 @@ interface Borttagen {
 /**
  * Matsedeln: ett rutnät med dagar och måltider på dator och en dag i taget i mobil. En ruta, dagens namn och statusraden
  * öppnar dagvyn (?dagen=2, eller ?dagen=2-lunch med lunchen markerad). I mobil öppnar en ruta ett blad med bara
- * måltiden. Snacks och fika (Hela turen i koden) står under dagarna och före reservdagarna, och i mobil är den knappen Fika (?dag=turen). Den visade dagen i mobil är ?dag=, och ?visa= är personen i personfiltret (gamla ?min=1 är den inloggade). Den utfällda rätten och Ångra
+ * måltiden. Snacks och basvaror (Hela turen i koden) står under dagarna och före reservdagarna, och i mobil är den knappen Snacks (?dag=turen). Den visade dagen i mobil är ?dag=. Personen i personfiltret (?visa=) väljs på fliken Mat. Den utfällda rätten och Ångra
  * hålls här, så att de står kvar när planen hämtas om efter en ändring.
  */
 export function Matsedel({
   dagar,
   data,
   datum,
-  jag,
   markerad = null,
   perPortion,
   ingredienser,
@@ -49,8 +47,6 @@ export function Matsedel({
   dagar: readonly Matdag[]
   data: Matsedelsdata
   datum: (dag: Matdag) => string | null
-  /** Den inloggades rad i turen. */
-  jag: string | null
   /** Rätten som statusraden ledde till (utfallningsnyckel). n gör att samma rätt kan markeras igen. */
   markerad?: { nyckel: string; n: number } | null
   perPortion: ReadonlyMap<string, Naring>
@@ -157,21 +153,6 @@ export function Matsedel({
     return oppen ? document.getElementById(maltidsrutaId(oppen.dag.dag, oppen.maltid ?? 'frukost')) : null
   }
 
-  // Personfiltret, när turen har fler än en person.
-  const flera = data.personer.length > 1
-  function valjPerson(id: string | null) {
-    const p = new URLSearchParams(sok)
-    p.delete('min')
-    if (id) p.set('visa', id)
-    else p.delete('visa')
-    setSok(p, { replace: true, state })
-  }
-  const filter = flera && (
-    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-      <Personfilter personer={data.personer} farger={data.farger} jag={jag} vald={data.visa} onValj={valjPerson} />
-    </div>
-  )
-
   if (!dator) {
     const band = turband && <HelaTurenBand band={turband} data={data} onOppna={() => andraSok('dag', 'turen')} />
     const blad = oppen?.maltid ? { dag: oppen.dag, maltid: oppen.maltid } : null
@@ -180,7 +161,6 @@ export function Matsedel({
     return (
       <>
         <div className="space-y-4">
-          {filter}
           <Mobildag
             dagar={dagar}
             dag={valdDag}
@@ -256,7 +236,6 @@ export function Matsedel({
   const antalReserv = new Set(data.maltider.filter((m) => reserv.some((d) => d.dag === m.dag) && data.uppslag.ratter.has(m.ratt_id)).map((m) => `${m.dag}:${m.maltid}`)).size
   return (
     <div className="space-y-4">
-      {filter}
       <Matrutnat dagar={vandring} {...rutnat} />
       {helaTuren?.(false)}
       {reserv.length > 0 && (

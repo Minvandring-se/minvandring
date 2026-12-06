@@ -14,8 +14,8 @@ import { Matsummering } from '@/moduler/mat/komponenter/Matsummering'
 import { AndraRatt } from '@/moduler/mat/komponenter/AndraRatt'
 import { RadPanel } from '@/moduler/mat/komponenter/RadPanel'
 import { Statusrad } from '@/moduler/mat/komponenter/Statusrad'
-import { TurMatHuvud } from '@/moduler/mat/komponenter/TurMatHuvud'
-import { TurFlikar, useTur, kanAndra as rollKanAndra, kanAndraKostbehov, turdelAdress } from '@/moduler/turer'
+import { Personfilter } from '@/moduler/mat/komponenter/Personfilter'
+import { useTur, kanAndra as rollKanAndra, kanAndraKostbehov, turdelAdress } from '@/moduler/turer'
 import { Delval } from '@/components/ui/delval'
 import { knappStil } from '@/components/ui/knappStil'
 import { useTurensSkafferi } from '@/moduler/mat/hookar/useTurensSkafferi'
@@ -29,7 +29,7 @@ import { useDetaljParam } from '@/hooks/useDetaljParam'
 import type { Kostinfo } from '@/moduler/mat/logik/kost'
 import { kostinfoForVara } from '@/moduler/mat/logik/varukatalog'
 import { kostForNamngivetLivsmedel } from '@/moduler/mat/logik/livsmedelsgrupper'
-import { atareFor, bararval, dagarUtanforTuren, dagssummor, MALTIDER, maltidsrutaId, matdagar, matstatus, matsummering, platsText, rattPerPortion, ratterSomSaknar, saknadeMaltider, saknasPerPerson, turlage, type Matdag as Dag } from '@/moduler/mat/logik/mat'
+import { atareFor, bararval, dagarUtanforTuren, dagssummor, MALTIDER, maltidsrutaId, matdagar, matstatus, matsummering, platsText, rattPerPortion, ratterSomSaknar, saknadeMaltider, saknasPerPerson, turlage, type Matdag as Dag, type Matstatus } from '@/moduler/mat/logik/mat'
 import { barradUtanBarare, kortaNamn, kortnamn, kortDatum, tolkaVisa, rutnyckel, statusdelar, utfallningsnyckel, type Personbehov, type Statusmal } from '@/moduler/mat/logik/matsedel'
 import { dagensDatum } from '@/lib/datum'
 import { handlingslista, inkopsraknare, matviktPerBarare, onodigaKop, type Handlarad } from '@/moduler/mat/logik/handlingslista'
@@ -45,7 +45,7 @@ export function TurMat() {
   const { tur, deltagare } = useTur()
   const { lage, laddaOm } = useMatplan(tur.id)
   const dagar = useMemo(() => matdagar(tur.dagar, tur.reservdagar), [tur.dagar, tur.reservdagar])
-  // I turens huvud räknas en måltid som planerad först när alla som deltar har mat i den.
+  // I statusraden räknas en måltid som planerad först när alla som deltar har mat i den.
   const personer = deltagare.filter((d) => d.typ === 'person').map((d) => d.id)
   const status =
     lage.lage === 'klar'
@@ -58,8 +58,6 @@ export function TurMat() {
 
   return (
     <div className="space-y-5 lg:space-y-6">
-      <TurMatHuvud tur={tur} deltagare={deltagare} status={dagar.length === 0 ? { totalt: 0, planerade: 0, saknas: 0, forsta: null } : status} />
-      <TurFlikar turId={tur.id} />
       {dagar.length === 0 ? (
         <TomtLage
           rubrik="Hur många dagar är turen?"
@@ -78,7 +76,7 @@ export function TurMat() {
       ) : lage.lage === 'fel' ? (
         <Laddfel vad="matplanen" onForsokIgen={laddaOm} />
       ) : (
-        <Matplanvy plan={lage.plan} dagar={dagar} laddaOm={laddaOm} />
+        <Matplanvy plan={lage.plan} dagar={dagar} laddaOm={laddaOm} planerade={status} />
       )}
     </div>
   )
@@ -92,7 +90,7 @@ function behovMedNamn(plan: Matplan, deltagare: readonly DeltagareRad[]): Person
   })
 }
 
-function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; laddaOm: () => Promise<void> }) {
+function Matplanvy({ plan, dagar, laddaOm, planerade }: { plan: Matplan; dagar: Dag[]; laddaOm: () => Promise<void>; planerade: Matstatus | null }) {
   const { tur, deltagare, minRoll, mittUserId } = useTur()
   const kanAndra = rollKanAndra(minRoll)
   const [sok, setSok] = useSearchParams()
@@ -135,8 +133,9 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
   useEffect(() => {
     if (visaKost === 0) return
     const el = document.getElementById('kostbehov')
+    el?.querySelector('details')?.setAttribute('open', '')
     el?.scrollIntoView({ block: 'center' })
-    el?.querySelector('button')?.focus({ preventScroll: true })
+    el?.querySelector<HTMLElement>('button[data-egna-kostbehov], [data-egna-kostbehov] button')?.focus({ preventScroll: true })
   }, [visaKost])
 
   const mittSkafferi = useTurensSkafferi(tur, plan, mittUserId)
@@ -261,6 +260,14 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
     setSok(p, { replace: true, state })
   }
 
+  function valjPerson(id: string | null) {
+    const p = new URLSearchParams(sok)
+    p.delete('min')
+    if (id) p.set('visa', id)
+    else p.delete('visa')
+    setSok(p, { replace: true, state })
+  }
+
   function gaTill(mal: Statusmal) {
     if (mal.typ === 'inkop') bytDel('inkop')
     else if (mal.typ === 'kostbehov') setVisaKost((n) => n + 1)
@@ -286,16 +293,22 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
         </p>
       )}
 
-      <Delval
-        etikett="Del av maten"
-        delar={[
-          { nyckel: 'matsedel', namn: 'Matsedel' },
-          { nyckel: 'inkop', namn: 'Inköpslista', antal: attKopa, antalEtikett: 'kvar att köpa' },
-        ]}
-        vald={del}
-        onValj={bytDel}
-        className="sm:max-w-sm"
-      />
+      {/* Matsedel och Inköpslista, och på matsedeln vems mat som visas, på samma rad. */}
+      <div className="flex items-center gap-2 sm:gap-4">
+        <Delval
+          etikett="Del av maten"
+          delar={[
+            { nyckel: 'matsedel', namn: 'Matsedel' },
+            { nyckel: 'inkop', namn: 'Inköpslista', antal: attKopa, antalEtikett: 'kvar att köpa' },
+          ]}
+          vald={del}
+          onValj={bytDel}
+          className="min-w-0 flex-1 sm:max-w-sm"
+        />
+        {del === 'matsedel' && folk.personer.length > 1 && (
+          <Personfilter personer={folk.personer} jag={mittDeltagareId} vald={data.visa} onValj={valjPerson} className="w-[10.25rem] shrink-0 sm:ml-auto sm:w-56" />
+        )}
+      </div>
 
       {fel && (
         <p role="alert" className="text-destructive">
@@ -357,6 +370,7 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
               (dag) => datum(dag)?.split(' ')[0] ?? null,
             )}
             packning={`${turdelAdress(tur.id, 'packning')}#${VEM_BAR_MATEN}`}
+            planerade={planerade}
             onMal={gaTill}
           />
 
@@ -364,7 +378,6 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
             dagar={dagar}
             data={data}
             datum={datum}
-            jag={mittDeltagareId}
             markerad={markerad}
             perPortion={perPortion}
             ingredienser={ratter.ingredienser}

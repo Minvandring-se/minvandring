@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { matdagar } from '@/moduler/mat'
-import { nastaSteg, type Stegdata } from './nastaSteg'
+import { flikarAttGora, nastaSteg, type Stegdata } from './nastaSteg'
 
 const ny: Stegdata = {
   turId: 't',
@@ -59,5 +59,23 @@ describe('nastaSteg', () => {
 
   it('visar inga steg för en tur som har varit', () => {
     expect(nastaSteg({ ...ny, avslutad: true })).toEqual([])
+  })
+
+  it('ger flikarna med något att göra, också steg som inte får plats i Nästa steg', () => {
+    const d: Stegdata = {
+      ...ny,
+      harDatum: false,
+      personerMedKonto: 3,
+      etapper: { antal: 2, obokadeNatter: 1 },
+      packrader: 4,
+      utanBarare: ['Kök'],
+      mat: { totalt: 6, planerade: 1, saknas: 5, forsta: { dag: matdagar(2, 0)[0], maltid: 'lunch' } },
+      minaUppgifter: 0,
+    }
+    expect(nastaSteg(d)).toHaveLength(4)
+    expect([...flikarAttGora(d)].sort()).toEqual(['etapper', 'mat', 'oversikt', 'packning'])
+    expect([...flikarAttGora({ ...ny, harDatum: true, etapper: { antal: 1, obokadeNatter: 0 }, packrader: 1 })]).toEqual([])
+    expect([...flikarAttGora({ ...ny, etapper: { antal: 1, obokadeNatter: 0 }, packrader: 1, minaUppgifter: 2 })]).toEqual(['oversikt'])
+    expect([...flikarAttGora({ ...d, avslutad: true })]).toEqual([])
   })
 })

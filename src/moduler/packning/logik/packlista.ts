@@ -97,7 +97,7 @@ function sortFor(underkategori: string): string {
 }
 
 /** Gemensamma rader som ska med men som ingen tar med ännu. */
-export function utanBarare(rader: readonly PackradRad[]): PackradRad[] {
+export function utanBarare<T extends Pick<PackradRad, 'gemensam' | 'med' | 'bars_av'>>(rader: readonly T[]): T[] {
   return rader.filter((r) => r.gemensam && r.med && !r.bars_av)
 }
 

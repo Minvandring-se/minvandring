@@ -37,7 +37,7 @@ Samma ordning som Astras filer, med `sort` sist (efter migreringen `varukatalog_
 | `ean` | nej | 8 till 14 siffror. Samma EAN får inte förekomma två gånger. |
 | `pris_sek_ca`, `pris_kalla` | nej | Pris och butikens sida. |
 | `kalla` | ja | Tillverkarens eller butikens sida med näringsvärdena. |
-| `sort` | nej | `choklad`, `godis`, `chips`, `notter`, `torkad_frukt`, `bars`, `dryck` eller tom cell. Snabbvalen i Snacks och fika visar varorna av sin sort, också de som inte har ordet i namnet (Daim, Snickers). Kex, frön och annat som inte passar någon sort har tom cell. Sist i raden, efter Astras kolumner. |
+| `sort` | nej | `choklad`, `godis`, `chips`, `notter`, `torkad_frukt`, `bars`, `dryck` eller tom cell. Snabbvalen i Snacks och basvaror visar varorna av sin sort, också de som inte har ordet i namnet (Daim, Snickers). Kex, frön och annat som inte passar någon sort har tom cell. Sist i raden, efter Astras kolumner. |
 
 ## Varningar
 

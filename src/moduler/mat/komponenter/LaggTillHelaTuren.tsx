@@ -49,7 +49,7 @@ interface Valkort {
 const lika = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
 /**
- * Lägg till en sak i Snacks och fika. Tomt formulär: fältet Vad med snabbvalen som chips under. Ett snabbval öppnar
+ * Lägg till en sak i Snacks och basvaror. Tomt formulär: fältet Vad med snabbvalen som chips under. Ett snabbval öppnar
  * listan med snabbvalet utan märke först och sedan butiksvarorna av samma sort. Efter ett val (eller ett förslag när man
  * skriver) är allt förifyllt, och formuläret visar ett kort med källa och energi och en mening med förvalet, så att man
  * kan trycka Lägg till direkt. Ändra fäller ut fälten: vem som ska ha det, vad mängden gäller, antal, enhet och vem som

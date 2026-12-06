@@ -23,8 +23,8 @@ export interface Matsedelsdata extends Underlag {
 
 /**
  * En måltid i matsedeln, som en knapp som öppnar dagen: en rad per rätt, upp till fyra (vid fem eller fler tre och "och 2
- * till"), med vilka som äter till vänster (Alla, initialerna eller 3 av 4), namnet och kostvarningen, och bäraren
- * med en ryggsäck till höger, och en rad om någon saknar mat. Med en eller två rätter får namnet två rader, med fler en. Hovring visar hela listan. Tom: streckad, i
+ * till"), med vilka som äter till vänster (initialerna eller 3 av 4, inget när alla äter), namnet och kostvarningen, och bäraren
+ * till höger, och en rad om någon saknar mat. Med en eller två rätter får namnet två rader, med fler en. Hovring visar hela listan. Tom: streckad, i
  * rost för frukost, lunch och middag. Med en vald person i personfiltret står rätterna personen äter först, de andra är
  * nedtonade, och bara personens saknade mat och kost står i rost. Med medMaltid står måltidens ikon och namn till
  * vänster, för dagvyn i mobil.
@@ -62,15 +62,15 @@ export function Maltidsruta({
     vald && 'border-transparent bg-primary-soft ring-2 ring-primary',
   )
   const plus = data.kanAndra && onSnabbLagg
-  // Rutan och plusset bredvid varandra: plusset är en egen knapp i hörnet uppe till höger, alltid synlig.
+  // Rutan och plusset bredvid varandra: plusset är en egen knapp i nedre högra hörnet. I en ruta med mat är det diskret
+  // grått och blir tydligare vid hovring och fokus. Det gula plusset står bara i tomma rutor. Tryckytan är 44 px.
   const medPlus = (knapp: ReactNode) =>
     plus ? (
-      <div className="relative h-full">
+      <div className="group/ruta relative h-full">
         {knapp}
-        {/* En gul cirkel med mörkt plus i nedre högra hörnet, så att plusset syns också på den vita rutan. Tryckytan är 44 px. */}
         <IkonKnapp etikett={`Lägg till i ${vad}`} onClick={onSnabbLagg} className="group/plus absolute right-1 bottom-1">
-          <span className="flex size-8 items-center justify-center rounded-full bg-hjortron text-yta-stark transition-transform group-hover/plus:scale-110">
-            <Plus className="size-5" strokeWidth={2.5} aria-hidden />
+          <span className="flex size-8 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors group-hover/ruta:border-muted-foreground group-hover/plus:bg-primary-soft group-hover/plus:text-primary group-focus-visible/plus:bg-primary-soft group-focus-visible/plus:text-primary">
+            <Plus className="size-4" strokeWidth={2.25} aria-hidden />
           </span>
         </IkonKnapp>
       </div>

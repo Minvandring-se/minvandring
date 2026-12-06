@@ -1,4 +1,4 @@
-import { ChevronLeft, Pencil, Printer, UserPlus } from 'lucide-react'
+import { ArrowLeftRight, Backpack, ChevronLeft, LayoutGrid, NotebookPen, Pencil, Printer, Route, UserPlus, UtensilsCrossed, type LucideIcon } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
 import { useApp } from '@/hooks/useApp'
 import { useDetaljParam } from '@/hooks/useDetaljParam'
@@ -10,8 +10,8 @@ import { knappStil, ikonKnappStil } from '@/components/ui/knappStil'
 import { Bildkort, Kortbild } from '@/components/ui/bildkort'
 import { arProfilbildHamtad, useProfilbilder } from '@/moduler/konto'
 import { ROLLNAMN, kanAndra, type Roll } from '@/moduler/turer/logik/roller'
-import { aktivTurdel, BYGGDA_TURDELAR, turdelAdress } from '@/moduler/turer/logik/turdelar'
-import { avfardEtikett, deltagarNamn, lokaltDatum } from '@/moduler/turer/logik/turlista'
+import { aktivTurdel, BYGGDA_TURDELAR, turdelAdress, type Turdel } from '@/moduler/turer/logik/turdelar'
+import { avfardEtikett, datumIntervall, deltagarNamn, lokaltDatum } from '@/moduler/turer/logik/turlista'
 import { Faktarad } from '@/moduler/turer/komponenter/Faktarad'
 import type { DeltagareRad, Tur } from '@/lib/typer'
 import { arstidFor, arstidsbild } from '@/lib/arstid'
@@ -20,12 +20,11 @@ import { cn } from '@/lib/utils'
 const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
 /**
- * Turens huvud på alla flikar: åtgärderna (Skriv ut, Bjud in och Ändra), turen (namn, datum, vandringsdagar,
- * reservdagar, destination, startpunkt och deltagarna) med den tecknade
- * bildrutan, och flikraden. På dator står texten till vänster och bilden till höger. I mobil ligger bilden överst
- * och turens kort delvis ovanpå den.
+ * Turens stora huvud, bara på översikten: turen (namn, datum, vandringsdagar, reservdagar, destination, startpunkt och
+ * deltagarna) med den tecknade bildrutan. På dator står texten till vänster och bilden till höger. I mobil ligger bilden
+ * överst med Tillbaka, Ändra och Bjud in, och turens kort delvis ovanpå den. Från sm står åtgärderna i turens verktygsrad.
  */
-export function TurHuvud({ tur, deltagare, minRoll }: { tur: Tur; deltagare: DeltagareRad[]; minRoll: Roll | null }) {
+export function TurHuvud({ tur, deltagare, minRoll, className }: { tur: Tur; deltagare: DeltagareRad[]; minRoll: Roll | null; className?: string }) {
   const { state } = useLocation()
   const { bildUppdaterad } = useApp()
   const bilder = useProfilbilder(deltagare.map((d) => d.user_id), bildUppdaterad)
@@ -33,44 +32,10 @@ export function TurHuvud({ tur, deltagare, minRoll }: { tur: Tur; deltagare: Del
     .filter((d) => d.typ === 'person')
     .map((d) => ({ namn: d.namn, bild: d.user_id ? bilder[d.user_id] : null, laddar: !!d.user_id && !arProfilbildHamtad(d.user_id) }))
   const etikett = avfardEtikett(tur, lokaltDatum())
-  const farBjudaIn = minRoll !== null && kanAndra(minRoll)
-  // Bjud in leder till Deltagare på översikten, där inbjudan öppnas direkt.
-  const bjudIn = `${turdelAdress(tur.id, 'oversikt')}#bjud-in`
-  // Ändra öppnar Ändra turen där man står (?andra=1), i samma lilla ruta som Välj datum. Rutan visas av TurRam.
-  const andra = useDetaljParam('andra').lank('1')
+  const { farBjudaIn, bjudIn, andra } = useAtgarder(tur, minRoll)
 
   return (
-    <div className="space-y-4 lg:space-y-6">
-      {/* Brödsmulor och åtgärder från sm. I mobil ligger Tillbaka, Ändra och Bjud in på bilden. Från sm kan bilden stå bredvid
-          texten, och då skulle de runda knapparna hamna på bildens kant. */}
-      <div className="hidden flex-wrap items-center justify-between gap-3 sm:flex">
-        <nav aria-label="Brödsmulor" className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
-          <TillbakaLank className={cn('inline-flex min-h-11 items-center rounded-md hover:text-foreground', fokus)}>Mina turer</TillbakaLank>
-          <span aria-hidden>/</span>
-          <span className="min-w-0 truncate font-medium text-foreground" aria-current="page">
-            {tur.namn}
-          </span>
-        </nav>
-        <div className="flex flex-wrap gap-2">
-          <Link to={`/tur/${tur.id}/utskrift`} className={knappStil({ variant: 'outline' })}>
-            <Printer className="size-4" aria-hidden />
-            Skriv ut
-          </Link>
-          {farBjudaIn && (
-            <Link to={bjudIn} state={state} className={knappStil({ variant: 'outline' })}>
-              <UserPlus className="size-4" aria-hidden />
-              Bjud in
-            </Link>
-          )}
-          {farBjudaIn && (
-            <Link to={andra.to} state={andra.state} className={knappStil({ variant: 'outline' })}>
-              <Pencil className="size-4" aria-hidden />
-              Ändra
-            </Link>
-          )}
-        </div>
-      </div>
-
+    <div className={className}>
       <Bildkort
         element="section"
         aria-labelledby="tur-namn"
@@ -126,25 +91,103 @@ export function TurHuvud({ tur, deltagare, minRoll }: { tur: Tur; deltagare: Del
           </Link>
         )}
       </Bildkort>
+    </div>
+  )
+}
 
-      <TurFlikar turId={tur.id} />
+/** Bjud in och Ändra, för ägare och redigerare. */
+function useAtgarder(tur: Tur, minRoll: Roll | null) {
+  const farBjudaIn = minRoll !== null && kanAndra(minRoll)
+  // Bjud in leder till Deltagare på översikten, där inbjudan öppnas direkt.
+  const bjudIn = `${turdelAdress(tur.id, 'oversikt')}#bjud-in`
+  // Ändra öppnar Ändra turen där man står (?andra=1), i samma lilla ruta som Välj datum. Rutan visas av TurRam.
+  const andra = useDetaljParam('andra').lank('1')
+  return { farBjudaIn, bjudIn, andra }
+}
+
+const FLIKIKON: Record<string, LucideIcon> = {
+  oversikt: LayoutGrid,
+  etapper: Route,
+  packning: Backpack,
+  mat: UtensilsCrossed,
+  anteckningar: NotebookPen,
+}
+
+/**
+ * Turens verktygsrad, överst på alla flikar och kvar när man skrollar: flikarna som en segmentrad till vänster och
+ * Skriv ut, Bjud in och Ändra till höger. Åtgärderna står bara med ikon när raden är smal, och i mobil finns de på
+ * bilden i översiktens huvud. En prick i rost visar flikarna där något behöver göras.
+ */
+export function TurVerktyg({ tur, minRoll, prickar, className }: { tur: Tur; minRoll: Roll | null; prickar: ReadonlySet<Turdel>; className?: string }) {
+  const { state } = useLocation()
+  const { farBjudaIn, bjudIn, andra } = useAtgarder(tur, minRoll)
+  const knapp = cn(knappStil({ variant: 'outline' }), 'px-3 @max-[54rem]:size-11 @max-[54rem]:px-0')
+  const text = '@max-[54rem]:sr-only'
+  return (
+    <div className={cn('@container sticky top-0 z-20 -my-2 bg-background py-2 print:hidden', className)}>
+      <div className="flex items-center justify-between gap-3">
+        <TurFlikar turId={tur.id} prickar={prickar} />
+        <div className="hidden shrink-0 gap-2 sm:flex">
+          <Link to={`/tur/${tur.id}/utskrift`} className={knapp} title="Skriv ut">
+            <Printer className="size-4" aria-hidden />
+            <span className={text}>Skriv ut</span>
+          </Link>
+          {farBjudaIn && (
+            <Link to={bjudIn} state={state} className={knapp} title="Bjud in">
+              <UserPlus className="size-4" aria-hidden />
+              <span className={text}>Bjud in</span>
+            </Link>
+          )}
+          {farBjudaIn && (
+            <Link to={andra.to} state={andra.state} className={knapp} title="Ändra turen">
+              <Pencil className="size-4" aria-hidden />
+              <span className={text}>Ändra</span>
+            </Link>
+          )}
+        </div>
+      </div>
     </div>
   )
 }
 
 /**
- * Turens flikar. Översikt och Mat är byggda, de andra visar vad de blir med "Kommer snart".
- * Flikarna byter del utan att lägga till ett steg i historiken, så att bakåt alltid leder ut ur turen.
+ * Turens smala huvud på alla flikar utom översikten: en mörkgrön rad med turens namn, datum och Byt tur, så att det
+ * man arbetar med kommer högt upp. Byt tur leder till Matplanering från fliken Mat och annars till Mina turer.
  */
-export function TurFlikar({ turId }: { turId: string }) {
+export function Turrad({ tur, bytTill, className }: { tur: Tur; bytTill: string; className?: string }) {
+  return (
+    <section aria-labelledby="tur-namn" className={cn('flex items-center gap-4 rounded-ruta bg-yta-stark px-4 py-3 text-yta-stark-foreground sm:px-5', className)}>
+      <div className="min-w-0 flex-1">
+        {/* Långa ord avstavas på svenska (lang="sv") i stället för att brytas mitt i. */}
+        <h1 id="tur-namn" className="text-xl leading-tight break-words hyphens-auto text-yta-stark-foreground sm:text-2xl">
+          {tur.namn}
+        </h1>
+        <p className="text-sm text-yta-stark-muted">{datumIntervall(tur.avresa, tur.hemkomst)}</p>
+      </div>
+      <Link to={bytTill} className={cn(knappStil({ variant: 'kant-stark' }), 'shrink-0 px-3.5')}>
+        <ArrowLeftRight className="size-4" aria-hidden />
+        Byt tur
+      </Link>
+    </section>
+  )
+}
+
+/**
+ * Turens flikar, bara de byggda delarna. Flikarna byter del utan att lägga till ett steg i historiken, så att bakåt
+ * alltid leder ut ur turen.
+ */
+function TurFlikar({ turId, prickar }: { turId: string; prickar: ReadonlySet<Turdel> }) {
   const { pathname, state } = useLocation()
   return (
     <Flikrad
+      segment
       etikett="Turens delar"
-      radbryt
       aktiv={aktivTurdel(pathname)}
       lank={{ replace: true, state }}
-      flikar={BYGGDA_TURDELAR.map(({ del, namn }) => ({ nyckel: del, namn, till: turdelAdress(turId, del) }))}
+      flikar={BYGGDA_TURDELAR.map(({ del, namn }) => {
+        const Ikon = FLIKIKON[del]
+        return { nyckel: del, namn, till: turdelAdress(turId, del), prick: prickar.has(del), ikon: Ikon && <Ikon className="size-4 shrink-0" aria-hidden /> }
+      })}
     />
   )
 }

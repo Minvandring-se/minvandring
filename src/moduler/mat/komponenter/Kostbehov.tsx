@@ -1,11 +1,11 @@
-import { Lock } from 'lucide-react'
+import { ChevronDown, Lock } from 'lucide-react'
 import { Ikon } from '@/components/ikoner/Ikon'
 import { useId, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { KostbehovRad } from '@/moduler/mat/komponenter/KostbehovRad'
 import { Button } from '@/components/ui/button'
 import { Panel } from '@/components/ui/panel'
-import { textlankStil } from '@/components/ui/knappStil'
+import { textknappStil, textlankStil } from '@/components/ui/knappStil'
 import { kostkalla, kostrad, PERSONKOST, SAMTYCKE, TAL_INTE, type Personkost, type TalInte } from '@/moduler/mat/logik/kost'
 import type { Kostval } from '@/moduler/mat/hookar/useProfilkost'
 import { kanAndraKostbehov } from '@/moduler/turer'
@@ -25,7 +25,8 @@ export interface MinProfilkost {
 /**
  * Kostbehoven i gruppen under matsedeln: en rad per person i deltagarnas ordning, med initialen i personens färg och
  * kostbehoven som etiketter. Bara personen själv anger sina, eftersom uppgifterna bygger på personens eget samtycke, så
- * knapparna finns bara på ens egen rad. "Inga kostbehov" (sagt uttryckligen) skiljs från "Inte angett".
+ * valen finns bara på ens egen rad, som textlänkar. "Inga kostbehov" (sagt uttryckligen) skiljs från "Inte angett".
+ * Ihopfälld med en rad tills man öppnar den. Statusraden öppnar den när ens egna kostbehov saknas.
  */
 export function Kostbehov({
   deltagare,
@@ -63,13 +64,22 @@ export function Kostbehov({
   }
   const behovFor = (deltagareId: string) => kostbehov.find((k) => k.deltagare_id === deltagareId)
   const personer = deltagare.filter((d) => d.typ === 'person')
+  const medBehov = personer.filter((d) => kostrad(behovFor(d.id)).etiketter.length > 0).length
+  const angett = personer.filter((d) => behovFor(d.id)).length
+  const sammanfattning =
+    angett === 0 ? 'Ingen har angett än' : medBehov === 0 ? `Inga kostbehov, ${angett} av ${personer.length} har angett` : `${medBehov} med kostbehov, ${angett} av ${personer.length} har angett`
 
   return (
-    <section aria-labelledby={`${id}-rubrik`} className="space-y-2 rounded-ruta border border-border bg-card px-4 py-4 sm:px-5">
-      <h2 id={`${id}-rubrik`} className="flex items-center gap-2 font-sans text-base font-semibold">
-        <Ikon namn="allergi" className="text-primary" />
-        Kostbehov
-      </h2>
+    <details className="group min-w-0 rounded-ruta border border-border bg-card">
+      <summary className="flex min-h-14 cursor-pointer items-center gap-3 rounded-ruta px-4 py-3 transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-5 [&::-webkit-details-marker]:hidden">
+        <h2 id={`${id}-rubrik`} className="flex shrink-0 items-center gap-2 font-sans text-base font-semibold">
+          <Ikon namn="allergi" className="text-primary" />
+          Kostbehov
+        </h2>
+        <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{sammanfattning}</span>
+        <ChevronDown className="size-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
+      </summary>
+      <div className="space-y-2 border-t border-border px-4 pt-2 pb-4 sm:px-5">
       <ul className="divide-y divide-border">
         {personer.map((d) => {
           const jag = kanAndraKostbehov({ typ: d.typ, userId: d.user_id }, mittUserId)
@@ -90,40 +100,40 @@ export function Kostbehov({
                 jag &&
                 !franProfil &&
                 !dold && (
-                  <Button variant="outline" onClick={() => setAndrar(d)} aria-label={rad ? 'Ändra dina kostbehov' : 'Lägg till dina kostbehov'}>
+                  <button type="button" data-egna-kostbehov className={textknappStil} onClick={() => setAndrar(d)} aria-label={rad ? 'Ändra dina kostbehov' : 'Lägg till dina kostbehov'}>
                     {rad ? 'Ändra' : 'Lägg till'}
-                  </Button>
+                  </button>
                 )
               }
               under={
                 (franProfil || val) && (
                   <>
                     {franProfil && (
-                      <Link to="/installningar" className={cn(textlankStil, 'min-h-0 text-sm')}>
+                      <Link to="/installningar" className={cn(textlankStil, 'text-sm')}>
                         Från din profil
                       </Link>
                     )}
                     {val && (
-                      <div className="flex flex-wrap gap-2">
+                      <div data-egna-kostbehov className="flex flex-wrap gap-x-4">
                         {(franProfil || dold) && (
-                          <Button variant="outline" disabled={arbetar} onClick={() => setAndrar(d)}>
+                          <button type="button" className={textknappStil} disabled={arbetar} onClick={() => setAndrar(d)}>
                             Ändra för den här turen
-                          </Button>
+                          </button>
                         )}
                         {franProfil && (
-                          <Button variant="outline" disabled={arbetar} onClick={() => gor(() => onDolj(d.id, true))}>
+                          <button type="button" className={textknappStil} disabled={arbetar} onClick={() => gor(() => onDolj(d.id, true))}>
                             Dölj i den här turen
-                          </Button>
+                          </button>
                         )}
                         {dold && (
-                          <Button variant="outline" disabled={arbetar} onClick={() => gor(() => onDolj(d.id, false))}>
+                          <button type="button" className={textknappStil} disabled={arbetar} onClick={() => gor(() => onDolj(d.id, false))}>
                             Visa från profilen
-                          </Button>
+                          </button>
                         )}
                         {egenRad && profil?.varden && (
-                          <Button variant="outline" disabled={arbetar} onClick={() => gor(() => onTaBort(d.id))}>
+                          <button type="button" className={textknappStil} disabled={arbetar} onClick={() => gor(() => onTaBort(d.id))}>
                             Använd profilens
-                          </Button>
+                          </button>
                         )}
                       </div>
                     )}
@@ -143,6 +153,7 @@ export function Kostbehov({
           Det gick inte att spara. Kontrollera uppkopplingen och försök igen.
         </p>
       )}
+      </div>
       {andrar && (
         <Behovspanel
           finns={behovFor(andrar.id) !== undefined && !behovFor(andrar.id)?.fran_profil}
@@ -163,7 +174,7 @@ export function Kostbehov({
           }}
         />
       )}
-    </section>
+    </details>
   )
 }
 
