@@ -35,7 +35,7 @@ export function MinaTurer() {
   useEffect(() => {
     supabase
       ?.from('turer')
-      .select('id, namn, destination, avresa, hemkomst, dagar, skapad, deltagare(namn, typ, sortering, user_id)')
+      .select('id, namn, destination, startpunkt, avresa, hemkomst, dagar, reservdagar, skapad, deltagare(namn, typ, sortering, user_id)')
       .order('sortering', { referencedTable: 'deltagare' })
       .then(({ data, error }) => {
         const hamtade = (data as TurMedDeltagare[] | null) ?? []

@@ -7,7 +7,7 @@ import { supabase } from '@/lib/supabase'
 import type { Maltid, PackradRad, PackstatusRad } from '@/lib/typer'
 
 /** En tur på Hem: som i Mina turer, och med reservdagarna som matplanen räknar med. */
-export type HemTur = TurMedDeltagare & { reservdagar: number }
+export type HemTur = TurMedDeltagare
 
 export interface Hem {
   /** null medan turerna hämtas, 'fel' om det inte gick. */
@@ -54,7 +54,7 @@ export function useHem(anvandarId: string): Hem {
     let aktuell = true
     supabase
       .from('turer')
-      .select('id, namn, destination, avresa, hemkomst, dagar, reservdagar, skapad, deltagare(namn, typ, sortering, user_id)')
+      .select('id, namn, destination, startpunkt, avresa, hemkomst, dagar, reservdagar, skapad, deltagare(namn, typ, sortering, user_id)')
       .order('sortering', { referencedTable: 'deltagare' })
       .then(({ data, error }) => {
         if (aktuell) setTurer(error ? 'fel' : ((data as HemTur[] | null) ?? []))
