@@ -22,7 +22,7 @@ import { useTur } from '@/moduler/turer/komponenter/turKontext'
 import { KopieraTur } from '@/moduler/turer/komponenter/KopieraTur'
 import { Button } from '@/components/ui/button'
 import { useMatplan, matviktPerDeltagare, dagssummor, matdagar, matstatus } from '@/moduler/mat'
-import { usePacklista, utanBarare } from '@/moduler/packning'
+import { privataVikter, useAlltidMed, useAlltidMedITur, usePacklista, utanBarare } from '@/moduler/packning'
 import { useProfilbilder } from '@/moduler/konto'
 import { gemensamUtrustning, viktPerDeltagare } from '@/moduler/turer/logik/oversikt'
 import { arAgare, kanAndra } from '@/moduler/turer/logik/roller'
@@ -165,6 +165,9 @@ function useSiffror() {
   const { tur, deltagare, mittUserId, minRoll } = useTur()
   const pack = usePacklista(tur.id)
   const mat = useMatplan(tur.id)
+  const mittDeltagare = deltagare.find((d) => d.user_id === mittUserId)?.id ?? null
+  const alltidMed = useAlltidMed()
+  const alltidMedITur = useAlltidMedITur(tur.id, mittDeltagare)
   const etapper = useEtapper(tur.id)
   const uppgifter = useUppgifter(tur.id)
   return useMemo(() => {
@@ -208,8 +211,9 @@ function useSiffror() {
       return { dinVikt: lage, perPerson: lage, gemensam: lage, mat: matlage, namnFor, steg, etapper }
     }
     const matvikt = mat.lage.lage === 'klar' ? matviktPerDeltagare(mat.lage.plan, mat.lage.plan.matdeltagare, dagar) : new Map<string, number>()
-    const vikter = viktPerDeltagare(pack.lage.lista.rader, pack.lage.lista.status, deltagare, matvikt)
     const mittId = deltagare.find((d) => d.user_id === mittUserId)?.id
+    const privat = privataVikter(alltidMedITur.lage.lage === 'klar' ? alltidMedITur.lage.data.summor : new Map(), mittId ?? null, alltidMed.lage.lage === 'klar' ? alltidMed.lage.data : null)
+    const vikter = viktPerDeltagare(pack.lage.lista.rader, pack.lage.lista.status, deltagare, matvikt, privat)
     const perPerson = deltagare
       .filter((d) => d.typ === 'person' || (vikter.get(d.id)?.vikt.start ?? 0) > 0)
       .map((d) => ({ id: d.id, namn: d.id === mittId ? `${d.namn} (du)` : d.namn, startG: vikter.get(d.id)?.vikt.start ?? 0, saknas: vikter.get(d.id)?.vikt.saknas ?? 0 }))
@@ -222,5 +226,5 @@ function useSiffror() {
       steg,
       etapper,
     }
-  }, [tur, deltagare, mittUserId, minRoll, pack, mat, etapper, uppgifter])
+  }, [tur, deltagare, mittUserId, minRoll, pack, mat, etapper, uppgifter, alltidMed.lage, alltidMedITur.lage])
 }
