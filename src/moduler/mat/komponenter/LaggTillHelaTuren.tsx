@@ -1,6 +1,5 @@
 import { useId, useState, type FormEvent } from 'react'
 import { Minus, Plus } from 'lucide-react'
-import { Ikon } from '@/components/ikoner/Ikon'
 import { Button } from '@/components/ui/button'
 import { IkonKnapp } from '@/components/ui/ikonKnapp'
 import { Input } from '@/components/ui/input'
@@ -9,7 +8,6 @@ import { Panel } from '@/components/ui/panel'
 import { Segmentval } from '@/components/ui/segmentval'
 import { Select } from '@/components/ui/select'
 import { IngrediensSok, LIVSMEDEL_KALLA } from '@/moduler/mat/komponenter/IngrediensSok'
-import { SNABBVALSIKON } from '@/moduler/mat/komponenter/maltidsikon'
 import { VemAterOchBar, type Person } from '@/moduler/mat/komponenter/VemAterOchBar'
 import { useVanligaIngredienser } from '@/moduler/mat/hookar/useVanligaIngredienser'
 import { useVarukatalogSort } from '@/moduler/mat/hookar/useVarukatalogForslag'
@@ -262,16 +260,12 @@ export function LaggTillHelaTuren({
           />
           {namn.trim() === '' && (
             <div role="group" aria-label="Vanligt" className="flex flex-wrap gap-2 pt-1">
-              {SNABBVAL.map((s) => {
-                const ikon = SNABBVALSIKON[s.namn]
-                return (
-                  <Button key={s.namn} type="button" variant="outline" className="rounded-full! px-3.5" onClick={() => valjSnabb(s)}>
-                    <Plus className="-mr-1 size-4 text-hjortron-ikon" strokeWidth={2.5} aria-hidden />
-                    {ikon && <Ikon namn={ikon} storlek={20} className="text-primary" />}
-                    {s.namn}
-                  </Button>
-                )
-              })}
+              {SNABBVAL.map((s) => (
+                <Button key={s.namn} type="button" variant="outline" className="rounded-full! px-3.5" onClick={() => valjSnabb(s)}>
+                  <Plus className="-mr-1 size-4 text-hjortron-ikon" strokeWidth={2.5} aria-hidden />
+                  {s.namn}
+                </Button>
+              ))}
             </div>
           )}
           {valkort && (
