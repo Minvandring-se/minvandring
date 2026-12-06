@@ -44,4 +44,4 @@ En måltid ligger på `maltider.dag` och `maltider.reservdag`: Dag 3 är (3, fal
 
 ## Lägg till
 
-`komponenter/LaggTill.tsx` har flikarna Alla, Recept, Påsar, Butiksvaror och I skafferiet under sökfältet (`FLIKAR`, `forslagIFlik` och `grupperIFlik` i `logik/laggtill.ts`). Fritexten står först i Alla och sist i de andra flikarna. En butiksvara läggs i turen som en egen rätt med varan som enda ingrediens, i gram per portion efter antalet förpackningar (`raderForButiksvara`), så att allergener, inköpslista, vikt och energi följer med.
+`komponenter/LaggTill.tsx` har tre filter på en rad under sökfältet: Recept, Frystorkat (påsarna) och Mitt skafferi (`FLIKAR`, `forslagIFlik` och `grupperIFlik` i `logik/laggtill.ts`). Inget valt filter visar allt, också butiksvarorna och turens egna rätter, och ett tryck på det valda filtret tar bort det. Fritexten står först utan filter och sist i filtren. En butiksvara läggs i turen som en egen rätt med varan som enda ingrediens, i gram per portion efter antalet förpackningar (`raderForButiksvara`), så att allergener, inköpslista, vikt och energi följer med.
