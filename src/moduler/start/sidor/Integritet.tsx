@@ -98,6 +98,11 @@ export function Integritet() {
           dem under Inställningar.
         </p>
         <p>
+          Alltid med är saker du själv lägger till under Inställningar, till exempel mediciner och glasögon. De syns bara
+          för dig, även i turer du delar med andra. De andra i turen ser bara den sammanlagda vikten, aldrig vad det är eller hur många saker det är. Har du bara en sak
+          med vikt syns alltså dess vikt.
+        </p>
+        <p>
           Hemkommun och vandringsnivå använder vi bara i anonym statistik om var och hur folk vandrar, aldrig så att någon kan se att
           det är du. Valet av herr- eller dammodeller använder vi bara för att visa de modellerna först i katalogen och Mitt förråd.
         </p>

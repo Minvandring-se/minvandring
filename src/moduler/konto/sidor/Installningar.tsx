@@ -8,6 +8,7 @@ import { useSidtitel } from '@/hooks/useSidtitel'
 import { KONTAKT_MEJL } from '@/lib/kontakt'
 import { supabase } from '@/lib/supabase'
 import { ProfilKostbehov } from '@/moduler/mat'
+import { AlltidMedLista } from '@/moduler/packning'
 import { Mejlval } from '@/moduler/konto/komponenter/Mejlval'
 import { OmDig } from '@/moduler/konto/komponenter/OmDig'
 import { Profilkort } from '@/moduler/konto/komponenter/Profilkort'
@@ -32,7 +33,12 @@ export function Installningar() {
       <SidRubrik rubrik="Inställningar" text="Din profil, mejlen och hur appen ser ut." />
       <Profilkort />
       <Sektion rubrik="Följer med i dina turer">
-        <ProfilKostbehov anvandarId={anvandarId} />
+        <div className="space-y-4">
+          <ProfilKostbehov anvandarId={anvandarId} />
+          <div className="border-t border-border pt-4">
+            <AlltidMedLista />
+          </div>
+        </div>
       </Sektion>
       <Sektion rubrik="Om dig">
         <OmDig />

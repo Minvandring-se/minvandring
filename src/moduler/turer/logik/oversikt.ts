@@ -1,6 +1,6 @@
 // Siffrorna på turens översikt: vikten per deltagare, den gemensamma utrustningen och matplanen i veckor.
 // De räknas med samma funktioner som packlistan och matplanen, så att översikten visar samma tal.
-import { viktrader, basPerKategori, startvikter, type Deltagare, type Kategorivikt, type Startvikt } from '@/moduler/packning'
+import { viktrader, basPerKategori, medPrivatVikt, startvikter, type Deltagare, type Kategorivikt, type PrivatVikt, type Startvikt } from '@/moduler/packning'
 import type { PackradRad, PackstatusRad } from '@/lib/typer'
 
 export interface Deltagarvikt {
@@ -11,18 +11,20 @@ export interface Deltagarvikt {
 
 /**
  * Startvikten och basvikten per kategori för varje deltagare, med den gemensamma utrustningen och maten inräknad.
- * matvikt är maten varje deltagare bär, i gram (tom när matplanen inte är hämtad).
+ * matvikt är maten varje deltagare bär, i gram (tom när matplanen inte är hämtad). privat är Alltid med per deltagare,
+ * som räknas i basvikten (bara summan för andra).
  */
 export function viktPerDeltagare(
   rader: readonly PackradRad[],
   status: readonly PackstatusRad[],
   deltagare: readonly Pick<Deltagare, 'id' | 'typ'>[],
   matvikt: ReadonlyMap<string, number>,
+  privat: ReadonlyMap<string, PrivatVikt> = new Map(),
 ): Map<string, Deltagarvikt> {
   const vrader = viktrader(rader, status)
   const viktdeltagare: Deltagare[] = deltagare.map((d) => ({ id: d.id, typ: d.typ, matandel: null }))
   const vikter = startvikter(vrader, viktdeltagare, matvikt)
-  return new Map(viktdeltagare.map((d) => [d.id, { vikt: vikter.get(d.id)!, kategorier: basPerKategori(vrader, d) }]))
+  return new Map(viktdeltagare.map((d) => [d.id, { vikt: medPrivatVikt(vikter.get(d.id)!, privat.get(d.id)), kategorier: basPerKategori(vrader, d) }]))
 }
 
 export interface GemensamSak {

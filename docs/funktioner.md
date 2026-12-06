@@ -149,5 +149,6 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Inställningar i en kolumn: profilkortet (namn och bild), mejl, utseende, logga ut. Sidan Profil finns inte längre, `/profil` leder hit | Finns |
 | Radera kontot i appen | Senare. Tills dess mejlar man oss |
 | Kostbehov på profilen: samtycke en gång, följer med in i varje tur (Från din profil), turens egna går före och de går att dölja i en tur, och den som läggs till av någon annan visar dem först när hen själv öppnar turen | Finns |
+| Alltid med: egna saker (medicin, övrigt) som står sist i ens egen packlista i varje tur, bara synliga för en själv, och andra ser bara summan av vikten (Privat 120 g) | Finns |
 | Om dig: hemkommun, vandringsnivå och Visa i första hand (herr- eller dammodeller förvalda i katalogen och Mitt förråd) | Finns |
 | Fiske och jakt i förrådet | Idé |

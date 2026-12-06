@@ -9,6 +9,9 @@ import { LaggTillFranMall } from '@/moduler/packning/komponenter/LaggTillFranMal
 import { LaggTillUtrustning } from '@/moduler/packning/komponenter/LaggTillUtrustning'
 import { Packrad } from '@/moduler/packning/komponenter/Packrad'
 import { Packsummering } from '@/moduler/packning/komponenter/Packsummering'
+import { AlltidMedIPacklistan } from '@/moduler/packning/komponenter/AlltidMedIPacklistan'
+import { packaAlltidMed, useAlltidMed, useAlltidMedITur } from '@/moduler/packning/hookar/useAlltidMed'
+import { privataVikter } from '@/moduler/packning/logik/alltidMed'
 import { SparaSomMall } from '@/moduler/packning/komponenter/SparaSomMall'
 import { ValjEgenModell } from '@/moduler/packning/komponenter/ValjEgenModell'
 import { useTur, viktPerDeltagare, kanAndra as rollKanAndra } from '@/moduler/turer'
@@ -81,6 +84,9 @@ function Packvy({ lista, laddaOm }: { lista: Packlista; laddaOm: () => Promise<v
   const mittId = deltagare.find((d) => d.user_id === mittUserId)?.id ?? null
   const mat = useMatplan(tur.id)
   const forrad = useMittForrad()
+  const alltidMed = useAlltidMed()
+  const alltidMedITur = useAlltidMedITur(tur.id, mittId)
+  const egnaSaker = alltidMed.lage.lage === 'klar' ? alltidMed.lage.data : null
   const [filter, setFilter] = useState<Packfilter>(mittId ? 'min' : 'alla')
   const [panel, setPanel] = useState<{ typ: 'lagg-till' } | { typ: 'fran-mall' } | { typ: 'spara-mall' } | { typ: 'egen'; rad: PackradRad } | null>(null)
   const [fel, setFel] = useState<string | null>(null)
@@ -95,7 +101,8 @@ function Packvy({ lista, laddaOm }: { lista: Packlista; laddaOm: () => Promise<v
 
   const personvikter = useMemo(() => {
     const matvikt = mat.lage.lage === 'klar' ? matviktPerDeltagare(mat.lage.plan, mat.lage.plan.matdeltagare, dagar) : new Map<string, number>()
-    const vikter = viktPerDeltagare(rader, status, deltagare, matvikt)
+    const privat = privataVikter(alltidMedITur.lage.lage === 'klar' ? alltidMedITur.lage.data.summor : new Map(), mittId, egnaSaker)
+    const vikter = viktPerDeltagare(rader, status, deltagare, matvikt, privat)
     // Den egna raden först, sedan gruppen i deltagarlistans ordning.
     return [...deltagare]
       .sort((a, b) => Number(b.id === mittId) - Number(a.id === mittId))
@@ -106,8 +113,9 @@ function Packvy({ lista, laddaOm }: { lista: Packlista; laddaOm: () => Promise<v
         vikt: vikter.get(d.id)!.vikt,
         kategorier: vikter.get(d.id)!.kategorier,
         packat: packat(rader, statusMap, d),
+        privat: privat.get(d.id)?.gram,
       }))
-  }, [rader, status, statusMap, deltagare, mat.lage, dagar, mittId])
+  }, [rader, status, statusMap, deltagare, mat.lage, dagar, mittId, alltidMedITur.lage, egnaSaker])
 
   async function gor(atgard: () => Promise<boolean>, feltext = FELTEXT): Promise<boolean> {
     setFel(null)
@@ -229,6 +237,25 @@ function Packvy({ lista, laddaOm }: { lista: Packlista; laddaOm: () => Promise<v
               </div>
             ))}
           </div>
+        )}
+
+        {/* Bara i ens egen vy: sakerna läses från profilen och kopieras aldrig till packlistan, som alla ser. */}
+        {mittId && egnaSaker && egnaSaker.length > 0 && (filter === 'min' || rader.length === 0) && (
+          <AlltidMedIPacklistan
+            saker={egnaSaker}
+            packade={alltidMedITur.lage.lage === 'klar' ? alltidMedITur.lage.data.packade : new Set()}
+            sparar={sparar}
+            onBock={(sak, packad) =>
+              void (async () => {
+                setFel(null)
+                setSparar(true)
+                const ok = await packaAlltidMed(sak.id, mittId, packad)
+                setSparar(false)
+                if (ok) await alltidMedITur.laddaOm()
+                else setFel(FELTEXT)
+              })()
+            }
+          />
         )}
 
         {rader.length > 0 && mittId && (

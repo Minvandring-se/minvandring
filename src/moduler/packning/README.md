@@ -10,7 +10,7 @@ Packlistan i turen och vikten, och Packlistor: egna mallar och MinVandrings fär
 
 ## Tabeller och funktioner i databasen
 
-`packrader`, `packstatus`, `packmallar` och `packmallrader`, och sakerna i `forradssaker` när de kopieras in. Funktionerna `ta_med_gemensam`, `spara_packmall` och `anvand_packmall`.
+`packrader`, `packstatus`, `packmallar` och `packmallrader`, Alltid med i `alltid_med` och `alltid_med_packad` (personliga, med summan för andra via `privat_vikt_i_tur`), och sakerna i `forradssaker` när de kopieras in. Funktionerna `ta_med_gemensam`, `spara_packmall` och `anvand_packmall`.
 
 ## Det viktigaste
 
@@ -18,5 +18,6 @@ Packlistan i turen och vikten, och Packlistor: egna mallar och MinVandrings fär
 - `logik/packlista.ts`: vem som bär en rad (`viktrader`, `statusKarta`, `packat`), `dubbletter` och `packradFranSak`.
 - `logik/packmallar.ts`: att spara och använda en mall (`tolkaMallnamn`, `mallraderFranForrad`).
 - `logik/startmallar.ts`: MinVandrings färdiga listor (`STARTMALLAR`, `startmallTillPackrader`).
+- `logik/alltidMed.ts`: Alltid med, `privataVikter` och `medPrivatVikt`. Listan under Inställningar är `komponenter/AlltidMedLista.tsx`, och gruppen i packlistan `komponenter/AlltidMedIPacklistan.tsx`.
 - `logik/viktfalt.ts`: `tolkaVikt`, att läsa en vikt som skrivs in.
 - `hookar/usePacklista.ts` och `hookar/usePackmallar.ts`: hämtar, sparar och lyssnar på Realtime.

@@ -12,6 +12,7 @@ import { ALLERGENER, TAL_INTE } from '../src/moduler/mat/logik/kost'
 import { AMNEN } from '../src/moduler/komihag/logik/lardomar'
 import { MEJLVAL } from '../src/moduler/konto/logik/mejl'
 import { MODELLVAL, NIVAER } from '../src/moduler/konto/logik/omdig'
+import { ALLTID_MED_TYPER } from '../src/moduler/packning/logik/alltidMed'
 import { NOTISTYPER } from '../src/moduler/vanner/logik/notiser'
 import { BOENDEN } from '../src/moduler/turer/logik/etapper'
 import { godkanda, importera } from '../src/moduler/utrustning/logik/katalogimport'
@@ -230,6 +231,7 @@ describe('funktionerna i public', () => {
     'public.stang_av_mejl()',
     'public.kostbehov_i_tur(uuid)',
     'public.visa_profilkost_i_tur(uuid)',
+    'public.privat_vikt_i_tur(uuid)',
   ]
 
   it('anon kan bara anropa förhandsvyn av en inbjudan och avregistreringen från mejl', async () => {
@@ -7099,5 +7101,126 @@ describe('kostbehov på profilen', () => {
   it('tas bort av ägaren, vilket återkallar samtycket', async () => {
     await som(KIA, (tx) => tx.query('delete from public.profilkostbehov'))
     expect((await db.query('select * from public.profilkostbehov where user_id = $1', [KIA])).rows).toEqual([])
+  })
+})
+
+describe('alltid med', () => {
+  const ALA = '00000000-0000-0000-0000-000000000aa1'
+  const ALB = '00000000-0000-0000-0000-000000000aa2'
+  const ALC = '00000000-0000-0000-0000-000000000aa3'
+  let tur = ''
+  let annan = ''
+  let alaSak = ''
+
+  const deltagareFor = async (t: string, vem: string) =>
+    (await db.query<{ id: string }>('select id from public.deltagare where tur_id = $1 and user_id = $2', [t, vem])).rows[0]?.id
+  const privat = async (vem: string, t: string) =>
+    (await som(vem, (tx) => tx.query<{ deltagare_id: string; vikt_g: string }>('select deltagare_id, vikt_g::text from public.privat_vikt_i_tur($1) order by deltagare_id', [t]))).rows
+
+  beforeAll(async () => {
+    await db.exec(`insert into auth.users (id, email) values ('${ALA}', 'ala@exempel.se'), ('${ALB}', 'alb@exempel.se'), ('${ALC}', 'alc@exempel.se')`)
+    // Alb äger turen och Ala är med. Alc är inte med. Ala har en egen tur som Alb inte är med i.
+    tur = await skapaTur(ALB, 'Tur med privata saker')
+    annan = await skapaTur(ALC, 'Alcs tur')
+    const kod = await kodFor(tur)
+    await som(ALA, (tx) => tx.query('select public.ga_med($1)', [kod]))
+    const r = await som(ALA, (tx) =>
+      tx.query<{ id: string }>(`insert into public.alltid_med (namn, typ, vikt_g) values ('Medicin', 'medicin', 40), ('Glasögon', 'ovrigt', 80), ('Plåster', 'ovrigt', null) returning id`),
+    )
+    alaSak = r.rows[0].id
+  })
+
+  it('syns bara för ägaren, också för ägaren av en tur där hen är med', async () => {
+    expect((await som(ALA, (tx) => tx.query('select namn from public.alltid_med order by namn'))).rows.map((r) => (r as { namn: string }).namn)).toEqual(['Glasögon', 'Medicin', 'Plåster'])
+    expect((await som(ALB, (tx) => tx.query('select * from public.alltid_med'))).rows).toEqual([])
+    expect((await som(ALB, (tx) => tx.query(`update public.alltid_med set namn = 'x' where id = $1`, [alaSak]))).affectedRows).toBe(0)
+    expect((await som(ALB, (tx) => tx.query('delete from public.alltid_med where id = $1', [alaSak]))).affectedRows).toBe(0)
+    await forvantaFel(som(ALB, (tx) => tx.query(`insert into public.alltid_med (user_id, namn) values ($1, 'Smygsak')`, [ALA])))
+    await forvantaFel(som(ALA, (tx) => tx.query(`update public.alltid_med set user_id = $1 where id = $2`, [ALB, alaSak])))
+    await forvantaFel(somAnon((tx) => tx.query('select * from public.alltid_med')))
+    await forvantaFel(somAnon((tx) => tx.query('select * from public.alltid_med_packad')))
+  })
+
+  it('bockas bara av ägaren och bara i en tur där hen är med', async () => {
+    const ala = await deltagareFor(tur, ALA)
+    const alb = await deltagareFor(tur, ALB)
+    await som(ALA, (tx) => tx.query('insert into public.alltid_med_packad (sak_id, deltagare_id) values ($1, $2)', [alaSak, ala]))
+    expect((await som(ALB, (tx) => tx.query('select * from public.alltid_med_packad'))).rows).toEqual([])
+    // Alb kan inte bocka Alas sak, varken på sin egen eller på Alas deltagare.
+    await forvantaFel(som(ALB, (tx) => tx.query('insert into public.alltid_med_packad (sak_id, deltagare_id) values ($1, $2)', [alaSak, alb])))
+    await forvantaFel(som(ALB, (tx) => tx.query('insert into public.alltid_med_packad (sak_id, deltagare_id, user_id) values ($1, $2, $3)', [alaSak, ala, ALA])))
+    expect((await som(ALB, (tx) => tx.query('delete from public.alltid_med_packad'))).affectedRows).toBe(0)
+    // Ala kan inte bocka på någon annans deltagare eller i en tur hen inte är med i.
+    await forvantaFel(som(ALA, (tx) => tx.query('insert into public.alltid_med_packad (sak_id, deltagare_id) values ($1, $2)', [alaSak, alb])))
+    const alc = await deltagareFor(annan, ALC)
+    await forvantaFel(som(ALA, (tx) => tx.query('insert into public.alltid_med_packad (sak_id, deltagare_id) values ($1, $2)', [alaSak, alc])))
+  })
+
+  it('ger andra i turen bara summan av vikten, och ingen utanför turen', async () => {
+    const ala = await deltagareFor(tur, ALA)
+    expect(await privat(ALB, tur)).toEqual([{ deltagare_id: ala, vikt_g: '120' }])
+    expect(await privat(ALA, tur)).toEqual([{ deltagare_id: ala, vikt_g: '120' }])
+    expect(await privat(ALC, tur)).toEqual([])
+    await forvantaFel(somAnon((tx) => tx.query('select * from public.privat_vikt_i_tur($1)', [tur])))
+  })
+
+  it('ger ingen rad för den som bara har saker utan vikt', async () => {
+    const t = await skapaTur(ALC, 'Utan vikter')
+    await som(ALC, (tx) => tx.query(`insert into public.alltid_med (namn) values ('Utan vikt')`))
+    expect(await privat(ALC, t)).toEqual([])
+  })
+
+  it('följer inte med när turen kopieras eller sparas som packlista', async () => {
+    await som(ALA, (tx) => tx.query(`select public.kopiera_tur($1, 'Kopia', null)`, [tur]))
+    await som(ALA, (tx) => tx.query(`select public.spara_packmall($1, 'Min mall')`, [tur]))
+    expect((await db.query(`select 1 from public.packrader where namn in ('Medicin', 'Glasögon', 'Plåster')`)).rows).toEqual([])
+    expect((await db.query(`select 1 from public.packmallrader where namn in ('Medicin', 'Glasögon', 'Plåster')`)).rows).toEqual([])
+  })
+
+  it('låter ägaren ändra och ta bort sitt eget, men aldrig flytta en bock', async () => {
+    const ala = await deltagareFor(tur, ALA)
+    const alb = await deltagareFor(tur, ALB)
+    const r = await som(ALA, (tx) => tx.query<{ id: string }>(`insert into public.alltid_med (namn, vikt_g) values ('Tillfällig', 5) returning id`))
+    const sak = r.rows[0].id
+    expect((await som(ALA, (tx) => tx.query(`update public.alltid_med set namn = 'Ny', vikt_g = 6 where id = $1`, [sak]))).affectedRows).toBe(1)
+    await som(ALA, (tx) => tx.query('insert into public.alltid_med_packad (sak_id, deltagare_id) values ($1, $2)', [sak, ala]))
+    await forvantaFel(som(ALA, (tx) => tx.query('update public.alltid_med_packad set deltagare_id = $1 where sak_id = $2', [alb, sak])))
+    expect((await som(ALA, (tx) => tx.query('delete from public.alltid_med_packad where sak_id = $1', [sak]))).affectedRows).toBe(1)
+    expect((await som(ALA, (tx) => tx.query('delete from public.alltid_med where id = $1', [sak]))).affectedRows).toBe(1)
+    // Alb kan inte bocka sin egen sak på Alas deltagare.
+    const albSak = (await som(ALB, (tx) => tx.query<{ id: string }>(`insert into public.alltid_med (namn) values ('Albs sak') returning id`))).rows[0].id
+    await forvantaFel(som(ALB, (tx) => tx.query('insert into public.alltid_med_packad (sak_id, deltagare_id) values ($1, $2)', [albSak, ala])))
+    await som(ALB, (tx) => tx.query('delete from public.alltid_med where id = $1', [albSak]))
+  })
+
+  it('tar bort summan när man själv lämnar turen', async () => {
+    const t = await skapaTur(ALB, 'Tur att lämna')
+    const kod = await kodFor(t)
+    await som(ALA, (tx) => tx.query('select public.ga_med($1)', [kod]))
+    expect(await privat(ALB, t)).toHaveLength(1)
+    const ala = await deltagareFor(t, ALA)
+    await som(ALA, (tx) => tx.query('delete from public.deltagare where id = $1', [ala]))
+    expect(await privat(ALB, t)).toEqual([])
+  })
+
+  it('har samma typer i checken som i appen', async () => {
+    const r = await db.query<{ def: string }>(`select pg_get_constraintdef(oid) as def from pg_constraint where conname = 'alltid_med_typ'`)
+    expect([...r.rows[0].def.matchAll(/'([a-z_]+)'::text/g)].map((m) => m[1])).toEqual(ALLTID_MED_TYPER.map((t) => t.nyckel))
+  })
+
+  it('stoppar felaktiga värden och den 51:a saken', async () => {
+    for (const varden of [`('', 'ovrigt', null)`, `('${'x'.repeat(61)}', 'ovrigt', null)`, `('Mat', 'mat', null)`, `('Minus', 'ovrigt', -1)`]) {
+      await forvantaFel(som(ALB, (tx) => tx.query(`insert into public.alltid_med (namn, typ, vikt_g) values ${varden}`)))
+    }
+    await som(ALB, (tx) => tx.query(`insert into public.alltid_med (namn) select 'Sak ' || g from generate_series(1, 50) g`))
+    await forvantaFel(som(ALB, (tx) => tx.query(`insert into public.alltid_med (namn) values ('Sak 51')`)))
+  })
+
+  it('tar bort bockarna och summan när deltagaren tas bort ur turen', async () => {
+    const ala = await deltagareFor(tur, ALA)
+    await som(ALB, (tx) => tx.query('delete from public.deltagare where id = $1', [ala]))
+    expect((await db.query('select 1 from public.alltid_med_packad where deltagare_id = $1', [ala])).rows).toEqual([])
+    expect(await privat(ALB, tur)).toEqual([])
+    expect(await privat(ALA, tur)).toEqual([])
   })
 })

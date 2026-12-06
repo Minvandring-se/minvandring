@@ -16,5 +16,11 @@ export type { Mallvem } from './logik/packmallar'
 // Används av start, turer, utrustning.
 export { basPerKategori, packvikter, radvikt, startvikter, vikterSaknas, viktMedLuckor } from './logik/vikt'
 export type { Deltagare, Kategorivikt, Packrad, Startvikt, Typ } from './logik/vikt'
+// Används av konto (Inställningar).
+export { AlltidMedLista } from './komponenter/AlltidMedLista'
+// Används av turer.
+export { useAlltidMed, useAlltidMedITur } from './hookar/useAlltidMed'
+export { medPrivatVikt, privataVikter } from './logik/alltidMed'
+export type { PrivatVikt } from './logik/alltidMed'
 // Används av utrustning.
 export { MAX_VIKT_G, tolkaVikt, visaTolkning } from './logik/viktfalt'

@@ -13,6 +13,8 @@ export interface Personvikt {
   /** Basvikten per kategori, tyngst först. */
   kategorier: readonly Kategorivikt[]
   packat: { packat: number; totalt: number }
+  /** Alltid med i gram, som ingår i basvikten. Bara summan visas, även för en själv. */
+  privat?: number
 }
 
 /** Så många visas innan resten av gruppen fälls ihop. */
@@ -41,6 +43,7 @@ export function Packsummering({ personer, mat, reservmat }: { personer: readonly
             <p className="text-sm text-muted-foreground">
               Bas {formateraVikt(p.vikt.bas)}, förbrukning {formateraVikt(p.vikt.forbrukas)}, {matText(p.vikt.mat)}
               {p.vikt.kropp > 0 && `. På kroppen ${formateraVikt(p.vikt.kropp)}`}
+              {!!p.privat && `. Privat ${formateraVikt(p.privat)}`}
               {p.vikt.saknas > 0 && <span className="font-medium text-accent-strong">. {vikterSaknas(p.vikt.saknas)}</span>}
             </p>
             {p.kategorier.length > 0 && <Kategorier namn={p.namn} kategorier={p.kategorier} />}
