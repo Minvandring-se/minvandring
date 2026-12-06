@@ -291,7 +291,7 @@ function LaggTillVara({ mittDeltagareId, onLaggTill }: { mittDeltagareId: string
         </label>
         <Input id={`${id}-mangd`} value={mangd} maxLength={40} placeholder="4 st" onChange={(e) => setMangd(e.target.value)} />
       </div>
-      <Button type="submit" variant="outline" disabled={sparar || !namn.trim()}>
+      <Button type="submit" variant="outline" disabled={sparar || !namn.trim()} className="max-sm:w-full">
         <Plus className="size-4 text-hjortron-ikon" aria-hidden />
         Lägg till
       </Button>
