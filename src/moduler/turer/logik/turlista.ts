@@ -1,4 +1,4 @@
-import { dagarFran, laggTillDagar, MANADER } from '@/lib/datum'
+import { dagarFran, KORTA_MANADER, laggTillDagar, MANADER } from '@/lib/datum'
 import { uppraknade } from '@/lib/texter'
 // Logik för listan Mina turer: vilken tur som är nästa, hur turerna delas upp, datumtext och bild.
 // Datum är ISO-strängar (YYYY-MM-DD), som i databasen.
@@ -55,17 +55,20 @@ export function delaUppTurer<T extends TurIListan>(turer: readonly T[], idag: st
   return { nasta, kommande: ordning.slice(1), tidigare }
 }
 
-function delar(iso: string) {
+function delar(iso: string, kort: boolean) {
   const [ar, manad, dag] = iso.split('-').map(Number)
-  return { ar, manad: MANADER[manad - 1], dag }
+  return { ar, manad: (kort ? KORTA_MANADER : MANADER)[manad - 1], dag }
 }
 
-/** "12–16 augusti 2027", "30 juli till 3 augusti 2027", "Från 12 augusti 2027" eller "Inget datum". */
-export function datumIntervall(avresa: string | null, hemkomst: string | null): string {
+/**
+ * "12–16 augusti 2027", "30 juli till 3 augusti 2027", "Från 12 augusti 2027" eller "Inget datum". Med kort står
+ * månaden förkortad ("22–30 dec 2026").
+ */
+export function datumIntervall(avresa: string | null, hemkomst: string | null, kort = false): string {
   if (!avresa) return 'Inget datum'
-  const a = delar(avresa)
+  const a = delar(avresa, kort)
   if (!hemkomst || hemkomst < avresa) return `Från ${a.dag} ${a.manad} ${a.ar}`
-  const h = delar(hemkomst)
+  const h = delar(hemkomst, kort)
   if (hemkomst === avresa) return `${a.dag} ${a.manad} ${a.ar}`
   if (a.ar === h.ar && a.manad === h.manad) return `${a.dag}–${h.dag} ${h.manad} ${h.ar}`
   if (a.ar === h.ar) return `${a.dag} ${a.manad} till ${h.dag} ${h.manad} ${h.ar}`
@@ -190,4 +193,37 @@ export function halsning(namn: string, lage: 'laddar' | 'inga-turer' | 'nasta-vi
   if (lage === 'inga-turer') return `${hej} Här samlar du turerna du planerar.`
   if (lage === 'bara-tidigare') return `${hej} Dags att planera nästa tur?`
   return hej
+}
+
+export interface Turfakta {
+  nyckel: 'datum' | 'dagar' | 'plats' | 'start'
+  text: string
+}
+
+const antal = (n: number, en: string, flera: string) => `${n} ${n === 1 ? en : flera}`
+
+/**
+ * Faktaraden i turens huvud: datumet ("22–30 dec 2026" eller "Inget datum"), dagarna ("4 vandringsdagar + 1
+ * reservdag", utan reservdagarna när de är 0), destinationen och startpunkten ("Start: Aktse"). Tomma uppgifter
+ * hoppas över, utom datumet.
+ */
+export function turfakta(tur: {
+  avresa: string | null
+  hemkomst: string | null
+  dagar: number | null
+  reservdagar: number
+  destination: string | null
+  startpunkt: string | null
+}): Turfakta[] {
+  const dagar = [
+    tur.dagar !== null ? antal(tur.dagar, 'vandringsdag', 'vandringsdagar') : null,
+    tur.reservdagar > 0 ? antal(tur.reservdagar, 'reservdag', 'reservdagar') : null,
+  ].filter((t): t is string => t !== null)
+  const destination = tur.destination?.trim()
+  const start = tur.startpunkt?.trim()
+  const ut: Turfakta[] = [{ nyckel: 'datum', text: datumIntervall(tur.avresa, tur.hemkomst, true) }]
+  if (dagar.length > 0) ut.push({ nyckel: 'dagar', text: dagar.join(' + ') })
+  if (destination) ut.push({ nyckel: 'plats', text: destination })
+  if (start) ut.push({ nyckel: 'start', text: `Start: ${start}` })
+  return ut
 }

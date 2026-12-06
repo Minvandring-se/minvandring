@@ -9,6 +9,7 @@ import {
   flerTurer,
   halsning,
   datumIntervall,
+  turfakta,
   delaUppTurer,
   deltagareText,
   kortNedrakning,
@@ -308,5 +309,31 @@ describe('halsning', () => {
     expect(halsning('', 'inga-turer')).toBe('Hej. Här samlar du turerna du planerar.')
     expect(halsning('Oscar', 'bara-tidigare')).toBe('Hej Oscar. Dags att planera nästa tur?')
     expect(halsning('', 'bara-tidigare')).toBe('Hej. Dags att planera nästa tur?')
+  })
+})
+
+describe('turfakta', () => {
+  const tur = { avresa: '2026-12-22', hemkomst: '2026-12-30', dagar: 4, reservdagar: 1, destination: 'Sarek', startpunkt: 'Aktse' }
+
+  it('ger datum med kort månad, dagar, plats och start', () => {
+    expect(turfakta(tur)).toEqual([
+      { nyckel: 'datum', text: '22–30 dec 2026' },
+      { nyckel: 'dagar', text: '4 vandringsdagar + 1 reservdag' },
+      { nyckel: 'plats', text: 'Sarek' },
+      { nyckel: 'start', text: 'Start: Aktse' },
+    ])
+  })
+
+  it('utelämnar reservdagarna när de är 0 och tomma uppgifter, men aldrig datumet', () => {
+    expect(turfakta({ ...tur, avresa: null, hemkomst: null, reservdagar: 0, destination: '  ', startpunkt: null })).toEqual([
+      { nyckel: 'datum', text: 'Inget datum' },
+      { nyckel: 'dagar', text: '4 vandringsdagar' },
+    ])
+    expect(turfakta({ ...tur, dagar: null, reservdagar: 0 }).map((f) => f.nyckel)).toEqual(['datum', 'plats', 'start'])
+  })
+
+  it('böjer en dag och flera reservdagar', () => {
+    expect(turfakta({ ...tur, dagar: 1, reservdagar: 2 })[1].text).toBe('1 vandringsdag + 2 reservdagar')
+    expect(turfakta({ ...tur, dagar: null, reservdagar: 1 })[1].text).toBe('1 reservdag')
   })
 })
