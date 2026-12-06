@@ -22,7 +22,7 @@ import { useTurensSkafferi } from '@/moduler/mat/hookar/useTurensSkafferi'
 import { aterstallRad, aterstallTurrad, bockaInkop, laggIHelaTuren, sattAtare, sattAvdelning, sattBarare, sattDelas, sparaKostbehov, taBortKostbehov, taBortUrMaltid, useMatplan, type Matplan } from '@/moduler/mat/hookar/useMatplan'
 import { HelaTuren } from '@/moduler/mat/komponenter/HelaTuren'
 import { LaggTillHelaTuren } from '@/moduler/mat/komponenter/LaggTillHelaTuren'
-import { helaTurensEnergi } from '@/moduler/mat/logik/helaTuren'
+import { helaTurensEnergi, type Snabbval } from '@/moduler/mat/logik/helaTuren'
 import { useDetaljParam } from '@/hooks/useDetaljParam'
 import type { Kostinfo } from '@/moduler/mat/logik/kost'
 import { kostinfoForVara } from '@/moduler/mat/logik/varukatalog'
@@ -121,7 +121,10 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
   // Hela turen: saken vars bärare, ätare och mängd väljs, saken som ändras och Lägg till.
   const [vemTur, setVemTur] = useState<Turmatrad | null>(null)
   const [andrarTur, setAndrarTur] = useState<Turmatrad | null>(null)
-  const [laggerTur, setLaggerTur] = useState(false)
+  const [laggerTur, setLaggerTur] = useState<{ start: Snabbval | null } | null>(null)
+  // Det som togs bort ur Hela turen senast, för Ångra.
+  const [borttagenTur, setBorttagenTur] = useState<{ rad: Turmatrad; atare: string[]; namn: string } | null>(null)
+  const [aterstallerTur, setAterstallerTur] = useState(false)
   const [fel, setFel] = useState<string | null>(null)
   // En kort text om vad som hände när ett recept lades i turen och namnet redan fanns.
   const [besked, setBesked] = useState<string | null>(null)
@@ -196,11 +199,24 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
     return true
   }
 
-  async function aterstallTur(rad: Turmatrad, atare: readonly string[]): Promise<boolean> {
-    const ok = await aterstallTurrad(tur.id, rad, atare)
+  async function taBortTur(rad: Turmatrad): Promise<boolean> {
+    const atare = plan.atare.filter((a) => a.maltid_id === rad.id).map((a) => a.deltagare_id)
+    const namn = plan.ratter.find((r) => r.id === rad.ratt_id)?.namn ?? 'Saken'
+    if (!(await taBort(rad))) return false
+    setBorttagenTur({ rad, atare, namn })
+    // Raden försvinner, så fokus går till Ångra.
+    requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-angra-turen] button')?.focus())
+    return true
+  }
+
+  async function aterstallTur() {
+    if (!borttagenTur) return
+    setAterstallerTur(true)
+    const ok = await aterstallTurrad(tur.id, borttagenTur.rad, borttagenTur.atare)
     setFel(ok ? null : 'Det gick inte att lägga tillbaka saken. Kontrollera uppkopplingen och försök igen.')
     await laddaOm()
-    return ok
+    setAterstallerTur(false)
+    if (ok) setBorttagenTur(null)
   }
 
   async function aterstall(rad: Maltidsrad, atare: readonly string[]): Promise<boolean> {
@@ -346,11 +362,11 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
                 ingredienser={plan.ingredienser}
                 data={data}
                 utanRubrik={utanRubrik}
-                onLaggTill={() => setLaggerTur(true)}
+                borttagen={borttagenTur?.namn ?? null}
+                aterstaller={aterstallerTur}
+                onLaggTill={(start) => setLaggerTur({ start })}
                 onVem={setVemTur}
-                onAndra={setAndrarTur}
-                onTaBort={taBort}
-                onAterstall={aterstallTur}
+                onAngra={() => void aterstallTur()}
               />
             )}
           />
@@ -450,6 +466,15 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
           atare={plan.atare.filter((a) => a.maltid_id === vemTur.id).map((a) => a.deltagare_id)}
           delas={vemTur.delas}
           onStang={() => setVemTur(null)}
+          onAndra={() => {
+            setVemTur(null)
+            setAndrarTur(vemTur)
+          }}
+          onTaBort={async () => {
+            const ok = await taBortTur(vemTur)
+            if (ok) setVemTur(null)
+            return ok
+          }}
           onSpara={async (barsAv, atare, delas) => {
             const ids = [vemTur.id]
             const ok = (await sattBarare(ids, barsAv)) && (await sattAtare(tur.id, ids, atare)) && (delas === vemTur.delas || (await sattDelas(ids, delas)))
@@ -464,7 +489,7 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
           plan={plan}
           rattId={andrarTur.ratt_id}
           portioner={1}
-          sammanhang={andrarTur.delas ? 'Hela turen, mängden för hela gruppen' : 'Hela turen, mängden per person'}
+          sammanhang={andrarTur.delas ? 'Hela turen, mängden för hela gruppen' : 'Hela turen, mängden per person och dag'}
           laddaOm={laddaOm}
           onStang={() => setAndrarTur(null)}
         />
@@ -472,13 +497,19 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
 
       {laggerTur && (
         <LaggTillHelaTuren
-          onStang={() => setLaggerTur(false)}
-          onSpara={async (namn, rader, delas) => {
+          start={laggerTur.start}
+          personer={folk.personer}
+          farger={folk.farger}
+          mittDeltagareId={mittDeltagareId}
+          vandringsdagar={dagar.filter((d) => !d.reserv).length}
+          varor={plan.varor}
+          onStang={() => setLaggerTur(null)}
+          onSpara={async (namn, rader, delas, atare, barsAv) => {
             const sist = Math.max(-1, ...plan.turmat.map((m) => m.sortering)) + 1
-            const id = await laggIHelaTuren(tur.id, namn, rader, delas, sist, mittDeltagareId)
+            const id = await laggIHelaTuren(tur.id, namn, rader, delas, sist, barsAv, atare)
             if (!id) return false
             await laddaOm()
-            setLaggerTur(false)
+            setLaggerTur(null)
             return true
           }}
         />

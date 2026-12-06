@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { helaTurensEnergi, SNABBVAL, tolkaTurfalt, turmangd } from './helaTuren'
-import type { Matdata } from './mat'
+import { helaTurensEnergi, snabbmangd, SNABBVAL, tolkaTurfalt, turmangd } from './helaTuren'
+import { turportioner, type Matdata } from './mat'
 import { tolkaVanligaIngredienser } from './vanligaIngredienser'
 import csv from '../data/vanliga-ingredienser.csv?raw'
 import type { Ingrediens, Ratt, Vara } from '@/lib/typer'
@@ -15,6 +15,22 @@ describe('SNABBVAL', () => {
       if (s.vanlig) expect(vanliga.map((v) => v.namn), s.namn).toContain(s.vanlig)
     }
   })
+
+  it('fyller i snacks per person och dag och räknar om basvarorna till hela gruppen', () => {
+    const val = (namn: string) => SNABBVAL.find((s) => s.namn === namn)!
+    expect([val('Choklad'), val('Nötter'), val('Godis'), val('Chips')].map((s) => [s.perDag, s.enhet, s.delas])).toEqual([
+      [50, 'g', false],
+      [50, 'g', false],
+      [50, 'g', false],
+      [30, 'g', false],
+    ])
+    expect(['Kaffe', 'Te', 'Kryddor'].every((n) => val(n).delas)).toBe(true)
+    expect(snabbmangd(val('Choklad'), false, 4, 5)).toBe(50)
+    // Kaffe 2 tsk per person och dag, för 4 personer i 5 dagar.
+    expect(snabbmangd(val('Kaffe'), true, 4, 5)).toBe(40)
+    // Bara jag i en tur utan dagar räknas som en person och en dag.
+    expect(snabbmangd(val('Kaffe'), true, 1, 0)).toBe(2)
+  })
 })
 
 describe('tolkaTurfalt', () => {
@@ -22,7 +38,7 @@ describe('tolkaTurfalt', () => {
     expect(tolkaTurfalt({ namn: 'Choklad', mangd: '100', enhet: 'g' }, choklad)).toEqual({
       ok: true,
       namn: 'Choklad',
-      rader: [{ vara: 'Mjölkchoklad', mangd: 100, enhet: 'g', gram: 100, kcalPer100g: 550, proteinPer100g: 7 }],
+      rader: [{ vara: 'Mjölkchoklad', mangd: 100, enhet: 'g', gram: 100, kcalPer100g: 550, proteinPer100g: 7, varukatalogId: null }],
     })
     // 2 dl nötter à 60 g per dl.
     const svar = tolkaTurfalt({ namn: 'Nötter', mangd: '2', enhet: 'dl' }, notter)
@@ -31,7 +47,10 @@ describe('tolkaTurfalt', () => {
 
   it('sparar fritext utan koppling, och utan mängd när den saknas', () => {
     const svar = tolkaTurfalt({ namn: ' Torkad mango ', mangd: '', enhet: 'g' }, null)
-    expect(svar).toEqual({ ok: true, namn: 'Torkad mango', rader: [{ vara: 'Torkad mango', mangd: null, enhet: null, gram: null, kcalPer100g: null, proteinPer100g: null }] })
+    expect(svar).toEqual({ ok: true, namn: 'Torkad mango', rader: [{ vara: 'Torkad mango', mangd: null, enhet: null, gram: null, kcalPer100g: null, proteinPer100g: null, varukatalogId: null }] })
+    // En butiksvara ur sökningen följer med, så att allergenerna är kända.
+    const butik = tolkaTurfalt({ namn: 'Marabou Mjölkchoklad', mangd: '50', enhet: 'g' }, { ...choklad, namn: 'Marabou Mjölkchoklad', varukatalogId: 'v1' })
+    expect(butik.ok && butik.rader[0]).toMatchObject({ vara: 'Marabou Mjölkchoklad', gram: 50, varukatalogId: 'v1' })
     // Utan vikt per st blir vikten tom, aldrig noll.
     const te = tolkaTurfalt({ namn: 'Te', mangd: '10', enhet: 'st' }, null)
     expect(te.ok && te.rader[0].gram).toBeNull()
@@ -54,8 +73,8 @@ const ing = (ratt_id: string, vara_id: string, mangd: number, enhet: Ingrediens[
 
 describe('turmangd', () => {
   const data = { ingredienser: [ing('choklad', 'mjolkchoklad', 100, 'g', 100), ing('kaffe', 'snabbkaffe', 20, 'tsk', 40)] }
-  it('säger om mängden gäller per person eller för gruppen', () => {
-    expect(turmangd('choklad', false, data)).toBe('100 g per person')
+  it('säger om mängden gäller per person och dag eller för gruppen', () => {
+    expect(turmangd('choklad', false, data)).toBe('100 g per person och dag')
     expect(turmangd('kaffe', true, data)).toBe('20 tsk för gruppen')
     expect(turmangd('tom', true, data)).toBeNull()
   })
@@ -76,9 +95,9 @@ describe('helaTurensEnergi', () => {
     ...extra,
   })
 
-  it('delar energin med personerna och vandringsdagarna, med en delad sak en gång', () => {
-    // Choklad 550 kcal per person × 2 och kaffe 100 kcal för gruppen: 1 200 kcal på 2 personer och 3 dagar.
-    expect(helaTurensEnergi(data(), personer, 3)).toEqual({ kcal: 200, minst: false })
+  it('räknar per person och dag, och delar en sak för gruppen på personerna och dagarna', () => {
+    // Choklad 550 kcal per person och dag, och kaffe 100 kcal för gruppen på 2 personer och 2 dagar: 550 + 25.
+    expect(helaTurensEnergi(data(), personer, 2)).toEqual({ kcal: 575, minst: false })
   })
 
   it('räknar efter dem som äter', () => {
@@ -91,5 +110,14 @@ describe('helaTurensEnergi', () => {
     expect(helaTurensEnergi(data({ turmat: [] }), personer, 3)).toBeNull()
     expect(helaTurensEnergi(data(), personer, 0)).toBeNull()
     expect(helaTurensEnergi(data(), [], 3)).toBeNull()
+  })
+})
+
+describe('turportioner', () => {
+  it('räknar per ätare och vandringsdag, en för gruppen, och ingenting utan ätare', () => {
+    expect(turportioner(false, 3, 5)).toBe(15)
+    expect(turportioner(true, 3, 5)).toBe(1)
+    expect(turportioner(false, 2, 0)).toBe(2)
+    expect(turportioner(true, 0, 5)).toBe(0)
   })
 })

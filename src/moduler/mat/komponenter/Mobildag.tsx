@@ -44,7 +44,7 @@ export function Mobildag({
       aria-current={turenVald ? 'true' : undefined}
       onClick={turen.onValj}
       className={cn(
-        'flex min-h-14 min-w-[4.75rem] shrink-0 flex-1 flex-col items-center justify-center rounded-ruta border px-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+        'relative flex min-h-14 min-w-[4.75rem] shrink-0 flex-1 flex-col items-center justify-center rounded-ruta border px-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
         turenVald ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card hover:bg-muted',
       )}
     >

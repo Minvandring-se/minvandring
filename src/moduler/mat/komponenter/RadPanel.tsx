@@ -1,3 +1,4 @@
+import { Pencil, Trash2 } from 'lucide-react'
 import { useId, useState } from 'react'
 import { VemAterOchBar, type Person } from '@/moduler/mat/komponenter/VemAterOchBar'
 import { Button } from '@/components/ui/button'
@@ -22,6 +23,8 @@ export function RadPanel({
   delas,
   onSpara,
   onStang,
+  onAndra,
+  onTaBort,
   aterfokus,
 }: {
   rubrik: string
@@ -36,6 +39,9 @@ export function RadPanel({
   delas?: boolean
   onSpara: (barsAv: string | null, atare: string[], delas: boolean) => Promise<boolean>
   onStang: () => void
+  /** Bara för Hela turen, som inte har någon dagvy: Ändra saken och Ta bort. */
+  onAndra?: () => void
+  onTaBort?: () => Promise<boolean>
   /** Det som ska få fokus när panelen stängs, när den öppnades utan att man tryckte på något. */
   aterfokus?: () => HTMLElement | null
 }) {
@@ -86,6 +92,28 @@ export function RadPanel({
             <Button variant="outline" onClick={onStang}>
               Avbryt
             </Button>
+            {(onAndra || onTaBort) && (
+              <span className="ml-auto flex flex-wrap gap-2">
+                {onAndra && (
+                  <Button variant="ghost" onClick={onAndra}>
+                    <Pencil className="size-4" aria-hidden />
+                    Ändra
+                  </Button>
+                )}
+                {onTaBort && (
+                  <Button
+                    variant="ghost"
+                    disabled={sparar}
+                    onClick={async () => {
+                      if (!(await onTaBort())) setFel('Det gick inte att ta bort. Kontrollera uppkopplingen och försök igen.')
+                    }}
+                  >
+                    <Trash2 className="size-4" aria-hidden />
+                    Ta bort
+                  </Button>
+                )}
+              </span>
+            )}
           </div>
         </div>
       }

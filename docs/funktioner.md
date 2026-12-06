@@ -74,7 +74,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Varning när en påse inte passar någon i gruppen | Finns |
 | Fliken Mat: kompakt turhuvud, Matsedel och Inköpslista, statusrad, rutnät på dator och en dag i taget i mobil, den öppnade måltiden, personfiltret (Hela gruppen eller en person, de andras rätter nedtonade) och vilka som äter i högerkanten ("Alla", "O, E", "3 av 4") | Finns |
 | Vem bär maten: ta, släpp och fördela rätterna, med matvikten per person och Hela turen för sig | Finns, på fliken Packning |
-| Hela turen: snacks, fika och basvaror som inte hör till en måltid, med snabbval, mängd per person eller för hela gruppen, bärare och ätare. I inköpslistan och vikten, och energin för sig i Summering | Finns |
+| Hela turen: snacks, fika och basvaror som inte hör till en måltid, med snabbval med förifylld mängd, samma sökning som ingredienserna, mängd per person och dag eller för hela gruppen, och Alla, Bara jag eller valda personer. I inköpslistan och vikten, och energin för sig i Summering | Finns |
 | Förslag med näringsvärden från Livsmedelsverket när man skriver ingredienser i egna rätter och recept | Finns |
 | Kostinformation för egna rätter | Senare |
 | Skafferi: påsar hemma med antal och bäst före, och favoriter | Finns (`/matplanering/skafferi`), personligt. Hemma, Favoriter och Recept som tre delar, sortering och kompakta rader som fälls ut |

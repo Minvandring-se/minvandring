@@ -1,7 +1,7 @@
 import { VemTarMedVad } from '@/moduler/mat/komponenter/VemTarMedVad'
 import { sattBarare, slappRader, taRader, type Matplan } from '@/moduler/mat/hookar/useMatplan'
 import { matviktPerBarare } from '@/moduler/mat/logik/handlingslista'
-import { atareFor, fordela, harReservmat, inkopsadress, rattPerPortion, vemBarVad, type Matdag } from '@/moduler/mat/logik/mat'
+import { atareFor, fordela, harReservmat, inkopsadress, rattPerPortion, turportioner, vemBarVad, type Matdag } from '@/moduler/mat/logik/mat'
 import { kanAndra as rollKanAndra, useTur } from '@/moduler/turer'
 import { personfarger } from '@/lib/personfarg'
 
@@ -26,11 +26,15 @@ export function VemBarMaten({ plan, dagar, laddaOm }: { plan: Matplan; dagar: re
   /** Delar ut raderna som ingen bär till personerna, så att vikten blir så jämn som möjligt. */
   async function fordelaRader(): Promise<boolean> {
     const gram = new Map(plan.ratter.map((r) => [r.id, rattPerPortion(r, plan).gram]))
-    // En sak i Hela turen som delas är en mängd för hela gruppen, inte en portion per ätare.
-    const delas = new Set(plan.turmat.filter((m) => m.delas).map((m) => m.id))
-    const lediga = rader
-      .filter((r) => r.barsAv === null)
-      .flatMap((r) => r.maltidIds.map((id) => ({ id, gram: (gram.get(r.rattId) ?? 0) * (delas.has(id) ? 1 : atareFor(id, plan.atare, personIds).length) })))
+    // En sak i Hela turen gäller per person och vandringsdag, eller är en mängd för hela gruppen.
+    const turen = new Map(plan.turmat.map((m) => [m.id, m]))
+    const vandringsdagar = dagar.filter((d) => !d.reserv).length
+    const portioner = (id: string) => {
+      const atare = atareFor(id, plan.atare, personIds).length
+      const t = turen.get(id)
+      return t ? turportioner(t.delas, atare, vandringsdagar) : atare
+    }
+    const lediga = rader.filter((r) => r.barsAv === null).flatMap((r) => r.maltidIds.map((id) => ({ id, gram: (gram.get(r.rattId) ?? 0) * portioner(id) })))
     const perPerson = new Map<string, string[]>()
     for (const [rad, person] of fordela(lediga, personIds, vikter)) perPerson.set(person, [...(perPerson.get(person) ?? []), rad])
     const svar = await Promise.all([...perPerson].map(([person, ids]) => sattBarare(ids, person)))

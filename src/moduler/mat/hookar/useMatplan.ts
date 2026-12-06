@@ -289,7 +289,16 @@ export async function sparaEgenRatt(
  * maltid 'turen'). delad: mängden gäller hela gruppen. Sedan bär barsAv den, som när man lägger till en rätt i en
  * måltid. Svarar med rättens id, eller null när det inte gick att spara.
  */
-export async function laggIHelaTuren(turId: string, namn: string, rader: readonly TolkadIngrediens[], delad: boolean, sortering: number, barsAv: string | null): Promise<string | null> {
+export async function laggIHelaTuren(
+  turId: string,
+  namn: string,
+  rader: readonly TolkadIngrediens[],
+  delad: boolean,
+  sortering: number,
+  barsAv: string | null,
+  /** De som ska ha saken. Tom: alla. */
+  atare: readonly string[] = [],
+): Promise<string | null> {
   if (!supabase) return null
   const { data, error } = await supabase.rpc('spara_egen_ratt', {
     t: turId,
@@ -303,9 +312,10 @@ export async function laggIHelaTuren(turId: string, namn: string, rader: readonl
     delad,
   })
   if (error || typeof data !== 'string') return null
-  if (barsAv) {
+  if (barsAv || atare.length > 0) {
     const rad = await radForNyRatt(data)
-    if (rad) await sattBarare([rad], barsAv)
+    if (rad && barsAv) await sattBarare([rad], barsAv)
+    if (rad && atare.length > 0) await sattAtare(turId, [rad], atare)
   }
   return data
 }
