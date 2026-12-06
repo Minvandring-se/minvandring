@@ -19,7 +19,7 @@ import { TurFlikar, useTur, kanAndra as rollKanAndra, kanAndraKostbehov, turdelA
 import { Delval } from '@/components/ui/delval'
 import { knappStil } from '@/components/ui/knappStil'
 import { useTurensSkafferi } from '@/moduler/mat/hookar/useTurensSkafferi'
-import { aterstallRad, aterstallTurrad, bockaInkop, laggIHelaTuren, sattAtare, sattAvdelning, sattBarare, sattDelas, sparaKostbehov, taBortKostbehov, taBortUrMaltid, useMatplan, type Matplan } from '@/moduler/mat/hookar/useMatplan'
+import { aterstallRad, aterstallTurrad, bockaInkop, laggIHelaTuren, sattAtare, sattAvdelning, sattBarare, sparaKostbehov, taBortKostbehov, taBortUrMaltid, useMatplan, type Matplan } from '@/moduler/mat/hookar/useMatplan'
 import { HelaTuren } from '@/moduler/mat/komponenter/HelaTuren'
 import { LaggTillHelaTuren } from '@/moduler/mat/komponenter/LaggTillHelaTuren'
 import { helaTurenPaDagen, helaTurensEnergi, SNACKS_OCH_FIKA, type Snabbval } from '@/moduler/mat/logik/helaTuren'
@@ -28,7 +28,7 @@ import { useDetaljParam } from '@/hooks/useDetaljParam'
 import type { Kostinfo } from '@/moduler/mat/logik/kost'
 import { kostinfoForVara } from '@/moduler/mat/logik/varukatalog'
 import { kostForNamngivetLivsmedel } from '@/moduler/mat/logik/livsmedelsgrupper'
-import { atareFor, dagarUtanforTuren, dagssummor, MALTIDER, maltidsrutaId, matdagar, matstatus, matsummering, platsText, rattPerPortion, ratterSomSaknar, saknadeMaltider, saknasPerPerson, type Matdag as Dag } from '@/moduler/mat/logik/mat'
+import { atareFor, bararval, dagarUtanforTuren, dagssummor, MALTIDER, maltidsrutaId, matdagar, matstatus, matsummering, platsText, rattPerPortion, ratterSomSaknar, saknadeMaltider, saknasPerPerson, type Matdag as Dag } from '@/moduler/mat/logik/mat'
 import { barradUtanBarare, kortaNamn, kortnamn, kortDatum, tolkaVisa, rutnyckel, statusdelar, utfallningsnyckel, type Personbehov, type Statusmal } from '@/moduler/mat/logik/matsedel'
 import { dagensDatum } from '@/lib/datum'
 import { handlingslista, matviktPerBarare, onodigaKop } from '@/moduler/mat/logik/handlingslista'
@@ -431,7 +431,7 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
           })()}
           personer={folk.personer}
           farger={folk.farger}
-          barsAv={andrar[0].bars_av ?? null}
+          barsAv={bararval(andrar[0])}
           atare={plan.atare.filter((a) => a.maltid_id === andrar[0].id).map((a) => a.deltagare_id)}
           onStang={() => setAndrar(null)}
           aterfokus={() => document.getElementById(maltidsrutaId(andrar[0].dag, andrar[0].maltid))}
@@ -469,7 +469,7 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
           undertext={SNACKS_OCH_FIKA}
           personer={folk.personer}
           farger={folk.farger}
-          barsAv={vemTur.bars_av ?? null}
+          barsAv={bararval(vemTur)}
           atare={plan.atare.filter((a) => a.maltid_id === vemTur.id).map((a) => a.deltagare_id)}
           delas={vemTur.delas}
           onStang={() => setVemTur(null)}
@@ -484,7 +484,8 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
           }}
           onSpara={async (barsAv, atare, delas) => {
             const ids = [vemTur.id]
-            const ok = (await sattBarare(ids, barsAv)) && (await sattAtare(tur.id, ids, atare)) && (delas === vemTur.delas || (await sattDelas(ids, delas)))
+            // Bäraren och mängden sparas tillsammans, eftersom det som är för hela gruppen aldrig har Alla delar.
+            const ok = (await sattBarare(ids, barsAv, delas)) && (await sattAtare(tur.id, ids, atare))
             await laddaOm()
             return ok
           }}

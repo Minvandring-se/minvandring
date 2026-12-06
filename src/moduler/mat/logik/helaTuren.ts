@@ -3,7 +3,7 @@
 // En sak i Hela turen är en egen rätt med en ingrediens, i en rad i maltider utan dag (Turmatrad). Mängden gäller per
 // person och vandringsdag, eller för hela gruppen när raden delas.
 import { arEnhet, type Enhet } from './handla'
-import { atareFor, formateraKcal, gramFor, rattPerPortion, tolkaTal, turportioner, type Matdata, type TolkadIngrediens } from './mat'
+import { ALLA_DELAR, atareFor, bararval, formateraKcal, gramFor, rattPerPortion, tolkaTal, turportioner, type Matdata, type TolkadIngrediens } from './mat'
 import { gramPerEnhet } from './vanligaIngredienser'
 import { summeraMangder } from './handlingslista'
 
@@ -164,7 +164,7 @@ export interface Dagsdel {
   mangd: string | null
   /** Den enda som äter saken, när turen har flera personer. Annars null. */
   ensam: string | null
-  /** Deltagaren som bär saken, eller null. */
+  /** Deltagaren som bär saken, ALLA_DELAR när var och en bär sin del, eller null. */
   barsAv: string | null
 }
 
@@ -186,7 +186,7 @@ export function helaTurenPaDagen(data: Matdata, personer: readonly string[], van
       const mangder = data.ingredienser
         .filter((i) => i.ratt_id === m.ratt_id && i.mangd !== null && i.enhet !== null)
         .map((i) => ({ mangd: i.mangd! * del, enhet: i.enhet! }))
-      return [{ id: m.id, rattId: m.ratt_id, mangd: mangder.length > 0 ? summeraMangder(mangder) : null, ensam: atare.length === 1 && personer.length > 1 ? atare[0] : null, barsAv: m.bars_av ?? null }]
+      return [{ id: m.id, rattId: m.ratt_id, mangd: mangder.length > 0 ? summeraMangder(mangder) : null, ensam: atare.length === 1 && personer.length > 1 ? atare[0] : null, barsAv: bararval(m) }]
     })
   return { saker, energi: saker.length > 0 ? helaTurensEnergi(data, personer, dagar, visa) : null }
 }
@@ -196,4 +196,12 @@ export function bandEnergi(energi: { kcal: number; minst: boolean } | null, perP
   if (!energi || energi.kcal <= 0) return null
   const kcal = formateraKcal((energi.minst ? Math.floor : Math.round)(energi.kcal / 10) * 10)
   return `+ ${energi.minst ? 'minst' : 'ca'} ${kcal}${perPerson ? ' per person' : ''}`
+}
+
+/**
+ * Vem som bär en ny sak i Snacks och fika, tills man väljer själv: per person och dag bär var och en sin del (Alla
+ * delar) när flera ska ha den. Det som är för hela gruppen delas aldrig upp och bärs av den som lägger till.
+ */
+export function standardTurbarare(forGruppen: boolean, antal: number, jag: string | null): string | null {
+  return !forGruppen && antal > 1 ? ALLA_DELAR : jag
 }

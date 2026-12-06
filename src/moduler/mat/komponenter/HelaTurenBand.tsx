@@ -10,6 +10,7 @@ import { HELA_TUREN_IKON } from '@/moduler/mat/komponenter/maltidsikon'
 import { bandEnergi, SNACKS_OCH_FIKA, SNACKS_TEXT, type Dagsdel } from '@/moduler/mat/logik/helaTuren'
 import { cn } from '@/lib/utils'
 import { kortnamn } from '@/moduler/mat/logik/matsedel'
+import { bararText } from '@/moduler/mat/logik/mat'
 
 /** Det som visas i bandet: sakerna med dagens del, energin, vem som bär och vad man får göra. */
 export interface Turband {
@@ -64,7 +65,7 @@ export function HelaTurenBand({ band, data, onOppna }: { band: Turband; data: Ma
                 <span className="flex shrink-0">
                   <Barare barare={s.barsAv ? [s.barsAv] : []} namnFor={namnFor} farger={data.farger} storlek="stor" />
                 </span>
-                <span className="sr-only">{s.barsAv ? `, ${namnFor(s.barsAv)} bär` : ', ingen bär än'}</span>
+                <span className="sr-only">{`, ${(s.barsAv && bararText([s.barsAv], namnFor)) ?? 'ingen bär än'}`}</span>
               </>
             )
             const stil = 'flex min-h-13 w-full items-center gap-2 rounded-ruta px-3 py-2.5 text-left text-base leading-snug'

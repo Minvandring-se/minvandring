@@ -1,7 +1,7 @@
 // Matsedeln på turens flik Mat: vad som står i en ruta, vem som saknar mat, kostvarningarna för dem som äter och
 // statusen per dag. Rena funktioner utan databas.
 import { varningar, varningarForRatt, type Behov, type Kostinfo, type Varning } from './kost'
-import { atareFor, HUVUDMALTIDER, maltidsord, vemBarVad, type Barrad, type Matdag, type Matdata } from './mat'
+import { atareFor, bararval, HUVUDMALTIDER, maltidsord, vemBarVad, type Barrad, type Matdag, type Matdata } from './mat'
 import { KORTA_MANADER, MANADER } from '@/lib/datum'
 import { uppraknade } from '@/lib/texter'
 import type { Maltid, Maltidsrad, Matatare, Matprodukt, Ratt } from '@/lib/typer'
@@ -185,7 +185,7 @@ export interface Rutrad {
   marke: string | null
   /** Måltidens rader med rätten, för kostvarningen. */
   maltider: Maltidsrad[]
-  /** De som bär rätten, i turens ordning. */
+  /** De som bär rätten, i turens ordning, och sist ALLA_DELAR när var och en bär sin del av en rad. */
   barare: string[]
   /** Någon rad med rätten har ingen som bär den. */
   utanBarare: boolean
@@ -224,7 +224,8 @@ export function rutinnehall(
     const portioner = antal.reduce((a, b) => a + b, 0)
     const atareIds = personer.filter((p) => perPerson.has(p))
     const lika = antal.every((x) => x === antal[0])
-    const bar = new Set(rs.map((r) => r.bars_av).filter((b): b is string => !!b))
+    // Bärarna, och ALLA_DELAR för rader där var och en bär sin del.
+    const bar = new Set(rs.map(bararval).filter((b): b is string => !!b))
     return {
       rattId,
       text: kortnamn(uppslag.ratter.get(rattId)!, uppslag.pasar),
@@ -236,7 +237,7 @@ export function rutinnehall(
       marke: null,
       maltider: rs,
       barare: [...personer.filter((p) => bar.has(p)), ...[...bar].filter((b) => !personer.includes(b))],
-      utanBarare: rs.some((r) => !r.bars_av),
+      utanBarare: rs.some((r) => !bararval(r)),
     }
   })
   // Två rader med samma namn (till exempel två påsar Kyckling tikka masala) får sitt märke under namnet.

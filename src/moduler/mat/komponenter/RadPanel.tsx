@@ -6,13 +6,15 @@ import { IkonKnapp } from '@/components/ui/ikonKnapp'
 import { Panel } from '@/components/ui/panel'
 import { Segmentval } from '@/components/ui/segmentval'
 import { MANGDVAL } from '@/moduler/mat/logik/helaTuren'
+import { ALLA_DELAR } from '@/moduler/mat/logik/mat'
 
 export type { Person }
 
 /**
  * Vem som äter en rätt i en måltid och vem som bär den. Gäller alla rader i gruppen, till exempel alla sex
  * puddingar. Alla ikryssade betyder att alla äter, och då sparas inga ätare. Med delas (Hela turen) väljs också om
- * mängden gäller per person eller för hela gruppen.
+ * mängden gäller per person eller för hela gruppen. Alla delar (barsAv är ALLA_DELAR) finns bara för det som är i
+ * portioner: det som är för hela gruppen har alltid en bärare.
  */
 export function RadPanel({
   rubrik,
@@ -33,6 +35,7 @@ export function RadPanel({
   undertext: string
   personer: readonly Person[]
   farger: ReadonlyMap<string, string>
+  /** En deltagare, ALLA_DELAR eller null när ingen bär. */
   barsAv: string | null
   /** De som äter i dag. Tom: alla. */
   atare: readonly string[]
@@ -126,7 +129,19 @@ export function RadPanel({
           <h3 id={mangdId} className="font-sans text-base font-semibold">
             Mängden gäller
           </h3>
-          <Segmentval aria-labelledby={mangdId} segment={MANGDVAL} vald={grupp ? 'grupp' : 'person'} onValj={(v) => setGrupp(v === 'grupp')} />
+          <Segmentval
+            aria-labelledby={mangdId}
+            segment={MANGDVAL}
+            vald={grupp ? 'grupp' : 'person'}
+            onValj={(v) => {
+              setGrupp(v === 'grupp')
+              // Det som är för hela gruppen delas inte upp, så Alla delar blir Ingen än.
+              if (v === 'grupp' && barare === ALLA_DELAR) setBarare(null)
+            }}
+          />
+          <p role="status" className="text-sm text-muted-foreground">
+            {grupp && 'Det som är för hela gruppen delas inte upp, så en person bär det.'}
+          </p>
         </div>
       )}
       <VemAterOchBar
@@ -137,6 +152,7 @@ export function RadPanel({
         barare={barare}
         onBarare={setBarare}
         aterHjalp="Mängderna i inköpslistan räknas efter dem som äter."
+        allaDelar={!grupp}
       />
     </Panel>
   )

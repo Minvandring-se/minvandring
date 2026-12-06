@@ -5,7 +5,7 @@ import { Rattnamn } from '@/moduler/mat/komponenter/Rattnamn'
 import { IkonKnapp } from '@/components/ui/ikonKnapp'
 import type { ReactNode } from 'react'
 import { MALTIDSIKON } from '@/moduler/mat/komponenter/maltidsikon'
-import { HUVUDMALTIDER, MALTIDER, maltidsord, maltidsrutaId, type Matdag } from '@/moduler/mat/logik/mat'
+import { bararText, HUVUDMALTIDER, MALTIDER, maltidsord, maltidsrutaId, type Matdag } from '@/moduler/mat/logik/mat'
 import { atesAv, korttext, rutinnehall, saknarMat, tomTur, type Person, type Underlag } from '@/moduler/mat/logik/matsedel'
 import type { Maltid } from '@/lib/typer'
 import { uppraknade } from '@/lib/texter'
@@ -170,7 +170,7 @@ export function Maltidsruta({
                 <span className="sr-only">
                   {visaAtare && `, ${atesAv(r.atareIds, ids, namnFor)}`}
                   {r.nedtonad && visa && `, äts inte av ${namnFor(visa)}`}
-                  {r.barare.length > 0 ? `, ${uppraknade(r.barare.map(namnFor))} bär` : ', ingen bär än'}.
+                  {`, ${bararText(r.barare, namnFor) ?? 'ingen bär än'}`}.
                 </span>
               </span>
             )

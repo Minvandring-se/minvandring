@@ -378,6 +378,39 @@ export function atareFor(maltidId: string, atare: readonly Matatare[] | undefine
   return egna.length > 0 ? egna : [...personer]
 }
 
+/** Valet Alla delar under Vem bär: var och en som äter raden bär sin egen del. Inget deltagar-id. */
+export const ALLA_DELAR = 'alla-delar'
+
+/** Vem som bär en rad, som ett val: en deltagare, ALLA_DELAR, eller null när ingen bär. */
+export function bararval(rad: { bars_av?: string | null; alla_delar?: boolean }): string | null {
+  return rad.alla_delar ? ALLA_DELAR : (rad.bars_av ?? null)
+}
+
+/**
+ * Bärarna i text, för skärmläsare och hovring: "Adde bär", "var och en bär sin del" eller "Adde bär, var och en bär sin
+ * del". null när ingen bär.
+ */
+export function bararText(barare: readonly string[], namnFor: (id: string) => string): string | null {
+  const personer = barare.filter((b) => b !== ALLA_DELAR)
+  const delar = [...(personer.length > 0 ? [`${uppraknade(personer.map(namnFor))} bär`] : []), ...(barare.includes(ALLA_DELAR) ? ['var och en bär sin del'] : [])]
+  return delar.length > 0 ? delar.join(', ') : null
+}
+
+/** Ett val under Vem bär som kolumnerna i maltider. */
+export function barkolumner(val: string | null): { bars_av: string | null; alla_delar: boolean } {
+  return val === ALLA_DELAR ? { bars_av: null, alla_delar: true } : { bars_av: val, alla_delar: false }
+}
+
+/**
+ * Vem som bär en rad och på hur många den delas: hela raden av bäraren (null när ingen bär, delas på 1), eller med
+ * Alla delar varje ätare lika stor del (delas på antalet ätare). I en måltid är det ens portion och i Snacks och fika
+ * ens egen mängd per person och dag.
+ */
+export function barandelar(rad: { bars_av?: string | null; alla_delar?: boolean }, atare: readonly string[]): { barare: string | null; delasPa: number }[] {
+  if (rad.alla_delar && atare.length > 0) return atare.map((barare) => ({ barare, delasPa: atare.length }))
+  return [{ barare: rad.bars_av ?? null, delasPa: 1 }]
+}
+
 /** En rätt som samma deltagare bär, eller som ingen bär, med måltiderna i ordning. */
 export interface Barrad {
   /** Rättens id och bäraren, så att samma rätt med två bärare blir två rader. */
@@ -392,6 +425,10 @@ export interface Barrad {
   platser: Plats[]
   /** Raden hör till Hela turen och inte till någon måltid. */
   helaTuren: boolean
+  /** Alla delar: barsAv bär bara sin egen del av raderna. */
+  del?: boolean
+  /** Hela turen för hela gruppen (delas). Den delas aldrig upp, så Alla delar går inte att välja. */
+  delas?: boolean
 }
 
 /**
@@ -405,34 +442,43 @@ export function turportioner(delas: boolean, atare: number, vandringsdagar: numb
 
 /**
  * Vem bär vad: varje rad i matplanen inom turens dagar, ihopslagen per rätt och bärare, också egna rätter
- * utan ingredienser. Ordningen är den ordning rätterna äts första gången. Hela turen kommer sist, för sig.
+ * utan ingredienser. Ordningen är den ordning rätterna äts första gången. Hela turen kommer sist, för sig. En rad där
+ * alla bär sin del blir en rad (del) för varje person som äter den, bland personer.
  */
-export function vemBarVad(data: Pick<Matdata, 'ratter' | 'ingredienser' | 'maltider' | 'turmat'>, dagar: readonly Matdag[]): Barrad[] {
+export function vemBarVad(
+  data: Pick<Matdata, 'ratter' | 'ingredienser' | 'maltider' | 'turmat'> & { atare?: readonly Matatare[] },
+  dagar: readonly Matdag[],
+  personer: readonly string[] = [],
+): Barrad[] {
   const ordning = new Map(dagar.map((d, i) => [d.dag, i]))
   const malOrdning = (m: Maltid) => MALTIDER.findIndex((x) => x.nyckel === m)
   const ratter = new Map(data.ratter.map((r) => [r.id, r]))
   const rader = data.maltider
     .filter((m) => ordning.has(m.dag))
     .sort((a, b) => ordning.get(a.dag)! - ordning.get(b.dag)! || malOrdning(a.maltid) - malOrdning(b.maltid))
+  const barare = (m: { id: string; bars_av?: string | null; alla_delar?: boolean }) =>
+    m.alla_delar ? atareFor(m.id, data.atare, personer).map((p) => ({ barsAv: p, del: true })) : [{ barsAv: m.bars_av ?? null, del: false }]
   const ut = new Map<string, Barrad>()
   for (const m of rader) {
     const ratt = ratter.get(m.ratt_id)
     if (!ratt) continue
-    const barsAv = m.bars_av ?? null
-    const nyckel = `${ratt.id}:${barsAv ?? ''}`
-    const rad = ut.get(nyckel) ?? { nyckel, rattId: ratt.id, namn: ratt.namn, typ: ratt.matprodukt_id ? 'pase' : 'egen', barsAv, maltidIds: [], platser: [], helaTuren: false }
-    rad.maltidIds.push(m.id)
-    rad.platser.push({ dag: dagar[ordning.get(m.dag)!], maltid: m.maltid })
-    ut.set(nyckel, rad)
+    for (const { barsAv, del } of barare(m)) {
+      const nyckel = `${ratt.id}:${barsAv ?? ''}${del ? ':del' : ''}`
+      const rad = ut.get(nyckel) ?? { nyckel, rattId: ratt.id, namn: ratt.namn, typ: ratt.matprodukt_id ? 'pase' : 'egen', barsAv, maltidIds: [], platser: [], helaTuren: false, del }
+      rad.maltidIds.push(m.id)
+      rad.platser.push({ dag: dagar[ordning.get(m.dag)!], maltid: m.maltid })
+      ut.set(nyckel, rad)
+    }
   }
   for (const m of [...(data.turmat ?? [])].sort((a, b) => a.sortering - b.sortering)) {
     const ratt = ratter.get(m.ratt_id)
     if (!ratt) continue
-    const barsAv = m.bars_av ?? null
-    const nyckel = `turen:${ratt.id}:${barsAv ?? ''}`
-    const rad = ut.get(nyckel) ?? { nyckel, rattId: ratt.id, namn: ratt.namn, typ: ratt.matprodukt_id ? 'pase' : 'egen', barsAv, maltidIds: [], platser: [], helaTuren: true }
-    rad.maltidIds.push(m.id)
-    ut.set(nyckel, rad)
+    for (const { barsAv, del } of barare(m)) {
+      const nyckel = `turen:${ratt.id}:${barsAv ?? ''}${del ? ':del' : ''}`
+      const rad = ut.get(nyckel) ?? { nyckel, rattId: ratt.id, namn: ratt.namn, typ: ratt.matprodukt_id ? 'pase' : 'egen', barsAv, maltidIds: [], platser: [], helaTuren: true, del, delas: m.delas }
+      rad.maltidIds.push(m.id)
+      ut.set(nyckel, rad)
+    }
   }
   return [...ut.values()]
 }
@@ -544,11 +590,11 @@ export function platserText(platser: readonly Plats[]): string {
  * Raderna i en måltid med samma rätt flera gånger ihopslagna till en rad med antal, i den ordning rätten kom in
  * första gången. Raderna finns kvar, så att Ta bort kan ta bort en av dem.
  */
-export function grupperaMaltid<T extends Pick<Maltidsrad, 'ratt_id' | 'bars_av'>>(rader: readonly T[], extra: (r: T) => string = () => ''): { rattId: string; rader: T[] }[] {
+export function grupperaMaltid<T extends Pick<Maltidsrad, 'ratt_id' | 'bars_av' | 'alla_delar'>>(rader: readonly T[], extra: (r: T) => string = () => ''): { rattId: string; rader: T[] }[] {
   const ut: { rattId: string; nyckel: string; rader: T[] }[] = []
   for (const r of rader) {
-    // Samma rätt med olika bärare eller olika ätare blir egna rader.
-    const nyckel = `${r.ratt_id}:${r.bars_av ?? ''}:${extra(r)}`
+    // Samma rätt med olika bärare (eller Alla delar) eller olika ätare blir egna rader.
+    const nyckel = `${r.ratt_id}:${bararval(r) ?? ''}:${extra(r)}`
     const finns = ut.find((g) => g.nyckel === nyckel)
     if (finns) finns.rader.push(r)
     else ut.push({ rattId: r.ratt_id, nyckel, rader: [r] })

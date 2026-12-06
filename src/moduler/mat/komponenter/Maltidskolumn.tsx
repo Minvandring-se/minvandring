@@ -7,7 +7,7 @@ import type { Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
 import { Rattrad } from '@/moduler/mat/komponenter/Rattrad'
 import { Button } from '@/components/ui/button'
 import { SokFalt } from '@/components/ui/sokfalt'
-import { atareFor, grupperaMaltid, MALTIDER, maltidsord, type Matdag, type Naring } from '@/moduler/mat/logik/mat'
+import { atareFor, bararval, grupperaMaltid, MALTIDER, maltidsord, type Matdag, type Naring } from '@/moduler/mat/logik/mat'
 import { kolumnstatus, kortnamn, utfallningsnyckel } from '@/moduler/mat/logik/matsedel'
 import type { Maltid, Maltidsrad } from '@/lib/typer'
 import { cn } from '@/lib/utils'
@@ -71,7 +71,7 @@ export function Maltidskolumn({
   )
   const vad = `${maltidsord(maltid)} ${dag.namn.toLowerCase()}`
   const nyckel = (r: Maltidsrad) =>
-    `${r.bars_av ?? ''}|${atareFor(r.id, atare, ids)
+    `${bararval(r) ?? ''}|${atareFor(r.id, atare, ids)
       .slice()
       .sort()
       .join(',')}`

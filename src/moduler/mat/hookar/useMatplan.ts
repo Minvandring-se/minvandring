@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { dagIDatabasen, iHelaTuren, ingredienserTillDatabasen, paDagar, pasnamn, type TolkadIngrediens } from '@/moduler/mat/logik/mat'
+import { barkolumner, bararval, dagIDatabasen, iHelaTuren, ingredienserTillDatabasen, paDagar, pasnamn, type TolkadIngrediens } from '@/moduler/mat/logik/mat'
 import { supabase } from '@/lib/supabase'
 import { laddaVanligaIngredienser } from '@/moduler/mat/hookar/useVanligaIngredienser'
 import { vanligMedNamn } from '@/moduler/mat/logik/vanligaIngredienser'
@@ -44,7 +44,7 @@ async function hamtaMatplan(turId: string): Promise<Matplan | null> {
     supabase.from('ratter').select('id, namn, matprodukt_id, ansvarig, klart').eq('tur_id', turId).order('namn'),
     supabase.from('ingredienser').select('id, ratt_id, vara_id, mangd, enhet, gram_per_portion').eq('tur_id', turId),
     supabase.from('varor').select('id, namn, kcal_per_100g, protein_per_100g, extra_g, varifran, ansvarig, klart, avdelning, varukatalog_id').eq('tur_id', turId).order('namn'),
-    supabase.from('maltider').select('id, dag, reservdag, maltid, ratt_id, sortering, bars_av, delas').eq('tur_id', turId).order('sortering'),
+    supabase.from('maltider').select('id, dag, reservdag, maltid, ratt_id, sortering, bars_av, alla_delar, delas').eq('tur_id', turId).order('sortering'),
     supabase.from('deltagare').select('id, typ, matandel, hundmat_per_dag_g').eq('tur_id', turId),
     supabase.from('maltid_atare').select('maltid_id, deltagare_id').eq('tur_id', turId),
     supabase.from('inkop_klart').select('deltagare_id, vara_id, ratt_id, mangd').eq('tur_id', turId),
@@ -163,7 +163,7 @@ export async function aterstallRad(turId: string, rad: Maltidsrad, atare: readon
   if (!supabase) return false
   const { error } = await supabase
     .from('maltider')
-    .insert({ id: rad.id, tur_id: turId, ...dagIDatabasen(rad.dag), maltid: rad.maltid, ratt_id: rad.ratt_id, sortering: rad.sortering, bars_av: rad.bars_av ?? null })
+    .insert({ id: rad.id, tur_id: turId, ...dagIDatabasen(rad.dag), maltid: rad.maltid, ratt_id: rad.ratt_id, sortering: rad.sortering, ...barkolumner(bararval(rad)) })
   if (error) return false
   if (atare.length === 0) return true
   const svar = await supabase.from('maltid_atare').insert(atare.map((deltagare_id) => ({ tur_id: turId, maltid_id: rad.id, deltagare_id })))
@@ -175,7 +175,7 @@ export async function aterstallTurrad(turId: string, rad: Turmatrad, atare: read
   if (!supabase) return false
   const { error } = await supabase
     .from('maltider')
-    .insert({ id: rad.id, tur_id: turId, dag: null, reservdag: false, maltid: 'turen', ratt_id: rad.ratt_id, sortering: rad.sortering, bars_av: rad.bars_av ?? null, delas: rad.delas })
+    .insert({ id: rad.id, tur_id: turId, dag: null, reservdag: false, maltid: 'turen', ratt_id: rad.ratt_id, sortering: rad.sortering, ...barkolumner(bararval(rad)), delas: rad.delas })
   if (error) return false
   if (atare.length === 0) return true
   const svar = await supabase.from('maltid_atare').insert(atare.map((deltagare_id) => ({ tur_id: turId, maltid_id: rad.id, deltagare_id })))
@@ -183,14 +183,14 @@ export async function aterstallTurrad(turId: string, rad: Turmatrad, atare: read
 }
 
 /**
- * Lägger en rätt som redan finns i turen i en måltid, sist. Med barsAv bärs raden av den deltagaren. Svarar med den nya
- * radens id, eller null när det inte gick.
+ * Lägger en rätt som redan finns i turen i en måltid, sist. Med barsAv bärs raden av den deltagaren, eller med
+ * ALLA_DELAR av var och en som äter. Svarar med den nya radens id, eller null när det inte gick.
  */
 export async function laggIMaltid(turId: string, rattId: string, dag: number, maltid: Maltid, sortering: number, barsAv: string | null = null): Promise<string | null> {
   if (!supabase) return null
   const { data, error } = await supabase
     .from('maltider')
-    .insert({ tur_id: turId, ...dagIDatabasen(dag), maltid, ratt_id: rattId, sortering, bars_av: barsAv })
+    .insert({ tur_id: turId, ...dagIDatabasen(dag), maltid, ratt_id: rattId, sortering, ...barkolumner(barsAv) })
     .select('id')
     .single()
   return error ? null : (data.id as string)
@@ -214,10 +214,18 @@ export async function radForNyRatt(rattId: string): Promise<string | null> {
   return error || data.length === 0 ? null : (data[0].id as string)
 }
 
-/** Väljer vem som bär raderna. null: ingen bär dem. Bara ägare och redigerare (RLS). */
-export async function sattBarare(maltidIds: readonly string[], barsAv: string | null): Promise<boolean> {
+/**
+ * Väljer vem som bär raderna: en deltagare, ALLA_DELAR (var och en som äter bär sin del) eller null när ingen bär dem.
+ * Med delas sparas också om mängden gäller hela gruppen (Hela turen), i samma uppdatering, eftersom en rad för hela
+ * gruppen aldrig har Alla delar. Bara ägare och redigerare (RLS).
+ */
+export async function sattBarare(maltidIds: readonly string[], barsAv: string | null, delas?: boolean): Promise<boolean> {
   if (!supabase || maltidIds.length === 0) return false
-  const { data, error } = await supabase.from('maltider').update({ bars_av: barsAv }).in('id', maltidIds).select('id')
+  const { data, error } = await supabase
+    .from('maltider')
+    .update({ ...barkolumner(barsAv), ...(delas === undefined ? {} : { delas }) })
+    .in('id', maltidIds)
+    .select('id')
   return !error && data.length === maltidIds.length
 }
 
@@ -318,13 +326,6 @@ export async function laggIHelaTuren(
     if (rad && atare.length > 0) await sattAtare(turId, [rad], atare)
   }
   return data
-}
-
-/** Väljer om en sak i Hela turen är en mängd för hela gruppen. Bara ägare och redigerare (RLS). */
-export async function sattDelas(maltidIds: readonly string[], delas: boolean): Promise<boolean> {
-  if (!supabase || maltidIds.length === 0) return false
-  const { data, error } = await supabase.from('maltider').update({ delas }).in('id', maltidIds).select('id')
-  return !error && data.length === maltidIds.length
 }
 
 /**

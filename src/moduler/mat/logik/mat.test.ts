@@ -7,6 +7,11 @@ import {
   formateraKcal,
   harReservmat,
   grupperaMaltid,
+  ALLA_DELAR,
+  barandelar,
+  bararText,
+  bararval,
+  barkolumner,
   orimligPortion,
   ratterSomSaknar,
   saknasMeningar,
@@ -901,5 +906,40 @@ describe('formuläret för flera portioner', () => {
     expect(naringstext({ kcal: '140', protein: '13' })).toBe('140 kcal och 13 g protein per 100 g')
     expect(naringstext({ kcal: '140', protein: '' })).toBe('140 kcal per 100 g')
     expect(naringstext({ kcal: '', protein: ' ' })).toBeNull()
+  })
+})
+
+describe('bärarvalet', () => {
+  it('gör Alla delar till kolumnerna och tillbaka', () => {
+    expect(barkolumner(ALLA_DELAR)).toEqual({ bars_av: null, alla_delar: true })
+    expect(barkolumner('anna')).toEqual({ bars_av: 'anna', alla_delar: false })
+    expect(barkolumner(null)).toEqual({ bars_av: null, alla_delar: false })
+    expect(bararval({ bars_av: null, alla_delar: true })).toBe(ALLA_DELAR)
+    expect(bararval({ bars_av: 'anna' })).toBe('anna')
+  })
+
+  it('delar en rad på dem som äter bara med Alla delar', () => {
+    expect(barandelar({ bars_av: 'anna' }, ['anna', 'erik'])).toEqual([{ barare: 'anna', delasPa: 1 }])
+    expect(barandelar({ alla_delar: true }, ['anna', 'erik'])).toEqual([
+      { barare: 'anna', delasPa: 2 },
+      { barare: 'erik', delasPa: 2 },
+    ])
+  })
+
+  it('skriver bärarna för skärmläsare', () => {
+    const namn = (id: string) => (id === 'anna' ? 'Anna' : 'Erik')
+    expect(bararText(['anna'], namn)).toBe('Anna bär')
+    expect(bararText([ALLA_DELAR], namn)).toBe('var och en bär sin del')
+    expect(bararText(['anna', ALLA_DELAR], namn)).toBe('Anna bär, var och en bär sin del')
+    expect(bararText([], namn)).toBeNull()
+  })
+
+  it('håller samma rätt med Alla delar skild från samma rätt med en bärare', () => {
+    const rader = [
+      { ratt_id: 'r', bars_av: null, alla_delar: true },
+      { ratt_id: 'r', bars_av: null, alla_delar: false },
+      { ratt_id: 'r', bars_av: null, alla_delar: true },
+    ]
+    expect(grupperaMaltid(rader).map((g) => g.rader.length)).toEqual([2, 1])
   })
 })

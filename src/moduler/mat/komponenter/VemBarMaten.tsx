@@ -3,7 +3,7 @@ import { useLocation } from 'react-router'
 import { VemTarMedVad, type Angring } from '@/moduler/mat/komponenter/VemTarMedVad'
 import { sattBarare, slappRader, taRader, type Matplan } from '@/moduler/mat/hookar/useMatplan'
 import { matviktPerBarare } from '@/moduler/mat/logik/handlingslista'
-import { harReservmat, inkopsadress, vemBarVad, type Barrad, type Matdag } from '@/moduler/mat/logik/mat'
+import { ALLA_DELAR, harReservmat, inkopsadress, vemBarVad, type Barrad, type Matdag } from '@/moduler/mat/logik/mat'
 import { kortnamn } from '@/moduler/mat/logik/matsedel'
 import { barradVikt, fordelaJamnt, ingenBar, lattast, medBarare, VEM_BAR_MATEN, viktPerPerson, type Fordelning } from '@/moduler/mat/logik/vemBar'
 import { kanAndra as rollKanAndra, useTur } from '@/moduler/turer'
@@ -37,7 +37,8 @@ export function VemBarMaten({
   // Bärarna man just har valt, tills planen har hämtats om.
   const [andrat, setAndrat] = useState<ReadonlyMap<string, string | null>>(new Map())
   const visad = useMemo(() => medBarare(plan, andrat), [plan, andrat])
-  const rader = vemBarVad(visad, dagar)
+  // Med Alla delar står varje persons del hos personen.
+  const rader = vemBarVad(visad, dagar, personIds)
   const saknar = ingenBar(visad, dagar)
   const vikter = matviktPerBarare(visad, dagar, personIds).perBarare
   const viktFor = (r: Barrad) => barradVikt(r, visad, personIds, vandringsdagar)
@@ -61,7 +62,7 @@ export function VemBarMaten({
   }, [hash])
 
   /**
-   * Sparar bärarna för raderna. Som läsare med ta_ratt och slapp_ratt, som bara gäller en själv, annars direkt.
+   * Sparar bärarna för raderna (en deltagare, ALLA_DELAR eller null). Som läsare med ta_ratt och slapp_ratt, som bara gäller en själv, annars direkt.
    * Hämtar om även när bara en del gick igenom, så att det som gick syns.
    */
   async function spara(andringar: ReadonlyMap<string, string | null>): Promise<boolean> {
@@ -83,7 +84,8 @@ export function VemBarMaten({
 
   async function ge(rad: Barrad, person: string) {
     const ok = await spara(new Map(rad.maltidIds.map((id) => [id, person])))
-    setAngring(ok ? { text: `${personnamn(person)} bär ${namn(rad.rattId)}.`, ids: rad.maltidIds } : null)
+    const text = person === ALLA_DELAR ? `Var och en bär sin del av ${namn(rad.rattId)}.` : `${personnamn(person)} bär ${namn(rad.rattId)}.`
+    setAngring(ok ? { text, ids: rad.maltidIds } : null)
   }
 
   async function anvand() {

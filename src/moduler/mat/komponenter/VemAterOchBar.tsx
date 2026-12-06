@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react'
 import { Initial } from '@/moduler/mat/komponenter/Initial'
+import { ALLA_DELAR } from '@/moduler/mat/logik/mat'
 import { cn } from '@/lib/utils'
 
 // Raden får fokusringen när radioknappen eller kryssrutan i den har tangentbordsfokus.
@@ -15,7 +16,8 @@ const val = (vald: boolean) =>
 
 /**
  * Valen Vem äter (kryssrutor) och Vem bär (radioknappar med Ingen än), för en rätt i en måltid. Används när man lägger
- * till en rätt och när man ändrar vem som äter och bär. Den som visar valen sparar dem.
+ * till en rätt och när man ändrar vem som äter och bär. Med allaDelar finns också Alla delar, där var och en som äter
+ * bär sin egen del (barare är då ALLA_DELAR). Den som visar valen sparar dem.
  */
 export function VemAterOchBar({
   personer,
@@ -25,6 +27,7 @@ export function VemAterOchBar({
   barare,
   onBarare,
   aterHjalp,
+  allaDelar = false,
 }: {
   personer: readonly Person[]
   farger: ReadonlyMap<string, string>
@@ -34,6 +37,8 @@ export function VemAterOchBar({
   onBarare: (barare: string | null) => void
   /** Texten under Vem äter, till exempel hur många portioner det blir. */
   aterHjalp?: ReactNode
+  /** Visa Alla delar under Vem bär. Bara för det som är i portioner, aldrig för det som är för hela gruppen. */
+  allaDelar?: boolean
 }) {
   const id = useId()
   return (
@@ -72,6 +77,17 @@ export function VemAterOchBar({
             <span className="min-w-0 break-words">{p.namn}</span>
           </label>
         ))}
+        {allaDelar && personer.length > 1 && (
+          <label className={val(barare === ALLA_DELAR)}>
+            <input type="radio" name={`${id}-bar`} checked={barare === ALLA_DELAR} onChange={() => onBarare(ALLA_DELAR)} aria-describedby={`${id}-delar`} className="size-5 accent-primary" />
+            <span className="flex min-w-0 flex-col">
+              <span>Alla delar</span>
+              <span id={`${id}-delar`} className="text-sm font-normal text-muted-foreground">
+                Var och en som äter bär sin egen del
+              </span>
+            </span>
+          </label>
+        )}
       </fieldset>
     </div>
   )

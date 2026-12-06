@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { ALLA_DELAR } from './mat'
 import {
   antalIFlikar,
+  standardBarare,
   forslag,
   forslagForpackningar,
   forslagIFlik,
@@ -198,5 +200,14 @@ describe('en butiksvara i en måltid', () => {
     expect(raderForButiksvara(bullens, '0,2', 1).ok).toBe(false)
     expect(raderForButiksvara(bullens, '100', 1).ok).toBe(false)
     expect(raderForButiksvara(bullens, '20', 1).ok).toBe(false)
+  })
+})
+
+describe('standardBarare', () => {
+  it('låter var och en bära sin egen påse när flera äter, annars bär den som lägger till', () => {
+    expect(standardBarare({ typ: 'pase' }, 3, 'jag')).toBe(ALLA_DELAR)
+    expect(standardBarare({ typ: 'pase' }, 1, 'jag')).toBe('jag')
+    expect(standardBarare({ typ: 'fritext' }, 3, 'jag')).toBe('jag')
+    expect(standardBarare({ typ: 'recept' }, 3, 'jag')).toBe('jag')
   })
 })
