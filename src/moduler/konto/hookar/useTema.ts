@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { TEMAFARG, aktivtLage, lasTemaval, sparaTemaval, temaAttribut, type Lage, type Temaval } from '@/moduler/konto/logik/tema'
+import { TEMAFARG, TEMA_HANDELSE, aktivtLage, lasTemaval, sparaTemaval, temaAttribut, temaEfterInloggning, type Lage, type Temaval } from '@/moduler/konto/logik/tema'
 
 const MORK_ENHET = '(prefers-color-scheme: dark)'
 
@@ -25,8 +25,21 @@ export function tillampaTema(val: Temaval) {
 }
 
 /**
+ * Kontots val när profilen har hämtats. Det tillämpas och sparas på enheten, så att nästa start blir rätt direkt.
+ * Utan val på kontot står enhetens kvar.
+ */
+export function tillampaKontotsTema(konto: unknown) {
+  const val = temaEfterInloggning(konto)
+  if (!val) return
+  sparaTemaval(lagring(), val)
+  tillampaTema(val)
+  window.dispatchEvent(new Event(TEMA_HANDELSE))
+}
+
+/**
  * Valet av ljust, mörkt eller som enheten, och läget som gäller just nu.
- * Valet sparas på enheten. Med "system" följer läget enheten, även när den byter medan sidan är öppen.
+ * Valet sparas på enheten (och på kontot av Utseende). Med "system" följer läget enheten, även när den byter medan
+ * sidan är öppen.
  */
 export function useTema() {
   const [val, setVal] = useState<Temaval>(() => lasTemaval(lagring()))
@@ -38,6 +51,13 @@ export function useTema() {
     const andrad = (e: MediaQueryListEvent) => setEnhetenArMork(e.matches)
     media.addEventListener('change', andrad)
     return () => media.removeEventListener('change', andrad)
+  }, [])
+
+  // Kontots val kan komma efter att sidan har visats.
+  useEffect(() => {
+    const kontot = () => setVal(lasTemaval(lagring()))
+    window.addEventListener(TEMA_HANDELSE, kontot)
+    return () => window.removeEventListener(TEMA_HANDELSE, kontot)
   }, [])
 
   const valj = useCallback((nytt: Temaval) => {

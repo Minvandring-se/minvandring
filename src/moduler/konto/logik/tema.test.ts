@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { TEMA_NYCKEL, aktivtLage, lasTemaval, sparaTemaval, temaAttribut, tolkaTemaval } from '@/moduler/konto/logik/tema'
+import { TEMA_NYCKEL, aktivtLage, lasTemaval, sparaTemaval, temaAttribut, temaEfterInloggning, tolkaTemaval } from '@/moduler/konto/logik/tema'
 
 /** En enkel lagring i minnet, som localStorage. */
 function minne(start: Record<string, string> = {}) {
@@ -88,5 +88,14 @@ describe('temaAttribut', () => {
     expect(temaAttribut('ljus')).toBe('ljus')
     expect(temaAttribut('mork')).toBe('mork')
     expect(temaAttribut('system')).toBeNull()
+  })
+})
+
+describe('temaEfterInloggning', () => {
+  it('ger kontots val, och null när kontot saknar ett giltigt val så att enhetens gäller', () => {
+    expect(temaEfterInloggning('mork')).toBe('mork')
+    expect(temaEfterInloggning('system')).toBe('system')
+    expect(temaEfterInloggning(null)).toBeNull()
+    expect(temaEfterInloggning('bla')).toBeNull()
   })
 })

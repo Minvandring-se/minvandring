@@ -5,6 +5,8 @@
 export { arProfilbildHamtad, useProfilbilder } from './hookar/useProfilbilder'
 // Används av ramen, start, turer, vanner.
 export { useSession } from './hookar/useSession'
+// Används av ramen (kontots val av utseende när profilen har hämtats).
+export { tillampaKontotsTema } from './hookar/useTema'
 // Används av vanner.
 export { kontrolleraEpost } from './logik/konto'
 // Används av turer (förhandsvyn av en inbjudan).

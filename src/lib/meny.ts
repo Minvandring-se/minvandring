@@ -14,7 +14,6 @@ export type Sida =
   | 'statistik'
   | 'vanner'
   | 'installningar'
-  | 'profil'
 
 export interface Menysida {
   sida: Sida
@@ -90,10 +89,9 @@ export const SIDOR: Record<Sida, Menysida> = {
     namn: 'Inställningar',
     till: '/installningar',
     byggd: true,
-    beskrivning: 'Ljust, mörkt och konto',
+    beskrivning: 'Profil, mejl och utseende',
     blir: '',
   },
-  profil: { sida: 'profil', namn: 'Profil', till: '/profil', byggd: true, beskrivning: 'Ditt namn och din bild', blir: '' },
 }
 
 /** En del av en sida i menyn, till exempel Matkatalog under Matplanering. */

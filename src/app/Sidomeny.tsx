@@ -92,7 +92,7 @@ function Grupp({ grupp, aktiv, oppen, onVaxla, onOppna }: { grupp: Menygrupp; ak
  * Sidomenyn på dator, enligt skissen Meny-ljus och Meny-mork: en vit meny mot den tonade innehållsytan (i mörkt läge
  * mörkare än innehållet). Logotypen leder till Hem. Överst Hem, sedan grupperna Planera, Utrustning, Minnen och Kommer
  * snart, som fälls ut en åt gången. Gruppen med den aktiva sidan är öppen, och Kommer snart är stängd från början.
- * Under grupperna Dina turer med nedräkning, så många som ryms, och längst ner profilen och Inställningar på en rad.
+ * Under grupperna Dina turer med nedräkning, så många som ryms, och längst ner profilen, som leder till Inställningar.
  * Ligger kvar när man scrollar sidan, och rullas bara själv i mycket låga fönster.
  */
 export function Sidomeny({
@@ -149,38 +149,25 @@ export function Sidomeny({
         </div>
 
         <div className="border-t border-border px-4 pt-3 pb-3">
-          <div className="flex items-center gap-1">
-            <Link
-              to="/profil"
-              aria-current={aktiv === 'profil' ? 'page' : undefined}
-              className={cn('flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-lg px-2 transition-colors', fokus, aktiv === 'profil' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}
-            >
-              <Namnbricka namn={namn || epost || '?'} bild={bild} laddar={bildLaddar} />
-              {profilHamtad ? (
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium 3xl:text-[1.0625rem]">{namn || 'Din profil'}</span>
-                  <span className={cn('block text-xs', aktiv === 'profil' ? 'text-primary-foreground/80' : 'text-muted-foreground')}>Profil</span>
-                </span>
-              ) : (
-                <>
-                  <Skelett className="h-4 w-24" />
-                  <span className="sr-only">Din profil</span>
-                </>
-              )}
-            </Link>
-            <Link
-              to="/installningar"
-              aria-label="Inställningar"
-              aria-current={aktiv === 'installningar' ? 'page' : undefined}
-              className={cn(
-                'flex size-11 shrink-0 items-center justify-center rounded-lg transition-colors',
-                fokus,
-                aktiv === 'installningar' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-              )}
-            >
-              <Settings className="size-5" aria-hidden />
-            </Link>
-          </div>
+          <Link
+            to="/installningar"
+            aria-current={aktiv === 'installningar' ? 'page' : undefined}
+            className={cn('flex min-h-12 min-w-0 items-center gap-3 rounded-lg px-2 transition-colors', fokus, aktiv === 'installningar' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}
+          >
+            <Namnbricka namn={namn || epost || '?'} bild={bild} laddar={bildLaddar} />
+            {profilHamtad ? (
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-medium 3xl:text-[1.0625rem]">{namn || 'Din profil'}</span>
+                <span className={cn('block text-xs', aktiv === 'installningar' ? 'text-primary-foreground/80' : 'text-muted-foreground')}>Inställningar</span>
+              </span>
+            ) : (
+              <>
+                <Skelett className="h-4 w-24" />
+                <span className="sr-only">Inställningar</span>
+              </>
+            )}
+            <Settings className={cn('size-5 shrink-0', aktiv === 'installningar' ? 'text-primary-foreground/80' : 'text-muted-foreground')} aria-hidden />
+          </Link>
         </div>
       </div>
     </aside>
