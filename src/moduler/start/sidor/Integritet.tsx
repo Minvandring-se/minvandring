@@ -67,8 +67,9 @@ export function Integritet() {
             skickades.
           </li>
           <li>
-            Dina kostbehov och allergier, om du själv anger dem under Mat i en tur. Det är frivilligt, och bara du kan ange dina. De
-            sparas för en tur i taget, tillsammans med när du samtyckte.
+            Dina kostbehov och allergier, om du själv anger dem under Mat i en tur eller på din profil under Inställningar. Det är
+            frivilligt, och bara du kan ange dina. De sparas för en tur i taget eller en gång på profilen, tillsammans med när du
+            samtyckte.
           </li>
           <li>
             Om du själv fyller i dem under Om dig i Inställningar: din hemkommun, din vandringsnivå och om du vill se herr- eller
@@ -91,6 +92,11 @@ export function Integritet() {
           raderas.
         </p>
         <p>
+          Kostbehov på profilen sparar vi med ett samtycke som du ger en gång, och de följer med in i turerna du är med i. Du kan
+          dölja dem i en viss tur, och det du har fyllt i för en tur gäller före profilen. Du återkallar samtycket genom att ta bort
+          dem under Inställningar.
+        </p>
+        <p>
           Hemkommun och vandringsnivå använder vi bara i anonym statistik om var och hur folk vandrar, aldrig så att någon kan se att
           det är du. Valet av herr- eller dammodeller använder vi bara för att visa de modellerna först i katalogen och Mitt förråd.
         </p>
@@ -101,6 +107,7 @@ export function Integritet() {
           Bara de som är med i samma tur ser turen, deltagarna och deras namn. Den som har turens inbjudningslänk kan gå med i turen
           efter att ha loggat in, så dela länken bara med dem du vill ha med. Det gäller också kostbehov och allergier: de syns för
           alla i samma tur, så att ni kan välja mat som passar, men inte för någon annan. Ingen annan kan ange eller ändra dina.
+          Kostbehoven på din profil syns bara för dem du delar en tur med, och inte i en tur där du har dolt dem.
         </p>
         <p>Det du fyller i under Om dig ser bara du, inte heller dina vänner eller de du delar en tur med.</p>
         <p>

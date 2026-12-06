@@ -1,18 +1,27 @@
 import { ChevronDown, Lock } from 'lucide-react'
 import { Ikon } from '@/components/ikoner/Ikon'
 import { useId, useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 import { Bricka } from '@/components/ui/bricka'
 import { Button } from '@/components/ui/button'
 import { Panel } from '@/components/ui/panel'
-import { kostsvar, kostsvarText, PERSONKOST, SAMTYCKE, TAL_INTE, type Personkost, type TalInte } from '@/moduler/mat/logik/kost'
+import { textlankStil } from '@/components/ui/knappStil'
+import { kostkalla, kostsvar, kostsvarText, PERSONKOST, SAMTYCKE, TAL_INTE, type Personkost, type TalInte } from '@/moduler/mat/logik/kost'
+import type { Kostval } from '@/moduler/mat/hookar/useProfilkost'
 import { kanAndraKostbehov } from '@/moduler/turer'
 import type { DeltagareRad, Kostbehov as Behovsrad } from '@/lib/typer'
 import { cn } from '@/lib/utils'
 import { uppraknade } from '@/lib/texter'
 
-type Behovsval = Omit<Behovsrad, 'samtycke_tid'>
+type Behovsval = Omit<Behovsrad, 'samtycke_tid' | 'fran_profil'>
 
-const TOMT: Omit<Behovsval, 'deltagare_id'> = { vegetarisk: false, vegansk: false, utan: [] }
+const TOMT: Kostval = { vegetarisk: false, vegansk: false, utan: [] }
+
+/** Kostbehoven på ens profil i den här turen: om de finns och om man har dolt dem här. */
+export interface MinProfilkost {
+  varden: Kostval | null
+  dold: boolean
+}
 
 /**
  * Kostbehoven i gruppen som en kompakt rad under matsedeln: de kostbehov som finns syns direkt, och raden går att
@@ -24,20 +33,36 @@ export function Kostbehov({
   deltagare,
   kostbehov,
   mittUserId,
+  profil,
   onSpara,
   onTaBort,
+  onDolj,
 }: {
   /** Utfälld från början, när statusraden har lett hit. */
   forstOppen?: boolean
   deltagare: readonly DeltagareRad[]
   kostbehov: readonly Behovsrad[]
   mittUserId: string
+  /** Ens kostbehov på profilen, eller null medan de hämtas eller om de inte gick att hämta. */
+  profil: MinProfilkost | null
   onSpara: (behov: Behovsval) => Promise<boolean>
   onTaBort: (deltagareId: string) => Promise<boolean>
+  /** Döljer eller visar profilens kostbehov i turen för ens egen deltagare. */
+  onDolj: (deltagareId: string, dolj: boolean) => Promise<boolean>
 }) {
   const [andrar, setAndrar] = useState<DeltagareRad | null>(null)
   const [oppen, setOppen] = useState(forstOppen)
+  const [arbetar, setArbetar] = useState(false)
+  const [fel, setFel] = useState(false)
   const id = useId()
+
+  async function gor(atgard: () => Promise<boolean>) {
+    setArbetar(true)
+    setFel(false)
+    const ok = await atgard()
+    setArbetar(false)
+    setFel(!ok)
+  }
   const behovFor = (deltagareId: string) => kostbehov.find((k) => k.deltagare_id === deltagareId)
   const personer = deltagare.filter((d) => d.typ === 'person').map((d) => ({ d, svar: kostsvar(d, behovFor(d.id)) }))
   const medBehov = personer.filter((p) => p.svar.lage === 'behov')
@@ -87,34 +112,82 @@ export function Kostbehov({
       <div id={`${id}-detaljer`} hidden={!oppen} className="space-y-3 border-t border-border px-4 py-4 sm:px-5">
         <p className="flex items-start gap-2 text-sm text-muted-foreground">
           <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
-          Syns bara för er som är med i turen. Var och en anger sina egna.
+          Syns bara för er som är med i turen. Var och en anger sina egna, här eller på sin profil.
         </p>
         <ul className="divide-y divide-border">
           {personer.map(({ d, svar }) => {
             const jag = kanAndraKostbehov({ typ: d.typ, userId: d.user_id }, mittUserId)
+            const kalla = jag ? kostkalla(behovFor(d.id), profil && { harKostbehov: !!profil.varden, dold: profil.dold }) : null
+            const franProfil = kalla === 'profil'
+            const egenRad = kalla === 'tur'
+            const dold = kalla === 'dold'
             return (
-              <li key={d.id} className="flex items-center gap-3 py-2">
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium break-words">{jag ? `${d.namn} (du)` : d.namn}</p>
-                  <p className="text-sm text-muted-foreground">{kostsvarText(svar)}</p>
+              <li key={d.id} className="space-y-2 py-2">
+                <div className="flex items-center gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium break-words">{jag ? `${d.namn} (du)` : d.namn}</p>
+                    <p className="text-sm text-muted-foreground">{dold ? 'Dolda i den här turen' : kostsvarText(svar)}</p>
+                    {franProfil && (
+                      <Link to="/installningar" className={cn(textlankStil, 'min-h-0 text-sm')}>
+                        Från din profil
+                      </Link>
+                    )}
+                  </div>
+                  {jag && !franProfil && !dold && (
+                    <Button variant="outline" onClick={() => setAndrar(d)} aria-label="Ändra dina kostbehov">
+                      Ändra
+                    </Button>
+                  )}
                 </div>
-                {jag && (
-                  <Button variant="outline" onClick={() => setAndrar(d)} aria-label="Ändra dina kostbehov">
-                    Ändra
-                  </Button>
+                {jag && (franProfil || dold || (egenRad && profil?.varden)) && (
+                  <div className="flex flex-wrap gap-2">
+                    {franProfil && (
+                      <>
+                        <Button variant="outline" disabled={arbetar} onClick={() => setAndrar(d)}>
+                          Ändra för den här turen
+                        </Button>
+                        <Button variant="outline" disabled={arbetar} onClick={() => gor(() => onDolj(d.id, true))}>
+                          Dölj i den här turen
+                        </Button>
+                      </>
+                    )}
+                    {dold && (
+                      <>
+                        <Button variant="outline" disabled={arbetar} onClick={() => gor(() => onDolj(d.id, false))}>
+                          Visa från profilen
+                        </Button>
+                        <Button variant="outline" disabled={arbetar} onClick={() => setAndrar(d)}>
+                          Ändra för den här turen
+                        </Button>
+                      </>
+                    )}
+                    {egenRad && profil?.varden && (
+                      <Button variant="outline" disabled={arbetar} onClick={() => gor(() => onTaBort(d.id))}>
+                        Använd profilens
+                      </Button>
+                    )}
+                  </div>
                 )}
               </li>
             )
           })}
         </ul>
+        {fel && (
+          <p role="alert" className="text-sm text-destructive">
+            Det gick inte att spara. Kontrollera uppkopplingen och försök igen.
+          </p>
+        )}
       </div>
       {andrar && (
         <Behovspanel
-          finns={behovFor(andrar.id) !== undefined}
-          forsta={behovFor(andrar.id) ?? { deltagare_id: andrar.id, ...TOMT }}
+          finns={behovFor(andrar.id) !== undefined && !behovFor(andrar.id)?.fran_profil}
+          // Kostbehoven från profilen är förifyllda när man ändrar för turen.
+          forsta={behovFor(andrar.id) ?? profil?.varden ?? TOMT}
+          hjalptext="Frivilligt. Gäller bara den här turen och syns för alla som är med, så att ni kan välja mat som passar."
+          samtycke={SAMTYCKE}
           onStang={() => setAndrar(null)}
           onSpara={async (b) => {
-            const ok = await onSpara(b)
+            const ok = await onSpara({ deltagare_id: andrar.id, ...b })
             if (ok) setAndrar(null)
             return ok
           }}
@@ -129,23 +202,27 @@ export function Kostbehov({
   )
 }
 
-function Behovspanel({
+/** Formuläret för ens kostbehov, i turen eller på profilen. Samtycket är aldrig förvalt. */
+export function Behovspanel({
   finns,
   forsta,
+  hjalptext,
+  samtycke: samtyckestext,
   onStang,
   onSpara,
   onTaBort,
 }: {
-  /** Har personen redan sparat kostbehov i turen? Då går de att ta bort. */
+  /** Har personen redan sparat kostbehov här? Då går de att ta bort. */
   finns: boolean
-  forsta: Behovsval
+  forsta: Kostval
+  hjalptext: string
+  samtycke: string
   onStang: () => void
-  onSpara: (b: Behovsval) => Promise<boolean>
+  onSpara: (b: Kostval) => Promise<boolean>
   onTaBort: () => Promise<boolean>
 }) {
   const formId = useId()
-  const [behov, setBehov] = useState<Behovsval>({
-    deltagare_id: forsta.deltagare_id,
+  const [behov, setBehov] = useState<Kostval>({
     vegetarisk: forsta.vegetarisk,
     vegansk: forsta.vegansk,
     utan: forsta.utan,
@@ -192,7 +269,7 @@ function Behovspanel({
       }
     >
       <form id={formId} onSubmit={spara} noValidate className="space-y-5">
-        <p className="text-sm text-muted-foreground">Frivilligt. Gäller bara den här turen och syns för alla som är med, så att ni kan välja mat som passar.</p>
+        <p className="text-sm text-muted-foreground">{hjalptext}</p>
         <fieldset className="space-y-1">
           <legend className="mb-1 font-sans text-base font-semibold">Äter du inte kött?</legend>
           {PERSONKOST.map((k) => (
@@ -209,7 +286,7 @@ function Behovspanel({
         </fieldset>
         <label className="flex cursor-pointer items-start gap-3 rounded-knapp border border-border p-3">
           <input type="checkbox" checked={samtycke} onChange={(e) => setSamtycke(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-primary" />
-          <span className="text-sm">{SAMTYCKE}</span>
+          <span className="text-sm">{samtyckestext}</span>
         </label>
         <p className="text-xs text-muted-foreground">
           Sparar du utan att bocka i något noteras att du inte har några kostbehov. Ta bort dina kostbehov när du vill, så tar du tillbaka samtycket.

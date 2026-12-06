@@ -63,10 +63,8 @@ async function hamtaMatplan(turId: string): Promise<Matplan | null> {
   })
   const [pasar, kostbehov, katalogvaror, livsmedel, vanligaLivsmedel] = await Promise.all([
     pasIds.length ? supabase.from('matprodukter').select(MATPRODUKT).in('id', pasIds) : Promise.resolve({ data: [], error: null }),
-    supabase.from('kostbehov').select('deltagare_id, vegetarisk, vegansk, utan, samtycke_tid').in(
-      'deltagare_id',
-      deltagarrader.map((d) => d.id),
-    ),
+    // Turens egna rader, annars profilens om personen inte har dolt dem i turen.
+    supabase.rpc('kostbehov_i_tur', { tur: turId }),
     varukatalogIds.length ? supabase.from('varukatalog').select('*').in('id', varukatalogIds) : Promise.resolve({ data: [], error: null }),
     utanKoppling.length ? supabase.from('livsmedel').select('namn, grupp, allergener').in('namn', utanKoppling) : Promise.resolve({ data: [], error: null }),
     varorsVanliga.length

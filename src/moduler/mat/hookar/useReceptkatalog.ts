@@ -122,14 +122,8 @@ export async function hamtaTurlage(turId: string): Promise<Turlage | null> {
     supabase.from('deltagare').select('id, namn, typ').eq('tur_id', turId),
   ])
   if (ratter.error || ingredienser.error || varor.error || deltagare.error) return null
-  // Kostbehoven hör till deltagarna, och RLS släpper bara fram dem i turer man är med i.
-  const kostbehov = await supabase
-    .from('kostbehov')
-    .select('deltagare_id, vegetarisk, vegansk, utan, samtycke_tid')
-    .in(
-      'deltagare_id',
-      (deltagare.data as { id: string }[]).map((d) => d.id),
-    )
+  // Turens egna kostbehov, annars profilens. Funktionen ger bara något i turer man är med i.
+  const kostbehov = await supabase.rpc('kostbehov_i_tur', { tur: turId })
   if (kostbehov.error) return null
   const namn = new Map((deltagare.data as { id: string; namn: string }[]).map((d) => [d.id, d.namn]))
   return {

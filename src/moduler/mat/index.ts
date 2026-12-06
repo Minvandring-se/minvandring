@@ -16,6 +16,8 @@ export { laggISkafferi, useSkafferi } from './hookar/useSkafferi'
 export { useVarufavoriter } from './hookar/useVarufavoriter'
 // Används av jamfor.
 export { LaggISkafferi } from './komponenter/LaggISkafferi'
+// Används av konto (Inställningar).
+export { ProfilKostbehov } from './komponenter/ProfilKostbehov'
 // Används av ramen.
 export { Naringsvy } from './komponenter/Naringsvy'
 // Används av ramen.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { arAllergen, behovstext, laktos, TAL_INTE, filterForGruppen, filterText, kostsvar, kostsvarText, passarFilter, skalForPerson, varningar, varningarForRatt, type Behov, type Kostinfo } from './kost'
+import { arAllergen, behovstext, laktos, TAL_INTE, filterForGruppen, filterText, kostkalla, kostsvar, kostsvarText, passarFilter, skalForPerson, varningar, varningarForRatt, type Behov, type Kostinfo } from './kost'
 
 const kand: Kostinfo = { vegetarisk: true, vegansk: false, glutenfri: true, laktosfri: true, allergener: ['soja', 'selleri'] }
 const okand: Kostinfo = { vegetarisk: null, vegansk: null, glutenfri: null, laktosfri: null, allergener: null }
@@ -237,5 +237,16 @@ describe('varningarForRatt', () => {
 
   it('tar med spår från de kända ingredienserna', () => {
     expect(varningarForRatt([{ ...ost, spar: ['notter'] }], [behov('Anna', { utan: ['notter'] })])).toEqual([{ text: 'Kan innehålla spår av nötter, gäller Anna', okand: true }])
+  })
+})
+
+describe('kostkalla', () => {
+  it('ger turens rad före profilen, profilen när turen saknar rad, och dold bara när profilen har kostbehov', () => {
+    expect(kostkalla({ fran_profil: false }, { harKostbehov: true, dold: false })).toBe('tur')
+    expect(kostkalla({}, null)).toBe('tur')
+    expect(kostkalla({ fran_profil: true }, { harKostbehov: true, dold: false })).toBe('profil')
+    expect(kostkalla(undefined, { harKostbehov: true, dold: true })).toBe('dold')
+    expect(kostkalla(undefined, { harKostbehov: false, dold: true })).toBe('inget')
+    expect(kostkalla(undefined, null)).toBe('inget')
   })
 })

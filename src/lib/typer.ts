@@ -390,6 +390,8 @@ export interface Kostbehov {
   utan: TalInte[]
   /** När personen samtyckte till att uppgifterna sparas och visas för deltagarna i turen. */
   samtycke_tid: string
+  /** Kostbehoven kommer från personens profil, eftersom turen inte har någon egen rad (kostbehov_i_tur). */
+  fran_profil?: boolean
 }
 
 /** Om livsmedlet är torrt, rått eller tillagat. Vandrare packar torr vikt, så det ska synas i förslagen. */

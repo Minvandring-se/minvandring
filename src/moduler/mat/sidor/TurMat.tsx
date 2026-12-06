@@ -5,6 +5,7 @@ import { Laddfel } from '@/components/app/Laddfel'
 import { TomtLage } from '@/components/app/TomtLage'
 import { Inkopslista } from '@/moduler/mat/komponenter/Inkopslista'
 import { Kostbehov } from '@/moduler/mat/komponenter/Kostbehov'
+import { doljProfilkost, useProfilkost } from '@/moduler/mat/hookar/useProfilkost'
 import { LaggTillRatt } from '@/moduler/mat/komponenter/LaggTillRatt'
 import { MaltiderUtanforTuren } from '@/moduler/mat/komponenter/MaltiderUtanforTuren'
 import type { Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
@@ -128,6 +129,7 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
 
   const mittSkafferi = useTurensSkafferi(tur, plan, mittUserId)
   const jag = deltagare.find((d) => d.user_id === mittUserId)
+  const minProfilkost = useProfilkost(mittUserId, jag?.id ?? null)
   const mittDeltagareId = jag?.id ?? null
 
   // Personerna i turens ordning, med en färg var. Bara personer bär och äter rätterna.
@@ -336,6 +338,12 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
                 deltagare={deltagare}
                 kostbehov={plan.kostbehov}
                 mittUserId={mittUserId}
+                profil={minProfilkost.lage.lage === 'klar' ? { varden: minProfilkost.lage.profil, dold: minProfilkost.lage.dold } : null}
+                onDolj={async (id, dolj) => {
+                  const ok = await doljProfilkost(id, dolj)
+                  if (ok) await Promise.all([laddaOm(), minProfilkost.laddaOm()])
+                  return ok
+                }}
                 // Panelen visar själv felet om det inte gick att spara.
                 onSpara={async (b) => {
                   const ok = await sparaKostbehov(b)

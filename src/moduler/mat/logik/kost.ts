@@ -247,6 +247,23 @@ export function behovstext(b: Omit<Behov, 'namn'>): string {
 /** Texten vid kryssrutan för samtycke. Kostbehov sparas bara när den är ikryssad. */
 export const SAMTYCKE = 'Jag samtycker till att mina kostbehov och allergier sparas och visas för deltagarna i den här turen.'
 
+/** Texten vid kryssrutan för samtycke när kostbehoven sparas på profilen och följer med in i turerna. */
+export const SAMTYCKE_PROFIL = 'Jag samtycker till att mina kostbehov och allergier sparas på min profil och visas för deltagarna i turer jag är med i.'
+
+/**
+ * Var ens egna kostbehov i en tur kommer ifrån: turens egen rad, profilen (ingen egen rad och inte dolda), dolda i
+ * turen (profilen har kostbehov men de visas inte här) eller inget alls.
+ */
+export type Kostkalla = 'tur' | 'profil' | 'dold' | 'inget'
+
+export function kostkalla(rad: { fran_profil?: boolean } | undefined, profil: { harKostbehov: boolean; dold: boolean } | null): Kostkalla {
+  if (rad) return rad.fran_profil ? 'profil' : 'tur'
+  return profil?.harKostbehov && profil.dold ? 'dold' : 'inget'
+}
+
+/** Texten om kostbehoven på profilen, under Följer med i dina turer. */
+export const PROFILKOST_TEXT = 'Visas för deltagarna i turer du är med i, så att ni kan välja mat som passar.'
+
 /**
  * Vad en person har sagt om sina kostbehov i turen. Ingen rad betyder att personen inte har svarat, och en rad
  * utan val betyder att personen har sagt att den inte har några kostbehov.
