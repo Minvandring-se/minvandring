@@ -24,7 +24,7 @@ export function medBarare<T extends Pick<Matdata, 'maltider' | 'turmat'>>(data: 
 
 /**
  * Gram per rad i maltider (eller i Hela turen): en portion gånger portionerna. En måltid har en portion per ätare, och
- * en sak i Hela turen räknas per person och vandringsdag eller för hela gruppen. saknas när någon vikt fattas.
+ * en sak i Hela turen räknas per person och vandringsdag, per person för hela turen eller för hela gruppen. saknas när någon vikt fattas.
  */
 function gramPerRad(data: Matdata, personer: readonly string[], vandringsdagar: number): (rattId: string, radId: string) => { gram: number; saknas: boolean; atare: number } {
   const ratter = new Map(data.ratter.map((r) => [r.id, r]))
@@ -37,7 +37,7 @@ function gramPerRad(data: Matdata, personer: readonly string[], vandringsdagar: 
     const saknas = ratt.matprodukt_id ? !data.pasar.has(ratt.matprodukt_id) : data.ingredienser.some((i) => i.ratt_id === rattId && i.gram_per_portion === null)
     const atare = atareFor(radId, data.atare ?? [], personer).length
     const t = turen.get(radId)
-    const portioner = t ? turportioner(t.delas, atare, vandringsdagar) : atare
+    const portioner = t ? turportioner(t, atare, vandringsdagar) : atare
     return { gram: portion.gram * portioner, saknas, atare }
   }
 }

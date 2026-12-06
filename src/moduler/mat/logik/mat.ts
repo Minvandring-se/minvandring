@@ -432,12 +432,28 @@ export interface Barrad {
 }
 
 /**
- * Portionerna för en sak i Hela turen: per person och vandringsdag gånger ätarna och dagarna, eller en enda mängd för
- * hela gruppen när raden delas. En tur utan vandringsdagar räknas som en dag.
+ * Vad mängden för en sak i Hela turen gäller: per person och vandringsdag (dag), per person för hela turen (tur, som en
+ * påse nötter) eller för hela gruppen (grupp, som kaffe). I databasen delas och per_tur.
  */
-export function turportioner(delas: boolean, atare: number, vandringsdagar: number): number {
+export type Turlage = 'dag' | 'tur' | 'grupp'
+
+export function turlage(rad: { delas: boolean; per_tur?: boolean }): Turlage {
+  return rad.delas ? 'grupp' : rad.per_tur ? 'tur' : 'dag'
+}
+
+/** Läget som kolumnerna i maltider. */
+export function turkolumner(lage: Turlage): { delas: boolean; per_tur: boolean } {
+  return { delas: lage === 'grupp', per_tur: lage === 'tur' }
+}
+
+/**
+ * Portionerna för en sak i Hela turen: per person och vandringsdag gånger ätarna och dagarna, per person för hela
+ * turen gånger ätarna, eller en enda mängd för hela gruppen. En tur utan vandringsdagar räknas som en dag.
+ */
+export function turportioner(rad: { delas: boolean; per_tur?: boolean }, atare: number, vandringsdagar: number): number {
   if (atare <= 0) return 0
-  return delas ? 1 : atare * Math.max(1, vandringsdagar)
+  const lage = turlage(rad)
+  return lage === 'grupp' ? 1 : lage === 'tur' ? atare : atare * Math.max(1, vandringsdagar)
 }
 
 /**

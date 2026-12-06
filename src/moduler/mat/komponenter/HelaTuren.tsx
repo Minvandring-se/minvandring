@@ -8,7 +8,7 @@ import type { Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
 import { HELA_TUREN_IKON } from '@/moduler/mat/komponenter/maltidsikon'
 import { Rattnamn } from '@/moduler/mat/komponenter/Rattnamn'
 import { SNABBVAL, SNACKS_OCH_FIKA, SNACKS_TEXT, turmangd, type Snabbval } from '@/moduler/mat/logik/helaTuren'
-import { ALLA_DELAR, atareFor, bararText } from '@/moduler/mat/logik/mat'
+import { ALLA_DELAR, atareFor, bararText, turlage } from '@/moduler/mat/logik/mat'
 import { atarvisning, atesAv, kortnamn } from '@/moduler/mat/logik/matsedel'
 import type { Ingrediens, Turmatrad } from '@/lib/typer'
 import { cn } from '@/lib/utils'
@@ -84,7 +84,7 @@ export function HelaTuren({
           {rader.map((rad) => {
             const namn = kortnamn(data.uppslag.ratter.get(rad.ratt_id)!, data.uppslag.pasar)
             const atareIds = atareFor(rad.id, data.atare, personIds)
-            const mangd = turmangd(rad.ratt_id, rad.delas, { ingredienser })
+            const mangd = turmangd(rad.ratt_id, turlage(rad), { ingredienser })
             const barare = rad.alla_delar ? [ALLA_DELAR] : rad.bars_av ? [rad.bars_av] : []
             const innehall = (
               <>

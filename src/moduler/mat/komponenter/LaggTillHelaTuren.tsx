@@ -10,7 +10,7 @@ import { VemAterOchBar, type Person } from '@/moduler/mat/komponenter/VemAterOch
 import { useVanligaIngredienser } from '@/moduler/mat/hookar/useVanligaIngredienser'
 import { ENHETER } from '@/moduler/mat/logik/handla'
 import { MANGDVAL, MAX_TURNAMN, SNABBVAL, SNACKS_OCH_FIKA, SNACKS_TEXT, snabbmangd, standardTurbarare, tolkaTurfalt, VEMVAL, type Koppling, type Snabbval } from '@/moduler/mat/logik/helaTuren'
-import { ALLA_DELAR, type TolkadIngrediens } from '@/moduler/mat/logik/mat'
+import { ALLA_DELAR, type TolkadIngrediens, type Turlage } from '@/moduler/mat/logik/mat'
 import { varunamnFor } from '@/moduler/mat/logik/varukatalog'
 import { vanligMedNamn } from '@/moduler/mat/logik/vanligaIngredienser'
 import type { Vara } from '@/lib/typer'
@@ -22,7 +22,7 @@ const talText = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',
 
 /**
  * Lägg till en sak i Hela turen: snabbval för det vanliga, sökningen i vanliga ingredienser, livsmedel och butiksvaror
- * (som i ingredienserna), mängden per person och dag eller för hela gruppen, och vem som ska ha det. Ett val i
+ * (som i ingredienserna), vad mängden gäller (per person och dag, per person för hela turen eller för hela gruppen), och vem som ska ha det. Ett val i
  * sökningen eller ett snabbval ger energi, vikt och avdelning, och fritext fungerar som förut. Ett snabbval fyller i
  * mängden tills man skriver en egen.
  */
@@ -45,7 +45,7 @@ export function LaggTillHelaTuren({
   /** Varorna som redan finns i turen, för sökningen. */
   varor: readonly Pick<Vara, 'namn' | 'kcal_per_100g' | 'protein_per_100g' | 'varukatalog_id'>[]
   /** atare tom: alla. */
-  onSpara: (namn: string, rader: TolkadIngrediens[], delas: boolean, atare: string[], barsAv: string | null) => Promise<boolean>
+  onSpara: (namn: string, rader: TolkadIngrediens[], lage: Turlage, atare: string[], barsAv: string | null) => Promise<boolean>
   onStang: () => void
 }) {
   const id = useId()
@@ -55,7 +55,7 @@ export function LaggTillHelaTuren({
   const [snabb, setSnabb] = useState<Snabbval | null>(start)
   const [egenMangd, setEgenMangd] = useState<string | null>(null)
   const [enhet, setEnhet] = useState<string>(start?.enhet ?? 'g')
-  const [delas, setDelas] = useState(start?.delas ?? false)
+  const [valtLage, setLage] = useState<Turlage>(start?.lage ?? 'dag')
   const [vem, setVem] = useState<Vem>('alla')
   const [ater, setAter] = useState<Set<string>>(() => new Set(personer.map((p) => p.id)))
   // Bäraren man har valt under Välj personer. undefined: standardvalet gäller.
@@ -64,12 +64,14 @@ export function LaggTillHelaTuren({
   const [sparar, setSparar] = useState(false)
 
   const bara = vem === 'jag'
-  const galler = bara ? false : delas
+  // Bara jag är aldrig för hela gruppen.
+  const lage: Turlage = bara && valtLage === 'grupp' ? 'dag' : valtLage
+  const grupp = lage === 'grupp'
   const antal = vem === 'alla' ? personer.length : bara ? 1 : ater.size
-  const standard = standardTurbarare(galler, antal, mittDeltagareId)
-  const barare = bara ? mittDeltagareId : vem === 'valda' && barareVald !== undefined && !(galler && barareVald === ALLA_DELAR) ? barareVald : standard
+  const standard = standardTurbarare(lage, antal, mittDeltagareId)
+  const barare = bara ? mittDeltagareId : vem === 'valda' && barareVald !== undefined && !(grupp && barareVald === ALLA_DELAR) ? barareVald : standard
   // Snabbvalets mängd gäller tills man skriver en egen, och följer med när man byter vem eller mängd.
-  const mangd = egenMangd ?? (snabb && lika(namn, snabb.namn) ? talText(snabbmangd(snabb, galler, antal, vandringsdagar)) : '')
+  const mangd = egenMangd ?? (snabb && lika(namn, snabb.namn) ? talText(snabbmangd(snabb, lage, antal, vandringsdagar)) : '')
 
   function valj(s: Snabbval) {
     setSnabb(s)
@@ -77,7 +79,7 @@ export function LaggTillHelaTuren({
     setKoppling(null)
     setEgenMangd(null)
     setEnhet(s.enhet)
-    setDelas(s.delas)
+    setLage(s.lage)
     setFel(null)
     requestAnimationFrame(() => document.getElementById(`${id}-mangd`)?.focus())
   }
@@ -109,7 +111,7 @@ export function LaggTillHelaTuren({
     const atare = vem === 'alla' || (vem === 'valda' && allaValda) ? [] : bara ? [mittDeltagareId!] : personer.filter((p) => ater.has(p.id)).map((p) => p.id)
     setFel(null)
     setSparar(true)
-    const ok = await onSpara(svar.namn, svar.rader, galler, atare, barare)
+    const ok = await onSpara(svar.namn, svar.rader, lage, atare, barare)
     setSparar(false)
     if (!ok) setFel('Det gick inte att spara. Kontrollera uppkopplingen och försök igen. Har en annan rätt i turen samma namn, välj ett annat namn.')
   }
@@ -150,7 +152,7 @@ export function LaggTillHelaTuren({
           <h3 id={`${id}-snabb`} className="font-sans text-sm font-medium">
             Vanligt
           </h3>
-          <div role="group" aria-labelledby={`${id}-snabb`} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div role="group" aria-labelledby={`${id}-snabb`} className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {SNABBVAL.map((s) => (
               <Button key={s.namn} type="button" variant="outline" className="w-full" aria-pressed={snabb?.namn === s.namn && lika(namn, s.namn)} onClick={() => valj(s)}>
                 {s.namn}
@@ -183,7 +185,7 @@ export function LaggTillHelaTuren({
             <Segmentval aria-labelledby={`${id}-vem`} segment={vemval} vald={vem === 'valda' ? null : vem} onValj={setVem} />
             {vem === 'valda' ? (
               <div className="pt-2">
-                <VemAterOchBar personer={personer} farger={farger} atare={ater} onAtare={setAter} barare={barare} onBarare={setBarare} allaDelar={!galler} />
+                <VemAterOchBar personer={personer} farger={farger} atare={ater} onAtare={setAter} barare={barare} onBarare={setBarare} allaDelar={!grupp} />
               </div>
             ) : (
               <button type="button" className={textknappStil} onClick={() => setVem('valda')}>
@@ -193,14 +195,12 @@ export function LaggTillHelaTuren({
           </div>
         )}
 
-        {!bara && (
-          <div className="space-y-2">
-            <h3 id={`${id}-galler`} className="font-sans text-sm font-medium">
-              Mängden gäller
-            </h3>
-            <Segmentval aria-labelledby={`${id}-galler`} segment={MANGDVAL} vald={delas ? 'grupp' : 'person'} onValj={(v) => setDelas(v === 'grupp')} />
-          </div>
-        )}
+        <div className="space-y-2">
+          <h3 id={`${id}-galler`} className="font-sans text-sm font-medium">
+            Mängden gäller
+          </h3>
+          <Segmentval aria-labelledby={`${id}-galler`} segment={bara ? MANGDVAL.filter((v) => v.varde !== 'grupp') : MANGDVAL} vald={lage} onValj={setLage} />
+        </div>
 
         <div className="grid grid-cols-[1fr_7rem] gap-3">
           <div className="space-y-1.5">
@@ -223,9 +223,11 @@ export function LaggTillHelaTuren({
           </div>
         </div>
         <p id={`${id}-mangd-hjalp`} className="text-sm text-muted-foreground">
-          {galler
+          {grupp
             ? 'Allt som gruppen behöver under turen.'
-            : `Det ${bara ? 'du' : 'en person'} behöver per vandringsdag. Inköpslistan räknar med ${vandringsdagar <= 1 ? '1 dag' : `${vandringsdagar} dagar`}.`}{' '}
+            : lage === 'tur'
+              ? `Det ${bara ? 'du' : 'en person'} behöver under hela turen.`
+              : `Det ${bara ? 'du' : 'en person'} behöver per vandringsdag. Inköpslistan räknar med ${vandringsdagar <= 1 ? '1 dag' : `${vandringsdagar} dagar`}.`}{' '}
           {barare === ALLA_DELAR
             ? 'Var och en bär och köper sin egen del.'
             : vem === 'valda' || !mittDeltagareId

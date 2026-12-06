@@ -97,11 +97,11 @@ async function hamtaAndraTurer(turId: string, userId: string): Promise<AndraTure
   const minaTurer = [...new Set(deltagarrader.filter((d) => mina.includes(d.id)).map((d) => d.tur_id))]
   const burna = await supabase
     .from('maltider')
-    .select('id, tur_id, dag, reservdag, ratt_id, delas, alla_delar')
+    .select('id, tur_id, dag, reservdag, ratt_id, delas, per_tur, alla_delar')
     .or(`bars_av.in.(${mina.join(',')}),and(alla_delar.eq.true,tur_id.in.(${minaTurer.join(',')}))`)
   if (burna.error) return { turer: turrader, pasar, bokningar: [] }
   const pasratt = new Map(rattrader.map((r) => [r.id, r.matprodukt_id]))
-  const rader = (burna.data as { id: string; tur_id: string; dag: number | null; reservdag: boolean; ratt_id: string; delas: boolean; alla_delar: boolean }[]).filter((m) => {
+  const rader = (burna.data as { id: string; tur_id: string; dag: number | null; reservdag: boolean; ratt_id: string; delas: boolean; per_tur: boolean; alla_delar: boolean }[]).filter((m) => {
     const tur = aktiva.get(m.tur_id)
     // Hela turen har ingen dag och hör alltid till turen.
     return tur && pasratt.has(m.ratt_id) && (m.dag === null || m.dag <= (m.reservdag ? tur.reservdagar : (tur.dagar ?? 0)))
@@ -116,9 +116,9 @@ async function hamtaAndraTurer(turId: string, userId: string): Promise<AndraTure
   const atarePerRad = new Map<string, string[]>()
   for (const a of atare.data as { maltid_id: string; deltagare_id: string }[]) atarePerRad.set(a.maltid_id, [...(atarePerRad.get(a.maltid_id) ?? []), a.deltagare_id])
   const burnaRader = rader.flatMap((m) => {
-    // Utan ätare äter alla personer i turen. Hela turen gäller per person och vandringsdag, eller för hela gruppen.
+    // Utan ätare äter alla personer i turen. Hela turen gäller per person och vandringsdag, per person för hela turen eller för hela gruppen.
     const vilka = atarePerRad.get(m.id) ?? deltagarrader.filter((d) => d.tur_id === m.tur_id && d.typ === 'person').map((d) => d.id)
-    const alla = m.dag === null ? turportioner(m.delas, vilka.length, aktiva.get(m.tur_id)?.dagar ?? 0) : vilka.length
+    const alla = m.dag === null ? turportioner(m, vilka.length, aktiva.get(m.tur_id)?.dagar ?? 0) : vilka.length
     const rad = { turId: m.tur_id, matproduktId: pasratt.get(m.ratt_id)! }
     if (!m.alla_delar) return [{ ...rad, portioner: alla }]
     // Med Alla delar bär man bara sin egen del, och bara när man äter raden.

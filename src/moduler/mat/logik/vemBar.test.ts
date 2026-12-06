@@ -104,6 +104,17 @@ describe('vikt per person', () => {
   })
 })
 
+describe('Per person för hela turen', () => {
+  it('väger en portion per ätare, inte per vandringsdag, och delar den med Alla delar', () => {
+    const per = { ...tur('t1', 'choklad', false, 'anna'), per_tur: true }
+    const d = data({ maltider: [], turmat: [per], varor: [{ id: 'v', namn: 'v', kcal_per_100g: null, protein_per_100g: null, extra_g: 0, varifran: 'kopa', ansvarig: null, klart: false } as Vara] })
+    // 50 g choklad per person för hela turen, två ätare.
+    expect(matviktPerBarare(d, dagar, personer).perBarare.get('anna')).toBe(100)
+    const delad = data({ ...d, turmat: [{ ...per, bars_av: null, alla_delar: true }] })
+    expect(vemBarVad(delad, dagar, personer).map((r) => barradVikt(r, delad, personer, 2).gram)).toEqual([50, 50])
+  })
+})
+
 describe('Alla delar', () => {
   const delar = (r: Maltidsrad): Maltidsrad => ({ ...r, alla_delar: true })
   const d = data({

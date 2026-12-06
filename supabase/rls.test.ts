@@ -201,7 +201,7 @@ describe('funktionerna i public', () => {
     'public.ny_inbjudningskod(uuid)',
     'public.delar_tur(uuid)',
     'public.ta_bort_egen_ratt(uuid)',
-    'public.spara_egen_ratt(uuid, uuid, text, jsonb, integer, text, integer, boolean, boolean)',
+    'public.spara_egen_ratt(uuid, uuid, text, jsonb, integer, text, integer, boolean, boolean, boolean)',
     'public.spara_recept(uuid, text, jsonb)',
     'public.ta_ratt(uuid)',
     'public.slapp_ratt(uuid)',
@@ -7433,5 +7433,83 @@ describe('Alla delar i matplanen', () => {
     expect(kopior.map(({ bars_av: _b, ...k }) => k)).toEqual(gamla)
     expect(kopior.some((k) => k.alla_delar)).toBe(true)
     expect(kopior.every((k) => k.bars_av === null)).toBe(true)
+  })
+})
+
+describe('Snacks och fika per person för hela turen', () => {
+  const PA = '00000000-0000-0000-0000-000000000301'
+  const PB = '00000000-0000-0000-0000-000000000302'
+  const PC = '00000000-0000-0000-0000-000000000303'
+  const PUTOM = '00000000-0000-0000-0000-000000000304'
+  let tur: string
+  let ratt: string
+
+  const rader = (sql: string, params: unknown[]) => db.query(sql, params).then((r) => r.rows)
+  const spara = (vem: string, namn: string, delad: boolean, forTuren: boolean, maltid = 'turen', dag: number | null = null) =>
+    som(vem, (tx) =>
+      tx.query<{ id: string }>(
+        `select public.spara_egen_ratt($1::uuid, null, $2, '[{"vara": "Nötter", "mangd": 200, "enhet": "g"}]'::jsonb, $3::int, $4::text, 0, false, $5, $6) as id`,
+        [tur, namn, dag, maltid, delad, forTuren],
+      ),
+    ).then((r) => r.rows[0].id)
+
+  beforeAll(async () => {
+    await db.exec(
+      `insert into auth.users (id, email) values ('${PA}', 'pa@exempel.se'), ('${PB}', 'pb@exempel.se'), ('${PC}', 'pc@exempel.se'), ('${PUTOM}', 'putom@exempel.se');`,
+    )
+    tur = await skapaTur(PA, 'Tur med nötter')
+    await som(PA, (tx) => tx.query('update public.turer set dagar = 4 where id = $1', [tur]))
+    const kod = await kodFor(tur)
+    await som(PB, (tx) => tx.query('select public.ga_med($1)', [kod]))
+    await som(PC, (tx) => tx.query('select public.ga_med($1)', [kod]))
+    const lasaren = (await db.query<{ id: string }>('select id from public.deltagare where tur_id = $1 and user_id = $2', [tur, PC])).rows[0].id
+    await som(PA, (tx) => tx.query(`update public.deltagare set roll = 'viewer' where id = $1`, [lasaren]))
+    ratt = (await som(PA, (tx) => tx.query<{ id: string }>(`insert into public.ratter (tur_id, namn) values ($1, 'Russin') returning id`, [tur]))).rows[0].id
+  })
+
+  it('spara_egen_ratt lägger en sak per person för hela turen i samma transaktion', async () => {
+    const r = await spara(PB, 'Nötter', false, true)
+    expect(await rader('select maltid, dag, delas, per_tur from public.maltider where ratt_id = $1', [r])).toEqual([{ maltid: 'turen', dag: null, delas: false, per_tur: true }])
+    // Utan for_turen är det per person och dag, som förut.
+    const choklad = await spara(PB, 'Choklad', false, false)
+    expect(await rader('select per_tur from public.maltider where ratt_id = $1', [choklad])).toEqual([{ per_tur: false }])
+    // null räknas som false.
+    const godis = (
+      await som(PB, (tx) => tx.query<{ id: string }>(`select public.spara_egen_ratt($1::uuid, null, 'Godis', '[]'::jsonb, null, 'turen', 0, false, false, null) as id`, [tur]))
+    ).rows[0].id
+    expect(await rader('select per_tur from public.maltider where ratt_id = $1', [godis])).toEqual([{ per_tur: false }])
+  })
+
+  it('läget finns bara i Hela turen och aldrig samtidigt som för hela gruppen', async () => {
+    await expect(spara(PA, 'Kaffe', true, true)).rejects.toThrow(/maltider_per_tur_inte_delas/)
+    expect(await rader(`select 1 from public.ratter where tur_id = $1 and namn = 'Kaffe'`, [tur])).toEqual([])
+    await expect(spara(PA, 'Gröt', false, true, 'frukost', 1)).rejects.toThrow(/maltider_per_tur_bara_turen/)
+    await expect(som(PA, (tx) => tx.query(`insert into public.maltider (tur_id, dag, maltid, ratt_id, per_tur) values ($1, 1, 'lunch', $2, true)`, [tur, ratt]))).rejects.toThrow(
+      /maltider_per_tur_bara_turen/,
+    )
+    // Alla delar går med per person för hela turen.
+    const id = (await som(PA, (tx) => tx.query<{ id: string }>(`insert into public.maltider (tur_id, maltid, ratt_id, per_tur, alla_delar) values ($1, 'turen', $2, true, true) returning id`, [tur, ratt]))).rows[0].id
+    expect(await rader('select per_tur, alla_delar from public.maltider where id = $1', [id])).toEqual([{ per_tur: true, alla_delar: true }])
+  })
+
+  it('läsaren och en utomstående ändrar inte läget', async () => {
+    const id = (await som(PA, (tx) => tx.query<{ id: string }>(`insert into public.maltider (tur_id, maltid, ratt_id) values ($1, 'turen', $2) returning id`, [tur, ratt]))).rows[0].id
+    expect((await som(PC, (tx) => tx.query('update public.maltider set per_tur = true where id = $1', [id]))).affectedRows).toBe(0)
+    expect((await som(PUTOM, (tx) => tx.query('update public.maltider set per_tur = true where id = $1', [id]))).affectedRows).toBe(0)
+    await expect(spara(PC, 'Läsarens nötter', false, true)).rejects.toThrow()
+    await expect(spara(PUTOM, 'Smyg', false, true)).rejects.toThrow()
+    expect((await som(PB, (tx) => tx.query('update public.maltider set per_tur = true where id = $1', [id]))).affectedRows).toBe(1)
+  })
+
+  it('Kopiera tur tar med läget', async () => {
+    const ny = (await som(PB, (tx) => tx.query<{ id: string }>('select public.kopiera_tur($1, $2, null) as id', [tur, 'Kopia med nötter']))).rows[0].id
+    const kopior = await rader(
+      `select r.namn, m.per_tur, m.delas from public.maltider m join public.ratter r on r.id = m.ratt_id where m.tur_id = $1 and r.namn in ('Nötter', 'Choklad') order by r.namn`,
+      [ny],
+    )
+    expect(kopior).toEqual([
+      { namn: 'Choklad', per_tur: false, delas: false },
+      { namn: 'Nötter', per_tur: true, delas: false },
+    ])
   })
 })

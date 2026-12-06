@@ -173,7 +173,7 @@ export function handlingslista(data: Matdata & { klart: readonly InkopKlart[] },
     if (!ratt) continue
     const atare = atareFor(m.id, data.atare, personer)
     if (atare.length === 0) continue
-    const alla = m.turen ? turportioner(m.delas, atare.length, vandringsdagar) : atare.length
+    const alla = m.turen ? turportioner(m, atare.length, vandringsdagar) : atare.length
     // Med Alla delar köper var och en som äter sin egen del, annars köper bäraren allt.
     for (const { barare: kopare, delasPa } of barandelar(m, atare)) {
       const n = alla / delasPa
