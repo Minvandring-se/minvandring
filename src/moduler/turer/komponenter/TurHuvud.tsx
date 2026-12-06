@@ -1,4 +1,4 @@
-import { ChevronLeft, Pencil, Printer, UserPlus } from 'lucide-react'
+import { CalendarDays, ChevronLeft, Flag, MapPin, Pencil, Printer, Route, UserPlus, type LucideIcon } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
 import { useApp } from '@/hooks/useApp'
 import { useDetaljParam } from '@/hooks/useDetaljParam'
@@ -7,17 +7,18 @@ import { TillbakaLank } from '@/moduler/turer/komponenter/Tillbaka'
 import { Bricka } from '@/components/ui/bricka'
 import { Flikrad } from '@/components/ui/flikrad'
 import { knappStil, ikonKnappStil } from '@/components/ui/knappStil'
-import { Nyckeltal } from '@/components/ui/nyckeltal'
 import { Bildkort, Kortbild } from '@/components/ui/bildkort'
 import { arProfilbildHamtad, useProfilbilder } from '@/moduler/konto'
 import { ROLLNAMN, kanAndra, type Roll } from '@/moduler/turer/logik/roller'
 import { aktivTurdel, BYGGDA_TURDELAR, turdelAdress } from '@/moduler/turer/logik/turdelar'
-import { avfardEtikett, dagarVarde, datumIntervall, deltagarNamn, lokaltDatum } from '@/moduler/turer/logik/turlista'
+import { avfardEtikett, deltagarNamn, lokaltDatum, turfakta, type Turfakta } from '@/moduler/turer/logik/turlista'
 import type { DeltagareRad, Tur } from '@/lib/typer'
 import { arstidFor, arstidsbild } from '@/lib/arstid'
 import { cn } from '@/lib/utils'
 
 const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
+
+const FAKTAIKON: Record<Turfakta['nyckel'], LucideIcon> = { datum: CalendarDays, dagar: Route, plats: MapPin, start: Flag }
 
 /**
  * Turens huvud på alla flikar: åtgärderna (Skriv ut, Bjud in och Ändra), turen (namn, datum, vandringsdagar,
@@ -38,13 +39,7 @@ export function TurHuvud({ tur, deltagare, minRoll }: { tur: Tur; deltagare: Del
   const bjudIn = `${turdelAdress(tur.id, 'oversikt')}#bjud-in`
   // Ändra öppnar Ändra turen där man står (?andra=1), i samma lilla ruta som Välj datum. Rutan visas av TurRam.
   const andra = useDetaljParam('andra').lank('1')
-  const nyckeltal = [
-    { etikett: 'Datum', varde: datumIntervall(tur.avresa, tur.hemkomst) },
-    tur.dagar !== null && { etikett: 'Vandringsdagar', varde: dagarVarde(tur.dagar) },
-    { etikett: 'Reservdagar', varde: String(tur.reservdagar) },
-    tur.destination && { etikett: 'Destination', varde: tur.destination },
-    tur.startpunkt && { etikett: 'Startpunkt', varde: tur.startpunkt },
-  ].filter((v): v is { etikett: string; varde: string } => !!v)
+  const fakta = turfakta(tur)
 
   return (
     <div className="space-y-4 lg:space-y-6">
@@ -118,8 +113,18 @@ export function TurHuvud({ tur, deltagare, minRoll }: { tur: Tur; deltagare: Del
         <h1 id="tur-namn" className="text-3xl leading-tight font-semibold break-words hyphens-auto lg:text-4xl xl:text-5xl xl:leading-[1.05]">
           {tur.namn}
         </h1>
-        {/* Datum står alltid, de andra bara när de finns. Två och två i mobil, så att värdena inte blir för smala. */}
-        <Nyckeltal className="mt-1" tvaKolumnerIMobil={nyckeltal.length > 2} varden={nyckeltal} />
+        {/* Datum står alltid, de andra bara när de finns. En rad som bryter naturligt på dator, en uppgift per rad i mobil. */}
+        <ul className="flex flex-col gap-1.5 text-muted-foreground sm:flex-row sm:flex-wrap sm:gap-x-6 sm:gap-y-1.5 lg:text-lg">
+          {fakta.map((f) => {
+            const Symbol = FAKTAIKON[f.nyckel]
+            return (
+              <li key={f.nyckel} className="flex min-w-0 items-center gap-2">
+                <Symbol className="size-[1em] shrink-0" aria-hidden />
+                <span className="min-w-0 break-words">{f.text}</span>
+              </li>
+            )
+          })}
+        </ul>
         {personer.length > 0 && (
           // Leder till Deltagare på översikten, även från de andra flikarna.
           <Link
