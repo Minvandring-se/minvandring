@@ -1,6 +1,9 @@
+import { useId } from 'react'
 import { Plus } from 'lucide-react'
 import { Ikon } from '@/components/ikoner/Ikon'
-import { IkonKnapp } from '@/components/ui/ikonKnapp'
+import { Bricka } from '@/components/ui/bricka'
+import { Button } from '@/components/ui/button'
+import { Rattnamn } from '@/moduler/mat/komponenter/Rattnamn'
 import { Barare } from '@/moduler/mat/komponenter/AtareOchBarare'
 import type { Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
 import { HELA_TUREN_IKON } from '@/moduler/mat/komponenter/maltidsikon'
@@ -19,51 +22,60 @@ export interface Turband {
 }
 
 /**
- * Snacks och fika som ett band under dagens måltider: rubriken med kaffekoppen och energin, och sakerna som små kort
- * med namnet, dagens del per person ("50 g per person", eller "bara Oscar" när bara en äter) och bärarens initial.
- * Rubriken öppnar Snacks och fika, ett kort öppnar samma panel som raden där ovanpå dagvyn, och det gula plusset lägger
- * till utan att lämna dagen. Personfiltret gäller: med en vald person bara det hen äter och hens energi.
+ * Snacks och fika under dagens måltider, i samma stil som måltidskolumnerna: grå yta och ram, rubriken med kaffekoppen
+ * och energin som etikett till höger, sakerna som vita kort med namnet, dagens del per person ("50 g per person", eller
+ * "bara Oscar" när bara en äter) och bäraren, och Lägg till sist. Rubriken öppnar Snacks och fika, ett kort öppnar samma
+ * panel som raden där ovanpå dagvyn, och Lägg till lägger till utan att lämna dagen. Personfiltret gäller: med en vald
+ * person bara det hen äter och hens energi.
  */
 export function HelaTurenBand({ band, data, onOppna }: { band: Turband; data: Matsedelsdata; onOppna: () => void }) {
   const namnFor = (id: string) => data.personer.find((p) => p.id === id)?.namn ?? 'En tidigare deltagare'
   const energi = bandEnergi(band.energi, !data.visa)
+  const rubrikId = useId()
   return (
-    <section aria-label={SNACKS_OCH_FIKA} className="relative space-y-2 rounded-ruta border border-border bg-card px-3 pt-1.5 pb-3">
-      <div className={cn('flex min-h-11 flex-wrap items-center gap-x-3', band.onLaggTill && 'pr-11')}>
-        <button
-          type="button"
-          onClick={onOppna}
-          className="-ml-1.5 flex min-h-11 items-center gap-2 rounded-md px-1.5 text-sm font-semibold transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          <Ikon namn={HELA_TUREN_IKON} className="size-5 text-primary" />
-          {SNACKS_OCH_FIKA}
-          <span className="sr-only">, öppna</span>
-        </button>
-        {energi && <span className="text-sm text-muted-foreground tabular-nums sm:ml-auto">{energi}</span>}
+    <section aria-labelledby={rubrikId} className="flex min-w-0 flex-col gap-2 rounded-ruta border border-border bg-muted/50 p-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-1 pt-0.5">
+        <h3 id={rubrikId} className="text-lg lg:text-xl">
+          <button
+            type="button"
+            onClick={onOppna}
+            className="-mx-1 flex min-h-11 items-center gap-2 rounded-knapp px-1 transition-colors hover:text-primary-hover focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <Ikon namn={HELA_TUREN_IKON} className="text-primary" />
+            {SNACKS_OCH_FIKA}
+          </button>
+        </h3>
+        {energi && <Bricka>{energi}</Bricka>}
       </div>
       {band.saker.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{SNACKS_TEXT}</p>
+        <p className="px-1 text-sm text-muted-foreground">{SNACKS_TEXT}</p>
       ) : (
-        <ul className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {band.saker.map((s) => {
             const ratt = data.uppslag.ratter.get(s.rattId)
             const namn = ratt ? kortnamn(ratt, data.uppslag.pasar) : ''
             const mangd = s.ensam ? [s.mangd, `bara ${namnFor(s.ensam)}`].filter(Boolean).join(', ') : s.mangd && `${s.mangd} per person`
             const innehall = (
               <>
-                <span className="min-w-0">
-                  <span className="block font-medium wrap-anywhere">{namn}</span>
+                <span className="min-w-0 flex-1">
+                  <Rattnamn namn={namn} className="line-clamp-2 font-medium" />
                   {mangd && <span className="block text-xs text-muted-foreground">{mangd}</span>}
                 </span>
-                <Barare barare={s.barsAv ? [s.barsAv] : []} namnFor={namnFor} farger={data.farger} />
+                <span className="flex shrink-0">
+                  <Barare barare={s.barsAv ? [s.barsAv] : []} namnFor={namnFor} farger={data.farger} storlek="stor" />
+                </span>
                 <span className="sr-only">{s.barsAv ? `, ${namnFor(s.barsAv)} bär` : ', ingen bär än'}</span>
               </>
             )
-            const stil = 'flex h-full min-h-11 w-full items-center justify-between gap-2 rounded-md sm:w-auto sm:max-w-60 border border-border bg-background px-2.5 py-1.5 text-left text-sm'
+            const stil = 'flex min-h-13 w-full items-center gap-2 rounded-ruta px-3 py-2.5 text-left text-base leading-snug'
             return (
-              <li key={s.id}>
+              <li key={s.id} className="rounded-ruta border border-border bg-card shadow-soft">
                 {band.onVem ? (
-                  <button type="button" onClick={() => band.onVem!(s.id)} className={cn(stil, 'transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring')}>
+                  <button
+                    type="button"
+                    onClick={() => band.onVem!(s.id)}
+                    className={cn(stil, 'transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring')}
+                  >
                     {innehall}
                   </button>
                 ) : (
@@ -75,12 +87,13 @@ export function HelaTurenBand({ band, data, onOppna }: { band: Turband; data: Ma
         </ul>
       )}
       {band.onLaggTill && (
-        // Det runda gula plusset som i måltiderna, i hörnet överst. Tryckytan är 44 px.
-        <IkonKnapp etikett={`Lägg till i ${SNACKS_OCH_FIKA}`} onClick={band.onLaggTill} className="group/plus absolute top-1 right-1">
-          <span className="flex size-8 items-center justify-center rounded-full bg-hjortron text-yta-stark transition-transform group-hover/plus:scale-110">
-            <Plus className="size-5" strokeWidth={2.5} aria-hidden />
-          </span>
-        </IkonKnapp>
+        <div>
+          <Button variant="ghost" className="-ml-1 px-2 text-primary" onClick={band.onLaggTill}>
+            <Plus className="size-4 text-hjortron-ikon" aria-hidden />
+            Lägg till
+            <span className="sr-only"> i {SNACKS_OCH_FIKA}</span>
+          </Button>
+        </div>
       )}
     </section>
   )
