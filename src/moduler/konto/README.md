@@ -5,12 +5,12 @@ Kontot: skapa konto, logga in, glömt och nytt lösenord, och Inställningar med
 ## Sidor
 
 - `/logga-in`, `/skapa-konto`, `/glomt-losenord` och `/nytt-losenord`: inloggningen. De ligger i huvudfilen och kräver ingen inloggning.
-- `/installningar`: Inställningar (`Installningar`) i en kolumn: profilkortet (`Profilkort`, med panelen för namn och bild), Appen (`Mejlval` och `Utseende`), Logga ut och hur man raderar kontot.
+- `/installningar`: Inställningar (`Installningar`) i en kolumn: profilkortet (`Profilkort`, med panelen för namn och bild), Om dig (`OmDig` med `Kommunfalt`), Appen (`Mejlval` och `Utseende`), Logga ut och hur man raderar kontot.
 - `/profil` finns inte längre och leder till `/installningar`.
 
 ## Tabeller och lagring
 
-`profiler` (med `tema`, kontots val av utseende), `notisinstallningar` (mejlvalen, `stang_av_mejl()` och `mejl_pa_igen()`) och bucketen `profilbilder` i Supabase Storage (`<user_id>/bild`). Andras bilder hämtas med signerade adresser.
+`profiler` (med `tema`, kontots val av utseende, och Om dig: `hemkommun`, `vandringsniva` och `modellval`), `notisinstallningar` (mejlvalen, `stang_av_mejl()` och `mejl_pa_igen()`) och bucketen `profilbilder` i Supabase Storage (`<user_id>/bild`). Andras bilder hämtas med signerade adresser.
 
 ## Det viktigaste
 
@@ -18,4 +18,5 @@ Kontot: skapa konto, logga in, glömt och nytt lösenord, och Inställningar med
 - `hookar/useProfilbilder.ts`: profilbilderna för deltagare och vänner.
 - `logik/konto.ts`: kontrollerna av mejl, lösenord och namn (`kontrolleraEpost`, `kontrolleraLosenord`, `kontrolleraNamn`) och felen från inloggningen (`authFel`).
 - `logik/profilbild.ts`: filtyperna och att göra bilden 256 × 256 px (`forminskaBild`).
+- `logik/omdig.ts`: nivåerna och modellvalen i Om dig. `logik/kommuner.ts` och `logik/kommunlista.ts`: SCB:s 290 kommuner och 21 län (källa och datum överst i filen) och förslagen för Hemkommun (`sokKommuner`).
 - `logik/tema.ts` och `hookar/useTema.ts`: ljust, mörkt eller som enheten. Valet sparas på kontot och på enheten, och `tillampaKontotsTema` (anropas av ramen när profilen har hämtats) låter kontots val gälla.

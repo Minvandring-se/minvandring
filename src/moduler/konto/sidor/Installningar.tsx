@@ -8,6 +8,7 @@ import { useSidtitel } from '@/hooks/useSidtitel'
 import { KONTAKT_MEJL } from '@/lib/kontakt'
 import { supabase } from '@/lib/supabase'
 import { Mejlval } from '@/moduler/konto/komponenter/Mejlval'
+import { OmDig } from '@/moduler/konto/komponenter/OmDig'
 import { Profilkort } from '@/moduler/konto/komponenter/Profilkort'
 import { Utseende } from '@/moduler/konto/komponenter/Utseende'
 
@@ -29,6 +30,9 @@ export function Installningar() {
     <div className="mx-auto max-w-180 space-y-6">
       <SidRubrik rubrik="Inställningar" text="Din profil, mejlen och hur appen ser ut." />
       <Profilkort />
+      <Sektion rubrik="Om dig">
+        <OmDig />
+      </Sektion>
       <Sektion rubrik="Appen">
         <div className="space-y-4">
           <div className="space-y-2">

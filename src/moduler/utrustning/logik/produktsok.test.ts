@@ -6,7 +6,9 @@ import {
   gArAttSoka,
   iForradetText,
   ingaTraffarText,
+  forvaldVariant,
   grupperaModeller,
+  varianterEfterModellval,
   markenMedAntal,
   modellMedProdukt,
   produktnamn,
@@ -330,5 +332,29 @@ describe('visasText', () => {
     expect(visasText(214, 214)).toBe('214 produkter')
     expect(visasText(100, 1)).toBe('1 produkt')
     expect(visasText(100, 100)).toBe('100 produkter')
+  })
+})
+
+describe('Visa i första hand', () => {
+  const herr = produkt('Fjällräven', 'Keb Fleece Hoodie M', { id: 'h', kategori: 'klader', underkategori: 'mellanlager', packvikt_g: 516, egenskaper: { kon: 'herr' } })
+  const dam = produkt('Fjällräven', 'Keb Fleece Hoodie W', { id: 'd', kategori: 'klader', underkategori: 'mellanlager', packvikt_g: 465, egenskaper: { kon: 'dam' } })
+  const [kladmodell] = grupperaModeller([herr, dam])
+  const [talt] = grupperaModeller([produkt('Rab', 'Neutrino', { id: 'r', version: 'Regular', packvikt_g: 870 }), produkt('Rab', 'Neutrino', { id: 'l', version: 'Long', packvikt_g: 930 })])
+
+  it('öppnar herr- eller damvarianten efter valet, och den lättaste för Båda och tomt', () => {
+    expect(forvaldVariant(kladmodell, 'herr').id).toBe('h')
+    expect(forvaldVariant(kladmodell, 'dam').id).toBe('d')
+    expect(forvaldVariant(kladmodell, 'bada').id).toBe('d')
+    expect(forvaldVariant(kladmodell, null).id).toBe('d')
+  })
+
+  it('påverkar inte en modell utan herr och dam', () => {
+    expect(forvaldVariant(talt, 'herr').id).toBe('r')
+    expect(varianterEfterModellval(talt, 'dam').map((v) => v.id)).toEqual(['r', 'l'])
+  })
+
+  it('sätter ens varianter först i listan och behåller resten i samma ordning', () => {
+    expect(varianterEfterModellval(kladmodell, 'herr').map((v) => v.id)).toEqual(['h', 'd'])
+    expect(varianterEfterModellval(kladmodell, 'bada').map((v) => v.id)).toEqual(['d', 'h'])
   })
 })

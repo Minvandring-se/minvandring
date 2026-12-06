@@ -148,4 +148,5 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Ljust och mörkt läge, val under Inställningar som sparas på kontot | Finns |
 | Inställningar i en kolumn: profilkortet (namn och bild), mejl, utseende, logga ut. Sidan Profil finns inte längre, `/profil` leder hit | Finns |
 | Radera kontot i appen | Senare. Tills dess mejlar man oss |
+| Om dig: hemkommun, vandringsnivå och Visa i första hand (herr- eller dammodeller förvalda i katalogen och Mitt förråd) | Finns |
 | Fiske och jakt i förrådet | Idé |

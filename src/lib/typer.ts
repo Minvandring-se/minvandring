@@ -29,6 +29,9 @@ export type TalInte = Allergen | 'laktos'
 /** Rollerna i en tur (se roller i modulen turer). */
 export type Roll = 'owner' | 'editor' | 'viewer'
 
+/** Visa i första hand under Om dig: vilka modeller av kläder som är förvalda. Tomt räknas som båda. */
+export type Modellval = 'herr' | 'dam' | 'bada'
+
 /** Var en sak bärs, för vikten (se vikt i modulen packning). */
 export type Typ = 'ryggsack' | 'kropp' | 'forbrukas'
 

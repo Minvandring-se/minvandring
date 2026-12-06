@@ -70,6 +70,11 @@ export function Integritet() {
             Dina kostbehov och allergier, om du själv anger dem under Mat i en tur. Det är frivilligt, och bara du kan ange dina. De
             sparas för en tur i taget, tillsammans med när du samtyckte.
           </li>
+          <li>
+            Om du själv fyller i dem under Om dig i Inställningar: din hemkommun, din vandringsnivå och om du vill se herr- eller
+            dammodeller först. Allt är frivilligt och går att tömma när som helst.
+          </li>
+          <li>Ditt val av ljust eller mörkt läge, så att det gäller på alla dina enheter.</li>
         </ul>
       </Avsnitt>
 
@@ -85,6 +90,10 @@ export function Integritet() {
           kostbehov. Då raderas uppgifterna direkt. De raderas också när du lämnar turen eller turen
           raderas.
         </p>
+        <p>
+          Hemkommun och vandringsnivå använder vi bara i anonym statistik om var och hur folk vandrar, aldrig så att någon kan se att
+          det är du. Valet av herr- eller dammodeller använder vi bara för att visa de modellerna först i katalogen och Mitt förråd.
+        </p>
       </Avsnitt>
 
       <Avsnitt rubrik="Vem som ser dina uppgifter">
@@ -93,6 +102,7 @@ export function Integritet() {
           efter att ha loggat in, så dela länken bara med dem du vill ha med. Det gäller också kostbehov och allergier: de syns för
           alla i samma tur, så att ni kan välja mat som passar, men inte för någon annan. Ingen annan kan ange eller ändra dina.
         </p>
+        <p>Det du fyller i under Om dig ser bara du, inte heller dina vänner eller de du delar en tur med.</p>
         <p>
           Dina vänner ser ditt namn, din profilbild och vilka turer ni har haft ihop, men inget annat. Den som skickar en förfrågan till
           en mejladress får aldrig veta om adressen har ett konto hos oss. Den som har din vänlänk kan bli din vän direkt, så dela den
