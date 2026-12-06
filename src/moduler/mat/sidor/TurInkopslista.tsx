@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { knappStil } from '@/components/ui/knappStil'
 import { useMatplan } from '@/moduler/mat/hookar/useMatplan'
 import { AVDELNINGAR } from '@/moduler/mat/logik/handla'
-import { handlagrupper, handlingslista } from '@/moduler/mat/logik/handlingslista'
+import { arAvklarad, handlagrupper, handlingslista, hemifranText } from '@/moduler/mat/logik/handlingslista'
 import { matdagar } from '@/moduler/mat/logik/mat'
 import { cn } from '@/lib/utils'
 
@@ -71,14 +71,19 @@ export function TurInkopslista() {
                       <li key={r.nyckel} className="flex items-baseline gap-3 py-1">
                         <span
                           aria-hidden
-                          className={cn('flex size-4 shrink-0 translate-y-0.5 items-center justify-center rounded-sm border border-foreground text-xs leading-none', r.klart && 'font-bold')}
+                          className={cn('flex size-4 shrink-0 translate-y-0.5 items-center justify-center rounded-sm border border-foreground text-xs leading-none', arAvklarad(r) && 'font-bold')}
                         >
-                          {r.klart ? '✓' : ''}
+                          {arAvklarad(r) ? '✓' : ''}
                         </span>
                         <span className="min-w-0 flex-1 break-words">
-                          <span className="sr-only">{r.klart ? 'Köpt: ' : ''}</span>
+                          <span className="sr-only">{r.hemifran ? '' : r.klart ? 'Köpt: ' : ''}</span>
                           {r.pase ? <PasNamn marke={r.pase.marke} namn={r.pase.namn} /> : r.namn}
-                          {r.hemifran && <span className="text-muted-foreground"> (hemifrån)</span>}
+                          {r.hemifran && (
+                            <span className="text-muted-foreground">
+                              {' '}
+                              ({hemifranText(r.hemifranAv, r.hemifranAv ? (personer.find((p) => p.id === r.hemifranAv)?.namn ?? null) : null).toLowerCase()})
+                            </span>
+                          )}
                         </span>
                         {r.mangd && <span className="shrink-0 tabular-nums">{r.mangd}</span>}
                       </li>

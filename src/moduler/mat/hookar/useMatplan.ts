@@ -3,7 +3,7 @@ import { barkolumner, bararval, dagIDatabasen, iHelaTuren, ingredienserTillDatab
 import { supabase } from '@/lib/supabase'
 import { laddaVanligaIngredienser } from '@/moduler/mat/hookar/useVanligaIngredienser'
 import { vanligMedNamn } from '@/moduler/mat/logik/vanligaIngredienser'
-import type { Deltagare, Ingrediens, InkopKlart, Kostbehov, Livsmedel, Maltid, Maltidsrad, Matatare, Matprodukt, Ratt, Turmatrad, Vara, Varukatalogvara } from '@/lib/typer'
+import type { Deltagare, Ingrediens, InkopKlart, Inkopsvara, Kostbehov, Livsmedel, Maltid, Maltidsrad, Matatare, Matprodukt, Ratt, Turmatrad, Vara, Varukatalogvara } from '@/lib/typer'
 
 /** Allt i turens matplan. Påsarna är de som turens rätter pekar på. */
 export interface Matplan {
@@ -15,8 +15,10 @@ export interface Matplan {
   turmat: Turmatrad[]
   /** Vem som äter raderna. Inga rader för en måltid: alla äter. */
   atare: Matatare[]
-  /** Bockarna i inköpslistan: vem som har köpt vad. */
+  /** Bockarna i inköpslistan: vem som har köpt vad och vem som tar med det hemifrån. */
   klart: InkopKlart[]
+  /** Varorna som har lagts till i inköpslistan för hand. */
+  handvaror: Inkopsvara[]
   pasar: Map<string, Matprodukt>
   /** Varorna i varukatalogen som turens varor valdes från, för allergenerna i egna rätter. */
   varukatalog: Map<string, Varukatalogvara>
@@ -40,16 +42,17 @@ const MATPRODUKT = 'id, marke, namn, andra_namn, svenskt_namn, maltid, torkning,
 
 async function hamtaMatplan(turId: string): Promise<Matplan | null> {
   if (!supabase) return null
-  const [ratter, ingredienser, varor, maltider, deltagare, atare, klart] = await Promise.all([
+  const [ratter, ingredienser, varor, maltider, deltagare, atare, klart, handvaror] = await Promise.all([
     supabase.from('ratter').select('id, namn, matprodukt_id, ansvarig, klart').eq('tur_id', turId).order('namn'),
     supabase.from('ingredienser').select('id, ratt_id, vara_id, mangd, enhet, gram_per_portion').eq('tur_id', turId),
     supabase.from('varor').select('id, namn, kcal_per_100g, protein_per_100g, extra_g, varifran, ansvarig, klart, avdelning, varukatalog_id').eq('tur_id', turId).order('namn'),
     supabase.from('maltider').select('id, dag, reservdag, maltid, ratt_id, sortering, bars_av, alla_delar, delas, per_tur').eq('tur_id', turId).order('sortering'),
     supabase.from('deltagare').select('id, typ, matandel, hundmat_per_dag_g').eq('tur_id', turId),
     supabase.from('maltid_atare').select('maltid_id, deltagare_id').eq('tur_id', turId),
-    supabase.from('inkop_klart').select('deltagare_id, vara_id, ratt_id, mangd').eq('tur_id', turId),
+    supabase.from('inkop_klart').select('deltagare_id, vara_id, ratt_id, mangd, hemifran').eq('tur_id', turId),
+    supabase.from('inkopsvaror').select('id, namn, mangd, avdelning, kopare, klar, hemifran').eq('tur_id', turId).order('skapad'),
   ])
-  if (ratter.error || ingredienser.error || varor.error || maltider.error || deltagare.error || atare.error || klart.error) return null
+  if (ratter.error || ingredienser.error || varor.error || maltider.error || deltagare.error || atare.error || klart.error || handvaror.error) return null
 
   const rattrader = ratter.data as Ratt[]
   const maltidsrader = maltider.data as (Omit<Maltidsrad, 'dag' | 'maltid'> & { dag: number | null; reservdag: boolean; maltid: string; delas: boolean; per_tur: boolean })[]
@@ -86,6 +89,7 @@ async function hamtaMatplan(turId: string): Promise<Matplan | null> {
     turmat: iHelaTuren(maltidsrader),
     atare: atare.data as Matatare[],
     klart: klart.data as InkopKlart[],
+    handvaror: handvaror.data as Inkopsvara[],
     pasar: new Map((pasar.data as Matprodukt[]).map((p) => [p.id, p])),
     varukatalog: new Map((katalogvaror.data as Varukatalogvara[]).map((v) => [v.id, v])),
     // Går livsmedlen inte att hämta blir varorna okända, som förut.
@@ -334,7 +338,7 @@ export async function laggIHelaTuren(
  * listan. Ägare och redigerare bockar åt alla, och var och en, även en läsare, åt sig själv (RLS). Görs av funktionen
  * bocka_inkop i databasen, som tar bort en gammal bock och lägger den nya i en transaktion.
  */
-export async function bockaInkop(turId: string, deltagareId: string, typ: 'vara' | 'pase', id: string, klart: boolean, mangd: string): Promise<boolean> {
+export async function bockaInkop(turId: string, deltagareId: string, typ: 'vara' | 'pase', id: string, klart: boolean, mangd: string, hemifran: string | null = null): Promise<boolean> {
   if (!supabase) return false
   const { error } = await supabase.rpc('bocka_inkop', {
     t: turId,
@@ -343,8 +347,37 @@ export async function bockaInkop(turId: string, deltagareId: string, typ: 'vara'
     ratt: typ === 'pase' ? id : null,
     klart,
     ny_mangd: mangd,
+    hemifran,
   })
   return !error
+}
+
+/** Lägger till en vara i inköpslistan för hand. Bara ägare och redigerare (RLS). */
+export async function laggTillHandvara(turId: string, vara: Pick<Inkopsvara, 'namn' | 'mangd' | 'avdelning' | 'kopare'>): Promise<boolean> {
+  if (!supabase) return false
+  const { error } = await supabase.from('inkopsvaror').insert({ tur_id: turId, ...vara })
+  return !error
+}
+
+/** Ändrar en vara för hand: namn, mängd, avdelning, köpare, bocken och vem som tar med den. Bara ägare och redigerare (RLS). */
+export async function andraHandvara(id: string, andring: Partial<Omit<Inkopsvara, 'id'>>): Promise<boolean> {
+  if (!supabase) return false
+  const { data, error } = await supabase.from('inkopsvaror').update(andring).eq('id', id).select('id')
+  return !error && data.length === 1
+}
+
+/** Köparen, även en läsare, bockar av sin egen vara för hand eller säger vem som tar med den hemifrån. */
+export async function bockaHandvara(id: string, klar: boolean, hemifran: string | null): Promise<boolean> {
+  if (!supabase) return false
+  const { data, error } = await supabase.rpc('bocka_inkopsvara', { v: id, ar_klar: klar, hemifran_av: hemifran })
+  return !error && data === true
+}
+
+/** Tar bort en vara för hand. Bara ägare och redigerare (RLS). */
+export async function taBortHandvara(id: string): Promise<boolean> {
+  if (!supabase) return false
+  const { data, error } = await supabase.from('inkopsvaror').delete().eq('id', id).select('id')
+  return !error && data.length === 1
 }
 
 /** Väljer butiksavdelning för en vara. Bara ägare och redigerare (RLS). */

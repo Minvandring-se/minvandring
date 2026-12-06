@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { avdelningsgrupper, efterKop, handlagrupper, kopradtext, type Handlarad, handlingslista, onodigaKop, tolkaMangd, matviktPerBarare, matviktPerDeltagare, summeraMangder, inkopsraknare } from './handlingslista'
+import { arAvklarad, avdelningsgrupper, delaKlara, efterKop, handlagrupper, hemifranText, kopradtext, type Handlarad, handlingslista, onodigaKop, tolkaMangd, matviktPerBarare, matviktPerDeltagare, summeraMangder, inkopsraknare } from './handlingslista'
 import { matdagar, type Matdata, type Pase } from './mat'
-import type { Ingrediens, InkopKlart, Maltidsrad, Ratt, Vara } from '@/lib/typer'
+import type { Ingrediens, InkopKlart, Inkopsvara, Maltidsrad, Ratt, Vara } from '@/lib/typer'
 
 describe('summeraMangder', () => {
   it('räknar om vikt mellan g och kg och volym mellan ml, dl och l', () => {
@@ -186,6 +186,49 @@ describe('handlingslista', () => {
     expect(hitta(handlingslista(data([rad('m1', 1, 'Gröt', 'anna')]), dagar, personer), 'Havregryn', 'anna')).toMatchObject({ avdelning: 'torrvaror', avdelningVald: false })
   })
 
+  it('tar med varan hemifrån med namn: raden är klar och säger vem, och ökar mängden behöver resten köpas', () => {
+    const klart = [{ deltagare_id: 'anna', vara_id: 'Havregryn', ratt_id: null, mangd: '270 g', hemifran: 'lisa' }]
+    const rader = handlingslista(data([rad('m1', 1, 'Gröt', 'anna')], { klart }), dagar, personer)
+    expect(hitta(rader, 'Havregryn', 'anna')).toMatchObject({ klart: true, hemifran: true, hemifranAv: 'lisa' })
+    expect(arAvklarad(hitta(rader, 'Havregryn', 'anna')!)).toBe(true)
+    // Två gröter: 540 g behövs, Lisa tar med 270 g och resten köps. Raden är inte klar och inte hemifrån.
+    const mer = handlingslista(data([rad('m1', 1, 'Gröt', 'anna'), rad('m2', 2, 'Gröt', 'anna')], { klart }), dagar, personer)
+    expect(hitta(mer, 'Havregryn', 'anna')).toMatchObject({ klart: false, hemifran: false, kopTill: '270 g', kopt: '270 g', hemifranAv: 'lisa' })
+    expect(arAvklarad(hitta(mer, 'Havregryn', 'anna')!)).toBe(false)
+    // Den som inte längre är med i turen tar inte med något, men bocken står kvar.
+    const tva = data([rad('m1', 1, 'Gröt', 'anna')], { klart, atare: [{ maltid_id: 'm1', deltagare_id: 'anna' }, { maltid_id: 'm1', deltagare_id: 'erik' }] })
+    expect(hitta(handlingslista(tva, dagar, ['anna', 'erik']), 'Havregryn', 'anna')).toMatchObject({ hemifranAv: null, hemifran: false })
+  })
+
+  it('med Alla delar tar var och en med sin egen del hemifrån, och påsen hemifrån räknas som klar', () => {
+    const delar: Maltidsrad = { ...rad('m1', 1, 'Påse', null), alla_delar: true }
+    const klart = [{ deltagare_id: 'erik', vara_id: null, ratt_id: 'Påse', mangd: '1 påse', hemifran: 'erik' }]
+    const rader = handlingslista(data([delar], { klart, atare: [{ maltid_id: 'm1', deltagare_id: 'anna' }, { maltid_id: 'm1', deltagare_id: 'erik' }] }), dagar, personer)
+    expect(hitta(rader, 'Påse', 'erik')).toMatchObject({ klart: true, hemifranAv: 'erik' })
+    expect(hitta(rader, 'Påse', 'anna')).toMatchObject({ klart: false, hemifranAv: null })
+  })
+
+  it('tar med varor för hand under sin avdelning, utan vikt, och den som tas med hemifrån är klar även utan köpare', () => {
+    const hand = (id: string, extra: Partial<Inkopsvara> = {}): Inkopsvara => ({ id, namn: id, mangd: null, avdelning: 'ovrigt', kopare: null, klar: false, hemifran: null, ...extra })
+    const handvaror = [
+      hand('Batterier', { mangd: '4 st', kopare: 'anna', klar: true }),
+      hand('Tändstickor', { hemifran: 'erik' }),
+      hand('Sylt', { avdelning: 'kryddor_konserver', kopare: 'lisa' }),
+      hand('Glömd', { kopare: 'borta', hemifran: 'borta', avdelning: 'apotek' }),
+    ]
+    const rader = handlingslista({ ...data([]), handvaror }, dagar, personer).filter((r) => r.typ === 'hand')
+    expect(hitta(rader, 'Batterier', 'anna')).toMatchObject({ typ: 'hand', mangd: '4 st', gram: 0, klart: true, hemifran: false, nyckel: 'anna:hand:Batterier' })
+    expect(hitta(rader, 'Tändstickor', null)).toMatchObject({ klart: true, hemifran: true, hemifranAv: 'erik' })
+    expect(hitta(rader, 'Sylt', 'lisa')).toMatchObject({ avdelning: 'kryddor_konserver', klart: false })
+    // En köpare som inte längre är med och en okänd avdelning.
+    expect(hitta(rader, 'Glömd', null)).toMatchObject({ avdelning: 'ovrigt', hemifranAv: null, klart: false })
+    expect(kopradtext(hitta(rader, 'Batterier', 'anna')!, null)).toEqual({ rubrik: 'Batterier, 4 st', under: null })
+    // Väger inget hos någon.
+    expect(matviktPerBarare({ ...data([]), handvaror } as Matdata, dagar, personer).perBarare.get('anna')).toBeUndefined()
+    // Klar men ingen köpare: inte avbockad.
+    expect(hitta(handlingslista({ ...data([]), handvaror: [hand('X', { klar: true })] }, dagar, personer), 'X', null)).toMatchObject({ klart: false })
+  })
+
   it('räknar bara rader inom turens dagar', () => {
     expect(handlingslista(data([rad('m1', 9, 'Gröt', 'anna')]), dagar, personer).filter((r) => r.namn !== 'Kaffe')).toEqual([])
   })
@@ -203,6 +246,7 @@ describe('handlagrupper', () => {
     mangd: '',
     gram: 0,
     hemifran: false,
+    hemifranAv: null,
     klart: false,
     andradFran: null,
   })
@@ -288,13 +332,35 @@ describe('matvikten per bärare', () => {
 describe('inkopsraknare', () => {
   it('räknar bara raderna som visas och som någon köper', () => {
     const rader = [
-      { kopare: 'oscar', klart: true },
-      { kopare: 'oscar', klart: false },
-      { kopare: 'erik', klart: true },
-      { kopare: null, klart: false },
+      { kopare: 'oscar', klart: true, hemifran: false },
+      { kopare: 'oscar', klart: false, hemifran: false },
+      { kopare: 'erik', klart: true, hemifran: false },
+      { kopare: null, klart: false, hemifran: false },
     ]
     expect(inkopsraknare(rader)).toEqual({ klara: 2, totalt: 3 })
     expect(inkopsraknare(rader.filter((r) => r.kopare === 'oscar'))).toEqual({ klara: 1, totalt: 2 })
+  })
+})
+
+describe('köpt och hemifrån', () => {
+  it('räknar det som tas med hemifrån som klart, även utan köpare, och lägger det ihopfällt med det köpta', () => {
+    const rader = [
+      { kopare: 'oscar', klart: true, hemifran: false },
+      { kopare: 'oscar', klart: false, hemifran: false },
+      { kopare: null, klart: true, hemifran: true },
+      // Äldre varor märkta hemifrån utan namn.
+      { kopare: 'erik', klart: false, hemifran: true },
+      { kopare: null, klart: false, hemifran: false },
+    ]
+    expect(inkopsraknare(rader)).toEqual({ klara: 3, totalt: 4 })
+    const { kvar, klara } = delaKlara(rader)
+    expect(kvar).toEqual([rader[1], rader[4]])
+    expect(klara).toEqual([rader[0], rader[2], rader[3]])
+  })
+
+  it('säger vem som tar med varan hemifrån', () => {
+    expect(hemifranText('e', 'Ebba')).toBe('Ebba tar med hemifrån')
+    expect(hemifranText(null, null)).toBe('Tas med hemifrån')
   })
 })
 

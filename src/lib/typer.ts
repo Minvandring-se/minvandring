@@ -361,6 +361,23 @@ export interface InkopKlart {
   ratt_id: string | null
   /** Mängden som bockades av, som den stod i listan. null för bockar från före 25 november 2026. */
   mangd?: string | null
+  /** Personen som tar med varan eller påsen hemifrån. Bocken räknas då som klar. */
+  hemifran?: string | null
+}
+
+/** En vara som har lagts till i inköpslistan för hand, till exempel batterier eller tändstickor. */
+export interface Inkopsvara {
+  id: string
+  namn: string
+  /** Mängden som fritext, till exempel "4 st". */
+  mangd: string | null
+  /** Butiksavdelningen, en nyckel i AVDELNINGAR. */
+  avdelning: string
+  /** Personen som köper, eller null när ingen köper än. */
+  kopare: string | null
+  klar: boolean
+  /** Personen som tar med varan hemifrån. */
+  hemifran: string | null
 }
 
 /** En rätt i en måltid en viss dag. En måltid kan ha flera rätter. */
