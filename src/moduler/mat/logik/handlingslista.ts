@@ -146,8 +146,9 @@ interface Samling {
 
 /**
  * Handlingslistan för turen. Varje rad i matplanen inom turens dagar köps av den som bär den, i så många portioner
- * som det är personer som äter den. Samma vara hos samma köpare blir en rad, med mängderna ihopslagna. Det som ingen
- * bär hamnar hos ingen (köpare null). Extra mängd på en vara (till exempel kaffe) köps av varans ansvariga.
+ * som det är personer som äter den. Hela turen köps på samma sätt, men en rad som delas är en enda mängd för hela
+ * gruppen. Samma vara hos samma köpare blir en rad, med mängderna ihopslagna. Det som ingen bär hamnar hos ingen
+ * (köpare null). Extra mängd på en vara (till exempel kaffe) köps av varans ansvariga.
  */
 export function handlingslista(data: Matdata & { klart: readonly InkopKlart[] }, dagar: readonly Matdag[], personer: readonly string[]): Handlarad[] {
   const finns = new Set(dagar.map((d) => d.dag))
@@ -161,11 +162,17 @@ export function handlingslista(data: Matdata & { klart: readonly InkopKlart[] },
     return s
   }
 
-  for (const m of data.maltider) {
+  const rader = [
+    ...data.maltider.filter((m) => finns.has(m.dag)).map((m) => ({ ...m, delas: false })),
+    ...(data.turmat ?? []),
+  ]
+  for (const m of rader) {
     const ratt = ratter.get(m.ratt_id)
-    if (!ratt || !finns.has(m.dag)) continue
-    const n = atareFor(m.id, data.atare, personer).length
-    if (n === 0) continue
+    if (!ratt) continue
+    const atare = atareFor(m.id, data.atare, personer).length
+    if (atare === 0) continue
+    // En rad som delas är en mängd för hela gruppen: en portion, hur många som än äter.
+    const n = m.delas ? 1 : atare
     const kopare = m.bars_av ?? null
     if (ratt.matprodukt_id) {
       samling('pase', ratt.id, kopare).portioner += n

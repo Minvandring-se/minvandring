@@ -21,7 +21,9 @@ import {
   dagnyckel,
   dubbletterPaDagar,
   maltiderUtanforTuren,
-  medDagnyckel,
+  iHelaTuren,
+  maltiderPerTur,
+  paDagar,
   maltidsAdress,
   maltidsord,
   matplanstext,
@@ -110,7 +112,42 @@ describe('dagnyckel och dagIDatabasen', () => {
     expect(dagnyckel(1, true)).toBe(-1)
     expect(dagIDatabasen(-1)).toEqual({ dag: 1, reservdag: true })
     expect(dagIDatabasen(3)).toEqual({ dag: 3, reservdag: false })
-    expect(medDagnyckel({ id: 'a', dag: 2, reservdag: true })).toEqual({ id: 'a', dag: -2 })
+  })
+})
+
+describe('Hela turen bland raderna i maltider', () => {
+  // Raderna som databasen ger dem: Dag 2, Reservdag 1 och en sak i Hela turen, som saknar dag.
+  const rader = [
+    { id: 'a', tur_id: 't', dag: 2, reservdag: false, maltid: 'lunch' },
+    { id: 'b', tur_id: 't', dag: 1, reservdag: true, maltid: 'frukost' },
+    { id: 'c', tur_id: 't', dag: null, reservdag: false, maltid: 'turen' },
+  ]
+
+  it('paDagar ger raderna med en dag och appens nyckel, utan Hela turen', () => {
+    expect(paDagar(rader)).toEqual([
+      { id: 'a', tur_id: 't', dag: 2, maltid: 'lunch' },
+      { id: 'b', tur_id: 't', dag: -1, maltid: 'frukost' },
+    ])
+  })
+
+  it('iHelaTuren ger bara Hela turen', () => {
+    expect(iHelaTuren(rader)).toEqual([{ id: 'c', tur_id: 't' }])
+  })
+
+  it('Matplanering räknar inte Hela turen som en måltid eller som mat utanför turen', () => {
+    const perTur = maltiderPerTur(rader)
+    expect(perTur.get('t')).toEqual([
+      { dag: 2, maltid: 'lunch' },
+      { dag: -1, maltid: 'frukost' },
+    ])
+    const dagar = matdagar(2, 1)
+    expect(matstatus(dagar, perTur.get('t')!)).toMatchObject({ totalt: 6, planerade: 1, saknas: 5 })
+    expect(dagarUtanforTuren(dagar, paDagar(rader))).toEqual([])
+    expect(maltiderUtanforTuren(2, 1, paDagar(rader))).toBe(0)
+  })
+
+  it('en tur med bara Hela turen har inga måltider', () => {
+    expect(maltiderPerTur([{ tur_id: 't', dag: null, reservdag: false, maltid: 'turen' }]).get('t')).toBeUndefined()
   })
 })
 

@@ -5,7 +5,7 @@
 import { allergenetikett, filterText, type Kostfilter } from './kost'
 import { formateraVikt } from '@/lib/viktformat'
 import { arEnhet, type Enhet } from './handla'
-import type { Ingrediens, Katalogmaltid, Maltid, Maltidsrad, Matatare, Matprodukt, Ratt, Vara } from '@/lib/typer'
+import type { Ingrediens, Katalogmaltid, Maltid, Maltidsrad, Matatare, Matprodukt, Ratt, Turmatrad, Vara } from '@/lib/typer'
 import { uppraknade } from '@/lib/texter'
 import { allaOrdFinns } from '@/lib/sok'
 
@@ -40,10 +40,35 @@ export function dagIDatabasen(nyckel: number): { dag: number; reservdag: boolean
   return { dag: Math.abs(nyckel), reservdag: nyckel < 0 }
 }
 
-/** En rad ur maltider med appens nyckel i dag. */
-export function medDagnyckel<T extends { dag: number; reservdag: boolean }>(rad: T): Omit<T, 'reservdag'> & { dag: number } {
-  const { reservdag, ...rest } = rad
-  return { ...rest, dag: dagnyckel(rad.dag, reservdag) }
+/** En rad ur maltider som databasen ger den. Hela turen har maltid 'turen' och ingen dag. */
+type Databasrad = { dag: number | null; reservdag: boolean; maltid: string }
+
+/**
+ * Raderna ur maltider som hör till en dag, med appens nyckel i dag. Hela turen hör inte till någon dag och kommer inte
+ * med, så att den aldrig räknas som en måltid eller som mat utanför turens dagar. Alla som läser maltider går igenom den.
+ */
+export function paDagar<T extends Databasrad>(rader: readonly T[]): (Omit<T, 'dag' | 'reservdag' | 'maltid'> & { dag: number; maltid: Maltid })[] {
+  return rader.flatMap((rad) => {
+    if (rad.dag === null || rad.maltid === 'turen') return []
+    const { dag, reservdag, maltid, ...rest } = rad
+    return [{ ...rest, dag: dagnyckel(dag, reservdag), maltid: maltid as Maltid }]
+  })
+}
+
+/** Raderna ur maltider som hör till Hela turen. */
+export function iHelaTuren<T extends Databasrad>(rader: readonly T[]): Omit<T, 'dag' | 'reservdag' | 'maltid'>[] {
+  return rader.flatMap((rad) => {
+    if (rad.maltid !== 'turen') return []
+    const { dag: _d, reservdag: _r, maltid: _m, ...rest } = rad
+    return [rest]
+  })
+}
+
+/** Måltiderna med en rätt per tur, för Mina matplaner: bara dag och måltid, och inget ur Hela turen. */
+export function maltiderPerTur(rader: readonly (Databasrad & { tur_id: string })[]): Map<string, { dag: number; maltid: Maltid }[]> {
+  const perTur = new Map<string, { dag: number; maltid: Maltid }[]>()
+  for (const r of paDagar(rader)) perTur.set(r.tur_id, [...(perTur.get(r.tur_id) ?? []), { dag: r.dag, maltid: r.maltid }])
+  return perTur
 }
 
 function matdag(nyckel: number): Matdag {
@@ -134,6 +159,8 @@ export interface Matdata {
   maltider: readonly Maltidsrad[]
   /** Vem som äter raderna. Saknas eller tom: alla äter allt. */
   atare?: readonly Matatare[]
+  /** Hela turen: det som inte hör till en måltid. Räknas i inköpslistan och vikten, men inte på någon dag. */
+  turmat?: readonly Turmatrad[]
 }
 
 /** En portion av en rätt: påsens värden, eller summan av ingredienserna. */

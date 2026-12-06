@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { attGora, bandNedrakning, datumrubrik, fornamn, TIPS_FOR_ARSTID, veckansRecept, veckonummer } from './hem'
+import { attGora, bandNedrakning, datumrubrik, fornamn, matForHem, TIPS_FOR_ARSTID, veckansRecept, veckonummer } from './hem'
 import { guideFor } from '@/moduler/mat'
 
 const tur = { id: 'abc', namn: 'Sörmlandsleden' }
@@ -94,5 +94,26 @@ describe('attGora med uppgifter', () => {
     expect(u).toEqual({ nyckel: 'uppgifter', text: 'Du har 2 uppgifter i gruppen', under: 'Att göra i gruppen, Kungsleden', till: '/tur/t1' })
     expect(attGora(tur, { mat: null, utanBarare: [], packat: null, uppgifter: 1 })[0].text).toBe('Du har 1 uppgift i gruppen')
     expect(attGora(tur, { mat: null, utanBarare: [], packat: null, uppgifter: 0 })).toEqual([])
+  })
+})
+
+describe('matForHem', () => {
+  const tur = { dagar: 2, reservdagar: 1 }
+
+  it('räknar inte Hela turen som en måltid', () => {
+    const rader = [
+      { dag: 1, reservdag: false, maltid: 'frukost' },
+      { dag: 1, reservdag: false, maltid: 'lunch' },
+      { dag: null, reservdag: false, maltid: 'turen' },
+    ]
+    const mat = matForHem(tur, rader)!
+    expect(mat).toMatchObject({ totalt: 6, planerade: 2, saknas: 4 })
+    expect(mat.forsta).toMatchObject({ dag: { dag: 1 }, maltid: 'middag' })
+    expect(attGora({ id: 't1', namn: 'Kungsleden' }, { mat, utanBarare: [], packat: null })[0].till).toBe('/tur/t1/mat?dag=1&maltid=middag')
+  })
+
+  it('en tur med bara Hela turen saknar alla måltider, och en tur utan dagar har ingen matplan', () => {
+    expect(matForHem(tur, [{ dag: null, reservdag: false, maltid: 'turen' }])).toMatchObject({ planerade: 0, saknas: 6 })
+    expect(matForHem({ dagar: null, reservdagar: 0 }, [{ dag: null, reservdag: false, maltid: 'turen' }])).toBeNull()
   })
 })

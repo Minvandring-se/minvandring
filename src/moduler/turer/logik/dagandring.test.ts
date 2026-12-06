@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { dagvarning, hamnarUtanfor } from './dagandring'
+import { paDagar } from '@/moduler/mat'
 
 describe('hamnarUtanfor', () => {
   // Testturen i buggjakten: 3 dagar och 1 reservdag. Reservdag 1 har nyckeln -1.
@@ -31,5 +32,17 @@ describe('dagvarning', () => {
     expect(dagvarning({ maltider: 3, etapper: 1 })).toBe('3 måltider och 1 etapp ligger på dagar som inte finns kvar efter ändringen. Allt sparas och visas för sig under Mat och Etapper.')
     expect(dagvarning({ maltider: 1, etapper: 0 })).toBe('1 måltid ligger på dagar som inte finns kvar efter ändringen. Allt sparas och visas för sig under Mat.')
     expect(dagvarning({ maltider: 0, etapper: 2 })).toBe('2 etapper ligger på dagar som inte finns kvar efter ändringen. Allt sparas och visas för sig under Etapper.')
+  })
+})
+
+describe('hamnarUtanfor med Hela turen', () => {
+  it('räknar aldrig Hela turen, som inte har någon dag, när turen kortas', () => {
+    const rader = [
+      { dag: 3, reservdag: false, maltid: 'lunch' },
+      { dag: null, reservdag: false, maltid: 'turen' },
+    ]
+    const etapper: { dag: number }[] = []
+    expect(hamnarUtanfor({ dagar: 3, reservdagar: 1 }, { dagar: 2, reservdagar: 0 }, paDagar(rader), etapper)).toEqual({ maltider: 1, etapper: 0 })
+    expect(hamnarUtanfor({ dagar: 3, reservdagar: 1 }, { dagar: 1, reservdagar: 0 }, paDagar(rader.slice(1)), etapper)).toEqual({ maltider: 0, etapper: 0 })
   })
 })

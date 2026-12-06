@@ -201,7 +201,7 @@ describe('funktionerna i public', () => {
     'public.ny_inbjudningskod(uuid)',
     'public.delar_tur(uuid)',
     'public.ta_bort_egen_ratt(uuid)',
-    'public.spara_egen_ratt(uuid, uuid, text, jsonb, integer, text, integer, boolean)',
+    'public.spara_egen_ratt(uuid, uuid, text, jsonb, integer, text, integer, boolean, boolean)',
     'public.spara_recept(uuid, text, jsonb)',
     'public.ta_ratt(uuid)',
     'public.slapp_ratt(uuid)',
@@ -7222,5 +7222,107 @@ describe('alltid med', () => {
     expect((await db.query('select 1 from public.alltid_med_packad where deltagare_id = $1', [ala])).rows).toEqual([])
     expect(await privat(ALB, tur)).toEqual([])
     expect(await privat(ALA, tur)).toEqual([])
+  })
+})
+
+describe('Hela turen i matplanen', () => {
+  const HA = '00000000-0000-0000-0000-0000000002e1'
+  const HB = '00000000-0000-0000-0000-0000000002e2'
+  const HC = '00000000-0000-0000-0000-0000000002e3'
+  const HUTOM = '00000000-0000-0000-0000-0000000002e4'
+  let tur: string
+  let ratt: string
+  let lasaren: string
+
+  const rader = (sql: string, params: unknown[]) => db.query(sql, params).then((r) => r.rows)
+  const lagg = (vem: string, dag: number | null, maltid: string, reservdag = false) =>
+    som(vem, (tx) =>
+      tx.query<{ id: string }>('insert into public.maltider (tur_id, dag, reservdag, maltid, ratt_id) values ($1, $2, $3, $4, $5) returning id', [tur, dag, reservdag, maltid, ratt]),
+    ).then((r) => r.rows[0].id)
+  const spara = (vem: string, dag: number | null, maltid: string, delad: boolean, namn = 'Choklad') =>
+    som(vem, (tx) =>
+      tx.query<{ id: string }>(
+        `select public.spara_egen_ratt($1::uuid, null, $2, '[{"vara": "Mjölkchoklad", "mangd": 10, "enhet": "st", "gram": 20}]'::jsonb, $3::int, $4::text, 0, false, $5) as id`,
+        [tur, namn, dag, maltid, delad],
+      ),
+    ).then((r) => r.rows[0].id)
+
+  beforeAll(async () => {
+    await db.exec(
+      `insert into auth.users (id, email) values ('${HA}', 'ha@exempel.se'), ('${HB}', 'hb@exempel.se'), ('${HC}', 'hc@exempel.se'), ('${HUTOM}', 'hutom@exempel.se');`,
+    )
+    tur = await skapaTur(HA, 'Tur med snacks')
+    await som(HA, (tx) => tx.query('update public.turer set dagar = 3, reservdagar = 1 where id = $1', [tur]))
+    const kod = await kodFor(tur)
+    await som(HB, (tx) => tx.query('select public.ga_med($1)', [kod]))
+    await som(HC, (tx) => tx.query('select public.ga_med($1)', [kod]))
+    lasaren = (await db.query<{ id: string }>('select id from public.deltagare where tur_id = $1 and user_id = $2', [tur, HC])).rows[0].id
+    await som(HA, (tx) => tx.query(`update public.deltagare set roll = 'viewer' where id = $1`, [lasaren]))
+    ratt = (await som(HA, (tx) => tx.query<{ id: string }>(`insert into public.ratter (tur_id, namn) values ($1, 'Nötter') returning id`, [tur]))).rows[0].id
+  })
+
+  it('tar en rad i Hela turen utan dag, men inte med en dag, på en reservdag eller en måltid utan dag', async () => {
+    const id = await lagg(HB, null, 'turen')
+    expect(await rader('select dag, reservdag, maltid, delas from public.maltider where id = $1', [id])).toEqual([{ dag: null, reservdag: false, maltid: 'turen', delas: false }])
+    await forvantaFel(lagg(HB, 1, 'turen'))
+    await forvantaFel(lagg(HB, null, 'turen', true))
+    await forvantaFel(lagg(HB, null, 'lunch'))
+    await forvantaFel(lagg(HB, 1, 'fika'))
+    // Vanliga måltider fungerar som förut.
+    await lagg(HB, 1, 'lunch')
+    await lagg(HB, 1, 'frukost', true)
+  })
+
+  it('har Hela turen i checken på maltid, så att namnet på constrainten finns kvar', async () => {
+    const r = await db.query<{ def: string }>(`select pg_get_constraintdef(oid) as def from pg_constraint where conname = 'maltider_maltid_check'`)
+    expect([...r.rows[0].def.matchAll(/'([a-z_]+)'::text/g)].map((m) => m[1])).toEqual(['frukost', 'lunch', 'middag', 'mellanmal', 'turen'])
+  })
+
+  it('läsaren kan inte lägga till i Hela turen, men kan ta och släppa en rad åt sig själv', async () => {
+    await forvantaFel(lagg(HC, null, 'turen'))
+    const id = await lagg(HA, null, 'turen')
+    const tog = await som(HC, (tx) => tx.query<{ ok: boolean }>('select public.ta_ratt($1) as ok', [id]))
+    expect(tog.rows[0].ok).toBe(true)
+    expect(await rader('select bars_av from public.maltider where id = $1', [id])).toEqual([{ bars_av: lasaren }])
+    const slappte = await som(HC, (tx) => tx.query<{ ok: boolean }>('select public.slapp_ratt($1) as ok', [id]))
+    expect(slappte.rows[0].ok).toBe(true)
+    // Läsaren kan inte göra raden delad.
+    const andrad = await som(HC, (tx) => tx.query('update public.maltider set delas = true where id = $1', [id]))
+    expect(andrad.affectedRows).toBe(0)
+  })
+
+  it('ätarna fungerar på en rad i Hela turen, och en utomstående ser ingenting', async () => {
+    const id = await lagg(HA, null, 'turen')
+    await som(HA, (tx) => tx.query('insert into public.maltid_atare (tur_id, maltid_id, deltagare_id) values ($1, $2, $3)', [tur, id, lasaren]))
+    expect(await rader('select deltagare_id from public.maltid_atare where maltid_id = $1', [id])).toEqual([{ deltagare_id: lasaren }])
+    const sett = await som(HUTOM, (tx) => tx.query(`select 1 from public.maltider where tur_id = $1 and maltid = 'turen'`, [tur]))
+    expect(sett.rows).toEqual([])
+  })
+
+  it('spara_egen_ratt lägger en rätt i Hela turen, delad eller per person', async () => {
+    const delad = await spara(HB, null, 'turen', true)
+    expect(await rader('select dag, maltid, delas from public.maltider where ratt_id = $1', [delad])).toEqual([{ dag: null, maltid: 'turen', delas: true }])
+    const perPerson = await spara(HB, null, 'turen', false, 'Chips')
+    expect(await rader('select delas from public.maltider where ratt_id = $1', [perPerson])).toEqual([{ delas: false }])
+    // En dag på Hela turen stoppas av checken, och då sparas ingenting.
+    await forvantaFel(spara(HB, 2, 'turen', true, 'Godis'))
+    expect(await rader(`select 1 from public.ratter where tur_id = $1 and namn = 'Godis'`, [tur])).toEqual([])
+    await forvantaFel(spara(HC, null, 'turen', true, 'Läsarens godis'))
+  })
+
+  it('Kopiera tur tar med Hela turen och delas, utan bärare och ätare', async () => {
+    const id = (await spara(HA, null, 'turen', true, 'Kaffe'))
+    await som(HA, (tx) => tx.query(`update public.maltider set bars_av = (select id from public.deltagare where tur_id = $1 and user_id = $2) where ratt_id = $3`, [tur, HA, id]))
+    const ny = (await som(HB, (tx) => tx.query<{ id: string }>('select public.kopiera_tur($1, $2, null) as id', [tur, 'Kopia med snacks']))).rows[0].id
+    const kopior = await rader(
+      `select m.dag, m.reservdag, m.delas, m.bars_av, r.namn from public.maltider m join public.ratter r on r.id = m.ratt_id
+        where m.tur_id = $1 and m.maltid = 'turen' order by r.namn`,
+      [ny],
+    )
+    expect(kopior.find((k) => k.namn === 'Kaffe')).toEqual({ dag: null, reservdag: false, delas: true, bars_av: null, namn: 'Kaffe' })
+    expect(kopior.filter((k) => k.namn === 'Chips')).toEqual([{ dag: null, reservdag: false, delas: false, bars_av: null, namn: 'Chips' }])
+    expect(await rader('select 1 from public.maltid_atare where tur_id = $1', [ny])).toEqual([])
+    // Vanliga måltider följer med som förut.
+    expect(await rader(`select dag, reservdag from public.maltider where tur_id = $1 and maltid = 'frukost'`, [ny])).toEqual([{ dag: 1, reservdag: true }])
   })
 })

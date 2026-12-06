@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react'
 import { type TurMedDeltagare, delaUppTurer, lokaltDatum, minaKvar } from '@/moduler/turer'
-import { attGora, type Attgora } from '@/moduler/start/logik/hem'
-import { matdagar, matstatus, medDagnyckel } from '@/moduler/mat'
+import { attGora, matForHem, type Attgora } from '@/moduler/start/logik/hem'
 import { packat, statusKarta, utanBarare } from '@/moduler/packning'
 import { supabase } from '@/lib/supabase'
-import type { Maltid, PackradRad, PackstatusRad } from '@/lib/typer'
+import type { PackradRad, PackstatusRad } from '@/lib/typer'
 
 /** En tur på Hem: som i Mina turer, och med reservdagarna som matplanen räknar med. */
 export type HemTur = TurMedDeltagare
@@ -33,10 +32,8 @@ async function hamtaAttGora(tur: HemTur, anvandarId: string): Promise<Attgora[] 
   if (maltider.error || rader.error || status.error || deltagare.error) return 'fel'
   const packrader = (rader.data as PackradRad[] | null) ?? []
   const mig = ((deltagare.data as { id: string; typ: 'person' | 'hund'; user_id: string | null }[] | null) ?? []).find((d) => d.user_id === anvandarId)
-  const dagar = matdagar(tur.dagar, tur.reservdagar)
   return attGora(tur, {
-    // En tur utan antal dagar har ingen matplan att räkna på.
-    mat: dagar.length ? matstatus(dagar, ((maltider.data as { dag: number; reservdag: boolean; maltid: Maltid }[] | null) ?? []).map(medDagnyckel)) : null,
+    mat: matForHem(tur, (maltider.data as { dag: number | null; reservdag: boolean; maltid: string }[] | null) ?? []),
     utanBarare: utanBarare(packrader),
     packat: mig ? packat(packrader, statusKarta((status.data as PackstatusRad[] | null) ?? []), mig) : null,
     // Går uppgifterna inte att hämta (till exempel innan migreringen är körd) visas resten ändå.

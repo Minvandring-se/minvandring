@@ -123,6 +123,24 @@ describe('handlingslista', () => {
     expect(hitta(rader, 'Havregryn', 'anna')).toMatchObject({ mangd: '2,52 kg', gram: 2520 })
   })
 
+  it('tar med Hela turen: en mängd för gruppen när raden delas, annars en portion per ätare, och vikten hos den som bär', () => {
+    const turmat = [
+      { id: 't1', ratt_id: 'Gröt', sortering: 0, bars_av: 'erik', delas: true },
+      { id: 't2', ratt_id: 'Pannkakor', sortering: 1, bars_av: 'anna', delas: false },
+    ]
+    const d = data([], { turmat, atare: [{ maltid_id: 't2', deltagare_id: 'lisa' }] })
+    const rader = handlingslista(d, dagar, personer)
+    // Gröten delas: 90 g havregryn för hela gruppen, inte gånger tre.
+    expect(hitta(rader, 'Havregryn', 'erik')).toMatchObject({ mangd: '90 g', gram: 90 })
+    // Pannkakorna äts bara av Lisa: en portion.
+    expect(hitta(rader, 'Mjölk', 'anna')).toMatchObject({ mangd: '3 dl' })
+    const vikt = matviktPerBarare(d, dagar, personer)
+    // Gröten är 90 g havregryn och 100 g mjölk, och Erik har också 200 g kaffe som varans ansvariga.
+    expect(vikt.perBarare.get('erik')).toBe(390)
+    // Hela turen hör inte till någon dag, så den kommer med även när turen inte har några dagar kvar.
+    expect(hitta(handlingslista(d, [], personer), 'Havregryn', 'erik')).toMatchObject({ mangd: '90 g' })
+  })
+
   it('räknar en gammal bock utan sparad mängd som avbockad', () => {
     const rader = handlingslista(data([rad('m1', 1, 'Gröt', 'anna')], { klart: [{ deltagare_id: 'anna', vara_id: 'Havregryn', ratt_id: null, mangd: null }] }), dagar, ['anna'])
     expect(hitta(rader, 'Havregryn', 'anna')).toMatchObject({ klart: true, andradFran: null })
