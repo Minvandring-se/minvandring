@@ -23,6 +23,7 @@ import { cn } from '@/lib/utils'
  *
  * Med mitten och stor, utan bild, blir panelen från lg en lika bred ruta mitt på skärmen, så hög som innehållet och
  * högst 90 % av höjden, för ett formulär med mycket innehåll, till exempel Ny tur. Mindre skärmar får samma ark och ruta i mitten som med bara mitten.
+ * Med mitten och liten blir rutan från md smal (30 rem) och så hög som innehållet, för ett par fält (Välj datum i turen).
  * Med hog dessutom är rutan nästan hela skärmen, 85 % av höjden och 95 % av bredden, oavsett innehåll (matens dagvy).
  */
 export function Panel({
@@ -33,6 +34,7 @@ export function Panel({
   bred = false,
   stor = false,
   hog = false,
+  liten = false,
   utanBild = false,
   underRubrik,
   bild,
@@ -56,6 +58,8 @@ export function Panel({
   stor?: boolean
   /** Med mitten och stor: nästan hela skärmen från lg, oavsett innehåll. */
   hog?: boolean
+  /** Med mitten: en smal ruta så hög som innehållet, för ett par fält (Välj datum i turen). */
+  liten?: boolean
   /** Bilden är bara plattan med en ikon. Då blir bildkolumnen smalare i den stora rutan. */
   utanBild?: boolean
   onSlojklick?: (x: number, y: number) => boolean
@@ -70,7 +74,7 @@ export function Panel({
       </Bildpanel>
     )
   return (
-    <Formpanel etikett={etikett} rubrik={rubrik} fot={fot} mitten={mitten} stor={stor} hog={hog} bred={bred} underRubrik={underRubrik} onSlojklick={onSlojklick} aterfokus={aterfokus} onStang={onStang}>
+    <Formpanel etikett={etikett} rubrik={rubrik} fot={fot} mitten={mitten} stor={stor} hog={hog} liten={liten} bred={bred} underRubrik={underRubrik} onSlojklick={onSlojklick} aterfokus={aterfokus} onStang={onStang}>
       {children}
     </Formpanel>
   )
@@ -89,6 +93,7 @@ function Formpanel({
   mitten,
   stor,
   hog = false,
+  liten = false,
   bred,
   underRubrik,
   onSlojklick,
@@ -102,6 +107,7 @@ function Formpanel({
   mitten: boolean
   stor: boolean
   hog?: boolean
+  liten?: boolean
   bred: boolean
   underRubrik?: ReactNode
   onSlojklick?: (x: number, y: number) => boolean
@@ -126,6 +132,7 @@ function Formpanel({
             ? 'md:m-auto md:h-[min(85dvh,46rem)] md:max-h-[85dvh] md:w-[min(100%-2rem,40rem)]'
             : 'md:my-3 md:mr-3 md:ml-auto md:h-[calc(100dvh-1.5rem)] md:max-h-none md:w-[30rem]',
         mitten && stor && (hog ? 'lg:h-[85dvh] lg:max-h-[85dvh] lg:w-[95vw] lg:max-w-[110rem]' : 'lg:h-fit lg:max-h-[90dvh] lg:w-[min(80rem,85vw)]'),
+        mitten && liten && 'md:h-fit md:w-[min(100%-2rem,30rem)]',
       )}
     >
       <div
@@ -134,6 +141,7 @@ function Formpanel({
           'relative flex max-h-[90dvh] flex-col overflow-hidden rounded-t-yta bg-card shadow-lyft motion-safe:animate-ark-upp md:rounded-yta',
           bred ? 'h-full max-h-none md:motion-safe:animate-panel-in' : mitten ? 'md:h-full md:max-h-[85dvh] md:motion-safe:animate-ruta-in' : 'md:h-full md:max-h-none md:motion-safe:animate-panel-in',
           mitten && stor && (hog ? 'lg:h-full lg:max-h-[85dvh]' : 'lg:max-h-[90dvh]'),
+          mitten && liten && 'md:h-auto',
         )}
       >
         <div {...dra} className="touch-none border-b border-border px-5 pt-5 pb-3 sm:px-6 md:touch-auto md:pt-4">

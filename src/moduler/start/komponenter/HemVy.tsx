@@ -98,9 +98,10 @@ function Valkomstband({ namn, idag, nasta }: { namn: string; idag: string; nasta
             </h1>
             <p className="text-yta-stark-muted lg:text-lg">Planera ditt nästa äventyr.</p>
           </div>
-          <div className="flex flex-wrap gap-2 pt-1">
-            <Link to={nyTur.to} state={nyTur.state} className={knappStil({ variant: 'hjortron' })}>
-              <Plus className="size-4" aria-hidden />
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            {/* Ny tur är bandets huvudknapp: större än Lägg till vänner. */}
+            <Link to={nyTur.to} state={nyTur.state} className={cn(knappStil({ variant: 'hjortron', size: 'lg' }), 'h-14 px-7 text-lg shadow-soft')}>
+              <Plus className="size-5" aria-hidden strokeWidth={2.5} />
               Ny tur
             </Link>
             <Link to="/vanner" className={knappStil({ variant: 'kant-stark' })}>

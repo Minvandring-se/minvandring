@@ -10,6 +10,8 @@ import { EtapperIOversikten } from '@/moduler/turer/komponenter/EtapperIOversikt
 import { MinaPaminnelser } from '@/moduler/turer/komponenter/MinaPaminnelser'
 import { DetHarKommer } from '@/moduler/turer/komponenter/DetHarKommer'
 import { NastaSteg } from '@/moduler/turer/komponenter/NastaSteg'
+import { DatumDialog } from '@/moduler/turer/komponenter/DatumDialog'
+import { useDetaljParam } from '@/hooks/useDetaljParam'
 import { useEtapper } from '@/moduler/turer/hookar/useEtapper'
 import { useUppgifter } from '@/moduler/turer/hookar/useUppgifter'
 import { etappdagar, etappsumma } from '@/moduler/turer/logik/etapper'
@@ -46,14 +48,15 @@ export function TurOversikt() {
   const { bildUppdaterad } = useApp()
   const bilder = useProfilbilder(deltagare.map((d) => d.user_id), bildUppdaterad)
   const siffror = useSiffror()
-  // Ett steg i Nästa steg kan leda till en del av översikten (#andra-uppgifter eller #att-gora). Sidan rullas dit när
-  // översikten är hämtad, så att delarna ovanför inte flyttar den efteråt.
+  // Ett steg i Nästa steg kan leda till en del av översikten (#att-gora). Sidan rullas dit när översikten är hämtad,
+  // så att delarna ovanför inte flyttar den efteråt.
   const { hash, key } = useLocation()
   const hamtad = siffror.steg !== null
   useEffect(() => {
-    const mal = hash === '#andra-uppgifter' ? 'turens-uppgifter' : hash === '#att-gora' ? 'att-gora' : null
-    if (mal && hamtad) document.getElementById(mal)?.scrollIntoView({ block: 'start' })
+    if (hash === '#att-gora' && hamtad) document.getElementById('att-gora')?.scrollIntoView({ block: 'start' })
   }, [hash, key, hamtad])
+  // Välj datum i Nästa steg öppnar en liten ruta med bara datumen (?datum=1).
+  const datum = useDetaljParam('datum')
 
   async function radera() {
     if (!supabase) return
@@ -69,6 +72,7 @@ export function TurOversikt() {
     <div className="space-y-8">
       {/* Det gruppen behöver göra härnäst står först, före allt annat i turen. */}
       <NastaSteg steg={siffror.steg} />
+      {datum.id && kanAndra(minRoll) && <DatumDialog tur={tur} onSparad={setTur} onStang={datum.stang} />}
       {/* En kolumn upp till xl (1280 px). Med sidomenyn blir högerkolumnen annars för smal vid 1024 px. */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3 xl:items-start">
         {/* Deltagarna får två kolumner på xl, så att namn och roller ryms. Uppgifterna är korta och får en. */}
@@ -142,7 +146,7 @@ export function TurOversikt() {
  * maten: tills matplanen är hämtad räknas vikten utan mat.
  */
 function useSiffror() {
-  const { tur, deltagare, mittUserId } = useTur()
+  const { tur, deltagare, mittUserId, minRoll } = useTur()
   const pack = usePacklista(tur.id)
   const mat = useMatplan(tur.id)
   const etapper = useEtapper(tur.id)
@@ -159,6 +163,7 @@ function useSiffror() {
           turId: tur.id,
           avslutad: turlage(tur, lokaltDatum()) === 'tidigare',
           harDatum: !!tur.avresa,
+          kanAndra: kanAndra(minRoll),
           personerMedKonto: personer.filter((d) => d.user_id).length,
           personerUtanKonto: personer.filter((d) => !d.user_id).length,
           etapper:
@@ -201,5 +206,5 @@ function useSiffror() {
       steg,
       etapper,
     }
-  }, [tur, deltagare, mittUserId, pack, mat, etapper, uppgifter])
+  }, [tur, deltagare, mittUserId, minRoll, pack, mat, etapper, uppgifter])
 }
