@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils'
 /**
  * Matsedeln i mobil: en dag i taget, med en knapp per dag överst. En dag där något saknas har en rostprick. Med turen
  * står knappen Turen efter vandringsdagarna och före reservdagarna, och när den är vald visas Hela turen i stället för
- * dagen.
+ * dagen. Under en vandringsdags måltider står Hela turen som ett smalt band.
  */
 export function Mobildag({
   dagar,
@@ -22,6 +22,7 @@ export function Mobildag({
   onOppna,
   onSnabbLagg,
   turen,
+  band,
 }: {
   dagar: readonly Matdag[]
   dag: Matdag
@@ -33,6 +34,8 @@ export function Mobildag({
   onSnabbLagg?: (dag: Matdag, maltid: Maltid) => void
   /** Hela turen: om den är vald, hur den väljs och vad som visas då. */
   turen?: { vald: boolean; onValj: () => void; innehall: ReactNode }
+  /** Hela turen som ett smalt band under måltiderna, på vandringsdagarna. */
+  band?: ReactNode
 }) {
   const turenVald = !!turen?.vald
   const rad = useAktivFlikSynlig<HTMLDivElement>(turenVald ? 'turen' : String(dag.dag))
@@ -125,6 +128,7 @@ export function Mobildag({
           </li>
         ))}
       </ul>
+      {!dag.reserv && band}
       </>
       )}
     </div>

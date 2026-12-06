@@ -42,7 +42,7 @@ function usePiltangenter(fore: (() => void) | null, efter: (() => void) | null) 
 /**
  * Hela dagen i en ruta mitt på skärmen: ett huvud som turens, med årstidsbilden bakom rubriken och etiketter för sträcka,
  * natt och energi, knappar och piltangenter för föregående och nästa dag, och de fyra måltiderna i var sin kolumn med
- * kompakta rader. Rutan är nästan hela skärmen oavsett antal rätter, och kolumnerna fyller höjden. Öppnas med ?dagen=2, och med ?dagen=2-lunch är lunchen markerad.
+ * kompakta rader, och under dem Hela turen som ett smalt band. Rutan är nästan hela skärmen oavsett antal rätter, och kolumnerna fyller höjden. Öppnas med ?dagen=2, och med ?dagen=2-lunch är lunchen markerad.
  */
 export function Dagvy({
   dagar,
@@ -57,6 +57,7 @@ export function Dagvy({
   markerad,
   onUtfall,
   fot,
+  band,
   energi = null,
   meddelande = '',
   aterfokus,
@@ -77,6 +78,8 @@ export function Dagvy({
   onUtfall: (nyckel: string) => void
   /** Ångra efter Ta bort. */
   fot?: ReactNode
+  /** Hela turen som ett smalt band under måltiderna, på vandringsdagarna. */
+  band?: ReactNode
   /** Energin per person för dagen, i snitt. minst när någon rätt saknar energi. */
   energi?: { kcal: number; minst: boolean } | null
   /** Läses upp av skärmläsare, till exempel att en rätt togs bort. */
@@ -195,7 +198,8 @@ export function Dagvy({
       <p role="status" className="sr-only">
         {meddelande}
       </p>
-      <div className="grid gap-3 sm:grid-cols-2 lg:min-h-full lg:grid-cols-4">
+      <div className="flex flex-col gap-3 lg:min-h-full">
+      <div className="grid gap-3 sm:grid-cols-2 lg:flex-1 lg:grid-cols-4">
         {MALTIDER.map(({ nyckel }) => (
           <Maltidskolumn
             key={nyckel}
@@ -212,18 +216,23 @@ export function Dagvy({
           />
         ))}
       </div>
+      {!dag.reserv && band}
+      </div>
     </Panel>
   )
 }
 
-/** Raden efter Ta bort: vad som togs bort och Ångra, som en fylld knapp på en egen yta så att den syns direkt. */
-export function Angra({ namn, onAngra, sparar }: { namn: string; onAngra: () => void; sparar: boolean }) {
+/**
+ * Raden efter Ta bort: vad som togs bort och Ångra, som en fylld knapp på en egen yta så att den syns direkt. Med text
+ * står en egen text i stället för "Pudding togs bort.", till exempel "Adde bär Pudding.".
+ */
+export function Angra({ namn, text, onAngra, sparar }: { namn: string; text?: string; onAngra: () => void; sparar: boolean }) {
   return (
     <p className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-ruta bg-primary-soft px-4 py-2 text-sm">
-      <span className="min-w-0 font-medium wrap-anywhere">{namn} togs bort.</span>
+      <span className="min-w-0 font-medium wrap-anywhere">{text ?? `${namn} togs bort.`}</span>
       <Button disabled={sparar} onClick={onAngra}>
         <Undo2 className="size-4" aria-hidden />
-        {sparar ? 'Lägger tillbaka …' : 'Ångra'}
+        {sparar ? (text ? 'Ångrar …' : 'Lägger tillbaka …') : 'Ångra'}
       </Button>
     </p>
   )

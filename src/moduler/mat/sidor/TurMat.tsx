@@ -22,13 +22,14 @@ import { useTurensSkafferi } from '@/moduler/mat/hookar/useTurensSkafferi'
 import { aterstallRad, aterstallTurrad, bockaInkop, laggIHelaTuren, sattAtare, sattAvdelning, sattBarare, sattDelas, sparaKostbehov, taBortKostbehov, taBortUrMaltid, useMatplan, type Matplan } from '@/moduler/mat/hookar/useMatplan'
 import { HelaTuren } from '@/moduler/mat/komponenter/HelaTuren'
 import { LaggTillHelaTuren } from '@/moduler/mat/komponenter/LaggTillHelaTuren'
-import { helaTurensEnergi, type Snabbval } from '@/moduler/mat/logik/helaTuren'
+import { helaTurenPaDagen, helaTurensEnergi, type Snabbval } from '@/moduler/mat/logik/helaTuren'
+import { ingenBar, VEM_BAR_MATEN } from '@/moduler/mat/logik/vemBar'
 import { useDetaljParam } from '@/hooks/useDetaljParam'
 import type { Kostinfo } from '@/moduler/mat/logik/kost'
 import { kostinfoForVara } from '@/moduler/mat/logik/varukatalog'
 import { kostForNamngivetLivsmedel } from '@/moduler/mat/logik/livsmedelsgrupper'
 import { atareFor, dagarUtanforTuren, dagssummor, MALTIDER, maltidsrutaId, matdagar, matstatus, matsummering, platsText, rattPerPortion, ratterSomSaknar, saknadeMaltider, saknasPerPerson, type Matdag as Dag } from '@/moduler/mat/logik/mat'
-import { barradUtanBarare, kortaNamn, kortnamn, kortDatum, ratterUtanBarare, tolkaVisa, rutnyckel, statusdelar, utfallningsnyckel, type Personbehov, type Statusmal } from '@/moduler/mat/logik/matsedel'
+import { barradUtanBarare, kortaNamn, kortnamn, kortDatum, tolkaVisa, rutnyckel, statusdelar, utfallningsnyckel, type Personbehov, type Statusmal } from '@/moduler/mat/logik/matsedel'
 import { dagensDatum } from '@/lib/datum'
 import { handlingslista, matviktPerBarare, onodigaKop } from '@/moduler/mat/logik/handlingslista'
 import { personfarger } from '@/lib/personfarg'
@@ -325,12 +326,13 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
               data,
               {
                 attKopa,
-                utanBarare: ratterUtanBarare(plan, dagar),
+                // Samma rader som Ingen bär än i Vem bär maten, med reservdagarna och Hela turen.
+                utanBarare: ingenBar(plan, dagar).length,
                 egnaKostbehovSaknas: !!jag && kanAndraKostbehov({ typ: jag.typ, userId: jag.user_id }, mittUserId) && !plan.kostbehov.some((k) => k.deltagare_id === jag.id),
               },
               (dag) => datum(dag)?.split(' ')[0] ?? null,
             )}
-            packning={turdelAdress(tur.id, 'packning')}
+            packning={`${turdelAdress(tur.id, 'packning')}#${VEM_BAR_MATEN}`}
             onMal={gaTill}
           />
 
@@ -355,6 +357,10 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
             energi={(dag) => {
               const s = summor.find((x) => x.dag.dag === dag.dag)
               return s ? { kcal: s.naring.kcal, minst: s.naring.ofullstandig } : null
+            }}
+            turband={{
+              ...helaTurenPaDagen(plan, personIds, dagar.filter((d) => !d.reserv).length, data.visa),
+              onLaggTill: kanAndra ? () => setLaggerTur({ start: null }) : null,
             }}
             helaTuren={(utanRubrik) => (
               <HelaTuren

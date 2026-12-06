@@ -510,8 +510,3 @@ export function statusdelar(
 export function barradUtanBarare(data: Pick<Matdata, 'ratter' | 'ingredienser' | 'maltider'>, dagar: readonly Matdag[]): Barrad[] {
   return vemBarVad({ ...data, turmat: [] }, dagar).filter((r) => r.barsAv === null && (r.typ === 'pase' || data.ingredienser.some((i) => i.ratt_id === r.rattId)))
 }
-
-/** Antalet rätter i planen som ingen bär (barradUtanBarare). */
-export function ratterUtanBarare(data: Pick<Matdata, 'ratter' | 'ingredienser' | 'maltider'>, dagar: readonly Matdag[]): number {
-  return barradUtanBarare(data, dagar).length
-}

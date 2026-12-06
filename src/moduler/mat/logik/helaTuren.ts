@@ -3,7 +3,7 @@
 // En sak i Hela turen är en egen rätt med en ingrediens, i en rad i maltider utan dag (Turmatrad). Mängden gäller per
 // person och vandringsdag, eller för hela gruppen när raden delas.
 import { arEnhet, type Enhet } from './handla'
-import { atareFor, gramFor, rattPerPortion, tolkaTal, turportioner, type Matdata, type TolkadIngrediens } from './mat'
+import { atareFor, formateraKcal, gramFor, rattPerPortion, tolkaTal, turportioner, type Matdata, type TolkadIngrediens } from './mat'
 import { gramPerEnhet } from './vanligaIngredienser'
 import { summeraMangder } from './handlingslista'
 
@@ -127,10 +127,11 @@ export function turmangd(rattId: string, delas: boolean, data: Pick<Matdata, 'in
 
 /**
  * Energin i Hela turen per person och vandringsdag: allt som äts under turen (per person och dag gånger ätarna och
- * dagarna, eller en mängd för gruppen), delat med personerna och dagarna. minst när någon
- * sak saknar energi, eftersom den då inte räknas. null när Hela turen är tom eller turen saknar personer eller dagar.
+ * dagarna, eller en mängd för gruppen), delat med personerna och dagarna. Med person bara det personen äter: sin
+ * portion per dag, och sin del av det som delas. minst när någon sak saknar energi, eftersom den då inte räknas.
+ * null när Hela turen är tom eller turen saknar personer eller dagar.
  */
-export function helaTurensEnergi(data: Matdata, personer: readonly string[], vandringsdagar: number): { kcal: number; minst: boolean } | null {
+export function helaTurensEnergi(data: Matdata, personer: readonly string[], vandringsdagar: number, person: string | null = null): { kcal: number; minst: boolean } | null {
   const rader = data.turmat ?? []
   if (rader.length === 0 || personer.length === 0 || vandringsdagar < 1) return null
   const ratter = new Map(data.ratter.map((r) => [r.id, r]))
@@ -139,13 +140,54 @@ export function helaTurensEnergi(data: Matdata, personer: readonly string[], van
   for (const m of rader) {
     const ratt = ratter.get(m.ratt_id)
     if (!ratt) continue
-    const n = atareFor(m.id, data.atare, personer).length
-    if (n === 0) continue
+    const atare = atareFor(m.id, data.atare, personer)
+    if (atare.length === 0 || (person && !atare.includes(person))) continue
     const portion = rattPerPortion(ratt, data)
     // En egen rätt utan ingredienser har okänd energi, inte noll.
     const utan = !ratt.matprodukt_id && !data.ingredienser.some((i) => i.ratt_id === ratt.id)
     if (portion.ofullstandig || utan) minst = true
-    kcal += portion.kcal * turportioner(m.delas, n, vandringsdagar)
+    // Hela gruppens portioner, eller för en person en av ätarnas delar.
+    kcal += (portion.kcal * turportioner(m.delas, atare.length, vandringsdagar)) / (person ? atare.length : 1)
   }
-  return { kcal: kcal / personer.length / vandringsdagar, minst }
+  return { kcal: kcal / (person ? 1 : personer.length) / vandringsdagar, minst }
+}
+
+/** En sak i Hela turen som den står i dagens band: dagens del per person, och personen när bara en äter. */
+export interface Dagsdel {
+  id: string
+  rattId: string
+  /** Dagens del för en person, till exempel "50 g" eller "2 tsk". null utan mängd. */
+  mangd: string | null
+  /** Den enda som äter saken, när turen har flera personer. Annars null. */
+  ensam: string | null
+}
+
+/**
+ * Hela turen för en vandringsdag, för bandet i dagvyn: varje sak med dagens del per person (en sak för gruppen delas
+ * på ätarna och vandringsdagarna) och energin per person och dag. Med en vald person i personfiltret bara det hen äter
+ * och hens energi.
+ */
+export function helaTurenPaDagen(data: Matdata, personer: readonly string[], vandringsdagar: number, visa: string | null): { saker: Dagsdel[]; energi: { kcal: number; minst: boolean } | null } {
+  const dagar = Math.max(1, vandringsdagar)
+  const ratter = new Set(data.ratter.map((r) => r.id))
+  const saker = [...(data.turmat ?? [])]
+    .filter((m) => ratter.has(m.ratt_id))
+    .sort((a, b) => a.sortering - b.sortering)
+    .flatMap((m) => {
+      const atare = atareFor(m.id, data.atare, personer)
+      if (atare.length === 0 || (visa && !atare.includes(visa))) return []
+      const del = m.delas ? 1 / (atare.length * dagar) : 1
+      const mangder = data.ingredienser
+        .filter((i) => i.ratt_id === m.ratt_id && i.mangd !== null && i.enhet !== null)
+        .map((i) => ({ mangd: i.mangd! * del, enhet: i.enhet! }))
+      return [{ id: m.id, rattId: m.ratt_id, mangd: mangder.length > 0 ? summeraMangder(mangder) : null, ensam: atare.length === 1 && personer.length > 1 ? atare[0] : null }]
+    })
+  return { saker, energi: saker.length > 0 ? helaTurensEnergi(data, personer, dagar, visa) : null }
+}
+
+/** "+ ca 310 kcal per person", "+ minst 300 kcal" eller null när ingen energi är känd. Avrundat till tiotal. */
+export function bandEnergi(energi: { kcal: number; minst: boolean } | null, perPerson: boolean): string | null {
+  if (!energi || energi.kcal <= 0) return null
+  const kcal = formateraKcal((energi.minst ? Math.floor : Math.round)(energi.kcal / 10) * 10)
+  return `+ ${energi.minst ? 'minst' : 'ca'} ${kcal}${perPerson ? ' per person' : ''}`
 }

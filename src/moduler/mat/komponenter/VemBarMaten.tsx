@@ -1,64 +1,123 @@
-import { VemTarMedVad } from '@/moduler/mat/komponenter/VemTarMedVad'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation } from 'react-router'
+import { VemTarMedVad, type Angring } from '@/moduler/mat/komponenter/VemTarMedVad'
 import { sattBarare, slappRader, taRader, type Matplan } from '@/moduler/mat/hookar/useMatplan'
 import { matviktPerBarare } from '@/moduler/mat/logik/handlingslista'
-import { atareFor, fordela, harReservmat, inkopsadress, rattPerPortion, turportioner, vemBarVad, type Matdag } from '@/moduler/mat/logik/mat'
+import { harReservmat, inkopsadress, vemBarVad, type Barrad, type Matdag } from '@/moduler/mat/logik/mat'
+import { kortnamn } from '@/moduler/mat/logik/matsedel'
+import { barradVikt, fordelaJamnt, ingenBar, medBarare, VEM_BAR_MATEN, type Fordelning } from '@/moduler/mat/logik/vemBar'
 import { kanAndra as rollKanAndra, useTur } from '@/moduler/turer'
 import { personfarger } from '@/lib/personfarg'
 
 /**
  * Vem som bär maten, på fliken Packning. Läser matplanen och sparar bäraren på raderna i den, så att vikten,
- * inköpslistan och matsedeln följer med.
+ * inköpslistan och matsedeln följer med. Det man trycker på syns direkt, innan planen har hämtats om, och går att
+ * ångra. Statusraden i matfliken leder hit med #vem-bar-maten.
  */
 export function VemBarMaten({ plan, dagar, laddaOm }: { plan: Matplan; dagar: readonly Matdag[]; laddaOm: () => Promise<void> }) {
   const { tur, deltagare, minRoll, mittUserId } = useTur()
+  const kanAndra = rollKanAndra(minRoll)
+  const mitt = deltagare.find((d) => d.user_id === mittUserId)?.id ?? null
   // Bara personer bär maten. Hundarna bär sin egen.
   const personer = deltagare.filter((d) => d.typ === 'person').map((d) => ({ id: d.id, namn: d.namn }))
   const personIds = personer.map((p) => p.id)
-  const rader = vemBarVad(plan, dagar)
-  const vikter = matviktPerBarare(plan, dagar, personIds).perBarare
+  const vandringsdagar = dagar.filter((d) => !d.reserv).length
 
-  /** Hämta om även när bara en del gick igenom, så att det som gick syns. */
-  async function ochLaddaOm(ok: boolean): Promise<boolean> {
+  // Bärarna man just har valt, tills planen har hämtats om.
+  const [andrat, setAndrat] = useState<ReadonlyMap<string, string | null>>(new Map())
+  const visad = useMemo(() => medBarare(plan, andrat), [plan, andrat])
+  const rader = vemBarVad(visad, dagar)
+  const saknar = ingenBar(visad, dagar)
+  const vikter = matviktPerBarare(visad, dagar, personIds).perBarare
+  const [forslag, setForslag] = useState<Fordelning[] | null>(null)
+  const [angring, setAngring] = useState<Angring | null>(null)
+  const [sparar, setSparar] = useState(false)
+  const [fel, setFel] = useState(false)
+
+  const namn = (rattId: string) => {
+    const ratt = plan.ratter.find((r) => r.id === rattId)
+    return ratt ? kortnamn(ratt, plan.pasar) : 'Rätten'
+  }
+  const personnamn = (id: string) => personer.find((p) => p.id === id)?.namn ?? 'En tidigare deltagare'
+
+  // Statusraden i matfliken leder hit. Listan finns först när matplanen har hämtats, så sidan skrollar hit då.
+  const { hash } = useLocation()
+  const ankare = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (hash === `#${VEM_BAR_MATEN}`) ankare.current?.scrollIntoView({ block: 'start' })
+  }, [hash])
+
+  /**
+   * Sparar bärarna för raderna. Som läsare med ta_ratt och slapp_ratt, som bara gäller en själv, annars direkt.
+   * Hämtar om även när bara en del gick igenom, så att det som gick syns.
+   */
+  async function spara(andringar: ReadonlyMap<string, string | null>): Promise<boolean> {
+    setSparar(true)
+    setFel(false)
+    setAndrat((a) => new Map([...a, ...andringar]))
+    const perBarare = new Map<string | null, string[]>()
+    for (const [id, b] of andringar) perBarare.set(b, [...(perBarare.get(b) ?? []), id])
+    const svar = await Promise.all(
+      [...perBarare].map(([b, ids]) => (kanAndra ? sattBarare(ids, b) : b === null ? slappRader(ids) : taRader(ids))),
+    )
     await laddaOm()
+    setAndrat((a) => new Map([...a].filter(([id]) => !andringar.has(id))))
+    setSparar(false)
+    const ok = svar.every(Boolean)
+    setFel(!ok)
     return ok
   }
 
-  /** Delar ut raderna som ingen bär till personerna, så att vikten blir så jämn som möjligt. */
-  async function fordelaRader(): Promise<boolean> {
-    const gram = new Map(plan.ratter.map((r) => [r.id, rattPerPortion(r, plan).gram]))
-    // En sak i Hela turen gäller per person och vandringsdag, eller är en mängd för hela gruppen.
-    const turen = new Map(plan.turmat.map((m) => [m.id, m]))
-    const vandringsdagar = dagar.filter((d) => !d.reserv).length
-    const portioner = (id: string) => {
-      const atare = atareFor(id, plan.atare, personIds).length
-      const t = turen.get(id)
-      return t ? turportioner(t.delas, atare, vandringsdagar) : atare
-    }
-    const lediga = rader.filter((r) => r.barsAv === null).flatMap((r) => r.maltidIds.map((id) => ({ id, gram: (gram.get(r.rattId) ?? 0) * portioner(id) })))
-    const perPerson = new Map<string, string[]>()
-    for (const [rad, person] of fordela(lediga, personIds, vikter)) perPerson.set(person, [...(perPerson.get(person) ?? []), rad])
-    const svar = await Promise.all([...perPerson].map(([person, ids]) => sattBarare(ids, person)))
-    return ochLaddaOm(svar.every(Boolean))
+  async function ge(rad: Barrad, person: string) {
+    const ok = await spara(new Map(rad.maltidIds.map((id) => [id, person])))
+    setAngring(ok ? { text: `${personnamn(person)} bär ${namn(rad.rattId)}.`, ids: rad.maltidIds } : null)
+  }
+
+  async function anvand() {
+    if (!forslag) return
+    const andringar = new Map(forslag.flatMap((f) => f.rader.flatMap((r) => r.maltidIds.map((id) => [id, f.person] as const))))
+    setForslag(null)
+    const ok = await spara(andringar)
+    const antal = forslag.reduce((s, f) => s + f.rader.length, 0)
+    setAngring(ok ? { text: `Fördelat på ${forslag.length} ${forslag.length === 1 ? 'person' : 'personer'}, ${antal} ${antal === 1 ? 'rätt' : 'rätter'}.`, ids: [...andringar.keys()] } : null)
+  }
+
+  async function angra() {
+    if (!angring) return
+    if (await spara(new Map(angring.ids.map((id) => [id, null])))) setAngring(null)
   }
 
   return (
-    <VemTarMedVad
-      rader={rader}
-      personer={personer}
-      farger={personfarger(personIds)}
-      vikter={vikter}
-      reservmat={harReservmat(plan, dagar)}
-      inkopslista={inkopsadress(tur.id)}
-      mittDeltagareId={deltagare.find((d) => d.user_id === mittUserId)?.id ?? null}
-      kanAndra={rollKanAndra(minRoll)}
-      onTa={async (r) => ochLaddaOm(await taRader(r.maltidIds))}
-      onSlapp={async (r) => ochLaddaOm(await slappRader(r.maltidIds))}
-      onFordela={fordelaRader}
-      pasFor={(rattId) => {
-        const mp = plan.ratter.find((r) => r.id === rattId)?.matprodukt_id
-        const p = mp ? plan.pasar.get(mp) : undefined
-        return p ? { marke: p.marke, namn: p.namn } : undefined
-      }}
-    />
+    <div id={VEM_BAR_MATEN} ref={ankare} className="scroll-mt-6">
+      <VemTarMedVad
+        rader={rader}
+        saknar={saknar}
+        personer={personer}
+        farger={personfarger(personIds)}
+        vikter={vikter}
+        viktFor={(r) => barradVikt(r, visad, personIds, vandringsdagar)}
+        namn={namn}
+        reservmat={harReservmat(plan, dagar)}
+        inkopslista={inkopsadress(tur.id)}
+        mittDeltagareId={mitt}
+        kanAndra={kanAndra}
+        sparar={sparar}
+        fel={fel}
+        forslag={forslag}
+        angring={angring}
+        onGe={(r, p) => void ge(r, p)}
+        onSlapp={(r) => {
+          setAngring(null)
+          void spara(new Map(r.maltidIds.map((id) => [id, null])))
+        }}
+        onForesla={() => {
+          setAngring(null)
+          setForslag(fordelaJamnt(saknar, visad, personIds, vandringsdagar, vikter))
+        }}
+        onAnvand={() => void anvand()}
+        onAvbryt={() => setForslag(null)}
+        onAngra={() => void angra()}
+      />
+    </div>
   )
 }

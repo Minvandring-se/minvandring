@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { helaTurensEnergi, snabbmangd, SNABBVAL, tolkaTurfalt, turmangd } from './helaTuren'
+import { bandEnergi, helaTurenPaDagen, helaTurensEnergi, snabbmangd, SNABBVAL, tolkaTurfalt, turmangd } from './helaTuren'
 import { turportioner, type Matdata } from './mat'
 import { tolkaVanligaIngredienser } from './vanligaIngredienser'
 import csv from '../data/vanliga-ingredienser.csv?raw'
@@ -111,6 +111,57 @@ describe('helaTurensEnergi', () => {
     expect(helaTurensEnergi(data({ turmat: [] }), personer, 3)).toBeNull()
     expect(helaTurensEnergi(data(), personer, 0)).toBeNull()
     expect(helaTurensEnergi(data(), [], 3)).toBeNull()
+  })
+
+  it('räknar för en person bara det hen äter, och hens del av det som delas', () => {
+    // Anna äter bara kaffet, 100 kcal för gruppen på 2 personer och 2 dagar.
+    const d = data({ atare: [{ maltid_id: 't1', deltagare_id: 'erik' }] })
+    expect(helaTurensEnergi(d, personer, 2, 'anna')).toEqual({ kcal: 25, minst: false })
+    expect(helaTurensEnergi(d, personer, 2, 'erik')).toEqual({ kcal: 575, minst: false })
+  })
+})
+
+describe('helaTurenPaDagen', () => {
+  const personer = ['anna', 'erik']
+  const data = (extra: Partial<Matdata> = {}): Matdata => ({
+    ratter: [ratt('choklad'), ratt('kaffe')],
+    ingredienser: [ing('choklad', 'mjolkchoklad', 50, 'g', 50), ing('kaffe', 'snabbkaffe', 8, 'tsk', 16)],
+    varor: [vara('mjolkchoklad', 550), vara('snabbkaffe', 250)],
+    pasar: new Map(),
+    maltider: [],
+    turmat: [
+      { id: 't2', ratt_id: 'kaffe', sortering: 1, delas: true },
+      { id: 't1', ratt_id: 'choklad', sortering: 0, delas: false },
+    ],
+    ...extra,
+  })
+
+  it('visar dagens del per person, och delar det som är för gruppen på ätarna och dagarna', () => {
+    // Kaffe 8 tsk för 2 personer i 2 dagar: 2 tsk per person och dag.
+    const svar = helaTurenPaDagen(data(), personer, 2, null)
+    expect(svar.saker.map((s) => [s.rattId, s.mangd, s.ensam])).toEqual([
+      ['choklad', '50 g', null],
+      ['kaffe', '2 tsk', null],
+    ])
+    expect(svar.energi).toEqual(helaTurensEnergi(data(), personer, 2))
+  })
+
+  it('säger vem som äter när bara en gör det, och visar bara det den valda personen äter', () => {
+    const d = data({ atare: [{ maltid_id: 't1', deltagare_id: 'erik' }] })
+    expect(helaTurenPaDagen(d, personer, 2, null).saker.map((s) => s.ensam)).toEqual(['erik', null])
+    expect(helaTurenPaDagen(d, personer, 2, 'anna').saker.map((s) => s.rattId)).toEqual(['kaffe'])
+    expect(helaTurenPaDagen(d, personer, 2, 'anna').energi).toEqual(helaTurensEnergi(d, personer, 2, 'anna'))
+  })
+
+  it('skriver energin avrundad till tiotal, och minst när något saknar energi', () => {
+    expect(bandEnergi({ kcal: 306, minst: false }, true)).toBe('+ ca 310 kcal per person')
+    expect(bandEnergi({ kcal: 306, minst: true }, false)).toBe('+ minst 300 kcal')
+    expect(bandEnergi({ kcal: 0, minst: true }, true)).toBeNull()
+    expect(bandEnergi(null, true)).toBeNull()
+  })
+
+  it('är tomt utan saker', () => {
+    expect(helaTurenPaDagen(data({ turmat: [] }), personer, 2, null)).toEqual({ saker: [], energi: null })
   })
 })
 
