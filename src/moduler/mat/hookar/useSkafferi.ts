@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { bokningarFranRader, nyttAntal, tidigasteDatum, type Bokning, type Bokningstur } from '@/moduler/mat/logik/skafferi'
+import { turportioner } from '@/moduler/mat/logik/mat'
 import { nyaPortioner, type Receptfavoriter } from '@/moduler/mat/logik/skafferiratter'
 import { lage, lokaltDatum } from '@/moduler/turer'
 import { supabase } from '@/lib/supabase'
@@ -109,12 +110,15 @@ async function hamtaAndraTurer(turId: string, userId: string): Promise<AndraTure
   if (atare.error || portioner.error) return { turer: turrader, pasar, bokningar: [] }
   const antalAtare = new Map<string, number>()
   for (const a of atare.data as { maltid_id: string }[]) antalAtare.set(a.maltid_id, (antalAtare.get(a.maltid_id) ?? 0) + 1)
-  const burnaRader = rader.map((m) => ({
-    turId: m.tur_id,
-    matproduktId: pasratt.get(m.ratt_id)!,
-    // Utan ätare äter alla personer i turen. En rad som delas är en portion för hela gruppen.
-    portioner: m.delas ? 1 : (antalAtare.get(m.id) ?? deltagarrader.filter((d) => d.tur_id === m.tur_id && d.typ === 'person').length),
-  }))
+  const burnaRader = rader.map((m) => {
+    // Utan ätare äter alla personer i turen. Hela turen gäller per person och vandringsdag, eller för hela gruppen.
+    const atare = antalAtare.get(m.id) ?? deltagarrader.filter((d) => d.tur_id === m.tur_id && d.typ === 'person').length
+    return {
+      turId: m.tur_id,
+      matproduktId: pasratt.get(m.ratt_id)!,
+      portioner: m.dag === null ? turportioner(m.delas, atare, aktiva.get(m.tur_id)?.dagar ?? 0) : atare,
+    }
+  })
   const perPase = new Map((portioner.data as { id: string; portioner: number }[]).map((p) => [p.id, p.portioner]))
   return { turer: turrader, pasar, bokningar: bokningarFranRader(burnaRader, perPase) }
 }

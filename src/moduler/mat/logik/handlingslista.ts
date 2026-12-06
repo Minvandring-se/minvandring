@@ -1,7 +1,7 @@
 // Handlingslistan: det som ska köpas, per vara och person. Var och en köper det hen bär (maltider.bars_av).
 // Rena funktioner utan databas.
 import { arAvdelning, AVDELNINGAR, avdelningFor, type Avdelning, type Enhet } from './handla'
-import { antalPasar, atareFor, type Matdag, type Matdata } from './mat'
+import { antalPasar, atareFor, turportioner, type Matdag, type Matdata } from './mat'
 import { matvikter } from './matvikt'
 import type { Deltagare, InkopKlart } from '@/lib/typer'
 import { hallIhop, uppraknade } from '@/lib/texter'
@@ -146,12 +146,13 @@ interface Samling {
 
 /**
  * Handlingslistan för turen. Varje rad i matplanen inom turens dagar köps av den som bär den, i så många portioner
- * som det är personer som äter den. Hela turen köps på samma sätt, men en rad som delas är en enda mängd för hela
- * gruppen. Samma vara hos samma köpare blir en rad, med mängderna ihopslagna. Det som ingen bär hamnar hos ingen
+ * som det är personer som äter den. Hela turen köps på samma sätt, per person och vandringsdag, och en rad som delas
+ * är en enda mängd för hela gruppen. Samma vara hos samma köpare blir en rad, med mängderna ihopslagna. Det som ingen bär hamnar hos ingen
  * (köpare null). Extra mängd på en vara (till exempel kaffe) köps av varans ansvariga.
  */
 export function handlingslista(data: Matdata & { klart: readonly InkopKlart[] }, dagar: readonly Matdag[], personer: readonly string[]): Handlarad[] {
   const finns = new Set(dagar.map((d) => d.dag))
+  const vandringsdagar = dagar.filter((d) => !d.reserv).length
   const ratter = new Map(data.ratter.map((r) => [r.id, r]))
   const varor = new Map(data.varor.map((v) => [v.id, v]))
   const samlingar = new Map<string, Samling>()
@@ -163,16 +164,15 @@ export function handlingslista(data: Matdata & { klart: readonly InkopKlart[] },
   }
 
   const rader = [
-    ...data.maltider.filter((m) => finns.has(m.dag)).map((m) => ({ ...m, delas: false })),
-    ...(data.turmat ?? []),
+    ...data.maltider.filter((m) => finns.has(m.dag)).map((m) => ({ ...m, turen: false, delas: false })),
+    ...(data.turmat ?? []).map((m) => ({ ...m, turen: true })),
   ]
   for (const m of rader) {
     const ratt = ratter.get(m.ratt_id)
     if (!ratt) continue
     const atare = atareFor(m.id, data.atare, personer).length
     if (atare === 0) continue
-    // En rad som delas är en mängd för hela gruppen: en portion, hur många som än äter.
-    const n = m.delas ? 1 : atare
+    const n = m.turen ? turportioner(m.delas, atare, vandringsdagar) : atare
     const kopare = m.bars_av ?? null
     if (ratt.matprodukt_id) {
       samling('pase', ratt.id, kopare).portioner += n

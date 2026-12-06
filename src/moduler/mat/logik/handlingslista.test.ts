@@ -123,7 +123,7 @@ describe('handlingslista', () => {
     expect(hitta(rader, 'Havregryn', 'anna')).toMatchObject({ mangd: '2,52 kg', gram: 2520 })
   })
 
-  it('tar med Hela turen: en mängd för gruppen när raden delas, annars en portion per ätare, och vikten hos den som bär', () => {
+  it('tar med Hela turen: en mängd för gruppen när raden delas, annars per ätare och vandringsdag, och vikten hos den som bär', () => {
     const turmat = [
       { id: 't1', ratt_id: 'Gröt', sortering: 0, bars_av: 'erik', delas: true },
       { id: 't2', ratt_id: 'Pannkakor', sortering: 1, bars_av: 'anna', delas: false },
@@ -132,8 +132,8 @@ describe('handlingslista', () => {
     const rader = handlingslista(d, dagar, personer)
     // Gröten delas: 90 g havregryn för hela gruppen, inte gånger tre.
     expect(hitta(rader, 'Havregryn', 'erik')).toMatchObject({ mangd: '90 g', gram: 90 })
-    // Pannkakorna äts bara av Lisa: en portion.
-    expect(hitta(rader, 'Mjölk', 'anna')).toMatchObject({ mangd: '3 dl' })
+    // Pannkakorna äts bara av Lisa: en portion per dag i två vandringsdagar.
+    expect(hitta(rader, 'Mjölk', 'anna')).toMatchObject({ mangd: '6 dl' })
     const vikt = matviktPerBarare(d, dagar, personer)
     // Gröten är 90 g havregryn och 100 g mjölk, och Erik har också 200 g kaffe som varans ansvariga.
     expect(vikt.perBarare.get('erik')).toBe(390)

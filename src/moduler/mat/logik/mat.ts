@@ -395,6 +395,15 @@ export interface Barrad {
 }
 
 /**
+ * Portionerna för en sak i Hela turen: per person och vandringsdag gånger ätarna och dagarna, eller en enda mängd för
+ * hela gruppen när raden delas. En tur utan vandringsdagar räknas som en dag.
+ */
+export function turportioner(delas: boolean, atare: number, vandringsdagar: number): number {
+  if (atare <= 0) return 0
+  return delas ? 1 : atare * Math.max(1, vandringsdagar)
+}
+
+/**
  * Vem bär vad: varje rad i matplanen inom turens dagar, ihopslagen per rätt och bärare, också egna rätter
  * utan ingredienser. Ordningen är den ordning rätterna äts första gången. Hela turen kommer sist, för sig.
  */

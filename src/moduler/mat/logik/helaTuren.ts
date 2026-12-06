@@ -1,39 +1,54 @@
 // Hela turen: mat som ska med men inte hör till en måltid, som snacks, fika och basvaror. Rena funktioner utan databas.
 //
 // En sak i Hela turen är en egen rätt med en ingrediens, i en rad i maltider utan dag (Turmatrad). Mängden gäller per
-// person, eller för hela gruppen när raden delas.
+// person och vandringsdag, eller för hela gruppen när raden delas.
 import { arEnhet, type Enhet } from './handla'
-import { atareFor, gramFor, rattPerPortion, tolkaTal, type Matdata, type TolkadIngrediens } from './mat'
+import { atareFor, gramFor, rattPerPortion, tolkaTal, turportioner, type Matdata, type TolkadIngrediens } from './mat'
 import { gramPerEnhet } from './vanligaIngredienser'
 import { summeraMangder } from './handlingslista'
 
-/** Ett snabbval: namnet på saken och den vanliga ingrediensen den kopplas till, så att energi och vikt följer med. */
+/**
+ * Ett snabbval: namnet på saken, den vanliga ingrediensen den kopplas till, så att energi och vikt följer med, och en
+ * förifylld mängd per person och vandringsdag.
+ */
 export interface Snabbval {
   namn: string
   /** Namnet i de vanliga ingredienserna (vanliga-ingredienser.csv), eller null när det inte finns något bra. */
   vanlig: string | null
-  /** Enheten som föreslås. */
   enhet: Enhet
+  /** Mängden per person och vandringsdag. För en sak som delas räknas den om till hela gruppen, se snabbmangd. */
+  perDag: number
+  /** Gäller hela gruppen från början, som basvarorna. */
+  delas: boolean
 }
 
-/** Det vanliga i Hela turen, i den ordning knapparna står. */
+/** Det vanliga i Hela turen, i den ordning knapparna står. Snacks räknas per person, basvarorna för gruppen. */
 export const SNABBVAL: readonly Snabbval[] = [
-  { namn: 'Choklad', vanlig: 'Mjölkchoklad', enhet: 'g' },
-  { namn: 'Nötter', vanlig: 'Nötter', enhet: 'dl' },
-  { namn: 'Godis', vanlig: 'Godis', enhet: 'g' },
-  { namn: 'Chips', vanlig: 'Chips', enhet: 'g' },
-  { namn: 'Kaffe', vanlig: 'Snabbkaffe', enhet: 'tsk' },
-  { namn: 'Te', vanlig: null, enhet: 'st' },
-  { namn: 'Kryddor', vanlig: null, enhet: 'g' },
+  { namn: 'Choklad', vanlig: 'Mjölkchoklad', enhet: 'g', perDag: 50, delas: false },
+  { namn: 'Nötter', vanlig: 'Nötter', enhet: 'g', perDag: 50, delas: false },
+  { namn: 'Godis', vanlig: 'Godis', enhet: 'g', perDag: 50, delas: false },
+  { namn: 'Chips', vanlig: 'Chips', enhet: 'g', perDag: 30, delas: false },
+  { namn: 'Kaffe', vanlig: 'Snabbkaffe', enhet: 'tsk', perDag: 2, delas: true },
+  { namn: 'Te', vanlig: null, enhet: 'st', perDag: 2, delas: true },
+  { namn: 'Kryddor', vanlig: null, enhet: 'g', perDag: 2, delas: true },
 ]
 
-/** Det som behövs ur en vanlig ingrediens: näringen och vikten per st och dl. */
+/**
+ * Den förifyllda mängden för ett snabbval: per person och dag, eller för en sak som delas, så mycket som ätarna
+ * behöver under vandringsdagarna (Kaffe 2 tsk för 4 personer i 5 dagar blir 40 tsk).
+ */
+export function snabbmangd(s: Snabbval, delas: boolean, atare: number, vandringsdagar: number): number {
+  return delas ? s.perDag * Math.max(1, atare) * Math.max(1, vandringsdagar) : s.perDag
+}
+
+/** Det som behövs ur ett val i sökningen: namnet, näringen, vikten per st och dl och varan i varukatalogen. */
 export interface Koppling {
   namn: string
   kcal_per_100g: number | null
   protein_per_100g: number | null
   gPerSt: number | null
   gPerDl: number | null
+  varukatalogId?: string | null
 }
 
 /** Fälten i formuläret för en sak i Hela turen. */
@@ -45,10 +60,16 @@ export interface Turfalt {
 
 export const MAX_TURNAMN = 80
 
-/** Valet för en sak i Hela turen: mängden gäller per person eller för hela gruppen (delas). */
+/** Valet för en sak i Hela turen: mängden gäller per person och vandringsdag, eller för hela gruppen (delas). */
 export const MANGDVAL = [
-  { varde: 'person', namn: 'Per person' },
+  { varde: 'person', namn: 'Per person och dag' },
   { varde: 'grupp', namn: 'För hela gruppen' },
+] as const
+
+/** Vem ska ha det: alla i turen eller bara den som lägger till. Välj personer är ett tredje läge utan segment. */
+export const VEMVAL = [
+  { varde: 'alla', namn: 'Alla' },
+  { varde: 'jag', namn: 'Bara jag' },
 ] as const
 
 /**
@@ -85,13 +106,14 @@ export function tolkaTurfalt(f: Turfalt, koppling: Koppling | null): { ok: true;
         gram,
         kcalPer100g: koppling?.kcal_per_100g ?? null,
         proteinPer100g: koppling?.protein_per_100g ?? null,
+        varukatalogId: koppling?.varukatalogId ?? null,
       },
     ],
   }
 }
 
 /**
- * Mängden för en sak som den står i listan: "10 st för gruppen" eller "50 g per person". Flera ingredienser slås ihop.
+ * Mängden för en sak som den står i listan: "10 st för gruppen" eller "50 g per person och dag". Flera ingredienser slås ihop.
  * null när ingen mängd är angiven.
  */
 export function turmangd(rattId: string, delas: boolean, data: Pick<Matdata, 'ingredienser'>): string | null {
@@ -99,11 +121,12 @@ export function turmangd(rattId: string, delas: boolean, data: Pick<Matdata, 'in
     .filter((i) => i.ratt_id === rattId && i.mangd !== null && i.enhet !== null)
     .map((i) => ({ mangd: i.mangd!, enhet: i.enhet! }))
   if (mangder.length === 0) return null
-  return `${summeraMangder(mangder)} ${delas ? 'för gruppen' : 'per person'}`
+  return `${summeraMangder(mangder)} ${delas ? 'för gruppen' : 'per person och dag'}`
 }
 
 /**
- * Energin i Hela turen per person och vandringsdag: allt som äts, delat med personerna och dagarna. minst när någon
+ * Energin i Hela turen per person och vandringsdag: allt som äts under turen (per person och dag gånger ätarna och
+ * dagarna, eller en mängd för gruppen), delat med personerna och dagarna. minst när någon
  * sak saknar energi, eftersom den då inte räknas. null när Hela turen är tom eller turen saknar personer eller dagar.
  */
 export function helaTurensEnergi(data: Matdata, personer: readonly string[], vandringsdagar: number): { kcal: number; minst: boolean } | null {
@@ -121,7 +144,7 @@ export function helaTurensEnergi(data: Matdata, personer: readonly string[], van
     // En egen rätt utan ingredienser har okänd energi, inte noll.
     const utan = !ratt.matprodukt_id && !data.ingredienser.some((i) => i.ratt_id === ratt.id)
     if (portion.ofullstandig || utan) minst = true
-    kcal += portion.kcal * (m.delas ? 1 : n)
+    kcal += portion.kcal * turportioner(m.delas, n, vandringsdagar)
   }
   return { kcal: kcal / personer.length / vandringsdagar, minst }
 }
