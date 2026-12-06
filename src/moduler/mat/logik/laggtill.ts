@@ -2,7 +2,7 @@
 import { varningar, type Behov } from './kost'
 import { PASAR_TILL, paseMatchar, pasnamn } from './mat'
 import type { Katalogrecept } from './receptkatalog'
-import { allaOrdFinns, sokorden } from '@/lib/sok'
+import { sokniva } from '@/lib/sok'
 import { uppraknade } from '@/lib/texter'
 import type { Maltid, Matprodukt, Ratt, Recept, Skafferiratt } from '@/lib/typer'
 
@@ -57,16 +57,13 @@ export function passarInteText(namn: readonly string[]): string | null {
 }
 
 /**
- * Hur väl en text passar det man har skrivit: 3 när texten börjar med det, 2 när ett ord i texten börjar med första
- * sökordet, 1 när alla sökord finns någonstans, och 0 annars.
+ * Hur väl en text passar det man har skrivit, i sökordningen från sokniva men med högst först: 5 när texten är exakt
+ * det, 4 när första ordet är det, 3 för ett sammansatt ord som slutar på det, 2 när första ordet börjar på det, 1
+ * när det finns någon annanstans, och 0 annars.
  */
 export function traffpoang(text: string, sok: string): number {
-  const s = sok.trim().toLowerCase()
-  if (!s || !allaOrdFinns(text, s)) return 0
-  const t = text.toLowerCase()
-  if (t.startsWith(s)) return 3
-  const forsta = sokorden(s)[0]
-  return t.split(/[^\p{L}\p{N}]+/u).some((o) => o.startsWith(forsta)) ? 2 : 1
+  const n = sokniva(text, sok)
+  return n === null ? 0 : 5 - n
 }
 
 const egnaRatter = (ratter: readonly Ratt[]) => ratter.filter((r) => !r.matprodukt_id)

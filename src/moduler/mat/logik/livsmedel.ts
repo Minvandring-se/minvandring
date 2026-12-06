@@ -3,7 +3,7 @@
 
 import { arMatratt } from './livsmedelsgrupper'
 import type { Livsmedel, Tillstand } from '@/lib/typer'
-import { ord } from '@/lib/sok'
+import { ord, sokniva } from '@/lib/sok'
 
 export type { Livsmedel, Tillstand }
 
@@ -52,35 +52,22 @@ export function monsterForDatabasen(sok: string): string[] | null {
 }
 
 /**
- * De bästa förslagen för det man har skrivit.
- * - Alla ord man skrivit måste finnas i namnet, eller så måste det man skrivit finnas i namnet när mellanslagen tas
- *   bort på båda håll ("älgfärs" hittar "Älg färs rå", "ren kött" hittar "Renkött").
- * - Först ett namn som är exakt det man skrivit ("Gurka" före "Gurka rå" och "Gurka inlagd"), sedan namn som börjar
- *   med det, sedan namn där ett ord börjar med det första sökordet, sedan övriga.
- * - Vid lika träff kommer torrt före rått före okänt före tillagat, eftersom man packar torr vikt, och sedan kortare namn.
- * - Råvaror kommer före maträtter (arMatratt), eftersom man oftast skriver in det man själv köper och lagar.
+ * De bästa förslagen för det man har skrivit, i sökordningen från sokniva: exakt, sammansatt ord som slutar på
+ * sökningen, ord som börjar på den och sist namn som bara innehåller den.
+ * - Ett namn som är exakt det man skrivit och ett namn vars första ord är det räknas som samma nivå här, så att
+ *   råvaror kommer före maträtter (arMatratt) även när maträtten heter exakt så ("Pasta okokt" före rätten "Pasta").
+ * - Vid lika träff kommer råvaror före maträtter, sedan hela namnet före första ordet ("Gurka" före "Gurka rå"),
+ *   sedan torrt före rått före okänt före tillagat, eftersom man packar torr vikt, och sist kortare namn.
  */
 export function rangordnaLivsmedel<T extends Pick<Livsmedel, 'namn' | 'tillstand'> & { grupp?: string | null }>(kandidater: readonly T[], sok: string, max = 5): T[] {
-  const sokord = ord(sok)
-  if (sokord.length === 0) return []
-  const fras = sokord.join(' ')
-  const sokIhop = sokord.join('')
-  const traff = (namn: string): number | null => {
-    const namnord = ord(namn)
-    const namnIhop = namnord.join('')
-    if (!sokord.every((s) => namnord.join(' ').includes(s)) && !namnIhop.includes(sokIhop)) return null
-    if (namnord.join(' ') === fras || namnIhop === sokIhop) return 0
-    if (namnord.join(' ').startsWith(fras) || namnIhop.startsWith(sokIhop)) return 1
-    if (namnord.some((o) => o.startsWith(sokord[0]))) return 2
-    return 3
-  }
   return kandidater
     .flatMap((k) => {
-      const t = traff(k.namn)
+      const t = sokniva(k.namn, sok)
       return t === null ? [] : [{ k, t }]
     })
     .sort(
       (a, b) =>
+        Math.max(1, a.t) - Math.max(1, b.t) ||
         Number(arMatratt(a.k.grupp ?? null)) - Number(arMatratt(b.k.grupp ?? null)) ||
         a.t - b.t ||
         TILLSTAND_ORDNING[a.k.tillstand ?? 'okant'] - TILLSTAND_ORDNING[b.k.tillstand ?? 'okant'] ||

@@ -53,11 +53,12 @@ describe('rangordnaLivsmedel', () => {
     l('Sallad m. pasta', null),
   ]
 
-  it('sätter namn som börjar med sökordet först och torrt före tillagat', () => {
-    expect(rangordnaLivsmedel(kandidater, 'pasta').map((x) => x.namn)).toEqual([
+  it('följer sökordningen, och sätter torrt före tillagat på samma nivå', () => {
+    expect(rangordnaLivsmedel(kandidater, 'pasta', 6).map((x) => x.namn)).toEqual([
       'Pasta okokt',
       'Pasta fullkorn okokt',
       'Pasta kokt u. salt',
+      'Fullkornspasta okokt',
       'Pastagratäng makaronipudding',
       'Sallad m. pasta',
     ])
@@ -91,7 +92,7 @@ describe('rangordnaLivsmedel', () => {
   it('sätter ett namn som är exakt det man skrivit före varianter, oavsett tillstånd', () => {
     const gronsaker = [l('Gurka inlagd', null), l('Gurka rå', 'ra'), l('Gurka', null), l('Morotskaka', null), l('Morot', null), l('Morot kokt', 'tillagad'), l('Valnötter', null), l('Valnötter rostade', null)]
     expect(rangordnaLivsmedel(gronsaker, 'gurka')[0].namn).toBe('Gurka')
-    expect(rangordnaLivsmedel(gronsaker, 'Morot').map((x) => x.namn)).toEqual(['Morot', 'Morotskaka', 'Morot kokt'])
+    expect(rangordnaLivsmedel(gronsaker, 'Morot').map((x) => x.namn)).toEqual(['Morot', 'Morot kokt', 'Morotskaka'])
     expect(rangordnaLivsmedel(gronsaker, 'valnötter')[0].namn).toBe('Valnötter')
   })
 
