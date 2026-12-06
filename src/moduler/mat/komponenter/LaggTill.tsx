@@ -410,8 +410,7 @@ export function LaggTill({
         </form>
         <Valchips
           etikett="Visa"
-          alla={s ? `Alla ${antalPerFlik.alla}` : 'Alla'}
-          val={FLIKAR.filter((f) => f.nyckel !== 'alla').map((f) => ({ nyckel: f.nyckel, namn: s ? `${f.namn} ${antalPerFlik[f.nyckel]}` : f.namn }))}
+          val={FLIKAR.map((f) => ({ nyckel: f.nyckel, namn: s ? `${f.namn} ${antalPerFlik[f.nyckel]}` : f.namn }))}
           vald={flik === 'alla' ? '' : flik}
           onValj={(n) => {
             setFlik((n || 'alla') as Flik)
@@ -452,20 +451,19 @@ export function LaggTill({
 
 /** Texten i en flik som inte har något att visa innan man har skrivit något. */
 const TOMT_UTAN_SOK: Record<Flik, string> = {
-  alla: 'Skriv vad det blir. Påsar ur katalogen, butiksvaror, turens egna rätter och recept föreslås medan du skriver.',
+  alla: 'Skriv vad det blir. Frystorkat ur katalogen, butiksvaror, turens egna rätter och recept föreslås medan du skriver.',
   recept: 'Du har inga recept än. Skriv för att söka bland MinVandrings recept.',
-  pasar: 'Skriv för att söka bland påsarna i katalogen.',
-  butik: 'Skriv för att söka bland butiksvarorna, till exempel Bullens eller Polarbröd.',
-  skafferi: 'Du har inget hemma i skafferiet som passar här.',
+  pasar: 'Skriv för att söka bland det frystorkade i katalogen.',
+  skafferi: 'Du har inget i Mitt skafferi som passar här.',
 }
 
 /** En flik utan träffar: det står så, och en knapp leder till fliken med flest träffar. */
 function TomFlik({ flik, sok, antal, onVisa }: { flik: Exclude<Flik, 'alla'>; sok: string; antal: Record<Flik, number>; onVisa: (f: Flik) => void }) {
-  const basta = FLIKAR.filter((f) => f.nyckel !== 'alla' && f.nyckel !== flik && antal[f.nyckel] > 0).sort((a, b) => antal[b.nyckel] - antal[a.nyckel])[0]
+  const basta = FLIKAR.filter((f) => f.nyckel !== flik && antal[f.nyckel] > 0).sort((a, b) => antal[b.nyckel] - antal[a.nyckel])[0]
   return (
     <div className="space-y-2">
       <p className="text-sm text-muted-foreground">
-        Inga {FLIKORD[flik]} för ”{sok}”.
+        {FLIKORD[flik]} för ”{sok}”.
       </p>
       {basta && (
         <Button variant="outline" onClick={() => onVisa(basta.nyckel)}>

@@ -132,20 +132,18 @@ export function forslag(sok: string, k: Kallor): Forslag[] {
   return ut
 }
 
-/** Flikarna under sökfältet i Lägg till. */
+/** Filtren under sökfältet i Lägg till. Inget valt filter ('alla') visar allt, också butiksvarorna. */
 export const FLIKAR = [
-  { nyckel: 'alla', namn: 'Alla' },
   { nyckel: 'recept', namn: 'Recept' },
-  { nyckel: 'pasar', namn: 'Påsar' },
-  { nyckel: 'butik', namn: 'Butiksvaror' },
-  { nyckel: 'skafferi', namn: 'I skafferiet' },
+  { nyckel: 'pasar', namn: 'Frystorkat' },
+  { nyckel: 'skafferi', namn: 'Mitt skafferi' },
 ] as const
-export type Flik = (typeof FLIKAR)[number]['nyckel']
+export type Flik = 'alla' | (typeof FLIKAR)[number]['nyckel']
 
-/** "påsar" i "Inga påsar för …" och "1 träff i Påsar". */
-export const FLIKORD: Record<Exclude<Flik, 'alla'>, string> = { recept: 'recept', pasar: 'påsar', butik: 'butiksvaror', skafferi: 'saker i skafferiet' }
+/** Början på "Inga recept för …" när ett filter saknar träffar. */
+export const FLIKORD: Record<Exclude<Flik, 'alla'>, string> = { recept: 'Inga recept', pasar: 'Inget frystorkat', skafferi: 'Inget i Mitt skafferi' }
 
-/** Om förslaget hör till fliken. Fritexten hör till alla flikar, och turens egna rätter bara till Alla. */
+/** Om förslaget hör till filtret. Fritexten hör till alla, och turens egna rätter och butiksvarorna bara till inget filter. */
 export function iFlik(f: Forslag, flik: Flik): boolean {
   switch (flik) {
     case 'alla':
@@ -154,8 +152,6 @@ export function iFlik(f: Forslag, flik: Flik): boolean {
       return f.typ === 'fritext' || f.typ === 'recept' || f.typ === 'katalogrecept'
     case 'pasar':
       return f.typ === 'fritext' || f.typ === 'pase'
-    case 'butik':
-      return f.typ === 'fritext' || f.typ === 'butik'
     case 'skafferi':
       return f.typ === 'fritext' || f.typ === 'hemma' || (f.typ === 'pase' && f.hemma > 0)
   }
@@ -174,7 +170,7 @@ export function forslagIFlik(alla: readonly Forslag[], flik: Flik): Forslag[] {
 /** Antalet träffar i varje flik, utan fritexten och turens egna rätter. */
 export function antalIFlikar(alla: readonly Forslag[]): Record<Flik, number> {
   const antal = (flik: Flik) => alla.filter((f) => f.typ !== 'fritext' && (flik === 'alla' ? f.typ !== 'egen' : iFlik(f, flik))).length
-  return { alla: antal('alla'), recept: antal('recept'), pasar: antal('pasar'), butik: antal('butik'), skafferi: antal('skafferi') }
+  return { alla: antal('alla'), recept: antal('recept'), pasar: antal('pasar'), skafferi: antal('skafferi') }
 }
 
 /**
@@ -182,7 +178,6 @@ export function antalIFlikar(alla: readonly Forslag[]): Record<Flik, number> {
  * och de andra det i forslagUtanSok som hör till fliken. Butiksvarorna visas först när man söker.
  */
 export function grupperIFlik(k: Kallor, flik: Flik): Forslagsgrupp[] {
-  if (flik === 'butik') return []
   if (flik === 'recept') {
     const namnordning = <T extends { namn: string }>(l: readonly T[]) => [...l].sort((a, b) => a.namn.localeCompare(b.namn, 'sv'))
     return [
@@ -212,7 +207,7 @@ export function forslagUtanSok(k: Kallor): Forslagsgrupp[] {
   const namn = (id: string) => (perId.get(id)?.svenskt_namn ?? perId.get(id)?.namn ?? '')
   const iNamnordning = (ids: Iterable<string>) => [...ids].sort((a, b) => namn(a).localeCompare(namn(b), 'sv'))
   const grupper: Forslagsgrupp[] = [
-    { rubrik: 'Hemma', forslag: [...k.ratterHemma.map((r): Forslag => ({ typ: 'hemma', nyckel: `hemma:${r.id}`, ratt: r })), ...pasar(iNamnordning(k.hemma.keys()))] },
+    { rubrik: 'Mitt skafferi', forslag: [...k.ratterHemma.map((r): Forslag => ({ typ: 'hemma', nyckel: `hemma:${r.id}`, ratt: r })), ...pasar(iNamnordning(k.hemma.keys()))] },
     { rubrik: 'Turens egna rätter', forslag: egnaRatter(k.ratter).map((r): Forslag => ({ typ: 'egen', nyckel: `egen:${r.id}`, ratt: r })) },
     { rubrik: 'Favoriter', forslag: pasar(iNamnordning(k.favoriter)) },
     { rubrik: 'Senast använda', forslag: pasar(k.senast) },

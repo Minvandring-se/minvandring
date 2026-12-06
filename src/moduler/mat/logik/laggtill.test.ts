@@ -96,7 +96,7 @@ describe('forslagUtanSok', () => {
   it('visar hemma, turens egna rätter, favoriter och senast använda, varje sak en gång', () => {
     const g = forslagUtanSok(kallor())
     expect(g.map((x) => [x.rubrik, x.forslag.map((f) => f.nyckel)])).toEqual([
-      ['Hemma', ['hemma:h-gryta', 'pase:p-gryta2']],
+      ['Mitt skafferi', ['hemma:h-gryta', 'pase:p-gryta2']],
       ['Turens egna rätter', ['egen:r-pannkaka']],
       ['Favoriter', ['pase:p-musli']],
       ['Senast använda', ['pase:p-pasta']],
@@ -148,25 +148,28 @@ const bullens = {
   spar: [],
 } as Katalogforslag
 
-describe('flikarna i Lägg till', () => {
+describe('filtren i Lägg till', () => {
   it('tar med butiksvarorna sist i Alla och hittar Bullens', () => {
     const f = forslag('bullens', kallor({ butiksvaror: [bullens] }))
     expect(f.map((x) => x.nyckel)).toEqual(['fritext', 'butik:v-bullens'])
   })
 
-  it('har fritexten först i Alla och sist i de andra flikarna', () => {
+  it('har fritexten först utan filter och sist i filtren', () => {
     const f = forslag('gryta', kallor({ butiksvaror: [] }))
     expect(forslagIFlik(f, 'alla')[0].typ).toBe('fritext')
     expect(forslagIFlik(f, 'recept').map((x) => x.typ)).toEqual(['recept', 'katalogrecept', 'fritext'])
     expect(forslagIFlik(f, 'pasar').map((x) => x.typ)).toEqual(['pase', 'pase', 'fritext'])
     // I skafferiet: rätten hemma och påsen man har två av.
     expect(forslagIFlik(f, 'skafferi').map((x) => x.nyckel)).toEqual(['hemma:h-gryta', 'pase:p-gryta2', 'fritext'])
-    expect(forslagIFlik(f, 'butik').map((x) => x.typ)).toEqual(['fritext'])
   })
 
   it('räknar träffarna per flik utan fritexten', () => {
-    expect(antalIFlikar(forslag('gryta', kallor()))).toEqual({ alla: 5, recept: 2, pasar: 2, butik: 0, skafferi: 2 })
-    expect(antalIFlikar(forslag('bullens', kallor({ butiksvaror: [bullens] })))).toEqual({ alla: 1, recept: 0, pasar: 0, butik: 1, skafferi: 0 })
+    expect(antalIFlikar(forslag('gryta', kallor()))).toEqual({ alla: 5, recept: 2, pasar: 2, skafferi: 2 })
+    // Butiksvarorna har inget eget filter, men räknas och visas när inget filter är valt.
+    expect(antalIFlikar(forslag('bullens', kallor({ butiksvaror: [bullens] })))).toEqual({ alla: 1, recept: 0, pasar: 0, skafferi: 0 })
+    const f = forslag('bullens', kallor({ butiksvaror: [bullens] }))
+    expect(forslagIFlik(f, 'alla').map((x) => x.nyckel)).toContain('butik:v-bullens')
+    expect(forslagIFlik(f, 'pasar').map((x) => x.nyckel)).not.toContain('butik:v-bullens')
   })
 
   it('visar recept i bokstavsordning och skafferiet utan sökning, och inga butiksvaror', () => {
@@ -174,9 +177,8 @@ describe('flikarna i Lägg till', () => {
       ['Dina recept', ['recept:rec-gryta']],
       ['MinVandrings recept', ['katalogrecept:kat-gryta']],
     ])
-    expect(grupperIFlik(kallor(), 'skafferi').map((g) => [g.rubrik, g.forslag.map((f) => f.nyckel)])).toEqual([['Hemma', ['hemma:h-gryta', 'pase:p-gryta2']]])
-    expect(grupperIFlik(kallor(), 'pasar').map((g) => g.rubrik)).toEqual(['Hemma', 'Favoriter', 'Senast använda'])
-    expect(grupperIFlik(kallor(), 'butik')).toEqual([])
+    expect(grupperIFlik(kallor(), 'skafferi').map((g) => [g.rubrik, g.forslag.map((f) => f.nyckel)])).toEqual([['Mitt skafferi', ['hemma:h-gryta', 'pase:p-gryta2']]])
+    expect(grupperIFlik(kallor(), 'pasar').map((g) => g.rubrik)).toEqual(['Mitt skafferi', 'Favoriter', 'Senast använda'])
   })
 })
 
