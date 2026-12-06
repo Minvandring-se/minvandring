@@ -134,8 +134,16 @@ describe('matPerDag', () => {
 })
 
 describe('kostbehovPerPerson', () => {
-  it('tar bara med dem som har angett kostbehov', () => {
-    const k = (id: string, over: Partial<Kostbehov>): Kostbehov => ({ deltagare_id: id, vegetarisk: false, vegansk: false, utan: [], samtycke_tid: '', ...over })
-    expect(kostbehovPerPerson([k('a', { vegetarisk: true }), k('b', {})], deltagare)).toEqual([{ namn: 'Anna', text: 'Vegetarisk' }])
+  const k = (id: string, over: Partial<Kostbehov>): Kostbehov => ({ deltagare_id: id, vegetarisk: false, vegansk: false, utan: [], samtycke_tid: '', ...over })
+
+  it('har en rad per person i deltagarnas ordning, utan hundar', () => {
+    expect(kostbehovPerPerson([k('b', {}), k('a', { vegetarisk: true, utan: ['gluten'] })], deltagare)).toEqual([
+      { id: 'a', namn: 'Anna', kost: { etiketter: ['Vegetarisk', 'Tål inte gluten'], tom: null } },
+      { id: 'b', namn: 'Bo', kost: { etiketter: [], tom: 'Inga kostbehov' } },
+    ])
+  })
+
+  it('skriver Inte angett för den som inte har svarat', () => {
+    expect(kostbehovPerPerson([], deltagare).map((p) => p.kost.tom)).toEqual(['Inte angett', 'Inte angett'])
   })
 })

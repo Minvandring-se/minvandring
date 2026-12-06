@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { arAllergen, behovstext, laktos, TAL_INTE, filterForGruppen, filterText, kostetiketter, kostkalla, kostsvar, kostsvarText, passarFilter, skalForPerson, varningar, varningarForRatt, type Behov, type Kostinfo } from './kost'
+import { arAllergen, laktos, TAL_INTE, filterForGruppen, filterText, kostetiketter, kostkalla, kostrad, passarFilter, skalForPerson, varningar, varningarForRatt, type Behov, type Kostinfo } from './kost'
 
 const kand: Kostinfo = { vegetarisk: true, vegansk: false, glutenfri: true, laktosfri: true, allergener: ['soja', 'selleri'] }
 const okand: Kostinfo = { vegetarisk: null, vegansk: null, glutenfri: null, laktosfri: null, allergener: null }
@@ -143,42 +143,19 @@ describe('laktos', () => {
   })
 })
 
-describe('behovstext', () => {
-  it('räknar upp kostval och det man inte tål, med laktos för sig', () => {
-    expect(behovstext(behov('Lisa', { vegetarisk: true, utan: ['sesam', 'notter', 'gluten'] }))).toBe('Vegetarisk, tål inte gluten, nötter och sesam')
-    expect(behovstext(behov('Erik', { utan: ['laktos', 'mjolk'] }))).toBe('Tål inte mjölk och laktos')
-  })
-
-  it('skriver bara vegansk när personen är både vegetarian och vegan', () => {
-    expect(behovstext(behov('Lisa', { vegetarisk: true, vegansk: true }))).toBe('Vegansk')
-  })
-
-  it('börjar med versal även när det bara finns allergener', () => {
-    expect(behovstext(behov('Lisa', { utan: ['jordnotter'] }))).toBe('Tål inte jordnötter')
-  })
-
-  it('är tom utan behov', () => {
-    expect(behovstext(behov('Lisa'))).toBe('')
-  })
-})
-
-describe('kostsvar', () => {
+describe('kostrad', () => {
   const inga = { vegetarisk: false, vegansk: false, utan: [] }
 
-  it('skiljer på att inte ha svarat och att ha sagt att man inte har några kostbehov', () => {
-    expect(kostsvar({ user_id: 'u' }, undefined)).toEqual({ lage: 'inte-svarat' })
-    expect(kostsvar({ user_id: 'u' }, inga)).toEqual({ lage: 'inga' })
-    expect(kostsvarText({ lage: 'inte-svarat' })).toBe('Har inte angett något än')
-    expect(kostsvarText({ lage: 'inga' })).toBe('Inga kostbehov')
+  it('skiljer på att inte ha angett något och att ha sagt att man inte har några kostbehov', () => {
+    expect(kostrad(undefined)).toEqual({ etiketter: [], tom: 'Inte angett' })
+    expect(kostrad(inga)).toEqual({ etiketter: [], tom: 'Inga kostbehov' })
   })
 
-  it('visar kostbehoven som text', () => {
-    const svar = kostsvar({ user_id: 'u' }, { ...inga, utan: ['gluten', 'notter'] })
-    expect(svar).toEqual({ lage: 'behov', text: 'Tål inte gluten och nötter' })
-  })
-
-  it('säger att en person utan konto kan fylla i själv', () => {
-    expect(kostsvar({ user_id: null }, undefined)).toEqual({ lage: 'utan-konto' })
+  it('visar kostbehoven som etiketter', () => {
+    expect(kostrad({ ...inga, vegansk: true, vegetarisk: true, utan: ['gluten', 'notter'] })).toEqual({
+      etiketter: ['Vegansk', 'Tål inte gluten', 'Tål inte nötter'],
+      tom: null,
+    })
   })
 })
 

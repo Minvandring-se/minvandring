@@ -128,7 +128,7 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
   const [fel, setFel] = useState<string | null>(null)
   // En kort text om vad som hände när ett recept lades i turen och namnet redan fanns.
   const [besked, setBesked] = useState<string | null>(null)
-  // Räknas upp när statusraden leder till kostbehoven, så att de fälls ut.
+  // Räknas upp när statusraden leder till kostbehoven, så att de visas och ens egen knapp får fokus.
   const [visaKost, setVisaKost] = useState(0)
   useEffect(() => {
     if (visaKost === 0) return
@@ -376,9 +376,8 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
           <div className="grid items-start gap-4 lg:grid-cols-2">
             <div id="kostbehov" className="min-w-0 scroll-mt-6">
               <Kostbehov
-                key={visaKost}
-                forstOppen={visaKost > 0}
                 deltagare={deltagare}
+                farger={folk.farger}
                 kostbehov={plan.kostbehov}
                 mittUserId={mittUserId}
                 profil={minProfilkost.lage.lage === 'klar' ? { varden: minProfilkost.lage.profil, dold: minProfilkost.lage.dold } : null}

@@ -31,6 +31,7 @@ export const SNABBVAL: readonly Snabbval[] = [
   { namn: 'Kaffe', vanlig: 'Snabbkaffe', enhet: 'tsk', perDag: 2, delas: true },
   { namn: 'Te', vanlig: null, enhet: 'st', perDag: 2, delas: true },
   { namn: 'Kryddor', vanlig: null, enhet: 'g', perDag: 2, delas: true },
+  { namn: 'Torkad frukt', vanlig: 'Torkad frukt', enhet: 'g', perDag: 50, delas: false },
 ]
 
 /**

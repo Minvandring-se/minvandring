@@ -147,9 +147,9 @@ export function LaggTillHelaTuren({
           <h3 id={`${id}-snabb`} className="font-sans text-sm font-medium">
             Vanligt
           </h3>
-          <div role="group" aria-labelledby={`${id}-snabb`} className="flex flex-wrap gap-2">
+          <div role="group" aria-labelledby={`${id}-snabb`} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {SNABBVAL.map((s) => (
-              <Button key={s.namn} type="button" variant="outline" aria-pressed={snabb?.namn === s.namn && lika(namn, s.namn)} onClick={() => valj(s)}>
+              <Button key={s.namn} type="button" variant="outline" className="w-full" aria-pressed={snabb?.namn === s.namn && lika(namn, s.namn)} onClick={() => valj(s)}>
                 {s.namn}
               </Button>
             ))}

@@ -233,17 +233,6 @@ export function varningarForRatt(delar: readonly (Kostinfo | null)[], behov: rea
   return [...ut, ...okant]
 }
 
-/** En persons kostbehov på en rad: "Vegetarisk, tål inte gluten och laktos". Tom text när inget är angivet. */
-export function behovstext(b: Omit<Behov, 'namn'>): string {
-  const val = PERSONKOST.filter((k) => b[k.nyckel]).map((k) => k.etikett.toLowerCase())
-  // Vegansk innebär vegetarisk, så det räcker att skriva vegansk.
-  const delar = b.vegansk ? val.filter((v) => v !== 'vegetarisk') : val
-  const utan = TAL_INTE.filter((a) => b.utan.includes(a.nyckel)).map((a) => a.etikett.toLowerCase())
-  if (utan.length) delar.push(`tål inte ${uppraknade(utan)}`)
-  const text = delar.join(', ')
-  return text.charAt(0).toUpperCase() + text.slice(1)
-}
-
 /** En persons kostbehov som etiketter: "Vegansk", "Tål inte gluten", "Tål inte laktos". Tom lista när inget är angivet. */
 export function kostetiketter(b: Omit<Behov, 'namn'>): string[] {
   const val = PERSONKOST.filter((k) => b[k.nyckel] && !(k.nyckel === 'vegetarisk' && b.vegansk)).map((k) => k.etikett)
@@ -272,25 +261,19 @@ export function kostkalla(rad: { fran_profil?: boolean } | undefined, profil: { 
 export const PROFILKOST_TEXT = 'Visas för deltagarna i turer du är med i, så att ni kan välja mat som passar.'
 
 /**
- * Vad en person har sagt om sina kostbehov i turen. Ingen rad betyder att personen inte har svarat, och en rad
- * utan val betyder att personen har sagt att den inte har några kostbehov.
+ * En persons kostbehov som de visas i matfliken och utskriften: etiketterna, eller en grå text när det inte finns
+ * några. Ingen rad betyder att personen inte har angett något, och en rad utan val att hen inte har några kostbehov.
  */
-export type Kostsvar = { lage: 'behov'; text: string } | { lage: 'inga' } | { lage: 'inte-svarat' } | { lage: 'utan-konto' }
-
-export function kostsvar(person: { user_id: string | null }, rad: Omit<Behov, 'namn'> | undefined): Kostsvar {
-  if (rad) {
-    const text = behovstext(rad)
-    return text ? { lage: 'behov', text } : { lage: 'inga' }
-  }
-  return person.user_id === null ? { lage: 'utan-konto' } : { lage: 'inte-svarat' }
+export interface Kostrad {
+  etiketter: string[]
+  /** Texten när etiketterna saknas, annars null. */
+  tom: string | null
 }
 
-/** Texten för ett svar: kostbehoven, "Inga kostbehov" eller att uppgifterna saknas. */
-export function kostsvarText(svar: Kostsvar): string {
-  if (svar.lage === 'behov') return svar.text
-  if (svar.lage === 'inga') return 'Inga kostbehov'
-  if (svar.lage === 'inte-svarat') return 'Har inte angett något än'
-  return 'Kan fylla i själv när hen har gått med'
+export function kostrad(rad: Omit<Behov, 'namn'> | undefined): Kostrad {
+  if (!rad) return { etiketter: [], tom: 'Inte angett' }
+  const etiketter = kostetiketter(rad)
+  return { etiketter, tom: etiketter.length > 0 ? null : 'Inga kostbehov' }
 }
 
 /** Filtret i ord, till exempel "Glutenfri, utan sesam". null utan filter. */
