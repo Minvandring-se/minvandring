@@ -57,17 +57,18 @@ export function HelaTurenBand({ band, data, onOppna }: { band: Turband; data: Ma
             const mangd = s.ensam ? [s.mangd, `bara ${namnFor(s.ensam)}`].filter(Boolean).join(', ') : s.mangd && `${s.mangd} per person`
             const innehall = (
               <>
-                <span className="min-w-0 flex-1">
-                  <Rattnamn namn={namn} className="line-clamp-2 font-medium break-words" />
-                  {mangd && <span className="block text-xs text-muted-foreground">{mangd}</span>}
-                </span>
-                <span className="flex shrink-0">
-                  <Barare barare={s.barsAv ? [s.barsAv] : []} namnFor={namnFor} farger={data.farger} storlek="stor" />
+                {/* Namnet överst över hela kortet, så att det får plats också två i bredd i mobilen. */}
+                <Rattnamn namn={namn} className="line-clamp-2 font-medium break-words" />
+                <span className="flex min-h-7 items-center justify-between gap-2">
+                  <span className="min-w-0 text-xs text-muted-foreground">{mangd}</span>
+                  <span className="flex shrink-0">
+                    <Barare barare={s.barsAv ? [s.barsAv] : []} namnFor={namnFor} farger={data.farger} storlek="stor" />
+                  </span>
                 </span>
                 <span className="sr-only">{`, ${(s.barsAv && bararText([s.barsAv], namnFor)) ?? 'ingen bär än'}`}</span>
               </>
             )
-            const stil = 'flex h-full min-h-13 w-full items-center gap-2 rounded-ruta px-3 py-2.5 text-left text-sm leading-snug'
+            const stil = 'flex h-full min-h-13 w-full flex-col justify-between gap-1 rounded-ruta px-3 py-2.5 text-left text-sm leading-snug'
             return (
               <li key={s.id} className="rounded-ruta border border-border bg-card shadow-soft">
                 {band.onVem ? (

@@ -1,6 +1,7 @@
 -- Snacks och fika per person för hela turen (matfliken): ett tredje läge för mängden i Hela turen, bredvid per person
 -- och vandringsdag och för hela gruppen (delas). Mängden räknas gånger ätarna men inte gånger dagarna, som en påse
--- nötter per person. Bara Hela turen har läget, och aldrig samtidigt som delas. Alla delar fungerar som per person och dag.
+-- nötter per person. Bara Hela turen har läget, och aldrig samtidigt som delas. Alla delar går att välja, som för per
+-- person och dag, eftersom mängden är i portioner.
 alter table public.maltider
   add column per_tur boolean not null default false,
   add constraint maltider_per_tur_bara_turen check (not per_tur or maltid = 'turen'),

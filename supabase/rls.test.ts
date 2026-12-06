@@ -7473,6 +7473,11 @@ describe('Snacks och fika per person för hela turen', () => {
     // Utan for_turen är det per person och dag, som förut.
     const choklad = await spara(PB, 'Choklad', false, false)
     expect(await rader('select per_tur from public.maltider where ratt_id = $1', [choklad])).toEqual([{ per_tur: false }])
+    // null räknas som false.
+    const godis = (
+      await som(PB, (tx) => tx.query<{ id: string }>(`select public.spara_egen_ratt($1::uuid, null, 'Godis', '[]'::jsonb, null, 'turen', 0, false, false, null) as id`, [tur]))
+    ).rows[0].id
+    expect(await rader('select per_tur from public.maltider where ratt_id = $1', [godis])).toEqual([{ per_tur: false }])
   })
 
   it('läget finns bara i Hela turen och aldrig samtidigt som för hela gruppen', async () => {
