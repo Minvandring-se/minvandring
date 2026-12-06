@@ -16,7 +16,8 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Funktion | Status |
 |---|---|
 | Skapa, ändra och se turer | Finns |
-| Nästa steg överst på turens översikt: välj datum, Ska fler med? Bjud in gruppen (bara när man är ensam och turen saknar etapper och packrader), planera första etappen, obokade nätter, gemensamt som ingen bär, nästa måltid och ens egna uppgifter | Finns. Logiken står i `src/moduler/turer/logik/nastaSteg.ts` |
+| Nästa steg först på turens översikt, i ett mörkgrönt band med stora rader: välj datum (en liten ruta med avresa, hemkomst och vandringsdagar, bara för ägare och redigerare), Ska fler med? Bjud in gruppen (bara när man är ensam och turen saknar etapper och packrader), planera första etappen, obokade nätter, gemensamt som ingen bär, nästa måltid och ens egna uppgifter | Finns. Logiken står i `src/moduler/turer/logik/nastaSteg.ts` |
+| Datum och vandringsdagar samtidigt i Ny tur och Ändra uppgifter: en resa på 5 dagar kan ha 3 vandringsdagar, men inte fler vandringsdagar än resans dagar. Turens uppgifter är hopfällda under Vill du ändra turen? | Finns. Logiken står i `src/moduler/turer/logik/nytur.ts` |
 | Bjud in med länk och roller | Finns. Den som öppnar länken utan att vara inloggad ser turens namn, datum, vem som bjuder in och rollen, och fortsätter med Google, Skapa konto eller Logga in tillbaka till inbjudan |
 | Dagsetapper med övernattning | Finns (`/tur/:id/etapper`): från, till, km, var ni sover, bokad och anteckning per dag, med summering och i översikten. Boendet Ingen övernattning (till exempel sista dagen när man åker hem) kan aldrig vara bokat och ger ingen påminnelse |
 | Bokad eller ej bokad stuga | Senare |

@@ -3,12 +3,12 @@ import { useNavigate } from 'react-router'
 import type { TurMedDeltagare } from '@/moduler/turer/komponenter/TurKort'
 import { glomTurlistan, mindTurlista } from '@/moduler/turer/komponenter/turlistaMinne'
 import { Button } from '@/components/ui/button'
-import { Datumfalt } from '@/components/ui/datumfalt'
 import { Input } from '@/components/ui/input'
 import { Panel } from '@/components/ui/panel'
 import { Select } from '@/components/ui/select'
 import { VanVal, useGrupper, laggTillVannerITur, useMinaVanner, valjGrupp, sammaSom, turerMedVanner } from '@/moduler/vanner'
-import { MAX_DAGAR, MAX_TURNAMN, tolkaNyTur } from '@/moduler/turer/logik/nytur'
+import { MAX_DAGAR, MAX_TURNAMN, tolkaNyTur, type Nar } from '@/moduler/turer/logik/nytur'
+import { NarFalt } from '@/moduler/turer/komponenter/NarFalt'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
 
@@ -34,7 +34,7 @@ function useTurerMedDeltagare(anvandarId: string | null): TurMedDeltagare[] {
 /**
  * Ny tur i en panel mitt på skärmen (Panel med mitten och stor): ett ark nerifrån i mobil, en ruta i mitten från md och
  * från lg en stor ruta lika stor som recepten, med vännerna i en egen kolumn. Bara
- * det viktigaste: namnet, När (datum eller antal dagar) och vännerna som ska med. Skapa tur står i foten, och krysset
+ * det viktigaste: namnet, När (datum och antal vandringsdagar) och vännerna som ska med. Skapa tur står i foten, och krysset
  * stänger. Skapa tur skapar turen, lägger till vännerna som redigerare och öppnar turen. Allt annat ställs in i turen
  * efteråt. grupp är en grupp från adressen (?grupp=, Ny tur med gruppen på Vänner).
  */
@@ -71,9 +71,7 @@ export function NyTurInnehall({
   const navigate = useNavigate()
   const id = useId()
   const [namn, setNamn] = useState('')
-  const [avresa, setAvresa] = useState('')
-  const [hemkomst, setHemkomst] = useState('')
-  const [dagar, setDagar] = useState('')
+  const [nar, setNar] = useState<Nar>({ avresa: '', hemkomst: '', dagar: '' })
   const [falt, setFalt] = useState<{ falt: 'namn' | 'datum' | 'dagar'; fel: string } | null>(null)
   const [fel, setFel] = useState('')
   const [skapar, setSkapar] = useState(false)
@@ -97,8 +95,7 @@ export function NyTurInnehall({
 
   async function skapa(e: FormEvent) {
     e.preventDefault()
-    // Datum och antal dagar fylls aldrig i samtidigt: det ena tömmer det andra.
-    const tolkad = tolkaNyTur(namn, dagar.trim() ? { lage: 'dagar', dagar } : { lage: 'datum', avresa, hemkomst })
+    const tolkad = tolkaNyTur(namn, nar)
     if (!tolkad.ok) return setFalt({ falt: tolkad.falt, fel: tolkad.fel })
     setFalt(null)
     if (!supabase) return
@@ -130,10 +127,7 @@ export function NyTurInnehall({
     if (t) setValda(sammaSom(vanner, t.deltagare))
   }
 
-  const narFel = falt?.falt === 'datum' || falt?.falt === 'dagar' ? falt.fel : null
-  const andraNar = () => {
-    if (narFel) setFalt(null)
-  }
+  const narFel = falt?.falt === 'datum' || falt?.falt === 'dagar' ? { falt: falt.falt, fel: falt.fel } : null
 
   return ram(
     <form id={`${id}-formular`} onSubmit={skapa} noValidate>
@@ -164,72 +158,17 @@ export function NyTurInnehall({
             )}
           </div>
 
-          <fieldset className="space-y-3" aria-describedby={narFel ? `${id}-narfel` : `${id}-narhjalp`}>
-            <legend className="mb-1 font-medium">När? (frivilligt)</legend>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <label htmlFor={`${id}-fran`} className="block text-sm text-muted-foreground">
-                  Från
-                </label>
-                <Datumfalt
-                  id={`${id}-fran`}
-                  value={avresa}
-                  aria-invalid={falt?.falt === 'datum'}
-                  onChange={(e) => {
-                    setAvresa(e.target.value)
-                    setDagar('')
-                    andraNar()
-                  }}
-                />
-              </div>
-              <div className="space-y-1">
-                <label htmlFor={`${id}-till`} className="block text-sm text-muted-foreground">
-                  Till
-                </label>
-                <Datumfalt
-                  id={`${id}-till`}
-                  value={hemkomst}
-                  min={avresa || undefined}
-                  aria-invalid={falt?.falt === 'datum'}
-                  onChange={(e) => {
-                    setHemkomst(e.target.value)
-                    setDagar('')
-                    andraNar()
-                  }}
-                />
-              </div>
-            </div>
-            <div className="space-y-1">
-              <label htmlFor={`${id}-dagar`} className="block text-sm text-muted-foreground">
-                Eller antal vandringsdagar
-              </label>
-              <Input
-                id={`${id}-dagar`}
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={MAX_DAGAR}
-                step={1}
-                value={dagar}
-                aria-invalid={falt?.falt === 'dagar'}
-                onChange={(e) => {
-                  setDagar(e.target.value)
-                  setAvresa('')
-                  setHemkomst('')
-                  andraNar()
-                }}
-                className="w-32"
-              />
-            </div>
-            {narFel ? (
-              <p id={`${id}-narfel`} className="text-sm text-destructive">
-                {narFel}
-              </p>
-            ) : (
-              <p id={`${id}-narhjalp`} className="text-sm text-muted-foreground">
-                {`Med datum räknas vandringsdagarna från dem. Högst ${MAX_DAGAR} dagar. Du kan också fylla i det senare i turen.`}
-              </p>
-            )}
+          <fieldset className="space-y-1">
+            <legend className="mb-2 font-medium">När? (frivilligt)</legend>
+            <NarFalt
+              nar={nar}
+              fel={narFel}
+              hjalp={`Vandringsdagarna kan vara färre än resans dagar. Högst ${MAX_DAGAR}. Du kan också fylla i det senare i turen.`}
+              onAndra={(n) => {
+                setNar(n)
+                if (narFel) setFalt(null)
+              }}
+            />
           </fieldset>
         </div>
 

@@ -6,6 +6,7 @@ const ny: Stegdata = {
   turId: 't',
   avslutad: false,
   harDatum: true,
+  kanAndra: true,
   personerMedKonto: 1,
   personerUtanKonto: 0,
   etapper: { antal: 0, obokadeNatter: 0 },
@@ -44,12 +45,16 @@ describe('nastaSteg', () => {
       minaUppgifter: 1,
     }
     expect(nastaSteg(d).map((s) => [s.text, s.under ?? null, s.till])).toEqual([
-      ['Välj datum för turen', null, '/tur/t#andra-uppgifter'],
+      ['Välj datum för turen', null, '/tur/t?datum=1'],
       ['2 nätter är inte bokade', null, '/tur/t/etapper'],
       ['2 gemensamma saker har ingen som bär', 'Kök och Gas, 2 × 450 g', '/tur/t/packning'],
       ['Planera lunch dag 1', '5 måltider saknas', '/tur/t/mat?dag=1&maltid=lunch'],
     ])
     expect(text({ ...d, harDatum: true })).toContain('Du har 1 sak att göra')
+  })
+
+  it('visar Välj datum bara för den som får ändra turen', () => {
+    expect(text({ ...ny, harDatum: false, kanAndra: false })).not.toContain('Välj datum för turen')
   })
 
   it('visar inga steg för en tur som har varit', () => {

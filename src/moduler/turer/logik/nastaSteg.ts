@@ -16,6 +16,8 @@ export interface Stegdata {
   /** Turen har varit. Då visas inga steg. */
   avslutad: boolean
   harDatum: boolean
+  /** Ägare och redigerare. Bara de får Välj datum, som öppnar rutan med datumen (?datum=1). */
+  kanAndra: boolean
   /** Personerna i turen: hur många med konto och hur många utan. */
   personerMedKonto: number
   personerUtanKonto: number
@@ -40,7 +42,7 @@ export function nastaSteg(d: Stegdata): Steg[] {
   const ut: Steg[] = []
   const oversikt = turdelAdress(d.turId, 'oversikt')
 
-  if (!d.harDatum) ut.push({ nyckel: 'datum', text: 'Välj datum för turen', till: `${oversikt}#andra-uppgifter` })
+  if (!d.harDatum && d.kanAndra) ut.push({ nyckel: 'datum', text: 'Välj datum för turen', till: `${oversikt}?datum=1` })
 
   if (d.personerMedKonto <= 1 && d.personerUtanKonto === 0 && d.etapper?.antal === 0 && d.packrader === 0)
     ut.push({ nyckel: 'bjud-in', text: 'Ska fler med? Bjud in gruppen', till: `${oversikt}#bjud-in` })
