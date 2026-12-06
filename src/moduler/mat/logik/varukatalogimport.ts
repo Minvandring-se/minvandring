@@ -4,7 +4,7 @@
 // Formatet beskrivs i docs/katalog/varukatalog.md.
 import { lasCsv } from '@/lib/csv'
 import { tolkaAllergener } from './matkatalogimport'
-import type { Varukatalogvara, Varukategori } from '@/lib/typer'
+import type { Varukatalogvara, Varukategori, Varusort } from '@/lib/typer'
 
 /** Kolumnerna i den ordning Astra levererar dem. */
 export const VARUKOLUMNER = [
@@ -33,7 +33,14 @@ export const VARUKOLUMNER = [
   'pris_sek_ca',
   'pris_kalla',
   'kalla',
+  'sort',
 ] as const
+
+/**
+ * Sorterna, för snabbvalen i Snacks och fika: ett tryck på Choklad visar alla varor med sorten choklad, också Daim och
+ * Snickers. Tom cell betyder ingen sort. Nycklarna står också i migreringen varukatalog_sort, och ett test kontrollerar det.
+ */
+export const VARUSORTER = ['choklad', 'godis', 'chips', 'notter', 'torkad_frukt', 'bars', 'dryck'] as const satisfies readonly Varusort[]
 
 /** Kategorierna, i den ordning de visas. Nycklarna står också i migreringen varukatalog, och ett test kontrollerar det. */
 export const VARUKATEGORIER: readonly { nyckel: Varukategori; etikett: string }[] = [
@@ -132,6 +139,9 @@ export function tolkaVarurad(rad: number, falt: Record<string, string>): Varurad
 
   const prisKalla = falt.pris_kalla || null
   if (prisKalla && !ADRESS.test(prisKalla)) fel.push('pris_kalla: ska börja med http:// eller https://')
+  const sortText = (falt.sort ?? '').trim()
+  const sort = sortText === '' ? null : (VARUSORTER.find((s) => s === sortText) ?? null)
+  if (sortText !== '' && !sort) fel.push(`sort: ${VARUSORTER.join(', ')} eller tom cell, inte "${falt.sort}"`)
   const kalla = falt.kalla ?? ''
   if (!ADRESS.test(kalla)) fel.push('kalla: ska börja med http:// eller https://')
   const ean = (falt.ean ?? '').trim()
@@ -164,6 +174,7 @@ export function tolkaVarurad(rad: number, falt: Record<string, string>): Varurad
     pris_sek_ca: varde('pris_sek_ca', 100000),
     pris_kalla: prisKalla,
     kalla,
+    sort,
   }
 
   if (fel.length) return { rad, namn, vara: null, fel, varningar }
@@ -249,6 +260,7 @@ const TABELLKOLUMNER = [
   'pris_sek_ca',
   'pris_kalla',
   'kalla',
+  'sort',
 ] as const satisfies readonly (keyof Varukatalograd)[]
 
 function sqlVarde(v: string | number | boolean | readonly string[] | null): string {

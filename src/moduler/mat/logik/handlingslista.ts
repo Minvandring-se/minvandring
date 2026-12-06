@@ -75,6 +75,8 @@ export interface Handlarad {
   mangd: string
   /** Vikten i gram, när den är känd. */
   gram: number
+  /** En butiksvara räknad i st, där 1 st är en förpackning: mängden står före namnet ("4 st Marabou Daim Mini 200 g"). */
+  forpackningar?: boolean
   /** Antal påsar. Bara för påsar. */
   pasar?: number
   /** Påsens id i matkatalogen. Bara för påsar, för det man har hemma. */
@@ -259,6 +261,7 @@ export function handlingslista(data: Matdata & { klart: readonly InkopKlart[]; h
       avdelningVald: !!vara.avdelning && arAvdelning(vara.avdelning),
       mangd,
       gram: s.gram,
+      forpackningar: !!vara.varukatalog_id && /^\d+(,\d+)? st$/.test(mangd),
       ...status(mangd, vara.varifran === 'hemifran'),
     })
   }
@@ -336,9 +339,10 @@ export function avdelningsgrupper(rader: readonly Handlarad[], ordning: readonly
 /**
  * Det som står på en rad i inköpslistan: mängden nära namnet. En påse blir "Köp 15 påsar Krispig granola" med "16 behövs
  * till turen, 1 finns hemma" under, när köparen själv har påsar hemma (skafferiet är privat, så bara den egna listan
- * räknar av dem). En vara blir "Ris, 400 g". hemma är påsarna man själv har hemma, eller null för andras rader.
+ * räknar av dem). En vara blir "Ris, 400 g", och en butiksvara i förpackningar "4 st Marabou Daim Mini 200 g". hemma är påsarna man själv har hemma, eller null för andras rader.
  */
-export function kopradtext(rad: Pick<Handlarad, 'typ' | 'namn' | 'mangd' | 'pasar' | 'pase'>, hemma: number | null): { rubrik: string; under: string | null } {
+export function kopradtext(rad: Pick<Handlarad, 'typ' | 'namn' | 'mangd' | 'pasar' | 'pase' | 'forpackningar'>, hemma: number | null): { rubrik: string; under: string | null } {
+  if (rad.forpackningar) return { rubrik: `${hallIhop(rad.mangd)} ${rad.namn}`, under: null }
   if (rad.typ !== 'pase') return { rubrik: rad.mangd ? `${rad.namn}, ${hallIhop(rad.mangd)}` : rad.namn, under: null }
   const namn = rad.pase ? rad.pase.svenskt_namn || rad.pase.namn : rad.namn
   const behovs = rad.pasar ?? 0

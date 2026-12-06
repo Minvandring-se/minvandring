@@ -19,8 +19,21 @@ export const KATEGORIETIKETT: Record<Varukategori, string> = {
 
 export type Katalogforslag = Pick<
   Varukatalogvara,
-  'id' | 'marke' | 'namn' | 'kategori' | 'forpackning_g' | 'portion_g' | 'kcal_per_100g' | 'protein_per_100g' | 'vegetarisk' | 'vegansk' | 'glutenfri' | 'laktosfri' | 'allergener' | 'spar'
+  'id' | 'marke' | 'namn' | 'kategori' | 'forpackning_g' | 'portion_g' | 'kcal_per_100g' | 'protein_per_100g' | 'vegetarisk' | 'vegansk' | 'glutenfri' | 'laktosfri' | 'allergener' | 'spar' | 'sort'
 >
+
+/** Storleken sist i namnet, som "210 g", "8 x 60 g" eller "6 x 42,5 g". */
+const STORLEK = /\s+((?:\d+\s*[x×]\s*)?\d+(?:[.,]\d+)?\s*(?:g|kg|ml|l))$/i
+
+/**
+ * Märke, namn och storlek som de visas i förslagen: "Estrella Ostbåge XL Cheddar, 210 g". Storleken i namnet används
+ * när den finns ("Kexchoklad, 8 x 60 g"), annars förpackningens vikt.
+ */
+export function visningsnamn(v: Pick<Varukatalogvara, 'marke' | 'namn' | 'forpackning_g'>): string {
+  const m = v.namn.match(STORLEK)
+  const namn = m ? v.namn.slice(0, m.index).trim() : v.namn.trim()
+  return `${v.marke} ${namn}, ${m ? m[1] : `${v.forpackning_g} g`}`
+}
 
 /** Namnet som varan får i turen eller receptet: märke och namn, högst 80 tecken som en vara. */
 export function varunamnFor(v: Pick<Varukatalogvara, 'marke' | 'namn'>): string {

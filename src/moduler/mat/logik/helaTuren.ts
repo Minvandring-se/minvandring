@@ -6,6 +6,7 @@ import { arEnhet, type Enhet } from './handla'
 import { ALLA_DELAR, atareFor, bararval, formateraKcal, gramFor, rattPerPortion, tolkaTal, turlage, turportioner, type Matdata, type TolkadIngrediens, type Turlage } from './mat'
 import { gramPerEnhet } from './vanligaIngredienser'
 import { summeraMangder } from './handlingslista'
+import type { Varusort } from '@/lib/typer'
 
 /** Namnet på Hela turen i appen, och texten under rubriken. I koden och adressen (?dag=turen) heter den fortfarande turen. */
 export const SNACKS_OCH_FIKA = 'Snacks och fika'
@@ -24,16 +25,20 @@ export interface Snabbval {
   perDag: number
   /** Vad mängden gäller från början: godiset per dag, en påse nötter för turen, basvarorna för gruppen. */
   lage: Turlage
+  /** Sorten i varukatalogen, vars varor visas under Vad när man trycker på snabbvalet. */
+  sort?: Varusort
+  /** Bara varor av sorten med något av orden i namnet, för Kaffe bland dryckerna. */
+  ord?: readonly string[]
 }
 
 /** Det vanliga i Hela turen, i den ordning knapparna står: per person och dag, per person för turen och för gruppen. */
 export const SNABBVAL: readonly Snabbval[] = [
-  { namn: 'Choklad', vanlig: 'Mjölkchoklad', enhet: 'g', perDag: 50, lage: 'dag' },
-  { namn: 'Godis', vanlig: 'Godis', enhet: 'g', perDag: 50, lage: 'dag' },
-  { namn: 'Chips', vanlig: 'Chips', enhet: 'g', perDag: 30, lage: 'dag' },
-  { namn: 'Nötter', vanlig: 'Nötter', enhet: 'g', perDag: 50, lage: 'tur' },
-  { namn: 'Torkad frukt', vanlig: 'Torkad frukt', enhet: 'g', perDag: 50, lage: 'tur' },
-  { namn: 'Kaffe', vanlig: 'Snabbkaffe', enhet: 'tsk', perDag: 2, lage: 'grupp' },
+  { namn: 'Choklad', vanlig: 'Mjölkchoklad', enhet: 'g', perDag: 50, lage: 'dag', sort: 'choklad' },
+  { namn: 'Godis', vanlig: 'Godis', enhet: 'g', perDag: 50, lage: 'dag', sort: 'godis' },
+  { namn: 'Chips', vanlig: 'Chips', enhet: 'g', perDag: 30, lage: 'dag', sort: 'chips' },
+  { namn: 'Nötter', vanlig: 'Nötter', enhet: 'g', perDag: 50, lage: 'tur', sort: 'notter' },
+  { namn: 'Torkad frukt', vanlig: 'Torkad frukt', enhet: 'g', perDag: 50, lage: 'tur', sort: 'torkad_frukt' },
+  { namn: 'Kaffe', vanlig: 'Snabbkaffe', enhet: 'tsk', perDag: 2, lage: 'grupp', sort: 'dryck', ord: ['kaffe', 'cappuccino', 'latte', 'mocha', '3in1', 'gold', 'frappé', 'coffee'] },
   { namn: 'Te', vanlig: null, enhet: 'st', perDag: 2, lage: 'grupp' },
   { namn: 'Kryddor', vanlig: null, enhet: 'g', perDag: 2, lage: 'grupp' },
   { namn: 'Olja', vanlig: 'Rapsolja', enhet: 'msk', perDag: 1, lage: 'grupp' },
@@ -57,6 +62,10 @@ export interface Koppling {
   gPerSt: number | null
   gPerDl: number | null
   varukatalogId?: string | null
+  /** Förpackningens vikt för en butiksvara, så att 1 st är en förpackning. */
+  forpackningG?: number | null
+  /** Butiksvarans sort, för ordet på förpackningen (påse). */
+  sort?: Varusort | null
 }
 
 /** Fälten i formuläret för en sak i Hela turen. */
@@ -208,8 +217,101 @@ export function bandEnergi(energi: { kcal: number; minst: boolean } | null, perP
 
 /**
  * Vem som bär en ny sak i Snacks och fika, tills man väljer själv: per person (per dag eller för hela turen) bär var och
- * en sin del (Alla delar) när flera ska ha den. Det som är för hela gruppen delas aldrig upp och bärs av den som lägger till.
+ * en sin del (Alla delar) när flera ska ha den, och den som ensam ska ha det bär själv. Det som är för hela gruppen
+ * delas aldrig upp och bärs av ingen än, så att det hamnar under Ingen bär än och följer med i Fördela jämnt.
  */
 export function standardTurbarare(lage: Turlage, antal: number, jag: string | null): string | null {
-  return lage !== 'grupp' && antal > 1 ? ALLA_DELAR : jag
+  if (lage === 'grupp') return null
+  return antal > 1 ? ALLA_DELAR : jag
+}
+
+/** Ett tal som det står i fälten: högst två decimaler och decimalkomma. */
+export const talText = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',')
+
+/** Varorna i varukatalogen som visas under ett snabbval: sortens varor, och för Kaffe bara de med något av orden i namnet. */
+export function snabbvaror<T extends { marke: string; namn: string; sort: Varusort | null }>(s: Snabbval, varor: readonly T[]): T[] {
+  if (!s.sort) return []
+  const ord = s.ord?.map((o) => o.toLowerCase())
+  return varor.filter((v) => v.sort === s.sort && (!ord || ord.some((o) => `${v.marke} ${v.namn}`.toLowerCase().includes(o))))
+}
+
+/** Ordet för en förpackning av sorten: påse för det som säljs i påse, annars förpackning. */
+export function forpackningsord(sort: Varusort | null | undefined, antal = 1): string {
+  const pase = sort === 'chips' || sort === 'godis' || sort === 'notter' || sort === 'torkad_frukt'
+  return antal === 1 ? (pase ? 'påse' : 'förpackning') : pase ? 'påsar' : 'förpackningar'
+}
+
+/** Det som står för st i enhetsvalet för en butiksvara: "st (påse om 200 g)". */
+export function stEtikett(k: Pick<Koppling, 'forpackningG' | 'sort'> | null): string {
+  return k?.forpackningG ? `st (${forpackningsord(k.sort)} om ${k.forpackningG} g)` : 'st'
+}
+
+/**
+ * Det som är förvalt när man väljer något i sökningen: en butiksvara är 1 st (en förpackning) per person för hela
+ * turen. Annars en rimlig mängd per person och dag i den förvalda enheten, eller snabbvalets mängd när det man valde är
+ * snabbvalets vanliga ingrediens (Nötter).
+ */
+export function forvalFor(k: Pick<Koppling, 'namn' | 'forpackningG'>, enhet: Enhet, atare: number, vandringsdagar: number): { mangd: number; enhet: Enhet; lage: Turlage } {
+  if (k.forpackningG) return { mangd: 1, enhet: 'st', lage: 'tur' }
+  const s = SNABBVAL.find((x) => x.vanlig && x.vanlig.toLowerCase() === k.namn.trim().toLowerCase())
+  if (s) return { mangd: snabbmangd(s, s.lage, atare, vandringsdagar), enhet: s.enhet, lage: s.lage }
+  if (enhet === 'g' || enhet === 'kg') return { mangd: 50, enhet: 'g', lage: 'dag' }
+  return { mangd: enhet === 'ml' ? 100 : 1, enhet, lage: 'dag' }
+}
+
+/** Steget för minus och plus: 10 g, 50 ml, 0,1 kg, annars 1. */
+export function stegFor(enhet: string): number {
+  return enhet === 'g' ? 10 : enhet === 'ml' ? 50 : enhet === 'kg' ? 0.1 : 1
+}
+
+/**
+ * Mängden efter ett tryck på minus eller plus: till nästa hela steg åt det hållet (48 g blir 50 g med plus och 40 g med
+ * minus), aldrig under ett steg och aldrig över 10 000. Ett tomt eller felaktigt fält räknas som noll.
+ */
+export function stega(mangd: string, enhet: string, riktning: 1 | -1): string {
+  const steg = stegFor(enhet)
+  const nu = tolkaTal(mangd)
+  const bas = nu === null || Number.isNaN(nu) ? 0 : nu
+  const ny = riktning > 0 ? (Math.floor(bas / steg + 1e-9) + 1) * steg : (Math.ceil(bas / steg - 1e-9) - 1) * steg
+  return talText(Math.min(10000, Math.max(steg, Math.round(ny * 100) / 100)))
+}
+
+/** Det som behövs för sammanfattningen av formuläret. */
+export interface Turval {
+  mangd: number | null
+  enhet: string
+  /** Butiksvaran, när 1 st är en förpackning. */
+  koppling: Pick<Koppling, 'forpackningG' | 'sort'> | null
+  lage: Turlage
+  vem: 'alla' | 'jag' | 'valda'
+  /** Namnen på dem som ska ha det, när vem är valda. */
+  valda: readonly string[]
+  /** Turen har fler än en person. */
+  flera: boolean
+  /** Bäraren: en deltagare, ALLA_DELAR eller null. */
+  barare: string | null
+  jag: string | null
+  namnFor: (id: string) => string
+}
+
+/**
+ * Formuläret i en mening, när förvalet får stå: "1 påse (200 g) per person för hela turen, alla, var och en bär sin
+ * del" eller "40 tsk för hela gruppen, ingen bär än". Alla står inte med för hela gruppen, eftersom det är detsamma.
+ */
+export function turSammanfattning(v: Turval): string {
+  const tal = v.mangd === null ? null : talText(v.mangd)
+  const mangd =
+    tal === null
+      ? 'Ingen mängd'
+      : v.enhet === 'st' && v.koppling?.forpackningG
+        ? `${tal} ${forpackningsord(v.koppling.sort, v.mangd!)} (${v.koppling.forpackningG} g)`
+        : `${tal} ${v.enhet}`
+  const delar = [`${mangd} ${LAGETEXT[v.lage]}`]
+  if (v.flera) {
+    if (v.vem === 'jag') delar.push('bara du')
+    else if (v.vem === 'valda') delar.push(v.valda.length === 1 ? v.valda[0] : `${v.valda.length} personer`)
+    else if (v.lage !== 'grupp') delar.push('alla')
+  }
+  delar.push(v.barare === ALLA_DELAR ? 'var och en bär sin del' : v.barare === null ? 'ingen bär än' : v.barare === v.jag ? 'du bär' : `${v.namnFor(v.barare)} bär`)
+  return delar.join(', ')
 }
