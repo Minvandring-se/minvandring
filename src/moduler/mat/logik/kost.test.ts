@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { arAllergen, behovstext, laktos, TAL_INTE, filterForGruppen, filterText, kostkalla, kostsvar, kostsvarText, passarFilter, skalForPerson, varningar, varningarForRatt, type Behov, type Kostinfo } from './kost'
+import { arAllergen, behovstext, laktos, TAL_INTE, filterForGruppen, filterText, kostetiketter, kostkalla, kostsvar, kostsvarText, passarFilter, skalForPerson, varningar, varningarForRatt, type Behov, type Kostinfo } from './kost'
 
 const kand: Kostinfo = { vegetarisk: true, vegansk: false, glutenfri: true, laktosfri: true, allergener: ['soja', 'selleri'] }
 const okand: Kostinfo = { vegetarisk: null, vegansk: null, glutenfri: null, laktosfri: null, allergener: null }
@@ -248,5 +248,12 @@ describe('kostkalla', () => {
     expect(kostkalla(undefined, { harKostbehov: true, dold: true })).toBe('dold')
     expect(kostkalla(undefined, { harKostbehov: false, dold: true })).toBe('inget')
     expect(kostkalla(undefined, null)).toBe('inget')
+  })
+})
+
+describe('kostetiketter', () => {
+  it('ger en etikett per val, och vegansk räcker utan vegetarisk', () => {
+    expect(kostetiketter({ vegetarisk: true, vegansk: true, utan: ['gluten', 'laktos'] })).toEqual(['Vegansk', 'Tål inte gluten', 'Tål inte laktos'])
+    expect(kostetiketter({ vegetarisk: false, vegansk: false, utan: [] })).toEqual([])
   })
 })

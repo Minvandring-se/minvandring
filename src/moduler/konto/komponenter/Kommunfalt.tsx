@@ -1,12 +1,13 @@
 import { useEffect, useId, useState, type KeyboardEvent } from 'react'
-import { Button } from '@/components/ui/button'
+import { X } from 'lucide-react'
+import { IkonKnapp } from '@/components/ui/ikonKnapp'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { kommunMedKod, lanFor, sokKommuner, type Kommun } from '@/moduler/konto/logik/kommuner'
 
 /**
  * Hemkommun med förslag medan man skriver ("Um" ger Umeå), som fältet för ingredienser: pilarna flyttar i listan,
- * Enter väljer och Esc stänger. Bara en kommun i listan går att spara. Töm tar bort valet.
+ * Enter väljer och Esc stänger. Bara en kommun i listan går att spara. Krysset i fältet tar bort valet.
  */
 export function Kommunfalt({ kod, onValj, upptagen }: { kod: string | null; onValj: (kod: string | null) => void; upptagen: boolean }) {
   const id = useId()
@@ -51,7 +52,7 @@ export function Kommunfalt({ kod, onValj, upptagen }: { kod: string | null; onVa
       <label htmlFor={id} className="block font-medium">
         Hemkommun
       </label>
-      <div className="flex gap-2">
+      <div className="relative">
         <Input
           id={id}
           role="combobox"
@@ -76,18 +77,20 @@ export function Kommunfalt({ kod, onValj, upptagen }: { kod: string | null; onVa
             setText(vald?.namn ?? '')
           }}
           onKeyDown={tangent}
+          className={vald ? 'pr-12' : undefined}
         />
         {vald && (
-          <Button
-            variant="outline"
+          <IkonKnapp
+            etikett="Töm hemkommun"
             disabled={upptagen}
+            className="absolute top-1/2 right-0.5 -translate-y-1/2"
             onClick={() => {
               setText('')
               onValj(null)
             }}
           >
-            Töm
-          </Button>
+            <X className="size-4" aria-hidden />
+          </IkonKnapp>
         )}
       </div>
       <p id={`${id}-hjalp`} className="text-sm text-muted-foreground">

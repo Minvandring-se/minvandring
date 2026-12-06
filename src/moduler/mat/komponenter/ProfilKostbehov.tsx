@@ -1,10 +1,12 @@
+import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Laddfel } from '@/components/app/Laddfel'
 import { Skelett } from '@/components/app/Laddar'
+import { Bricka } from '@/components/ui/bricka'
 import { Button } from '@/components/ui/button'
 import { Behovspanel } from '@/moduler/mat/komponenter/Kostbehov'
 import { sparaProfilkost, taBortProfilkost, useProfilkost } from '@/moduler/mat/hookar/useProfilkost'
-import { kostsvar, kostsvarText, PROFILKOST_TEXT, SAMTYCKE_PROFIL } from '@/moduler/mat/logik/kost'
+import { kostetiketter, PROFILKOST_TEXT, SAMTYCKE_PROFIL } from '@/moduler/mat/logik/kost'
 
 /**
  * Kostbehov på profilen under Följer med i dina turer: fylls i och godkänns en gång och följer med in i varje tur.
@@ -19,21 +21,34 @@ export function ProfilKostbehov({ anvandarId }: { anvandarId: string }) {
     return (
       <div aria-busy>
         <span className="sr-only">Hämtar dina kostbehov</span>
-        <Skelett className="h-11 w-full" />
+        <Skelett className="h-16 w-full" />
       </div>
     )
 
-  const text = lage.profil ? kostsvarText(kostsvar({ user_id: anvandarId }, lage.profil)) : 'Inte angett'
+  const etiketter = lage.profil ? kostetiketter(lage.profil) : []
   return (
-    <div className="flex items-center gap-3">
-      <div className="min-w-0 flex-1">
-        <p className="font-medium">Kostbehov</p>
-        <p className="text-sm text-muted-foreground">{text}</p>
-        <p className="text-sm text-muted-foreground">{PROFILKOST_TEXT}</p>
+    <div className="space-y-3">
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <h3 className="font-sans text-base font-semibold">Kostbehov</h3>
+          <p className="text-sm text-muted-foreground">{PROFILKOST_TEXT}</p>
+        </div>
+        <Button variant="outline" onClick={() => setAndrar(true)} aria-label={lage.profil ? 'Ändra dina kostbehov' : 'Lägg till dina kostbehov'}>
+          {!lage.profil && <Plus className="size-4 text-hjortron-ikon" aria-hidden />}
+          {lage.profil ? 'Ändra' : 'Lägg till'}
+        </Button>
       </div>
-      <Button variant="outline" onClick={() => setAndrar(true)} aria-label="Ändra dina kostbehov">
-        Ändra
-      </Button>
+      {etiketter.length > 0 ? (
+        <ul className="flex flex-wrap gap-2" aria-label="Dina kostbehov">
+          {etiketter.map((e) => (
+            <li key={e}>
+              <Bricka ton="gron">{e}</Bricka>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-muted-foreground">{lage.profil ? 'Inga kostbehov' : 'Inga kostbehov angivna'}</p>
+      )}
       {andrar && (
         <Behovspanel
           finns={!!lage.profil}
