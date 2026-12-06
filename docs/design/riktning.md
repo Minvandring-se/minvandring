@@ -196,7 +196,7 @@ Det som är öppet och det som är filtrerat står i adressen, så att bakåtkna
 - **Jämförelsen:** `?jamfor=1`.
 - **Filter och sortering:** `?grupp=` (kommaseparerad), `?bra=`, `?favoriter=1`, `?marke=`, `?ordning=`, i Matkatalogen `?del=`, `?maltid=`, `?flik=`, `?kategori=` och sökordet `?sok=`, och i Utrustningskatalogen `?kategori=` och `?sort=`. Filter byts med `replace`, så att bakåtknappen inte går igenom varje val.
 - **Ny tur:** `?ny=1` öppnar Ny tur där man står (Hem, sidomenyn, Mina turer och Ny tur med gruppen på Vänner, som också lägger till `?grupp=`). Rutan är en `Panel` med `mitten` och `stor` (från lg lika bred som recepten och så hög som innehållet, utan bild), med fälten i innehållet och Skapa tur i foten, och öppnas och stängs med `useNyTur`, som bygger på `useDetaljParam`. Bakåtknappen, Esc och krysset stänger den och man står kvar.
-- **Välj datum i turen:** `?datum=1` på turens översikt öppnar Välj datum från Nästa steg, en `Panel` med `mitten` och `liten` (smal och så hög som innehållet) med avresa, hemkomst och vandringsdagar, och Spara i foten. Öppnas och stängs med `useDetaljParam`.
+- **Ändra turen:** `?andra=1` (Ändra i turens huvud) och `?datum=1` (Välj datum i Nästa steg, bara avresa, hemkomst och vandringsdagar) öppnar `AndraTurPanel`, en `Panel` med `mitten` och `liten` (smal och så hög som innehållet) med Spara i foten, där man står i turen. Öppnas och stängs med `useDetaljParam`.
 - **Övrigt:** `?tur=` väljer turen när ett recept ska läggas i en tur och `?vidare=` är sidan efter inloggning.
 - En ny parameter läggs till här.
 
