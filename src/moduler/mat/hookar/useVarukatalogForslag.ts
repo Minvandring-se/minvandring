@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { rangordnaVaror, varumonster, type Katalogforslag } from '@/moduler/mat/logik/varukatalog'
 
-const KOLUMNER = 'id, marke, namn, kategori, kcal_per_100g, protein_per_100g, vegetarisk, vegansk, glutenfri, laktosfri, allergener, spar'
+const KOLUMNER = 'id, marke, namn, kategori, forpackning_g, portion_g, kcal_per_100g, protein_per_100g, vegetarisk, vegansk, glutenfri, laktosfri, allergener, spar'
 
 /**
  * Förslag ur varukatalogen för det man har skrivit, efter en kort paus i skrivandet. Databasen söker på det längsta

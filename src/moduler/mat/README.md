@@ -41,3 +41,7 @@ En måltid ligger på `maltider.dag` och `maltider.reservdag`: Dag 3 är (3, fal
 ## Sökordningen
 
 `sokniva` i `src/lib/sok.ts` ger ordningen i all sökning i matdelen: exakt, sammansatt ord som slutar på sökningen, ord som börjar på den och sist namn som bara innehåller den. Ingrediensfältet blandar källorna med `blandaForslag` i `logik/ingrediensforslag.ts`.
+
+## Lägg till
+
+`komponenter/LaggTill.tsx` har flikarna Alla, Recept, Påsar, Butiksvaror och I skafferiet under sökfältet (`FLIKAR`, `forslagIFlik` och `grupperIFlik` i `logik/laggtill.ts`). Fritexten står först i Alla och sist i de andra flikarna. En butiksvara läggs i turen som en egen rätt med varan som enda ingrediens, i gram per portion efter antalet förpackningar (`raderForButiksvara`), så att allergener, inköpslista, vikt och energi följer med.

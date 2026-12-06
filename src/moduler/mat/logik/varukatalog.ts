@@ -19,7 +19,7 @@ export const KATEGORIETIKETT: Record<Varukategori, string> = {
 
 export type Katalogforslag = Pick<
   Varukatalogvara,
-  'id' | 'marke' | 'namn' | 'kategori' | 'kcal_per_100g' | 'protein_per_100g' | 'vegetarisk' | 'vegansk' | 'glutenfri' | 'laktosfri' | 'allergener' | 'spar'
+  'id' | 'marke' | 'namn' | 'kategori' | 'forpackning_g' | 'portion_g' | 'kcal_per_100g' | 'protein_per_100g' | 'vegetarisk' | 'vegansk' | 'glutenfri' | 'laktosfri' | 'allergener' | 'spar'
 >
 
 /** Namnet som varan får i turen eller receptet: märke och namn, högst 80 tecken som en vara. */
