@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronLeft, Flag, MapPin, Pencil, Printer, Route, UserPlus, type LucideIcon } from 'lucide-react'
+import { ChevronLeft, Pencil, Printer, UserPlus } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
 import { useApp } from '@/hooks/useApp'
 import { useDetaljParam } from '@/hooks/useDetaljParam'
@@ -11,14 +11,13 @@ import { Bildkort, Kortbild } from '@/components/ui/bildkort'
 import { arProfilbildHamtad, useProfilbilder } from '@/moduler/konto'
 import { ROLLNAMN, kanAndra, type Roll } from '@/moduler/turer/logik/roller'
 import { aktivTurdel, BYGGDA_TURDELAR, turdelAdress } from '@/moduler/turer/logik/turdelar'
-import { avfardEtikett, deltagarNamn, lokaltDatum, turfakta, type Turfakta } from '@/moduler/turer/logik/turlista'
+import { avfardEtikett, deltagarNamn, lokaltDatum } from '@/moduler/turer/logik/turlista'
+import { Faktarad } from '@/moduler/turer/komponenter/Faktarad'
 import type { DeltagareRad, Tur } from '@/lib/typer'
 import { arstidFor, arstidsbild } from '@/lib/arstid'
 import { cn } from '@/lib/utils'
 
 const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
-
-const FAKTAIKON: Record<Turfakta['nyckel'], LucideIcon> = { datum: CalendarDays, dagar: Route, plats: MapPin, start: Flag }
 
 /**
  * Turens huvud på alla flikar: åtgärderna (Skriv ut, Bjud in och Ändra), turen (namn, datum, vandringsdagar,
@@ -39,7 +38,6 @@ export function TurHuvud({ tur, deltagare, minRoll }: { tur: Tur; deltagare: Del
   const bjudIn = `${turdelAdress(tur.id, 'oversikt')}#bjud-in`
   // Ändra öppnar Ändra turen där man står (?andra=1), i samma lilla ruta som Välj datum. Rutan visas av TurRam.
   const andra = useDetaljParam('andra').lank('1')
-  const fakta = turfakta(tur)
 
   return (
     <div className="space-y-4 lg:space-y-6">
@@ -114,17 +112,7 @@ export function TurHuvud({ tur, deltagare, minRoll }: { tur: Tur; deltagare: Del
           {tur.namn}
         </h1>
         {/* Datum står alltid, de andra bara när de finns. En rad som bryter naturligt på dator, en uppgift per rad i mobil. */}
-        <ul className="flex flex-col gap-1.5 text-muted-foreground sm:flex-row sm:flex-wrap sm:gap-x-6 sm:gap-y-1.5 lg:text-lg">
-          {fakta.map((f) => {
-            const Symbol = FAKTAIKON[f.nyckel]
-            return (
-              <li key={f.nyckel} className="flex min-w-0 items-center gap-2">
-                <Symbol className="size-[1em] shrink-0" aria-hidden />
-                <span className="min-w-0 break-words">{f.text}</span>
-              </li>
-            )
-          })}
-        </ul>
+        <Faktarad tur={tur} className="lg:text-lg" />
         {personer.length > 0 && (
           // Leder till Deltagare på översikten, även från de andra flikarna.
           <Link

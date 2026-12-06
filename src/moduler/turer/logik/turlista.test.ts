@@ -317,7 +317,7 @@ describe('turfakta', () => {
 
   it('ger datum med kort månad, dagar, plats och start', () => {
     expect(turfakta(tur)).toEqual([
-      { nyckel: 'datum', text: '22–30 dec 2026' },
+      { nyckel: 'datum', text: '22–30 dec 2026, 9 dagar' },
       { nyckel: 'dagar', text: '4 vandringsdagar + 1 reservdag' },
       { nyckel: 'plats', text: 'Sarek' },
       { nyckel: 'start', text: 'Start: Aktse' },
@@ -330,6 +330,11 @@ describe('turfakta', () => {
       { nyckel: 'dagar', text: '4 vandringsdagar' },
     ])
     expect(turfakta({ ...tur, dagar: null, reservdagar: 0 }).map((f) => f.nyckel)).toEqual(['datum', 'plats', 'start'])
+  })
+
+  it('visar resans dagar bara när båda datumen finns, med en dag i singular', () => {
+    expect(turfakta({ ...tur, hemkomst: '2026-12-22' })[0].text).toBe('22 dec 2026, 1 dag')
+    expect(turfakta({ ...tur, hemkomst: null })[0].text).toBe('Från 22 dec 2026')
   })
 
   it('böjer en dag och flera reservdagar', () => {

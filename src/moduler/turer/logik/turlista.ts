@@ -1,4 +1,4 @@
-import { dagarFran, KORTA_MANADER, laggTillDagar, MANADER } from '@/lib/datum'
+import { dagarFran, dagarMellan, KORTA_MANADER, laggTillDagar, MANADER } from '@/lib/datum'
 import { uppraknade } from '@/lib/texter'
 // Logik för listan Mina turer: vilken tur som är nästa, hur turerna delas upp, datumtext och bild.
 // Datum är ISO-strängar (YYYY-MM-DD), som i databasen.
@@ -203,7 +203,7 @@ export interface Turfakta {
 const antal = (n: number, en: string, flera: string) => `${n} ${n === 1 ? en : flera}`
 
 /**
- * Faktaraden i turens huvud: datumet ("22–30 dec 2026" eller "Inget datum"), dagarna ("4 vandringsdagar + 1
+ * Faktaraden i turens huvud och på Nästa tur-kortet: datumet med resans dagar ("22–30 dec 2026, 9 dagar" eller "Inget datum"), dagarna ("4 vandringsdagar + 1
  * reservdag", utan reservdagarna när de är 0), destinationen och startpunkten ("Start: Aktse"). Tomma uppgifter
  * hoppas över, utom datumet.
  */
@@ -221,7 +221,9 @@ export function turfakta(tur: {
   ].filter((t): t is string => t !== null)
   const destination = tur.destination?.trim()
   const start = tur.startpunkt?.trim()
-  const ut: Turfakta[] = [{ nyckel: 'datum', text: datumIntervall(tur.avresa, tur.hemkomst, true) }]
+  const resa = dagarMellan(tur.avresa, tur.hemkomst)
+  const datum = datumIntervall(tur.avresa, tur.hemkomst, true)
+  const ut: Turfakta[] = [{ nyckel: 'datum', text: resa !== null ? `${datum}, ${antal(resa, 'dag', 'dagar')}` : datum }]
   if (dagar.length > 0) ut.push({ nyckel: 'dagar', text: dagar.join(' + ') })
   if (destination) ut.push({ nyckel: 'plats', text: destination })
   if (start) ut.push({ nyckel: 'start', text: `Start: ${start}` })

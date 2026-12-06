@@ -20,7 +20,7 @@ function useTurerMedDeltagare(anvandarId: string | null): TurMedDeltagare[] {
     let aktuell = true
     supabase
       .from('turer')
-      .select('id, namn, destination, avresa, hemkomst, dagar, skapad, deltagare(namn, typ, sortering, user_id)')
+      .select('id, namn, destination, startpunkt, avresa, hemkomst, dagar, reservdagar, skapad, deltagare(namn, typ, sortering, user_id)')
       .then(({ data, error }) => {
         if (aktuell && !error) setTurer((data as TurMedDeltagare[] | null) ?? [])
       })

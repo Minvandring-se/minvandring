@@ -5,10 +5,10 @@ import { Bildkort, Kortbild } from '@/components/ui/bildkort'
 import { Bricka } from '@/components/ui/bricka'
 import { Namnbrickor } from '@/components/app/Namnbricka'
 import { knappStil } from '@/components/ui/knappStil'
-import { Nyckeltal } from '@/components/ui/nyckeltal'
 import { arProfilbildHamtad, useProfilbilder } from '@/moduler/konto'
 import { arstidFor, arstidsbild } from '@/lib/arstid'
-import { avfardEtikett, dagarVarde, datumIntervall, datumrad, deltagareText } from '@/moduler/turer/logik/turlista'
+import { avfardEtikett, datumrad, deltagareText } from '@/moduler/turer/logik/turlista'
+import { Faktarad } from '@/moduler/turer/komponenter/Faktarad'
 import { cn } from '@/lib/utils'
 
 /** En tur i listan Mina turer, med deltagarna från databasen. */
@@ -19,6 +19,8 @@ export interface TurMedDeltagare {
   avresa: string | null
   hemkomst: string | null
   dagar: number | null
+  reservdagar: number
+  startpunkt: string | null
   skapad: string
   deltagare: { namn: string; typ: 'person' | 'hund'; user_id?: string | null }[]
 }
@@ -58,13 +60,7 @@ export function NastaTurKort({ tur, idag }: { tur: TurMedDeltagare; idag: string
       <h2 id={`nasta-${tur.id}`} className="text-2xl leading-tight font-bold break-words hyphens-auto lg:text-3xl">
         {tur.namn}
       </h2>
-      {tur.destination && <p className="text-muted-foreground break-words">{tur.destination}</p>}
-      <Nyckeltal
-        varden={[
-          { etikett: 'Datum', varde: datumIntervall(tur.avresa, tur.hemkomst) },
-          { etikett: 'Vandringsdagar', varde: dagarVarde(tur.dagar) },
-        ]}
-      />
+      <Faktarad tur={tur} />
       <div className="mt-auto flex flex-wrap items-center justify-between gap-4 pt-1">
         <div className="flex min-w-0 items-center gap-3">
           <Namnbrickor personer={personer} />
