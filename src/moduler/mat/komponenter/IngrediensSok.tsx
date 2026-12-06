@@ -3,7 +3,9 @@ import { Bricka } from '@/components/ui/bricka'
 import { Input } from '@/components/ui/input'
 import { useLivsmedelForslag, type Livsmedelsforslag } from '@/moduler/mat/hookar/useLivsmedelForslag'
 import { useVarukatalogForslag } from '@/moduler/mat/hookar/useVarukatalogForslag'
-import { KATEGORIETIKETT } from '@/moduler/mat/logik/varukatalog'
+import { KATEGORIETIKETT, varuniva } from '@/moduler/mat/logik/varukatalog'
+import { blandaForslag, MAX_INGREDIENSFORSLAG } from '@/moduler/mat/logik/ingrediensforslag'
+import { sokniva } from '@/lib/sok'
 import type { Katalogforslag } from '@/moduler/mat/logik/varukatalog'
 import { allergenetikett, type Allergen } from '@/moduler/mat/logik/kost'
 import { TILLSTAND_ETIKETT } from '@/moduler/mat/logik/livsmedel'
@@ -16,11 +18,10 @@ export type Varuforslag = Pick<Vara, 'namn' | 'kcal_per_100g' | 'protein_per_100
 
 type Alternativ = { typ: 'vara'; vara: Varuforslag } | { typ: 'katalog'; katalog: Katalogforslag } | { typ: 'livsmedel'; livsmedel: Livsmedelsforslag }
 
-const MAX_VAROR = 3
-
 /**
- * Fältet för en ingrediens med förslag medan man skriver: först varor som redan finns i turen eller i ens recept,
- * sedan baslivsmedel från Livsmedelsverket med tillstånd (torr, rå eller tillagad) och kcal per 100 g. Pilarna
+ * Fältet för en ingrediens med förslag medan man skriver, i sökordningen (sokniva): varor som redan finns i turen
+ * eller i ens recept, baslivsmedel från Livsmedelsverket med tillstånd (torr, rå eller tillagad) och kcal per 100 g,
+ * och butiksvaror. Pilarna
  * flyttar i listan, Enter väljer och Esc stänger. Man kan alltid skriva en egen vara utan att välja något.
  */
 export function IngrediensSok({
@@ -47,17 +48,19 @@ export function IngrediensSok({
   const listId = useId()
   const [oppen, setOppen] = useState(false)
   const [aktiv, setAktiv] = useState(-1)
-  const livsmedel = useLivsmedelForslag(oppen ? varde : '')
-  const katalog = useVarukatalogForslag(oppen ? varde : '')
+  const livsmedel = useLivsmedelForslag(oppen ? varde : '', MAX_INGREDIENSFORSLAG)
+  const katalog = useVarukatalogForslag(oppen ? varde : '', MAX_INGREDIENSFORSLAG)
   const sok = varde.trim().toLowerCase()
-  const varuforslag = sok
-    ? varor.filter((v) => v.namn.toLowerCase().includes(sok) && v.namn.toLowerCase() !== sok).slice(0, MAX_VAROR)
-    : []
-  const alternativ: Alternativ[] = [
-    ...varuforslag.map((vara) => ({ typ: 'vara' as const, vara })),
-    ...katalog.map((k) => ({ typ: 'katalog' as const, katalog: k })),
-    ...livsmedel.map((l) => ({ typ: 'livsmedel' as const, livsmedel: l })),
-  ]
+  const varuforslag = sok ? varor.filter((v) => v.namn.toLowerCase() !== sok) : []
+  // En gemensam sökordning: på samma nivå först turens varor, sedan livsmedel och sist butiksvaror.
+  const alternativ = blandaForslag<Alternativ>([
+    ...varuforslag.flatMap((vara) => {
+      const niva = sokniva(vara.namn, varde)
+      return niva === null ? [] : [{ sak: { typ: 'vara' as const, vara }, niva, kalla: 1 }]
+    }),
+    ...livsmedel.map((l) => ({ sak: { typ: 'livsmedel' as const, livsmedel: l }, niva: sokniva(l.namn, varde) ?? 4, kalla: 2 })),
+    ...katalog.map((k) => ({ sak: { typ: 'katalog' as const, katalog: k }, niva: varuniva(k, varde) ?? 4, kalla: 3 })),
+  ])
   const visas = oppen && alternativ.length > 0
   const aktivt = visas && aktiv >= 0 && aktiv < alternativ.length ? aktiv : -1
 
@@ -136,7 +139,7 @@ export function IngrediensSok({
             </li>
           ))}
         </ul>
-        {livsmedel.length > 0 && <p className="border-t border-border px-3 py-1.5 text-xs text-muted-foreground">Näringsvärden från Livsmedelsverket</p>}
+        {alternativ.some((a) => a.typ === 'livsmedel') && <p className="border-t border-border px-3 py-1.5 text-xs text-muted-foreground">Näringsvärden från Livsmedelsverket</p>}
       </div>
       {/* Antalet förslag läses upp när listan öppnas eller ändras, eftersom förslagen kommer efter en kort paus. */}
       <p className="sr-only" aria-live="polite">

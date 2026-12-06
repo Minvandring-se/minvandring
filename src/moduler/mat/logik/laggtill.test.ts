@@ -92,9 +92,11 @@ describe('forslagUtanSok', () => {
 
 describe('hjälparna', () => {
   it('räknar hur väl en text passar', () => {
-    expect(traffpoang('Gryta med nötkött', 'gryta')).toBe(3)
-    expect(traffpoang('Mammas gryta', 'gryta')).toBe(2)
-    expect(traffpoang('Linsgryta', 'gryta')).toBe(1)
+    expect(traffpoang('Gryta', 'gryta')).toBe(5)
+    expect(traffpoang('Gryta med nötkött', 'gryta')).toBe(4)
+    expect(traffpoang('Linsgryta', 'gryta')).toBe(3)
+    expect(traffpoang('Grytbitar', 'gryt')).toBe(2)
+    expect(traffpoang('Mammas gryta', 'gryta')).toBe(1)
     expect(traffpoang('Pasta', 'gryta')).toBe(0)
   })
 
