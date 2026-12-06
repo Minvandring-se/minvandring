@@ -6,14 +6,14 @@ import { IkonKnapp } from '@/components/ui/ikonKnapp'
 import { Panel } from '@/components/ui/panel'
 import { Segmentval } from '@/components/ui/segmentval'
 import { MANGDVAL } from '@/moduler/mat/logik/helaTuren'
-import { ALLA_DELAR } from '@/moduler/mat/logik/mat'
+import { ALLA_DELAR, type Turlage } from '@/moduler/mat/logik/mat'
 
 export type { Person }
 
 /**
  * Vem som äter en rätt i en måltid och vem som bär den. Gäller alla rader i gruppen, till exempel alla sex
- * puddingar. Alla ikryssade betyder att alla äter, och då sparas inga ätare. Med delas (Hela turen) väljs också om
- * mängden gäller per person eller för hela gruppen. Alla delar (barsAv är ALLA_DELAR) finns bara för det som är i
+ * puddingar. Alla ikryssade betyder att alla äter, och då sparas inga ätare. Med lage (Hela turen) väljs också om
+ * mängden gäller per person och dag, per person för hela turen eller för hela gruppen. Alla delar (barsAv är ALLA_DELAR) finns bara för det som är i
  * portioner: det som är för hela gruppen har alltid en bärare.
  */
 export function RadPanel({
@@ -23,7 +23,7 @@ export function RadPanel({
   farger,
   barsAv,
   atare,
-  delas,
+  lage,
   onSpara,
   onStang,
   onAndra,
@@ -39,9 +39,9 @@ export function RadPanel({
   barsAv: string | null
   /** De som äter i dag. Tom: alla. */
   atare: readonly string[]
-  /** Bara för Hela turen: mängden gäller hela gruppen. Utan den visas inget val. */
-  delas?: boolean
-  onSpara: (barsAv: string | null, atare: string[], delas: boolean) => Promise<boolean>
+  /** Bara för Hela turen: vad mängden gäller. Utan den visas inget val. */
+  lage?: Turlage
+  onSpara: (barsAv: string | null, atare: string[], lage: Turlage | undefined) => Promise<boolean>
   onStang: () => void
   /** Bara för Hela turen, som inte har någon dagvy: Ändra saken och Ta bort, som ikonknappar i huvudet. */
   onAndra?: () => void
@@ -51,7 +51,8 @@ export function RadPanel({
 }) {
   const [barare, setBarare] = useState<string | null>(barsAv)
   const [ater, setAter] = useState<Set<string>>(() => new Set(atare.length > 0 ? atare : personer.map((p) => p.id)))
-  const [grupp, setGrupp] = useState(!!delas)
+  const [valtLage, setLage] = useState<Turlage | undefined>(lage)
+  const grupp = valtLage === 'grupp'
   const mangdId = useId()
   const [sparar, setSparar] = useState(false)
   const [fel, setFel] = useState<string | null>(null)
@@ -64,7 +65,7 @@ export function RadPanel({
     setSparar(true)
     setFel(null)
     const alla = personer.every((p) => ater.has(p.id))
-    const ok = await onSpara(barare, alla ? [] : personer.filter((p) => ater.has(p.id)).map((p) => p.id), grupp)
+    const ok = await onSpara(barare, alla ? [] : personer.filter((p) => ater.has(p.id)).map((p) => p.id), valtLage)
     setSparar(false)
     if (ok) onStang()
     else setFel('Det gick inte att spara. Kontrollera uppkopplingen och försök igen.')
@@ -124,7 +125,7 @@ export function RadPanel({
         </div>
       }
     >
-      {delas !== undefined && (
+      {valtLage !== undefined && (
         <div className="mb-5 space-y-2">
           <h3 id={mangdId} className="font-sans text-base font-semibold">
             Mängden gäller
@@ -132,9 +133,9 @@ export function RadPanel({
           <Segmentval
             aria-labelledby={mangdId}
             segment={MANGDVAL}
-            vald={grupp ? 'grupp' : 'person'}
+            vald={valtLage}
             onValj={(v) => {
-              setGrupp(v === 'grupp')
+              setLage(v)
               // Det som är för hela gruppen delas inte upp, så Alla delar blir Ingen än.
               if (v === 'grupp' && barare === ALLA_DELAR) setBarare(null)
             }}

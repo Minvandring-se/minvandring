@@ -391,6 +391,8 @@ export interface Turmatrad {
   alla_delar?: boolean
   /** Mängden gäller hela gruppen ("10 st choklad"), inte en portion per ätare ("2 st per person"). */
   delas: boolean
+  /** Mängden gäller per person för hela turen ("1 påse nötter"), inte per vandringsdag. Aldrig samtidigt som delas. */
+  per_tur?: boolean
 }
 
 /** En som äter en rad i matplanen, som raden ser ut i maltid_atare. Inga rader för en måltid betyder att alla äter. */

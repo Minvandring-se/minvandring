@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { barkolumner, bararval, dagIDatabasen, iHelaTuren, ingredienserTillDatabasen, paDagar, pasnamn, type TolkadIngrediens } from '@/moduler/mat/logik/mat'
+import { barkolumner, bararval, dagIDatabasen, iHelaTuren, ingredienserTillDatabasen, paDagar, pasnamn, turkolumner, turlage, type TolkadIngrediens, type Turlage } from '@/moduler/mat/logik/mat'
 import { supabase } from '@/lib/supabase'
 import { laddaVanligaIngredienser } from '@/moduler/mat/hookar/useVanligaIngredienser'
 import { vanligMedNamn } from '@/moduler/mat/logik/vanligaIngredienser'
@@ -44,7 +44,7 @@ async function hamtaMatplan(turId: string): Promise<Matplan | null> {
     supabase.from('ratter').select('id, namn, matprodukt_id, ansvarig, klart').eq('tur_id', turId).order('namn'),
     supabase.from('ingredienser').select('id, ratt_id, vara_id, mangd, enhet, gram_per_portion').eq('tur_id', turId),
     supabase.from('varor').select('id, namn, kcal_per_100g, protein_per_100g, extra_g, varifran, ansvarig, klart, avdelning, varukatalog_id').eq('tur_id', turId).order('namn'),
-    supabase.from('maltider').select('id, dag, reservdag, maltid, ratt_id, sortering, bars_av, alla_delar, delas').eq('tur_id', turId).order('sortering'),
+    supabase.from('maltider').select('id, dag, reservdag, maltid, ratt_id, sortering, bars_av, alla_delar, delas, per_tur').eq('tur_id', turId).order('sortering'),
     supabase.from('deltagare').select('id, typ, matandel, hundmat_per_dag_g').eq('tur_id', turId),
     supabase.from('maltid_atare').select('maltid_id, deltagare_id').eq('tur_id', turId),
     supabase.from('inkop_klart').select('deltagare_id, vara_id, ratt_id, mangd').eq('tur_id', turId),
@@ -52,7 +52,7 @@ async function hamtaMatplan(turId: string): Promise<Matplan | null> {
   if (ratter.error || ingredienser.error || varor.error || maltider.error || deltagare.error || atare.error || klart.error) return null
 
   const rattrader = ratter.data as Ratt[]
-  const maltidsrader = maltider.data as (Omit<Maltidsrad, 'dag' | 'maltid'> & { dag: number | null; reservdag: boolean; maltid: string; delas: boolean })[]
+  const maltidsrader = maltider.data as (Omit<Maltidsrad, 'dag' | 'maltid'> & { dag: number | null; reservdag: boolean; maltid: string; delas: boolean; per_tur: boolean })[]
   const deltagarrader = deltagare.data as { id: string; typ: 'person' | 'hund'; matandel: number | null; hundmat_per_dag_g: number | null }[]
   const pasIds = [...new Set(rattrader.map((r) => r.matprodukt_id).filter((id): id is string => id !== null))]
   const varukatalogIds = [...new Set((varor.data as Vara[]).map((v) => v.varukatalog_id).filter((id): id is string => !!id))]
@@ -82,7 +82,7 @@ async function hamtaMatplan(turId: string): Promise<Matplan | null> {
     // Postgres numeric kommer som text.
     ingredienser: (ingredienser.data as Ingrediens[]).map((i) => ({ ...i, mangd: i.mangd === null ? null : Number(i.mangd) })),
     varor: varor.data as Vara[],
-    maltider: paDagar(maltidsrader).map(({ delas: _d, ...m }) => m),
+    maltider: paDagar(maltidsrader).map(({ delas: _d, per_tur: _p, ...m }) => m),
     turmat: iHelaTuren(maltidsrader),
     atare: atare.data as Matatare[],
     klart: klart.data as InkopKlart[],
@@ -175,7 +175,7 @@ export async function aterstallTurrad(turId: string, rad: Turmatrad, atare: read
   if (!supabase) return false
   const { error } = await supabase
     .from('maltider')
-    .insert({ id: rad.id, tur_id: turId, dag: null, reservdag: false, maltid: 'turen', ratt_id: rad.ratt_id, sortering: rad.sortering, ...barkolumner(bararval(rad)), delas: rad.delas })
+    .insert({ id: rad.id, tur_id: turId, dag: null, reservdag: false, maltid: 'turen', ratt_id: rad.ratt_id, sortering: rad.sortering, ...barkolumner(bararval(rad)), ...turkolumner(turlage(rad)) })
   if (error) return false
   if (atare.length === 0) return true
   const svar = await supabase.from('maltid_atare').insert(atare.map((deltagare_id) => ({ tur_id: turId, maltid_id: rad.id, deltagare_id })))
@@ -216,14 +216,14 @@ export async function radForNyRatt(rattId: string): Promise<string | null> {
 
 /**
  * Väljer vem som bär raderna: en deltagare, ALLA_DELAR (var och en som äter bär sin del) eller null när ingen bär dem.
- * Med delas sparas också om mängden gäller hela gruppen (Hela turen), i samma uppdatering, eftersom en rad för hela
- * gruppen aldrig har Alla delar. Bara ägare och redigerare (RLS).
+ * Med lage sparas också vad mängden gäller (Hela turen), i samma uppdatering, eftersom en rad för hela gruppen aldrig
+ * har Alla delar. Bara ägare och redigerare (RLS).
  */
-export async function sattBarare(maltidIds: readonly string[], barsAv: string | null, delas?: boolean): Promise<boolean> {
+export async function sattBarare(maltidIds: readonly string[], barsAv: string | null, lage?: Turlage): Promise<boolean> {
   if (!supabase || maltidIds.length === 0) return false
   const { data, error } = await supabase
     .from('maltider')
-    .update({ ...barkolumner(barsAv), ...(delas === undefined ? {} : { delas }) })
+    .update({ ...barkolumner(barsAv), ...(lage === undefined ? {} : turkolumner(lage)) })
     .in('id', maltidIds)
     .select('id')
   return !error && data.length === maltidIds.length
@@ -294,14 +294,14 @@ export async function sparaEgenRatt(
 
 /**
  * Lägger en ny sak i Hela turen: en egen rätt med raden i maltider utan dag, i en transaktion (spara_egen_ratt med
- * maltid 'turen'). delad: mängden gäller hela gruppen. Sedan bär barsAv den, som när man lägger till en rätt i en
+ * maltid 'turen'). lage: vad mängden gäller. Sedan bär barsAv den, som när man lägger till en rätt i en
  * måltid. Svarar med rättens id, eller null när det inte gick att spara.
  */
 export async function laggIHelaTuren(
   turId: string,
   namn: string,
   rader: readonly TolkadIngrediens[],
-  delad: boolean,
+  lage: Turlage,
   sortering: number,
   barsAv: string | null,
   /** De som ska ha saken. Tom: alla. */
@@ -317,7 +317,8 @@ export async function laggIHelaTuren(
     maltid_typ: 'turen',
     plats: sortering,
     reserv: false,
-    delad,
+    delad: lage === 'grupp',
+    for_turen: lage === 'tur',
   })
   if (error || typeof data !== 'string') return null
   if (barsAv || atare.length > 0) {

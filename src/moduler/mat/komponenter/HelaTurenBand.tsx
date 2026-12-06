@@ -2,7 +2,6 @@ import { useId } from 'react'
 import { Plus } from 'lucide-react'
 import { Ikon } from '@/components/ikoner/Ikon'
 import { Bricka } from '@/components/ui/bricka'
-import { Button } from '@/components/ui/button'
 import { Rattnamn } from '@/moduler/mat/komponenter/Rattnamn'
 import { Barare } from '@/moduler/mat/komponenter/AtareOchBarare'
 import type { Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
@@ -25,7 +24,7 @@ export interface Turband {
 /**
  * Snacks och fika under dagens måltider, i samma stil som måltidskolumnerna: grå yta och ram, rubriken med kaffekoppen
  * och energin som etikett till höger, sakerna som vita kort med namnet, dagens del per person ("50 g per person", eller
- * "bara Oscar" när bara en äter) och bäraren, och Lägg till sist. Rubriken öppnar Snacks och fika, ett kort öppnar samma
+ * "bara Oscar" när bara en äter) och bäraren, och Lägg till som sista kort med streckad ram. Rubriken öppnar Snacks och fika, ett kort öppnar samma
  * panel som raden där ovanpå dagvyn, och Lägg till lägger till utan att lämna dagen. Personfiltret gäller: med en vald
  * person bara det hen äter och hens energi.
  */
@@ -48,10 +47,10 @@ export function HelaTurenBand({ band, data, onOppna }: { band: Turband; data: Ma
         </h3>
         {energi && <Bricka>{energi}</Bricka>}
       </div>
-      {band.saker.length === 0 ? (
-        <p className="px-1 text-sm text-muted-foreground">{SNACKS_TEXT}</p>
-      ) : (
-        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      {band.saker.length === 0 && <p className="px-1 text-sm text-muted-foreground">{SNACKS_TEXT}</p>}
+      {(band.saker.length > 0 || band.onLaggTill) && (
+        // Lika breda kort som bryts till nästa rad, två i bredd i mobilen. Lägg till är det sista kortet.
+        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fill,13.5rem)]">
           {band.saker.map((s) => {
             const ratt = data.uppslag.ratter.get(s.rattId)
             const namn = ratt ? kortnamn(ratt, data.uppslag.pasar) : ''
@@ -59,7 +58,7 @@ export function HelaTurenBand({ band, data, onOppna }: { band: Turband; data: Ma
             const innehall = (
               <>
                 <span className="min-w-0 flex-1">
-                  <Rattnamn namn={namn} className="line-clamp-2 font-medium" />
+                  <Rattnamn namn={namn} className="line-clamp-2 font-medium break-words" />
                   {mangd && <span className="block text-xs text-muted-foreground">{mangd}</span>}
                 </span>
                 <span className="flex shrink-0">
@@ -68,7 +67,7 @@ export function HelaTurenBand({ band, data, onOppna }: { band: Turband; data: Ma
                 <span className="sr-only">{`, ${(s.barsAv && bararText([s.barsAv], namnFor)) ?? 'ingen bär än'}`}</span>
               </>
             )
-            const stil = 'flex min-h-13 w-full items-center gap-2 rounded-ruta px-3 py-2.5 text-left text-base leading-snug'
+            const stil = 'flex h-full min-h-13 w-full items-center gap-2 rounded-ruta px-3 py-2.5 text-left text-sm leading-snug'
             return (
               <li key={s.id} className="rounded-ruta border border-border bg-card shadow-soft">
                 {band.onVem ? (
@@ -85,16 +84,20 @@ export function HelaTurenBand({ band, data, onOppna }: { band: Turband; data: Ma
               </li>
             )
           })}
+          {band.onLaggTill && (
+            <li>
+              <button
+                type="button"
+                onClick={band.onLaggTill}
+                className="flex h-full min-h-13 w-full items-center gap-1.5 rounded-ruta border border-dashed border-border px-3 py-2.5 text-left text-sm text-primary transition-colors hover:bg-card hover:text-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                <Plus className="size-4 shrink-0 text-hjortron-ikon" aria-hidden />
+                Lägg till
+                <span className="sr-only"> i {SNACKS_OCH_FIKA}</span>
+              </button>
+            </li>
+          )}
         </ul>
-      )}
-      {band.onLaggTill && (
-        <div>
-          <Button variant="ghost" className="-ml-1 px-2 text-primary" onClick={band.onLaggTill}>
-            <Plus className="size-4 text-hjortron-ikon" aria-hidden />
-            Lägg till
-            <span className="sr-only"> i {SNACKS_OCH_FIKA}</span>
-          </Button>
-        </div>
       )}
     </section>
   )

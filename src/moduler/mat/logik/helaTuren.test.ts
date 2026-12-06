@@ -16,21 +16,28 @@ describe('SNABBVAL', () => {
     }
   })
 
-  it('fyller i snacks per person och dag och räknar om basvarorna till hela gruppen', () => {
+  it('har godis per dag, nötter och torkad frukt för turen och basvarorna för gruppen', () => {
     const val = (namn: string) => SNABBVAL.find((s) => s.namn === namn)!
-    expect([val('Choklad'), val('Nötter'), val('Godis'), val('Chips'), val('Torkad frukt')].map((s) => [s.perDag, s.enhet, s.delas])).toEqual([
-      [50, 'g', false],
-      [50, 'g', false],
-      [50, 'g', false],
-      [30, 'g', false],
-      [50, 'g', false],
+    expect(['Choklad', 'Godis', 'Chips'].map((n) => val(n).lage)).toEqual(['dag', 'dag', 'dag'])
+    expect(['Nötter', 'Torkad frukt'].map((n) => val(n).lage)).toEqual(['tur', 'tur'])
+    expect(['Kaffe', 'Te', 'Kryddor', 'Olja'].map((n) => val(n).lage)).toEqual(['grupp', 'grupp', 'grupp', 'grupp'])
+    expect([val('Choklad'), val('Nötter'), val('Chips')].map((s) => [s.perDag, s.enhet])).toEqual([
+      [50, 'g'],
+      [50, 'g'],
+      [30, 'g'],
     ])
-    expect(['Kaffe', 'Te', 'Kryddor'].every((n) => val(n).delas)).toBe(true)
-    expect(snabbmangd(val('Choklad'), false, 4, 5)).toBe(50)
+  })
+
+  it('räknar om mängden efter läget', () => {
+    const val = (namn: string) => SNABBVAL.find((s) => s.namn === namn)!
+    expect(snabbmangd(val('Choklad'), 'dag', 4, 5)).toBe(50)
+    // Nötter 50 g per dag för en person i 5 dagar, oavsett hur många som äter.
+    expect(snabbmangd(val('Nötter'), 'tur', 4, 5)).toBe(250)
     // Kaffe 2 tsk per person och dag, för 4 personer i 5 dagar.
-    expect(snabbmangd(val('Kaffe'), true, 4, 5)).toBe(40)
+    expect(snabbmangd(val('Kaffe'), 'grupp', 4, 5)).toBe(40)
     // Bara jag i en tur utan dagar räknas som en person och en dag.
-    expect(snabbmangd(val('Kaffe'), true, 1, 0)).toBe(2)
+    expect(snabbmangd(val('Kaffe'), 'grupp', 1, 0)).toBe(2)
+    expect(snabbmangd(val('Nötter'), 'tur', 1, 0)).toBe(50)
   })
 })
 
@@ -74,10 +81,11 @@ const ing = (ratt_id: string, vara_id: string, mangd: number, enhet: Ingrediens[
 
 describe('turmangd', () => {
   const data = { ingredienser: [ing('choklad', 'mjolkchoklad', 100, 'g', 100), ing('kaffe', 'snabbkaffe', 20, 'tsk', 40)] }
-  it('säger om mängden gäller per person och dag eller för gruppen', () => {
-    expect(turmangd('choklad', false, data)).toBe('100 g per person och dag')
-    expect(turmangd('kaffe', true, data)).toBe('20 tsk för gruppen')
-    expect(turmangd('tom', true, data)).toBeNull()
+  it('säger vad mängden gäller', () => {
+    expect(turmangd('choklad', 'dag', data)).toBe('100 g per person och dag')
+    expect(turmangd('choklad', 'tur', data)).toBe('100 g per person för hela turen')
+    expect(turmangd('kaffe', 'grupp', data)).toBe('20 tsk för gruppen')
+    expect(turmangd('tom', 'grupp', data)).toBeNull()
   })
 })
 
@@ -113,6 +121,13 @@ describe('helaTurensEnergi', () => {
     expect(helaTurensEnergi(data(), [], 3)).toBeNull()
   })
 
+  it('räknar en sak per person för hela turen gånger ätarna men inte dagarna', () => {
+    // Choklad 550 kcal per person för hela turen, på 2 dagar: 275 per person och dag, och kaffet 25.
+    const d = data({ turmat: [{ id: 't1', ratt_id: 'choklad', sortering: 0, delas: false, per_tur: true }, { id: 't2', ratt_id: 'kaffe', sortering: 1, delas: true }] })
+    expect(helaTurensEnergi(d, personer, 2)).toEqual({ kcal: 300, minst: false })
+    expect(helaTurensEnergi(d, personer, 2, 'anna')).toEqual({ kcal: 300, minst: false })
+  })
+
   it('räknar för en person bara det hen äter, och hens del av det som delas', () => {
     // Anna äter bara kaffet, 100 kcal för gruppen på 2 personer och 2 dagar.
     const d = data({ atare: [{ maltid_id: 't1', deltagare_id: 'erik' }] })
@@ -146,6 +161,12 @@ describe('helaTurenPaDagen', () => {
     expect(svar.energi).toEqual(helaTurensEnergi(data(), personer, 2))
   })
 
+  it('delar en sak per person för hela turen på vandringsdagarna', () => {
+    const d = data({ turmat: [{ id: 't1', ratt_id: 'choklad', sortering: 0, delas: false, per_tur: true }] })
+    // 50 g per person för hela turen på 2 dagar: 25 g per person och dag.
+    expect(helaTurenPaDagen(d, personer, 2, null).saker.map((s) => s.mangd)).toEqual(['25 g'])
+  })
+
   it('säger vem som äter när bara en gör det, och visar bara det den valda personen äter', () => {
     const d = data({ atare: [{ maltid_id: 't1', deltagare_id: 'erik' }] })
     expect(helaTurenPaDagen(d, personer, 2, null).saker.map((s) => s.ensam)).toEqual(['erik', null])
@@ -166,18 +187,21 @@ describe('helaTurenPaDagen', () => {
 })
 
 describe('turportioner', () => {
-  it('räknar per ätare och vandringsdag, en för gruppen, och ingenting utan ätare', () => {
-    expect(turportioner(false, 3, 5)).toBe(15)
-    expect(turportioner(true, 3, 5)).toBe(1)
-    expect(turportioner(false, 2, 0)).toBe(2)
-    expect(turportioner(true, 0, 5)).toBe(0)
+  it('räknar per ätare och vandringsdag, per ätare för turen, en för gruppen, och ingenting utan ätare', () => {
+    expect(turportioner({ delas: false }, 3, 5)).toBe(15)
+    expect(turportioner({ delas: false, per_tur: true }, 3, 5)).toBe(3)
+    expect(turportioner({ delas: true }, 3, 5)).toBe(1)
+    expect(turportioner({ delas: false }, 2, 0)).toBe(2)
+    expect(turportioner({ delas: true }, 0, 5)).toBe(0)
+    expect(turportioner({ delas: false, per_tur: true }, 0, 5)).toBe(0)
   })
 })
 
 describe('standardTurbarare', () => {
-  it('låter var och en bära sin del per person och dag, men aldrig det som är för hela gruppen', () => {
-    expect(standardTurbarare(false, 3, 'jag')).toBe(ALLA_DELAR)
-    expect(standardTurbarare(false, 1, 'jag')).toBe('jag')
-    expect(standardTurbarare(true, 3, 'jag')).toBe('jag')
+  it('låter var och en bära sin del per person, men aldrig det som är för hela gruppen', () => {
+    expect(standardTurbarare('dag', 3, 'jag')).toBe(ALLA_DELAR)
+    expect(standardTurbarare('tur', 3, 'jag')).toBe(ALLA_DELAR)
+    expect(standardTurbarare('dag', 1, 'jag')).toBe('jag')
+    expect(standardTurbarare('grupp', 3, 'jag')).toBe('jag')
   })
 })

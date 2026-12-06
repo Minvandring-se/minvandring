@@ -22,13 +22,13 @@ import { useTurensSkafferi } from '@/moduler/mat/hookar/useTurensSkafferi'
 import { aterstallRad, aterstallTurrad, bockaInkop, laggIHelaTuren, sattAtare, sattAvdelning, sattBarare, sparaKostbehov, taBortKostbehov, taBortUrMaltid, useMatplan, type Matplan } from '@/moduler/mat/hookar/useMatplan'
 import { HelaTuren } from '@/moduler/mat/komponenter/HelaTuren'
 import { LaggTillHelaTuren } from '@/moduler/mat/komponenter/LaggTillHelaTuren'
-import { helaTurenPaDagen, helaTurensEnergi, SNACKS_OCH_FIKA, type Snabbval } from '@/moduler/mat/logik/helaTuren'
+import { helaTurenPaDagen, helaTurensEnergi, LAGETEXT, SNACKS_OCH_FIKA, type Snabbval } from '@/moduler/mat/logik/helaTuren'
 import { ingenBar, VEM_BAR_MATEN } from '@/moduler/mat/logik/vemBar'
 import { useDetaljParam } from '@/hooks/useDetaljParam'
 import type { Kostinfo } from '@/moduler/mat/logik/kost'
 import { kostinfoForVara } from '@/moduler/mat/logik/varukatalog'
 import { kostForNamngivetLivsmedel } from '@/moduler/mat/logik/livsmedelsgrupper'
-import { atareFor, bararval, dagarUtanforTuren, dagssummor, MALTIDER, maltidsrutaId, matdagar, matstatus, matsummering, platsText, rattPerPortion, ratterSomSaknar, saknadeMaltider, saknasPerPerson, type Matdag as Dag } from '@/moduler/mat/logik/mat'
+import { atareFor, bararval, dagarUtanforTuren, dagssummor, MALTIDER, maltidsrutaId, matdagar, matstatus, matsummering, platsText, rattPerPortion, ratterSomSaknar, saknadeMaltider, saknasPerPerson, turlage, type Matdag as Dag } from '@/moduler/mat/logik/mat'
 import { barradUtanBarare, kortaNamn, kortnamn, kortDatum, tolkaVisa, rutnyckel, statusdelar, utfallningsnyckel, type Personbehov, type Statusmal } from '@/moduler/mat/logik/matsedel'
 import { dagensDatum } from '@/lib/datum'
 import { handlingslista, matviktPerBarare, onodigaKop } from '@/moduler/mat/logik/handlingslista'
@@ -471,7 +471,7 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
           farger={folk.farger}
           barsAv={bararval(vemTur)}
           atare={plan.atare.filter((a) => a.maltid_id === vemTur.id).map((a) => a.deltagare_id)}
-          delas={vemTur.delas}
+          lage={turlage(vemTur)}
           onStang={() => setVemTur(null)}
           onAndra={() => {
             setVemTur(null)
@@ -482,10 +482,10 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
             if (ok) setVemTur(null)
             return ok
           }}
-          onSpara={async (barsAv, atare, delas) => {
+          onSpara={async (barsAv, atare, lage) => {
             const ids = [vemTur.id]
             // Bäraren och mängden sparas tillsammans, eftersom det som är för hela gruppen aldrig har Alla delar.
-            const ok = (await sattBarare(ids, barsAv, delas)) && (await sattAtare(tur.id, ids, atare))
+            const ok = (await sattBarare(ids, barsAv, lage)) && (await sattAtare(tur.id, ids, atare))
             await laddaOm()
             return ok
           }}
@@ -497,7 +497,7 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
           plan={plan}
           rattId={andrarTur.ratt_id}
           portioner={1}
-          sammanhang={`${SNACKS_OCH_FIKA}, mängden ${andrarTur.delas ? 'för hela gruppen' : 'per person och dag'}`}
+          sammanhang={`${SNACKS_OCH_FIKA}, mängden ${LAGETEXT[turlage(andrarTur)]}`}
           laddaOm={laddaOm}
           onStang={() => setAndrarTur(null)}
         />
@@ -512,9 +512,9 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
           vandringsdagar={dagar.filter((d) => !d.reserv).length}
           varor={plan.varor}
           onStang={() => setLaggerTur(null)}
-          onSpara={async (namn, rader, delas, atare, barsAv) => {
+          onSpara={async (namn, rader, lage, atare, barsAv) => {
             const sist = Math.max(-1, ...plan.turmat.map((m) => m.sortering)) + 1
-            const id = await laggIHelaTuren(tur.id, namn, rader, delas, sist, barsAv, atare)
+            const id = await laggIHelaTuren(tur.id, namn, rader, lage, sist, barsAv, atare)
             if (!id) return false
             await laddaOm()
             setLaggerTur(null)

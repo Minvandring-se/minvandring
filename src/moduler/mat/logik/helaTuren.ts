@@ -1,9 +1,9 @@
 // Hela turen: mat som ska med men inte hör till en måltid, som snacks, fika och basvaror. Rena funktioner utan databas.
 //
 // En sak i Hela turen är en egen rätt med en ingrediens, i en rad i maltider utan dag (Turmatrad). Mängden gäller per
-// person och vandringsdag, eller för hela gruppen när raden delas.
+// person och vandringsdag, per person för hela turen eller för hela gruppen (Turlage).
 import { arEnhet, type Enhet } from './handla'
-import { ALLA_DELAR, atareFor, bararval, formateraKcal, gramFor, rattPerPortion, tolkaTal, turportioner, type Matdata, type TolkadIngrediens } from './mat'
+import { ALLA_DELAR, atareFor, bararval, formateraKcal, gramFor, rattPerPortion, tolkaTal, turlage, turportioner, type Matdata, type TolkadIngrediens, type Turlage } from './mat'
 import { gramPerEnhet } from './vanligaIngredienser'
 import { summeraMangder } from './handlingslista'
 
@@ -20,30 +20,33 @@ export interface Snabbval {
   /** Namnet i de vanliga ingredienserna (vanliga-ingredienser.csv), eller null när det inte finns något bra. */
   vanlig: string | null
   enhet: Enhet
-  /** Mängden per person och vandringsdag. För en sak som delas räknas den om till hela gruppen, se snabbmangd. */
+  /** Mängden per person och vandringsdag. För de andra lägena räknas den om, se snabbmangd. */
   perDag: number
-  /** Gäller hela gruppen från början, som basvarorna. */
-  delas: boolean
+  /** Vad mängden gäller från början: godiset per dag, en påse nötter för turen, basvarorna för gruppen. */
+  lage: Turlage
 }
 
-/** Det vanliga i Hela turen, i den ordning knapparna står. Snacks räknas per person, basvarorna för gruppen. */
+/** Det vanliga i Hela turen, i den ordning knapparna står: per person och dag, per person för turen och för gruppen. */
 export const SNABBVAL: readonly Snabbval[] = [
-  { namn: 'Choklad', vanlig: 'Mjölkchoklad', enhet: 'g', perDag: 50, delas: false },
-  { namn: 'Nötter', vanlig: 'Nötter', enhet: 'g', perDag: 50, delas: false },
-  { namn: 'Godis', vanlig: 'Godis', enhet: 'g', perDag: 50, delas: false },
-  { namn: 'Chips', vanlig: 'Chips', enhet: 'g', perDag: 30, delas: false },
-  { namn: 'Kaffe', vanlig: 'Snabbkaffe', enhet: 'tsk', perDag: 2, delas: true },
-  { namn: 'Te', vanlig: null, enhet: 'st', perDag: 2, delas: true },
-  { namn: 'Kryddor', vanlig: null, enhet: 'g', perDag: 2, delas: true },
-  { namn: 'Torkad frukt', vanlig: 'Torkad frukt', enhet: 'g', perDag: 50, delas: false },
+  { namn: 'Choklad', vanlig: 'Mjölkchoklad', enhet: 'g', perDag: 50, lage: 'dag' },
+  { namn: 'Godis', vanlig: 'Godis', enhet: 'g', perDag: 50, lage: 'dag' },
+  { namn: 'Chips', vanlig: 'Chips', enhet: 'g', perDag: 30, lage: 'dag' },
+  { namn: 'Nötter', vanlig: 'Nötter', enhet: 'g', perDag: 50, lage: 'tur' },
+  { namn: 'Torkad frukt', vanlig: 'Torkad frukt', enhet: 'g', perDag: 50, lage: 'tur' },
+  { namn: 'Kaffe', vanlig: 'Snabbkaffe', enhet: 'tsk', perDag: 2, lage: 'grupp' },
+  { namn: 'Te', vanlig: null, enhet: 'st', perDag: 2, lage: 'grupp' },
+  { namn: 'Kryddor', vanlig: null, enhet: 'g', perDag: 2, lage: 'grupp' },
+  { namn: 'Olja', vanlig: 'Rapsolja', enhet: 'msk', perDag: 1, lage: 'grupp' },
 ]
 
 /**
- * Den förifyllda mängden för ett snabbval: per person och dag, eller för en sak som delas, så mycket som ätarna
- * behöver under vandringsdagarna (Kaffe 2 tsk för 4 personer i 5 dagar blir 40 tsk).
+ * Den förifyllda mängden för ett snabbval: per person och dag, per person för hela turen så mycket som en person
+ * behöver under vandringsdagarna (Nötter 50 g i 4 dagar blir 200 g), eller för hela gruppen så mycket som ätarna
+ * behöver (Kaffe 2 tsk för 4 personer i 5 dagar blir 40 tsk).
  */
-export function snabbmangd(s: Snabbval, delas: boolean, atare: number, vandringsdagar: number): number {
-  return delas ? s.perDag * Math.max(1, atare) * Math.max(1, vandringsdagar) : s.perDag
+export function snabbmangd(s: Snabbval, lage: Turlage, atare: number, vandringsdagar: number): number {
+  const dagar = Math.max(1, vandringsdagar)
+  return lage === 'grupp' ? s.perDag * Math.max(1, atare) * dagar : lage === 'tur' ? s.perDag * dagar : s.perDag
 }
 
 /** Det som behövs ur ett val i sökningen: namnet, näringen, vikten per st och dl och varan i varukatalogen. */
@@ -65,11 +68,15 @@ export interface Turfalt {
 
 export const MAX_TURNAMN = 80
 
-/** Valet för en sak i Hela turen: mängden gäller per person och vandringsdag, eller för hela gruppen (delas). */
-export const MANGDVAL = [
-  { varde: 'person', namn: 'Per person och dag' },
+/** Valet för en sak i Hela turen: vad mängden gäller (Turlage). */
+export const MANGDVAL: readonly { varde: Turlage; namn: string }[] = [
+  { varde: 'dag', namn: 'Per person och dag' },
+  { varde: 'tur', namn: 'Per person för hela turen' },
   { varde: 'grupp', namn: 'För hela gruppen' },
-] as const
+]
+
+/** Det mängden gäller, som det står efter mängden: "per person och dag". */
+export const LAGETEXT: Record<Turlage, string> = { dag: 'per person och dag', tur: 'per person för hela turen', grupp: 'för hela gruppen' }
 
 /** Vem ska ha det: alla i turen eller bara den som lägger till. Välj personer är ett tredje läge utan segment. */
 export const VEMVAL = [
@@ -118,20 +125,20 @@ export function tolkaTurfalt(f: Turfalt, koppling: Koppling | null): { ok: true;
 }
 
 /**
- * Mängden för en sak som den står i listan: "10 st för gruppen" eller "50 g per person och dag". Flera ingredienser slås ihop.
- * null när ingen mängd är angiven.
+ * Mängden för en sak som den står i listan: "10 st för gruppen", "200 g per person för hela turen" eller "50 g per
+ * person och dag". Flera ingredienser slås ihop. null när ingen mängd är angiven.
  */
-export function turmangd(rattId: string, delas: boolean, data: Pick<Matdata, 'ingredienser'>): string | null {
+export function turmangd(rattId: string, lage: Turlage, data: Pick<Matdata, 'ingredienser'>): string | null {
   const mangder = data.ingredienser
     .filter((i) => i.ratt_id === rattId && i.mangd !== null && i.enhet !== null)
     .map((i) => ({ mangd: i.mangd!, enhet: i.enhet! }))
   if (mangder.length === 0) return null
-  return `${summeraMangder(mangder)} ${delas ? 'för gruppen' : 'per person och dag'}`
+  return `${summeraMangder(mangder)} ${lage === 'grupp' ? 'för gruppen' : LAGETEXT[lage]}`
 }
 
 /**
  * Energin i Hela turen per person och vandringsdag: allt som äts under turen (per person och dag gånger ätarna och
- * dagarna, eller en mängd för gruppen), delat med personerna och dagarna. Med person bara det personen äter: sin
+ * dagarna, per person för turen gånger ätarna, eller en mängd för gruppen), delat med personerna och dagarna. Med person bara det personen äter: sin
  * portion per dag, och sin del av det som delas. minst när någon sak saknar energi, eftersom den då inte räknas.
  * null när Hela turen är tom eller turen saknar personer eller dagar.
  */
@@ -151,7 +158,7 @@ export function helaTurensEnergi(data: Matdata, personer: readonly string[], van
     const utan = !ratt.matprodukt_id && !data.ingredienser.some((i) => i.ratt_id === ratt.id)
     if (portion.ofullstandig || utan) minst = true
     // Hela gruppens portioner, eller för en person en av ätarnas delar.
-    kcal += (portion.kcal * turportioner(m.delas, atare.length, vandringsdagar)) / (person ? atare.length : 1)
+    kcal += (portion.kcal * turportioner(m, atare.length, vandringsdagar)) / (person ? atare.length : 1)
   }
   return { kcal: kcal / (person ? 1 : personer.length) / vandringsdagar, minst }
 }
@@ -170,7 +177,7 @@ export interface Dagsdel {
 
 /**
  * Hela turen för en vandringsdag, för bandet i dagvyn: varje sak med dagens del per person (en sak för gruppen delas
- * på ätarna och vandringsdagarna) och energin per person och dag. Med en vald person i personfiltret bara det hen äter
+ * på ätarna och vandringsdagarna, en sak per person för turen på vandringsdagarna) och energin per person och dag. Med en vald person i personfiltret bara det hen äter
  * och hens energi.
  */
 export function helaTurenPaDagen(data: Matdata, personer: readonly string[], vandringsdagar: number, visa: string | null): { saker: Dagsdel[]; energi: { kcal: number; minst: boolean } | null } {
@@ -182,7 +189,8 @@ export function helaTurenPaDagen(data: Matdata, personer: readonly string[], van
     .flatMap((m) => {
       const atare = atareFor(m.id, data.atare, personer)
       if (atare.length === 0 || (visa && !atare.includes(visa))) return []
-      const del = m.delas ? 1 / (atare.length * dagar) : 1
+      const lage = turlage(m)
+      const del = lage === 'grupp' ? 1 / (atare.length * dagar) : lage === 'tur' ? 1 / dagar : 1
       const mangder = data.ingredienser
         .filter((i) => i.ratt_id === m.ratt_id && i.mangd !== null && i.enhet !== null)
         .map((i) => ({ mangd: i.mangd! * del, enhet: i.enhet! }))
@@ -199,9 +207,9 @@ export function bandEnergi(energi: { kcal: number; minst: boolean } | null, perP
 }
 
 /**
- * Vem som bär en ny sak i Snacks och fika, tills man väljer själv: per person och dag bär var och en sin del (Alla
- * delar) när flera ska ha den. Det som är för hela gruppen delas aldrig upp och bärs av den som lägger till.
+ * Vem som bär en ny sak i Snacks och fika, tills man väljer själv: per person (per dag eller för hela turen) bär var och
+ * en sin del (Alla delar) när flera ska ha den. Det som är för hela gruppen delas aldrig upp och bärs av den som lägger till.
  */
-export function standardTurbarare(forGruppen: boolean, antal: number, jag: string | null): string | null {
-  return !forGruppen && antal > 1 ? ALLA_DELAR : jag
+export function standardTurbarare(lage: Turlage, antal: number, jag: string | null): string | null {
+  return lage !== 'grupp' && antal > 1 ? ALLA_DELAR : jag
 }

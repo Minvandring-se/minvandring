@@ -89,6 +89,15 @@ describe('handlingslista', () => {
     for (const p of personer) expect(hitta(rader, 'Havregryn', p)).toMatchObject({ mangd: '180 g', gram: 180 })
   })
 
+  it('per person för hela turen köper var och en sin mängd en gång, inte per vandringsdag', () => {
+    const turmat = [{ id: 't1', ratt_id: 'Gröt', sortering: 0, delas: false, per_tur: true, bars_av: null, alla_delar: true }]
+    const rader = handlingslista(data([], { turmat }), dagar, personer)
+    for (const p of personer) expect(hitta(rader, 'Havregryn', p)).toMatchObject({ mangd: '90 g', gram: 90 })
+    // Med en bärare köper hen åt alla tre.
+    const en = handlingslista(data([], { turmat: [{ ...turmat[0], alla_delar: false, bars_av: 'anna' }] }), dagar, personer)
+    expect(hitta(en, 'Havregryn', 'anna')).toMatchObject({ mangd: '270 g', gram: 270 })
+  })
+
   it('köps av den som bär raden, i så många portioner som det är personer som äter', () => {
     const rader = handlingslista(data([rad('m1', 1, 'Pannkakor', 'anna'), rad('m2', 2, 'Gröt', 'anna')]), dagar, personer)
     // Mjölk i båda rätterna för tre personer: 9 dl och 3 dl blir 1,2 l.
