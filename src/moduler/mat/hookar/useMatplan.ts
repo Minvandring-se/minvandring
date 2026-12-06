@@ -170,6 +170,18 @@ export async function aterstallRad(turId: string, rad: Maltidsrad, atare: readon
   return !svar.error
 }
 
+/** Lägger tillbaka en sak i Hela turen som just togs bort, med samma id, bärare, mängd och ätare, för Ångra. */
+export async function aterstallTurrad(turId: string, rad: Turmatrad, atare: readonly string[]): Promise<boolean> {
+  if (!supabase) return false
+  const { error } = await supabase
+    .from('maltider')
+    .insert({ id: rad.id, tur_id: turId, dag: null, reservdag: false, maltid: 'turen', ratt_id: rad.ratt_id, sortering: rad.sortering, bars_av: rad.bars_av ?? null, delas: rad.delas })
+  if (error) return false
+  if (atare.length === 0) return true
+  const svar = await supabase.from('maltid_atare').insert(atare.map((deltagare_id) => ({ tur_id: turId, maltid_id: rad.id, deltagare_id })))
+  return !svar.error
+}
+
 /**
  * Lägger en rätt som redan finns i turen i en måltid, sist. Med barsAv bärs raden av den deltagaren. Svarar med den nya
  * radens id, eller null när det inte gick.
@@ -270,6 +282,39 @@ export async function sparaEgenRatt(
     reserv: maltid ? dagIDatabasen(maltid.dag).reservdag : false,
   })
   return error || typeof data !== 'string' ? null : data
+}
+
+/**
+ * Lägger en ny sak i Hela turen: en egen rätt med raden i maltider utan dag, i en transaktion (spara_egen_ratt med
+ * maltid 'turen'). delad: mängden gäller hela gruppen. Sedan bär barsAv den, som när man lägger till en rätt i en
+ * måltid. Svarar med rättens id, eller null när det inte gick att spara.
+ */
+export async function laggIHelaTuren(turId: string, namn: string, rader: readonly TolkadIngrediens[], delad: boolean, sortering: number, barsAv: string | null): Promise<string | null> {
+  if (!supabase) return null
+  const { data, error } = await supabase.rpc('spara_egen_ratt', {
+    t: turId,
+    r: null,
+    ratt_namn: namn,
+    rader: ingredienserTillDatabasen(rader),
+    dag_nr: null,
+    maltid_typ: 'turen',
+    plats: sortering,
+    reserv: false,
+    delad,
+  })
+  if (error || typeof data !== 'string') return null
+  if (barsAv) {
+    const rad = await radForNyRatt(data)
+    if (rad) await sattBarare([rad], barsAv)
+  }
+  return data
+}
+
+/** Väljer om en sak i Hela turen är en mängd för hela gruppen. Bara ägare och redigerare (RLS). */
+export async function sattDelas(maltidIds: readonly string[], delas: boolean): Promise<boolean> {
+  if (!supabase || maltidIds.length === 0) return false
+  const { data, error } = await supabase.from('maltider').update({ delas }).in('id', maltidIds).select('id')
+  return !error && data.length === maltidIds.length
 }
 
 /**

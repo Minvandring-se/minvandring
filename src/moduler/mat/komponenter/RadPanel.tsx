@@ -1,13 +1,16 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { VemAterOchBar, type Person } from '@/moduler/mat/komponenter/VemAterOchBar'
 import { Button } from '@/components/ui/button'
 import { Panel } from '@/components/ui/panel'
+import { Segmentval } from '@/components/ui/segmentval'
+import { MANGDVAL } from '@/moduler/mat/logik/helaTuren'
 
 export type { Person }
 
 /**
  * Vem som äter en rätt i en måltid och vem som bär den. Gäller alla rader i gruppen, till exempel alla sex
- * puddingar. Alla ikryssade betyder att alla äter, och då sparas inga ätare.
+ * puddingar. Alla ikryssade betyder att alla äter, och då sparas inga ätare. Med delas (Hela turen) väljs också om
+ * mängden gäller per person eller för hela gruppen.
  */
 export function RadPanel({
   rubrik,
@@ -16,6 +19,7 @@ export function RadPanel({
   farger,
   barsAv,
   atare,
+  delas,
   onSpara,
   onStang,
   aterfokus,
@@ -28,13 +32,17 @@ export function RadPanel({
   barsAv: string | null
   /** De som äter i dag. Tom: alla. */
   atare: readonly string[]
-  onSpara: (barsAv: string | null, atare: string[]) => Promise<boolean>
+  /** Bara för Hela turen: mängden gäller hela gruppen. Utan den visas inget val. */
+  delas?: boolean
+  onSpara: (barsAv: string | null, atare: string[], delas: boolean) => Promise<boolean>
   onStang: () => void
   /** Det som ska få fokus när panelen stängs, när den öppnades utan att man tryckte på något. */
   aterfokus?: () => HTMLElement | null
 }) {
   const [barare, setBarare] = useState<string | null>(barsAv)
   const [ater, setAter] = useState<Set<string>>(() => new Set(atare.length > 0 ? atare : personer.map((p) => p.id)))
+  const [grupp, setGrupp] = useState(!!delas)
+  const mangdId = useId()
   const [sparar, setSparar] = useState(false)
   const [fel, setFel] = useState<string | null>(null)
 
@@ -46,7 +54,7 @@ export function RadPanel({
     setSparar(true)
     setFel(null)
     const alla = personer.every((p) => ater.has(p.id))
-    const ok = await onSpara(barare, alla ? [] : personer.filter((p) => ater.has(p.id)).map((p) => p.id))
+    const ok = await onSpara(barare, alla ? [] : personer.filter((p) => ater.has(p.id)).map((p) => p.id), grupp)
     setSparar(false)
     if (ok) onStang()
     else setFel('Det gick inte att spara. Kontrollera uppkopplingen och försök igen.')
@@ -82,6 +90,14 @@ export function RadPanel({
         </div>
       }
     >
+      {delas !== undefined && (
+        <div className="mb-5 space-y-2">
+          <h3 id={mangdId} className="font-sans text-base font-semibold">
+            Mängden gäller
+          </h3>
+          <Segmentval aria-labelledby={mangdId} segment={MANGDVAL} vald={grupp ? 'grupp' : 'person'} onValj={(v) => setGrupp(v === 'grupp')} />
+        </div>
+      )}
       <VemAterOchBar
         personer={personer}
         farger={farger}

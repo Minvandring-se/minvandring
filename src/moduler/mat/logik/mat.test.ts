@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { barradUtanBarare } from './matsedel'
 import {
   ingredienserTillDatabasen,
   borjaMed,
@@ -621,6 +622,24 @@ describe('vemBarVad', () => {
     expect(rader[2].platser.map(platsText)).toEqual(['Middag dag 1', 'Frukost reservdag 1'])
     expect(rader[2].maltidIds).toHaveLength(2)
     expect(rader[0].typ).toBe('pase')
+  })
+
+  it('tar med Hela turen sist, för sig och utan måltider, så att den som bär ser var vikten kommer från', () => {
+    const turmat = [
+      { id: 't1', ratt_id: 'soppa', sortering: 0, bars_av: 'erik', delas: true },
+      { id: 't2', ratt_id: 'tom', sortering: 1, bars_av: null, delas: false },
+    ]
+    const medTuren = { ...data, turmat }
+    const rader = vemBarVad(medTuren, dagar)
+    const turen = rader.filter((r) => r.helaTuren)
+    expect(turen.map((r) => [r.namn, r.barsAv, r.platser, r.maltidIds])).toEqual([
+      ['soppa', 'erik', [], ['t1']],
+      ['tom', null, [], ['t2']],
+    ])
+    // Soppan i måltiderna och i Hela turen är två rader hos Erik.
+    expect(rader.filter((r) => r.rattId === 'soppa' && r.barsAv === 'erik')).toHaveLength(2)
+    expect(rader.slice(-2)).toEqual(turen)
+    expect(barradUtanBarare(medTuren, dagar).some((r) => r.helaTuren)).toBe(false)
   })
 
   it('tar med egna rätter utan ingredienser, som också ska bäras, men inte rader utanför turens dagar', () => {

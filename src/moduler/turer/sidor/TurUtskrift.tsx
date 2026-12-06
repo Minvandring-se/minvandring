@@ -12,7 +12,7 @@ import { useEtapper } from '@/moduler/turer/hookar/useEtapper'
 import { etappdagar, etapprubrik, kanBokas, kmFran, kmText, nattText } from '@/moduler/turer/logik/etapper'
 import { turdelAdress } from '@/moduler/turer/logik/turdelar'
 import { datumIntervall } from '@/moduler/turer/logik/turlista'
-import { kostbehovPerPerson, matPerDag, matradText, packPerPerson, utskriftsdatum, type Utskriftsrad } from '@/moduler/turer/logik/utskrift'
+import { kostbehovPerPerson, matIHelaTuren, matPerDag, matradText, packPerPerson, utskriftsdatum, type Utskriftsrad } from '@/moduler/turer/logik/utskrift'
 import { formateraVikt } from '@/moduler/utrustning'
 import { dagensDatum } from '@/lib/datum'
 import { cn } from '@/lib/utils'
@@ -136,6 +136,7 @@ function Mat({ tur, deltagare, plan }: { tur: Tur; deltagare: DeltagareRad[]; pl
   const namn = new Map(deltagare.map((d) => [d.id, d.namn]))
   const dagar = matPerDag(plan, matdagar(tur.dagar, tur.reservdagar), tur.avresa, namn)
   const kost = kostbehovPerPerson(plan.kostbehov, deltagare)
+  const helaTuren = matIHelaTuren(plan, namn)
   return (
     <Del rubrik="Mat per dag">
       {kost.length > 0 && (
@@ -185,6 +186,20 @@ function Mat({ tur, deltagare, plan }: { tur: Tur; deltagare: DeltagareRad[]; pl
             </li>
           ))}
         </ol>
+      )}
+      {helaTuren.length > 0 && (
+        <div className="space-y-1 break-inside-avoid">
+          <h3 className="break-after-avoid font-sans text-base font-semibold">Hela turen</h3>
+          <ul>
+            {helaTuren.map((r, i) => (
+              <li key={i} className="break-words">
+                {r.antal > 1 && `${r.antal} × `}
+                {r.namn}
+                <span className="block text-sm text-muted-foreground">{matradText(r)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </Del>
   )

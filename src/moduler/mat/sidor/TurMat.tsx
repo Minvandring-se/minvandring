@@ -19,7 +19,10 @@ import { TurFlikar, useTur, kanAndra as rollKanAndra, kanAndraKostbehov, turdelA
 import { Delval } from '@/components/ui/delval'
 import { knappStil } from '@/components/ui/knappStil'
 import { useTurensSkafferi } from '@/moduler/mat/hookar/useTurensSkafferi'
-import { aterstallRad, bockaInkop, sattAtare, sattAvdelning, sattBarare, sparaKostbehov, taBortKostbehov, taBortUrMaltid, useMatplan, type Matplan } from '@/moduler/mat/hookar/useMatplan'
+import { aterstallRad, aterstallTurrad, bockaInkop, laggIHelaTuren, sattAtare, sattAvdelning, sattBarare, sattDelas, sparaKostbehov, taBortKostbehov, taBortUrMaltid, useMatplan, type Matplan } from '@/moduler/mat/hookar/useMatplan'
+import { HelaTuren } from '@/moduler/mat/komponenter/HelaTuren'
+import { LaggTillHelaTuren } from '@/moduler/mat/komponenter/LaggTillHelaTuren'
+import { helaTurensEnergi } from '@/moduler/mat/logik/helaTuren'
 import { useDetaljParam } from '@/hooks/useDetaljParam'
 import type { Kostinfo } from '@/moduler/mat/logik/kost'
 import { kostinfoForVara } from '@/moduler/mat/logik/varukatalog'
@@ -29,7 +32,7 @@ import { barradUtanBarare, kortaNamn, kortnamn, kortDatum, ratterUtanBarare, tol
 import { dagensDatum } from '@/lib/datum'
 import { handlingslista, matviktPerBarare, onodigaKop } from '@/moduler/mat/logik/handlingslista'
 import { personfarger } from '@/lib/personfarg'
-import type { DeltagareRad, Maltid, Maltidsrad } from '@/lib/typer'
+import type { DeltagareRad, Maltid, Maltidsrad, Turmatrad } from '@/lib/typer'
 import { matvikter } from '@/moduler/mat/logik/matvikt'
 
 /**
@@ -115,6 +118,10 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
   const [andrar, setAndrar] = useState<readonly Maltidsrad[] | null>(null)
   // Raderna med en egen rätt som ändras från dagvyn: Lägg till ingredienser eller Ändra rätten.
   const [andrarRatt, setAndrarRatt] = useState<readonly Maltidsrad[] | null>(null)
+  // Hela turen: saken vars bärare, ätare och mängd väljs, saken som ändras och Lägg till.
+  const [vemTur, setVemTur] = useState<Turmatrad | null>(null)
+  const [andrarTur, setAndrarTur] = useState<Turmatrad | null>(null)
+  const [laggerTur, setLaggerTur] = useState(false)
   const [fel, setFel] = useState<string | null>(null)
   // En kort text om vad som hände när ett recept lades i turen och namnet redan fanns.
   const [besked, setBesked] = useState<string | null>(null)
@@ -179,7 +186,7 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
   const inkop = handlingslista(plan, dagar, personIds)
   const attKopa = inkop.filter((r) => !r.klart && !r.hemifran).length
 
-  async function taBort(rad: Maltidsrad): Promise<boolean> {
+  async function taBort(rad: Pick<Maltidsrad, 'id'>): Promise<boolean> {
     if (!(await taBortUrMaltid(rad.id))) {
       setFel('Det gick inte att ta bort rätten ur måltiden. Kontrollera uppkopplingen och försök igen.')
       return false
@@ -187,6 +194,13 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
     setFel(null)
     await laddaOm()
     return true
+  }
+
+  async function aterstallTur(rad: Turmatrad, atare: readonly string[]): Promise<boolean> {
+    const ok = await aterstallTurrad(tur.id, rad, atare)
+    setFel(ok ? null : 'Det gick inte att lägga tillbaka saken. Kontrollera uppkopplingen och försök igen.')
+    await laddaOm()
+    return ok
   }
 
   async function aterstall(rad: Maltidsrad, atare: readonly string[]): Promise<boolean> {
@@ -326,6 +340,19 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
               const s = summor.find((x) => x.dag.dag === dag.dag)
               return s ? { kcal: s.naring.kcal, minst: s.naring.ofullstandig } : null
             }}
+            helaTuren={(utanRubrik) => (
+              <HelaTuren
+                turmat={plan.turmat}
+                ingredienser={plan.ingredienser}
+                data={data}
+                utanRubrik={utanRubrik}
+                onLaggTill={() => setLaggerTur(true)}
+                onVem={setVemTur}
+                onAndra={setAndrarTur}
+                onTaBort={taBort}
+                onAterstall={aterstallTur}
+              />
+            )}
           />
 
           <MaltiderUtanforTuren dagar={dagarUtanforTuren(dagar, plan.maltider)} maltider={plan.maltider} ratter={plan.ratter} kanAndra={kanAndra} onTaBort={(rad) => void taBort(rad)} />
@@ -359,6 +386,7 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
             </div>
             <Matsummering
               summering={matsummering(summor)}
+              helaTuren={helaTurensEnergi(plan, personIds, dagar.filter((d) => !d.reserv).length)}
               saknade={ratterSomSaknar(plan, dagar)}
               saknasPerson={saknasPerson}
               totaltG={matvikt.totalt}
@@ -411,6 +439,50 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
           />
         )
       })()}
+
+      {vemTur && (
+        <RadPanel
+          rubrik={plan.ratter.find((r) => r.id === vemTur.ratt_id)?.namn ?? 'Saken'}
+          undertext="Hela turen"
+          personer={folk.personer}
+          farger={folk.farger}
+          barsAv={vemTur.bars_av ?? null}
+          atare={plan.atare.filter((a) => a.maltid_id === vemTur.id).map((a) => a.deltagare_id)}
+          delas={vemTur.delas}
+          onStang={() => setVemTur(null)}
+          onSpara={async (barsAv, atare, delas) => {
+            const ids = [vemTur.id]
+            const ok = (await sattBarare(ids, barsAv)) && (await sattAtare(tur.id, ids, atare)) && (delas === vemTur.delas || (await sattDelas(ids, delas)))
+            await laddaOm()
+            return ok
+          }}
+        />
+      )}
+
+      {andrarTur && (
+        <AndraRatt
+          plan={plan}
+          rattId={andrarTur.ratt_id}
+          portioner={1}
+          sammanhang={andrarTur.delas ? 'Hela turen, mängden för hela gruppen' : 'Hela turen, mängden per person'}
+          laddaOm={laddaOm}
+          onStang={() => setAndrarTur(null)}
+        />
+      )}
+
+      {laggerTur && (
+        <LaggTillHelaTuren
+          onStang={() => setLaggerTur(false)}
+          onSpara={async (namn, rader, delas) => {
+            const sist = Math.max(-1, ...plan.turmat.map((m) => m.sortering)) + 1
+            const id = await laggIHelaTuren(tur.id, namn, rader, delas, sist, mittDeltagareId)
+            if (!id) return false
+            await laddaOm()
+            setLaggerTur(false)
+            return true
+          }}
+        />
+      )}
 
       {valjer && (
         <LaggTillRatt

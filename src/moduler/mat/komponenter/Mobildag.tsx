@@ -1,3 +1,4 @@
+import { Fragment, type ReactNode } from 'react'
 import { Maltidsruta, type Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
 import { Dagsstatus } from '@/moduler/mat/komponenter/Matrutnat'
 import { MALTIDER, type Matdag } from '@/moduler/mat/logik/mat'
@@ -7,7 +8,11 @@ import type { Maltid } from '@/lib/typer'
 import { Bricka } from '@/components/ui/bricka'
 import { cn } from '@/lib/utils'
 
-/** Matsedeln i mobil: en dag i taget, med en knapp per dag överst. En dag där något saknas har en rostprick. */
+/**
+ * Matsedeln i mobil: en dag i taget, med en knapp per dag överst. En dag där något saknas har en rostprick. Med turen
+ * står knappen Turen efter vandringsdagarna och före reservdagarna, och när den är vald visas Hela turen i stället för
+ * dagen.
+ */
 export function Mobildag({
   dagar,
   dag,
@@ -16,6 +21,7 @@ export function Mobildag({
   onDag,
   onOppna,
   onSnabbLagg,
+  turen,
 }: {
   dagar: readonly Matdag[]
   dag: Matdag
@@ -25,18 +31,42 @@ export function Mobildag({
   onOppna: (dag: Matdag, maltid: Maltid) => void
   /** Plusset i rutans hörn. */
   onSnabbLagg?: (dag: Matdag, maltid: Maltid) => void
+  /** Hela turen: om den är vald, hur den väljs och vad som visas då. */
+  turen?: { vald: boolean; onValj: () => void; innehall: ReactNode }
 }) {
-  const rad = useAktivFlikSynlig<HTMLDivElement>(String(dag.dag))
+  const turenVald = !!turen?.vald
+  const rad = useAktivFlikSynlig<HTMLDivElement>(turenVald ? 'turen' : String(dag.dag))
   const text = datum(dag)
+  const forstaReserv = dagar.findIndex((d) => d.reserv)
+  const turknapp = turen && (
+    <button
+      type="button"
+      aria-current={turenVald ? 'true' : undefined}
+      onClick={turen.onValj}
+      className={cn(
+        'flex min-h-14 min-w-[4.75rem] shrink-0 flex-1 flex-col items-center justify-center rounded-ruta border px-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+        turenVald ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card hover:bg-muted',
+      )}
+    >
+      <span className="font-semibold" aria-hidden>
+        Turen
+      </span>
+      <span className="sr-only">Hela turen, snacks och basvaror</span>
+      <span className="text-xs" aria-hidden>
+        Snacks
+      </span>
+    </button>
+  )
   return (
     <div className="space-y-4">
       <div ref={rad} role="group" aria-label="Välj dag" className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:-mx-6 sm:px-6">
-        {dagar.map((d) => {
+        {dagar.map((d, i) => {
           const status = d.reserv || tomTur(data) ? null : dagsstatus(d, data)
-          const vald = d.dag === dag.dag
+          const vald = !turenVald && d.dag === dag.dag
           return (
+            <Fragment key={d.dag}>
+            {i === forstaReserv && turknapp}
             <button
-              key={d.dag}
               type="button"
               aria-current={vald ? 'true' : undefined}
               onClick={() => onDag(d)}
@@ -57,9 +87,18 @@ export function Mobildag({
                 </>
               )}
             </button>
+            </Fragment>
           )
         })}
+        {forstaReserv === -1 && turknapp}
       </div>
+      {turenVald ? (
+        <>
+          <h2 className="text-xl">Hela turen</h2>
+          {turen!.innehall}
+        </>
+      ) : (
+      <>
       {dag.reserv ? (
         // Reservdagen har samma mörka skifferband som i dagvyn och rutnätet, så att den syns som reserv.
         <div className="space-y-1 rounded-ruta bg-reserv px-4 py-3 text-reserv-foreground">
@@ -86,6 +125,8 @@ export function Mobildag({
           </li>
         ))}
       </ul>
+      </>
+      )}
     </div>
   )
 }

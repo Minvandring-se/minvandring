@@ -7289,6 +7289,9 @@ describe('Hela turen i matplanen', () => {
     // Läsaren kan inte göra raden delad.
     const andrad = await som(HC, (tx) => tx.query('update public.maltider set delas = true where id = $1', [id]))
     expect(andrad.affectedRows).toBe(0)
+    // Redigeraren kan.
+    const ok = await som(HB, (tx) => tx.query('update public.maltider set delas = true where id = $1', [id]))
+    expect(ok.affectedRows).toBe(1)
   })
 
   it('ätarna fungerar på en rad i Hela turen, och en utomstående ser ingenting', async () => {
@@ -7297,6 +7300,8 @@ describe('Hela turen i matplanen', () => {
     expect(await rader('select deltagare_id from public.maltid_atare where maltid_id = $1', [id])).toEqual([{ deltagare_id: lasaren }])
     const sett = await som(HUTOM, (tx) => tx.query(`select 1 from public.maltider where tur_id = $1 and maltid = 'turen'`, [tur]))
     expect(sett.rows).toEqual([])
+    await forvantaFel(lagg(HUTOM, null, 'turen'))
+    await forvantaFel(spara(HUTOM, null, 'turen', true, 'Smyg'))
   })
 
   it('spara_egen_ratt lägger en rätt i Hela turen, delad eller per person', async () => {

@@ -388,14 +388,17 @@ export interface Barrad {
   barsAv: string | null
   /** Raderna i maltider, i samma ordning som platserna. */
   maltidIds: string[]
+  /** Måltiderna. Tom för Hela turen. */
   platser: Plats[]
+  /** Raden hör till Hela turen och inte till någon måltid. */
+  helaTuren: boolean
 }
 
 /**
  * Vem bär vad: varje rad i matplanen inom turens dagar, ihopslagen per rätt och bärare, också egna rätter
- * utan ingredienser. Ordningen är den ordning rätterna äts första gången.
+ * utan ingredienser. Ordningen är den ordning rätterna äts första gången. Hela turen kommer sist, för sig.
  */
-export function vemBarVad(data: Pick<Matdata, 'ratter' | 'ingredienser' | 'maltider'>, dagar: readonly Matdag[]): Barrad[] {
+export function vemBarVad(data: Pick<Matdata, 'ratter' | 'ingredienser' | 'maltider' | 'turmat'>, dagar: readonly Matdag[]): Barrad[] {
   const ordning = new Map(dagar.map((d, i) => [d.dag, i]))
   const malOrdning = (m: Maltid) => MALTIDER.findIndex((x) => x.nyckel === m)
   const ratter = new Map(data.ratter.map((r) => [r.id, r]))
@@ -408,9 +411,18 @@ export function vemBarVad(data: Pick<Matdata, 'ratter' | 'ingredienser' | 'malti
     if (!ratt) continue
     const barsAv = m.bars_av ?? null
     const nyckel = `${ratt.id}:${barsAv ?? ''}`
-    const rad = ut.get(nyckel) ?? { nyckel, rattId: ratt.id, namn: ratt.namn, typ: ratt.matprodukt_id ? 'pase' : 'egen', barsAv, maltidIds: [], platser: [] }
+    const rad = ut.get(nyckel) ?? { nyckel, rattId: ratt.id, namn: ratt.namn, typ: ratt.matprodukt_id ? 'pase' : 'egen', barsAv, maltidIds: [], platser: [], helaTuren: false }
     rad.maltidIds.push(m.id)
     rad.platser.push({ dag: dagar[ordning.get(m.dag)!], maltid: m.maltid })
+    ut.set(nyckel, rad)
+  }
+  for (const m of [...(data.turmat ?? [])].sort((a, b) => a.sortering - b.sortering)) {
+    const ratt = ratter.get(m.ratt_id)
+    if (!ratt) continue
+    const barsAv = m.bars_av ?? null
+    const nyckel = `turen:${ratt.id}:${barsAv ?? ''}`
+    const rad = ut.get(nyckel) ?? { nyckel, rattId: ratt.id, namn: ratt.namn, typ: ratt.matprodukt_id ? 'pase' : 'egen', barsAv, maltidIds: [], platser: [], helaTuren: true }
+    rad.maltidIds.push(m.id)
     ut.set(nyckel, rad)
   }
   return [...ut.values()]

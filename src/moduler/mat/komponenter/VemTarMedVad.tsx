@@ -158,12 +158,15 @@ export function VemTarMedVad({
   )
 }
 
-/** En rätt med måltiderna på raden under: "Pudding" och "Mellanmål dag 3 (6 st)". En påse visar märket ovanför. */
+/**
+ * En rätt med måltiderna på raden under: "Pudding" och "Mellanmål dag 3 (6 st)". En påse visar märket ovanför. En sak i
+ * Hela turen har "Hela turen" under, så att den som bär ser var vikten kommer från.
+ */
 function Rad({ rad, pase }: { rad: Barrad; pase?: { marke: string; namn: string } }) {
   return (
     <span className="flex min-w-0 flex-col text-sm">
       {pase ? <PasNamn marke={pase.marke} namn={pase.namn} namnKlass="font-medium" /> : <span className="font-medium wrap-anywhere">{rad.namn}</span>}
-      <span className="text-muted-foreground">{platserText(rad.platser)}</span>
+      <span className="text-muted-foreground">{rad.helaTuren ? 'Hela turen' : platserText(rad.platser)}</span>
     </span>
   )
 }

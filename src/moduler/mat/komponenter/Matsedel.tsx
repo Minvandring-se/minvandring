@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
 import { Angra, Dagvy } from '@/moduler/mat/komponenter/Dagvy'
 import { Maltidskolumn, type Maltidsatgarder } from '@/moduler/mat/komponenter/Maltidskolumn'
@@ -28,7 +28,7 @@ interface Borttagen {
 /**
  * Matsedeln: ett rutnät med dagar och måltider på dator och en dag i taget i mobil. En ruta, dagens namn och statusraden
  * öppnar dagvyn (?dagen=2, eller ?dagen=2-lunch med lunchen markerad). I mobil öppnar en ruta ett blad med bara
- * måltiden. Den visade dagen i mobil är ?dag=, och ?visa= är personen i personfiltret (gamla ?min=1 är den inloggade). Den utfällda rätten och Ångra
+ * måltiden. Hela turen står under dagarna och före reservdagarna, och i mobil är den knappen Turen (?dag=turen). Den visade dagen i mobil är ?dag=, och ?visa= är personen i personfiltret (gamla ?min=1 är den inloggade). Den utfällda rätten och Ångra
  * hålls här, så att de står kvar när planen hämtas om efter en ändring.
  */
 export function Matsedel({
@@ -42,6 +42,7 @@ export function Matsedel({
   atgarder,
   onAterstall,
   energi,
+  helaTuren,
 }: {
   dagar: readonly Matdag[]
   data: Matsedelsdata
@@ -58,6 +59,8 @@ export function Matsedel({
   onAterstall: (rad: Maltidsrad, atare: readonly string[]) => Promise<boolean>
   /** Energin per person för en dag, i snitt, för dagvyns huvud. */
   energi: (dag: Matdag) => { kcal: number; minst: boolean } | null
+  /** Hela turen, med eller utan rubrik (i mobil står rubriken ovanför). */
+  helaTuren?: (utanRubrik: boolean) => ReactNode
 }) {
   const dator = useMinBredd(64)
   const [sok, setSok] = useSearchParams()
@@ -171,6 +174,7 @@ export function Matsedel({
             dag={valdDag}
             data={data}
             datum={datum}
+            turen={helaTuren && { vald: !oppen && sok.get('dag') === 'turen', onValj: () => andraSok('dag', 'turen'), innehall: helaTuren(true) }}
             onDag={(d) => andraSok('dag', String(d.dag))}
             onOppna={(d, maltid) => oppnaDag(rutnyckel(d.dag, maltid))}
             onSnabbLagg={(d, maltid) => atgarder.onLaggTill(d, maltid)}
@@ -241,6 +245,7 @@ export function Matsedel({
     <div className="space-y-4">
       {filter}
       <Matrutnat dagar={vandring} {...rutnat} />
+      {helaTuren?.(false)}
       {reserv.length > 0 && (
         <details open={reservOppen || !!oppen?.dag.reserv} onToggle={(e) => setReservOppen(e.currentTarget.open)} className="group rounded-ruta border border-dashed border-reserv-linje bg-reserv-soft">
           <summary className="flex min-h-14 cursor-pointer items-center gap-4 rounded-ruta px-4 py-2 transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
