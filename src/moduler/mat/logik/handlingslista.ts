@@ -420,11 +420,12 @@ export function onodigaKop(data: Pick<Matdata, 'ratter' | 'varor' | 'pasar'> & {
   })
 }
 
-/** Räknaren i inköpslistan för raderna som visas: de som någon köper och hur många av dem som är klara. */
-export function inkopsraknare(rader: readonly Pick<Handlarad, 'kopare' | 'klart' | 'hemifran'>[]): { klara: number; totalt: number } {
-  // Det som tas med hemifrån räknas, även när ingen köper det.
-  const attKopa = rader.filter((r) => r.kopare !== null || r.hemifran)
-  return { klara: attKopa.filter(arAvklarad).length, totalt: attKopa.length }
+/**
+ * Räknaren i inköpslistan för raderna som visas: allt som ska köpas, också det som ingen köper än, och hur många av
+ * dem som är köpta eller tas med hemifrån. Fliken visar samma räkning som det som är kvar (totalt - klara).
+ */
+export function inkopsraknare(rader: readonly Pick<Handlarad, 'klart' | 'hemifran'>[]): { klara: number; totalt: number } {
+  return { klara: rader.filter(arAvklarad).length, totalt: rader.length }
 }
 
 /** Texten under en rad som någon tar med hemifrån: "Ebba tar med hemifrån", eller "Tas med hemifrån" utan namn. */
