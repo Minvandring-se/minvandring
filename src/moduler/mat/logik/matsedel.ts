@@ -504,10 +504,11 @@ export function statusdelar(
 
 /**
  * Rätterna i planen som ingen bär, i den ordning de äts, med platserna där man väljer vem som bär. Egna rätter utan
- * ingredienser har inget att köpa eller väga och räknas inte.
+ * ingredienser har inget att köpa eller väga och räknas inte, och inte heller Hela turen, som inte har någon måltid
+ * att leda till. Den syns under Ingen bär än i Vem bär maten och hos ingen i inköpslistan.
  */
 export function barradUtanBarare(data: Pick<Matdata, 'ratter' | 'ingredienser' | 'maltider'>, dagar: readonly Matdag[]): Barrad[] {
-  return vemBarVad(data, dagar).filter((r) => r.barsAv === null && (r.typ === 'pase' || data.ingredienser.some((i) => i.ratt_id === r.rattId)))
+  return vemBarVad({ ...data, turmat: [] }, dagar).filter((r) => r.barsAv === null && (r.typ === 'pase' || data.ingredienser.some((i) => i.ratt_id === r.rattId)))
 }
 
 /** Antalet rätter i planen som ingen bär (barradUtanBarare). */

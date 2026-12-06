@@ -1,7 +1,7 @@
 // Turen som utskrift eller PDF: en daterad kopia av etapperna, maten per dag, vem som bär vad och packlistan.
 import { behovstext, MALTIDER, svensktNamn } from '@/moduler/mat'
 import { dagensDatum, MANADER } from '@/lib/datum'
-import type { DeltagareRad, Kostbehov, Maltidsrad, Matatare, Matprodukt, PackradRad, PackstatusRad, Ratt, Typ } from '@/lib/typer'
+import type { DeltagareRad, Kostbehov, Maltidsrad, Matatare, Matprodukt, PackradRad, PackstatusRad, Ratt, Turmatrad, Typ } from '@/lib/typer'
 
 /** "Utskriven 1 december 2026 kl. 14.05", så att man ser hur gammal kopian är. Lokal tid. */
 export function utskriftsdatum(nu: Date): string {
@@ -97,8 +97,35 @@ export interface Matutskriftsdag {
 export interface Matutskrift {
   ratter: readonly Pick<Ratt, 'id' | 'namn' | 'matprodukt_id'>[]
   maltider: readonly Maltidsrad[]
+  /** Hela turen, som inte hör till någon dag. */
+  turmat?: readonly Pick<Turmatrad, 'id' | 'ratt_id' | 'sortering' | 'bars_av'>[]
   atare: readonly Matatare[]
   pasar: ReadonlyMap<string, Pick<Matprodukt, 'marke' | 'namn'>>
+}
+
+/** Raderna med namn, bärare och ätare, där samma rätt med samma bärare och ätare slås ihop med antal. */
+function matrader(plan: Matutskrift, rader: readonly Pick<Maltidsrad, 'id' | 'ratt_id' | 'sortering' | 'bars_av'>[], namn: ReadonlyMap<string, string>): Matrad[] {
+  const ratter = new Map(plan.ratter.map((r) => [r.id, r]))
+  const atare = new Map<string, string[]>()
+  for (const a of plan.atare) atare.set(a.maltid_id, [...(atare.get(a.maltid_id) ?? []), a.deltagare_id])
+  const ut: (Matrad & { nyckel: string })[] = []
+  for (const r of [...rader].sort((a, b) => a.sortering - b.sortering)) {
+    const ratt = ratter.get(r.ratt_id)
+    if (!ratt) continue
+    const pase = ratt.matprodukt_id ? plan.pasar.get(ratt.matprodukt_id) : undefined
+    const vilka = atare.get(r.id)?.map((id) => namn.get(id) ?? 'Inte längre med i turen').sort((a, b) => a.localeCompare(b, 'sv')) ?? null
+    const barsAv = r.bars_av ? (namn.get(r.bars_av) ?? 'Inte längre med i turen') : null
+    const nyckel = `${r.ratt_id}:${r.bars_av ?? ''}:${vilka?.join(',') ?? ''}`
+    const finns = ut.find((x) => x.nyckel === nyckel)
+    if (finns) finns.antal++
+    else ut.push({ nyckel, namn: pase ? svensktNamn(pase) : ratt.namn, antal: 1, barsAv, atare: vilka })
+  }
+  return ut.map(({ nyckel: _n, ...rad }) => rad)
+}
+
+/** Hela turen för utskriften: snacks, fika och basvaror som inte hör till någon dag. */
+export function matIHelaTuren(plan: Matutskrift, namn: ReadonlyMap<string, string>): Matrad[] {
+  return matrader(plan, plan.turmat ?? [], namn)
 }
 
 /**
@@ -111,33 +138,13 @@ export function matPerDag(
   avresa: string | null,
   namn: ReadonlyMap<string, string>,
 ): Matutskriftsdag[] {
-  const ratter = new Map(plan.ratter.map((r) => [r.id, r]))
-  const atare = new Map<string, string[]>()
-  for (const a of plan.atare) atare.set(a.maltid_id, [...(atare.get(a.maltid_id) ?? []), a.deltagare_id])
-  const rattnamn = (id: string) => {
-    const r = ratter.get(id)
-    if (!r) return null
-    const pase = r.matprodukt_id ? plan.pasar.get(r.matprodukt_id) : undefined
-    return pase ? svensktNamn(pase) : r.namn
-  }
   return dagar.map((d) => ({
     namn: d.namn,
     datum: d.reserv ? null : dagensDatum(avresa, d.dag),
-    maltider: MALTIDER.map((m) => {
-      const rader = plan.maltider.filter((r) => r.dag === d.dag && r.maltid === m.nyckel).sort((a, b) => a.sortering - b.sortering)
-      const ut: (Matrad & { nyckel: string })[] = []
-      for (const r of rader) {
-        const rnamn = rattnamn(r.ratt_id)
-        if (!rnamn) continue
-        const vilka = atare.get(r.id)?.map((id) => namn.get(id) ?? 'Inte längre med i turen').sort((a, b) => a.localeCompare(b, 'sv')) ?? null
-        const barsAv = r.bars_av ? (namn.get(r.bars_av) ?? 'Inte längre med i turen') : null
-        const nyckel = `${r.ratt_id}:${r.bars_av ?? ''}:${vilka?.join(',') ?? ''}`
-        const finns = ut.find((x) => x.nyckel === nyckel)
-        if (finns) finns.antal++
-        else ut.push({ nyckel, namn: rnamn, antal: 1, barsAv, atare: vilka })
-      }
-      return { etikett: m.etikett, ratter: ut.map(({ nyckel: _n, ...rad }) => rad) }
-    }).filter((m) => m.ratter.length > 0),
+    maltider: MALTIDER.map((m) => ({
+      etikett: m.etikett,
+      ratter: matrader(plan, plan.maltider.filter((r) => r.dag === d.dag && r.maltid === m.nyckel), namn),
+    })).filter((m) => m.ratter.length > 0),
   }))
 }
 

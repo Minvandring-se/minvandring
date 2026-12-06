@@ -8,7 +8,7 @@ import { uppraknade } from '@/lib/texter'
  * Siffrorna i matplanen: energi och protein per person och dag, den person och dag som får minst, matvikten för turen
  * och per person, hur många huvudmåltider som saknas, och vilka rätter som saknar vikt, energi eller protein.
  * Energin räknas efter vem som äter, och vikten efter vem som bär, i hela påsar. Ihopfälld, med
- * energin och luckorna i raden man öppnar.
+ * energin och luckorna i raden man öppnar. Hela turen räknas inte på någon dag och står för sig under energin.
  */
 export function Matsummering({
   summering,
@@ -18,6 +18,7 @@ export function Matsummering({
   perPerson,
   inteFordelat = 0,
   namnFor = () => undefined,
+  helaTuren = null,
 }: {
   summering: Summering
   /** Rätterna som saknar vikt, energi eller protein, så att summorna kan bli för låga. */
@@ -31,7 +32,10 @@ export function Matsummering({
   inteFordelat?: number
   /** Namnet på personen som får minst energi. undefined när namnet inte ska visas, till exempel när turen har en person. */
   namnFor?: (id: string) => string | undefined
+  /** Energin i Hela turen per person och vandringsdag, eller null när Hela turen är tom. */
+  helaTuren?: { kcal: number; minst: boolean } | null
 }) {
+  const turtext = helaTuren && `plus Hela turen, ${helaTuren.minst ? 'minst' : 'ca'} ${formateraKcal(helaTuren.kcal)} per person och dag`
   const { snittKcal, lagsta, snittProteinG, saknadeMaltider } = summering
   const meningar = saknasMeningar(saknade)
   const lagstaNamn = lagsta?.olika ? namnFor(lagsta.person) : undefined
@@ -46,6 +50,7 @@ export function Matsummering({
               {summering.ofullstandig ? 'minst ' : ''}
               {formateraKcal(snittKcal)} per person och dag
             </span>
+            {turtext && <span className="block">{turtext}</span>}
             {luckor > 0 && <span className="block font-medium text-accent-strong">{luckor === 1 ? '1 rätt saknar vikt eller energi' : `${luckor} rätter saknar vikt eller energi`}</span>}
           </span>
         </span>
@@ -73,6 +78,7 @@ export function Matsummering({
           { etikett: 'Matvikt', varde: formateraVikt(totaltG) },
         ]}
       />
+      {turtext && <p className="text-sm text-muted-foreground first-letter:uppercase">{turtext}. Snacks, fika och basvaror räknas inte på någon dag.</p>}
       {saknadeMaltider > 0 && (
         <p className="font-medium text-accent-strong">
           {saknadeMaltider === 1 ? 'En måltid saknas.' : `${saknadeMaltider} måltider saknas.`} Frukost, lunch och middag räknas, inte mellanmål och reservdagar.

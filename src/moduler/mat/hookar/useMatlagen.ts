@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import type { Maltid } from '@/lib/typer'
-import { dagnyckel } from '@/moduler/mat/logik/mat'
+import { maltiderPerTur } from '@/moduler/mat/logik/mat'
 
-type Rad = { tur_id: string; dag: number; reservdag: boolean; maltid: Maltid }
+type Rad = { tur_id: string; dag: number | null; reservdag: boolean; maltid: string }
 
 export interface Matlagen {
   /** Måltidsraderna per tur. null medan de hämtas, 'fel' när de inte gick att hämta. */
@@ -35,13 +35,7 @@ export function useMatlagen(turIds: readonly string[]): Matlagen {
           setRader('fel')
           return
         }
-        const perTur = new Map<string, { dag: number; maltid: Maltid }[]>()
-        for (const r of (data as Rad[] | null) ?? []) {
-          const lista = perTur.get(r.tur_id) ?? []
-          lista.push({ dag: dagnyckel(r.dag, r.reservdag), maltid: r.maltid })
-          perTur.set(r.tur_id, lista)
-        }
-        setRader(perTur)
+        setRader(maltiderPerTur((data as Rad[] | null) ?? []))
       })
     return () => {
       aktuell = false

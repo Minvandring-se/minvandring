@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { kostbehovPerPerson, matPerDag, matradText, packPerPerson, utskriftsdatum } from './utskrift'
+import { kostbehovPerPerson, matIHelaTuren, matPerDag, matradText, packPerPerson, utskriftsdatum } from './utskrift'
 import type { Kostbehov, PackradRad, PackstatusRad } from '@/lib/typer'
 
 const deltagare = [
@@ -107,6 +107,24 @@ describe('matPerDag', () => {
     ])
     expect(ut[1].maltider).toEqual([])
     expect(ut[2].maltider[0].ratter[0]).toMatchObject({ barsAv: 'Bo', atare: null })
+  })
+
+  it('skriver Hela turen för sig, och dagarna blir som förut med Hela turen i planen', () => {
+    const medTuren = {
+      ...plan,
+      ratter: [...plan.ratter, { id: 'r3', namn: 'Choklad', matprodukt_id: null }],
+      turmat: [
+        { id: 't1', ratt_id: 'r3', sortering: 0, bars_av: 'b' },
+        { id: 't2', ratt_id: 'r1', sortering: 1, bars_av: null },
+      ],
+      atare: [...plan.atare, { maltid_id: 't2', deltagare_id: 'a' }],
+    }
+    expect(matIHelaTuren(medTuren, namn)).toEqual([
+      { namn: 'Choklad', antal: 1, barsAv: 'Bo', atare: null },
+      { namn: 'Gröt', antal: 1, barsAv: null, atare: ['Anna'] },
+    ])
+    expect(matPerDag(medTuren, dagar, '2026-12-04', namn)).toEqual(matPerDag(plan, dagar, '2026-12-04', namn))
+    expect(matIHelaTuren(plan, namn)).toEqual([])
   })
 
   it('skriver bärare och ätare', () => {

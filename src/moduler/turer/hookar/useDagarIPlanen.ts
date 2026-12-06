@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
-import { medDagnyckel } from '@/moduler/mat'
+import { paDagar } from '@/moduler/mat'
 import { dagvarning, hamnarUtanfor, type Dagar } from '@/moduler/turer/logik/dagandring'
 import type { Tur } from '@/lib/typer'
 
@@ -11,13 +11,14 @@ export function useDagarIPlanen(turId: string, aktiv: boolean) {
     if (!aktiv || !supabase) return
     let aktuell = true
     Promise.all([
-      supabase.from('maltider').select('dag, reservdag').eq('tur_id', turId),
+      supabase.from('maltider').select('dag, reservdag, maltid').eq('tur_id', turId),
       supabase.from('etapper').select('dag').eq('tur_id', turId),
     ]).then(([maltider, etapper]) => {
       // Går det inte att hämta visas ingen varning. Inget försvinner ändå ur databasen när turen sparas.
       if (!aktuell || maltider.error || etapper.error) return
       setDagar({
-        maltider: (maltider.data as { dag: number; reservdag: boolean }[]).map(medDagnyckel),
+        // Hela turen hör inte till någon dag och kan inte hamna utanför turen.
+        maltider: paDagar(maltider.data as { dag: number | null; reservdag: boolean; maltid: string }[]),
         etapper: etapper.data as { dag: number }[],
       })
     })

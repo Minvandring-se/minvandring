@@ -375,6 +375,20 @@ export interface Maltidsrad {
   bars_av?: string | null
 }
 
+/**
+ * En sak i Hela turen: mat som ska med men inte hör till en måltid, som snacks, fika och basvaror. I databasen en rad i
+ * maltider med maltid 'turen' och ingen dag.
+ */
+export interface Turmatrad {
+  id: string
+  ratt_id: string
+  sortering: number
+  /** Deltagaren som bär raden. Tomt när ingen gör det. */
+  bars_av?: string | null
+  /** Mängden gäller hela gruppen ("10 st choklad"), inte en portion per ätare ("2 st per person"). */
+  delas: boolean
+}
+
 /** En som äter en rad i matplanen, som raden ser ut i maltid_atare. Inga rader för en måltid betyder att alla äter. */
 export interface Matatare {
   maltid_id: string

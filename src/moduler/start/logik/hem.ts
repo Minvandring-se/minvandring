@@ -1,6 +1,6 @@
 // Sidan Hem: välkomstbandet, Att göra för nästa tur och inspirationen. Rena funktioner utan databas.
 import type { Arstid } from '@/lib/arstid'
-import { maltidsAdress, type Matstatus } from '@/moduler/mat'
+import { maltidsAdress, matdagar, matstatus, paDagar, type Matstatus } from '@/moduler/mat'
 import { turdelAdress, type TurIListan } from '@/moduler/turer'
 import { dagarFran, MANADER } from '@/lib/datum'
 import { uppraknade } from '@/lib/texter'
@@ -34,6 +34,15 @@ export function bandNedrakning(tur: Pick<TurIListan, 'avresa'>, idag: string): {
   const datum = `${dag} ${MANADER[manad - 1]}`
   if (kvar === 0) return { varde: 'I dag', text: `avfärd, ${datum}` }
   return { varde: kvar === 1 ? '1 dag' : `${kvar} dagar`, text: `till avfärd, ${datum}` }
+}
+
+/**
+ * Matplanens läge för Att göra, ur raderna i maltider. En tur utan antal dagar har ingen matplan att räkna på (null).
+ * Hela turen hör inte till någon dag och räknas inte.
+ */
+export function matForHem(tur: { dagar: number | null; reservdagar: number }, rader: readonly { dag: number | null; reservdag: boolean; maltid: string }[]): Matstatus | null {
+  const dagar = matdagar(tur.dagar, tur.reservdagar)
+  return dagar.length ? matstatus(dagar, paDagar(rader)) : null
 }
 
 export interface Attgora {

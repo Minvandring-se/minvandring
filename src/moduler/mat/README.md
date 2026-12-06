@@ -16,6 +16,8 @@ I turen: `maltider`, `maltid_atare`, `ratter`, `varor`, `ingredienser`, `inkop_k
 
 En måltid ligger på `maltider.dag` och `maltider.reservdag`: Dag 3 är (3, false) och Reservdag 1 är (1, true), så att den stannar på sin dag när turens dagar ändras. I appen blir det en nyckel, 3 och -1 (`dagnyckel` och `dagIDatabasen` i `logik/mat.ts`). Måltider på dagar som inte längre finns i turen visas för sig under Inte längre i turen (`MaltiderUtanforTuren`) och räknas inte i planen, vikten eller inköpslistan.
 
+Hela turen (snacks, fika och basvaror) är rader i `maltider` med `maltid = 'turen'` och ingen dag, och `delas` när mängden gäller hela gruppen. `useMatplan` delar raderna med `paDagar` (måltiderna, `plan.maltider`) och `iHelaTuren` (`plan.turmat`). Alla andra som hämtar `maltider` går också igenom `paDagar`. Hela turen visas i `komponenter/HelaTuren.tsx` under dagarna (i mobil knappen Turen, `?dag=turen`), läggs till med `komponenter/LaggTillHelaTuren.tsx` och räknas i `logik/helaTuren.ts` (snabbvalen, mängden och energin per person och dag). Inköpslistan, vikten och Vem bär maten tar med den.
+
 ## Det viktigaste
 
 - `logik/mat.ts`: måltiderna, matdagarna (`matdagar`), dagssummorna (`dagssummor`) och `matstatus`.
