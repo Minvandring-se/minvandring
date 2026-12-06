@@ -244,6 +244,13 @@ export function behovstext(b: Omit<Behov, 'namn'>): string {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
+/** En persons kostbehov som etiketter: "Vegansk", "Tål inte gluten", "Tål inte laktos". Tom lista när inget är angivet. */
+export function kostetiketter(b: Omit<Behov, 'namn'>): string[] {
+  const val = PERSONKOST.filter((k) => b[k.nyckel] && !(k.nyckel === 'vegetarisk' && b.vegansk)).map((k) => k.etikett)
+  const utan = TAL_INTE.filter((a) => b.utan.includes(a.nyckel)).map((a) => `Tål inte ${a.etikett.toLowerCase()}`)
+  return [...val, ...utan]
+}
+
 /** Texten vid kryssrutan för samtycke. Kostbehov sparas bara när den är ikryssad. */
 export const SAMTYCKE = 'Jag samtycker till att mina kostbehov och allergier sparas och visas för deltagarna i den här turen.'
 

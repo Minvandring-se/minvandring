@@ -1,10 +1,9 @@
 // Om dig under Inställningar: frivilliga uppgifter för anonym statistik och valet av herr- eller dammodeller.
 // Nycklarna står också i checkarna på profiler (20261207110000_om_dig.sql), och ett test kontrollerar att de stämmer.
 import type { Modellval } from '@/lib/typer'
+import { kommunMedKod, lanFor } from './kommuner'
 
 export type Vandringsniva = 'nyborjare' | 'van' | 'mycket_van'
-
-export const OM_DIG_TEXT = 'Frivilligt. Används i anonym statistik om var och hur folk vandrar, aldrig så att någon kan se att det är du.'
 
 export const NIVAER: readonly { nyckel: Vandringsniva; namn: string; text: string }[] = [
   { nyckel: 'nyborjare', namn: 'Nybörjare', text: 'Några dagsturer eller första flerdagsturen' },
@@ -30,4 +29,16 @@ export function tolkaOmDig(rad: Partial<Record<keyof OmDig, unknown>> | null | u
   const vandringsniva = NIVAER.find((n) => n.nyckel === rad?.vandringsniva)?.nyckel ?? null
   const modellval = MODELLVAL.find((m) => m.nyckel === rad?.modellval)?.nyckel ?? null
   return { hemkommun, vandringsniva, modellval }
+}
+
+/** Det man har valt, som rader i sammanfattningen: "Hemkommun: Nacka, Stockholms län". Bara ifyllda rader. */
+export function omDigSammanfattning(v: OmDig): { etikett: string; varde: string }[] {
+  const rader: { etikett: string; varde: string }[] = []
+  const kommun = kommunMedKod(v.hemkommun)
+  if (kommun) rader.push({ etikett: 'Hemkommun', varde: `${kommun.namn}, ${lanFor(kommun)}` })
+  const niva = NIVAER.find((n) => n.nyckel === v.vandringsniva)
+  if (niva) rader.push({ etikett: 'Vandringsnivå', varde: niva.namn })
+  const modell = MODELLVAL.find((m) => m.nyckel === v.modellval)
+  if (modell) rader.push({ etikett: 'Visa i första hand', varde: modell.namn })
+  return rader
 }

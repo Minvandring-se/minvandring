@@ -1,13 +1,14 @@
-import { Plus } from 'lucide-react'
+import { Package, Pencil, Pill, Plus } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
 import { Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { Button } from '@/components/ui/button'
+import { IkonKnapp } from '@/components/ui/ikonKnapp'
 import { Input } from '@/components/ui/input'
 import { Panel } from '@/components/ui/panel'
 import { formateraVikt } from '@/moduler/utrustning'
 import { sparaAlltidMed, taBortAlltidMed, useAlltidMed } from '@/moduler/packning/hookar/useAlltidMed'
-import { ALLTID_MED_MAX, ALLTID_MED_NAMN_MAX, ALLTID_MED_TEXT, ALLTID_MED_TYPER, tolkaAlltidMedNamn, typnamn, type AlltidMedSak, type AlltidMedTyp } from '@/moduler/packning/logik/alltidMed'
+import { ALLTID_MED_MAX, ALLTID_MED_NAMN_MAX, ALLTID_MED_TEXT, ALLTID_MED_TYPER, sakText, tolkaAlltidMedNamn, type AlltidMedSak, type AlltidMedTyp } from '@/moduler/packning/logik/alltidMed'
 import { tolkaVikt, visaTolkning } from '@/moduler/packning/logik/viktfalt'
 
 /** Alltid med under Följer med i dina turer: egna saker som står i ens egen packlista i varje tur. */
@@ -25,36 +26,52 @@ export function AlltidMedLista() {
     )
 
   const saker = lage.data
+  const kanLaggaTill = saker.length < ALLTID_MED_MAX
   return (
-    <div className="space-y-2">
-      <div className="flex items-center gap-3">
+    <div className="space-y-3">
+      <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <p className="font-medium">Alltid med</p>
+          <h3 className="font-sans text-base font-semibold">Alltid med</h3>
           <p className="text-sm text-muted-foreground">Står i din egen packlista i varje tur. {ALLTID_MED_TEXT}</p>
         </div>
-        <Button variant="outline" disabled={saker.length >= ALLTID_MED_MAX} onClick={() => setPanel('ny')}>
-          <Plus className="size-4 text-hjortron-ikon" aria-hidden />
-          Lägg till
-        </Button>
+        {saker.length === 0 && (
+          <Button variant="outline" onClick={() => setPanel('ny')}>
+            <Plus className="size-4 text-hjortron-ikon" aria-hidden />
+            Lägg till
+          </Button>
+        )}
       </div>
-      {saker.length > 0 && (
-        <ul className="divide-y divide-border">
-          {saker.map((s) => (
-            <li key={s.id} className="flex items-center gap-3 py-1">
-              <div className="min-w-0 flex-1">
-                <p className="break-words">{s.namn}</p>
-                <p className="text-sm text-muted-foreground">
-                  {typnamn(s.typ)} · {s.vikt_g === null ? 'Ingen vikt' : formateraVikt(s.vikt_g)}
-                </p>
-              </div>
-              <Button variant="ghost" className="text-primary" onClick={() => setPanel(s)}>
-                Ändra<span className="sr-only">: {s.namn}</span>
+      {saker.length === 0 ? (
+        <p className="text-muted-foreground">Inget tillagt än</p>
+      ) : (
+        <ul className="divide-y divide-border rounded-ruta bg-muted/50 px-3">
+          {saker.map((s) => {
+            const Typikon = s.typ === 'medicin' ? Pill : Package
+            return (
+              <li key={s.id} className="flex items-center gap-3 py-1.5">
+                <Typikon className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+                <div className="min-w-0 flex-1">
+                  <p className="break-words">{s.namn}</p>
+                  <p className="text-sm text-muted-foreground">{sakText(s, formateraVikt)}</p>
+                </div>
+                <IkonKnapp etikett={`Ändra ${s.namn}`} onClick={() => setPanel(s)}>
+                  <Pencil className="size-4" aria-hidden />
+                </IkonKnapp>
+              </li>
+            )
+          })}
+          <li className="py-1.5">
+            {kanLaggaTill ? (
+              <Button variant="ghost" className="-ml-2 text-primary" onClick={() => setPanel('ny')}>
+                <Plus className="size-4 text-hjortron-ikon" aria-hidden />
+                Lägg till
               </Button>
-            </li>
-          ))}
+            ) : (
+              <p className="py-2 text-sm text-muted-foreground">Du kan ha högst {ALLTID_MED_MAX} saker i Alltid med.</p>
+            )}
+          </li>
         </ul>
       )}
-      {saker.length >= ALLTID_MED_MAX && <p className="text-sm text-muted-foreground">Du kan ha högst {ALLTID_MED_MAX} saker i Alltid med.</p>}
       {panel && (
         <SakPanel
           sak={panel === 'ny' ? null : panel}

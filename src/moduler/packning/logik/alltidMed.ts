@@ -26,6 +26,11 @@ export function typnamn(typ: AlltidMedTyp): string {
   return ALLTID_MED_TYPER.find((t) => t.nyckel === typ)?.namn ?? 'Övrigt'
 }
 
+/** Typen och vikten under namnet: "Medicin, 40 g" eller "Övrigt, ingen vikt". */
+export function sakText(sak: Pick<AlltidMedSak, 'typ' | 'vikt_g'>, formatera: (g: number) => string): string {
+  return `${typnamn(sak.typ)}, ${sak.vikt_g === null ? 'ingen vikt' : formatera(sak.vikt_g)}`
+}
+
 /** Namnet som det sparas, eller ett fel att visa. */
 export function tolkaAlltidMedNamn(text: string): { ok: true; namn: string } | { ok: false; fel: string } {
   const namn = text.trim()

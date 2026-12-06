@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { medPrivatVikt, privataVikter, tolkaAlltidMedNamn, type AlltidMedSak } from './alltidMed'
+import { medPrivatVikt, privataVikter, sakText, tolkaAlltidMedNamn, type AlltidMedSak } from './alltidMed'
 
 const sak = (vikt_g: number | null): AlltidMedSak => ({ id: String(vikt_g), namn: 'Sak', typ: 'ovrigt', vikt_g })
 
@@ -29,5 +29,12 @@ describe('tolkaAlltidMedNamn', () => {
     expect(tolkaAlltidMedNamn('  Glasögon ')).toEqual({ ok: true, namn: 'Glasögon' })
     expect(tolkaAlltidMedNamn('  ').ok).toBe(false)
     expect(tolkaAlltidMedNamn('x'.repeat(61)).ok).toBe(false)
+  })
+})
+
+describe('sakText', () => {
+  it('skriver typen och vikten med komma', () => {
+    expect(sakText({ typ: 'medicin', vikt_g: null }, (g) => `${g} g`)).toBe('Medicin, ingen vikt')
+    expect(sakText({ typ: 'ovrigt', vikt_g: 80 }, (g) => `${g} g`)).toBe('Övrigt, 80 g')
   })
 })
