@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { kostinfoForVara, rangordnaVaror, varumonster, varunamnFor } from './varukatalog'
+import { kostinfoForVara, rangordnaVaror, varumonster, varunamnFor, visningsnamn } from './varukatalog'
 
 const v = (marke: string, namn: string) => ({ marke, namn })
 
@@ -38,5 +38,14 @@ describe('varumonster', () => {
   it('är det längsta ordet, och tomt för kort sökning', () => {
     expect(varumonster('wasa knäckebröd')).toBe('knäckebröd')
     expect(varumonster('a')).toBeNull()
+  })
+})
+
+describe('visningsnamn', () => {
+  it('visar märke, namn och storlek med komma emellan', () => {
+    expect(visningsnamn({ marke: 'Estrella', namn: 'Ostbåge XL Cheddar 210 g', forpackning_g: 210 })).toBe('Estrella Ostbåge XL Cheddar, 210 g')
+    expect(visningsnamn({ marke: 'Cloetta', namn: 'Kexchoklad 8 x 60 g', forpackning_g: 480 })).toBe('Cloetta Kexchoklad, 8 x 60 g')
+    expect(visningsnamn({ marke: 'Sun-Maid', namn: 'Soltorkade russin 6 x 42,5 g', forpackning_g: 255 })).toBe('Sun-Maid Soltorkade russin, 6 x 42,5 g')
+    expect(visningsnamn({ marke: 'Schär', namn: 'Maxi Break', forpackning_g: 38 })).toBe('Schär Maxi Break, 38 g')
   })
 })

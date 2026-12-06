@@ -19,7 +19,7 @@ Chips från åtta märken till (Bjäre Chips, Doritos, Gårdschips, Gotlandschip
 
 ## Kolumner
 
-Samma ordning som Astras filer.
+Samma ordning som Astras filer, med `sort` sist (efter migreringen `varukatalog_sort`, 7 december 2026). Sorten fylldes i för de befintliga varorna utifrån märke och namn och lästes igenom för hand.
 
 | Kolumn | Krav | Format |
 |---|---|---|
@@ -37,6 +37,7 @@ Samma ordning som Astras filer.
 | `ean` | nej | 8 till 14 siffror. Samma EAN får inte förekomma två gånger. |
 | `pris_sek_ca`, `pris_kalla` | nej | Pris och butikens sida. |
 | `kalla` | ja | Tillverkarens eller butikens sida med näringsvärdena. |
+| `sort` | nej | `choklad`, `godis`, `chips`, `notter`, `torkad_frukt`, `bars`, `dryck` eller tom cell. Snabbvalen i Snacks och fika visar varorna av sin sort, också de som inte har ordet i namnet (Daim, Snickers). Kex, frön och annat som inte passar någon sort har tom cell. Sist i raden, efter Astras kolumner. |
 
 ## Varningar
 

@@ -1,5 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { bandEnergi, helaTurenPaDagen, helaTurensEnergi, snabbmangd, SNABBVAL, standardTurbarare, tolkaTurfalt, turmangd } from './helaTuren'
+import {
+  bandEnergi,
+  forpackningsord,
+  forvalFor,
+  helaTurenPaDagen,
+  helaTurensEnergi,
+  snabbmangd,
+  SNABBVAL,
+  snabbvaror,
+  standardTurbarare,
+  stega,
+  stEtikett,
+  tolkaTurfalt,
+  turmangd,
+  turSammanfattning,
+  type Turval,
+} from './helaTuren'
 import { ALLA_DELAR, turportioner, type Matdata } from './mat'
 import { tolkaVanligaIngredienser } from './vanligaIngredienser'
 import csv from '../data/vanliga-ingredienser.csv?raw'
@@ -198,10 +214,94 @@ describe('turportioner', () => {
 })
 
 describe('standardTurbarare', () => {
-  it('låter var och en bära sin del per person, men aldrig det som är för hela gruppen', () => {
+  it('låter var och en bära sin del per person, och det som är för hela gruppen bär ingen än', () => {
     expect(standardTurbarare('dag', 3, 'jag')).toBe(ALLA_DELAR)
     expect(standardTurbarare('tur', 3, 'jag')).toBe(ALLA_DELAR)
     expect(standardTurbarare('dag', 1, 'jag')).toBe('jag')
-    expect(standardTurbarare('grupp', 3, 'jag')).toBe('jag')
+    expect(standardTurbarare('grupp', 3, 'jag')).toBeNull()
+    expect(standardTurbarare('grupp', 1, 'jag')).toBeNull()
+  })
+})
+
+const daim = { namn: 'Marabou Daim Mini 200 g', kcal_per_100g: 520, protein_per_100g: 4, gPerSt: 200, gPerDl: null, varukatalogId: 'v1', forpackningG: 200, sort: 'choklad' as const }
+
+describe('butiksvaror i förpackningar', () => {
+  it('räknar 1 st som en förpackning, med vikten från förpackningen', () => {
+    const svar = tolkaTurfalt({ namn: daim.namn, mangd: '2', enhet: 'st' }, daim)
+    expect(svar.ok && svar.rader[0]).toMatchObject({ vara: daim.namn, mangd: 2, enhet: 'st', gram: 400, kcalPer100g: 520, varukatalogId: 'v1' })
+  })
+
+  it('heter påse för chips, godis, nötter och torkad frukt, annars förpackning', () => {
+    expect(forpackningsord('chips')).toBe('påse')
+    expect(forpackningsord('notter', 3)).toBe('påsar')
+    expect(forpackningsord('choklad')).toBe('förpackning')
+    expect(forpackningsord(null, 2)).toBe('förpackningar')
+    expect(stEtikett({ forpackningG: 210, sort: 'chips' })).toBe('st (påse om 210 g)')
+    expect(stEtikett(null)).toBe('st')
+  })
+})
+
+describe('forvalFor', () => {
+  it('är 1 st per person för hela turen för en butiksvara', () => {
+    expect(forvalFor(daim, 'g', 4, 5)).toEqual({ mangd: 1, enhet: 'st', lage: 'tur' })
+  })
+
+  it('följer snabbvalet när det man valde är snabbvalets vanliga ingrediens', () => {
+    expect(forvalFor(notter, 'g', 4, 5)).toEqual({ mangd: 250, enhet: 'g', lage: 'tur' })
+  })
+
+  it('är en rimlig mängd per person och dag för annat', () => {
+    expect(forvalFor({ namn: 'Havregryn' }, 'dl', 4, 5)).toEqual({ mangd: 1, enhet: 'dl', lage: 'dag' })
+    expect(forvalFor({ namn: 'Ost' }, 'g', 4, 5)).toEqual({ mangd: 50, enhet: 'g', lage: 'dag' })
+    expect(forvalFor({ namn: 'Ost' }, 'kg', 4, 5)).toEqual({ mangd: 50, enhet: 'g', lage: 'dag' })
+  })
+})
+
+describe('stega', () => {
+  it('går till nästa hela steg, aldrig under ett steg', () => {
+    expect(stega('1', 'st', 1)).toBe('2')
+    expect(stega('2', 'st', -1)).toBe('1')
+    expect(stega('1', 'st', -1)).toBe('1')
+    expect(stega('', 'st', 1)).toBe('1')
+    expect(stega('48', 'g', 1)).toBe('50')
+    expect(stega('48', 'g', -1)).toBe('40')
+    expect(stega('1,5', 'st', 1)).toBe('2')
+    expect(stega('0,2', 'kg', 1)).toBe('0,3')
+    expect(stega('10000', 'st', 1)).toBe('10000')
+  })
+})
+
+describe('turSammanfattning', () => {
+  const bas: Turval = { mangd: 1, enhet: 'st', koppling: { forpackningG: 200, sort: 'chips' }, lage: 'tur', vem: 'alla', valda: [], flera: true, barare: ALLA_DELAR, jag: 'jag', namnFor: (id) => (id === 'b' ? 'Bodil' : 'Någon') }
+
+  it('säger förpackningen, vad mängden gäller, vem och vem som bär', () => {
+    expect(turSammanfattning(bas)).toBe('1 påse (200 g) per person för hela turen, alla, var och en bär sin del')
+    expect(turSammanfattning({ ...bas, mangd: 2 })).toBe('2 påsar (200 g) per person för hela turen, alla, var och en bär sin del')
+  })
+
+  it('utelämnar alla för hela gruppen', () => {
+    expect(turSammanfattning({ ...bas, mangd: 40, enhet: 'tsk', koppling: null, lage: 'grupp', barare: null })).toBe('40 tsk för hela gruppen, ingen bär än')
+  })
+
+  it('säger bara du, de valda och vem som bär', () => {
+    expect(turSammanfattning({ ...bas, vem: 'jag', barare: 'jag', lage: 'dag', mangd: 50, enhet: 'g', koppling: null })).toBe('50 g per person och dag, bara du, du bär')
+    expect(turSammanfattning({ ...bas, vem: 'valda', valda: ['Ada', 'Bodil'], barare: 'b' })).toBe('1 påse (200 g) per person för hela turen, 2 personer, Bodil bär')
+    expect(turSammanfattning({ ...bas, vem: 'valda', valda: ['Bodil'], barare: 'b' })).toBe('1 påse (200 g) per person för hela turen, Bodil, Bodil bär')
+    expect(turSammanfattning({ ...bas, flera: false, barare: 'jag', mangd: null })).toBe('Ingen mängd per person för hela turen, du bär')
+  })
+})
+
+describe('snabbvaror', () => {
+  const varor = [
+    { marke: 'Marabou', namn: 'Daim 28 g', sort: 'choklad' as const },
+    { marke: 'OLW', namn: 'Chips Grill 275 g', sort: 'chips' as const },
+    { marke: 'NESCAFÉ', namn: 'Gold Sticks 300 × 2 g', sort: 'dryck' as const },
+    { marke: 'Maurten', namn: 'Drink Mix 160 40 g', sort: 'dryck' as const },
+  ]
+  it('ger sortens varor, också de utan ordet i namnet, och för Kaffe bara kaffet', () => {
+    const s = (namn: string) => SNABBVAL.find((x) => x.namn === namn)!
+    expect(snabbvaror(s('Choklad'), varor).map((v) => v.namn)).toEqual(['Daim 28 g'])
+    expect(snabbvaror(s('Kaffe'), varor).map((v) => v.namn)).toEqual(['Gold Sticks 300 × 2 g'])
+    expect(snabbvaror(s('Kryddor'), varor)).toEqual([])
   })
 })

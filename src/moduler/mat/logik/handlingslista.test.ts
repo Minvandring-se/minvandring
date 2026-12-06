@@ -414,6 +414,7 @@ describe('inköpslistans rader', () => {
   it('skriver mängden efter namnet för en vara', () => {
     expect(kopradtext({ typ: 'vara', namn: 'Ris', mangd: '400 g' }, null)).toEqual({ rubrik: 'Ris, 400\u00a0g', under: null })
     expect(kopradtext({ typ: 'vara', namn: 'Salt', mangd: '' }, null)).toEqual({ rubrik: 'Salt', under: null })
+    expect(kopradtext({ typ: 'vara', namn: 'Marabou Daim Mini 200 g', mangd: '4 st', forpackningar: true }, null)).toEqual({ rubrik: '4\u00a0st Marabou Daim Mini 200 g', under: null })
   })
 
   it('ordnar efter butiksavdelning och sedan namn och köpare', () => {

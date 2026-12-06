@@ -2878,6 +2878,16 @@ describe('matplanen', () => {
       await forvantaFel(nyVaruKatalograd('SAREK'))
     })
 
+    it('sorten är en av nycklarna eller tom, och seeden har fyllt i den', async () => {
+      await forvantaFel(db.query("update public.varukatalog set sort = 'Choklad' where id = $1", [vk]))
+      await db.query("update public.varukatalog set sort = 'chips' where id = $1", [vk])
+      await db.query('update public.varukatalog set sort = null where id = $1', [vk])
+      const daim = await som(LASARE, (tx) => tx.query<{ sort: string }>("select sort from public.varukatalog where marke = 'Marabou' and namn = 'Daim 28 g'"))
+      expect(daim.rows).toEqual([{ sort: 'choklad' }])
+      const u = await som(AGARE, (tx) => tx.query("update public.varukatalog set sort = 'godis' where id = $1", [vk])).catch(() => null)
+      expect(u?.affectedRows ?? 0).toBe(0)
+    })
+
     it('spara_egen_ratt sparar kopplingen på varan, och null tar bort den', async () => {
       const spara = (rader: object[]) =>
         som(REDIGERARE, (tx) => tx.query<{ id: string }>('select public.spara_egen_ratt($1, null, $2, $3::jsonb) as id', [tur, `Rätt ${crypto.randomUUID().slice(0, 6)}`, JSON.stringify(rader)]))

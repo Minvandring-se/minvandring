@@ -148,6 +148,7 @@ const bullens = {
   laktosfri: true,
   allergener: [],
   spar: [],
+  sort: null,
 } as Katalogforslag
 
 describe('filtren i Lägg till', () => {

@@ -5,7 +5,7 @@ import { useLivsmedelForslag, type Livsmedelsforslag } from '@/moduler/mat/hooka
 import { useVarukatalogForslag } from '@/moduler/mat/hookar/useVarukatalogForslag'
 import { useVanligaIngredienser, type VanligMedNaring } from '@/moduler/mat/hookar/useVanligaIngredienser'
 import { gramPerEnhet, vanligaTraffar } from '@/moduler/mat/logik/vanligaIngredienser'
-import { KATEGORIETIKETT, varuniva } from '@/moduler/mat/logik/varukatalog'
+import { KATEGORIETIKETT, varuniva, visningsnamn } from '@/moduler/mat/logik/varukatalog'
 import { blandaForslag, MAX_INGREDIENSFORSLAG } from '@/moduler/mat/logik/ingrediensforslag'
 import { sokniva } from '@/lib/sok'
 import type { Katalogforslag } from '@/moduler/mat/logik/varukatalog'
@@ -18,7 +18,25 @@ import { uppraknade } from '@/lib/texter'
 /** En vara som redan finns i turen eller i ens recept. */
 export type Varuforslag = Pick<Vara, 'namn' | 'kcal_per_100g' | 'protein_per_100g'>
 
+/** Livsmedelsverkets livsmedel har inget märke. Står under namnet i förslagen och i kortet efter ett val. */
+export const LIVSMEDEL_KALLA = 'Livsmedelsverket, utan märke'
+
+/**
+ * Listan som ett snabbval öppnar: snabbvalet utan märke med sin förvalda mängd först, sedan varorna av samma sort i
+ * varukatalogen. varor är null medan de hämtas.
+ */
+export interface Snabblista {
+  namn: string
+  /** Den förvalda mängden, till exempel "50 g per person och dag". */
+  mangd: string
+  kcal: number | null
+  varor: readonly Katalogforslag[] | null
+  onValj: () => void
+  onStang: () => void
+}
+
 type Alternativ =
+  | { typ: 'snabb' }
   | { typ: 'vanlig'; vanlig: VanligMedNaring }
   | { typ: 'vara'; vara: Varuforslag } | { typ: 'katalog'; katalog: Katalogforslag } | { typ: 'livsmedel'; livsmedel: Livsmedelsforslag }
 
@@ -39,6 +57,7 @@ export function IngrediensSok({
   onValjLivsmedel,
   onValjKatalogvara,
   varuetikett = 'I turen',
+  snabb = null,
 }: {
   id: string
   varde: string
@@ -52,6 +71,8 @@ export function IngrediensSok({
   onValjKatalogvara: (vara: Katalogforslag) => void
   /** Brickan på varuförslagen: "I turen", eller "I dina recept" i receptformuläret. */
   varuetikett?: string
+  /** Visas i stället för förslagen tills man skriver eller väljer något. */
+  snabb?: Snabblista | null
 }) {
   const listId = useId()
   const [oppen, setOppen] = useState(false)
@@ -66,7 +87,7 @@ export function IngrediensSok({
   const vanligaNamn = new Set(vanligaHar.map((v) => v.sak.namn.toLowerCase()))
   const varuforslag = sok ? varor.filter((v) => v.namn.toLowerCase() !== sok && !vanligaNamn.has(v.namn.toLowerCase())) : []
   // En gemensam sökordning: på samma nivå först vanliga ingredienser, sedan turens varor, livsmedel och sist butiksvaror.
-  const alternativ = blandaForslag<Alternativ>([
+  const sokta = blandaForslag<Alternativ>([
     ...vanligaHar.map(({ sak, niva }) => ({ sak: { typ: 'vanlig' as const, vanlig: sak }, niva, kalla: 0 })),
     ...varuforslag.flatMap((vara) => {
       const niva = sokniva(vara.namn, varde)
@@ -75,11 +96,13 @@ export function IngrediensSok({
     ...livsmedel.filter((l) => !dolda.has(l.nummer)).map((l) => ({ sak: { typ: 'livsmedel' as const, livsmedel: l }, niva: sokniva(l.namn, varde) ?? 4, kalla: 2 })),
     ...katalog.map((k) => ({ sak: { typ: 'katalog' as const, katalog: k }, niva: varuniva(k, varde) ?? 4, kalla: 3 })),
   ])
-  const visas = oppen && alternativ.length > 0
+  const alternativ: Alternativ[] = snabb ? [{ typ: 'snabb' }, ...(snabb.varor ?? []).map((k) => ({ typ: 'katalog' as const, katalog: k }))] : sokta
+  const visas = (oppen || !!snabb) && alternativ.length > 0
   const aktivt = visas && aktiv >= 0 && aktiv < alternativ.length ? aktiv : -1
 
   function valj(a: Alternativ) {
-    if (a.typ === 'vanlig') onValjVanlig(a.vanlig)
+    if (a.typ === 'snabb') snabb?.onValj()
+    else if (a.typ === 'vanlig') onValjVanlig(a.vanlig)
     else if (a.typ === 'vara') onValjVara(a.vara)
     else if (a.typ === 'katalog') onValjKatalogvara(a.katalog)
     else onValjLivsmedel(a.livsmedel)
@@ -100,6 +123,7 @@ export function IngrediensSok({
     } else if (e.key === 'Escape' && visas) {
       e.preventDefault()
       setOppen(false)
+      snabb?.onStang()
     }
   }
 
@@ -130,11 +154,11 @@ export function IngrediensSok({
         onBlur={() => setOppen(false)}
         onKeyDown={tangent}
       />
-      <div hidden={!visas} className="overflow-hidden rounded-knapp border border-border bg-card">
-        <ul id={listId} role="listbox" aria-label="Förslag" className="divide-y divide-border">
+      <div hidden={!visas} className={cn('overflow-hidden rounded-knapp border border-border bg-card', snabb && 'max-h-[22rem] overflow-y-auto')}>
+        <ul id={listId} role="listbox" aria-label={snabb ? snabb.namn : 'Förslag'} className="divide-y divide-border">
           {alternativ.map((a, i) => (
             <li
-              key={a.typ === 'vanlig' ? `n-${a.vanlig.namn}` : a.typ === 'vara' ? `v-${a.vara.namn}` : a.typ === 'katalog' ? `k-${a.katalog.id}` : `l-${a.livsmedel.nummer}`}
+              key={a.typ === 'snabb' ? 'snabb' : a.typ === 'vanlig' ? `n-${a.vanlig.namn}` : a.typ === 'vara' ? `v-${a.vara.namn}` : a.typ === 'katalog' ? `k-${a.katalog.id}` : `l-${a.livsmedel.nummer}`}
               id={altId(i)}
               role="option"
               aria-selected={i === aktivt}
@@ -146,16 +170,28 @@ export function IngrediensSok({
               onMouseEnter={() => setAktiv(i)}
               className={cn('flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2 text-sm', i === aktivt && 'bg-primary-soft ring-2 ring-primary ring-inset')}
             >
-              {a.typ === 'vanlig' ? (
+              {a.typ === 'snabb' ? (
+                <Rad namn={`${snabb!.namn}, utan märke`} kcal={snabb!.kcal} etikett={null} extra={snabb!.mangd} />
+              ) : a.typ === 'vanlig' ? (
                 <Rad namn={a.vanlig.namn} kcal={a.vanlig.kcal_per_100g} etikett={null} allergener={a.vanlig.allergener} extra={enhetstext(a.vanlig)} />
               ) : a.typ === 'vara' ? (
                 <Rad namn={a.vara.namn} kcal={a.vara.kcal_per_100g} etikett={varuetikett} />
               ) : a.typ === 'katalog' ? (
-                <Rad namn={`${a.katalog.marke} ${a.katalog.namn}`} kcal={a.katalog.kcal_per_100g} etikett={KATEGORIETIKETT[a.katalog.kategori]} allergener={a.katalog.allergener} visaOkanda />
-              ) : <Rad namn={a.livsmedel.namn} kcal={a.livsmedel.kcal_per_100g} etikett={a.livsmedel.tillstand ? TILLSTAND_ETIKETT[a.livsmedel.tillstand] : null} allergener={a.livsmedel.allergener} visaOkanda />}
+                <Rad namn={visningsnamn(a.katalog)} kcal={a.katalog.kcal_per_100g} etikett={snabb ? null : KATEGORIETIKETT[a.katalog.kategori]} allergener={a.katalog.allergener} visaOkanda />
+              ) : (
+                <Rad
+                  namn={a.livsmedel.namn}
+                  kcal={a.livsmedel.kcal_per_100g}
+                  etikett={a.livsmedel.tillstand ? TILLSTAND_ETIKETT[a.livsmedel.tillstand] : null}
+                  allergener={a.livsmedel.allergener}
+                  visaOkanda
+                  extra={LIVSMEDEL_KALLA}
+                />
+              )}
             </li>
           ))}
         </ul>
+        {snabb?.varor === null && <p className="border-t border-border px-3 py-2 text-sm text-muted-foreground">Hämtar varor …</p>}
         {alternativ.some((a) => a.typ === 'livsmedel' || a.typ === 'vanlig') && (
           <p className="border-t border-border px-3 py-1.5 text-xs text-muted-foreground">
             Näringsvärden från Livsmedelsverket{alternativ.some((a) => a.typ === 'vanlig') ? '. Vikt per st och dl från Livsmedelsverket eller uppskattad' : ''}
