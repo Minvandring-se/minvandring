@@ -1,5 +1,5 @@
 // Vem bär maten, på fliken Packning: det som ingen bär, vikten per rad och Fördela jämnt. Rena funktioner utan databas.
-import { atareFor, fordela, rattPerPortion, turportioner, vemBarVad, type Barrad, type Matdag, type Matdata } from './mat'
+import { atareFor, barkolumner, fordela, rattPerPortion, turportioner, vemBarVad, type Barrad, type Matdag, type Matdata } from './mat'
 import { formateraVikt } from '@/lib/viktformat'
 
 /** Id:t på Vem bär maten på fliken Packning, som statusraden i matfliken leder till. */
@@ -17,7 +17,8 @@ export function ingenBar(data: Pick<Matdata, 'ratter' | 'ingredienser' | 'maltid
 /** Matplanen med bärarna ändrade på några rader, så att det man trycker på syns direkt, innan planen har hämtats om. */
 export function medBarare<T extends Pick<Matdata, 'maltider' | 'turmat'>>(data: T, andrat: ReadonlyMap<string, string | null>): T {
   if (andrat.size === 0) return data
-  const byt = <R extends { id: string; bars_av?: string | null }>(r: R): R => (andrat.has(r.id) ? { ...r, bars_av: andrat.get(r.id)! } : r)
+  // Ett val kan också vara ALLA_DELAR.
+  const byt = <R extends { id: string; bars_av?: string | null; alla_delar?: boolean }>(r: R): R => (andrat.has(r.id) ? { ...r, ...barkolumner(andrat.get(r.id)!) } : r)
   return { ...data, maltider: data.maltider.map(byt), turmat: data.turmat?.map(byt) }
 }
 
@@ -25,30 +26,33 @@ export function medBarare<T extends Pick<Matdata, 'maltider' | 'turmat'>>(data: 
  * Gram per rad i maltider (eller i Hela turen): en portion gånger portionerna. En måltid har en portion per ätare, och
  * en sak i Hela turen räknas per person och vandringsdag eller för hela gruppen. saknas när någon vikt fattas.
  */
-function gramPerRad(data: Matdata, personer: readonly string[], vandringsdagar: number): (rattId: string, radId: string) => { gram: number; saknas: boolean } {
+function gramPerRad(data: Matdata, personer: readonly string[], vandringsdagar: number): (rattId: string, radId: string) => { gram: number; saknas: boolean; atare: number } {
   const ratter = new Map(data.ratter.map((r) => [r.id, r]))
   const turen = new Map((data.turmat ?? []).map((m) => [m.id, m]))
   return (rattId, radId) => {
     const ratt = ratter.get(rattId)
-    if (!ratt) return { gram: 0, saknas: true }
+    if (!ratt) return { gram: 0, saknas: true, atare: 0 }
     const portion = rattPerPortion(ratt, data)
     // Bara vikten räknas här: en påse som inte finns, eller en ingrediens utan gram. Energin spelar ingen roll.
     const saknas = ratt.matprodukt_id ? !data.pasar.has(ratt.matprodukt_id) : data.ingredienser.some((i) => i.ratt_id === rattId && i.gram_per_portion === null)
     const atare = atareFor(radId, data.atare ?? [], personer).length
     const t = turen.get(radId)
     const portioner = t ? turportioner(t.delas, atare, vandringsdagar) : atare
-    return { gram: portion.gram * portioner, saknas }
+    return { gram: portion.gram * portioner, saknas, atare }
   }
 }
 
-/** Vikten för en rad i Vem bär maten. saknas när någon portion saknar vikt: då är gram ett minsta värde. */
+/**
+ * Vikten för en rad i Vem bär maten, och med Alla delar (del) bara personens egen del. saknas när någon portion saknar
+ * vikt: då är gram ett minsta värde.
+ */
 export function barradVikt(rad: Barrad, data: Matdata, personer: readonly string[], vandringsdagar: number): { gram: number; saknas: boolean } {
   const gram = gramPerRad(data, personer, vandringsdagar)
   let summa = 0
   let saknas = false
   for (const id of rad.maltidIds) {
     const g = gram(rad.rattId, id)
-    summa += g.gram
+    summa += rad.del ? g.gram / Math.max(1, g.atare) : g.gram
     saknas ||= g.saknas
   }
   return { gram: summa, saknas }

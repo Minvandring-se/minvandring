@@ -9,8 +9,8 @@ import { IngrediensSok } from '@/moduler/mat/komponenter/IngrediensSok'
 import { VemAterOchBar, type Person } from '@/moduler/mat/komponenter/VemAterOchBar'
 import { useVanligaIngredienser } from '@/moduler/mat/hookar/useVanligaIngredienser'
 import { ENHETER } from '@/moduler/mat/logik/handla'
-import { MANGDVAL, MAX_TURNAMN, SNABBVAL, SNACKS_OCH_FIKA, SNACKS_TEXT, snabbmangd, tolkaTurfalt, VEMVAL, type Koppling, type Snabbval } from '@/moduler/mat/logik/helaTuren'
-import type { TolkadIngrediens } from '@/moduler/mat/logik/mat'
+import { MANGDVAL, MAX_TURNAMN, SNABBVAL, SNACKS_OCH_FIKA, SNACKS_TEXT, snabbmangd, standardTurbarare, tolkaTurfalt, VEMVAL, type Koppling, type Snabbval } from '@/moduler/mat/logik/helaTuren'
+import { ALLA_DELAR, type TolkadIngrediens } from '@/moduler/mat/logik/mat'
 import { varunamnFor } from '@/moduler/mat/logik/varukatalog'
 import { vanligMedNamn } from '@/moduler/mat/logik/vanligaIngredienser'
 import type { Vara } from '@/lib/typer'
@@ -58,13 +58,16 @@ export function LaggTillHelaTuren({
   const [delas, setDelas] = useState(start?.delas ?? false)
   const [vem, setVem] = useState<Vem>('alla')
   const [ater, setAter] = useState<Set<string>>(() => new Set(personer.map((p) => p.id)))
-  const [barare, setBarare] = useState<string | null>(mittDeltagareId)
+  // Bäraren man har valt under Välj personer. undefined: standardvalet gäller.
+  const [barareVald, setBarare] = useState<string | null | undefined>(undefined)
   const [fel, setFel] = useState<string | null>(null)
   const [sparar, setSparar] = useState(false)
 
   const bara = vem === 'jag'
   const galler = bara ? false : delas
   const antal = vem === 'alla' ? personer.length : bara ? 1 : ater.size
+  const standard = standardTurbarare(galler, antal, mittDeltagareId)
+  const barare = bara ? mittDeltagareId : vem === 'valda' && barareVald !== undefined && !(galler && barareVald === ALLA_DELAR) ? barareVald : standard
   // Snabbvalets mängd gäller tills man skriver en egen, och följer med när man byter vem eller mängd.
   const mangd = egenMangd ?? (snabb && lika(namn, snabb.namn) ? talText(snabbmangd(snabb, galler, antal, vandringsdagar)) : '')
 
@@ -106,7 +109,7 @@ export function LaggTillHelaTuren({
     const atare = vem === 'alla' || (vem === 'valda' && allaValda) ? [] : bara ? [mittDeltagareId!] : personer.filter((p) => ater.has(p.id)).map((p) => p.id)
     setFel(null)
     setSparar(true)
-    const ok = await onSpara(svar.namn, svar.rader, galler, atare, vem === 'valda' ? barare : mittDeltagareId)
+    const ok = await onSpara(svar.namn, svar.rader, galler, atare, barare)
     setSparar(false)
     if (!ok) setFel('Det gick inte att spara. Kontrollera uppkopplingen och försök igen. Har en annan rätt i turen samma namn, välj ett annat namn.')
   }
@@ -180,7 +183,7 @@ export function LaggTillHelaTuren({
             <Segmentval aria-labelledby={`${id}-vem`} segment={vemval} vald={vem === 'valda' ? null : vem} onValj={setVem} />
             {vem === 'valda' ? (
               <div className="pt-2">
-                <VemAterOchBar personer={personer} farger={farger} atare={ater} onAtare={setAter} barare={barare} onBarare={setBarare} />
+                <VemAterOchBar personer={personer} farger={farger} atare={ater} onAtare={setAter} barare={barare} onBarare={setBarare} allaDelar={!galler} />
               </div>
             ) : (
               <button type="button" className={textknappStil} onClick={() => setVem('valda')}>
@@ -223,7 +226,11 @@ export function LaggTillHelaTuren({
           {galler
             ? 'Allt som gruppen behöver under turen.'
             : `Det ${bara ? 'du' : 'en person'} behöver per vandringsdag. Inköpslistan räknar med ${vandringsdagar <= 1 ? '1 dag' : `${vandringsdagar} dagar`}.`}{' '}
-          {vem === 'valda' || !mittDeltagareId ? 'Det hamnar i inköpslistan hos den som bär.' : 'Du bär det, och det hamnar i din inköpslista.'}
+          {barare === ALLA_DELAR
+            ? 'Var och en bär sin del, och den hamnar i var och ens inköpslista.'
+            : vem === 'valda' || !mittDeltagareId
+              ? 'Det hamnar i inköpslistan hos den som bär.'
+              : 'Du bär det, och det hamnar i din inköpslista.'}
         </p>
       </form>
     </Panel>

@@ -70,6 +70,25 @@ describe('handlingslista', () => {
   })
   const hitta = (rader: ReturnType<typeof handlingslista>, namn: string, kopare: string | null) => rader.find((r) => r.namn === namn && r.kopare === kopare)
 
+  it('med Alla delar köper var och en som äter sin egen del', () => {
+    const delar: Maltidsrad = { ...rad('m1', 1, 'Påse', null), alla_delar: true }
+    const gröt: Maltidsrad = { ...rad('m2', 2, 'Gröt', null), alla_delar: true }
+    const rader = handlingslista(data([delar, gröt], { atare: [{ maltid_id: 'm1', deltagare_id: 'anna' }, { maltid_id: 'm1', deltagare_id: 'erik' }] }), dagar, personer)
+    // Påsen räcker till två, men var och en bär sin egen påse.
+    expect(hitta(rader, 'Påse', 'anna')).toMatchObject({ pasar: 1, mangd: '1 påse' })
+    expect(hitta(rader, 'Påse', 'erik')).toMatchObject({ pasar: 1 })
+    expect(hitta(rader, 'Påse', 'lisa')).toBeUndefined()
+    // Gröten äts av alla tre, och var och en köper en portion.
+    for (const p of personer) expect(hitta(rader, 'Havregryn', p)).toMatchObject({ mangd: '90 g', gram: 90 })
+    expect(rader.some((r) => r.kopare === null)).toBe(false)
+  })
+
+  it('med Alla delar i Snacks och fika köper var och en sin mängd per vandringsdag', () => {
+    const rader = handlingslista(data([], { turmat: [{ id: 't1', ratt_id: 'Gröt', sortering: 0, delas: false, bars_av: null, alla_delar: true }] }), dagar, personer)
+    // 90 g per person och dag, två vandringsdagar.
+    for (const p of personer) expect(hitta(rader, 'Havregryn', p)).toMatchObject({ mangd: '180 g', gram: 180 })
+  })
+
   it('köps av den som bär raden, i så många portioner som det är personer som äter', () => {
     const rader = handlingslista(data([rad('m1', 1, 'Pannkakor', 'anna'), rad('m2', 2, 'Gröt', 'anna')]), dagar, personer)
     // Mjölk i båda rätterna för tre personer: 9 dl och 3 dl blir 1,2 l.

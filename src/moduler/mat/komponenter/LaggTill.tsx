@@ -31,6 +31,7 @@ import {
   passarInteText,
   portionstext,
   raderForButiksvara,
+  standardBarare,
   type Flik,
   type Forslag,
 } from '@/moduler/mat/logik/laggtill'
@@ -172,7 +173,8 @@ export function LaggTill({
 
   // Steg 2.
   const [atare, setAtare] = useState<Set<string>>(() => new Set(personer.map((p) => p.id)))
-  const [barare, setBarare] = useState<string | null>(jag)
+  // Bäraren man har valt. undefined: standardvalet gäller (standardBarare).
+  const [barareVald, setBarare] = useState<string | null | undefined>(undefined)
   const [valda, setValda] = useState<number[]>([startdag])
   const [sparar, setSparar] = useState(false)
   // Ingredienserna till en ny egen rätt, i steg 2.
@@ -238,7 +240,7 @@ export function LaggTill({
     setFel(null)
     setSparar(true)
     const alla = personer.every((p) => atare.has(p.id))
-    const ok = await onLaggTill(val, { barsAv: barare, atare: alla ? [] : personer.filter((p) => atare.has(p.id)).map((p) => p.id) }, valda, rader)
+    const ok = await onLaggTill(val, { barsAv: barareVald === undefined ? standardBarare(val, atare.size, jag) : barareVald, atare: alla ? [] : personer.filter((p) => atare.has(p.id)).map((p) => p.id) }, valda, rader)
     setSparar(false)
     if (!ok) setFel('Det gick inte att lägga till. Kontrollera uppkopplingen och försök igen.')
     return ok
@@ -325,9 +327,10 @@ export function LaggTill({
             farger={farger}
             atare={atare}
             onAtare={setAtare}
-            barare={barare}
+            barare={barareVald === undefined ? standardBarare(val, atare.size, jag) : barareVald}
             onBarare={setBarare}
             aterHjalp={personer.length > 1 ? portionstext(valdaAtare, personer) : undefined}
+            allaDelar
           />
           <FleraDagar dagar={dagar} maltid={maltid} startdag={startdag} valda={valda} onAndra={setValda} />
           {val.typ === 'butik' && (

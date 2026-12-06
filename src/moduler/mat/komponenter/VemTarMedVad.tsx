@@ -8,7 +8,7 @@ import { IkonKnapp } from '@/components/ui/ikonKnapp'
 import { textknappStil } from '@/components/ui/knappStil'
 import { Sektion } from '@/components/ui/sektion'
 import { formateraVikt } from '@/lib/viktformat'
-import { platserText, type Barrad } from '@/moduler/mat/logik/mat'
+import { ALLA_DELAR, platserText, type Barrad } from '@/moduler/mat/logik/mat'
 import { SNACKS_OCH_FIKA } from '@/moduler/mat/logik/helaTuren'
 import type { Fordelning, Personvikt } from '@/moduler/mat/logik/vemBar'
 import { Personvikter } from '@/moduler/mat/komponenter/Personvikter'
@@ -80,6 +80,7 @@ export function VemTarMedVad({
   /** Förslaget i Fördela jämnt, som visas innan det används. */
   forslag: readonly Fordelning[] | null
   angring: Angring | null
+  /** person kan också vara ALLA_DELAR: var och en som äter bär sin del. */
   onGe: (rad: Barrad, person: string) => void
   onSlapp: (rad: Barrad) => void
   onForesla: () => void
@@ -159,6 +160,12 @@ export function VemTarMedVad({
                                 )}
                               </span>
                             ))}
+                            {/* Det som är för hela gruppen delas inte upp. */}
+                            {personer.length > 1 && !r.delas && (
+                              <Button variant="ghost" className="px-3 text-primary" disabled={sparar} onClick={() => onGe(r, ALLA_DELAR)} aria-label={`Alla delar, var och en bär sin del av ${namn(r.rattId)}`}>
+                                Alla delar
+                              </Button>
+                            )}
                           </div>
                         ) : (
                           mittDeltagareId && (
@@ -195,9 +202,10 @@ export function VemTarMedVad({
                           <li key={r.nyckel} className="flex items-center justify-between gap-3">
                             <span className="flex min-w-0 flex-col text-sm">
                               <span className="font-medium wrap-anywhere">{namn(r.rattId)}</span>
-                              <span className="text-muted-foreground">{plats(r)}</span>
+                              <span className="text-muted-foreground">{r.del ? `${plats(r)} · egen del` : plats(r)}</span>
                             </span>
-                            {b === mittDeltagareId && (
+                            {/* Den egna delen av en rad med Alla delar släpps inte. Bäraren ändras i rätten. */}
+                            {b === mittDeltagareId && !r.del && (
                               <Button variant="ghost" className="shrink-0 px-3 text-muted-foreground" disabled={sparar} onClick={() => onSlapp(r)} aria-label={`Släpp ${namn(r.rattId)}`}>
                                 Släpp
                               </Button>

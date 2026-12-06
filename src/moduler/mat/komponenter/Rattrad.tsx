@@ -1,11 +1,11 @@
-import { ChevronDown, ChevronRight, Pencil, Plus, Trash2, TriangleAlert } from 'lucide-react'
+import { ChevronDown, ChevronRight, Pencil, Plus, Trash2, TriangleAlert, Users } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Atare, Barare } from '@/moduler/mat/komponenter/AtareOchBarare'
 import { Rattnamn } from '@/moduler/mat/komponenter/Rattnamn'
 import { Initial } from '@/moduler/mat/komponenter/Initial'
 import type { Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
 import { knappStil } from '@/components/ui/knappStil'
-import { atareFor, formateraKcal, kcalPer100g, orimligPortion, type Naring } from '@/moduler/mat/logik/mat'
+import { ALLA_DELAR, atareFor, formateraKcal, kcalPer100g, orimligPortion, type Naring } from '@/moduler/mat/logik/mat'
 import { atarvisning, atesAv, kortnamn, radkost, varningarForRad } from '@/moduler/mat/logik/matsedel'
 import type { Maltidsrad } from '@/lib/typer'
 import { uppraknade } from '@/lib/texter'
@@ -102,13 +102,17 @@ export function Rattrad({
   const visning = atarvisning(vilka, ids, rader.length)
   const namnFor = (id: string) => personer.find((p) => p.id === id)?.namn ?? 'En tidigare deltagare'
   const aterText = vilka.length === ids.length ? (ids.length > 1 ? `Alla ${ids.length}` : (personer[0]?.namn ?? 'Alla')) : uppraknade(personer.filter((p) => vilka.includes(p.id)).map((p) => p.namn))
-  const barare = rad.bars_av ? (personer.find((p) => p.id === rad.bars_av)?.namn ?? 'En tidigare deltagare') : null
+  const barare = rad.alla_delar ? 'Alla delar' : rad.bars_av ? (personer.find((p) => p.id === rad.bars_av)?.namn ?? 'En tidigare deltagare') : null
   // Med en vald person i personfiltret gäller kostvarningarna bara personen.
   const sinaBehov = visa ? behov.filter((b) => b.deltagare_id === visa) : behov
   const kost = radkost(rader, { ...data, behov: sinaBehov })
   const varningar = utfalld ? varningarForRad(rad, uppslag, sinaBehov, atare, ids) : []
   const per100 = portion ? kcalPer100g(portion.kcal, portion.gram) : null
-  const initial = barare ? (
+  const initial = rad.alla_delar ? (
+    <span aria-hidden title="Var och en bär sin del" className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+      <Users className="size-4" />
+    </span>
+  ) : barare ? (
     <Initial namn={barare} farg={farger.get(rad.bars_av!)} title={`${barare} bär`} className="size-7 text-xs" />
   ) : (
     <span aria-hidden title="Ingen bär än" className="flex size-7 shrink-0 items-center justify-center rounded-full border border-dashed border-muted-foreground text-xs text-muted-foreground">
@@ -142,12 +146,12 @@ export function Rattrad({
     <span className="sr-only">
       {personer.length > 1 && `, ${atesAv(vilka, ids, namnFor)}, ${antal} ${antal === 1 ? 'portion' : 'portioner'}`}
       {nedtonad && visa && `, äts inte av ${namnFor(visa)}`}
-      {barare ? `, ${barare} bär` : ', ingen bär än'}
+      {rad.alla_delar ? ', var och en bär sin del' : barare ? `, ${barare} bär` : ', ingen bär än'}
     </span>
   )
   const bararen = (
     <span className={cn('flex shrink-0', nedtonad && 'grayscale')}>
-      <Barare barare={rad.bars_av ? [rad.bars_av] : []} namnFor={namnFor} farger={farger} storlek="stor" />
+      <Barare barare={rad.alla_delar ? [ALLA_DELAR] : rad.bars_av ? [rad.bars_av] : []} namnFor={namnFor} farger={farger} storlek="stor" />
     </span>
   )
   const pilen = <ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform', utfalld && 'rotate-180')} aria-hidden />

@@ -8,7 +8,7 @@ import type { Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
 import { HELA_TUREN_IKON } from '@/moduler/mat/komponenter/maltidsikon'
 import { Rattnamn } from '@/moduler/mat/komponenter/Rattnamn'
 import { SNABBVAL, SNACKS_OCH_FIKA, SNACKS_TEXT, turmangd, type Snabbval } from '@/moduler/mat/logik/helaTuren'
-import { atareFor } from '@/moduler/mat/logik/mat'
+import { ALLA_DELAR, atareFor, bararText } from '@/moduler/mat/logik/mat'
 import { atarvisning, atesAv, kortnamn } from '@/moduler/mat/logik/matsedel'
 import type { Ingrediens, Turmatrad } from '@/lib/typer'
 import { cn } from '@/lib/utils'
@@ -85,7 +85,7 @@ export function HelaTuren({
             const namn = kortnamn(data.uppslag.ratter.get(rad.ratt_id)!, data.uppslag.pasar)
             const atareIds = atareFor(rad.id, data.atare, personIds)
             const mangd = turmangd(rad.ratt_id, rad.delas, { ingredienser })
-            const barare = rad.bars_av ? [rad.bars_av] : []
+            const barare = rad.alla_delar ? [ALLA_DELAR] : rad.bars_av ? [rad.bars_av] : []
             const innehall = (
               <>
                 {visaAtare && (
@@ -102,7 +102,7 @@ export function HelaTuren({
                 </span>
                 <span className="sr-only">
                   {visaAtare && `, ${atesAv(atareIds, personIds, namnFor)}`}
-                  {rad.bars_av ? `, ${namnFor(rad.bars_av)} bär` : ', ingen bär än'}
+                  {`, ${bararText(barare, namnFor) ?? 'ingen bär än'}`}
                   {data.kanAndra && '. Välj vem som bär och äter, ändra eller ta bort'}
                 </span>
               </>

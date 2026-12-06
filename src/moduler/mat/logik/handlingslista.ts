@@ -1,7 +1,8 @@
-// Handlingslistan: det som ska köpas, per vara och person. Var och en köper det hen bär (maltider.bars_av).
+// Handlingslistan: det som ska köpas, per vara och person. Var och en köper det hen bär (maltider.bars_av), och med
+// Alla delar (maltider.alla_delar) sin egen del.
 // Rena funktioner utan databas.
 import { arAvdelning, AVDELNINGAR, avdelningFor, type Avdelning, type Enhet } from './handla'
-import { antalPasar, atareFor, turportioner, type Matdag, type Matdata } from './mat'
+import { antalPasar, atareFor, barandelar, turportioner, type Matdag, type Matdata } from './mat'
 import { matvikter } from './matvikt'
 import type { Deltagare, InkopKlart } from '@/lib/typer'
 import { hallIhop, uppraknade } from '@/lib/texter'
@@ -170,20 +171,23 @@ export function handlingslista(data: Matdata & { klart: readonly InkopKlart[] },
   for (const m of rader) {
     const ratt = ratter.get(m.ratt_id)
     if (!ratt) continue
-    const atare = atareFor(m.id, data.atare, personer).length
-    if (atare === 0) continue
-    const n = m.turen ? turportioner(m.delas, atare, vandringsdagar) : atare
-    const kopare = m.bars_av ?? null
-    if (ratt.matprodukt_id) {
-      samling('pase', ratt.id, kopare).portioner += n
-      continue
-    }
-    for (const ing of data.ingredienser) {
-      if (ing.ratt_id !== ratt.id || !varor.has(ing.vara_id)) continue
-      const s = samling('vara', ing.vara_id, kopare)
-      if (ing.mangd !== null && ing.enhet !== null) s.mangder.push({ mangd: ing.mangd * n, enhet: ing.enhet })
-      else if (ing.gram_per_portion !== null) s.mangder.push({ mangd: ing.gram_per_portion * n, enhet: 'g' })
-      s.gram += (ing.gram_per_portion ?? 0) * n
+    const atare = atareFor(m.id, data.atare, personer)
+    if (atare.length === 0) continue
+    const alla = m.turen ? turportioner(m.delas, atare.length, vandringsdagar) : atare.length
+    // Med Alla delar köper var och en som äter sin egen del, annars köper bäraren allt.
+    for (const { barare: kopare, delasPa } of barandelar(m, atare)) {
+      const n = alla / delasPa
+      if (ratt.matprodukt_id) {
+        samling('pase', ratt.id, kopare).portioner += n
+        continue
+      }
+      for (const ing of data.ingredienser) {
+        if (ing.ratt_id !== ratt.id || !varor.has(ing.vara_id)) continue
+        const s = samling('vara', ing.vara_id, kopare)
+        if (ing.mangd !== null && ing.enhet !== null) s.mangder.push({ mangd: ing.mangd * n, enhet: ing.enhet })
+        else if (ing.gram_per_portion !== null) s.mangder.push({ mangd: ing.gram_per_portion * n, enhet: 'g' })
+        s.gram += (ing.gram_per_portion ?? 0) * n
+      }
     }
   }
   for (const v of data.varor) {

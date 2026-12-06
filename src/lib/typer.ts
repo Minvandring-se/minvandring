@@ -373,6 +373,8 @@ export interface Maltidsrad {
   sortering: number
   /** Deltagaren som bär raden. Tomt när ingen gör det. */
   bars_av?: string | null
+  /** Alla delar: var och en som äter raden bär sin egen del. Då är bars_av tom. */
+  alla_delar?: boolean
 }
 
 /**
@@ -385,6 +387,8 @@ export interface Turmatrad {
   sortering: number
   /** Deltagaren som bär raden. Tomt när ingen gör det. */
   bars_av?: string | null
+  /** Alla delar: var och en som äter raden bär sin egen del. Då är bars_av tom. */
+  alla_delar?: boolean
   /** Mängden gäller hela gruppen ("10 st choklad"), inte en portion per ätare ("2 st per person"). */
   delas: boolean
 }

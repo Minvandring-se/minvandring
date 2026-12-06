@@ -2,6 +2,7 @@ import { Backpack } from 'lucide-react'
 import { Bricka } from '@/components/ui/bricka'
 import { Initial } from '@/moduler/mat/komponenter/Initial'
 import type { Atarvisning } from '@/moduler/mat/logik/matsedel'
+import { ALLA_DELAR } from '@/moduler/mat/logik/mat'
 import { cn } from '@/lib/utils'
 
 /** Storleken på initialerna: liten i rutnätets rutor, större i dagvyns och bladets rader. */
@@ -41,8 +42,9 @@ export function Atare({
 }
 
 /**
- * Vem som bär, till höger i en rad: en liten ryggsäck och bärarens initial i personfärgen, eller en streckad ring med
- * "?" när ingen bär. Hovring säger "Adde bär". Dekoration: raden säger samma sak för skärmläsare.
+ * Vem som bär, till höger i en rad: en liten ryggsäck och bärarens initial i personfärgen, "Alla delar" när var och en
+ * bär sin del, eller en streckad ring med "?" när ingen bär. Hovring säger "Adde bär". Dekoration: raden säger samma
+ * sak för skärmläsare.
  */
 export function Barare({
   barare,
@@ -51,7 +53,7 @@ export function Barare({
   farger,
   storlek = 'liten',
 }: {
-  /** De som bär, i turens ordning. Visar högst två. */
+  /** De som bär, i turens ordning, och ALLA_DELAR när var och en bär sin del. Visar högst två. */
   barare: readonly string[]
   /** Någon av raderna har ingen som bär. */
   utanBarare?: boolean
@@ -60,13 +62,19 @@ export function Barare({
   storlek?: Storlek
 }) {
   const ingen = barare.length === 0 || utanBarare
-  const title = [...barare.slice(0, 2).map((id) => `${namnFor(id)} bär`), ...(ingen ? ['Ingen bär än'] : [])].join(', ')
+  const title = [...barare.slice(0, 2).map((id) => (id === ALLA_DELAR ? 'Var och en bär sin del' : `${namnFor(id)} bär`)), ...(ingen ? ['Ingen bär än'] : [])].join(', ')
   return (
     <span aria-hidden title={title} className="flex shrink-0 items-center gap-0.5">
       <Backpack className={cn('shrink-0 text-muted-foreground', storlek === 'liten' ? 'size-3.5' : 'size-4')} />
-      {barare.slice(0, 2).map((id) => (
-        <Initial key={id} namn={namnFor(id)} farg={farger.get(id)} className={CIRKEL[storlek]} />
-      ))}
+      {barare.slice(0, 2).map((id) =>
+        id === ALLA_DELAR ? (
+          <span key={id} className={cn('font-medium whitespace-nowrap text-muted-foreground', storlek === 'liten' ? 'text-[11px]' : 'text-xs')}>
+            Alla delar
+          </span>
+        ) : (
+          <Initial key={id} namn={namnFor(id)} farg={farger.get(id)} className={CIRKEL[storlek]} />
+        ),
+      )}
       {ingen && (
         <span className={cn('flex items-center justify-center rounded-full border border-dashed border-muted-foreground text-muted-foreground', CIRKEL[storlek])}>?</span>
       )}

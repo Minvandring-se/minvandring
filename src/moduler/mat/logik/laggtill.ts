@@ -1,6 +1,6 @@
 // Lägg till i en måltid: förslagen under fältet "Vad blir det?". Rena funktioner utan databas.
 import { varningar, type Behov } from './kost'
-import { PASAR_TILL, paseMatchar, pasnamn } from './mat'
+import { ALLA_DELAR, PASAR_TILL, paseMatchar, pasnamn } from './mat'
 import type { Katalogrecept } from './receptkatalog'
 import { rangordnaVaror, varunamnFor, type Katalogforslag } from './varukatalog'
 import { tolkaTal, type TolkadIngrediens } from './mat'
@@ -249,4 +249,12 @@ export function raderForButiksvara(
     ok: true,
     rader: [{ vara: varunamnFor(v), mangd: perPortion, enhet: 'g', gram: Math.round(perPortion), kcalPer100g: Math.round(v.kcal_per_100g), proteinPer100g: v.protein_per_100g, varukatalogId: v.id }],
   }
+}
+
+/**
+ * Vem som bär det man lägger till i en måltid, tills man väljer själv: en påse som flera äter bär var och en sin del
+ * av (Alla delar), så att varje ätare bär sin egen påse. En egen rätt, ett recept och annat bär den som lägger till.
+ */
+export function standardBarare(val: Pick<Forslag, 'typ'>, atare: number, jag: string | null): string | null {
+  return val.typ === 'pase' && atare > 1 ? ALLA_DELAR : jag
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { bandEnergi, helaTurenPaDagen, helaTurensEnergi, snabbmangd, SNABBVAL, tolkaTurfalt, turmangd } from './helaTuren'
-import { turportioner, type Matdata } from './mat'
+import { bandEnergi, helaTurenPaDagen, helaTurensEnergi, snabbmangd, SNABBVAL, standardTurbarare, tolkaTurfalt, turmangd } from './helaTuren'
+import { ALLA_DELAR, turportioner, type Matdata } from './mat'
 import { tolkaVanligaIngredienser } from './vanligaIngredienser'
 import csv from '../data/vanliga-ingredienser.csv?raw'
 import type { Ingrediens, Ratt, Vara } from '@/lib/typer'
@@ -171,5 +171,13 @@ describe('turportioner', () => {
     expect(turportioner(true, 3, 5)).toBe(1)
     expect(turportioner(false, 2, 0)).toBe(2)
     expect(turportioner(true, 0, 5)).toBe(0)
+  })
+})
+
+describe('standardTurbarare', () => {
+  it('låter var och en bära sin del per person och dag, men aldrig det som är för hela gruppen', () => {
+    expect(standardTurbarare(false, 3, 'jag')).toBe(ALLA_DELAR)
+    expect(standardTurbarare(false, 1, 'jag')).toBe('jag')
+    expect(standardTurbarare(true, 3, 'jag')).toBe('jag')
   })
 })
