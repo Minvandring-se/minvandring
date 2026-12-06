@@ -42,7 +42,7 @@ const personer = [
 const ids = personer.map((p) => p.id)
 const ratt = (id: string, namn: string, matprodukt_id: string | null = null): Ratt => ({ id, namn, matprodukt_id, ansvarig: null, klart: false })
 const pase = (id: string, namn: string, glutenfri: boolean | null): Matprodukt =>
-  ({ id, marke: 'Test', namn, portioner: 1, vikt_torr_g: 100, kcal: 500, protein_g: 20, vegetarisk: true, vegansk: true, laktosfri: true, glutenfri, allergener: glutenfri === false ? ['gluten'] : [], spar: [] }) as unknown as Matprodukt
+  ({ id, marke: 'Test', namn, portioner: 1, vikt_torr_g: 100, kcal: 500, protein_g: 20, vegetarisk: true, vegansk: true, laktosfri: true, glutenfri, allergener: glutenfri === false ? ['gluten'] : glutenfri === null ? null : [], spar: [] }) as unknown as Matprodukt
 
 const pasar = new Map([
   ['p-curry', pase('p-curry', 'Asian Curry (Standard, 115 g)', false)],
@@ -50,7 +50,7 @@ const pasar = new Map([
 ])
 const allaRatter = [ratt('curry', 'Test Asian Curry', 'p-curry'), ratt('risotto', 'Test Creamy risotto', 'p-risotto'), ratt('soppa', 'Linssoppa'), ratt('ris', 'Ris'), ratt('gryta', 'Linsgryta'), ratt('egen', 'Gröt')]
 const uppslag: Rattuppslag = { ratter: new Map(allaRatter.map((r) => [r.id, r])), pasar }
-const oscar: Personbehov = { deltagare_id: 'o', namn: 'Oscar', vegetarisk: false, vegansk: false, glutenfri: true, laktosfri: false, utan: [] }
+const oscar: Personbehov = { deltagare_id: 'o', namn: 'Oscar', vegetarisk: false, vegansk: false, utan: ['gluten'] }
 
 let n = 0
 function rader(dag: number, maltid: Maltid, ...delar: [rattId: string, atare: string[], barsAv?: string][]): { maltider: Maltidsrad[]; atare: Matatare[] } {

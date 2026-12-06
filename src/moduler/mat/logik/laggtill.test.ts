@@ -39,7 +39,7 @@ const kallor = (extra: Partial<Kallor> = {}): Kallor => ({
   hemma: new Map([['p-gryta2', 2]]),
   favoriter: new Set(['p-musli']),
   senast: ['p-pasta', 'p-musli'],
-  behov: [{ namn: 'Oscar', vegetarisk: false, vegansk: false, glutenfri: true, laktosfri: false, utan: [] }],
+  behov: [{ namn: 'Oscar', vegetarisk: false, vegansk: false, utan: ['gluten'] }],
   maltid: 'middag',
   ...extra,
 })

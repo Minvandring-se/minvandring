@@ -28,7 +28,7 @@ import { useSidtitel } from '@/hooks/useSidtitel'
 import { kortbild } from '@/moduler/mat/logik/naringsvy'
 import { antalNaringsfilter, BRA, filtreraNaring, harNaringsfilter, naringsfilterFranAdress, naringsfilterTillAdress, ORDNINGAR, sorteraNaring, TOMT_NARINGSFILTER, vaxla, type Naringsfilter, type Ordning } from '@/moduler/mat/logik/naringsfilter'
 import { formateraVikt } from '@/lib/viktformat'
-import { allergenetikett, kostvalsetikett, type Kostfilter } from '@/moduler/mat/logik/kost'
+import { allergenetikett, arAllergen, kostvalsetikett, type Kostfilter } from '@/moduler/mat/logik/kost'
 import { HUVUDGRUPPER } from '@/moduler/mat/logik/livsmedelsgrupper'
 import { formateraKcal, kcalPer100g, namnUnder, svensktNamn } from '@/moduler/mat/logik/mat'
 import {
@@ -154,7 +154,7 @@ export function Matkatalog() {
           filter={naring}
           andraFilter={andraNaring}
           kost={kost}
-          andraKost={(k) => andraFilter({ val: [...k.val], utan: [...k.utan] })}
+          andraKost={(k) => andraFilter({ val: [...k.val], utan: k.utan.filter(arAllergen) })}
           filterOppet={filterOppet}
           onStangFilter={() => setFilterOppet(false)}
           onRensaAllt={rensaAllt}
@@ -266,7 +266,7 @@ function Pasdel({
     <Filterpanel visa={VISA.pasar} onStang={onStangFilter} harFilter={harFilter} onRensaAllt={() => andraFilter({ val: [], utan: [], marke: '' })}>
       <Filterinnehall
         kost={{ val: filter.val, utan: filter.utan }}
-        onKost={(f) => andraFilter({ val: [...f.val], utan: [...f.utan] })}
+        onKost={(f) => andraFilter({ val: [...f.val], utan: f.utan.filter(arAllergen) })}
         marke={
           <div className="space-y-1">
             <label htmlFor={`${id}-marke`} className="block font-medium">

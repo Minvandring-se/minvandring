@@ -18,7 +18,7 @@ const grund: Matsedelsdata = {
   maltider: [],
   atare: [],
   uppslag: { ratter: new Map([ratt('pase', 'Test Pasta med vete', 'p1'), ratt('gryta', 'Gryta'), ratt('jatte', 'Jättegryta')].map((r) => [r.id, r])), pasar: new Map([['p1', pase]]) },
-  behov: [{ deltagare_id: 'o', namn: 'Oscar', vegetarisk: false, vegansk: false, glutenfri: true, laktosfri: false, utan: ['gluten'] }],
+  behov: [{ deltagare_id: 'o', namn: 'Oscar', vegetarisk: false, vegansk: false, utan: ['gluten'] }],
   personer: [
     { id: 'o', namn: 'Oscar' },
     { id: 'l', namn: 'Lisa' },
@@ -170,7 +170,7 @@ describe('Maltidskolumn och Rattrad', () => {
   it('fäller ut rätten med Äter, Bär, varningen, Detaljer och Ta bort', () => {
     const html = oppnad({ maltider: ['a', 'b', 'c'].map((id) => rad(id, 'pase')) }, utfalld('pase'))
     expect(html).toContain('aria-expanded="true"')
-    expect(html).toContain('Inte glutenfri, passar inte Oscar')
+    expect(html).toContain('Innehåller gluten, passar inte Oscar')
     expect(html).toContain('Alla 2')
     expect(html).toContain('Ingen bär än')
     expect(html).toContain('vem som äter Test Pasta med vete')

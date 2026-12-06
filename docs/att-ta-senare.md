@@ -286,3 +286,9 @@ Förslag: kolumnen `varor.livsmedel_nummer` (och `receptrader.livsmedel_nummer`)
 Mejlen från `skicka-mejl` har rubriken `List-Unsubscribe` med länken till `/avregistrera/KOD`, men inte `List-Unsubscribe-Post: List-Unsubscribe=One-Click`. Sidan kräver ett tryck på knappen, så att mejltjänster som öppnar länkar i förväg inte avregistrerar någon. Gmail och Yahoo kräver One-Click av stora avsändare, och knappen Avsluta prenumeration i mejlprogrammen fungerar bättre med den.
 
 Tankar om hur: en POST till en egen adress (till exempel en Edge Function eller `avregistrera` via PostgREST) som avregistrerar direkt med koden, och `List-Unsubscribe-Post` i `resendMejl` i `supabase/functions/skicka-mejl/mejl.ts`. GET ska fortsätta att visa sidan med knappen.
+
+## Kostbehoven: ta bort glutenfri och laktosfri
+
+Efter `20261206120000_kostbehov_laktos_och_turdagar.sql` står gluten och laktos under det man inte tål (`kostbehov.utan`, domänen `tal_inte_lista`), och Kost är bara vegetarisk och vegansk. Kolumnerna `kostbehov.glutenfri` och `kostbehov.laktosfri` finns kvar, alltid falska (checken `kostbehov_utan_glutenfri_och_laktosfri`), så att en flik med den gamla appen inte gick sönder under publiceringen.
+
+Förslag: en migrering som tar bort checken och de två kolumnerna, när appen har varit ute en tid.

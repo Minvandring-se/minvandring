@@ -38,8 +38,8 @@ describe('kost och allergener i ett recept', () => {
   })
 
   it('ger varningar för gruppen, även för det som är okänt', () => {
-    const v = varningarForRatt(kostdelar({ ingredienser: [gryn, kanel] }), [{ namn: 'Oscar', vegetarisk: false, vegansk: false, glutenfri: true, laktosfri: false, utan: ['notter'] }])
-    expect(v.map((x) => x.text)).toEqual(['Inte glutenfri, passar inte Oscar', 'Okänt om alla ingredienser är utan nötter, gäller Oscar'])
+    const v = varningarForRatt(kostdelar({ ingredienser: [gryn, kanel] }), [{ namn: 'Oscar', vegetarisk: false, vegansk: false, utan: ['gluten', 'notter'] }])
+    expect(v.map((x) => x.text)).toEqual(['Innehåller gluten, passar inte Oscar', 'Okänt om alla ingredienser är utan nötter, gäller Oscar'])
   })
 })
 

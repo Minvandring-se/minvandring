@@ -4,7 +4,7 @@ import { useId, useState, type FormEvent } from 'react'
 import { Bricka } from '@/components/ui/bricka'
 import { Button } from '@/components/ui/button'
 import { Panel } from '@/components/ui/panel'
-import { ALLERGENER, KOSTVAL, kostsvar, kostsvarText, SAMTYCKE, type Allergen, type Kostval } from '@/moduler/mat/logik/kost'
+import { kostsvar, kostsvarText, PERSONKOST, SAMTYCKE, TAL_INTE, type Personkost, type TalInte } from '@/moduler/mat/logik/kost'
 import { kanAndraKostbehov } from '@/moduler/turer'
 import type { DeltagareRad, Kostbehov as Behovsrad } from '@/lib/typer'
 import { cn } from '@/lib/utils'
@@ -12,7 +12,7 @@ import { uppraknade } from '@/lib/texter'
 
 type Behovsval = Omit<Behovsrad, 'samtycke_tid'>
 
-const TOMT: Omit<Behovsval, 'deltagare_id'> = { vegetarisk: false, vegansk: false, glutenfri: false, laktosfri: false, utan: [] }
+const TOMT: Omit<Behovsval, 'deltagare_id'> = { vegetarisk: false, vegansk: false, utan: [] }
 
 /**
  * Kostbehoven i gruppen som en kompakt rad under matsedeln: de kostbehov som finns syns direkt, och raden går att
@@ -148,8 +148,6 @@ function Behovspanel({
     deltagare_id: forsta.deltagare_id,
     vegetarisk: forsta.vegetarisk,
     vegansk: forsta.vegansk,
-    glutenfri: forsta.glutenfri,
-    laktosfri: forsta.laktosfri,
     utan: forsta.utan,
   })
   // Samtycket är aldrig förvalt, inte heller när man ändrar uppgifter man redan har sparat.
@@ -157,8 +155,8 @@ function Behovspanel({
   const [sparar, setSparar] = useState(false)
   const [fel, setFel] = useState<string | null>(null)
 
-  const vaxlaVal = (k: Kostval, pa: boolean) => setBehov((b) => ({ ...b, [k]: pa }))
-  const vaxlaAllergen = (a: Allergen, pa: boolean) => setBehov((b) => ({ ...b, utan: pa ? [...b.utan, a] : b.utan.filter((x) => x !== a) }))
+  const vaxlaVal = (k: Personkost, pa: boolean) => setBehov((b) => ({ ...b, [k]: pa }))
+  const vaxlaAllergen = (a: TalInte, pa: boolean) => setBehov((b) => ({ ...b, utan: pa ? [...b.utan, a] : b.utan.filter((x) => x !== a) }))
 
   async function gor(atgard: () => Promise<boolean>) {
     setFel(null)
@@ -194,20 +192,17 @@ function Behovspanel({
       }
     >
       <form id={formId} onSubmit={spara} noValidate className="space-y-5">
-        <p className="text-sm text-muted-foreground">
-          Uppgifterna sparas bara för den här turen och syns för alla som är med i den, så att ni kan välja mat som passar. Det är
-          frivilligt. Sparar du utan att bocka i något noteras det att du inte har några kostbehov. Ta bort dina kostbehov om du vill ta tillbaka samtycket.
-        </p>
+        <p className="text-sm text-muted-foreground">Frivilligt. Gäller bara den här turen och syns för alla som är med, så att ni kan välja mat som passar.</p>
         <fieldset className="space-y-1">
-          <legend className="mb-1 text-sm font-medium">Kost</legend>
-          {KOSTVAL.map((k) => (
+          <legend className="mb-1 font-sans text-base font-semibold">Äter du inte kött?</legend>
+          {PERSONKOST.map((k) => (
             <Kryss key={k.nyckel} etikett={k.etikett} checked={behov[k.nyckel]} onChange={(pa) => vaxlaVal(k.nyckel, pa)} />
           ))}
         </fieldset>
         <fieldset className="space-y-1">
-          <legend className="mb-1 text-sm font-medium">Tål inte</legend>
+          <legend className="mb-1 font-sans text-base font-semibold">Tål du inte något?</legend>
           <div className="grid grid-cols-2 gap-x-3">
-            {ALLERGENER.map((a) => (
+            {TAL_INTE.map((a) => (
               <Kryss key={a.nyckel} etikett={a.etikett} checked={behov.utan.includes(a.nyckel)} onChange={(pa) => vaxlaAllergen(a.nyckel, pa)} />
             ))}
           </div>
@@ -216,6 +211,9 @@ function Behovspanel({
           <input type="checkbox" checked={samtycke} onChange={(e) => setSamtycke(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-primary" />
           <span className="text-sm">{SAMTYCKE}</span>
         </label>
+        <p className="text-xs text-muted-foreground">
+          Sparar du utan att bocka i något noteras att du inte har några kostbehov. Ta bort dina kostbehov när du vill, så tar du tillbaka samtycket.
+        </p>
         {fel && (
           <p role="alert" className="text-sm text-destructive">
             {fel}

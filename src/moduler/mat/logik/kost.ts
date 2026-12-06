@@ -1,7 +1,8 @@
 import { uppraknade } from '@/lib/texter'
-import { ALLERGENER, type Allergen } from '@/lib/typer'
-// Kost och allergener för matplanen. Nycklarna är samma som i domänen public.allergenlista i databasen,
-// och ett test i supabase/rls.test.ts kontrollerar att de stämmer överens.
+import { ALLERGENER, type Allergen, type TalInte } from '@/lib/typer'
+// Kost och allergener för matplanen. Nycklarna är samma som i domänerna public.allergenlista (påsar, varor och
+// livsmedel) och public.tal_inte_lista (det en person inte tål) i databasen, och ett test i supabase/rls.test.ts
+// kontrollerar att de stämmer överens.
 //
 // Okänt räknas aldrig som att en påse passar. Spår ("kan innehålla spår av") räknas inte som att påsen
 // innehåller allergenen, men visas i detaljerna.
@@ -9,7 +10,7 @@ import { ALLERGENER, type Allergen } from '@/lib/typer'
 // EU:s 14 allergener ligger i typer.ts, eftersom raderna där använder dem.
 export { ALLERGENER, type Allergen }
 
-/** Kostvalen som både påsar och deltagare har. */
+/** Kostvalen som påsar och varor har, och som man filtrerar katalogen på. */
 export const KOSTVAL = [
   { nyckel: 'vegetarisk', etikett: 'Vegetarisk' },
   { nyckel: 'vegansk', etikett: 'Vegansk' },
@@ -19,14 +20,32 @@ export const KOSTVAL = [
 
 export type Kostval = (typeof KOSTVAL)[number]['nyckel']
 
+/** Kostvalen för en person: "Äter du inte kött?". Gluten och laktos står under det man inte tål. */
+export const PERSONKOST = [
+  { nyckel: 'vegetarisk', etikett: 'Vegetarisk' },
+  { nyckel: 'vegansk', etikett: 'Vegansk' },
+] as const
+
+export type Personkost = (typeof PERSONKOST)[number]['nyckel']
+
+/**
+ * Det en person kan välja att den inte tål: EU:s 14 allergener och laktos, med laktos efter mjölk. Laktos är inte
+ * samma sak som mjölk: en laktosfri vara passar den som inte tål laktos, men inte den som inte tål mjölk.
+ */
+export type { TalInte }
+
+export const TAL_INTE: readonly { nyckel: TalInte; etikett: string }[] = ALLERGENER.flatMap((a): { nyckel: TalInte; etikett: string }[] =>
+  a.nyckel === 'mjolk' ? [a, { nyckel: 'laktos', etikett: 'Laktos' }] : [a],
+)
+
 const ALLERGENNYCKLAR = new Set<string>(ALLERGENER.map((a) => a.nyckel))
 
 export function arAllergen(nyckel: string): nyckel is Allergen {
   return ALLERGENNYCKLAR.has(nyckel)
 }
 
-export function allergenetikett(nyckel: Allergen): string {
-  return ALLERGENER.find((a) => a.nyckel === nyckel)!.etikett
+export function allergenetikett(nyckel: TalInte): string {
+  return TAL_INTE.find((a) => a.nyckel === nyckel)!.etikett
 }
 
 export function kostvalsetikett(nyckel: Kostval): string {
@@ -47,12 +66,14 @@ export interface Kostinfo {
    * Det ger varningar (innehåller gluten), men ingrediensen räknas aldrig som känd åt andra hållet (glutenfri).
    */
   delvis?: boolean
+  /** Om det finns laktos, när det är räknat för sig (en egen rätt räknar det per ingrediens). Annars från laktosfri och mjölk. */
+  laktos?: boolean | null
 }
 
-/** Det man filtrerar på: kostval som måste stämma och allergener som påsen ska vara utan. */
+/** Det man filtrerar på: kostval som måste stämma och allergener (eller laktos) som påsen ska vara utan. */
 export interface Kostfilter {
   val: readonly Kostval[]
-  utan: readonly Allergen[]
+  utan: readonly TalInte[]
 }
 
 export const TOMT_FILTER: Kostfilter = { val: [], utan: [] }
@@ -62,51 +83,65 @@ export interface Behov {
   namn: string
   vegetarisk: boolean
   vegansk: boolean
-  glutenfri: boolean
-  laktosfri: boolean
-  utan: readonly Allergen[]
+  utan: readonly TalInte[]
+}
+
+/**
+ * Innehåller påsen laktos? Nej när den är laktosfri eller känd utan mjölk, ja när den inte är laktosfri eller
+ * innehåller mjölk, och null när det är okänt.
+ */
+export function laktos(p: Kostinfo): boolean | null {
+  if (p.laktos !== undefined) return p.laktos
+  if (p.laktosfri === true) return false
+  if (p.laktosfri === false) return true
+  if (p.allergener === null) return null
+  return p.allergener.includes('mjolk')
+}
+
+/** Innehåller påsen det personen inte tål? null när det är okänt. */
+function innehaller(p: Kostinfo, a: TalInte): boolean | null {
+  if (a === 'laktos') return laktos(p)
+  return p.allergener === null ? null : p.allergener.includes(a)
 }
 
 /** Passar påsen filtret? Ett kostval måste vara känt och sant, och allergenerna måste vara kända. */
 export function passarFilter(p: Kostinfo, filter: Kostfilter): boolean {
   if (filter.val.some((val) => p[val] !== true)) return false
-  if (filter.utan.length === 0) return true
-  if (p.allergener === null) return false
-  return filter.utan.every((a) => !p.allergener!.includes(a))
+  return filter.utan.every((a) => innehaller(p, a) === false)
 }
 
 /** Filtret som passar alla i gruppen: alla kostval och allergener som någon har. */
 export function filterForGruppen(behov: readonly Behov[]): Kostfilter {
-  const val = KOSTVAL.map((k) => k.nyckel).filter((k) => behov.some((b) => b[k]))
-  const utan = ALLERGENER.map((a) => a.nyckel).filter((a) => behov.some((b) => b.utan.includes(a)))
+  const val = PERSONKOST.map((k) => k.nyckel).filter((k) => behov.some((b) => b[k]))
+  const utan = TAL_INTE.map((a) => a.nyckel).filter((a) => behov.some((b) => b.utan.includes(a)))
   return { val, utan }
 }
 
 /** Ett skäl till att en påse inte passar, eller att det inte går att veta. */
 export type Skal =
-  | { typ: 'innehaller'; allergen: Allergen }
+  | { typ: 'innehaller'; allergen: TalInte }
   | { typ: 'inte'; val: Kostval }
-  | { typ: 'okand_allergen'; allergen: Allergen }
+  | { typ: 'okand_allergen'; allergen: TalInte }
   | { typ: 'okant_val'; val: Kostval }
   | { typ: 'spar'; allergen: Allergen }
 
 /** Varför påsen inte passar en person. Tom lista när den passar. */
 export function skalForPerson(p: Kostinfo, b: Behov): Skal[] {
   const skal: Skal[] = []
-  for (const { nyckel } of KOSTVAL) {
+  for (const { nyckel } of PERSONKOST) {
     if (!b[nyckel]) continue
     if (p[nyckel] === false) skal.push({ typ: 'inte', val: nyckel })
     else if (p[nyckel] === null) skal.push({ typ: 'okant_val', val: nyckel })
   }
   for (const allergen of b.utan) {
-    if (p.allergener === null) skal.push({ typ: 'okand_allergen', allergen })
-    else if (p.allergener.includes(allergen)) skal.push({ typ: 'innehaller', allergen })
-    // Spår räknas inte som att påsen innehåller allergenen, men den som inte tål den ska se det.
-    else if (p.spar?.includes(allergen)) skal.push({ typ: 'spar', allergen })
+    const finns = innehaller(p, allergen)
+    if (finns === null) skal.push({ typ: 'okand_allergen', allergen })
+    else if (finns) skal.push({ typ: 'innehaller', allergen })
+    // Spår räknas inte som att påsen innehåller allergenen, men den som inte tål den ska se det. Spår av mjölk
+    // gäller inte den som bara inte tål laktos.
+    else if (allergen !== 'laktos' && p.spar?.includes(allergen)) skal.push({ typ: 'spar', allergen })
   }
-  // Är påsen inte glutenfri, eller okänd, för den som vill ha glutenfritt säger gluten samma sak en gång till.
-  const glutenfri = skal.some((s) => (s.typ === 'inte' || s.typ === 'okant_val') && s.val === 'glutenfri')
-  return glutenfri ? skal.filter((s) => !((s.typ === 'innehaller' || s.typ === 'okand_allergen') && s.allergen === 'gluten')) : skal
+  return skal
 }
 
 export interface Varning {
@@ -169,41 +204,41 @@ export function varningarForRatt(delar: readonly (Kostinfo | null)[], behov: rea
   const okanda = delar.length - kanda.length
   if (kanda.length === 0 && delvisa.length === 0) return varningar({ vegetarisk: null, vegansk: null, glutenfri: null, laktosfri: null, allergener: null }, behov)
   const val = (k: Kostval): boolean | null => (delar.some((d) => d?.[k] === false) ? false : okanda === 0 && kanda.every((d) => d[k] === true) ? true : null)
-  const innehaller = [...kanda, ...delvisa]
+  const innehallande = [...kanda, ...delvisa]
   const samlad: Kostinfo = {
     vegetarisk: val('vegetarisk'),
     vegansk: val('vegansk'),
     glutenfri: val('glutenfri'),
     laktosfri: val('laktosfri'),
-    allergener: [...new Set(innehaller.flatMap((d) => d.allergener!))],
-    spar: [...new Set(innehaller.flatMap((d) => d.spar ?? []))],
+    // Laktos räknas per ingrediens: laktosfri mjölk i en rätt gör inte rätten laktosrik. Okända ingredienser får en
+    // egen rad nedan, som allergenerna.
+    laktos: innehallande.some((d) => laktos(d) === true),
+    allergener: [...new Set(innehallande.flatMap((d) => d.allergener!))],
+    spar: [...new Set(innehallande.flatMap((d) => d.spar ?? []))],
   }
   const ut = varningar(samlad, behov)
   if (okanda === 0) return ut
   // Allergener som de kända ingredienserna inte innehåller, men som en okänd ingrediens kan innehålla.
-  const perAllergen = new Map<Allergen, string[]>()
+  const perAllergen = new Map<TalInte, string[]>()
   for (const b of behov) {
     for (const a of b.utan) {
-      if (samlad.allergener!.includes(a) || (a === 'gluten' && b.glutenfri)) continue
+      if (innehaller(samlad, a) === true) continue
       perAllergen.set(a, [...(perAllergen.get(a) ?? []), b.namn])
     }
   }
-  const okant = ALLERGENER.filter((a) => perAllergen.has(a.nyckel)).map((a) => ({
+  const okant = TAL_INTE.filter((a) => perAllergen.has(a.nyckel)).map((a) => ({
     text: `Okänt om alla ingredienser är utan ${a.etikett.toLowerCase()}, gäller ${uppraknade(perAllergen.get(a.nyckel)!)}`,
     okand: true,
   }))
   return [...ut, ...okant]
 }
 
-/** En persons kostbehov på en rad: "Vegetarisk, glutenfri, tål inte nötter och sesam". Tom text när inget är angivet. */
+/** En persons kostbehov på en rad: "Vegetarisk, tål inte gluten och laktos". Tom text när inget är angivet. */
 export function behovstext(b: Omit<Behov, 'namn'>): string {
-  const val = KOSTVAL.filter((k) => b[k.nyckel]).map((k) => k.etikett.toLowerCase())
+  const val = PERSONKOST.filter((k) => b[k.nyckel]).map((k) => k.etikett.toLowerCase())
   // Vegansk innebär vegetarisk, så det räcker att skriva vegansk.
-  const visade = b.vegansk ? val.filter((v) => v !== 'vegetarisk') : val
-  const delar = [...visade]
-  // Glutenfri säger redan att personen inte tål gluten, så det skrivs inte två gånger. Laktosfri och mjölk är olika
-  // saker (laktos och mjölkprotein) och skrivs båda.
-  const utan = ALLERGENER.filter((a) => b.utan.includes(a.nyckel) && !(a.nyckel === 'gluten' && b.glutenfri)).map((a) => a.etikett.toLowerCase())
+  const delar = b.vegansk ? val.filter((v) => v !== 'vegetarisk') : val
+  const utan = TAL_INTE.filter((a) => b.utan.includes(a.nyckel)).map((a) => a.etikett.toLowerCase())
   if (utan.length) delar.push(`tål inte ${uppraknade(utan)}`)
   const text = delar.join(', ')
   return text.charAt(0).toUpperCase() + text.slice(1)
@@ -239,7 +274,7 @@ export function filterText(f: Kostfilter): string | null {
   const delar = [
     ...KOSTVAL.filter((k) => f.val.includes(k.nyckel)).map((k) => k.etikett.toLowerCase()),
     // Glutenfri säger redan utan gluten.
-    ...ALLERGENER.filter((a) => f.utan.includes(a.nyckel) && !(a.nyckel === 'gluten' && f.val.includes('glutenfri'))).map((a) => `utan ${a.etikett.toLowerCase()}`),
+    ...TAL_INTE.filter((a) => f.utan.includes(a.nyckel) && !(a.nyckel === 'gluten' && f.val.includes('glutenfri'))).map((a) => `utan ${a.etikett.toLowerCase()}`),
   ]
   if (delar.length === 0) return null
   const text = delar.join(', ')

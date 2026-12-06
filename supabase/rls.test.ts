@@ -8,7 +8,7 @@ import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { KATEGORIER } from '../src/moduler/utrustning/logik/forrad'
 import { AVDELNINGAR, ENHETER } from '../src/moduler/mat/logik/handla'
-import { ALLERGENER } from '../src/moduler/mat/logik/kost'
+import { ALLERGENER, TAL_INTE } from '../src/moduler/mat/logik/kost'
 import { AMNEN } from '../src/moduler/komihag/logik/lardomar'
 import { MEJLVAL } from '../src/moduler/konto/logik/mejl'
 import { NOTISTYPER } from '../src/moduler/vanner/logik/notiser'
@@ -908,6 +908,19 @@ describe('vandringsdagar', () => {
     expect(r.rows[0].dagar).toBeNull()
     await forvantaFel(som(A, (tx) => tx.query('update public.turer set dagar = 0 where id = $1', [tur])))
     await forvantaFel(som(A, (tx) => tx.query('update public.turer set dagar = 31 where id = $1', [tur])))
+  })
+
+  it('får inte vara fler än resans dagar när avresa och hemkomst finns', async () => {
+    const tur = await skapaTur(A, 'Kort resa')
+    // 12–16 augusti är fem dagar.
+    await som(A, (tx) => tx.query(`update public.turer set avresa = '2027-08-12', hemkomst = '2027-08-16', dagar = 5 where id = $1`, [tur]))
+    await som(A, (tx) => tx.query('update public.turer set dagar = 3 where id = $1', [tur]))
+    await forvantaFel(som(A, (tx) => tx.query('update public.turer set dagar = 6 where id = $1', [tur])))
+    await forvantaFel(som(A, (tx) => tx.query(`update public.turer set hemkomst = '2027-08-13' where id = $1`, [tur])))
+    // Med bara ett datum finns ingen resa att jämföra med.
+    await som(A, (tx) => tx.query(`update public.turer set hemkomst = null, dagar = 10 where id = $1`, [tur]))
+    const r = await db.query<{ dagar: number }>('select dagar from public.turer where id = $1', [tur])
+    expect(r.rows[0].dagar).toBe(10)
   })
 })
 
@@ -1872,6 +1885,14 @@ describe('matplanen', () => {
       )
       const nycklar = [...r.rows[0].def.matchAll(/'([a-z]+)'/g)].map((m) => m[1])
       expect(nycklar.sort()).toEqual(ALLERGENER.map((a) => a.nyckel).sort())
+    })
+
+    it('det en person inte tål i databasen är samma som TAL_INTE i kost.ts, allergenerna och laktos', async () => {
+      const r = await db.query<{ def: string }>(
+        `select pg_get_constraintdef(oid) as def from pg_constraint where contypid = 'public.tal_inte_lista'::regtype`,
+      )
+      const nycklar = [...r.rows[0].def.matchAll(/'([a-z]+)'/g)].map((m) => m[1])
+      expect(nycklar.sort()).toEqual(TAL_INTE.map((a) => a.nyckel).sort())
     })
   })
 
@@ -2878,7 +2899,7 @@ describe('matplanen', () => {
     // Samtycket sparas som en tidpunkt när personen själv sparar sina kostbehov.
     const satt = (vem: string, deltagare: string, utan = `array['gluten']`) =>
       som(vem, (tx) =>
-        tx.query(`insert into public.kostbehov (deltagare_id, glutenfri, utan, samtycke_tid) values ($1, true, ${utan}, now())`, [deltagare]),
+        tx.query(`insert into public.kostbehov (deltagare_id, utan, samtycke_tid) values ($1, ${utan}, now())`, [deltagare]),
       )
     const andra = (vem: string, deltagare: string) =>
       som(vem, (tx) => tx.query('update public.kostbehov set vegansk = true, vegetarisk = true where deltagare_id = $1', [deltagare]))
@@ -2893,6 +2914,19 @@ describe('matplanen', () => {
       await satt(AGARE, agarensDeltagare)
     })
 
+    it('tar laktos bredvid allergenerna, men inget annat, och glutenfri och laktosfri kan inte bli sanna igen', async () => {
+      await taBort(LASARE, lasarensDeltagare)
+      await satt(LASARE, lasarensDeltagare, `array['laktos', 'mjolk']`)
+      const r = await db.query<{ utan: string[] }>('select utan from public.kostbehov where deltagare_id = $1', [lasarensDeltagare])
+      expect(r.rows[0].utan).toEqual(['laktos', 'mjolk'])
+      await forvantaFel(som(LASARE, (tx) => tx.query(`update public.kostbehov set utan = array['laktosfri'] where deltagare_id = $1`, [lasarensDeltagare])))
+      await forvantaFel(som(LASARE, (tx) => tx.query('update public.kostbehov set glutenfri = true where deltagare_id = $1', [lasarensDeltagare])))
+      await forvantaFel(som(LASARE, (tx) => tx.query('update public.kostbehov set laktosfri = true where deltagare_id = $1', [lasarensDeltagare])))
+      // Påsarna har kvar EU:s 14 allergener, utan laktos.
+      await forvantaFel(db.query(`select array['laktos']::public.allergenlista`))
+      await taBort(LASARE, lasarensDeltagare)
+    })
+
     it('var och en kan ange, ändra och ta bort sina egna, även läsaren', async () => {
       await satt(LASARE, lasarensDeltagare, `array['notter']`)
       expect((await andra(LASARE, lasarensDeltagare)).affectedRows).toBe(1)
@@ -2904,7 +2938,7 @@ describe('matplanen', () => {
       const kod = await kodFor(tur)
       await som(NYKOMLING, (tx) => tx.query('select public.ga_med($1)', [kod]))
       const nykomling = await deltagareFor(tur, NYKOMLING)
-      await som(NYKOMLING, (tx) => tx.query('insert into public.kostbehov (deltagare_id, glutenfri) values ($1, true)', [nykomling]))
+      await som(NYKOMLING, (tx) => tx.query('insert into public.kostbehov (deltagare_id, vegetarisk) values ($1, true)', [nykomling]))
       await som(REDIGERARE, (tx) => tx.query('update public.kostbehov set samtycke_tid = null where deltagare_id = $1', [redigerarensDeltagare]))
       const r = await db.query<{ satt: boolean }>('select bool_and(samtycke_tid is not null) as satt from public.kostbehov where deltagare_id = any($1)', [
         [nykomling, redigerarensDeltagare],
@@ -2974,8 +3008,8 @@ describe('matplanen', () => {
       const upsert = (vem: string, deltagare: string) =>
         som(vem, (tx) =>
           tx.query(
-            `insert into public.kostbehov (deltagare_id, laktosfri, samtycke_tid) values ($1, true, now())
-             on conflict (deltagare_id) do update set laktosfri = excluded.laktosfri, samtycke_tid = excluded.samtycke_tid`,
+            `insert into public.kostbehov (deltagare_id, utan, samtycke_tid) values ($1, array['laktos'], now())
+             on conflict (deltagare_id) do update set utan = excluded.utan, samtycke_tid = excluded.samtycke_tid`,
             [deltagare],
           ),
         )
@@ -3060,7 +3094,7 @@ describe('ett konto som raderas', () => {
     await som(MIA, (tx) => tx.query('select public.ga_med($1)', [kod]))
     await som(KIM, (tx) => tx.query(`insert into public.deltagare (tur_id, namn, sortering) values ($1, 'Utan konto', 0)`, [medAndra]))
     kimsRad = (await db.query<{ id: string }>('select id from public.deltagare where tur_id = $1 and user_id = $2', [medAndra, KIM])).rows[0].id
-    await som(KIM, (tx) => tx.query(`insert into public.kostbehov (deltagare_id, glutenfri) values ($1, true)`, [kimsRad]))
+    await som(KIM, (tx) => tx.query(`insert into public.kostbehov (deltagare_id, vegetarisk) values ($1, true)`, [kimsRad]))
     // En tur där ingen annan har konto.
     ensam = await skapaTur(KIM, 'Kims egen tur')
     await som(KIM, (tx) => tx.query(`insert into public.deltagare (tur_id, namn) values ($1, 'Bara namn')`, [ensam]))
@@ -3289,6 +3323,62 @@ describe('migreringen för vem som bär, mot befintliga rader', () => {
 
   it('ingen rad får ätare, så alla äter som förut', async () => {
     expect((await gammal.query('select 1 from public.maltid_atare')).rows).toHaveLength(0)
+  })
+})
+
+describe('migreringen för laktos och turens dagar, mot befintliga rader', () => {
+  const fil = fs.readdirSync(path.join(import.meta.dirname, 'migrations')).find((f) => f.endsWith('_kostbehov_laktos_och_turdagar.sql'))!
+  let gammal: PGlite
+  const id = (n: string) => `00000000-0000-0000-0000-0000000000${n}`
+
+  beforeAll(async () => {
+    gammal = await nyDatabas((f) => f < fil)
+    // En tur med 3 dagars resa och 5 vandringsdagar, en med bara avresa och en med hemkomst före avresa. Lisa hade
+    // både glutenfri och gluten, och laktosfri. Samtycket sattes 2020, och triggern skriver över tiden vid insert.
+    await gammal.exec(`
+      insert into auth.users (id, email) values ('${A}', 'anna@exempel.se');
+      insert into public.turer (id, namn, skapad_av, avresa, hemkomst, dagar) values
+        ('${id('d1')}', 'För många dagar', '${A}', '2027-08-12', '2027-08-14', 5),
+        ('${id('d2')}', 'Bara avresa', '${A}', '2027-08-12', null, 5),
+        ('${id('d3')}', 'Omvända datum', '${A}', '2027-08-14', '2027-08-12', 5),
+        ('${id('d4')}', 'Lagom', '${A}', '2027-08-12', '2027-08-14', 2);
+      insert into public.deltagare (id, tur_id, namn) values ('${id('e1')}', '${id('d1')}', 'Lisa'), ('${id('e2')}', '${id('d1')}', 'Erik');
+      insert into public.kostbehov (deltagare_id, vegetarisk, glutenfri, laktosfri, utan, samtycke_tid) values
+        ('${id('e1')}', false, true, true, '{gluten,notter}', now()),
+        ('${id('e2')}', true, false, false, '{agg}', now());
+      alter table public.kostbehov disable trigger skydda_kostbehov;
+      update public.kostbehov set samtycke_tid = '2020-01-01T00:00:00Z';
+      alter table public.kostbehov enable trigger skydda_kostbehov;
+    `)
+    await korMigreringar(gammal, (f) => f >= fil)
+  })
+
+  it('gör glutenfri till gluten och laktosfri till laktos, utan dubbletter, och låter samtycket stå kvar', async () => {
+    const r = await gammal.query<{ deltagare_id: string; vegetarisk: boolean; glutenfri: boolean; laktosfri: boolean; utan: string[]; samtycke: string }>(
+      `select deltagare_id, vegetarisk, glutenfri, laktosfri, utan, to_char(samtycke_tid at time zone 'UTC', 'YYYY-MM-DD') as samtycke from public.kostbehov order by deltagare_id`,
+    )
+    expect(r.rows).toEqual([
+      { deltagare_id: id('e1'), vegetarisk: false, glutenfri: false, laktosfri: false, utan: ['gluten', 'laktos', 'notter'], samtycke: '2020-01-01' },
+      { deltagare_id: id('e2'), vegetarisk: true, glutenfri: false, laktosfri: false, utan: ['agg'], samtycke: '2020-01-01' },
+    ])
+  })
+
+  it('slår på triggern för samtycket igen', async () => {
+    const r = await gammal.query<{ tgenabled: string }>(`select tgenabled from pg_trigger where tgname = 'skydda_kostbehov'`)
+    expect(r.rows).toEqual([{ tgenabled: 'O' }])
+    await gammal.query(`update public.kostbehov set vegansk = true where deltagare_id = $1`, [id('e2')])
+    const t = await gammal.query<{ ny: boolean }>(`select samtycke_tid > '2021-01-01' as ny from public.kostbehov where deltagare_id = $1`, [id('e2')])
+    expect(t.rows).toEqual([{ ny: true }])
+  })
+
+  it('sänker vandringsdagarna till resans dagar, och rör inte turer utan båda datumen eller med omvända datum', async () => {
+    const r = await gammal.query<{ namn: string; dagar: number }>('select namn, dagar from public.turer order by id')
+    expect(r.rows).toEqual([
+      { namn: 'För många dagar', dagar: 3 },
+      { namn: 'Bara avresa', dagar: 5 },
+      { namn: 'Omvända datum', dagar: 5 },
+      { namn: 'Lagom', dagar: 2 },
+    ])
   })
 })
 
@@ -6591,7 +6681,7 @@ describe('kopiera en tur', () => {
     })
     // Det som är känsligt eller hör till någon annan och aldrig ska följa med.
     await som(KB, async (tx) => {
-      await tx.query('insert into public.kostbehov (deltagare_id, glutenfri) values ($1, true)', [kb])
+      await tx.query('insert into public.kostbehov (deltagare_id, vegetarisk) values ($1, true)', [kb])
       const v = await tx.query<{ id: string }>('select id from public.varor where tur_id = $1', [tur])
       await tx.query('insert into public.inkop_klart (tur_id, deltagare_id, vara_id) values ($1, $2, $3)', [tur, kb, v.rows[0].id])
       await tx.query(`insert into public.anteckningar (tur_id, text, privat) values ($1, 'Bertils privata', true)`, [tur])

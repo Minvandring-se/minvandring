@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { arAllergen, behovstext, filterForGruppen, filterText, kostsvar, kostsvarText, passarFilter, skalForPerson, varningar, varningarForRatt, type Behov, type Kostinfo } from './kost'
+import { arAllergen, behovstext, laktos, TAL_INTE, filterForGruppen, filterText, kostsvar, kostsvarText, passarFilter, skalForPerson, varningar, varningarForRatt, type Behov, type Kostinfo } from './kost'
 
 const kand: Kostinfo = { vegetarisk: true, vegansk: false, glutenfri: true, laktosfri: true, allergener: ['soja', 'selleri'] }
 const okand: Kostinfo = { vegetarisk: null, vegansk: null, glutenfri: null, laktosfri: null, allergener: null }
@@ -8,8 +8,6 @@ const behov = (namn: string, extra: Partial<Behov> = {}): Behov => ({
   namn,
   vegetarisk: false,
   vegansk: false,
-  glutenfri: false,
-  laktosfri: false,
   utan: [],
   ...extra,
 })
@@ -56,8 +54,8 @@ describe('spår i varningarna', () => {
 
 describe('filterForGruppen', () => {
   it('samlar allas kostval och allergener, utan dubbletter och i fast ordning', () => {
-    const f = filterForGruppen([behov('Lisa', { glutenfri: true, utan: ['notter'] }), behov('Erik', { vegetarisk: true, utan: ['notter', 'agg'] })])
-    expect(f).toEqual({ val: ['vegetarisk', 'glutenfri'], utan: ['agg', 'notter'] })
+    const f = filterForGruppen([behov('Lisa', { utan: ['notter', 'laktos'] }), behov('Erik', { vegetarisk: true, utan: ['notter', 'agg'] })])
+    expect(f).toEqual({ val: ['vegetarisk'], utan: ['agg', 'laktos', 'notter'] })
   })
 
   it('är tomt utan behov', () => {
@@ -71,8 +69,8 @@ describe('skalForPerson', () => {
       { typ: 'inte', val: 'vegansk' },
       { typ: 'innehaller', allergen: 'soja' },
     ])
-    expect(skalForPerson(okand, behov('Lisa', { glutenfri: true, utan: ['fisk'] }))).toEqual([
-      { typ: 'okant_val', val: 'glutenfri' },
+    expect(skalForPerson(okand, behov('Lisa', { vegetarisk: true, utan: ['fisk'] }))).toEqual([
+      { typ: 'okant_val', val: 'vegetarisk' },
       { typ: 'okand_allergen', allergen: 'fisk' },
     ])
   })
@@ -85,20 +83,16 @@ describe('skalForPerson', () => {
 describe('varningar', () => {
   it('skriver en varning per skäl med alla som berörs', () => {
     const p: Kostinfo = { ...kand, glutenfri: false, allergener: ['gluten'] }
-    expect(
-      varningar(p, [behov('Lisa', { utan: ['gluten'] }), behov('Erik', { utan: ['gluten'], glutenfri: true }), behov('Anna', { glutenfri: true })]),
-    ).toEqual([
-      // Erik vill ha glutenfritt, så Inte glutenfri räcker för honom.
-      { text: 'Innehåller gluten, passar inte Lisa', okand: false },
-      { text: 'Inte glutenfri, passar inte Erik och Anna', okand: false },
+    expect(varningar(p, [behov('Lisa', { utan: ['gluten'] }), behov('Erik', { utan: ['gluten'] }), behov('Anna')])).toEqual([
+      { text: 'Innehåller gluten, passar inte Lisa och Erik', okand: false },
     ])
   })
 
   it('lägger det okända sist och dämpat', () => {
-    const p: Kostinfo = { ...kand, laktosfri: null, vegansk: false }
-    expect(varningar(p, [behov('Lisa', { laktosfri: true }), behov('Erik', { vegansk: true })])).toEqual([
+    const p: Kostinfo = { ...kand, laktosfri: null, vegansk: false, allergener: null }
+    expect(varningar(p, [behov('Lisa', { utan: ['laktos'] }), behov('Erik', { vegansk: true })])).toEqual([
       { text: 'Inte vegansk, passar inte Erik', okand: false },
-      { text: 'Okänt om den är laktosfri, gäller Lisa', okand: true },
+      { text: 'Okänt om den innehåller laktos, gäller Lisa', okand: true },
     ])
   })
 
@@ -122,16 +116,37 @@ describe('arAllergen', () => {
   })
 })
 
-describe('behovstext', () => {
-  it('skriver inte gluten två gånger, men skriver både laktosfri och mjölk', () => {
-    expect(behovstext(behov('Oscar', { glutenfri: true, utan: ['gluten'] }))).toBe('Glutenfri')
-    expect(behovstext(behov('Oscar', { glutenfri: true, utan: ['gluten', 'sesam'] }))).toBe('Glutenfri, tål inte sesam')
-    expect(behovstext(behov('Lisa', { utan: ['gluten'] }))).toBe('Tål inte gluten')
-    expect(behovstext(behov('Erik', { laktosfri: true, utan: ['mjolk'] }))).toBe('Laktosfri, tål inte mjölk')
+describe('laktos', () => {
+  it('är en egen sak bredvid mjölk', () => {
+    expect(TAL_INTE.map((a) => a.nyckel).slice(6, 8)).toEqual(['mjolk', 'laktos'])
   })
 
-  it('räknar upp kostval och allergener', () => {
-    expect(behovstext(behov('Lisa', { vegetarisk: true, glutenfri: true, utan: ['sesam', 'notter'] }))).toBe('Vegetarisk, glutenfri, tål inte nötter och sesam')
+  it('finns inte i laktosfria påsar eller påsar utan mjölk, och är okänt när allergenerna är okända', () => {
+    expect(laktos({ ...okand, laktosfri: true, allergener: ['mjolk'] })).toBe(false)
+    expect(laktos({ ...okand, allergener: ['gluten'] })).toBe(false)
+    expect(laktos({ ...okand, allergener: ['mjolk'] })).toBe(true)
+    expect(laktos({ ...okand, laktosfri: false, allergener: [] })).toBe(true)
+    expect(laktos(okand)).toBeNull()
+  })
+
+  it('en laktosfri påse med mjölk passar den som inte tål laktos, men inte den som inte tål mjölk', () => {
+    const p: Kostinfo = { ...kand, laktosfri: true, allergener: ['mjolk'] }
+    expect(varningar(p, [behov('Lisa', { utan: ['laktos'] })])).toEqual([])
+    expect(varningar(p, [behov('Erik', { utan: ['mjolk'] })])).toEqual([{ text: 'Innehåller mjölk, passar inte Erik', okand: false }])
+    expect(varningar({ ...p, laktosfri: false }, [behov('Lisa', { utan: ['laktos'] })])).toEqual([{ text: 'Innehåller laktos, passar inte Lisa', okand: false }])
+    expect(passarFilter(p, { val: [], utan: ['laktos'] })).toBe(true)
+    expect(passarFilter(p, { val: [], utan: ['mjolk'] })).toBe(false)
+  })
+
+  it('spår av mjölk gäller inte den som bara inte tål laktos', () => {
+    expect(varningar({ ...kand, laktosfri: null, allergener: [], spar: ['mjolk'] }, [behov('Lisa', { utan: ['laktos'] })])).toEqual([])
+  })
+})
+
+describe('behovstext', () => {
+  it('räknar upp kostval och det man inte tål, med laktos för sig', () => {
+    expect(behovstext(behov('Lisa', { vegetarisk: true, utan: ['sesam', 'notter', 'gluten'] }))).toBe('Vegetarisk, tål inte gluten, nötter och sesam')
+    expect(behovstext(behov('Erik', { utan: ['laktos', 'mjolk'] }))).toBe('Tål inte mjölk och laktos')
   })
 
   it('skriver bara vegansk när personen är både vegetarian och vegan', () => {
@@ -148,7 +163,7 @@ describe('behovstext', () => {
 })
 
 describe('kostsvar', () => {
-  const inga = { vegetarisk: false, vegansk: false, glutenfri: false, laktosfri: false, utan: [] }
+  const inga = { vegetarisk: false, vegansk: false, utan: [] }
 
   it('skiljer på att inte ha svarat och att ha sagt att man inte har några kostbehov', () => {
     expect(kostsvar({ user_id: 'u' }, undefined)).toEqual({ lage: 'inte-svarat' })
@@ -158,8 +173,8 @@ describe('kostsvar', () => {
   })
 
   it('visar kostbehoven som text', () => {
-    const svar = kostsvar({ user_id: 'u' }, { ...inga, glutenfri: true, utan: ['notter'] })
-    expect(svar).toEqual({ lage: 'behov', text: 'Glutenfri, tål inte nötter' })
+    const svar = kostsvar({ user_id: 'u' }, { ...inga, utan: ['gluten', 'notter'] })
+    expect(svar).toEqual({ lage: 'behov', text: 'Tål inte gluten och nötter' })
   })
 
   it('säger att en person utan konto kan fylla i själv', () => {
@@ -182,17 +197,24 @@ describe('varningarForRatt', () => {
   const ost: Kostinfo = { vegetarisk: true, vegansk: false, glutenfri: true, laktosfri: false, allergener: ['mjolk'], spar: [] }
 
   it('varnar för det som de kända ingredienserna innehåller', () => {
-    expect(varningarForRatt([brod, ost], [behov('Anna', { utan: ['mjolk'] }), behov('Erik', { glutenfri: true })])).toEqual([
+    expect(varningarForRatt([brod, ost], [behov('Anna', { utan: ['mjolk'] }), behov('Erik', { utan: ['gluten', 'laktos'] })])).toEqual([
       { text: 'Innehåller mjölk, passar inte Anna', okand: false },
-      { text: 'Inte glutenfri, passar inte Erik', okand: false },
+      { text: 'Innehåller gluten, passar inte Erik', okand: false },
+      { text: 'Innehåller laktos, passar inte Erik', okand: false },
     ])
+  })
+
+  it('räknar laktos per ingrediens, så att laktosfri mjölk inte gör rätten laktosrik', () => {
+    const mjolk: Kostinfo = { vegetarisk: true, vegansk: false, glutenfri: true, laktosfri: true, allergener: ['mjolk'], spar: [] }
+    expect(varningarForRatt([brod, mjolk], [behov('Lisa', { utan: ['laktos'] })])).toEqual([])
+    expect(varningarForRatt([mjolk, null], [behov('Lisa', { utan: ['laktos'] })])).toEqual([{ text: 'Okänt om alla ingredienser är utan laktos, gäller Lisa', okand: true }])
   })
 
   it('varnar för det ett delvis känt livsmedel innehåller, men räknar det aldrig som att det passar', () => {
     const havre: Kostinfo = { vegetarisk: true, vegansk: true, glutenfri: false, laktosfri: true, allergener: ['gluten'], delvis: true }
-    expect(varningarForRatt([havre], [behov('Oscar', { glutenfri: true })])).toEqual([{ text: 'Inte glutenfri, passar inte Oscar', okand: false }])
+    expect(varningarForRatt([havre], [behov('Oscar', { utan: ['gluten'] })])).toEqual([{ text: 'Innehåller gluten, passar inte Oscar', okand: false }])
     // Laktosfri är inte känd, eftersom bara innehållet är känt.
-    const v = varningarForRatt([havre], [behov('Anna', { laktosfri: true })])
+    const v = varningarForRatt([havre], [behov('Anna', { utan: ['laktos'] })])
     expect(v.every((x) => x.okand)).toBe(true)
   })
 

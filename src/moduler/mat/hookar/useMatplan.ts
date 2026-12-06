@@ -50,7 +50,7 @@ async function hamtaMatplan(turId: string): Promise<Matplan | null> {
   const utanKoppling = [...new Set((varor.data as Vara[]).filter((v) => !v.varukatalog_id).map((v) => v.namn))]
   const [pasar, kostbehov, katalogvaror, livsmedel] = await Promise.all([
     pasIds.length ? supabase.from('matprodukter').select(MATPRODUKT).in('id', pasIds) : Promise.resolve({ data: [], error: null }),
-    supabase.from('kostbehov').select('deltagare_id, vegetarisk, vegansk, glutenfri, laktosfri, utan, samtycke_tid').in(
+    supabase.from('kostbehov').select('deltagare_id, vegetarisk, vegansk, utan, samtycke_tid').in(
       'deltagare_id',
       deltagarrader.map((d) => d.id),
     ),
