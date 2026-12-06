@@ -45,14 +45,23 @@ end $$;
 alter table public.kostbehov
   add constraint kostbehov_utan_glutenfri_och_laktosfri check (not glutenfri and not laktosfri);
 
--- ─── Turens dagar ────────────────────────────────────────────────────────────
--- Vandringsdagarna får inte vara fler än resans dagar (avresa och hemkomst inräknade). Befintliga turer med fler
--- vandringsdagar får lika många som resans dagar.
+-- ─── Turens datum och dagar ──────────────────────────────────────────────────
+-- Hemkomsten får inte vara före avresan. Befintliga turer där den är det har troligen fått datumen i fel ordning, så
+-- avresa och hemkomst byter plats. Inget datum försvinner, och bytet görs före vandringsdagarna nedan, så att de
+-- turerna också följer den regeln.
 update public.turer
-set dagar = hemkomst - avresa + 1
-where avresa is not null and hemkomst is not null and hemkomst >= avresa and dagar > hemkomst - avresa + 1;
+set avresa = hemkomst, hemkomst = avresa
+where avresa is not null and hemkomst is not null and hemkomst < avresa;
 
 alter table public.turer
-  add constraint turer_dagar_inom_resan check (
-    avresa is null or hemkomst is null or dagar is null or hemkomst < avresa or dagar <= hemkomst - avresa + 1
-  );
+  add constraint turer_hemkomst_efter_avresa check (avresa is null or hemkomst is null or hemkomst >= avresa);
+
+-- Vandringsdagarna får inte vara fler än resans dagar (avresa och hemkomst inräknade). Befintliga turer med fler
+-- vandringsdagar får lika många som resans dagar. Måltider och etapper på dagar som försvinner finns kvar och visas
+-- för sig, som när dagarna ändras i appen.
+update public.turer
+set dagar = hemkomst - avresa + 1
+where avresa is not null and hemkomst is not null and dagar > hemkomst - avresa + 1;
+
+alter table public.turer
+  add constraint turer_dagar_inom_resan check (avresa is null or hemkomst is null or dagar is null or dagar <= hemkomst - avresa + 1);

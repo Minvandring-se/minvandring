@@ -917,6 +917,9 @@ describe('vandringsdagar', () => {
     await som(A, (tx) => tx.query('update public.turer set dagar = 3 where id = $1', [tur]))
     await forvantaFel(som(A, (tx) => tx.query('update public.turer set dagar = 6 where id = $1', [tur])))
     await forvantaFel(som(A, (tx) => tx.query(`update public.turer set hemkomst = '2027-08-13' where id = $1`, [tur])))
+    // Hemkomsten får inte vara före avresan, inte heller utan dagar.
+    await forvantaFel(som(A, (tx) => tx.query(`update public.turer set hemkomst = '2027-08-11', dagar = null where id = $1`, [tur])))
+    await som(A, (tx) => tx.query(`update public.turer set hemkomst = '2027-08-12', dagar = 1 where id = $1`, [tur]))
     // Med bara ett datum finns ingen resa att jämföra med.
     await som(A, (tx) => tx.query(`update public.turer set hemkomst = null, dagar = 10 where id = $1`, [tur]))
     const r = await db.query<{ dagar: number }>('select dagar from public.turer where id = $1', [tur])
@@ -3371,13 +3374,15 @@ describe('migreringen för laktos och turens dagar, mot befintliga rader', () =>
     expect(t.rows).toEqual([{ ny: true }])
   })
 
-  it('sänker vandringsdagarna till resans dagar, och rör inte turer utan båda datumen eller med omvända datum', async () => {
-    const r = await gammal.query<{ namn: string; dagar: number }>('select namn, dagar from public.turer order by id')
+  it('byter plats på omvända datum, sänker vandringsdagarna till resans dagar och rör inte turer med ett datum', async () => {
+    const r = await gammal.query<{ namn: string; avresa: string | null; hemkomst: string | null; dagar: number }>(
+      `select namn, avresa::text, hemkomst::text, dagar from public.turer order by id`,
+    )
     expect(r.rows).toEqual([
-      { namn: 'För många dagar', dagar: 3 },
-      { namn: 'Bara avresa', dagar: 5 },
-      { namn: 'Omvända datum', dagar: 5 },
-      { namn: 'Lagom', dagar: 2 },
+      { namn: 'För många dagar', avresa: '2027-08-12', hemkomst: '2027-08-14', dagar: 3 },
+      { namn: 'Bara avresa', avresa: '2027-08-12', hemkomst: null, dagar: 5 },
+      { namn: 'Omvända datum', avresa: '2027-08-12', hemkomst: '2027-08-14', dagar: 3 },
+      { namn: 'Lagom', avresa: '2027-08-12', hemkomst: '2027-08-14', dagar: 2 },
     ])
   })
 })
