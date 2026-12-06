@@ -6,11 +6,12 @@ import { TomtLage } from '@/components/app/TomtLage'
 import type { Person } from '@/moduler/mat/komponenter/RadPanel'
 import { Avbockning } from '@/components/ui/avbockning'
 import { Bricka } from '@/components/ui/bricka'
-import { knappStil } from '@/components/ui/knappStil'
+import { knappStil, textlankStil } from '@/components/ui/knappStil'
 import { Sektion } from '@/components/ui/sektion'
 import { Select } from '@/components/ui/select'
 import { Valchips } from '@/components/ui/valchips'
 import { AVDELNINGAR } from '@/moduler/mat/logik/handla'
+import { platsText, type Barrad } from '@/moduler/mat/logik/mat'
 import { avdelningsgrupper, inkopsraknare, kopradtext, type Handlarad, type Onodigt } from '@/moduler/mat/logik/handlingslista'
 import { bokadText, hemma, jamforDatum, ledigaHemma, manadOchAr, utgangPerPase } from '@/moduler/mat/logik/skafferi'
 import { lokaltDatum } from '@/moduler/turer'
@@ -20,7 +21,8 @@ import { cn, listbredd } from '@/lib/utils'
 
 /**
  * Inköpslistan efter butiksavdelning: en rad per vara eller påse och köpare, med mängden nära namnet ("Köp 15 påsar
- * Krispig granola") och vem som köper till höger. Var och en köper det hen bär (Vem bär maten på fliken Packning).
+ * Krispig granola") och vem som köper till höger. Var och en köper det hen bär. Det ingen bär har länkar till rätterna,
+ * där man väljer vem som bär.
  * Ägare och redigerare bockar av åt alla och väljer avdelning för varorna. Var och en, även en läsare, bockar av sitt
  * eget. Det man har hemma i sitt skafferi räknas bara av på ens egna rader, eftersom skafferiet är privat.
  */
@@ -35,6 +37,8 @@ export function Inkopslista({
   avresa = null,
   utskrift,
   onodiga = [],
+  utanBarare = [],
+  onValjBarare,
   onBocka,
   onTaBortKop,
   onAvdelning,
@@ -55,6 +59,10 @@ export function Inkopslista({
   utskrift: string
   /** Det som är köpt men inte behövs längre. */
   onodiga?: readonly Onodigt[]
+  /** Rätterna som ingen bär, med en länk till den första platsen där de äts. */
+  utanBarare?: readonly Barrad[]
+  /** Öppnar rätten i matsedeln, där man väljer vem som bär. */
+  onValjBarare?: (rad: Barrad) => void
   onBocka: (rad: Handlarad, klart: boolean) => Promise<boolean>
   /** Tar bort bocken för något som inte behövs längre. */
   onTaBortKop?: (k: Onodigt) => Promise<boolean>
@@ -118,7 +126,7 @@ export function Inkopslista({
               Det gick inte att spara. Kontrollera uppkopplingen och försök igen.
             </p>
           )}
-          {grupper.length === 0 && <p className="text-muted-foreground">Du köper inget än. Ta en rätt i ”Vem bär maten” under Packning, så hamnar varorna i din lista.</p>}
+          {grupper.length === 0 && <p className="text-muted-foreground">Du köper inget än. Välj dig själv under Vem bär i en rätt i matsedeln, så hamnar varorna i din lista.</p>}
           {grupper.map((g) => (
             <section key={g.avdelning} aria-label={AVDELNINGAR.find((x) => x.nyckel === g.avdelning)!.etikett} className="space-y-1">
               <h3 className="font-sans text-xs font-semibold tracking-wide text-muted-foreground uppercase">{AVDELNINGAR.find((x) => x.nyckel === g.avdelning)!.etikett}</h3>
@@ -141,7 +149,25 @@ export function Inkopslista({
             </section>
           ))}
           {visade.some((r) => r.kopare === null) && (
-            <p className="text-sm text-muted-foreground">Ingen köper det här än, eftersom ingen bär rätten. Välj vem som bär i ”Vem bär maten” under Packning.</p>
+            <div className="space-y-1">
+              <p className="text-sm text-muted-foreground">
+                Ingen köper det här än, eftersom ingen bär rätten. {onValjBarare && utanBarare.length > 0 ? 'Öppna rätten och välj vem som bär:' : 'Välj vem som bär i rätten i matsedeln.'}
+              </p>
+              {onValjBarare && utanBarare.length > 0 && (
+                <ul className="flex flex-col">
+                  {utanBarare.map((r) => (
+                    <li key={r.nyckel}>
+                      <button type="button" className={cn(textlankStil, 'text-left text-sm')} onClick={() => onValjBarare(r)}>
+                        <span className="min-w-0 break-words">
+                          {r.namn}, {platsText(r.platser[0]).toLowerCase()}
+                          {r.platser.length > 1 && ` med flera`}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           )}
           {onodiga.length > 0 && (
             <div className="space-y-1 border-t border-border pt-4">

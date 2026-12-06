@@ -1,7 +1,7 @@
 // Matsedeln på turens flik Mat: vad som står i en ruta, vem som saknar mat, kostvarningarna för dem som äter och
 // statusen per dag. Rena funktioner utan databas.
 import { varningar, varningarForRatt, type Behov, type Kostinfo, type Varning } from './kost'
-import { atareFor, HUVUDMALTIDER, maltidsord, vemBarVad, type Matdag, type Matdata } from './mat'
+import { atareFor, HUVUDMALTIDER, maltidsord, vemBarVad, type Barrad, type Matdag, type Matdata } from './mat'
 import { KORTA_MANADER, MANADER } from '@/lib/datum'
 import { uppraknade } from '@/lib/texter'
 import type { Maltid, Maltidsrad, Matatare, Matprodukt, Ratt } from '@/lib/typer'
@@ -502,7 +502,15 @@ export function statusdelar(
   return ut
 }
 
-/** Rätter i planen som ingen bär. Egna rätter utan ingredienser har inget att köpa eller väga och räknas inte. */
+/**
+ * Rätterna i planen som ingen bär, i den ordning de äts, med platserna där man väljer vem som bär. Egna rätter utan
+ * ingredienser har inget att köpa eller väga och räknas inte.
+ */
+export function barradUtanBarare(data: Pick<Matdata, 'ratter' | 'ingredienser' | 'maltider'>, dagar: readonly Matdag[]): Barrad[] {
+  return vemBarVad(data, dagar).filter((r) => r.barsAv === null && (r.typ === 'pase' || data.ingredienser.some((i) => i.ratt_id === r.rattId)))
+}
+
+/** Antalet rätter i planen som ingen bär (barradUtanBarare). */
 export function ratterUtanBarare(data: Pick<Matdata, 'ratter' | 'ingredienser' | 'maltider'>, dagar: readonly Matdag[]): number {
-  return vemBarVad(data, dagar).filter((r) => r.barsAv === null && (r.typ === 'pase' || data.ingredienser.some((i) => i.ratt_id === r.rattId))).length
+  return barradUtanBarare(data, dagar).length
 }

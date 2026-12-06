@@ -57,6 +57,61 @@ describe('avdelningFor', () => {
     expect(Object.fromEntries(Object.keys(vantat).map((n) => [n, avdelningFor(n, null)]))).toEqual(vantat)
   })
 
+  it('lägger mjöl, mjölblandningar och bakning bland torrvarorna, och citronsaft bland kryddorna', () => {
+    for (const namn of ['Rågmjöl', 'Dinkelmjöl', 'Majsmjöl', 'Potatismjöl', 'Mjölblandning glutenfri', 'Pannkaksmix', 'Bakpulver', 'Torrjäst', 'Mannagryn', 'Grahamsgröt'])
+      expect(avdelningFor(namn, null), namn).toBe('torrvaror')
+    for (const namn of ['Citronsaft', 'Limesaft', 'Citronjuice konc. konserv.']) expect(avdelningFor(namn, null), namn).toBe('kryddor_konserver')
+  })
+
+  it('läser början av namnet före med, utan, i och komma', () => {
+    const vantat: Record<string, string> = {
+      'Lax kokt m. salt': 'kott_fisk',
+      'Ris råris kokt m. salt': 'torrvaror',
+      'Tonfisk i olja konserv. avrunnen': 'kryddor_konserver',
+      'Hårt bröd vete m. socker kanel': 'brod',
+      'Pasta med pesto': 'torrvaror',
+      'Kycklingfilé, strimlad': 'kott_fisk',
+    }
+    expect(Object.fromEntries(Object.keys(vantat).map((n) => [n, avdelningFor(n, null)]))).toEqual(vantat)
+  })
+
+  it('känner igen sista ledet i sammansatta ord', () => {
+    const vantat: Record<string, string> = {
+      Falukorv: 'kott_fisk',
+      Nötkött: 'kott_fisk',
+      'Sött vetebröd': 'brod',
+      Korvbröd: 'brod',
+      Hallonsaft: 'dryck',
+      Blåbärssylt: 'kryddor_konserver',
+      Rapsolja: 'kryddor_konserver',
+      Solrosolja: 'kryddor_konserver',
+      Morotsjuice: 'dryck',
+      Grönkål: 'frukt_gront',
+      Purjolök: 'frukt_gront',
+      Risottoris: 'torrvaror',
+      Frukost: 'ovrigt',
+    }
+    expect(Object.fromEntries(Object.keys(vantat).map((n) => [n, avdelningFor(n, null)]))).toEqual(vantat)
+  })
+
+  it('känner igen vanliga köttsorter, fiskar, frukter och rotfrukter', () => {
+    const vantat: Record<string, string> = {
+      'Lamm bog rå': 'kott_fisk',
+      'Gris kött kokt m. salt': 'kott_fisk',
+      'Hjort färs': 'kott_fisk',
+      'Kolja rå': 'kott_fisk',
+      Hallon: 'frukt_gront',
+      Jordgubbar: 'frukt_gront',
+      Palsternacka: 'frukt_gront',
+      Rödbeta: 'frukt_gront',
+      Kantareller: 'frukt_gront',
+      Tofu: 'kott_fisk',
+      Margarin: 'mejeri',
+      Fiskpinnar: 'fryst',
+    }
+    expect(Object.fromEntries(Object.keys(vantat).map((n) => [n, avdelningFor(n, null)]))).toEqual(vantat)
+  })
+
   it('lägger det som inte går att gissa i Övrigt, och struntar i en okänd vald avdelning', () => {
     expect(avdelningFor('Tändstickor', null)).toBe('ovrigt')
     expect(avdelningFor('Tändstickor', 'okand')).toBe('ovrigt')

@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Undo2 } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Maltidskolumn, type Maltidsatgarder } from '@/moduler/mat/komponenter/Maltidskolumn'
 import type { Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
@@ -102,11 +102,19 @@ export function Dagvy({
   const etiketter = [km !== null ? kmText(km) : null, nattText(etapp), kcal].filter((d): d is string => !!d)
   const text = datum(dag)
   const rubrik = text ? `${dag.namn}, ${text}` : dag.namn
+  // När dagens frukost, lunch och middag har mat lyfts Nästa dag fram i hjortron, så att det känns naturligt att gå vidare.
+  const vidare = !dag.reserv && !tomHuvud
   // Knappen finns alltid och går att fokusera också vid turens första och sista dag (aria-disabled i stället för
   // disabled), så att fokus inte försvinner när man bläddrar dit.
   const pilknapp = (d: Matdag | null, riktning: 'fore' | 'efter') => (
-    <Button variant="ljus" aria-disabled={!d || undefined} onClick={() => d && onByt(d)} className={cn('shrink-0 px-4', !d && 'cursor-default opacity-60 hover:bg-yta-stark-foreground')}>
-      {riktning === 'fore' && <ChevronLeft className="size-4" aria-hidden />}
+    <Button
+      variant={riktning === 'efter' && d && vidare ? 'hjortron' : 'ljus'}
+      size="lg"
+      aria-disabled={!d || undefined}
+      onClick={() => d && onByt(d)}
+      className={cn('h-13 shrink-0 px-5 text-base', !d && 'cursor-default opacity-60 hover:bg-yta-stark-foreground', riktning === 'efter' && d && vidare && 'shadow-soft')}
+    >
+      {riktning === 'fore' && <ChevronLeft className="size-5" aria-hidden />}
       {d ? (
         <>
           <span className="sr-only">{riktning === 'fore' ? 'Föregående dag: ' : 'Nästa dag: '}</span>
@@ -117,7 +125,7 @@ export function Dagvy({
       ) : (
         'Sista dagen'
       )}
-      {riktning === 'efter' && <ChevronRight className="size-4" aria-hidden />}
+      {riktning === 'efter' && <ChevronRight className="size-5" aria-hidden />}
     </Button>
   )
   return (
@@ -208,12 +216,13 @@ export function Dagvy({
   )
 }
 
-/** Raden efter Ta bort: vad som togs bort och Ångra. */
+/** Raden efter Ta bort: vad som togs bort och Ångra, som en fylld knapp på en egen yta så att den syns direkt. */
 export function Angra({ namn, onAngra, sparar }: { namn: string; onAngra: () => void; sparar: boolean }) {
   return (
-    <p className="flex flex-wrap items-center justify-between gap-x-3 text-sm">
-      <span className="min-w-0 wrap-anywhere">{namn} togs bort.</span>
-      <Button variant="outline" disabled={sparar} onClick={onAngra}>
+    <p className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-ruta bg-primary-soft px-4 py-2 text-sm">
+      <span className="min-w-0 font-medium wrap-anywhere">{namn} togs bort.</span>
+      <Button disabled={sparar} onClick={onAngra}>
+        <Undo2 className="size-4" aria-hidden />
         {sparar ? 'Lägger tillbaka …' : 'Ångra'}
       </Button>
     </p>
