@@ -49,13 +49,13 @@ export function Integritet() {
           <li>Ditt namn och din mejladress.</li>
           <li>
             Din profilbild, om du har lagt in en. Den syns bara för dig, dem du delar en tur med och dina vänner, och du kan ta bort den
-            när som helst i Profil.
+            när som helst under Inställningar.
           </li>
           <li>Ditt lösenord. Det sparas krypterat hos Supabase, så varken vi eller någon annan kan se det.</li>
           <li>
             Om du loggar in med Google: ditt namn, din mejladress, ett id för ditt Google-konto och en länk till din profilbild hos
             Google. Det är vad Google skickar till oss, och Supabase sparar det tillsammans med inloggningen. Namnet blir ditt namn
-            här om du inte redan har ett, och du kan ändra det i Profil. Mejladressen kopplar ihop inloggningen med ett konto som har
+            här om du inte redan har ett, och du kan ändra det under Inställningar. Mejladressen kopplar ihop inloggningen med ett konto som har
             samma adress. Profilbilden hos Google använder vi inte. Vi får aldrig ditt lösenord till Google och kan inte se något
             annat i ditt Google-konto.
           </li>

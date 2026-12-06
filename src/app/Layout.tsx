@@ -29,8 +29,8 @@ export function Layout({ children }: { children: ReactNode }) {
             <Link to="/turer" className="flex h-11 items-center px-2 text-sm font-medium hover:underline">
               Mina turer
             </Link>
-            <Link to="/profil" className="flex h-11 items-center px-2 text-sm font-medium hover:underline">
-              Profil
+            <Link to="/installningar" className="flex h-11 items-center px-2 text-sm font-medium hover:underline">
+              Inställningar
             </Link>
             <Button variant="ghost" className="px-3" onClick={() => supabase?.auth.signOut()}>
               Logga ut

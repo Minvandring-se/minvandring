@@ -145,5 +145,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Mobil först och datorvy | Finns |
 | Sidomeny med grupper på dator, bottenmeny med bladen Minnen och Mer i mobil | Finns |
 | Fungerar som app på telefonen (PWA) | Finns |
-| Ljust och mörkt läge, val under Inställningar | Finns |
+| Ljust och mörkt läge, val under Inställningar som sparas på kontot | Finns |
+| Inställningar i en kolumn: profilkortet (namn och bild), mejl, utseende, logga ut. Sidan Profil finns inte längre, `/profil` leder hit | Finns |
+| Radera kontot i appen | Senare. Tills dess mejlar man oss |
 | Fiske och jakt i förrådet | Idé |

@@ -7,7 +7,7 @@ describe('navigering', () => {
     expect(aktivSida('/turer')).toBe('turer')
     expect(aktivSida('/tur/abc')).toBe('turer')
     expect(aktivSida('/forrad')).toBe('forrad')
-    expect(aktivSida('/profil/')).toBe('profil')
+    expect(aktivSida('/installningar/')).toBe('installningar')
   })
 
   it('visar inte sidomenyn på startsidan, kontosidorna eller integritetssidan', () => {

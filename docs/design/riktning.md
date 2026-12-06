@@ -118,7 +118,7 @@ Skandinavisk, lugn och naturnära, som en välgjord fjällkarta. Allt ska gå at
 
 - Ljust läge är Fjällskog och mörkt läge är Polarnatt. Färgerna ligger som variabler i `src/index.css`.
 - Allt ska fungera i båda lägena. Använd bara färgvariablerna, aldrig hårdkodade färger.
-- Man väljer Ljust, Mörkt eller Som enheten under Utseende på Profil. Valet sparas på enheten. Status för läget och valet står i `docs/funktioner.md`.
+- Man väljer Ljust, Mörkt eller Som enheten under Utseende i Inställningar. Valet sparas på kontot (`profiler.tema`) och gäller på alla enheter. Före inloggning och tills profilen har hämtats gäller enhetens val. Status för läget och valet står i `docs/funktioner.md`.
 
 ## Planerade delar
 

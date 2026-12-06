@@ -12,7 +12,7 @@ import { Logotyp } from '@/components/Logotyp'
 import { Sidfot } from '@/app/Sidfot'
 import { NyTurRuta, useDinaTurer, useNyTur } from '@/moduler/turer'
 import { useNotiser } from '@/moduler/vanner'
-import { arProfilbildHamtad, useProfilbilder, useSession } from '@/moduler/konto'
+import { arProfilbildHamtad, tillampaKontotsTema, useProfilbilder, useSession } from '@/moduler/konto'
 import { aktivSida } from '@/lib/meny'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
@@ -43,12 +43,13 @@ export function AppSkal() {
     if (!supabase || !anvandarId) return
     supabase
       .from('profiler')
-      .select('namn, bild_uppdaterad')
+      .select('namn, bild_uppdaterad, tema')
       .eq('id', anvandarId)
       .maybeSingle()
       .then(({ data }) => {
         setNamn(data?.namn?.trim() ?? '')
         setBildUppdaterad((data?.bild_uppdaterad as string | null | undefined) ?? null)
+        tillampaKontotsTema(data?.tema)
         setProfilHamtad(true)
       })
   }, [anvandarId])
@@ -90,7 +91,7 @@ export function AppSkal() {
           </Link>
           <div className="flex items-center gap-1">
             <Notisklocka {...notiser} />
-            <Link to="/profil" aria-label="Din profil" className={cn('flex size-11 items-center justify-center rounded-full transition-shadow hover:ring-2 hover:ring-primary-hover/50', fokus)}>
+            <Link to="/installningar" aria-label="Inställningar och din profil" className={cn('flex size-11 items-center justify-center rounded-full transition-shadow hover:ring-2 hover:ring-primary-hover/50', fokus)}>
               <Namnbricka namn={namn || session?.user.email || '?'} bild={minBild} laddar={bildLaddar} />
             </Link>
           </div>
