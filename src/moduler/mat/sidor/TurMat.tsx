@@ -24,7 +24,7 @@ import type { Kostinfo } from '@/moduler/mat/logik/kost'
 import { kostinfoForVara } from '@/moduler/mat/logik/varukatalog'
 import { kostForNamngivetLivsmedel } from '@/moduler/mat/logik/livsmedelsgrupper'
 import { atareFor, dagarUtanforTuren, dagssummor, MALTIDER, maltidsrutaId, matdagar, matstatus, matsummering, platsText, rattPerPortion, ratterSomSaknar, saknadeMaltider, saknasPerPerson, type Matdag as Dag } from '@/moduler/mat/logik/mat'
-import { kortaNamn, kortDatum, ratterUtanBarare, tolkaVisa, rutnyckel, statusdelar, utfallningsnyckel, type Personbehov, type Statusmal } from '@/moduler/mat/logik/matsedel'
+import { barradUtanBarare, kortaNamn, kortnamn, kortDatum, ratterUtanBarare, tolkaVisa, rutnyckel, statusdelar, utfallningsnyckel, type Personbehov, type Statusmal } from '@/moduler/mat/logik/matsedel'
 import { dagensDatum } from '@/lib/datum'
 import { handlingslista, matviktPerBarare, onodigaKop } from '@/moduler/mat/logik/handlingslista'
 import { personfarger } from '@/lib/personfarg'
@@ -271,6 +271,19 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
             return ochLaddaOm(await bockaInkop(tur.id, rad.kopare, rad.typ, rad.id, klart, rad.mangd))
           }}
           onAvdelning={async (varaId, avdelning) => ochLaddaOm(await sattAvdelning(varaId, avdelning))}
+          utanBarare={barradUtanBarare(plan, dagar).map((r) => {
+            const ratt = plan.ratter.find((x) => x.id === r.rattId)
+            return ratt ? { ...r, namn: kortnamn(ratt, data.uppslag.pasar) } : r
+          })}
+          onValjBarare={(r) => {
+            // Matsedeln med dagvyn öppen på den första platsen och rätten utfälld. Stäng går tillbaka till inköpslistan.
+            const { dag, maltid } = r.platser[0]
+            setMarkerad((m) => ({ nyckel: utfallningsnyckel(dag.dag, maltid, r.rattId), n: (m?.n ?? 0) + 1 }))
+            const p = new URLSearchParams(sok)
+            p.delete('del')
+            p.set('dagen', rutnyckel(dag.dag, maltid))
+            setSok(p, { state: { panel: true, djup: 1 } })
+          }}
         />
       ) : (
         <>
