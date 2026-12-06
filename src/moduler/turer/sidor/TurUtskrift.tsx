@@ -5,7 +5,7 @@ import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { Button } from '@/components/ui/button'
 import { knappStil } from '@/components/ui/knappStil'
-import { matdagar, useMatplan, type Matplan } from '@/moduler/mat'
+import { KostbehovRad, matdagar, useMatplan, type Matplan } from '@/moduler/mat'
 import { usePacklista, viktMedLuckor, type Packlista } from '@/moduler/packning'
 import { useTur } from '@/moduler/turer/komponenter/turKontext'
 import { useEtapper } from '@/moduler/turer/hookar/useEtapper'
@@ -15,6 +15,7 @@ import { datumIntervall } from '@/moduler/turer/logik/turlista'
 import { kostbehovPerPerson, matIHelaTuren, matPerDag, matradText, packPerPerson, utskriftsdatum, type Utskriftsrad } from '@/moduler/turer/logik/utskrift'
 import { formateraVikt } from '@/moduler/utrustning'
 import { dagensDatum } from '@/lib/datum'
+import { personfarger } from '@/lib/personfarg'
 import { cn } from '@/lib/utils'
 import type { DeltagareRad, Etapp, Tur } from '@/lib/typer'
 
@@ -136,17 +137,16 @@ function Mat({ tur, deltagare, plan }: { tur: Tur; deltagare: DeltagareRad[]; pl
   const namn = new Map(deltagare.map((d) => [d.id, d.namn]))
   const dagar = matPerDag(plan, matdagar(tur.dagar, tur.reservdagar), tur.avresa, namn)
   const kost = kostbehovPerPerson(plan.kostbehov, deltagare)
+  const farger = personfarger(kost.map((p) => p.id))
   const helaTuren = matIHelaTuren(plan, namn)
   return (
     <Del rubrik="Mat per dag">
       {kost.length > 0 && (
         <div className="space-y-1 break-inside-avoid">
           <h3 className="break-after-avoid font-sans text-base font-semibold">Kostbehov</h3>
-          <ul>
-            {kost.map((k) => (
-              <li key={k.namn}>
-                {k.namn}: {k.text}
-              </li>
+          <ul className="divide-y divide-border">
+            {kost.map((p) => (
+              <KostbehovRad key={p.id} namn={p.namn} farg={farger.get(p.id)} kost={p.kost} />
             ))}
           </ul>
         </div>

@@ -1,17 +1,16 @@
-import { ChevronDown, Lock } from 'lucide-react'
+import { Lock } from 'lucide-react'
 import { Ikon } from '@/components/ikoner/Ikon'
 import { useId, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
-import { Bricka } from '@/components/ui/bricka'
+import { KostbehovRad } from '@/moduler/mat/komponenter/KostbehovRad'
 import { Button } from '@/components/ui/button'
 import { Panel } from '@/components/ui/panel'
 import { textlankStil } from '@/components/ui/knappStil'
-import { kostkalla, kostsvar, kostsvarText, PERSONKOST, SAMTYCKE, TAL_INTE, type Personkost, type TalInte } from '@/moduler/mat/logik/kost'
+import { kostkalla, kostrad, PERSONKOST, SAMTYCKE, TAL_INTE, type Personkost, type TalInte } from '@/moduler/mat/logik/kost'
 import type { Kostval } from '@/moduler/mat/hookar/useProfilkost'
 import { kanAndraKostbehov } from '@/moduler/turer'
 import type { DeltagareRad, Kostbehov as Behovsrad } from '@/lib/typer'
 import { cn } from '@/lib/utils'
-import { uppraknade } from '@/lib/texter'
 
 type Behovsval = Omit<Behovsrad, 'samtycke_tid' | 'fran_profil'>
 
@@ -24,13 +23,13 @@ export interface MinProfilkost {
 }
 
 /**
- * Kostbehoven i gruppen som en kompakt rad under matsedeln: de kostbehov som finns syns direkt, och raden går att
- * öppna för alla personer och för att ändra sina egna. Bara personen själv anger sina, eftersom uppgifterna bygger på
- * personens eget samtycke. "Inga kostbehov" (sagt uttryckligen) skiljs från att någon inte har svarat.
+ * Kostbehoven i gruppen under matsedeln: en rad per person i deltagarnas ordning, med initialen i personens färg och
+ * kostbehoven som etiketter. Bara personen själv anger sina, eftersom uppgifterna bygger på personens eget samtycke, så
+ * knapparna finns bara på ens egen rad. "Inga kostbehov" (sagt uttryckligen) skiljs från "Inte angett".
  */
 export function Kostbehov({
-  forstOppen = false,
   deltagare,
+  farger,
   kostbehov,
   mittUserId,
   profil,
@@ -38,9 +37,9 @@ export function Kostbehov({
   onTaBort,
   onDolj,
 }: {
-  /** Utfälld från början, när statusraden har lett hit. */
-  forstOppen?: boolean
   deltagare: readonly DeltagareRad[]
+  /** Personernas färger (personfarger), som i resten av matfliken. */
+  farger: ReadonlyMap<string, string>
   kostbehov: readonly Behovsrad[]
   mittUserId: string
   /** Ens kostbehov på profilen, eller null medan de hämtas eller om de inte gick att hämta. */
@@ -51,7 +50,6 @@ export function Kostbehov({
   onDolj: (deltagareId: string, dolj: boolean) => Promise<boolean>
 }) {
   const [andrar, setAndrar] = useState<DeltagareRad | null>(null)
-  const [oppen, setOppen] = useState(forstOppen)
   const [arbetar, setArbetar] = useState(false)
   const [fel, setFel] = useState(false)
   const id = useId()
@@ -64,120 +62,87 @@ export function Kostbehov({
     setFel(!ok)
   }
   const behovFor = (deltagareId: string) => kostbehov.find((k) => k.deltagare_id === deltagareId)
-  const personer = deltagare.filter((d) => d.typ === 'person').map((d) => ({ d, svar: kostsvar(d, behovFor(d.id)) }))
-  const medBehov = personer.filter((p) => p.svar.lage === 'behov')
-  const inga = personer.filter((p) => p.svar.lage === 'inga').map((p) => p.d.namn)
-  const inteSvarat = personer.filter((p) => p.svar.lage !== 'behov' && p.svar.lage !== 'inga').map((p) => p.d.namn)
+  const personer = deltagare.filter((d) => d.typ === 'person')
 
   return (
-    <section aria-labelledby={`${id}-rubrik`} className="rounded-ruta border border-border bg-card">
-      <h2 id={`${id}-rubrik`} className="font-sans text-base">
-        <button
-          type="button"
-          aria-label="Kostbehov"
-          aria-describedby={`${id}-sammanfattning`}
-          aria-expanded={oppen}
-          aria-controls={`${id}-detaljer`}
-          onClick={() => setOppen((o) => !o)}
-          className="flex min-h-14 w-full items-start gap-3 rounded-ruta px-4 py-3 text-left transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-5"
-        >
-          <span className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-start sm:gap-4">
-            <span className="flex shrink-0 items-center gap-2 pt-0.5 font-semibold">
-              <Ikon namn="allergi" className="text-primary" />
-              Kostbehov
-            </span>
-            <span id={`${id}-sammanfattning`} className="flex min-w-0 flex-col gap-1.5 font-normal">
-              {medBehov.length > 0 && (
-                <span className="flex flex-wrap gap-1.5">
-                  {medBehov.map((p) => (
-                    <Bricka key={p.d.id}>
-                      {p.d.namn}: {kostsvarText(p.svar).toLowerCase()}
-                    </Bricka>
-                  ))}
-                </span>
-              )}
-              <span className="text-sm text-muted-foreground">
-                {[
-                  inga.length > 0 && `Inga kostbehov: ${uppraknade(inga)}.`,
-                  inteSvarat.length > 0 && `Har inte angett något: ${uppraknade(inteSvarat)}.`,
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
-              </span>
-            </span>
-          </span>
-          <ChevronDown className={cn('mt-0.5 size-5 shrink-0 text-muted-foreground transition-transform', oppen && 'rotate-180')} aria-hidden />
-        </button>
+    <section aria-labelledby={`${id}-rubrik`} className="space-y-2 rounded-ruta border border-border bg-card px-4 py-4 sm:px-5">
+      <h2 id={`${id}-rubrik`} className="flex items-center gap-2 font-sans text-base font-semibold">
+        <Ikon namn="allergi" className="text-primary" />
+        Kostbehov
       </h2>
-      <div id={`${id}-detaljer`} hidden={!oppen} className="space-y-3 border-t border-border px-4 py-4 sm:px-5">
-        <p className="flex items-start gap-2 text-sm text-muted-foreground">
-          <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
-          Syns bara för er som är med i turen. Var och en anger sina egna, här eller på sin profil.
-        </p>
-        <ul className="divide-y divide-border">
-          {personer.map(({ d, svar }) => {
-            const jag = kanAndraKostbehov({ typ: d.typ, userId: d.user_id }, mittUserId)
-            const kalla = jag ? kostkalla(behovFor(d.id), profil && { harKostbehov: !!profil.varden, dold: profil.dold }) : null
-            const franProfil = kalla === 'profil'
-            const egenRad = kalla === 'tur'
-            const dold = kalla === 'dold'
-            return (
-              <li key={d.id} className="space-y-2 py-2">
-                <div className="flex items-center gap-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium break-words">{jag ? `${d.namn} (du)` : d.namn}</p>
-                    <p className="text-sm text-muted-foreground">{dold ? 'Dolda i den här turen' : kostsvarText(svar)}</p>
+      <ul className="divide-y divide-border">
+        {personer.map((d) => {
+          const jag = kanAndraKostbehov({ typ: d.typ, userId: d.user_id }, mittUserId)
+          const rad = behovFor(d.id)
+          const kalla = jag ? kostkalla(rad, profil && { harKostbehov: !!profil.varden, dold: profil.dold }) : null
+          const franProfil = kalla === 'profil'
+          const egenRad = kalla === 'tur'
+          const dold = kalla === 'dold'
+          const kost = dold ? { etiketter: [], tom: 'Dolda i den här turen' } : kostrad(rad)
+          const val = jag && (franProfil || dold || (egenRad && profil?.varden))
+          return (
+            <KostbehovRad
+              key={d.id}
+              namn={jag ? `${d.namn} (du)` : d.namn}
+              farg={farger.get(d.id)}
+              kost={kost}
+              knapp={
+                jag &&
+                !franProfil &&
+                !dold && (
+                  <Button variant="outline" onClick={() => setAndrar(d)} aria-label={rad ? 'Ändra dina kostbehov' : 'Lägg till dina kostbehov'}>
+                    {rad ? 'Ändra' : 'Lägg till'}
+                  </Button>
+                )
+              }
+              under={
+                (franProfil || val) && (
+                  <>
                     {franProfil && (
                       <Link to="/installningar" className={cn(textlankStil, 'min-h-0 text-sm')}>
                         Från din profil
                       </Link>
                     )}
-                  </div>
-                  {jag && !franProfil && !dold && (
-                    <Button variant="outline" onClick={() => setAndrar(d)} aria-label="Ändra dina kostbehov">
-                      Ändra
-                    </Button>
-                  )}
-                </div>
-                {jag && (franProfil || dold || (egenRad && profil?.varden)) && (
-                  <div className="flex flex-wrap gap-2">
-                    {franProfil && (
-                      <>
-                        <Button variant="outline" disabled={arbetar} onClick={() => setAndrar(d)}>
-                          Ändra för den här turen
-                        </Button>
-                        <Button variant="outline" disabled={arbetar} onClick={() => gor(() => onDolj(d.id, true))}>
-                          Dölj i den här turen
-                        </Button>
-                      </>
+                    {val && (
+                      <div className="flex flex-wrap gap-2">
+                        {(franProfil || dold) && (
+                          <Button variant="outline" disabled={arbetar} onClick={() => setAndrar(d)}>
+                            Ändra för den här turen
+                          </Button>
+                        )}
+                        {franProfil && (
+                          <Button variant="outline" disabled={arbetar} onClick={() => gor(() => onDolj(d.id, true))}>
+                            Dölj i den här turen
+                          </Button>
+                        )}
+                        {dold && (
+                          <Button variant="outline" disabled={arbetar} onClick={() => gor(() => onDolj(d.id, false))}>
+                            Visa från profilen
+                          </Button>
+                        )}
+                        {egenRad && profil?.varden && (
+                          <Button variant="outline" disabled={arbetar} onClick={() => gor(() => onTaBort(d.id))}>
+                            Använd profilens
+                          </Button>
+                        )}
+                      </div>
                     )}
-                    {dold && (
-                      <>
-                        <Button variant="outline" disabled={arbetar} onClick={() => gor(() => onDolj(d.id, false))}>
-                          Visa från profilen
-                        </Button>
-                        <Button variant="outline" disabled={arbetar} onClick={() => setAndrar(d)}>
-                          Ändra för den här turen
-                        </Button>
-                      </>
-                    )}
-                    {egenRad && profil?.varden && (
-                      <Button variant="outline" disabled={arbetar} onClick={() => gor(() => onTaBort(d.id))}>
-                        Använd profilens
-                      </Button>
-                    )}
-                  </div>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-        {fel && (
-          <p role="alert" className="text-sm text-destructive">
-            Det gick inte att spara. Kontrollera uppkopplingen och försök igen.
-          </p>
-        )}
-      </div>
+                  </>
+                )
+              }
+            />
+          )
+        })}
+      </ul>
+      <p className="flex items-start gap-2 text-sm text-muted-foreground">
+        <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
+        Syns bara för er som är med i turen. Var och en anger sina egna, här eller på sin profil.
+      </p>
+      {fel && (
+        <p role="alert" className="text-sm text-destructive">
+          Det gick inte att spara. Kontrollera uppkopplingen och försök igen.
+        </p>
+      )}
       {andrar && (
         <Behovspanel
           finns={behovFor(andrar.id) !== undefined && !behovFor(andrar.id)?.fran_profil}

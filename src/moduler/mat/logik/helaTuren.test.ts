@@ -18,11 +18,12 @@ describe('SNABBVAL', () => {
 
   it('fyller i snacks per person och dag och räknar om basvarorna till hela gruppen', () => {
     const val = (namn: string) => SNABBVAL.find((s) => s.namn === namn)!
-    expect([val('Choklad'), val('Nötter'), val('Godis'), val('Chips')].map((s) => [s.perDag, s.enhet, s.delas])).toEqual([
+    expect([val('Choklad'), val('Nötter'), val('Godis'), val('Chips'), val('Torkad frukt')].map((s) => [s.perDag, s.enhet, s.delas])).toEqual([
       [50, 'g', false],
       [50, 'g', false],
       [50, 'g', false],
       [30, 'g', false],
+      [50, 'g', false],
     ])
     expect(['Kaffe', 'Te', 'Kryddor'].every((n) => val(n).delas)).toBe(true)
     expect(snabbmangd(val('Choklad'), false, 4, 5)).toBe(50)

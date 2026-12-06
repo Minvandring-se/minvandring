@@ -1,5 +1,5 @@
 // Turen som utskrift eller PDF: en daterad kopia av etapperna, maten per dag, vem som bär vad och packlistan.
-import { behovstext, MALTIDER, svensktNamn } from '@/moduler/mat'
+import { kostrad, MALTIDER, svensktNamn, type Kostrad } from '@/moduler/mat'
 import { dagensDatum, MANADER } from '@/lib/datum'
 import type { DeltagareRad, Kostbehov, Maltidsrad, Matatare, Matprodukt, PackradRad, PackstatusRad, Ratt, Turmatrad, Typ } from '@/lib/typer'
 
@@ -158,14 +158,13 @@ export function matradText(r: Matrad): string {
 // ─── Kostbehov ────────────────────────────────────────────────────────────────
 
 /**
- * Kostbehoven som personerna själva har angett och samtyckt till att visa för turen (en rad i kostbehov finns bara
- * med samtycke). Den som har svarat att hen inte har några kostbehov kommer inte med.
+ * Kostbehoven per person i deltagarnas ordning, som i matfliken: de som personerna själva har angett och samtyckt till
+ * att visa för turen (en rad i kostbehov finns bara med samtycke), "Inga kostbehov" eller "Inte angett".
  */
-export function kostbehovPerPerson(kostbehov: readonly Kostbehov[], deltagare: readonly Pick<DeltagareRad, 'id' | 'namn'>[]): { namn: string; text: string }[] {
+export function kostbehovPerPerson(
+  kostbehov: readonly Kostbehov[],
+  deltagare: readonly Pick<DeltagareRad, 'id' | 'namn' | 'typ'>[],
+): { id: string; namn: string; kost: Kostrad }[] {
   const perId = new Map(kostbehov.map((k) => [k.deltagare_id, k]))
-  return deltagare.flatMap((d) => {
-    const k = perId.get(d.id)
-    const text = k ? behovstext(k) : ''
-    return text ? [{ namn: d.namn, text }] : []
-  })
+  return deltagare.filter((d) => d.typ === 'person').map((d) => ({ id: d.id, namn: d.namn, kost: kostrad(perId.get(d.id)) }))
 }
