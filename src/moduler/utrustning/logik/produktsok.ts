@@ -3,7 +3,7 @@
 import { KATEGORIER, MAX_NAMN, arKategori, forvaldTyp, kategoriForUnder, type Forval, type SakVarden, type UnderkategoriNyckel } from './forrad'
 import { arKlader } from './produktegenskaper'
 import { konEtikett, utanKon } from './kladstorlek'
-import type { Produkt } from '@/lib/typer'
+import type { Modellval, Produkt } from '@/lib/typer'
 import { uppraknade } from '@/lib/texter'
 import { ord } from '@/lib/sok'
 
@@ -125,6 +125,25 @@ export function grupperaModeller<P extends Produkt>(produkter: P[]): Modell<P>[]
     m.varianter.sort((a, b) => a.packvikt_g - b.packvikt_g || (a.version ?? '').localeCompare(b.version ?? '', 'sv', { numeric: true }))
   }
   return [...modeller.values()]
+}
+
+/** Om varianten passar ens val under Visa i första hand (herr eller dam). Aldrig för Båda, tomt eller unisex. */
+function passarModellval(p: Produkt, val: Modellval | null): boolean {
+  if (val !== 'herr' && val !== 'dam') return false
+  return p.egenskaper?.kon === val
+}
+
+/**
+ * Varianten som öppnas först för en modell: den lättaste som passar ens val (herr eller dam), annars den lättaste. En
+ * modell utan herr och dam, och valet Båda, ger den lättaste som förut.
+ */
+export function forvaldVariant<P extends Produkt>(modell: Modell<P>, val: Modellval | null): P {
+  return modell.varianter.find((v) => passarModellval(v, val)) ?? modell.varianter[0]
+}
+
+/** Varianterna med de som passar ens val först, annars i samma ordning (lättast först). */
+export function varianterEfterModellval<P extends Produkt>(modell: Modell<P>, val: Modellval | null): P[] {
+  return [...modell.varianter.filter((v) => passarModellval(v, val)), ...modell.varianter.filter((v) => !passarModellval(v, val))]
 }
 
 /** Modellen som produkten hör till, och produkten själv, eller null när den inte finns bland modellerna. */

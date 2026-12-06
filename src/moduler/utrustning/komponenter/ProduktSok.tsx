@@ -25,6 +25,7 @@ import {
   sokord,
   sorteraTraffar,
   variantnamn,
+  varianterEfterModellval,
   varianterText,
   type Marke,
   type Modell,
@@ -32,6 +33,7 @@ import {
 import { KOKVARMARE } from '@/moduler/utrustning/logik/kokkarl'
 import { supabase } from '@/lib/supabase'
 import type { Produkt } from '@/lib/typer'
+import { useApp } from '@/hooks/useApp'
 import { cn } from '@/lib/utils'
 import { textlankStil } from '@/components/ui/knappStil'
 
@@ -524,6 +526,7 @@ function Modellrad({
   onValj: (p: Produkt) => void
 }) {
   const id = useId()
+  const { modellval } = useApp()
   const antalIForradet = modell.varianter.filter((v) => finnsRedan.has(v.id)).length
   return (
     <>
@@ -540,7 +543,7 @@ function Modellrad({
         <ChevronDown className={cn('size-5 shrink-0 text-muted-foreground transition-transform', utfalld && 'rotate-180')} aria-hidden />
       </button>
       <ul id={id} hidden={!utfalld} aria-label={`Varianter av ${produktnamn(modell)}`} className="divide-y divide-border border-t border-border bg-muted/40">
-        {modell.varianter.map((v) => (
+        {varianterEfterModellval(modell, modellval).map((v) => (
           <li key={v.id}>
             <Produktrad produkt={v} rubrik={variantnamn(v)} finnsRedan={finnsRedan.has(v.id)} nyss={nyss.has(v.id)} upptagen={upptagen} indragen onValj={onValj} />
           </li>

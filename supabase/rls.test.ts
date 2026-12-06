@@ -11,6 +11,7 @@ import { AVDELNINGAR, ENHETER } from '../src/moduler/mat/logik/handla'
 import { ALLERGENER, TAL_INTE } from '../src/moduler/mat/logik/kost'
 import { AMNEN } from '../src/moduler/komihag/logik/lardomar'
 import { MEJLVAL } from '../src/moduler/konto/logik/mejl'
+import { MODELLVAL, NIVAER } from '../src/moduler/konto/logik/omdig'
 import { NOTISTYPER } from '../src/moduler/vanner/logik/notiser'
 import { BOENDEN } from '../src/moduler/turer/logik/etapper'
 import { godkanda, importera } from '../src/moduler/utrustning/logik/katalogimport'
@@ -6857,5 +6858,48 @@ describe('migreringen för inställningar, mot befintliga rader', () => {
     expect(d.rows[0].mejl).toBe('ska')
     await gammal.query(`insert into public.notisinstallningar (user_id) values ($1)`, [D])
     expect((await gammal.query<{ v: boolean }>(`select mejl_auto_paminnelser as v from public.notisinstallningar where user_id = $1`, [D])).rows).toEqual([{ v: true }])
+  })
+})
+
+describe('om dig', () => {
+  const OLA = '00000000-0000-0000-0000-0000000008a1'
+  const OVE = '00000000-0000-0000-0000-0000000008a2'
+
+  beforeAll(async () => {
+    await db.exec(`insert into auth.users (id, email) values ('${OLA}', 'ola@exempel.se'), ('${OVE}', 'ove@exempel.se')`)
+    // Ola och Ove är med i samma tur och är vänner, och ändå ser Ove inget av Olas Om dig.
+    const tur = await skapaTur(OLA, 'Kungsleden')
+    const kod = await kodFor(tur)
+    await som(OVE, (tx) => tx.query('select public.ga_med($1)', [kod]))
+    await db.query(`insert into public.vanskap (user_a, user_b) values (least($1::uuid, $2::uuid), greatest($1::uuid, $2::uuid))`, [OLA, OVE])
+  })
+
+  it('sparas av ägaren och syns för ingen annan, inte i samma tur och inte för en vän', async () => {
+    await som(OLA, (tx) => tx.query(`update public.profiler set hemkommun = '2480', vandringsniva = 'van', modellval = 'dam' where id = '${OLA}'`))
+    expect((await som(OLA, (tx) => tx.query(`select hemkommun, vandringsniva, modellval from public.profiler where id = '${OLA}'`))).rows).toEqual([
+      { hemkommun: '2480', vandringsniva: 'van', modellval: 'dam' },
+    ])
+    expect((await som(OVE, (tx) => tx.query(`select hemkommun from public.profiler where id = '${OLA}'`))).rows).toEqual([])
+    const andrade = await som(OVE, (tx) => tx.query(`update public.profiler set hemkommun = '0180' where id = '${OLA}'`))
+    expect(andrade.affectedRows).toBe(0)
+    await forvantaFel(somAnon((tx) => tx.query('select hemkommun from public.profiler')))
+  })
+
+  it('har samma nycklar i checkarna som i appen', async () => {
+    for (const [villkor, lista] of [['profiler_vandringsniva', NIVAER], ['profiler_modellval', MODELLVAL]] as const) {
+      const r = await db.query<{ def: string }>('select pg_get_constraintdef(oid) as def from pg_constraint where conname = $1', [villkor])
+      expect([...r.rows[0].def.matchAll(/'([a-z_]+)'::text/g)].map((m) => m[1]), villkor).toEqual(lista.map((n) => n.nyckel))
+    }
+  })
+
+  it('stoppar ogiltiga värden och går att tömma', async () => {
+    await forvantaFel(som(OLA, (tx) => tx.query(`update public.profiler set hemkommun = 'Umeå' where id = '${OLA}'`)))
+    await forvantaFel(som(OLA, (tx) => tx.query(`update public.profiler set hemkommun = '248' where id = '${OLA}'`)))
+    await forvantaFel(som(OLA, (tx) => tx.query(`update public.profiler set vandringsniva = 'expert' where id = '${OLA}'`)))
+    await forvantaFel(som(OLA, (tx) => tx.query(`update public.profiler set modellval = 'barn' where id = '${OLA}'`)))
+    await som(OLA, (tx) => tx.query(`update public.profiler set hemkommun = null, vandringsniva = null, modellval = null where id = '${OLA}'`))
+    expect((await db.query(`select hemkommun, vandringsniva, modellval from public.profiler where id = '${OLA}'`)).rows).toEqual([
+      { hemkommun: null, vandringsniva: null, modellval: null },
+    ])
   })
 })

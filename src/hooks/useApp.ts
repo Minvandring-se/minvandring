@@ -1,5 +1,5 @@
 import { useOutletContext } from 'react-router'
-import type { Notiser } from '@/lib/typer'
+import type { Modellval, Notiser } from '@/lib/typer'
 
 /** Det som de inloggade sidorna får från ramen (AppSkal): användaren och namnet från profilen. */
 export interface AppKontext {
@@ -15,6 +15,10 @@ export interface AppKontext {
   bildUppdaterad: string | null
   /** Uppdaterar ramen efter att bilden har sparats eller tagits bort. */
   setBildUppdaterad: (bildUppdaterad: string | null) => void
+  /** Visa i första hand under Om dig: herr- eller dammodeller förvalda i katalogen och Mitt förråd. null när inget är valt. */
+  modellval: Modellval | null
+  /** Uppdaterar ramen efter att valet har sparats. */
+  setModellval: (val: Modellval | null) => void
   /** Notiserna i klockan, så att en sida kan hämta om dem efter en ändring och följa när nya kommer. */
   notiser: Notiser
 }
