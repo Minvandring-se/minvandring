@@ -15,8 +15,8 @@ function Extern({ href, children }: { href: string; children: ReactNode }) {
 }
 
 /**
- * Källor: Livsmedelsverkets livsmedelsdatabas, som licensen CC BY 4.0 kräver att vi anger. Vyerna för livsmedel visar
- * ingen källa, så den står här. Påsarna visar sin källa i vyn.
+ * Källor: Livsmedelsverkets livsmedelsdatabas, som licensen CC BY 4.0 kräver att vi anger, och vikterna för de vanliga
+ * ingredienserna. Vyerna för livsmedel visar ingen källa, så den står här. Påsarna visar sin källa i vyn.
  */
 export function Kallor() {
   useSidtitel('Källor')
@@ -35,6 +35,21 @@ export function Kallor() {
           </li>
           <li>
             <Extern href="https://creativecommons.org/licenses/by/4.0/deed.sv">Licensen CC BY 4.0</Extern>
+          </li>
+        </ul>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-xl">Vikt per styck och deciliter</h2>
+        <p>
+          När du väljer en vanlig ingrediens, som Ägg eller Vetemjöl, räknas vikten från mängden. Vikterna kommer i första hand från Livsmedelsverkets mätningar av
+          volymvikter. De som saknas där är uppskattade, till exempel ett ägg eller en lök, och står med ca framför. Du kan alltid ändra vikten själv.
+        </p>
+        <ul className="space-y-2">
+          <li>
+            <Extern href="https://www.livsmedelsverket.se/globalassets/publikationsdatabas/pm/2024/pm-2024-volymvikter-viktforandringsfaktorer-och-avfall.pdf">
+              Livsmedelsverket: Volymvikter, viktförändringsfaktorer och avfall (PM 2024)
+            </Extern>
           </li>
         </ul>
       </section>

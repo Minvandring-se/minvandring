@@ -352,10 +352,11 @@ export function kostForLivsmedel(namn: string, grupp: string | null, allergener:
 }
 
 /**
- * Kosten för ett livsmedel som en egen rätts vara heter likadant som. Bara det livsmedlet innehåller är känt (delvis),
- * eftersom varan inte är kopplad. null när livsmedlets allergener är okända.
+ * Kosten för ett livsmedel som en egen rätts vara heter likadant som, eller som en vanlig ingrediens med varans namn
+ * pekar på. Bara det livsmedlet innehåller är känt (delvis), eftersom varan inte är kopplad. Med laktosfri (laktosfri
+ * mjölk) finns ingen laktos, men fortfarande mjölk. null när livsmedlets allergener är okända.
  */
-export function kostForNamngivetLivsmedel(l: { namn: string; grupp: string | null; allergener: readonly Allergen[] | null }): Kostinfo | null {
+export function kostForNamngivetLivsmedel(l: { namn: string; grupp: string | null; allergener: readonly Allergen[] | null; laktosfri?: boolean }): Kostinfo | null {
   if (l.allergener === null) return null
-  return { ...kostForLivsmedel(l.namn, l.grupp, l.allergener), allergener: l.allergener, delvis: true }
+  return { ...kostForLivsmedel(l.namn, l.grupp, l.allergener), allergener: l.allergener, delvis: true, ...(l.laktosfri ? { laktos: false } : {}) }
 }

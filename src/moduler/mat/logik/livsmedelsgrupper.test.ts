@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { varningarForRatt, type TalInte } from './kost'
 import { allergenerForLivsmedel, arMatratt, grupperAttHamta, HUVUDGRUPPER, huvudgruppFor,kostForLivsmedel, MATRATTSGRUPPER, kostForNamngivetLivsmedel } from './livsmedelsgrupper'
 
 describe('arMatratt', () => {
@@ -252,5 +253,18 @@ describe('kostForNamngivetLivsmedel', () => {
       delvis: true,
     })
     expect(kostForNamngivetLivsmedel({ namn: 'Okänt', grupp: null, allergener: null })).toBeNull()
+  })
+
+  it('varnar för ägg och mjölk från en vanlig ingrediens, och för laktos bara när den inte är laktosfri', () => {
+    const behov = (utan: TalInte[]) => [{ namn: 'Anna', vegetarisk: false, vegansk: false, utan }]
+    const agg = kostForNamngivetLivsmedel({ namn: 'Ägg rått', grupp: 'Ägg', allergener: ['agg'] })
+    const mjolk = kostForNamngivetLivsmedel({ namn: 'Mjölk fett 3% berikad', grupp: 'Mjölk', allergener: ['mjolk'] })
+    const laktosfri = kostForNamngivetLivsmedel({ namn: 'Mellanmjölk fett 1,5% berikad', grupp: 'Mjölk', allergener: ['mjolk'], laktosfri: true })
+    expect(varningarForRatt([agg], behov(['agg'])).filter((v) => !v.okand).map((v) => v.text)).toEqual(['Innehåller ägg, passar inte Anna'])
+    expect(varningarForRatt([mjolk], behov(['mjolk', 'laktos'])).filter((v) => !v.okand).map((v) => v.text)).toEqual([
+      'Innehåller mjölk, passar inte Anna',
+      'Innehåller laktos, passar inte Anna',
+    ])
+    expect(varningarForRatt([laktosfri], behov(['mjolk', 'laktos'])).filter((v) => !v.okand).map((v) => v.text)).toEqual(['Innehåller mjölk, passar inte Anna'])
   })
 })

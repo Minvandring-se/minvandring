@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { dagIDatabasen, ingredienserTillDatabasen, medDagnyckel, pasnamn, type TolkadIngrediens } from '@/moduler/mat/logik/mat'
 import { supabase } from '@/lib/supabase'
+import { laddaVanligaIngredienser } from '@/moduler/mat/hookar/useVanligaIngredienser'
+import { vanligMedNamn } from '@/moduler/mat/logik/vanligaIngredienser'
 import type { Deltagare, Ingrediens, InkopKlart, Kostbehov, Livsmedel, Maltid, Maltidsrad, Matatare, Matprodukt, Ratt, Vara, Varukatalogvara } from '@/lib/typer'
 
 /** Allt i turens matplan. Påsarna är de som turens rätter pekar på. */
@@ -20,7 +22,11 @@ export interface Matplan {
    * Livsmedel som en vara utan koppling heter likadant som (med små bokstäver), som när man väljer ett förslag. Ger
    * varningar för det livsmedlet innehåller.
    */
-  livsmedel?: Map<string, Pick<Livsmedel, 'namn' | 'grupp' | 'allergener'>>
+  /**
+   * Livsmedlen som varor utan koppling heter likadant som, eller som en vanlig ingrediens med varans namn pekar på
+   * ("Ägg"), efter varans namn med små bokstäver. laktosfri gäller en vanlig ingrediens som laktosfri mjölk.
+   */
+  livsmedel?: Map<string, Pick<Livsmedel, 'namn' | 'grupp' | 'allergener'> & { laktosfri?: boolean }>
   kostbehov: Kostbehov[]
   /** Deltagarna med matandel och hundmat, för vikten per person. */
   matdeltagare: Deltagare[]
@@ -48,7 +54,14 @@ async function hamtaMatplan(turId: string): Promise<Matplan | null> {
   const pasIds = [...new Set(rattrader.map((r) => r.matprodukt_id).filter((id): id is string => id !== null))]
   const varukatalogIds = [...new Set((varor.data as Vara[]).map((v) => v.varukatalog_id).filter((id): id is string => !!id))]
   const utanKoppling = [...new Set((varor.data as Vara[]).filter((v) => !v.varukatalog_id).map((v) => v.namn))]
-  const [pasar, kostbehov, katalogvaror, livsmedel] = await Promise.all([
+  // En vanlig ingrediens ("Ägg") har sitt livsmedel ("Ägg rått") för allergenerna. Går listan inte att läsa blir
+  // varorna okända som förut.
+  const vanliga = await laddaVanligaIngredienser().catch(() => [])
+  const varorsVanliga = utanKoppling.flatMap((namn) => {
+    const v = vanligMedNamn(vanliga, namn)
+    return v ? [{ namn: namn.toLowerCase(), v }] : []
+  })
+  const [pasar, kostbehov, katalogvaror, livsmedel, vanligaLivsmedel] = await Promise.all([
     pasIds.length ? supabase.from('matprodukter').select(MATPRODUKT).in('id', pasIds) : Promise.resolve({ data: [], error: null }),
     supabase.from('kostbehov').select('deltagare_id, vegetarisk, vegansk, utan, samtycke_tid').in(
       'deltagare_id',
@@ -56,7 +69,11 @@ async function hamtaMatplan(turId: string): Promise<Matplan | null> {
     ),
     varukatalogIds.length ? supabase.from('varukatalog').select('*').in('id', varukatalogIds) : Promise.resolve({ data: [], error: null }),
     utanKoppling.length ? supabase.from('livsmedel').select('namn, grupp, allergener').in('namn', utanKoppling) : Promise.resolve({ data: [], error: null }),
+    varorsVanliga.length
+      ? supabase.from('livsmedel').select('nummer, namn, grupp, allergener').in('nummer', [...new Set(varorsVanliga.map((x) => x.v.livsmedel))])
+      : Promise.resolve({ data: [], error: null }),
   ])
+  const perNummer = new Map(vanligaLivsmedel.error ? [] : (vanligaLivsmedel.data as (Pick<Livsmedel, 'namn' | 'grupp' | 'allergener'> & { nummer: number })[]).map((l) => [l.nummer, l]))
   if (pasar.error || kostbehov.error || katalogvaror.error) return null
 
   return {
@@ -70,7 +87,14 @@ async function hamtaMatplan(turId: string): Promise<Matplan | null> {
     pasar: new Map((pasar.data as Matprodukt[]).map((p) => [p.id, p])),
     varukatalog: new Map((katalogvaror.data as Varukatalogvara[]).map((v) => [v.id, v])),
     // Går livsmedlen inte att hämta blir varorna okända, som förut.
-    livsmedel: new Map(livsmedel.error ? [] : (livsmedel.data as Pick<Livsmedel, 'namn' | 'grupp' | 'allergener'>[]).map((l) => [l.namn.toLowerCase(), l])),
+    livsmedel: new Map([
+      ...varorsVanliga.flatMap(({ namn, v }) => {
+        const l = perNummer.get(v.livsmedel)
+        return l ? [[namn, { namn: l.namn, grupp: l.grupp, allergener: l.allergener, laktosfri: v.laktosfri }] as const] : []
+      }),
+      // Ett livsmedel som heter exakt som varan går före.
+      ...(livsmedel.error ? [] : (livsmedel.data as Pick<Livsmedel, 'namn' | 'grupp' | 'allergener'>[]).map((l) => [l.namn.toLowerCase(), l] as const)),
+    ]),
     kostbehov: kostbehov.data as Kostbehov[],
     matdeltagare: deltagarrader.map((d) => ({ id: d.id, typ: d.typ, matandel: d.matandel, hundmatPerDagG: d.hundmat_per_dag_g })),
   }

@@ -35,6 +35,9 @@ export function tillstandFranNamn(namn: string, tillagning: string | null = null
   return null
 }
 
+/** Ett ekologiskt livsmedel i Livsmedelsverkets namn: "Ägg rått eko." och "Filmjölk eko. fett 3% berikad". */
+const EKO = / eko\.(?= |$)/i
+
 const TILLSTAND_ORDNING: Record<Tillstand | 'okant', number> = { torr: 0, ra: 1, okant: 2, tillagad: 3 }
 
 /**
@@ -58,9 +61,13 @@ export function monsterForDatabasen(sok: string): string[] | null {
  *   råvaror kommer före maträtter (arMatratt) även när maträtten heter exakt så ("Pasta okokt" före rätten "Pasta").
  * - Vid lika träff kommer råvaror före maträtter, sedan hela namnet före första ordet ("Gurka" före "Gurka rå"),
  *   sedan torrt före rått före okänt före tillagat, eftersom man packar torr vikt, och sist kortare namn.
+ * - En ekologisk variant ("Ägg rått eko.") visas inte när samma livsmedel utan eko. finns bland kandidaterna, eftersom
+ *   näringen är densamma.
  */
 export function rangordnaLivsmedel<T extends Pick<Livsmedel, 'namn' | 'tillstand'> & { grupp?: string | null }>(kandidater: readonly T[], sok: string, max = 5): T[] {
+  const namn = new Set(kandidater.map((k) => k.namn.toLowerCase()))
   return kandidater
+    .filter((k) => !(EKO.test(k.namn) && namn.has(k.namn.replace(EKO, '').toLowerCase())))
     .flatMap((k) => {
       const t = sokniva(k.namn, sok)
       return t === null ? [] : [{ k, t }]

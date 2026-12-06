@@ -706,6 +706,11 @@ export interface Ingrediensfalt {
   protein: string
   /** Varan i varukatalogen som raden valdes från. Försvinner när namnet ändras. */
   varukatalogId?: string | null
+  /**
+   * Vikten per st och dl för en vanlig ingrediens som raden valdes från, så att vikten räknas från mängden. Försvinner
+   * när namnet ändras eller när man skriver vikten själv. Sparas inte.
+   */
+  vikter?: { gPerSt: number | null; gPerDl: number | null } | null
 }
 
 export interface TolkadIngrediens {
