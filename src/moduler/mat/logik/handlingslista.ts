@@ -4,7 +4,7 @@
 import { arAvdelning, AVDELNINGAR, avdelningFor, type Avdelning, type Enhet } from './handla'
 import { antalPasar, atareFor, barandelar, turportioner, type Matdag, type Matdata } from './mat'
 import { matvikter } from './matvikt'
-import type { Deltagare, InkopKlart } from '@/lib/typer'
+import type { Deltagare, InkopKlart, Inkopsvara } from '@/lib/typer'
 import { hallIhop, uppraknade } from '@/lib/texter'
 
 // ─── Mängder ─────────────────────────────────────────────────────────────────
@@ -55,12 +55,15 @@ export function summeraMangder(lista: readonly Mangd[]): string {
 
 // ─── Raderna ─────────────────────────────────────────────────────────────────
 
-/** En rad i handlingslistan: en vara eller en påse som en person köper, eller som ingen köper än. */
+/**
+ * En rad i handlingslistan: en vara eller en påse som en person köper, eller som ingen köper än. En vara för hand
+ * (typ hand) är något som har lagts till direkt i listan, till exempel batterier.
+ */
 export interface Handlarad {
   /** Köparen, typen och varans eller rättens id. Unik i listan. */
   nyckel: string
-  typ: 'vara' | 'pase'
-  /** Varans id, eller rättens id för en påse. Det är dem bockarna i inkop_klart pekar på. */
+  typ: 'vara' | 'pase' | 'hand'
+  /** Varans id, rättens id för en påse, eller id:t i inkopsvaror. Bockarna i inkop_klart pekar på varor och påsar. */
   id: string
   namn: string
   /** Deltagaren som köper, eller null när ingen bär rätterna än. */
@@ -78,9 +81,14 @@ export interface Handlarad {
   matproduktId?: string
   /** Påsens märke och namn, så att listan kan visa dem på två rader. Bara för påsar. */
   pase?: { marke: string; namn: string; svenskt_namn?: string | null }
-  /** Varan tas hemifrån i stället för att köpas. */
+  /** Varan tas hemifrån i stället för att köpas, av hemifranAv eller (äldre varor) av någon, och det räcker. */
   hemifran: boolean
-  /** Köparen har bockat av den, och mängden är densamma som då. Aldrig för det som ingen köper. */
+  /**
+   * Personen som tar med varan hemifrån. Raden räknas då som klar, utom när mängden har ökat sedan dess (då står
+   * det som ska köpas till i kopTill).
+   */
+  hemifranAv: string | null
+  /** Köparen har bockat av den, eller någon tar med den hemifrån, och mängden är densamma som då. Aldrig för det som ingen köper. */
   klart: boolean
   /**
    * Mängden när raden bockades av, när den har ändrats sedan dess och skillnaden inte går att räkna ut (till exempel
@@ -151,7 +159,7 @@ interface Samling {
  * är en enda mängd för hela gruppen. Samma vara hos samma köpare blir en rad, med mängderna ihopslagna. Det som ingen bär hamnar hos ingen
  * (köpare null). Extra mängd på en vara (till exempel kaffe) köps av varans ansvariga.
  */
-export function handlingslista(data: Matdata & { klart: readonly InkopKlart[] }, dagar: readonly Matdag[], personer: readonly string[]): Handlarad[] {
+export function handlingslista(data: Matdata & { klart: readonly InkopKlart[]; handvaror?: readonly Inkopsvara[] }, dagar: readonly Matdag[], personer: readonly string[]): Handlarad[] {
   const finns = new Set(dagar.map((d) => d.dag))
   const vandringsdagar = dagar.filter((d) => !d.reserv).length
   const ratter = new Map(data.ratter.map((r) => [r.id, r]))
@@ -199,16 +207,22 @@ export function handlingslista(data: Matdata & { klart: readonly InkopKlart[] },
 
   // Bockarna med mängden som bockades av. En bock utan sparad mängd (från före migreringen inkop_klart_mangd) gäller
   // vilken mängd som helst.
-  const klart = new Map(data.klart.map((k) => [`${k.deltagare_id}:${k.vara_id ? 'vara' : 'pase'}:${k.vara_id ?? k.ratt_id}`, k.mangd ?? null]))
+  const klart = new Map(data.klart.map((k) => [`${k.deltagare_id}:${k.vara_id ? 'vara' : 'pase'}:${k.vara_id ?? k.ratt_id}`, k]))
   const ut: Handlarad[] = []
   for (const [nyckel, s] of samlingar) {
-    const bock = s.kopare !== null && klart.has(nyckel) ? { mangd: klart.get(nyckel) ?? null } : null
-    /** Avbockad när mängden är densamma som när raden bockades av. Annars mängden då. */
-    const status = (mangd: string) => {
-      if (bock === null) return { klart: false, andradFran: null }
-      if (bock.mangd === null) return { klart: true, andradFran: null }
+    const k = s.kopare !== null ? klart.get(nyckel) : undefined
+    const bock = k ? { mangd: k.mangd ?? null, hemifran: k.hemifran && personer.includes(k.hemifran) ? k.hemifran : null } : null
+    /**
+     * Avbockad när mängden är densamma som när raden bockades av. Annars mängden då. Den som tar med raden hemifrån
+     * gör det med mängden då, och har mängden ökat behöver resten köpas.
+     */
+    const status = (mangd: string, aldre = false) => {
+      if (bock === null) return { klart: false, andradFran: null, hemifranAv: null, hemifran: aldre }
+      const hemifranAv = bock.hemifran
+      if (bock.mangd === null) return { klart: true, andradFran: null, hemifranAv, hemifran: aldre || hemifranAv !== null }
       const e = efterKop(bock.mangd, mangd)
-      return { klart: e.klart, andradFran: e.andradFran, kopTill: e.kopTill, kopt: e.kopTill ? bock.mangd : null }
+      // Räcker inte det som tas med hemifrån är raden att köpa till, och då inte hemifrån.
+      return { klart: e.klart, andradFran: e.andradFran, kopTill: e.kopTill, kopt: e.kopTill ? bock.mangd : null, hemifranAv, hemifran: aldre || (hemifranAv !== null && e.klart) }
     }
     if (s.typ === 'pase') {
       const ratt = ratter.get(s.id)!
@@ -229,7 +243,6 @@ export function handlingslista(data: Matdata & { klart: readonly InkopKlart[] },
         pasar,
         matproduktId: pase.id,
         pase: pase.marke && pase.namn ? { marke: pase.marke, namn: pase.namn, svenskt_namn: pase.svenskt_namn ?? null } : undefined,
-        hemifran: false,
         ...status(mangd),
       })
       continue
@@ -246,11 +259,35 @@ export function handlingslista(data: Matdata & { klart: readonly InkopKlart[] },
       avdelningVald: !!vara.avdelning && arAvdelning(vara.avdelning),
       mangd,
       gram: s.gram,
-      hemifran: vara.varifran === 'hemifran',
-      ...status(mangd),
+      ...status(mangd, vara.varifran === 'hemifran'),
+    })
+  }
+  for (const v of data.handvaror ?? []) {
+    const kopare = v.kopare && personer.includes(v.kopare) ? v.kopare : null
+    const hemifranAv = v.hemifran && personer.includes(v.hemifran) ? v.hemifran : null
+    ut.push({
+      nyckel: `${kopare ?? ''}:hand:${v.id}`,
+      typ: 'hand',
+      id: v.id,
+      namn: v.namn,
+      kopare,
+      avdelning: arAvdelning(v.avdelning) ? v.avdelning : 'ovrigt',
+      avdelningVald: true,
+      mangd: v.mangd ?? '',
+      gram: 0,
+      hemifran: hemifranAv !== null,
+      hemifranAv,
+      // En vara som tas med hemifrån är klar även när ingen köper den.
+      klart: hemifranAv !== null || (kopare !== null && v.klar),
+      andradFran: null,
     })
   }
   return ut
+}
+
+/** Raden är klar: köpt, eller någon tar med den hemifrån (även äldre varor som är märkta hemifrån utan namn). */
+export function arAvklarad(r: Pick<Handlarad, 'klart' | 'hemifran'>): boolean {
+  return r.klart || r.hemifran
 }
 
 export interface Handlagrupp {
@@ -302,7 +339,7 @@ export function avdelningsgrupper(rader: readonly Handlarad[], ordning: readonly
  * räknar av dem). En vara blir "Ris, 400 g". hemma är påsarna man själv har hemma, eller null för andras rader.
  */
 export function kopradtext(rad: Pick<Handlarad, 'typ' | 'namn' | 'mangd' | 'pasar' | 'pase'>, hemma: number | null): { rubrik: string; under: string | null } {
-  if (rad.typ === 'vara') return { rubrik: rad.mangd ? `${rad.namn}, ${hallIhop(rad.mangd)}` : rad.namn, under: null }
+  if (rad.typ !== 'pase') return { rubrik: rad.mangd ? `${rad.namn}, ${hallIhop(rad.mangd)}` : rad.namn, under: null }
   const namn = rad.pase ? rad.pase.svenskt_namn || rad.pase.namn : rad.namn
   const behovs = rad.pasar ?? 0
   if (behovs <= 0) return { rubrik: namn, under: null }
@@ -384,7 +421,18 @@ export function onodigaKop(data: Pick<Matdata, 'ratter' | 'varor' | 'pasar'> & {
 }
 
 /** Räknaren i inköpslistan för raderna som visas: de som någon köper och hur många av dem som är klara. */
-export function inkopsraknare(rader: readonly Pick<Handlarad, 'kopare' | 'klart'>[]): { klara: number; totalt: number } {
-  const attKopa = rader.filter((r) => r.kopare !== null)
-  return { klara: attKopa.filter((r) => r.klart).length, totalt: attKopa.length }
+export function inkopsraknare(rader: readonly Pick<Handlarad, 'kopare' | 'klart' | 'hemifran'>[]): { klara: number; totalt: number } {
+  // Det som tas med hemifrån räknas, även när ingen köper det.
+  const attKopa = rader.filter((r) => r.kopare !== null || r.hemifran)
+  return { klara: attKopa.filter(arAvklarad).length, totalt: attKopa.length }
+}
+
+/** Texten under en rad som någon tar med hemifrån: "Ebba tar med hemifrån", eller "Tas med hemifrån" utan namn. */
+export function hemifranText(hemifranAv: string | null, namn: string | null): string {
+  return hemifranAv && namn ? `${namn} tar med hemifrån` : 'Tas med hemifrån'
+}
+
+/** Raderna som är kvar att ordna, och de som är köpta eller tas med hemifrån och ligger ihopfällda längst ner. */
+export function delaKlara<T extends Pick<Handlarad, 'klart' | 'hemifran'>>(rader: readonly T[]): { kvar: T[]; klara: T[] } {
+  return { kvar: rader.filter((r) => !arAvklarad(r)), klara: rader.filter(arAvklarad) }
 }

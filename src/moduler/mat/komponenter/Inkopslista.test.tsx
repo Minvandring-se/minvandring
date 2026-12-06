@@ -17,6 +17,7 @@ const rad = (namn: string, kopare: string | null, klart = false): Handlarad => (
   mangd: '6 dl',
   gram: 600,
   hemifran: false,
+  hemifranAv: null,
   klart,
   andradFran: null,
 })
@@ -117,5 +118,49 @@ describe('Inkopslista, ändrad mängd', () => {
     expect(html).toContain('Lisa har köpt 2 påsar, och 3 påsar behövs nu.')
     expect(html).toContain('Mängden har ändrats sedan Lisa bockade av (var 1 dl)')
     expect(html).not.toContain('Du har köpt')
+  })
+})
+
+describe('Inkopslista, för hand och hemifrån', () => {
+  const lista = (kanAndra: boolean) =>
+    renderToStaticMarkup(
+      <MemoryRouter>
+        <Inkopslista
+          rader={[
+            rad('Mjölk', 'oscar'),
+            { ...rad('Havregryn', 'lisa', true), hemifran: true, hemifranAv: 'lisa' },
+            { ...rad('Batterier', 'oscar'), typ: 'hand', mangd: '4 st', avdelning: 'ovrigt', gram: 0 },
+            rad('Grädde', 'oscar', true),
+          ]}
+          personer={personer}
+          farger={new Map()}
+          kanAndra={kanAndra}
+          mittDeltagareId="oscar"
+          skafferi={[]}
+          utskrift="/x"
+          onBocka={async () => true}
+          onAndra={async () => true}
+          onLaggTill={async () => true}
+          onAvdelning={async () => true}
+        />
+      </MemoryRouter>,
+    )
+
+  it('lägger det köpta och det som tas med hemifrån ihopfällt längst ner, med vem som tar med det', () => {
+    const html = lista(true)
+    expect(html).toContain('Köpt och hemifrån (2)')
+    expect(html).toContain('Lisa tar med hemifrån')
+    expect(html).toContain('2 av 4 klara')
+    // Det ihopfällda står efter det som är kvar.
+    expect(html.indexOf('Batterier, 4 st')).toBeLessThan(html.indexOf('Köpt och hemifrån'))
+    expect(html.indexOf('Köpt och hemifrån')).toBeLessThan(html.indexOf('Havregryn'))
+  })
+
+  it('låter ägare och redigerare lägga till varor för hand, men inte en läsare', () => {
+    expect(lista(true)).toContain('Lägg till vara')
+    expect(lista(false)).not.toContain('Lägg till vara')
+    // Läsaren öppnar bara sina egna rader.
+    expect(lista(false).match(/, ändra /g)?.length).toBe(3)
+    expect(lista(true).match(/, ändra /g)?.length).toBe(4)
   })
 })

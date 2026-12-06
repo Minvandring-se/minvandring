@@ -19,7 +19,8 @@ import { TurFlikar, useTur, kanAndra as rollKanAndra, kanAndraKostbehov, turdelA
 import { Delval } from '@/components/ui/delval'
 import { knappStil } from '@/components/ui/knappStil'
 import { useTurensSkafferi } from '@/moduler/mat/hookar/useTurensSkafferi'
-import { aterstallRad, aterstallTurrad, bockaInkop, laggIHelaTuren, sattAtare, sattAvdelning, sattBarare, sparaKostbehov, taBortKostbehov, taBortUrMaltid, useMatplan, type Matplan } from '@/moduler/mat/hookar/useMatplan'
+import { andraHandvara, aterstallRad, aterstallTurrad, bockaHandvara, bockaInkop, laggTillHandvara, taBortHandvara, laggIHelaTuren, sattAtare, sattAvdelning, sattBarare, sparaKostbehov, taBortKostbehov, taBortUrMaltid, useMatplan, type Matplan } from '@/moduler/mat/hookar/useMatplan'
+import type { Varuandring } from '@/moduler/mat/komponenter/Varupanel'
 import { HelaTuren } from '@/moduler/mat/komponenter/HelaTuren'
 import { LaggTillHelaTuren } from '@/moduler/mat/komponenter/LaggTillHelaTuren'
 import { helaTurenPaDagen, helaTurensEnergi, LAGETEXT, SNACKS_OCH_FIKA, type Snabbval } from '@/moduler/mat/logik/helaTuren'
@@ -31,7 +32,7 @@ import { kostForNamngivetLivsmedel } from '@/moduler/mat/logik/livsmedelsgrupper
 import { atareFor, bararval, dagarUtanforTuren, dagssummor, MALTIDER, maltidsrutaId, matdagar, matstatus, matsummering, platsText, rattPerPortion, ratterSomSaknar, saknadeMaltider, saknasPerPerson, turlage, type Matdag as Dag } from '@/moduler/mat/logik/mat'
 import { barradUtanBarare, kortaNamn, kortnamn, kortDatum, tolkaVisa, rutnyckel, statusdelar, utfallningsnyckel, type Personbehov, type Statusmal } from '@/moduler/mat/logik/matsedel'
 import { dagensDatum } from '@/lib/datum'
-import { handlingslista, matviktPerBarare, onodigaKop } from '@/moduler/mat/logik/handlingslista'
+import { arAvklarad, handlingslista, matviktPerBarare, onodigaKop, type Handlarad } from '@/moduler/mat/logik/handlingslista'
 import { personfarger } from '@/lib/personfarg'
 import type { DeltagareRad, Maltid, Maltidsrad, Turmatrad } from '@/lib/typer'
 import { matvikter } from '@/moduler/mat/logik/matvikt'
@@ -188,7 +189,7 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
     .map((d) => ({ id: d.id, namn: d.namn, g: (matvikt.perBarare.get(d.id) ?? 0) + (hundmat.get(d.id) ?? 0) }))
     .filter((p) => p.g > 0)
   const inkop = handlingslista(plan, dagar, personIds)
-  const attKopa = inkop.filter((r) => !r.klart && !r.hemifran).length
+  const attKopa = inkop.filter((r) => !arAvklarad(r)).length
 
   async function taBort(rad: Pick<Maltidsrad, 'id'>): Promise<boolean> {
     if (!(await taBortUrMaltid(rad.id))) {
@@ -225,6 +226,23 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
     setFel(ok ? null : 'Det gick inte att lägga tillbaka rätten. Kontrollera uppkopplingen och försök igen.')
     await laddaOm()
     return ok
+  }
+
+  /**
+   * Sparar det som valdes i en rad i inköpslistan. En vara ur en rätt bockas av hos köparen med den som tar med den
+   * hemifrån. En vara för hand ändras direkt av ägare och redigerare, och köparen bockar sin egen med bocka_inkopsvara.
+   */
+  async function sparaVaruandring(rad: Handlarad, a: Varuandring): Promise<boolean> {
+    // Tas den inte längre med hemifrån blir den att köpa igen.
+    const klar = a.hemifran ? false : rad.hemifranAv ? false : rad.klart
+    if (rad.typ === 'hand') {
+      if (kanAndra) return andraHandvara(rad.id, { ...a.hand, hemifran: a.hemifran, klar })
+      return bockaHandvara(rad.id, klar, a.hemifran)
+    }
+    if (!rad.kopare) return false
+    if (a.hemifran) return bockaInkop(tur.id, rad.kopare, rad.typ, rad.id, true, rad.mangd, a.hemifran)
+    if (rad.hemifranAv) return bockaInkop(tur.id, rad.kopare, rad.typ, rad.id, false, rad.mangd)
+    return true
   }
 
   /** Efter en ändring: hämta om även när bara en del gick igenom, så att det som gick syns. */
@@ -300,9 +318,13 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
           onodiga={onodigaKop(plan, inkop, personIds)}
           onTaBortKop={async (k) => ochLaddaOm(await bockaInkop(tur.id, k.kopare, k.typ, k.id, false, k.mangd ?? ''))}
           onBocka={async (rad, klart) => {
+            if (rad.typ === 'hand') return ochLaddaOm(await (kanAndra ? andraHandvara(rad.id, { klar: klart }) : bockaHandvara(rad.id, klart, null)))
             if (!rad.kopare) return false
             return ochLaddaOm(await bockaInkop(tur.id, rad.kopare, rad.typ, rad.id, klart, rad.mangd))
           }}
+          onAndra={async (rad, a) => ochLaddaOm(await sparaVaruandring(rad, a))}
+          onLaggTill={async (v) => ochLaddaOm(await laggTillHandvara(tur.id, v))}
+          onTaBortHand={async (id) => ochLaddaOm(await taBortHandvara(id))}
           onAvdelning={async (varaId, avdelning) => ochLaddaOm(await sattAvdelning(varaId, avdelning))}
           utanBarare={barradUtanBarare(plan, dagar).map((r) => {
             const ratt = plan.ratter.find((x) => x.id === r.rattId)
