@@ -18,6 +18,9 @@ export { useVarufavoriter } from './hookar/useVarufavoriter'
 export { LaggISkafferi } from './komponenter/LaggISkafferi'
 // Används av konto (Inställningar).
 export { ProfilKostbehov } from './komponenter/ProfilKostbehov'
+// Används av turer (turens ram).
+export { ProfilkostVisas } from './komponenter/ProfilkostVisas'
+export { visaProfilkostITur } from './hookar/useProfilkost'
 // Används av ramen.
 export { Naringsvy } from './komponenter/Naringsvy'
 // Används av ramen.

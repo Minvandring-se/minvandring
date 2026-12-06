@@ -57,11 +57,29 @@ export async function taBortProfilkost(anvandarId: string): Promise<boolean> {
   return !error
 }
 
-/** Döljer eller visar profilens kostbehov i en tur, för ens egen deltagare. */
+/**
+ * Döljer eller visar profilens kostbehov i en tur, för ens egen deltagare. Att dölja är alltid ett eget val (orsak
+ * 'eget'), även när raden redan finns för att någon annan lade till en, så att den aldrig tas bort automatiskt.
+ */
 export async function doljProfilkost(deltagareId: string, dolj: boolean): Promise<boolean> {
   if (!supabase) return false
-  const { error } = dolj
-    ? await supabase.from('profilkost_dold').upsert({ deltagare_id: deltagareId }, { ignoreDuplicates: true })
-    : await supabase.from('profilkost_dold').delete().eq('deltagare_id', deltagareId)
+  if (!dolj) {
+    const { error } = await supabase.from('profilkost_dold').delete().eq('deltagare_id', deltagareId)
+    return !error
+  }
+  const andrad = await supabase.from('profilkost_dold').update({ orsak: 'eget' }).eq('deltagare_id', deltagareId).select('deltagare_id')
+  if (andrad.error) return false
+  if (andrad.data.length > 0) return true
+  const { error } = await supabase.from('profilkost_dold').insert({ deltagare_id: deltagareId })
   return !error
+}
+
+/**
+ * Anropas när man själv öppnar en tur. Tar bort döljningen som kom av att någon annan lade till en (aldrig ett eget
+ * val) och svarar sant när profilens kostbehov just började visas för deltagarna.
+ */
+export async function visaProfilkostITur(turId: string): Promise<boolean> {
+  if (!supabase) return false
+  const { data, error } = await supabase.rpc('visa_profilkost_i_tur', { tur: turId })
+  return !error && data === true
 }

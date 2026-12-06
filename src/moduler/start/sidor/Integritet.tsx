@@ -93,7 +93,8 @@ export function Integritet() {
         </p>
         <p>
           Kostbehov på profilen sparar vi med ett samtycke som du ger en gång, och de följer med in i turerna du är med i. Du kan
-          dölja dem i en viss tur, och det du har fyllt i för en tur gäller före profilen. Du återkallar samtycket genom att ta bort
+          dölja dem i en viss tur, och det du har fyllt i för en tur gäller före profilen. Lägger någon annan till dig i en
+          tur visas de först när du själv har öppnat turen. Du återkallar samtycket genom att ta bort
           dem under Inställningar.
         </p>
         <p>

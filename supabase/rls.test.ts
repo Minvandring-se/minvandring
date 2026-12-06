@@ -228,6 +228,8 @@ describe('funktionerna i public', () => {
     'public.anvand_packmall(uuid, uuid)',
     'public.mejl_pa_igen()',
     'public.stang_av_mejl()',
+    'public.kostbehov_i_tur(uuid)',
+    'public.visa_profilkost_i_tur(uuid)',
   ]
 
   it('anon kan bara anropa förhandsvyn av en inbjudan och avregistreringen från mejl', async () => {
@@ -6824,6 +6826,45 @@ describe('inställningar', () => {
   })
 })
 
+describe('migreringen för kostbehov på profilen, mot befintliga deltagare', () => {
+  const fil = fs.readdirSync(path.join(import.meta.dirname, 'migrations')).find((f) => f.endsWith('_kostbehov_pa_profilen.sql'))!
+  let gammal: PGlite
+  const T = '00000000-0000-4000-8000-0000000000f1'
+
+  beforeAll(async () => {
+    gammal = await nyDatabas((f) => f < fil)
+    // B lades till i A:s tur innan migreringen, och Hunden och Utan konto har inget konto.
+    await gammal.exec(`
+      insert into auth.users (id, email) values ('${A}', 'anna@exempel.se'), ('${B}', 'bo@exempel.se');
+      insert into public.turer (id, namn, skapad_av) values ('${T}', 'Gammal tur', '${A}');
+      insert into public.deltagare (tur_id, user_id, namn, roll, typ) values
+        ('${T}', '${B}', 'Bo', 'editor', 'person'),
+        ('${T}', null, 'Utan konto', 'editor', 'person'), ('${T}', null, 'Hunden', 'editor', 'hund');
+    `)
+    await korMigreringar(gammal, (f) => f >= fil)
+  })
+
+  it('döljer profilens kostbehov för alla befintliga deltagare med konto tills de själva öppnar turen', async () => {
+    const r = await gammal.query<{ user_id: string; orsak: string }>(
+      `select d.user_id, h.orsak from public.profilkost_dold h join public.deltagare d on d.id = h.deltagare_id order by d.user_id`,
+    )
+    expect(r.rows).toEqual([
+      { user_id: A, orsak: 'tillagd' },
+      { user_id: B, orsak: 'tillagd' },
+    ])
+    await gammal.exec(`insert into public.profilkostbehov (user_id, vegansk) values ('${B}', true)`)
+    const somI = <R,>(vem: string, sql: string) =>
+      gammal.transaction(async (tx) => {
+        await tx.exec(`set local role authenticated; set local request.jwt.claim.sub = '${vem}';`)
+        return (await tx.query<R>(sql)).rows
+      })
+    const las = (vem: string) => somI<{ fran_profil: boolean }>(vem, `select fran_profil from public.kostbehov_i_tur('${T}')`)
+    expect(await las(A)).toEqual([])
+    expect(await somI<{ v: boolean }>(B, `select public.visa_profilkost_i_tur('${T}') v`)).toEqual([{ v: true }])
+    expect(await las(A)).toEqual([{ fran_profil: true }])
+  })
+})
+
 describe('migreringen för inställningar, mot befintliga rader', () => {
   const fil = fs.readdirSync(path.join(import.meta.dirname, 'migrations')).find((f) => f.endsWith('_installningar.sql'))!
   let gammal: PGlite
@@ -6988,19 +7029,55 @@ describe('kostbehov på profilen', () => {
     expect(await iTur(KIA, tU)).toEqual([])
   })
 
-  it('är dolda för en tur där en vän lade till en, tills man själv visar dem', async () => {
+  it('är dolda för en tur där en vän lade till en, tills man själv öppnar turen', async () => {
     await db.query(`insert into public.vanskap (user_a, user_b) values (least($1::uuid, $2::uuid), greatest($1::uuid, $2::uuid)) on conflict do nothing`, [KIA, KAJ])
     const tur = await skapaTur(KAJ, 'Tur med vän')
     await som(KAJ, (tx) => tx.query('select public.lagg_till_vanner($1, $2)', [tur, [KIA]]))
     const kia = await deltagareFor(tur, KIA)
     expect(await iTur(KAJ, tur)).toEqual([])
-    expect((await som(KIA, (tx) => tx.query('select deltagare_id from public.profilkost_dold where deltagare_id = $1', [kia]))).rows).toHaveLength(1)
-    // Kaj kan inte visa dem åt Kia.
+    expect((await som(KIA, (tx) => tx.query('select orsak from public.profilkost_dold where deltagare_id = $1', [kia]))).rows).toEqual([{ orsak: 'tillagd' }])
+    // Kaj kan inte visa dem åt Kia, och funktionen gör ingenting för Kaj.
     const borta = await som(KAJ, (tx) => tx.query('delete from public.profilkost_dold where deltagare_id = $1', [kia]))
     expect(borta.affectedRows).toBe(0)
-    await forvantaFel(som(KIA, (tx) => tx.query('update public.profilkost_dold set deltagare_id = deltagare_id')))
-    await som(KIA, (tx) => tx.query('delete from public.profilkost_dold where deltagare_id = $1', [kia]))
+    expect((await som(KAJ, (tx) => tx.query<{ v: boolean }>('select public.visa_profilkost_i_tur($1) v', [tur]))).rows[0].v).toBe(false)
+    expect(await iTur(KAJ, tur)).toEqual([])
+    // Kia sätter aldrig 'tillagd' själv.
+    await forvantaFel(som(KIA, (tx) => tx.query(`update public.profilkost_dold set orsak = 'tillagd' where deltagare_id = $1`, [kia])))
+    // Första gången Kia öppnar turen visas de, och appen får veta det. Andra gången händer inget.
+    expect((await som(KIA, (tx) => tx.query<{ v: boolean }>('select public.visa_profilkost_i_tur($1) v', [tur]))).rows[0].v).toBe(true)
     expect((await iTur(KAJ, tur)).map((r) => [r.deltagare_id, r.fran_profil])).toEqual([[kia, true]])
+    expect((await som(KIA, (tx) => tx.query<{ v: boolean }>('select public.visa_profilkost_i_tur($1) v', [tur]))).rows[0].v).toBe(false)
+  })
+
+  it('ändras aldrig automatiskt när man själv har dolt dem', async () => {
+    const tur = await skapaTur(KAJ, 'Tur med eget val')
+    const kod = await kodFor(tur)
+    await som(KIA, (tx) => tx.query('select public.ga_med($1)', [kod]))
+    const kia = await deltagareFor(tur, KIA)
+    await forvantaFel(som(KIA, (tx) => tx.query(`insert into public.profilkost_dold (deltagare_id, orsak) values ($1, 'tillagd')`, [kia])))
+    await som(KIA, (tx) => tx.query('insert into public.profilkost_dold (deltagare_id) values ($1)', [kia]))
+    expect((await som(KIA, (tx) => tx.query<{ v: boolean }>('select public.visa_profilkost_i_tur($1) v', [tur]))).rows[0].v).toBe(false)
+    expect(await iTur(KAJ, tur)).toEqual([])
+    expect((await som(KIA, (tx) => tx.query('select orsak from public.profilkost_dold where deltagare_id = $1', [kia]))).rows).toEqual([{ orsak: 'eget' }])
+  })
+
+  it('kan inte döljas igen av ägaren med en update av user_id', async () => {
+    await db.query(`insert into public.vanskap (user_a, user_b) values (least($1::uuid, $2::uuid), greatest($1::uuid, $2::uuid)) on conflict do nothing`, [KIA, KAJ])
+    const tur = await skapaTur(KAJ, 'Tur med update')
+    await som(KAJ, (tx) => tx.query('select public.lagg_till_vanner($1, $2)', [tur, [KIA]]))
+    const kia = await deltagareFor(tur, KIA)
+    await som(KIA, (tx) => tx.query('select public.visa_profilkost_i_tur($1)', [tur]))
+    await som(KAJ, (tx) => tx.query('update public.deltagare set user_id = user_id where id = $1', [kia]))
+    expect((await iTur(KAJ, tur)).map((r) => [r.deltagare_id, r.fran_profil])).toEqual([[kia, true]])
+  })
+
+  it('ger falskt när turen har en egen rad eller profilen saknar kostbehov', async () => {
+    await db.query(`insert into public.vanskap (user_a, user_b) values (least($1::uuid, $2::uuid), greatest($1::uuid, $2::uuid)) on conflict do nothing`, [KIM, KAJ])
+    const tur = await skapaTur(KAJ, 'Tur för Kim')
+    await som(KAJ, (tx) => tx.query('select public.lagg_till_vanner($1, $2)', [tur, [KIM]]))
+    // Kim har inga kostbehov på profilen: döljningen tas bort, men det finns inget att säga.
+    expect((await som(KIM, (tx) => tx.query<{ v: boolean }>('select public.visa_profilkost_i_tur($1) v', [tur]))).rows[0].v).toBe(false)
+    expect((await som(KIM, (tx) => tx.query('select 1 from public.profilkost_dold'))).rows).toEqual([])
   })
 
   it('syns när man själv tar över en person utan konto, men aldrig för en person utan konto eller en hund', async () => {
