@@ -9,7 +9,6 @@ export { useNyTur } from './hookar/useNyTur'
 // Används av ramen.
 export { NyTurRuta } from './komponenter/NyTurRuta'
 // Används av mat.
-export { TurFlikar } from './komponenter/TurHuvud'
 // Används av start.
 export { NastaTurKort } from './komponenter/TurKort'
 export type { TurMedDeltagare } from './komponenter/TurKort'

@@ -62,7 +62,8 @@ describe('Maltidsruta', () => {
     const html = ruta({ maltider: [rad('m1', 'pase', 'l')] })
     // Namnet utan märke, ett ord i taget så att det bara bryts mellan ord.
     expect(html).toContain('>Pasta</span> <span class="inline-block max-w-full truncate align-top">med</span> <span class="inline-block max-w-full truncate align-top">vete<')
-    expect(html).toContain('>Alla<')
+    // Att alla äter är det vanliga och står inte i rutan.
+    expect(html).not.toContain('>Alla<')
     expect(html).not.toContain('Test Pasta')
     expect(html).toContain('Passar inte Oscar')
     expect(html).toContain('Lisa bär.')
@@ -112,19 +113,22 @@ describe('Maltidsruta', () => {
 
   it('visar vilka som äter i högerkanten och bäraren vid hovring', () => {
     const html = ruta({ maltider: [rad('m1', 'gryta', 'l')] })
-    expect(html).toContain('>Alla<')
+    expect(html).not.toContain('>Alla<')
     expect(html).toContain('title="Lisa bär"')
-    expect(ruta({ maltider: [rad('m1', 'gryta')], atare: [{ maltid_id: 'm1', deltagare_id: 'l' }] })).toContain('title="Lisa äter"')
-    // Ätarna står före namnet och ryggsäcken med bäraren efter.
-    expect(html.indexOf('>Alla<')).toBeLessThan(html.indexOf('>Gryta<'))
-    expect(html.indexOf('lucide-backpack')).toBeGreaterThan(html.indexOf('>Gryta<'))
+    const enAter = ruta({ maltider: [rad('m1', 'gryta')], atare: [{ maltid_id: 'm1', deltagare_id: 'l' }] })
+    expect(enAter).toContain('title="Lisa äter"')
+    // Ätarna står före namnet och bärarens initial efter, utan ryggsäck. Ryggsäcken står bara för Alla delar.
+    expect(enAter.indexOf('title="Lisa äter"')).toBeLessThan(enAter.indexOf('>Gryta<'))
+    expect(html.indexOf('title="Lisa bär"')).toBeGreaterThan(html.indexOf('>Gryta<'))
+    expect(html).not.toContain('lucide-backpack')
+    expect(ruta({ maltider: [{ ...rad('m1', 'gryta'), alla_delar: true }] })).toContain('lucide-backpack')
     expect(ruta({ maltider: [rad('m1', 'gryta')] })).toContain('title="Ingen bär än"')
   })
 
   it('lägger namnet överst och ätarna och bäraren under i mobil', () => {
     const html = renderToStaticMarkup(<Maltidsruta dag={dag1} maltid="lunch" medMaltid data={{ ...grund, maltider: [rad('m1', 'gryta', 'l')] }} onOppna={inget} />)
-    expect(html.indexOf('>Gryta<')).toBeLessThan(html.indexOf('>Alla<'))
-    expect(html.indexOf('>Alla<')).toBeLessThan(html.indexOf('lucide-backpack'))
+    expect(html).not.toContain('>Alla<')
+    expect(html.indexOf('>Gryta<')).toBeLessThan(html.indexOf('title="Lisa bär"'))
   })
 
   it('ger reservdagens rutor streckad kant och den blågrå ytan, utan rost kostrad', () => {

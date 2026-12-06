@@ -211,12 +211,11 @@ describe('statusen', () => {
       { nyckel: 'barare', text: '3 rätter utan bärare', mal: { typ: 'packning' } },
       { nyckel: 'inkop', text: '5 varor kvar att köpa', mal: { typ: 'inkop' } },
       { nyckel: 'kostbehov', text: 'Ange dina kostbehov', mal: { typ: 'kostbehov' } },
-      { nyckel: 'klara', text: 'Dag 1 klar', mal: null },
     ])
   })
 
-  it('räknar inte reservdagen, och säger när allt är klart', () => {
-    expect(statusdelar([dag1, dag2, reserv], underlag(...fullDag(1), ...fullDag(2)), inget, () => null)).toEqual([{ nyckel: 'klara', text: 'Alla dagar klara', mal: null }])
+  it('räknar inte reservdagen, och visar inte klara dagar', () => {
+    expect(statusdelar([dag1, dag2, reserv], underlag(...fullDag(1), ...fullDag(2)), inget, () => null)).toEqual([])
   })
 
   it('leder till den första måltiden som är tom', () => {

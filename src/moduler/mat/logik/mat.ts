@@ -403,7 +403,7 @@ export function barkolumner(val: string | null): { bars_av: string | null; alla_
 
 /**
  * Vem som bär en rad och på hur många den delas: hela raden av bäraren (null när ingen bär, delas på 1), eller med
- * Alla delar varje ätare lika stor del (delas på antalet ätare). I en måltid är det ens portion och i Snacks och fika
+ * Alla delar varje ätare lika stor del (delas på antalet ätare). I en måltid är det ens portion och i Snacks och basvaror
  * ens egen mängd per person och dag.
  */
 export function barandelar(rad: { bars_av?: string | null; alla_delar?: boolean }, atare: readonly string[]): { barare: string | null; delasPa: number }[] {

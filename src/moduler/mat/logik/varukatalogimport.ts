@@ -37,7 +37,7 @@ export const VARUKOLUMNER = [
 ] as const
 
 /**
- * Sorterna, för snabbvalen i Snacks och fika: ett tryck på Choklad visar alla varor med sorten choklad, också Daim och
+ * Sorterna, för snabbvalen i Snacks och basvaror: ett tryck på Choklad visar alla varor med sorten choklad, också Daim och
  * Snickers. Tom cell betyder ingen sort. Nycklarna står också i migreringen varukatalog_sort, och ett test kontrollerar det.
  */
 export const VARUSORTER = ['choklad', 'godis', 'chips', 'notter', 'torkad_frukt', 'bars', 'dryck'] as const satisfies readonly Varusort[]

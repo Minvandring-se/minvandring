@@ -15,16 +15,16 @@ import { bararText } from '@/moduler/mat/logik/mat'
 export interface Turband {
   saker: readonly Dagsdel[]
   energi: { kcal: number; minst: boolean } | null
-  /** Öppnar Lägg till i Snacks och fika ovanpå dagvyn. null för läsare. */
+  /** Öppnar Lägg till i Snacks och basvaror ovanpå dagvyn. null för läsare. */
   onLaggTill: (() => void) | null
   /** Öppnar panelen för en sak (vem bär och äter) ovanpå dagvyn. null för läsare. */
   onVem: ((id: string) => void) | null
 }
 
 /**
- * Snacks och fika under dagens måltider, i samma stil som måltidskolumnerna: grå yta och ram, rubriken med kaffekoppen
+ * Snacks och basvaror under dagens måltider, i samma stil som måltidskolumnerna: grå yta och ram, rubriken med kaffekoppen
  * och energin som etikett till höger, sakerna som vita kort med namnet, dagens del per person ("50 g per person", eller
- * "bara Oscar" när bara en äter) och bäraren, och Lägg till som sista kort med streckad ram. Rubriken öppnar Snacks och fika, ett kort öppnar samma
+ * "bara Oscar" när bara en äter) och bäraren, och Lägg till som sista kort med streckad ram. Rubriken öppnar Snacks och basvaror, ett kort öppnar samma
  * panel som raden där ovanpå dagvyn, och Lägg till lägger till utan att lämna dagen. Personfiltret gäller: med en vald
  * person bara det hen äter och hens energi.
  */

@@ -1,7 +1,7 @@
 // Nästa steg överst på turens översikt: det gruppen faktiskt behöver göra härnäst i just den här turen.
 import { maltidsAdress, maltidsord, type Matstatus } from '@/moduler/mat'
 import { hallIhop, uppraknade } from '@/lib/texter'
-import { turdelAdress } from './turdelar'
+import { turdelAdress, type Turdel } from './turdelar'
 
 export interface Steg {
   nyckel: 'datum' | 'bjud-in' | 'etapper' | 'natter' | 'gemensamt' | 'mat' | 'uppgifter'
@@ -38,6 +38,26 @@ export const MAX_STEG = 4
  * och packrader. Tom lista när inget är kvar eller turen har varit.
  */
 export function nastaSteg(d: Stegdata): Steg[] {
+  return allaSteg(d).slice(0, MAX_STEG)
+}
+
+/** Fliken där ett steg görs, för pricken på turens flikar. Datum, Bjud in och ens uppgifter görs på översikten. */
+const STEGFLIK: Record<Steg['nyckel'], Turdel> = {
+  datum: 'oversikt',
+  'bjud-in': 'oversikt',
+  uppgifter: 'oversikt',
+  etapper: 'etapper',
+  natter: 'etapper',
+  gemensamt: 'packning',
+  mat: 'mat',
+}
+
+/** Flikarna där något behöver göras, räknat på alla steg och inte bara de som får plats i Nästa steg. */
+export function flikarAttGora(d: Stegdata): Set<Turdel> {
+  return new Set(allaSteg(d).map((s) => STEGFLIK[s.nyckel]))
+}
+
+function allaSteg(d: Stegdata): Steg[] {
   if (d.avslutad) return []
   const ut: Steg[] = []
   const oversikt = turdelAdress(d.turId, 'oversikt')
@@ -82,5 +102,5 @@ export function nastaSteg(d: Stegdata): Steg[] {
       till: `${oversikt}#att-gora`,
     })
 
-  return ut.slice(0, MAX_STEG)
+  return ut
 }

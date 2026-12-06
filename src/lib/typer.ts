@@ -235,7 +235,7 @@ export interface Matprodukt {
 }
 
 /** Kategorierna i varukatalogen. Nycklarna står också i migreringen varukatalog. */
-/** Sorten för snabbvalen i Snacks och fika. Samma som checken på varukatalog.sort. */
+/** Sorten för snabbvalen i Snacks och basvaror. Samma som checken på varukatalog.sort. */
 export type Varusort = 'choklad' | 'godis' | 'chips' | 'notter' | 'torkad_frukt' | 'bars' | 'dryck'
 
 export type Varukategori = 'brod' | 'frukost' | 'ost_mejeri' | 'korv_chark' | 'snabbmat' | 'tuber_smaksattning' | 'mellanmal' | 'drycker'
@@ -269,7 +269,7 @@ export interface Varukatalogvara {
   pris_sek_ca: number | null
   pris_kalla: string | null
   kalla: string
-  /** Sorten för snabbvalen i Snacks och fika, eller null. */
+  /** Sorten för snabbvalen i Snacks och basvaror, eller null. */
   sort: Varusort | null
 }
 

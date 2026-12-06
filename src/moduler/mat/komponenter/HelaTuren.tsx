@@ -128,11 +128,17 @@ export function HelaTuren({
       )}
 
       {data.kanAndra && (
-        // Det runda gula plusset som i måltiderna, i nedre högra hörnet. Tryckytan är 44 px.
+        // Plusset i nedre högra hörnet: gult när listan är tom, annars diskret grått som i måltiderna. Tryckytan är 44 px.
         <IkonKnapp etikett={`Lägg till i ${SNACKS_OCH_FIKA}`} onClick={() => onLaggTill(null)} className="group/plus absolute right-1 bottom-1">
-          <span className="flex size-8 items-center justify-center rounded-full bg-hjortron text-yta-stark transition-transform group-hover/plus:scale-110">
-            <Plus className="size-5" strokeWidth={2.5} aria-hidden />
-          </span>
+          {rader.length === 0 ? (
+            <span className="flex size-8 items-center justify-center rounded-full bg-hjortron text-yta-stark transition-transform group-hover/plus:scale-110">
+              <Plus className="size-5" strokeWidth={2.5} aria-hidden />
+            </span>
+          ) : (
+            <span className="flex size-8 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors group-hover/plus:bg-primary-soft group-hover/plus:text-primary group-focus-visible/plus:bg-primary-soft group-focus-visible/plus:text-primary">
+              <Plus className="size-4" strokeWidth={2.25} aria-hidden />
+            </span>
+          )}
         </IkonKnapp>
       )}
 

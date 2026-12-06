@@ -432,22 +432,13 @@ export type Statusmal = { typ: 'maltid'; dag: number; maltid: Maltid; rattId?: s
 export interface Statusdel {
   nyckel: string
   text: string
-  /** Utan mål är delen bara en upplysning (klara dagar). */
-  mal: Statusmal | null
+  mal: Statusmal
   /** Inget fel än, bara något att göra (en tur utan rätter). Pricken är grå. */
   neutral?: boolean
 }
 
-/** "Dag 3 klar", "Dag 1 och 3 klara", och "Alla dagar klara". */
-function klaraText(klara: readonly Matdag[], totalt: number): string {
-  if (klara.length === totalt && totalt > 1) return 'Alla dagar klara'
-  const nummer = klara.map((d) => String(d.dag))
-  if (nummer.length === 1) return `Dag ${nummer[0]} klar`
-  return `Dag ${nummer.slice(0, -1).join(', ')} och ${nummer.at(-1)} klara`
-}
-
 /**
- * Statusraden: det som behöver göras, det viktigaste först, där varje del leder dit det löses, och sist de klara dagarna.
+ * Statusraden: det som behöver göras, det viktigaste först, där varje del leder dit det löses. Klara dagar står inte med.
  * Ordningen: någon saknar mat, rätten passar inte, okänt innehåll, rätter utan bärare, varor kvar att köpa. Reservdagarna
  * räknas inte.
  * veckodag ger dagens namn i text, till exempel "lördag", eller null när turen saknar datum.
@@ -461,7 +452,6 @@ export function statusdelar(
   const vandring = dagar.filter((d) => !d.reserv)
   const lagen = vandring.map((d) => dagslage(d, u))
   const ut: Statusdel[] = []
-  const klara = vandring.filter((d) => dagsstatus(d, u).klar)
   const tomma = lagen.flatMap((l) => l.tomma.map((maltid) => ({ dag: l.dag, maltid })))
   if (tomma.length > 0)
     ut.push(
@@ -499,7 +489,6 @@ export function statusdelar(
   if (ovrigt.utanBarare > 0) ut.push({ nyckel: 'barare', text: ovrigt.utanBarare === 1 ? '1 rätt utan bärare' : `${ovrigt.utanBarare} rätter utan bärare`, mal: { typ: 'packning' } })
   if (ovrigt.attKopa > 0) ut.push({ nyckel: 'inkop', text: ovrigt.attKopa === 1 ? '1 vara kvar att köpa' : `${ovrigt.attKopa} varor kvar att köpa`, mal: { typ: 'inkop' } })
   if (ovrigt.egnaKostbehovSaknas) ut.push({ nyckel: 'kostbehov', text: 'Ange dina kostbehov', mal: { typ: 'kostbehov' } })
-  if (klara.length > 0) ut.push({ nyckel: 'klara', text: klaraText(klara, vandring.length), mal: null })
   return ut
 }
 

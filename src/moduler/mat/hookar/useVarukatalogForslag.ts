@@ -36,7 +36,7 @@ export function useVarukatalogForslag(sok: string, max = 3): Katalogforslag[] {
 const sorter = new Map<Varusort, Promise<Katalogforslag[]>>()
 
 /**
- * Alla varor av en sort i varukatalogen, för snabbvalen i Snacks och fika, i märkenas och namnens ordning. Hämtas en
+ * Alla varor av en sort i varukatalogen, för snabbvalen i Snacks och basvaror, i märkenas och namnens ordning. Hämtas en
  * gång per sort. null medan de hämtas, och en tom lista när det inte gick.
  */
 export function useVarukatalogSort(sort: Varusort | null): Katalogforslag[] | null {

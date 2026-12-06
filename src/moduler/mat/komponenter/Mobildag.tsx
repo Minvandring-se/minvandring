@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils'
 
 /**
  * Matsedeln i mobil: en dag i taget, med en knapp per dag överst. En dag där något saknas har en rostprick. Med turen
- * står knappen Fika (Snacks och fika, ?dag=turen) efter vandringsdagarna och före reservdagarna, och när den är vald visas den i stället för
+ * står knappen Snacks (Snacks och basvaror, ?dag=turen) efter vandringsdagarna och före reservdagarna, och när den är vald visas den i stället för
  * dagen. Under en vandringsdags måltider står Hela turen som ett smalt band.
  */
 export function Mobildag({
@@ -53,7 +53,7 @@ export function Mobildag({
       )}
     >
       <span className="font-semibold" aria-hidden>
-        Fika
+        Snacks
       </span>
       <span className="sr-only">{SNACKS_OCH_FIKA}</span>
     </button>

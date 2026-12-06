@@ -10,8 +10,9 @@ type Storlek = 'liten' | 'stor'
 const CIRKEL: Record<Storlek, string> = { liten: 'size-[18px] text-[10px]', stor: 'size-6 text-[11px]' }
 
 /**
- * Vilka som äter, till vänster i en rad: en liten etikett "Alla", initialerna i personfärgen för en eller två, eller
- * "3 av 4". Var och en äter flera: "3 var" efter. Dekoration: raden säger samma sak för skärmläsare.
+ * Vilka som äter, till vänster i en rad: initialerna i personfärgen för en eller två, eller "3 av 4". Var och en äter
+ * flera: "3 var" efter. Att alla äter är det vanliga: i rutnätets små rutor står då ingenting (eller bara "2 var"), i
+ * dagvyns rader en liten etikett "Alla". Dekoration: raden säger samma sak för skärmläsare.
  */
 export function Atare({
   visning,
@@ -26,7 +27,7 @@ export function Atare({
 }) {
   return (
     <span aria-hidden className="flex shrink-0 items-center gap-1 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
-      {visning.typ === 'alla' && <Bricka className={cn('px-2 py-0', storlek === 'liten' ? 'text-[11px]' : 'text-xs')}>Alla</Bricka>}
+      {visning.typ === 'alla' && storlek === 'stor' && <Bricka className="px-2 py-0 text-xs">Alla</Bricka>}
       {visning.typ === 'personer' && (
         <span className="flex gap-0.5">
           {visning.personer.map((id) => (
@@ -42,9 +43,9 @@ export function Atare({
 }
 
 /**
- * Vem som bär, till höger i en rad: en liten ryggsäck och bärarens initial i personfärgen, "Alla delar" när var och en
- * bär sin del, eller en streckad ring med "?" när ingen bär. Hovring säger "Adde bär". Dekoration: raden säger samma
- * sak för skärmläsare.
+ * Vem som bär, till höger i en rad: bärarens initial i personfärgen, "Alla delar" med en liten ryggsäck när var och en
+ * bär sin del, eller en streckad ring med "?" när ingen bär. I dagvyns rader står ryggsäcken alltid. Hovring säger
+ * "Adde bär". Dekoration: raden säger samma sak för skärmläsare.
  */
 export function Barare({
   barare,
@@ -65,7 +66,7 @@ export function Barare({
   const title = [...barare.slice(0, 2).map((id) => (id === ALLA_DELAR ? 'Var och en bär sin del' : `${namnFor(id)} bär`)), ...(ingen ? ['Ingen bär än'] : [])].join(', ')
   return (
     <span aria-hidden title={title} className="flex shrink-0 items-center gap-0.5">
-      <Backpack className={cn('shrink-0 text-muted-foreground', storlek === 'liten' ? 'size-3.5' : 'size-4')} />
+      {(storlek === 'stor' || barare.includes(ALLA_DELAR)) && <Backpack className={cn('shrink-0 text-muted-foreground', storlek === 'liten' ? 'size-3.5' : 'size-4')} />}
       {barare.slice(0, 2).map((id) =>
         id === ALLA_DELAR ? (
           // I rutnätets små rutor står orden på två rader, så att rättens namn får plats.

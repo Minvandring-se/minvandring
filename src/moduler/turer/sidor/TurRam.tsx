@@ -5,7 +5,8 @@ import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { Tillbaka } from '@/moduler/turer/komponenter/Tillbaka'
 import type { TurKontext } from '@/moduler/turer/komponenter/turKontext'
-import { TurHuvud } from '@/moduler/turer/komponenter/TurHuvud'
+import { TurHuvud, Turrad, TurVerktyg } from '@/moduler/turer/komponenter/TurHuvud'
+import { useFlikprickar } from '@/moduler/turer/hookar/useFlikprickar'
 import { AndraTurPanel } from '@/moduler/turer/komponenter/AndraTurPanel'
 import { useDetaljParam } from '@/hooks/useDetaljParam'
 import { kanAndra } from '@/moduler/turer/logik/roller'
@@ -126,13 +127,52 @@ function Ram({ id }: { id: string | undefined }) {
     uppdateraDeltagare,
   }
 
+  return <Turvy kontext={kontext} aktiv={aktiv} utskrift={utskrift} profilkostVisas={profilkostVisas} onProfilkostKlar={() => setProfilkostVisas(false)} andra={andra} datum={datum} />
+}
+
+/**
+ * Turen när den är hämtad. Från sm står verktygsraden (flikarna, Skriv ut, Bjud in och Ändra) överst och sedan huvudet,
+ * i mobil står huvudet först. Översikten har det stora huvudet med bilden, de andra flikarna den smala turraden.
+ */
+function Turvy({
+  kontext,
+  aktiv,
+  utskrift,
+  profilkostVisas,
+  onProfilkostKlar,
+  andra,
+  datum,
+}: {
+  kontext: TurKontext
+  aktiv: ReturnType<typeof aktivTurdel>
+  utskrift: boolean
+  profilkostVisas: boolean
+  onProfilkostKlar: () => void
+  andra: ReturnType<typeof useDetaljParam>
+  datum: ReturnType<typeof useDetaljParam>
+}) {
+  const { tur, deltagare, minRoll, mittUserId, setTur } = kontext
+  const prickar = useFlikprickar(tur, deltagare, minRoll, mittUserId, aktiv)
+  const minDeltagare = deltagare.find((d) => d.user_id === mittUserId)
+
   return (
-    <div className="space-y-5 lg:space-y-6">
-      {/* Fliken Mat har ett eget, kompakt huvud med matplanens läge, så att maten syns direkt i mobil. */}
-      {aktiv !== 'mat' && !utskrift && <TurHuvud tur={tur} deltagare={deltagare} minRoll={kontext.minRoll} />}
-      {profilkostVisas && minDeltagare && <ProfilkostVisas deltagareId={minDeltagare.id} onKlar={() => setProfilkostVisas(false)} />}
-      <Outlet context={kontext} />
-      {kanAndra(kontext.minRoll) &&
+    <div className="flex flex-col gap-5 lg:gap-6">
+      {!utskrift && <TurVerktyg tur={tur} minRoll={minRoll} prickar={prickar} className="order-2 sm:order-1" />}
+      {!utskrift &&
+        (aktiv === 'oversikt' ? (
+          <TurHuvud tur={tur} deltagare={deltagare} minRoll={minRoll} className="order-1 sm:order-2" />
+        ) : (
+          <Turrad tur={tur} bytTill={aktiv === 'mat' ? '/matplanering' : '/turer'} className="order-1 sm:order-2" />
+        ))}
+      {profilkostVisas && minDeltagare && (
+        <div className="order-3">
+          <ProfilkostVisas deltagareId={minDeltagare.id} onKlar={onProfilkostKlar} />
+        </div>
+      )}
+      <div className="order-4">
+        <Outlet context={kontext} />
+      </div>
+      {kanAndra(minRoll) &&
         (andra.id ? (
           <AndraTurPanel tur={tur} onSparad={setTur} onStang={andra.stang} />
         ) : (
