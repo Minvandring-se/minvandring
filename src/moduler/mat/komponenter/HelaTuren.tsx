@@ -7,7 +7,7 @@ import { Angra } from '@/moduler/mat/komponenter/Dagvy'
 import type { Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
 import { HELA_TUREN_IKON } from '@/moduler/mat/komponenter/maltidsikon'
 import { Rattnamn } from '@/moduler/mat/komponenter/Rattnamn'
-import { SNABBVAL, turmangd, type Snabbval } from '@/moduler/mat/logik/helaTuren'
+import { SNABBVAL, SNACKS_OCH_FIKA, SNACKS_TEXT, turmangd, type Snabbval } from '@/moduler/mat/logik/helaTuren'
 import { atareFor } from '@/moduler/mat/logik/mat'
 import { atarvisning, atesAv, kortnamn } from '@/moduler/mat/logik/matsedel'
 import type { Ingrediens, Turmatrad } from '@/lib/typer'
@@ -51,7 +51,7 @@ export function HelaTuren({
   return (
     <section
       aria-labelledby={utanRubrik ? undefined : 'hela-turen'}
-      aria-label={utanRubrik ? 'Hela turen' : undefined}
+      aria-label={utanRubrik ? SNACKS_OCH_FIKA : undefined}
       className="relative rounded-ruta border border-border bg-card"
     >
       <div className="flex min-w-0 items-center gap-3 px-4 pt-3 pb-2">
@@ -59,10 +59,10 @@ export function HelaTuren({
         <div className="min-w-0">
           {!utanRubrik && (
             <h2 id="hela-turen" className="text-lg">
-              Hela turen
+              {SNACKS_OCH_FIKA}
             </h2>
           )}
-          <p className="text-sm text-muted-foreground">Snacks, fika och basvaror. Räknas inte på någon dag.</p>
+          <p className="text-sm text-muted-foreground">{SNACKS_TEXT}</p>
         </div>
       </div>
 
@@ -129,7 +129,7 @@ export function HelaTuren({
 
       {data.kanAndra && (
         // Det runda gula plusset som i måltiderna, i nedre högra hörnet. Tryckytan är 44 px.
-        <IkonKnapp etikett="Lägg till i Hela turen" onClick={() => onLaggTill(null)} className="group/plus absolute right-1 bottom-1">
+        <IkonKnapp etikett={`Lägg till i ${SNACKS_OCH_FIKA}`} onClick={() => onLaggTill(null)} className="group/plus absolute right-1 bottom-1">
           <span className="flex size-8 items-center justify-center rounded-full bg-hjortron text-yta-stark transition-transform group-hover/plus:scale-110">
             <Plus className="size-5" strokeWidth={2.5} aria-hidden />
           </span>

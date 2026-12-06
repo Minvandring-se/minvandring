@@ -141,7 +141,13 @@ function Packvy({ lista, laddaOm }: { lista: Packlista; laddaOm: () => Promise<v
       {/* Utan vandringsdagar finns ingen matplan att bära. */}
       {dagar.length > 0 &&
         (mat.lage.lage === 'klar' ? (
-          <VemBarMaten plan={mat.lage.plan} dagar={dagar} laddaOm={mat.laddaOm} />
+          <VemBarMaten
+            plan={mat.lage.plan}
+            dagar={dagar}
+            laddaOm={mat.laddaOm}
+            // Utrustningen är basvikten och förbrukningen, med det gemensamma och Alltid med, men utan maten.
+            utrustning={new Map(personvikter.map((p) => [p.id, { gram: p.vikt.bas + p.vikt.forbrukas, saknas: p.vikt.saknas }]))}
+          />
         ) : mat.lage.lage === 'laddar' ? (
           <Laddar text="Hämtar matplanen">
             <Skelett className="h-48 rounded-yta" />

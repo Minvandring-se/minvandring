@@ -1,3 +1,4 @@
+import { SNACKS_OCH_FIKA } from '@/moduler/mat/logik/helaTuren'
 import { Fragment, type ReactNode } from 'react'
 import { Maltidsruta, type Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
 import { Dagsstatus } from '@/moduler/mat/komponenter/Matrutnat'
@@ -10,7 +11,7 @@ import { cn } from '@/lib/utils'
 
 /**
  * Matsedeln i mobil: en dag i taget, med en knapp per dag överst. En dag där något saknas har en rostprick. Med turen
- * står knappen Turen efter vandringsdagarna och före reservdagarna, och när den är vald visas Hela turen i stället för
+ * står knappen Fika (Snacks och fika, ?dag=turen) efter vandringsdagarna och före reservdagarna, och när den är vald visas den i stället för
  * dagen. Under en vandringsdags måltider står Hela turen som ett smalt band.
  */
 export function Mobildag({
@@ -52,12 +53,9 @@ export function Mobildag({
       )}
     >
       <span className="font-semibold" aria-hidden>
-        Turen
+        Fika
       </span>
-      <span className="sr-only">Hela turen, snacks och basvaror</span>
-      <span className="text-xs" aria-hidden>
-        Snacks
-      </span>
+      <span className="sr-only">{SNACKS_OCH_FIKA}</span>
     </button>
   )
   return (
@@ -97,7 +95,7 @@ export function Mobildag({
       </div>
       {turenVald ? (
         <>
-          <h2 className="text-xl">Hela turen</h2>
+          <h2 className="text-xl">{SNACKS_OCH_FIKA}</h2>
           {turen!.innehall}
         </>
       ) : (

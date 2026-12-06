@@ -5,7 +5,7 @@ import { sattBarare, slappRader, taRader, type Matplan } from '@/moduler/mat/hoo
 import { matviktPerBarare } from '@/moduler/mat/logik/handlingslista'
 import { harReservmat, inkopsadress, vemBarVad, type Barrad, type Matdag } from '@/moduler/mat/logik/mat'
 import { kortnamn } from '@/moduler/mat/logik/matsedel'
-import { barradVikt, fordelaJamnt, ingenBar, medBarare, VEM_BAR_MATEN, type Fordelning } from '@/moduler/mat/logik/vemBar'
+import { barradVikt, fordelaJamnt, ingenBar, lattast, medBarare, VEM_BAR_MATEN, viktPerPerson, type Fordelning } from '@/moduler/mat/logik/vemBar'
 import { kanAndra as rollKanAndra, useTur } from '@/moduler/turer'
 import { personfarger } from '@/lib/personfarg'
 
@@ -14,7 +14,18 @@ import { personfarger } from '@/lib/personfarg'
  * inköpslistan och matsedeln följer med. Det man trycker på syns direkt, innan planen har hämtats om, och går att
  * ångra. Statusraden i matfliken leder hit med #vem-bar-maten.
  */
-export function VemBarMaten({ plan, dagar, laddaOm }: { plan: Matplan; dagar: readonly Matdag[]; laddaOm: () => Promise<void> }) {
+export function VemBarMaten({
+  plan,
+  dagar,
+  laddaOm,
+  utrustning,
+}: {
+  plan: Matplan
+  dagar: readonly Matdag[]
+  laddaOm: () => Promise<void>
+  /** Utrustningen varje person bär enligt packlistan (gemensamt och Alltid med inräknat), och saknade vikter. */
+  utrustning: ReadonlyMap<string, { gram: number; saknas: number }>
+}) {
   const { tur, deltagare, minRoll, mittUserId } = useTur()
   const kanAndra = rollKanAndra(minRoll)
   const mitt = deltagare.find((d) => d.user_id === mittUserId)?.id ?? null
@@ -29,6 +40,8 @@ export function VemBarMaten({ plan, dagar, laddaOm }: { plan: Matplan; dagar: re
   const rader = vemBarVad(visad, dagar)
   const saknar = ingenBar(visad, dagar)
   const vikter = matviktPerBarare(visad, dagar, personIds).perBarare
+  const viktFor = (r: Barrad) => barradVikt(r, visad, personIds, vandringsdagar)
+  const personvikter = viktPerPerson(personIds, vikter, utrustning, rader, viktFor)
   const [forslag, setForslag] = useState<Fordelning[] | null>(null)
   const [angring, setAngring] = useState<Angring | null>(null)
   const [sparar, setSparar] = useState(false)
@@ -94,8 +107,9 @@ export function VemBarMaten({ plan, dagar, laddaOm }: { plan: Matplan; dagar: re
         saknar={saknar}
         personer={personer}
         farger={personfarger(personIds)}
-        vikter={vikter}
-        viktFor={(r) => barradVikt(r, visad, personIds, vandringsdagar)}
+        personvikter={personvikter}
+        lattast={lattast(personvikter, personIds)}
+        viktFor={viktFor}
         namn={namn}
         reservmat={harReservmat(plan, dagar)}
         inkopslista={inkopsadress(tur.id)}
@@ -112,7 +126,8 @@ export function VemBarMaten({ plan, dagar, laddaOm }: { plan: Matplan; dagar: re
         }}
         onForesla={() => {
           setAngring(null)
-          setForslag(fordelaJamnt(saknar, visad, personIds, vandringsdagar, vikter))
+          // Fördela jämnt räknar på totalvikten, med utrustningen.
+          setForslag(fordelaJamnt(saknar, visad, personIds, vandringsdagar, new Map([...personvikter].map(([p, v]) => [p, v.totalt]))))
         }}
         onAnvand={() => void anvand()}
         onAvbryt={() => setForslag(null)}

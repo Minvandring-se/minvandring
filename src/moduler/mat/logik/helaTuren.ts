@@ -7,6 +7,10 @@ import { atareFor, formateraKcal, gramFor, rattPerPortion, tolkaTal, turportione
 import { gramPerEnhet } from './vanligaIngredienser'
 import { summeraMangder } from './handlingslista'
 
+/** Namnet på Hela turen i appen, och texten under rubriken. I koden och adressen (?dag=turen) heter den fortfarande turen. */
+export const SNACKS_OCH_FIKA = 'Snacks och fika'
+export const SNACKS_TEXT = 'Kaffe, godis, nötter, kryddor och annat som ska räcka hela turen.'
+
 /**
  * Ett snabbval: namnet på saken, den vanliga ingrediensen den kopplas till, så att energi och vikt följer med, och en
  * förifylld mängd per person och vandringsdag.
@@ -160,6 +164,8 @@ export interface Dagsdel {
   mangd: string | null
   /** Den enda som äter saken, när turen har flera personer. Annars null. */
   ensam: string | null
+  /** Deltagaren som bär saken, eller null. */
+  barsAv: string | null
 }
 
 /**
@@ -180,7 +186,7 @@ export function helaTurenPaDagen(data: Matdata, personer: readonly string[], van
       const mangder = data.ingredienser
         .filter((i) => i.ratt_id === m.ratt_id && i.mangd !== null && i.enhet !== null)
         .map((i) => ({ mangd: i.mangd! * del, enhet: i.enhet! }))
-      return [{ id: m.id, rattId: m.ratt_id, mangd: mangder.length > 0 ? summeraMangder(mangder) : null, ensam: atare.length === 1 && personer.length > 1 ? atare[0] : null }]
+      return [{ id: m.id, rattId: m.ratt_id, mangd: mangder.length > 0 ? summeraMangder(mangder) : null, ensam: atare.length === 1 && personer.length > 1 ? atare[0] : null, barsAv: m.bars_av ?? null }]
     })
   return { saker, energi: saker.length > 0 ? helaTurensEnergi(data, personer, dagar, visa) : null }
 }

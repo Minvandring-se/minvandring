@@ -22,7 +22,7 @@ import { useTurensSkafferi } from '@/moduler/mat/hookar/useTurensSkafferi'
 import { aterstallRad, aterstallTurrad, bockaInkop, laggIHelaTuren, sattAtare, sattAvdelning, sattBarare, sattDelas, sparaKostbehov, taBortKostbehov, taBortUrMaltid, useMatplan, type Matplan } from '@/moduler/mat/hookar/useMatplan'
 import { HelaTuren } from '@/moduler/mat/komponenter/HelaTuren'
 import { LaggTillHelaTuren } from '@/moduler/mat/komponenter/LaggTillHelaTuren'
-import { helaTurenPaDagen, helaTurensEnergi, type Snabbval } from '@/moduler/mat/logik/helaTuren'
+import { helaTurenPaDagen, helaTurensEnergi, SNACKS_OCH_FIKA, type Snabbval } from '@/moduler/mat/logik/helaTuren'
 import { ingenBar, VEM_BAR_MATEN } from '@/moduler/mat/logik/vemBar'
 import { useDetaljParam } from '@/hooks/useDetaljParam'
 import type { Kostinfo } from '@/moduler/mat/logik/kost'
@@ -361,6 +361,8 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
             turband={{
               ...helaTurenPaDagen(plan, personIds, dagar.filter((d) => !d.reserv).length, data.visa),
               onLaggTill: kanAndra ? () => setLaggerTur({ start: null }) : null,
+              // Panelen öppnas ovanpå dagvyn, som står kvar efter Spara och Avbryt.
+              onVem: kanAndra ? (id) => setVemTur(plan.turmat.find((m) => m.id === id) ?? null) : null,
             }}
             helaTuren={(utanRubrik) => (
               <HelaTuren
@@ -464,7 +466,7 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
       {vemTur && (
         <RadPanel
           rubrik={plan.ratter.find((r) => r.id === vemTur.ratt_id)?.namn ?? 'Saken'}
-          undertext="Hela turen"
+          undertext={SNACKS_OCH_FIKA}
           personer={folk.personer}
           farger={folk.farger}
           barsAv={vemTur.bars_av ?? null}
@@ -494,7 +496,7 @@ function Matplanvy({ plan, dagar, laddaOm }: { plan: Matplan; dagar: Dag[]; ladd
           plan={plan}
           rattId={andrarTur.ratt_id}
           portioner={1}
-          sammanhang={andrarTur.delas ? 'Hela turen, mängden för hela gruppen' : 'Hela turen, mängden per person och dag'}
+          sammanhang={`${SNACKS_OCH_FIKA}, mängden ${andrarTur.delas ? 'för hela gruppen' : 'per person och dag'}`}
           laddaOm={laddaOm}
           onStang={() => setAndrarTur(null)}
         />

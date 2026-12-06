@@ -35,7 +35,7 @@ export function Matsummering({
   /** Energin i Hela turen per person och vandringsdag, eller null när Hela turen är tom. */
   helaTuren?: { kcal: number; minst: boolean } | null
 }) {
-  const turtext = helaTuren && `plus Hela turen, ${helaTuren.minst ? 'minst' : 'ca'} ${formateraKcal(helaTuren.kcal)} per person och dag`
+  const turtext = helaTuren && `plus snacks och fika, ${helaTuren.minst ? 'minst' : 'ca'} ${formateraKcal(helaTuren.kcal)} per person och dag`
   const { snittKcal, lagsta, snittProteinG, saknadeMaltider } = summering
   const meningar = saknasMeningar(saknade)
   const lagstaNamn = lagsta?.olika ? namnFor(lagsta.person) : undefined
@@ -78,7 +78,7 @@ export function Matsummering({
           { etikett: 'Matvikt', varde: formateraVikt(totaltG) },
         ]}
       />
-      {turtext && <p className="text-sm text-muted-foreground first-letter:uppercase">{turtext}. Snacks, fika och basvaror räknas inte på någon dag.</p>}
+      {turtext && <p className="text-sm text-muted-foreground first-letter:uppercase">{turtext}. Snacks och fika räknas inte på någon dag.</p>}
       {saknadeMaltider > 0 && (
         <p className="font-medium text-accent-strong">
           {saknadeMaltider === 1 ? 'En måltid saknas.' : `${saknadeMaltider} måltider saknas.`} Frukost, lunch och middag räknas, inte mellanmål och reservdagar.
