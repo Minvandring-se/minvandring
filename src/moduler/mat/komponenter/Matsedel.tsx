@@ -7,6 +7,7 @@ import { Maltidskolumn, type Maltidsatgarder } from '@/moduler/mat/komponenter/M
 import type { Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
 import { Matrutnat } from '@/moduler/mat/komponenter/Matrutnat'
 import { Mobildag } from '@/moduler/mat/komponenter/Mobildag'
+import { HelaTurenBand, type Turband } from '@/moduler/mat/komponenter/HelaTurenBand'
 import { Personfilter } from '@/moduler/mat/komponenter/Personfilter'
 import { Button } from '@/components/ui/button'
 import { Panel } from '@/components/ui/panel'
@@ -43,6 +44,7 @@ export function Matsedel({
   onAterstall,
   energi,
   helaTuren,
+  turband,
 }: {
   dagar: readonly Matdag[]
   data: Matsedelsdata
@@ -61,6 +63,8 @@ export function Matsedel({
   energi: (dag: Matdag) => { kcal: number; minst: boolean } | null
   /** Hela turen, med eller utan rubrik (i mobil står rubriken ovanför). */
   helaTuren?: (utanRubrik: boolean) => ReactNode
+  /** Hela turen som bandet under dagens måltider, i dagvyn och i mobil. */
+  turband?: Turband
 }) {
   const dator = useMinBredd(64)
   const [sok, setSok] = useSearchParams()
@@ -143,8 +147,15 @@ export function Matsedel({
   const meddelande = borttagen ? `${borttagen.namn} togs bort.` : ''
   const kolumnAtgarder: Maltidsatgarder = { ...atgarder, onTaBort: (rad) => void taBort(rad) }
 
-  // Fokus tillbaka till rutan man öppnade från, eller till dagens första ruta.
-  const aterfokus = () => (oppen ? document.getElementById(maltidsrutaId(oppen.dag.dag, oppen.maltid ?? 'frukost')) : null)
+  // Fokus tillbaka till rutan man öppnade från, eller till dagens första ruta. Från bandet går fokus till Hela turen.
+  const tillTuren = useRef(false)
+  const aterfokus = () => {
+    if (tillTuren.current) {
+      tillTuren.current = false
+      return document.getElementById('hela-turen')?.closest('section')?.querySelector<HTMLElement>('button') ?? null
+    }
+    return oppen ? document.getElementById(maltidsrutaId(oppen.dag.dag, oppen.maltid ?? 'frukost')) : null
+  }
 
   // Personfiltret, när turen har fler än en person.
   const flera = data.personer.length > 1
@@ -162,6 +173,7 @@ export function Matsedel({
   )
 
   if (!dator) {
+    const band = turband && <HelaTurenBand band={turband} data={data} onOppna={() => andraSok('dag', 'turen')} />
     const blad = oppen?.maltid ? { dag: oppen.dag, maltid: oppen.maltid } : null
     const fore = blad && grannmaltid(dagar, blad.dag.dag, blad.maltid, -1)
     const efter = blad && grannmaltid(dagar, blad.dag.dag, blad.maltid, 1)
@@ -178,6 +190,7 @@ export function Matsedel({
             onDag={(d) => andraSok('dag', String(d.dag))}
             onOppna={(d, maltid) => oppnaDag(rutnyckel(d.dag, maltid))}
             onSnabbLagg={(d, maltid) => atgarder.onLaggTill(d, maltid)}
+            band={band}
           />
         </div>
         {blad && (
@@ -274,6 +287,19 @@ export function Matsedel({
           markerad={markerad?.nyckel ?? null}
           onUtfall={vaxla}
           fot={angraRad || undefined}
+          band={
+            turband && (
+              <HelaTurenBand
+                band={turband}
+                data={data}
+                onOppna={() => {
+                  // Dagvyn stängs, och fokus och sidan går till Hela turen under dagarna.
+                  tillTuren.current = true
+                  stang()
+                }}
+              />
+            )
+          }
           energi={energi(oppen.dag)}
           meddelande={meddelande}
           aterfokus={aterfokus}

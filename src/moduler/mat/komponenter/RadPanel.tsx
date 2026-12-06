@@ -2,6 +2,7 @@ import { Pencil, Trash2 } from 'lucide-react'
 import { useId, useState } from 'react'
 import { VemAterOchBar, type Person } from '@/moduler/mat/komponenter/VemAterOchBar'
 import { Button } from '@/components/ui/button'
+import { IkonKnapp } from '@/components/ui/ikonKnapp'
 import { Panel } from '@/components/ui/panel'
 import { Segmentval } from '@/components/ui/segmentval'
 import { MANGDVAL } from '@/moduler/mat/logik/helaTuren'
@@ -39,7 +40,7 @@ export function RadPanel({
   delas?: boolean
   onSpara: (barsAv: string | null, atare: string[], delas: boolean) => Promise<boolean>
   onStang: () => void
-  /** Bara för Hela turen, som inte har någon dagvy: Ändra saken och Ta bort. */
+  /** Bara för Hela turen, som inte har någon dagvy: Ändra saken och Ta bort, som ikonknappar i huvudet. */
   onAndra?: () => void
   onTaBort?: () => Promise<boolean>
   /** Det som ska få fokus när panelen stängs, när den öppnades utan att man tryckte på något. */
@@ -73,9 +74,33 @@ export function RadPanel({
       etikett={`Vem bär och äter ${rubrik}`}
       onStang={onStang}
       rubrik={
-        <div className="space-y-1">
-          <h2 className="text-2xl break-words">{rubrik}</h2>
-          <p className="text-sm text-muted-foreground">{undertext}</p>
+        // Ändra och Ta bort (Hela turen) står i huvudet före Stäng, med Ta bort längst ut.
+        <div className="flex items-start gap-2">
+          <div className="min-w-0 flex-1 space-y-1">
+            <h2 className="text-2xl break-words">{rubrik}</h2>
+            <p className="text-sm text-muted-foreground">{undertext}</p>
+          </div>
+          {(onAndra || onTaBort) && (
+            <div className="-mt-1 flex shrink-0">
+              {onAndra && (
+                <IkonKnapp etikett={`Ändra ${rubrik}`} title="Ändra" onClick={onAndra}>
+                  <Pencil className="size-5" aria-hidden />
+                </IkonKnapp>
+              )}
+              {onTaBort && (
+                <IkonKnapp
+                  etikett={`Ta bort ${rubrik}`}
+                  title="Ta bort"
+                  disabled={sparar}
+                  onClick={async () => {
+                    if (!(await onTaBort())) setFel('Det gick inte att ta bort. Kontrollera uppkopplingen och försök igen.')
+                  }}
+                >
+                  <Trash2 className="size-5" aria-hidden />
+                </IkonKnapp>
+              )}
+            </div>
+          )}
         </div>
       }
       fot={
@@ -92,28 +117,6 @@ export function RadPanel({
             <Button variant="outline" onClick={onStang}>
               Avbryt
             </Button>
-            {(onAndra || onTaBort) && (
-              <span className="ml-auto flex flex-wrap gap-2">
-                {onAndra && (
-                  <Button variant="ghost" onClick={onAndra}>
-                    <Pencil className="size-4" aria-hidden />
-                    Ändra
-                  </Button>
-                )}
-                {onTaBort && (
-                  <Button
-                    variant="ghost"
-                    disabled={sparar}
-                    onClick={async () => {
-                      if (!(await onTaBort())) setFel('Det gick inte att ta bort. Kontrollera uppkopplingen och försök igen.')
-                    }}
-                  >
-                    <Trash2 className="size-4" aria-hidden />
-                    Ta bort
-                  </Button>
-                )}
-              </span>
-            )}
           </div>
         </div>
       }

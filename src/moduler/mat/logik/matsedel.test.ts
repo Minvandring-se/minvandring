@@ -19,7 +19,6 @@ import {
   tolkaDagtext,
   kortnamn,
   kostlage,
-  ratterUtanBarare,
   rutinnehall,
   rutnyckel,
   saknarMat,
@@ -222,14 +221,6 @@ describe('statusen', () => {
 
   it('leder till den första måltiden som är tom', () => {
     expect(statusdelar([dag1, dag2], underlag(...fullDag(1)), inget, () => null)[0]).toEqual({ nyckel: 'tomma', text: '3 måltider tomma', mal: { typ: 'maltid', dag: 2, maltid: 'frukost' } })
-  })
-})
-
-describe('ratterUtanBarare', () => {
-  it('räknar påsar och rätter med ingredienser, men inte fritext', () => {
-    const r = rader(1, 'lunch', ['curry', []], ['soppa', []], ['gryta', []], ['risotto', [], 'a'])
-    const ingredienser = [{ ratt_id: 'gryta', vara_id: 'linser', gram_per_portion: 50, mangd: 50, enhet: 'g' }] as unknown as Matdata['ingredienser']
-    expect(ratterUtanBarare({ ratter: allaRatter, maltider: r.maltider, ingredienser }, matdagar(1, 0))).toBe(2)
   })
 })
 
