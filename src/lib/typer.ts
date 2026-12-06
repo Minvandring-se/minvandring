@@ -23,6 +23,9 @@ export const ALLERGENER = [
 ] as const
 export type Allergen = (typeof ALLERGENER)[number]['nyckel']
 
+/** Det en person kan välja att den inte tål: allergenerna och laktos (kostbehov.utan). */
+export type TalInte = Allergen | 'laktos'
+
 /** Rollerna i en tur (se roller i modulen turer). */
 export type Roll = 'owner' | 'editor' | 'viewer'
 
@@ -380,9 +383,8 @@ export interface Kostbehov {
   deltagare_id: string
   vegetarisk: boolean
   vegansk: boolean
-  glutenfri: boolean
-  laktosfri: boolean
-  utan: Allergen[]
+  /** Det personen inte tål, med laktos. Glutenfri och laktosfri finns kvar i tabellen men används inte. */
+  utan: TalInte[]
   /** När personen samtyckte till att uppgifterna sparas och visas för deltagarna i turen. */
   samtycke_tid: string
 }

@@ -117,7 +117,7 @@ describe('matPerDag', () => {
 
 describe('kostbehovPerPerson', () => {
   it('tar bara med dem som har angett kostbehov', () => {
-    const k = (id: string, over: Partial<Kostbehov>): Kostbehov => ({ deltagare_id: id, vegetarisk: false, vegansk: false, glutenfri: false, laktosfri: false, utan: [], samtycke_tid: '', ...over })
+    const k = (id: string, over: Partial<Kostbehov>): Kostbehov => ({ deltagare_id: id, vegetarisk: false, vegansk: false, utan: [], samtycke_tid: '', ...over })
     expect(kostbehovPerPerson([k('a', { vegetarisk: true }), k('b', {})], deltagare)).toEqual([{ namn: 'Anna', text: 'Vegetarisk' }])
   })
 })

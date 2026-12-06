@@ -125,7 +125,7 @@ export async function hamtaTurlage(turId: string): Promise<Turlage | null> {
   // Kostbehoven hör till deltagarna, och RLS släpper bara fram dem i turer man är med i.
   const kostbehov = await supabase
     .from('kostbehov')
-    .select('deltagare_id, vegetarisk, vegansk, glutenfri, laktosfri, utan, samtycke_tid')
+    .select('deltagare_id, vegetarisk, vegansk, utan, samtycke_tid')
     .in(
       'deltagare_id',
       (deltagare.data as { id: string }[]).map((d) => d.id),
