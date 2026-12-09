@@ -161,7 +161,7 @@ export function LaggTill({
 }) {
   const id = useId()
   const { katalog, forsokIgen } = useMatkatalog()
-  const receptkatalog = useReceptkatalog()
+  const { recept: receptkatalog } = useReceptkatalog()
   const [vy, setVy] = useState<Vy>({ typ: 'sok' })
   const [sok, setSok] = useState(forstaSok)
   const [antal, setAntal] = useState(SIDA)
