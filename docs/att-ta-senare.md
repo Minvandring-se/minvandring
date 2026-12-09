@@ -254,10 +254,6 @@ Performance Advisor (läst 2026-11-26 med `npx supabase db advisors --remote --t
 
 Kör advisorn igen efter migreringen. Ändringarna i policyerna ska ha tester i `supabase/rls.test.ts`, även om reglerna inte ändras: kör hela sviten och kontrollera att inga tester behöver ändras. Varningarna om `SECURITY DEFINER`-funktioner och tabeller med RLS men utan policyer i Security Advisor är avsiktliga, se avsnittet om databasen i `CLAUDE.md`.
 
-## Receptsidan: Försök igen när recepten inte går att hämta
-
-Matkatalogen och skafferiet visar Försök igen när hämtningen misslyckas (`Laddfel`), men receptsidan och listan med MinVandrings recept visar bara en text om att ladda om sidan. `useReceptkatalog` i `src/moduler/mat/hookar/useReceptkatalog.ts` saknar omhämtning. Ge hooken ett `forsokIgen` som i `useMatkatalog` och visa `Laddfel` i `MinvandringsRecept` och på `Receptsida`.
-
 ## Notisklockan: gränsen på 30 räknas före dolda vänförfrågningar
 
 Klockan hämtar de 30 senaste notiserna (`ANTAL_I_KLOCKAN` i `src/moduler/vanner/logik/notiser.ts`) och döljer sedan notiser om vänförfrågningar som inte gäller längre (`synligaNotiser`). Listan kan därför visa färre än 30 fast det finns äldre notiser. Bestäm om filtreringen ska ske i databasen (till exempel en vy eller ett villkor på `vanforfragan_id` i frågan), så att gränsen gäller de synliga notiserna.

@@ -19,7 +19,7 @@ export function Hem() {
   const idag = lokaltDatum()
   const { turer, nasta, attgora } = useHem(anvandarId)
   const { lage } = useLardomar()
-  const recept = useReceptkatalog()
+  const { recept } = useReceptkatalog()
   const vanlank = useMinVanlank(anvandarId)
 
   const senaste = lage.lage === 'klar' ? lage.lardomar[0] : undefined
