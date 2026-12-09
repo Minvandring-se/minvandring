@@ -300,7 +300,8 @@ function HittaVandring() {
 const GENVAGAR: readonly { namn: string; till: string; ikon: IkonNamn }[] = [
   { namn: 'Matplanering', till: '/matplanering', ikon: 'matplanering' },
   { namn: 'Mitt förråd', till: '/forrad', ikon: 'mitt-forrad' },
-  { namn: 'Utrustningskatalog', till: '/utrustning', ikon: 'utrustningskatalog' },
+  // Mjukt bindestreck, så att ordet bryts som Utrustnings- / katalog i 390 px och inte mitt i ett led.
+  { namn: 'Utrustnings­katalog', till: '/utrustning', ikon: 'utrustningskatalog' },
   { namn: 'Skafferi', till: '/matplanering/skafferi', ikon: 'skafferi' },
 ]
 
