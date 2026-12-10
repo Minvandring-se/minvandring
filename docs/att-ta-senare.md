@@ -37,6 +37,11 @@ Egenskaper per underkategori står i `src/moduler/utrustning/logik/produktegensk
 
 Att ta ställning till: ska appen tillåta produkter som bara har minvikt? I dag kräver importen `packvikt_g`, och produkter där tillverkaren bara anger minimivikt utelämnas. Så blev det för åtta Marmot-tält i genomgången av Outnorth 2026-11-22. Minvikten är lägre än det man faktiskt bär, eftersom pinnar, linor och packpåse inte ingår, så den kan inte stå som packvikt utan att det syns.
 
+Att ta ställning till (2026-12-10): ska katalogen ta med produkter utan vikt? I dag kräver databasen `packvikt_g` (`not null check (packvikt_g > 0)`), och skillen `katalog` säger att en produkt utan vikt, också hos butiken, lämnas ute. Det har hänt i nästan varje genomgång, troligen flera hundra produkter totalt. Exempel: Marmot-tält med bara minvikt, Rab-sovsäckar och Hyperlite- och Black Diamond-ryggsäckar i Long och Wide, Rab Ultrasphere i Wide, och kläder och byxor från bland annat Dobsom, Kari Traa och Skhoop. Loggen i `docs/katalog/genomgangar.csv` skiljer inte alltid på utelämnade för vikt och av andra skäl.
+- För: man hittar sin egen produkt och slipper skriva in den själv, appen klarar redan saknad vikt i förrådet och packlistan, och svenska märken som saknar vikt kommer med.
+- Emot: katalogen är byggd för att jämföra vikter, kort, sortering, Jämför och filter måste kunna visa "Vikt saknas", och de gamla genomgångarna behöver gås igenom igen för att det ska bli konsekvent.
+- Förslag: gör `packvikt_g` frivillig med en migrering, låt importen ta emot rader utan vikt med en kommentar om varför, visa "Vikt saknas" på kortet och lägg dem sist när man sorterar på vikt. Börja med byxorna och Outnorths rester, och ta de andra kategorierna när de ändå gås igenom igen. Beslutet tas av båda grundarna, eftersom det ändrar vad katalogen är.
+
 Att göra: gå igenom Outnorths utelämnade produkter med regeln om butikens sida som reserv för vikt, temperaturer och mått (se skillen `katalog`), främst Urberg och Sydvang. De utelämnades i genomgången 2026-11-22 för att tillverkarens produktsida saknar verifierbar vikt.
 
 ### Kopplingen till packlistan
