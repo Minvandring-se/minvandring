@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ALLA_EGENSKAPSNYCKLAR, EGENSKAPER, egenskaperFor, tolkaEgenskap, valideraEgenskaper, visaEgenskaper, viktstorlekText, type Egenskap, versionOchViktstorlek } from './produktegenskaper'
+import { ALLA_EGENSKAPSNYCKLAR, arKlader, EGENSKAPER, egenskaperFor, tolkaEgenskap, valideraEgenskaper, visaEgenskaper, viktstorlekText, type Egenskap, versionOchViktstorlek } from './produktegenskaper'
 
 const talt = {
   personer: 2,
@@ -154,7 +154,7 @@ describe('tolkaEgenskap', () => {
 
 describe('underkategorier utan egna egenskaper', () => {
   it('tält, tarp, vindsäck, sovsäck, quilt, liggunderlag, ryggsäckar, kök och kokkärl har egenskaper än så länge', () => {
-    expect(Object.keys(EGENSKAPER)).toEqual(['talt', 'tarp', 'vindsack', 'sovsack', 'quilt', 'liggunderlag', 'ryggsack', 'dagsryggsack', 'brannare', 'komplett_kok', 'kastrull', 'bransle', 'filter', 'rening', 'stavar', 'pannlampa', 'understall', 'mellanlager', 'isolering', 'vindklader', 'regnklader', 'byxor', 'kangor', 'powerbank', 'flaska', 'dricksystem', 'kudde', 'sittunderlag'])
+    expect(Object.keys(EGENSKAPER)).toEqual(['talt', 'tarp', 'vindsack', 'sovsack', 'quilt', 'liggunderlag', 'ryggsack', 'dagsryggsack', 'brannare', 'komplett_kok', 'kastrull', 'bransle', 'filter', 'rening', 'stavar', 'pannlampa', 'understall', 'mellanlager', 'isolering', 'vindklader', 'regnklader', 'byxor', 'trojor', 'kangor', 'powerbank', 'flaska', 'dricksystem', 'kudde', 'sittunderlag'])
     expect(ALLA_EGENSKAPSNYCKLAR.has('golvyta_m2')).toBe(true)
     expect(ALLA_EGENSKAPSNYCKLAR.has('kommentar')).toBe(false)
   })
@@ -997,5 +997,13 @@ describe('versionOchViktstorlek', () => {
     expect(versionOchViktstorlek('Long', 'regnklader', { kon: 'herr' })).toEqual(['Long', 'Herr, storleken för vikten anges inte'])
     expect(versionOchViktstorlek('2P', 'talt', {})).toEqual(['2P'])
     expect(versionOchViktstorlek(null, 'talt', {})).toEqual([])
+  })
+})
+
+describe('tröjor och t-shirts', () => {
+  it('kräver plagg och material bland de godkända värdena och räknas som kläder', () => {
+    expect(valideraEgenskaper('trojor', { kon: 'herr', viktstorlek: 'M', plagg: 'tshirt', material: 'ull', tygvikt_gm2: 150, huva: false }).fel).toEqual([])
+    expect(valideraEgenskaper('trojor', { kon: 'dam', viktstorlek: 'S', plagg: 'troja', material: 'bomull' }).fel).toHaveLength(2)
+    expect(arKlader('trojor')).toBe(true)
   })
 })

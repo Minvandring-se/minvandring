@@ -204,3 +204,22 @@ marke;modell;version;underkategori;packvikt_g;minvikt_g;kon;viktstorlek;typ;memb
   - 3: "Samma märke, modell och kön som redan finns ska INTE med i CSV:n. Matcha på modell, kön och gärna EAN (till exempel "GTX" och "GORE-TEX", eller "W" och "Lady")."
   - 6: "Vikten gäller den storlek tillverkaren anger, och den skrivs i `viktstorlek`. Lämna inte ute en sko för att vikten bara anges för en storlek."
   - Rubriken "Bara minvikt" blir "Vikten för kängor", och listan "Redan i katalogen" har kön i stället för version.
+
+### Tröjor och t-shirts
+
+```
+marke;modell;version;underkategori;packvikt_g;minvikt_g;kon;viktstorlek;plagg;material;tygvikt_gm2;huva;tyg;pris_sek_ca;ean;kalla;kontrollerad_datum;kommentar
+```
+
+- T-shirts, långärmade tröjor och skjortor för vandring. Det tillverkaren säljer som underställ eller baslager hör till underställen, och fleece, mellanlager och dunjackor hör till sina kategorier. Lämna ute löpar-, tränings-, cykel-, jakt- och vardagsplagg, tröjor med tryck som säljs som vardagsplagg, stickade tröjor och barnplagg.
+- En rad per modell och kön, inte per storlek eller färg.
+- `underkategori`: alltid `trojor`
+- `packvikt_g`: vikten i gram för storleken i `viktstorlek`. Anger tillverkaren flera storlekar: ta den som står först av M, L och S. `minvikt_g`: lämna tomt
+- `kon`: `herr`, `dam` eller `unisex`
+- `viktstorlek`: storleken vikten gäller, som tillverkaren skriver den. Tomt om den inte anges, och skriv då "Tillverkaren anger inte vilken storlek vikten gäller." i kommentaren
+- `plagg`: `tshirt` (kortärmad, även linne), `langarmad` (långärmad tröja utan krage, även med huva eller halv dragkedja) eller `skjorta` (krage och knappar, kort- eller långärmad)
+- `material`: `ull` (mest ull, till exempel merino), `syntet` (polyester, polyamid), `blandat` (ull eller bomull med syntet) eller `annat` (ren bomull, lyocell, hampa, linne). Skriv materialet i kommentaren när det är `annat`
+- `tygvikt_gm2`: tygets vikt i g/m², till exempel `150` för merino. Tomt om den inte anges
+- `huva`: `ja` eller `nej`
+- `tyg`: tillverkarens namn på tyget, fri text. Tomt om det saknas
+- `pris_sek_ca`: tillverkarens ordinarie svenska pris i kronor, heltal. Tomt om det inte finns
