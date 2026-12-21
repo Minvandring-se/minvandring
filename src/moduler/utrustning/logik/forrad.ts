@@ -366,6 +366,11 @@ export const MAX_ANTAL = 99
 export { MAX_VIKT_G } from '@/moduler/packning'
 export { formateraVikt }
 
+/** Katalogens vikt för en produkt: "850 g", eller "Vikt saknas" när varken tillverkaren eller butiken anger den. */
+export function katalogvikt(g: number | null): string {
+  return g === null ? 'Vikt saknas' : formateraVikt(g)
+}
+
 const HELTAL = /^\d+$/
 
 /** Kontrollerar formuläret och gör om det till det som sparas. Underkategorin och vikten får vara tomma. Ett ogiltigt värde sparas aldrig. */
@@ -514,13 +519,13 @@ function formateraPris(kr: number): string {
  * och egenskaperna delade som i Mitt förråd.
  */
 export function produktdetaljer(p: {
-  packvikt_g: number
+  packvikt_g: number | null
   minvikt_g: number | null
   pris_sek_ca: number | null
   underkategori: string
   egenskaper: Record<string, unknown> | null | undefined
 }): Produktdetaljer {
-  const grund: Detaljrad[] = [{ etikett: 'Vikt', varde: formateraVikt(p.packvikt_g) }]
+  const grund: Detaljrad[] = [{ etikett: 'Vikt', varde: katalogvikt(p.packvikt_g) }]
   if (p.minvikt_g) grund.push({ etikett: 'Minsta vikt', varde: formateraVikt(p.minvikt_g) })
   if (p.pris_sek_ca) grund.push({ etikett: 'Ungefärligt pris', varde: formateraPris(p.pris_sek_ca) })
   return { grund, ...egenskapsdelar(p) }

@@ -2,7 +2,7 @@ import { Check, Plus, X } from 'lucide-react'
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import { TomtLage } from '@/components/app/TomtLage'
 import { Laddar, Skelett } from '@/components/app/Laddar'
-import { KOLUMNER, SakPanel, formateraVikt, forvalFranProdukt, gArAttSoka, sokfilter, sokord } from '@/moduler/utrustning'
+import { KOLUMNER, SakPanel, formateraVikt, katalogvikt, forvalFranProdukt, gArAttSoka, sokfilter, sokord } from '@/moduler/utrustning'
 import { Sortikon } from '@/moduler/jamfor/komponenter/Sortikon'
 import { LaggISkafferi, useMatkatalog, useNaringsrader, type Naringsrad, useVarufavoriter, laggISkafferi, useSkafferi, monsterForDatabasen, naringForLivsmedel, naringForVara, varumonster, pasnamn } from '@/moduler/mat'
 import { Bricka } from '@/components/ui/bricka'
@@ -349,7 +349,7 @@ function Produktsok({ sort, utan, onValj, onAvbryt }: { sort: Extract<Jamforsort
         ) : (
           <ul aria-label="Träffar" className="divide-y divide-border rounded-lg border border-border">
             {lista.map((p) => (
-              <Traff key={p.id} namn={produktTillSak(p).namn} text={formateraVikt(p.packvikt_g)} onValj={() => onValj(p)} />
+              <Traff key={p.id} namn={produktTillSak(p).namn} text={katalogvikt(p.packvikt_g)} onValj={() => onValj(p)} />
             ))}
           </ul>
         )

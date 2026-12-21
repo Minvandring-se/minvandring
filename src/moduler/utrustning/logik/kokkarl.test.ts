@@ -80,8 +80,9 @@ describe('ditt kök', () => {
   const panna = produkt('Panna', 'kastrull', 359)
 
   it('lägger ihop vikten', () => {
-    expect(kokvikt([crux, billy, panna])).toBe(751)
-    expect(kokvikt([])).toBe(0)
+    expect(kokvikt([crux, billy, panna])).toEqual({ gram: 751, saknas: 0 })
+    expect(kokvikt([])).toEqual({ gram: 0, saknas: 0 })
+    expect(kokvikt([crux, { ...billy, packvikt_g: null }])).toEqual({ gram: 72, saknas: 1 })
   })
 
   it('lägger brännaren och kokkärlen i förrådet var för sig, med koppling till katalogen', () => {

@@ -122,7 +122,7 @@ export function grupperaModeller<P extends Produkt>(produkter: P[]): Modell<P>[]
     else modeller.set(nyckel, { nyckel, marke: p.marke, modell, varianter: [p] })
   }
   for (const m of modeller.values()) {
-    m.varianter.sort((a, b) => a.packvikt_g - b.packvikt_g || (a.version ?? '').localeCompare(b.version ?? '', 'sv', { numeric: true }))
+    m.varianter.sort((a, b) => (a.packvikt_g ?? Infinity) - (b.packvikt_g ?? Infinity) || (a.version ?? '').localeCompare(b.version ?? '', 'sv', { numeric: true }))
   }
   return [...modeller.values()]
 }
@@ -212,7 +212,7 @@ export function variantnamn(p: Pick<Produkt, 'version' | 'underkategori' | 'egen
 }
 
 /** Raden under en modell med flera varianter: "Herr 533 g · Dam 429 g" för kläder, annars antalet storlekar. */
-export function varianterText(m: Modell, vikt: (g: number) => string): string {
+export function varianterText(m: Modell, vikt: (g: number | null) => string): string {
   if (m.varianter.every((v) => arKlader(v.underkategori)) && m.varianter.length <= 3) return m.varianter.map((v) => `${variantnamn(v)} ${vikt(v.packvikt_g)}`).join(' · ')
   return `${m.varianter.length} storlekar`
 }

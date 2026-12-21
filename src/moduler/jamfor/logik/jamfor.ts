@@ -145,7 +145,7 @@ const pris = (kr: number | null) => (kr ? `${kr.toLocaleString('sv-SE')} kr` : n
  * i den ordning de står där. En egenskap som ingen av dem har visas inte.
  */
 export function produktrader(a: Katalogprodukt, b: Katalogprodukt): Jamforrad[] {
-  const rader = [rad('Vikt', formateraVikt(a.packvikt_g), formateraVikt(b.packvikt_g), { a: a.packvikt_g, b: b.packvikt_g, riktning: 'lagst', marke: 'Lättast' })]
+  const rader = [rad('Vikt', a.packvikt_g === null ? null : formateraVikt(a.packvikt_g), b.packvikt_g === null ? null : formateraVikt(b.packvikt_g), { a: a.packvikt_g, b: b.packvikt_g, riktning: 'lagst', marke: 'Lättast' })]
   if (a.pris_sek_ca || b.pris_sek_ca) rader.push(rad('Pris', pris(a.pris_sek_ca), pris(b.pris_sek_ca)))
   const ea = new Map(visaEgenskaper(a.underkategori, a.egenskaper).map((e) => [e.nyckel, e]))
   const eb = new Map(visaEgenskaper(b.underkategori, b.egenskaper).map((e) => [e.nyckel, e]))

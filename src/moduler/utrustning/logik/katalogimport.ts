@@ -13,7 +13,8 @@ export interface KatalogProdukt {
   version: string | null
   kategori: string
   underkategori: string
-  packvikt_g: number
+  /** Tom när varken tillverkaren eller butiken anger vikten. */
+  packvikt_g: number | null
   minvikt_g: number | null
   pris_sek_ca: number | null
   ean: string | null
@@ -59,6 +60,9 @@ function heltal(text: string): number | null {
 /** Kommentarer som börjar så anger att vikten kommer från butikens sida. */
 export const BUTIKSKOMMENTAR = 'Vikt och uppgifter från'
 
+/** Så börjar kommentaren på en rad utan vikt, så att det syns att vikten saknas med avsikt. */
+export const UTAN_VIKT_KOMMENTAR = 'Vikt saknas hos tillverkaren och butiken.'
+
 /** Genomgångens id: datum, butik och kategori, till exempel 2026-11-22-xxl-talt. */
 const GENOMGANG = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(-[a-z0-9]+)*$/
 
@@ -85,9 +89,15 @@ export function tolkaRad(rad: number, falt: Record<string, string>): Radresultat
   if (!underkategori) fel.push('underkategori: saknas')
   else if (!kategori) fel.push(`underkategori: "${underkategori}" finns inte`)
 
-  const packvikt = heltal(v('packvikt_g'))
-  if (!v('packvikt_g')) fel.push('packvikt_g: saknas')
-  else if (packvikt === null || packvikt <= 0) fel.push('packvikt_g: ska vara hela gram, större än 0')
+  // En tom vikt betyder att varken tillverkaren eller butiken anger den. Kommentaren säger det, och raden kan då
+  // inte vara granskad, kontrollerad eller butiksrad, och inte ha en minvikt.
+  const utanVikt = !v('packvikt_g')
+  const packvikt = utanVikt ? null : heltal(v('packvikt_g'))
+  const utanViktKommentar = v('kommentar').startsWith(UTAN_VIKT_KOMMENTAR)
+  if (!utanVikt && (packvikt === null || packvikt <= 0)) fel.push('packvikt_g: ska vara hela gram, större än 0')
+  if (utanVikt && !utanViktKommentar) fel.push(`packvikt_g: saknas. En rad utan vikt ska ha en kommentar som börjar med "${UTAN_VIKT_KOMMENTAR}"`)
+  if (!utanVikt && utanViktKommentar) fel.push('kommentar: säger att vikten saknas, men packvikt_g är ifylld')
+  if (utanVikt && v('minvikt_g')) fel.push('minvikt_g: en rad utan packvikt kan inte ha en minvikt')
 
   let minvikt: number | null = null
   if (v('minvikt_g')) {
@@ -124,6 +134,8 @@ export function tolkaRad(rad: number, falt: Record<string, string>): Radresultat
   if (kallaTyp === 'butik' && granskad) fel.push('granskad_datum: en butiksrad kan inte vara granskad mot tillverkaren')
   if (kallaTyp === 'butik' && kontrollerad) fel.push('kontrollerad_datum: en butiksrad kan inte vara stickprovskontrollerad')
   if (kontrollerad && !granskad) fel.push('kontrollerad_datum: kräver granskad_datum')
+  if (utanVikt && granskad) fel.push('granskad_datum: en rad utan vikt har ingen vikt att granska')
+  if (utanVikt && kallaTyp === 'butik') fel.push('kalla_typ: en rad utan vikt har ingen vikt från butiken, sätt kalla_typ till tillverkare')
 
   const genomgang = v('genomgang') || null
   if (genomgang && !GENOMGANG.test(genomgang)) fel.push('genomgang: ska se ut som 2026-11-22-xxl-talt (datum, butik, kategori)')
@@ -146,7 +158,7 @@ export function tolkaRad(rad: number, falt: Record<string, string>): Radresultat
   }
 
   const namn = [marke, modell, version].filter(Boolean).join(' ') || '(utan namn)'
-  if (fel.length || !kategori || packvikt === null) return { rad, namn, produkt: null, fel, varningar }
+  if (fel.length || !kategori || (packvikt === null && !utanVikt)) return { rad, namn, produkt: null, fel, varningar }
   return {
     rad,
     namn,
@@ -274,7 +286,8 @@ export function seedSql(produkter: KatalogProdukt[], kallfiler: string[]): strin
 }
 
 /** Nivån som skriptet visar för en rad. Butiksrader får ingen nivå och visas som butik. */
-export function nivaText(p: KatalogProdukt): 'stickprovskontrollerad' | 'granskad' | 'butik' | 'inte granskad' {
+export function nivaText(p: KatalogProdukt): 'stickprovskontrollerad' | 'granskad' | 'butik' | 'inte granskad' | 'utan vikt' {
+  if (p.packvikt_g === null) return 'utan vikt'
   if (p.kalla_typ === 'butik') return 'butik'
   const niva = granskning(p).niva
   return niva === 'stickprov' ? 'stickprovskontrollerad' : niva === 'granskad' ? 'granskad' : 'inte granskad'
@@ -286,7 +299,7 @@ export function rapport(filnamn: string, resultat: Importresultat): string {
   for (const f of resultat.filfel) ut.push(`  FEL I FILEN: ${f}`)
   for (const r of resultat.rader) {
     const p = r.produkt
-    const detaljer = p ? ` · ${p.underkategori} · ${p.packvikt_g} g · ${nivaText(p)}` : ''
+    const detaljer = p ? ` · ${p.underkategori} · ${p.packvikt_g === null ? 'vikt saknas' : `${p.packvikt_g} g`} · ${nivaText(p)}` : ''
     ut.push(`  ${p ? 'OK ' : 'FEL'} rad ${r.rad}: ${r.namn}${detaljer}`)
     for (const f of r.fel) ut.push(`        fel: ${f}`)
     for (const w of r.varningar) ut.push(`        varning: ${w}`)
@@ -296,7 +309,7 @@ export function rapport(filnamn: string, resultat: Importresultat): string {
   const medVarning = resultat.rader.filter((r) => r.produkt && r.varningar.length).length
   const antalNiva = (n: ReturnType<typeof nivaText>) => in_.filter((p) => nivaText(p) === n).length
   ut.push(
-    `  Summa: ${in_.length} av ${resultat.rader.length} rader importeras (${antalNiva('stickprovskontrollerad')} stickprovskontrollerade, ${antalNiva('granskad')} granskade, ${antalNiva('butik')} butik, ${antalNiva('inte granskad')} inte granskade). ` +
+    `  Summa: ${in_.length} av ${resultat.rader.length} rader importeras (${antalNiva('stickprovskontrollerad')} stickprovskontrollerade, ${antalNiva('granskad')} granskade, ${antalNiva('butik')} butik, ${antalNiva('inte granskad')} inte granskade, ${antalNiva('utan vikt')} utan vikt). ` +
       `${stoppade} stoppas av fel, ${medVarning} har varningar.`,
   )
   return ut.join('\n')

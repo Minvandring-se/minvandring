@@ -1128,7 +1128,20 @@ describe('produktkatalogen', () => {
     )
   })
 
-  it('kräver en vikt, en källa och egenskaper som ett objekt', async () => {
+  it('får sakna vikt, men då varken vara granskad, kontrollerad eller ha en minvikt', async () => {
+    const lagg = (kolumner: string, varden: string) =>
+      db.query(
+        `insert into public.produkter (marke, modell, kategori, underkategori, kalla, ${kolumner})
+         values ('M', '${crypto.randomUUID()}', 'talt', 'talt', 'https://exempel.se', ${varden}) returning packvikt_g`,
+      )
+    expect((await lagg('egenskaper', `'{}'`)).rows).toEqual([{ packvikt_g: null }])
+    await forvantaFel(lagg('granskad', `'2026-12-21'`))
+    await forvantaFel(lagg('minvikt_g', `500`))
+    // En granskad produkt kan inte bli av med sin vikt.
+    await forvantaFel(db.query('update public.produkter set packvikt_g = null where id = $1', [produkt]))
+  })
+
+  it('kräver en vikt över noll när den finns, en källa och egenskaper som ett objekt', async () => {
     const lagg = (kolumner: string, varden: string) =>
       db.query(
         `insert into public.produkter (marke, modell, granskad, kategori, underkategori, ${kolumner})

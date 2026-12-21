@@ -4,7 +4,8 @@ import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { TomtLage } from '@/components/app/TomtLage'
 import { Button } from '@/components/ui/button'
-import { formateraVikt, underkategoriFor } from '@/moduler/utrustning/logik/forrad'
+import { formateraVikt, katalogvikt, underkategoriFor } from '@/moduler/utrustning/logik/forrad'
+import { viktMedLuckor } from '@/moduler/packning'
 import { BRANSLE, bransleMed, bransleRubrik, gemensamtSystem, KOKKARL, KOKVARMARE, kokvikt, passarMed, passarMedRubrik, sakerForKok } from '@/moduler/utrustning/logik/kokkarl'
 import { nyttKoknamn } from '@/moduler/utrustning/logik/egnaKok'
 import { visaEgenskaper } from '@/moduler/utrustning/logik/produktegenskaper'
@@ -35,7 +36,7 @@ function Radinnehall({ p, under }: { p: Katalogprodukt; under: string }) {
         {[p.marke, p.modell, p.version].filter(Boolean).join(' ')}
         <span className="block text-muted-foreground">{under}</span>
       </span>
-      <span className="shrink-0 tabular-nums">{formateraVikt(p.packvikt_g)}</span>
+      <span className="shrink-0 tabular-nums">{katalogvikt(p.packvikt_g)}</span>
     </>
   )
 }
@@ -250,13 +251,13 @@ export function PassarMed({
                     {produktnamn(produkt)} {produkt.version}
                     {brannarenFinns && <span className="text-muted-foreground"> (finns redan i förrådet)</span>}
                   </span>
-                  <span className="shrink-0 tabular-nums">{formateraVikt(produkt.packvikt_g)}</span>
+                  <span className="shrink-0 tabular-nums">{katalogvikt(produkt.packvikt_g)}</span>
                 </li>
                 {valda.map((v) => (
                   <li key={v.id} className="flex items-center justify-between gap-2">
                     <span className="min-w-0 break-words">{[v.marke, v.modell, v.version].filter(Boolean).join(' ')}</span>
                     <span className="flex shrink-0 items-center gap-1">
-                      <span className="tabular-nums">{formateraVikt(v.packvikt_g)}</span>
+                      <span className="tabular-nums">{katalogvikt(v.packvikt_g)}</span>
                       <button
                         type="button"
                         onClick={() => {
@@ -272,7 +273,7 @@ export function PassarMed({
               </ul>
               <p className="flex justify-between gap-3 border-t border-border pt-2 font-semibold">
                 <span>Tillsammans</span>
-                <span className="tabular-nums">{formateraVikt(kokvikt([produkt, ...valda]))}</span>
+                <span className="tabular-nums">{(({ gram, saknas }) => viktMedLuckor(gram, saknas, formateraVikt))(kokvikt([produkt, ...valda]))}</span>
               </p>
               <Button variant="outline" onClick={spara} disabled={sparar}>
                 {sparar ? 'Sparar …' : 'Spara som eget kök'}

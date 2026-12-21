@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { godkanda, importera, lasCsv, rapport, seedSql, tolkaRad } from './katalogimport'
+import { godkanda, importera, lasCsv, nivaText, rapport, seedSql, tolkaRad, UTAN_VIKT_KOMMENTAR } from './katalogimport'
 
 const RUBRIK =
   'marke;modell;version;underkategori;personer;sasong;konstruktion;fristaende;kraver_stavar;packvikt_g;minvikt_g;golvyta_m2;absidyta_m2;ingangar;absider;innerhojd_cm;langd_cm;yttertalt_forst;material_typ;material_beskrivning;vattenpelare_duk_mm;vattenpelare_golv_mm;packmatt_cm;pris_sek_ca;ean;kalla;kontrollerad_datum;granskad_datum;kalla_typ;genomgang;kommentar'
@@ -170,12 +170,25 @@ describe('tolkaRad', () => {
     expect(r.produkt).toMatchObject({ version: null, minvikt_g: null, pris_sek_ca: null, ean: null })
   })
 
+  it('tar emot en rad utan vikt när kommentaren säger det, utan minvikt, granskning eller butiksvikt', () => {
+    const utan = { ...TALT, packvikt_g: '', minvikt_g: '', granskad_datum: '', kontrollerad_datum: '', kommentar: `${UTAN_VIKT_KOMMENTAR} Tillverkaren och Outnorth anger ingen vikt.` }
+    const r = tolkaRad(2, utan)
+    expect(r.fel).toEqual([])
+    expect(r.produkt).toMatchObject({ packvikt_g: null, minvikt_g: null, granskad: null })
+    expect(nivaText(r.produkt!)).toBe('utan vikt')
+    const fel = (rad: Record<string, string>) => tolkaRad(2, rad).fel.map((f) => f.split(':')[0])
+    expect(fel({ ...utan, kommentar: '' })).toEqual(['packvikt_g'])
+    expect(fel({ ...utan, minvikt_g: '2000' })).toEqual(['minvikt_g'])
+    expect(fel({ ...utan, granskad_datum: '2026-12-21' })).toEqual(['granskad_datum'])
+    expect(fel({ ...utan, kalla_typ: 'butik' })).toContain('kalla_typ')
+    expect(fel({ ...TALT, kommentar: UTAN_VIKT_KOMMENTAR })).toEqual(['kommentar'])
+  })
+
   it.each([
     ['marke', ''],
     ['modell', ''],
     ['underkategori', ''],
     ['underkategori', 'igloo'],
-    ['packvikt_g', ''],
     ['packvikt_g', '0'],
     ['packvikt_g', '2,4 kg'],
     ['minvikt_g', '2500'],
@@ -307,7 +320,7 @@ describe('rapport', () => {
     expect(text).toContain('FEL rad 3: Testmärke Utan vikt 2026')
     expect(text).toContain('fel: packvikt_g: saknas')
     expect(text).toContain('varning: sasong: saknas, behövs för jämförelser')
-    expect(text).toContain('Summa: 2 av 3 rader importeras (1 stickprovskontrollerade, 1 granskade, 0 butik, 0 inte granskade). 1 stoppas av fel, 1 har varningar.')
+    expect(text).toContain('Summa: 2 av 3 rader importeras (1 stickprovskontrollerade, 1 granskade, 0 butik, 0 inte granskade, 0 utan vikt). 1 stoppas av fel, 1 har varningar.')
   })
 })
 

@@ -9,6 +9,8 @@ export interface Granskningsuppgifter {
   /** Dagen vikten jämfördes med tillverkarens sida. */
   granskad: string | null
   kalla_typ: KallaTyp
+  /** Katalogens vikt. null när varken tillverkaren eller butiken anger den. */
+  packvikt_g?: number | null
 }
 
 export type Granskningsniva = 'stickprov' | 'granskad' | 'ingen'
@@ -23,6 +25,9 @@ export interface Granskningsvisning {
 
 /** Nivån och texterna för en produkt. Ett märke per rad: den högsta nivån. Butiksrader får aldrig någon nivå. */
 export function granskning(p: Granskningsuppgifter): Granskningsvisning {
+  if (p.packvikt_g === null) {
+    return { niva: 'ingen', marke: null, forklaring: 'Varken tillverkaren eller butiken anger vikten. Väg den själv och skriv in vikten i ditt förråd.' }
+  }
   if (p.kalla_typ === 'butik') {
     return { niva: 'ingen', marke: null, forklaring: 'Vikten kommer från butikens sida, eftersom tillverkaren saknar vikt.' }
   }
