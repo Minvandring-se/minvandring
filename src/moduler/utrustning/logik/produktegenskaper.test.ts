@@ -154,7 +154,7 @@ describe('tolkaEgenskap', () => {
 
 describe('underkategorier utan egna egenskaper', () => {
   it('tält, tarp, vindsäck, sovsäck, quilt, liggunderlag, ryggsäckar, kök och kokkärl har egenskaper än så länge', () => {
-    expect(Object.keys(EGENSKAPER)).toEqual(['talt', 'tarp', 'vindsack', 'sovsack', 'quilt', 'liggunderlag', 'ryggsack', 'dagsryggsack', 'brannare', 'komplett_kok', 'kastrull', 'bransle', 'filter', 'rening', 'stavar', 'pannlampa', 'understall', 'mellanlager', 'isolering', 'vindklader', 'regnklader', 'byxor', 'trojor', 'kangor', 'powerbank', 'flaska', 'dricksystem', 'kudde', 'sittunderlag'])
+    expect(Object.keys(EGENSKAPER)).toEqual(['talt', 'tarp', 'vindsack', 'sovsack', 'quilt', 'liggunderlag', 'ryggsack', 'dagsryggsack', 'brannare', 'komplett_kok', 'kastrull', 'kasa', 'bestick', 'bransle', 'filter', 'rening', 'stavar', 'pannlampa', 'understall', 'mellanlager', 'isolering', 'vindklader', 'regnklader', 'byxor', 'trojor', 'kangor', 'powerbank', 'flaska', 'dricksystem', 'kudde', 'sittunderlag'])
     expect(ALLA_EGENSKAPSNYCKLAR.has('golvyta_m2')).toBe(true)
     expect(ALLA_EGENSKAPSNYCKLAR.has('kommentar')).toBe(false)
   })
@@ -1005,5 +1005,14 @@ describe('tröjor och t-shirts', () => {
     expect(valideraEgenskaper('trojor', { kon: 'herr', viktstorlek: 'M', plagg: 'tshirt', material: 'ull', tygvikt_gm2: 150, huva: false }).fel).toEqual([])
     expect(valideraEgenskaper('trojor', { kon: 'dam', viktstorlek: 'S', plagg: 'troja', material: 'bomull' }).fel).toHaveLength(2)
     expect(arKlader('trojor')).toBe(true)
+  })
+})
+
+describe('kåsor, muggar och bestick', () => {
+  it('kräver typ och material bland de godkända värdena', () => {
+    expect(valideraEgenskaper('kasa', { typ: 'kasa', volym_l: 0.25, material: 'tra', lock: false }).fel).toEqual([])
+    expect(valideraEgenskaper('kasa', { typ: 'kopp', volym_l: 3, material: 'tra' }).fel).toHaveLength(2)
+    expect(valideraEgenskaper('bestick', { typ: 'spork', material: 'titan', langd_cm: 17.5, hopfallbar: true, antal_delar: 1 }).fel).toEqual([])
+    expect(valideraEgenskaper('bestick', { typ: 'kniv', material: 'guld' }).fel).toHaveLength(2)
   })
 })
