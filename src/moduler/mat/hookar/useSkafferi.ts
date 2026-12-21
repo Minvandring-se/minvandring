@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { bokningarFranRader, nyttAntal, tidigasteDatum, type Bokning, type Bokningstur } from '@/moduler/mat/logik/skafferi'
+import { turportioner } from '@/moduler/mat/logik/mat'
 import { nyaPortioner, type Receptfavoriter } from '@/moduler/mat/logik/skafferiratter'
 import { lage, lokaltDatum } from '@/moduler/turer'
 import { supabase } from '@/lib/supabase'
@@ -64,7 +65,7 @@ export interface AndraTurer {
   turer: Bokningstur[]
   /** Påsarna i de andra turerna. */
   pasar: { turId: string; matproduktId: string }[]
-  /** Påsarna man själv bär i andra turer som inte är avslutade (maltider.bars_av), med antal påsar. */
+  /** Påsarna man själv bär i andra turer som inte är avslutade (maltider.bars_av och ens del med Alla delar), med antal påsar. */
   bokningar: Bokning[]
 }
 
@@ -91,29 +92,38 @@ async function hamtaAndraTurer(turId: string, userId: string): Promise<AndraTure
   const mina = deltagarrader.filter((d) => d.user_id === userId && aktiva.has(d.tur_id)).map((d) => d.id)
   if (mina.length === 0) return { turer: turrader, pasar, bokningar: [] }
 
-  // Raderna man själv bär i de andra turerna. Bara påsar kan ligga i skafferiet.
-  const burna = await supabase.from('maltider').select('id, tur_id, dag, ratt_id').in('bars_av', mina)
+  // Raderna man själv bär i de andra turerna, också i Hela turen, och rader där var och en bär sin del (Alla delar).
+  // Bara påsar kan ligga i skafferiet.
+  const minaTurer = [...new Set(deltagarrader.filter((d) => mina.includes(d.id)).map((d) => d.tur_id))]
+  const burna = await supabase
+    .from('maltider')
+    .select('id, tur_id, dag, reservdag, ratt_id, delas, per_tur, alla_delar')
+    .or(`bars_av.in.(${mina.join(',')}),and(alla_delar.eq.true,tur_id.in.(${minaTurer.join(',')}))`)
   if (burna.error) return { turer: turrader, pasar, bokningar: [] }
   const pasratt = new Map(rattrader.map((r) => [r.id, r.matprodukt_id]))
-  const rader = (burna.data as { id: string; tur_id: string; dag: number; ratt_id: string }[]).filter((m) => {
+  const rader = (burna.data as { id: string; tur_id: string; dag: number | null; reservdag: boolean; ratt_id: string; delas: boolean; per_tur: boolean; alla_delar: boolean }[]).filter((m) => {
     const tur = aktiva.get(m.tur_id)
-    return tur && pasratt.has(m.ratt_id) && m.dag <= (tur.dagar ?? 0) + tur.reservdagar
+    // Hela turen har ingen dag och hör alltid till turen.
+    return tur && pasratt.has(m.ratt_id) && (m.dag === null || m.dag <= (m.reservdag ? tur.reservdagar : (tur.dagar ?? 0)))
   })
   if (rader.length === 0) return { turer: turrader, pasar, bokningar: [] }
 
   const [atare, portioner] = await Promise.all([
-    supabase.from('maltid_atare').select('maltid_id').in('maltid_id', rader.map((m) => m.id)),
+    supabase.from('maltid_atare').select('maltid_id, deltagare_id').in('maltid_id', rader.map((m) => m.id)),
     supabase.from('matprodukter').select('id, portioner').in('id', [...new Set(rader.map((m) => pasratt.get(m.ratt_id)!))]),
   ])
   if (atare.error || portioner.error) return { turer: turrader, pasar, bokningar: [] }
-  const antalAtare = new Map<string, number>()
-  for (const a of atare.data as { maltid_id: string }[]) antalAtare.set(a.maltid_id, (antalAtare.get(a.maltid_id) ?? 0) + 1)
-  const burnaRader = rader.map((m) => ({
-    turId: m.tur_id,
-    matproduktId: pasratt.get(m.ratt_id)!,
-    // Utan ätare äter alla personer i turen.
-    portioner: antalAtare.get(m.id) ?? deltagarrader.filter((d) => d.tur_id === m.tur_id && d.typ === 'person').length,
-  }))
+  const atarePerRad = new Map<string, string[]>()
+  for (const a of atare.data as { maltid_id: string; deltagare_id: string }[]) atarePerRad.set(a.maltid_id, [...(atarePerRad.get(a.maltid_id) ?? []), a.deltagare_id])
+  const burnaRader = rader.flatMap((m) => {
+    // Utan ätare äter alla personer i turen. Hela turen gäller per person och vandringsdag, per person för hela turen eller för hela gruppen.
+    const vilka = atarePerRad.get(m.id) ?? deltagarrader.filter((d) => d.tur_id === m.tur_id && d.typ === 'person').map((d) => d.id)
+    const alla = m.dag === null ? turportioner(m, vilka.length, aktiva.get(m.tur_id)?.dagar ?? 0) : vilka.length
+    const rad = { turId: m.tur_id, matproduktId: pasratt.get(m.ratt_id)! }
+    if (!m.alla_delar) return [{ ...rad, portioner: alla }]
+    // Med Alla delar bär man bara sin egen del, och bara när man äter raden.
+    return vilka.some((v) => mina.includes(v)) ? [{ ...rad, portioner: alla / vilka.length }] : []
+  })
   const perPase = new Map((portioner.data as { id: string; portioner: number }[]).map((p) => [p.id, p.portioner]))
   return { turer: turrader, pasar, bokningar: bokningarFranRader(burnaRader, perPase) }
 }

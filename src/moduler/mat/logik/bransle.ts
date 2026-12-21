@@ -26,6 +26,23 @@ export function gasPerPerson(dagar: number, arstid: Arstid): number {
 /** De vanliga storlekarna på skruvpatroner (EN 417), i gram gas. */
 export const PATRONSTORLEKAR_G = [100, 230, 450] as const
 
+/**
+ * Vikten för en full patron av varje storlek: Primus Power Gas i produktkatalogen (supabase/katalog/kok.csv), med
+ * patronen och gasen.
+ */
+export const PATRONVIKT_G: Readonly<Record<(typeof PATRONSTORLEKAR_G)[number], number>> = { 100: 198, 230: 390, 450: 645 }
+
+/** Vikten för fulla patroner, till exempel [450, 230] ger 1 035 g. null när en storlek saknar vikt. */
+export function patronvikt(patroner: readonly number[]): number | null {
+  let summa = 0
+  for (const p of patroner) {
+    const vikt = PATRONVIKT_G[p as keyof typeof PATRONVIKT_G]
+    if (vikt === undefined) return null
+    summa += vikt
+  }
+  return summa
+}
+
 /** Fler patroner än så föreslås inte. */
 const MAX_PATRONER = 8
 

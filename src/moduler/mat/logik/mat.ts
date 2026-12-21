@@ -3,9 +3,9 @@
 // Varje person äter en portion av varje rad hen äter (maltid_atare, inga rader betyder alla). Hundar äter egen mat,
 // som räknas i vikt.ts (hundmat_per_dag_g).
 import { allergenetikett, filterText, type Kostfilter } from './kost'
-import { formateraVikt } from '@/moduler/utrustning'
+import { formateraVikt } from '@/lib/viktformat'
 import { arEnhet, type Enhet } from './handla'
-import type { Ingrediens, Katalogmaltid, Maltid, Maltidsrad, Matatare, Matprodukt, Ratt, Vara } from '@/lib/typer'
+import type { Ingrediens, Katalogmaltid, Maltid, Maltidsrad, Matatare, Matprodukt, Ratt, Turmatrad, Vara } from '@/lib/typer'
 import { uppraknade } from '@/lib/texter'
 import { allaOrdFinns } from '@/lib/sok'
 
@@ -20,19 +20,84 @@ export const MALTIDER: readonly { nyckel: Maltid; etikett: string }[] = [
 export const HUVUDMALTIDER: readonly Maltid[] = ['frukost', 'lunch', 'middag']
 
 export interface Matdag {
+  /** Dagens nyckel i appen (se dagnyckel): 3 för Dag 3 och -1 för Reservdag 1. */
   dag: number
   reserv: boolean
   /** "Dag 3" eller "Reservdag 1". */
   namn: string
 }
 
+/**
+ * Dagens nyckel i appen. I databasen är maltider.dag numret inom sin sort och maltider.reservdag säger vilken sort,
+ * så att en måltid stannar på sin dag när turens dagar ändras. I appen blir Dag 3 nyckeln 3 och Reservdag 1 nyckeln -1.
+ */
+export function dagnyckel(dag: number, reservdag: boolean): number {
+  return reservdag ? -dag : dag
+}
+
+/** Nyckeln som den sparas i maltider: dag och reservdag. */
+export function dagIDatabasen(nyckel: number): { dag: number; reservdag: boolean } {
+  return { dag: Math.abs(nyckel), reservdag: nyckel < 0 }
+}
+
+/** En rad ur maltider som databasen ger den. Hela turen har maltid 'turen' och ingen dag. */
+type Databasrad = { dag: number | null; reservdag: boolean; maltid: string }
+
+/**
+ * Raderna ur maltider som hör till en dag, med appens nyckel i dag. Hela turen hör inte till någon dag och kommer inte
+ * med, så att den aldrig räknas som en måltid eller som mat utanför turens dagar. Alla som läser maltider går igenom den.
+ */
+export function paDagar<T extends Databasrad>(rader: readonly T[]): (Omit<T, 'dag' | 'reservdag' | 'maltid'> & { dag: number; maltid: Maltid })[] {
+  return rader.flatMap((rad) => {
+    if (rad.dag === null || rad.maltid === 'turen') return []
+    const { dag, reservdag, maltid, ...rest } = rad
+    return [{ ...rest, dag: dagnyckel(dag, reservdag), maltid: maltid as Maltid }]
+  })
+}
+
+/** Raderna ur maltider som hör till Hela turen. */
+export function iHelaTuren<T extends Databasrad>(rader: readonly T[]): Omit<T, 'dag' | 'reservdag' | 'maltid'>[] {
+  return rader.flatMap((rad) => {
+    if (rad.maltid !== 'turen') return []
+    const { dag: _d, reservdag: _r, maltid: _m, ...rest } = rad
+    return [rest]
+  })
+}
+
+/** Måltiderna med en rätt per tur, för Mina matplaner: bara dag och måltid, och inget ur Hela turen. */
+export function maltiderPerTur(rader: readonly (Databasrad & { tur_id: string })[]): Map<string, { dag: number; maltid: Maltid }[]> {
+  const perTur = new Map<string, { dag: number; maltid: Maltid }[]>()
+  for (const r of paDagar(rader)) perTur.set(r.tur_id, [...(perTur.get(r.tur_id) ?? []), { dag: r.dag, maltid: r.maltid }])
+  return perTur
+}
+
+function matdag(nyckel: number): Matdag {
+  return nyckel < 0 ? { dag: nyckel, reserv: true, namn: `Reservdag ${-nyckel}` } : { dag: nyckel, reserv: false, namn: `Dag ${nyckel}` }
+}
+
 /** Turens dagar: vandringsdagarna och sedan reservdagarna. Tom lista tills antalet dagar är angivet. */
 export function matdagar(dagar: number | null, reservdagar: number): Matdag[] {
   if (!dagar || dagar < 1) return []
   const ut: Matdag[] = []
-  for (let d = 1; d <= dagar; d++) ut.push({ dag: d, reserv: false, namn: `Dag ${d}` })
-  for (let r = 1; r <= Math.max(0, reservdagar); r++) ut.push({ dag: dagar + r, reserv: true, namn: `Reservdag ${r}` })
+  for (let d = 1; d <= dagar; d++) ut.push(matdag(d))
+  for (let r = 1; r <= Math.max(0, reservdagar); r++) ut.push(matdag(-r))
   return ut
+}
+
+/**
+ * Dagarna med måltider som inte längre finns i turen, för att vandringsdagarna eller reservdagarna har blivit färre:
+ * vandringsdagarna först och sedan reservdagarna, var för sig i ordning. Måltiderna där räknas inte i planen.
+ */
+export function dagarUtanforTuren(dagar: readonly Matdag[], maltider: readonly Pick<Maltidsrad, 'dag'>[]): Matdag[] {
+  const finns = new Set(dagar.map((d) => d.dag))
+  const utanfor = [...new Set(maltider.map((m) => m.dag).filter((d) => !finns.has(d)))]
+  return utanfor.sort((a, b) => (a < 0 === b < 0 ? Math.abs(a) - Math.abs(b) : a < 0 ? 1 : -1)).map(matdag)
+}
+
+/** Hur många måltider som hamnar utanför turen med de nya dagarna, för en varning innan turen sparas. */
+export function maltiderUtanforTuren(dagar: number | null, reservdagar: number, maltider: readonly Pick<Maltidsrad, 'dag'>[]): number {
+  const finns = new Set(matdagar(dagar, reservdagar).map((d) => d.dag))
+  return maltider.filter((m) => !finns.has(m.dag)).length
 }
 
 /** Energi som den visas: "1 250 kcal". */
@@ -71,7 +136,7 @@ function plus(a: Naring, b: Naring, ganger = 1): Naring {
   }
 }
 
-export type Pase = Pick<Matprodukt, 'id' | 'vikt_torr_g' | 'portioner' | 'kcal' | 'protein_g'> & Partial<Pick<Matprodukt, 'marke' | 'namn'>>
+export type Pase = Pick<Matprodukt, 'id' | 'vikt_torr_g' | 'portioner' | 'kcal' | 'protein_g'> & Partial<Pick<Matprodukt, 'marke' | 'namn' | 'svenskt_namn'>>
 
 /** En portion ur en påse. */
 export function pasePerPortion(p: Pase): Naring {
@@ -94,6 +159,8 @@ export interface Matdata {
   maltider: readonly Maltidsrad[]
   /** Vem som äter raderna. Saknas eller tom: alla äter allt. */
   atare?: readonly Matatare[]
+  /** Hela turen: det som inte hör till en måltid. Räknas i inköpslistan och vikten, men inte på någon dag. */
+  turmat?: readonly Turmatrad[]
 }
 
 /** En portion av en rätt: påsens värden, eller summan av ingredienserna. */
@@ -132,35 +199,56 @@ export interface Plats {
 }
 
 /**
- * Huvudmåltiderna (frukost, lunch och middag) som saknar en rätt, i ordning: dag för dag med reservdagarna sist,
- * och inom dagen frukost, lunch och middag. Mellanmål är frivilliga och räknas inte. En rad räknas bara på en dag som
+ * Huvudmåltiderna (frukost, lunch och middag) som saknar en rätt, i ordning: dag för dag, och inom dagen frukost, lunch
+ * och middag. Mellanmål är frivilliga och räknas inte, och inte heller reservdagarna. En rad räknas bara på en dag som
  * finns i turen. Samma regel används överallt där saknade måltider visas.
  */
 export function saknadeMaltider(dagar: readonly Matdag[], maltider: readonly Pick<Maltidsrad, 'dag' | 'maltid'>[]): Plats[] {
   const har = new Set(maltider.map((m) => `${m.dag}:${m.maltid}`))
-  return dagar.flatMap((dag) => HUVUDMALTIDER.filter((maltid) => !har.has(`${dag.dag}:${maltid}`)).map((maltid) => ({ dag, maltid })))
+  return dagar.filter((d) => !d.reserv).flatMap((dag) => HUVUDMALTIDER.filter((maltid) => !har.has(`${dag.dag}:${maltid}`)).map((maltid) => ({ dag, maltid })))
 }
 
 export interface Matstatus {
-  /** Huvudmåltider i turen: tre per dag, reservdagar inräknade. */
+  /** Huvudmåltider i turen: tre per vandringsdag. Reservdagarna räknas inte. */
   totalt: number
-  /** Huvudmåltider som har minst en rätt. */
+  /** Huvudmåltider som har minst en rätt, eller med vemAter där alla som deltar har mat. */
   planerade: number
   saknas: number
   /** Den första måltiden som saknas, eller null när planen är klar. */
   forsta: Plats | null
 }
 
-/** Hur långt matplanen har kommit, för Mina matplaner och turens flik Mat. */
-export function matstatus(dagar: readonly Matdag[], maltider: readonly Pick<Maltidsrad, 'dag' | 'maltid'>[]): Matstatus {
-  const saknas = saknadeMaltider(dagar, maltider)
-  const totalt = dagar.length * HUVUDMALTIDER.length
+/**
+ * Hur långt matplanen har kommit, för Mina matplaner och turens flik Mat. Med vemAter räknas en måltid som planerad
+ * först när alla som deltar har mat i den, som i turens huvud på fliken Mat.
+ */
+export function matstatus(
+  dagar: readonly Matdag[],
+  maltider: readonly (Pick<Maltidsrad, 'dag' | 'maltid'> & { id?: string })[],
+  vemAter?: { atare: readonly Matatare[]; personer: readonly string[] },
+): Matstatus {
+  const tomma = saknadeMaltider(dagar, maltider)
+  const saknas = vemAter
+    ? dagar
+        .filter((d) => !d.reserv)
+        .flatMap((dag) => HUVUDMALTIDER.map((maltid) => ({ dag, maltid })))
+        .filter(({ dag, maltid }) => {
+          const har = new Set(maltider.filter((m) => m.dag === dag.dag && m.maltid === maltid).flatMap((m) => atareFor(m.id ?? '', vemAter.atare, vemAter.personer)))
+          return vemAter.personer.some((p) => !har.has(p)) || tomma.some((t) => t.dag.dag === dag.dag && t.maltid === maltid)
+        })
+    : tomma
+  const totalt = dagar.filter((d) => !d.reserv).length * HUVUDMALTIDER.length
   return { totalt, planerade: totalt - saknas.length, saknas: saknas.length, forsta: saknas[0] ?? null }
 }
 
 /** Adressen till en måltid på turens flik Mat, till exempel /tur/abc/mat?dag=2&maltid=lunch. */
 export function maltidsAdress(turId: string, dag: number, maltid: Maltid): string {
   return `/tur/${turId}/mat?dag=${dag}&maltid=${maltid}`
+}
+
+/** Adressen till inköpslistan på turens flik Mat. Utskriften ligger på /tur/abc/mat/inkopslista. */
+export function inkopsadress(turId: string): string {
+  return `/tur/${turId}/mat?del=inkop`
 }
 
 /** Id:t på en måltidsruta på fliken Mat, så att sidan kan skrolla och flytta fokus dit. */
@@ -217,10 +305,7 @@ export function dagssummor(data: Matdata, dagar: readonly Matdag[], personer: re
   const folk = personer.length > 0 ? personer : [ALLA]
   const ratter = new Map(data.ratter.map((r) => [r.id, r]))
   const perPortion = new Map(data.ratter.map((r) => [r.id, rattPerPortion(r, data)]))
-  const saknas = saknadeMaltider(
-    dagar,
-    data.maltider.filter((m) => ratter.has(m.ratt_id)),
-  )
+  const har = new Set(data.maltider.filter((m) => ratter.has(m.ratt_id)).map((m) => `${m.dag}:${m.maltid}`))
   return dagar.map((dag) => {
     const perPerson = new Map(folk.map((p) => [p, NOLL]))
     for (const m of data.maltider) {
@@ -230,7 +315,7 @@ export function dagssummor(data: Matdata, dagar: readonly Matdag[], personer: re
         if (forut) perPerson.set(p, plus(forut, perPortion.get(m.ratt_id)!))
       }
     }
-    return { dag, perPerson, naring: snitt([...perPerson.values()]), saknas: saknas.filter((p) => p.dag.dag === dag.dag).map((p) => p.maltid) }
+    return { dag, perPerson, naring: snitt([...perPerson.values()]), saknas: HUVUDMALTIDER.filter((maltid) => !har.has(`${dag.dag}:${maltid}`)) }
   })
 }
 
@@ -259,7 +344,9 @@ function spann(varden: readonly number[], text: (n: number) => string): string {
 export function dagensText(summa: Pick<Dagssumma, 'perPerson'>): string | null {
   const varden = [...summa.perPerson.values()]
   if (!varden.some((n) => n.gram > 0)) return null
-  return `${spann(
+  // Saknar en rätt energi eller vikt är summan för låg. Då står det "minst", så att den inte läses som hela dagen.
+  const minst = varden.some((n) => n.ofullstandig) ? 'minst ' : ''
+  return `${minst}${spann(
     varden.map((n) => n.kcal),
     formateraKcal,
   )} och ${spann(
@@ -291,6 +378,39 @@ export function atareFor(maltidId: string, atare: readonly Matatare[] | undefine
   return egna.length > 0 ? egna : [...personer]
 }
 
+/** Valet Alla delar under Vem bär: var och en som äter raden bär sin egen del. Inget deltagar-id. */
+export const ALLA_DELAR = 'alla-delar'
+
+/** Vem som bär en rad, som ett val: en deltagare, ALLA_DELAR, eller null när ingen bär. */
+export function bararval(rad: { bars_av?: string | null; alla_delar?: boolean }): string | null {
+  return rad.alla_delar ? ALLA_DELAR : (rad.bars_av ?? null)
+}
+
+/**
+ * Bärarna i text, för skärmläsare och hovring: "Adde bär", "var och en bär sin del" eller "Adde bär, var och en bär sin
+ * del". null när ingen bär.
+ */
+export function bararText(barare: readonly string[], namnFor: (id: string) => string): string | null {
+  const personer = barare.filter((b) => b !== ALLA_DELAR)
+  const delar = [...(personer.length > 0 ? [`${uppraknade(personer.map(namnFor))} bär`] : []), ...(barare.includes(ALLA_DELAR) ? ['var och en bär sin del'] : [])]
+  return delar.length > 0 ? delar.join(', ') : null
+}
+
+/** Ett val under Vem bär som kolumnerna i maltider. */
+export function barkolumner(val: string | null): { bars_av: string | null; alla_delar: boolean } {
+  return val === ALLA_DELAR ? { bars_av: null, alla_delar: true } : { bars_av: val, alla_delar: false }
+}
+
+/**
+ * Vem som bär en rad och på hur många den delas: hela raden av bäraren (null när ingen bär, delas på 1), eller med
+ * Alla delar varje ätare lika stor del (delas på antalet ätare). I en måltid är det ens portion och i Snacks och basvaror
+ * ens egen mängd per person och dag.
+ */
+export function barandelar(rad: { bars_av?: string | null; alla_delar?: boolean }, atare: readonly string[]): { barare: string | null; delasPa: number }[] {
+  if (rad.alla_delar && atare.length > 0) return atare.map((barare) => ({ barare, delasPa: atare.length }))
+  return [{ barare: rad.bars_av ?? null, delasPa: 1 }]
+}
+
 /** En rätt som samma deltagare bär, eller som ingen bär, med måltiderna i ordning. */
 export interface Barrad {
   /** Rättens id och bäraren, så att samma rätt med två bärare blir två rader. */
@@ -301,30 +421,80 @@ export interface Barrad {
   barsAv: string | null
   /** Raderna i maltider, i samma ordning som platserna. */
   maltidIds: string[]
+  /** Måltiderna. Tom för Hela turen. */
   platser: Plats[]
+  /** Raden hör till Hela turen och inte till någon måltid. */
+  helaTuren: boolean
+  /** Alla delar: barsAv bär bara sin egen del av raderna. */
+  del?: boolean
+  /** Hela turen för hela gruppen (delas). Den delas aldrig upp, så Alla delar går inte att välja. */
+  delas?: boolean
 }
 
 /**
- * Vem bär vad: varje rad i matplanen inom turens dagar, ihopslagen per rätt och bärare. En egen rätt utan
- * ingredienser har inget att bära och kommer inte med. Ordningen är den ordning rätterna äts första gången.
+ * Vad mängden för en sak i Hela turen gäller: per person och vandringsdag (dag), per person för hela turen (tur, som en
+ * påse nötter) eller för hela gruppen (grupp, som kaffe). I databasen delas och per_tur.
  */
-export function vemBarVad(data: Pick<Matdata, 'ratter' | 'ingredienser' | 'maltider'>, dagar: readonly Matdag[]): Barrad[] {
+export type Turlage = 'dag' | 'tur' | 'grupp'
+
+export function turlage(rad: { delas: boolean; per_tur?: boolean }): Turlage {
+  return rad.delas ? 'grupp' : rad.per_tur ? 'tur' : 'dag'
+}
+
+/** Läget som kolumnerna i maltider. */
+export function turkolumner(lage: Turlage): { delas: boolean; per_tur: boolean } {
+  return { delas: lage === 'grupp', per_tur: lage === 'tur' }
+}
+
+/**
+ * Portionerna för en sak i Hela turen: per person och vandringsdag gånger ätarna och dagarna, per person för hela
+ * turen gånger ätarna, eller en enda mängd för hela gruppen. En tur utan vandringsdagar räknas som en dag.
+ */
+export function turportioner(rad: { delas: boolean; per_tur?: boolean }, atare: number, vandringsdagar: number): number {
+  if (atare <= 0) return 0
+  const lage = turlage(rad)
+  return lage === 'grupp' ? 1 : lage === 'tur' ? atare : atare * Math.max(1, vandringsdagar)
+}
+
+/**
+ * Vem bär vad: varje rad i matplanen inom turens dagar, ihopslagen per rätt och bärare, också egna rätter
+ * utan ingredienser. Ordningen är den ordning rätterna äts första gången. Hela turen kommer sist, för sig. En rad där
+ * alla bär sin del blir en rad (del) för varje person som äter den, bland personer.
+ */
+export function vemBarVad(
+  data: Pick<Matdata, 'ratter' | 'ingredienser' | 'maltider' | 'turmat'> & { atare?: readonly Matatare[] },
+  dagar: readonly Matdag[],
+  personer: readonly string[] = [],
+): Barrad[] {
   const ordning = new Map(dagar.map((d, i) => [d.dag, i]))
   const malOrdning = (m: Maltid) => MALTIDER.findIndex((x) => x.nyckel === m)
   const ratter = new Map(data.ratter.map((r) => [r.id, r]))
   const rader = data.maltider
     .filter((m) => ordning.has(m.dag))
     .sort((a, b) => ordning.get(a.dag)! - ordning.get(b.dag)! || malOrdning(a.maltid) - malOrdning(b.maltid))
+  const barare = (m: { id: string; bars_av?: string | null; alla_delar?: boolean }) =>
+    m.alla_delar ? atareFor(m.id, data.atare, personer).map((p) => ({ barsAv: p, del: true })) : [{ barsAv: m.bars_av ?? null, del: false }]
   const ut = new Map<string, Barrad>()
   for (const m of rader) {
     const ratt = ratter.get(m.ratt_id)
     if (!ratt) continue
-    const barsAv = m.bars_av ?? null
-    const nyckel = `${ratt.id}:${barsAv ?? ''}`
-    const rad = ut.get(nyckel) ?? { nyckel, rattId: ratt.id, namn: ratt.namn, typ: ratt.matprodukt_id ? 'pase' : 'egen', barsAv, maltidIds: [], platser: [] }
-    rad.maltidIds.push(m.id)
-    rad.platser.push({ dag: dagar[ordning.get(m.dag)!], maltid: m.maltid })
-    ut.set(nyckel, rad)
+    for (const { barsAv, del } of barare(m)) {
+      const nyckel = `${ratt.id}:${barsAv ?? ''}${del ? ':del' : ''}`
+      const rad = ut.get(nyckel) ?? { nyckel, rattId: ratt.id, namn: ratt.namn, typ: ratt.matprodukt_id ? 'pase' : 'egen', barsAv, maltidIds: [], platser: [], helaTuren: false, del }
+      rad.maltidIds.push(m.id)
+      rad.platser.push({ dag: dagar[ordning.get(m.dag)!], maltid: m.maltid })
+      ut.set(nyckel, rad)
+    }
+  }
+  for (const m of [...(data.turmat ?? [])].sort((a, b) => a.sortering - b.sortering)) {
+    const ratt = ratter.get(m.ratt_id)
+    if (!ratt) continue
+    for (const { barsAv, del } of barare(m)) {
+      const nyckel = `turen:${ratt.id}:${barsAv ?? ''}${del ? ':del' : ''}`
+      const rad = ut.get(nyckel) ?? { nyckel, rattId: ratt.id, namn: ratt.namn, typ: ratt.matprodukt_id ? 'pase' : 'egen', barsAv, maltidIds: [], platser: [], helaTuren: true, del, delas: m.delas }
+      rad.maltidIds.push(m.id)
+      ut.set(nyckel, rad)
+    }
   }
   return [...ut.values()]
 }
@@ -338,10 +508,16 @@ export function saknasPerPerson(data: Pick<Matdata, 'maltider' | 'atare'>, dagar
   for (const m of data.maltider) for (const p of atareFor(m.id, data.atare, personer)) har.add(`${p}:${m.dag}:${m.maltid}`)
   const ut = new Map<string, Plats[]>()
   for (const p of personer) {
-    const saknas = dagar.flatMap((dag) => HUVUDMALTIDER.filter((maltid) => !har.has(`${p}:${dag.dag}:${maltid}`)).map((maltid) => ({ dag, maltid })))
+    const saknas = dagar.filter((d) => !d.reserv).flatMap((dag) => HUVUDMALTIDER.filter((maltid) => !har.has(`${p}:${dag.dag}:${maltid}`)).map((maltid) => ({ dag, maltid })))
     if (saknas.length > 0) ut.set(p, saknas)
   }
   return ut
+}
+
+/** Om någon reservdag i turen har mat. Den köps och bärs, så vikten säger att reservmaten ingår. */
+export function harReservmat(data: Pick<Matdata, 'maltider'>, dagar: readonly Matdag[]): boolean {
+  const reserv = new Set(dagar.filter((d) => d.reserv).map((d) => d.dag))
+  return data.maltider.some((m) => reserv.has(m.dag))
 }
 
 /** Portionerna en deltagare bär av en rätt inom turens dagar: antalet som äter, för varje rad hen bär. */
@@ -383,6 +559,21 @@ export function rattPlatser(maltider: readonly Pick<Maltidsrad, 'dag' | 'maltid'
     .sort((a, b) => ordning.get(a.dag.dag)! - ordning.get(b.dag.dag)! || malOrdning(a.maltid) - malOrdning(b.maltid))
 }
 
+/**
+ * Måltiderna bland de valda dagarna där rätten redan ligger i just den här måltiden, alltså där den skulle få en extra
+ * kopia. Samma rätt en annan dag eller i en annan måltid räknas inte, för det är vanligt att upprepa en frukost.
+ */
+export function dubbletterPaDagar(
+  maltider: readonly Pick<Maltidsrad, 'dag' | 'maltid' | 'ratt_id'>[],
+  dagar: readonly Matdag[],
+  rattId: string,
+  maltid: Maltid,
+  valda: readonly number[],
+): Plats[] {
+  const vald = new Set(valda)
+  return rattPlatser(maltider, dagar, rattId).filter((p) => p.maltid === maltid && vald.has(p.dag.dag))
+}
+
 /** Frågan när en rätt redan ligger i planen: "Finns redan på lunch dag 1. Lägg till ändå?" null när den inte gör det. */
 export function dubblettText(platser: readonly Plats[]): string | null {
   if (platser.length === 0) return null
@@ -415,11 +606,11 @@ export function platserText(platser: readonly Plats[]): string {
  * Raderna i en måltid med samma rätt flera gånger ihopslagna till en rad med antal, i den ordning rätten kom in
  * första gången. Raderna finns kvar, så att Ta bort kan ta bort en av dem.
  */
-export function grupperaMaltid<T extends Pick<Maltidsrad, 'ratt_id' | 'bars_av'>>(rader: readonly T[], extra: (r: T) => string = () => ''): { rattId: string; rader: T[] }[] {
+export function grupperaMaltid<T extends Pick<Maltidsrad, 'ratt_id' | 'bars_av' | 'alla_delar'>>(rader: readonly T[], extra: (r: T) => string = () => ''): { rattId: string; rader: T[] }[] {
   const ut: { rattId: string; nyckel: string; rader: T[] }[] = []
   for (const r of rader) {
-    // Samma rätt med olika bärare eller olika ätare blir egna rader.
-    const nyckel = `${r.ratt_id}:${r.bars_av ?? ''}:${extra(r)}`
+    // Samma rätt med olika bärare (eller Alla delar) eller olika ätare blir egna rader.
+    const nyckel = `${r.ratt_id}:${bararval(r) ?? ''}:${extra(r)}`
     const finns = ut.find((g) => g.nyckel === nyckel)
     if (finns) finns.rader.push(r)
     else ut.push({ rattId: r.ratt_id, nyckel, rader: [r] })
@@ -466,6 +657,11 @@ export function saknasMeningar(s: Saknade): string[] {
 }
 
 /** Vilka rätter i planen (inom turens dagar) som saknar energi, protein eller vikt, i bokstavsordning. */
+/** Hur många olika rätter som saknar vikt eller energi, så att matplanens summor kan vara för låga. */
+export function ratterMedLuckor(s: Pick<Saknade, 'vikt' | 'energi'>): number {
+  return new Set([...s.vikt, ...s.energi]).size
+}
+
 export function ratterSomSaknar(data: Matdata, dagar: readonly Matdag[]): Saknade {
   const anvanda = new Set(inomTuren(data, dagar).map((m) => m.ratt_id))
   const varor = new Map(data.varor.map((v) => [v.id, v]))
@@ -502,8 +698,12 @@ export interface Matsummering {
   ofullstandig: boolean
 }
 
-/** Översikten i matplanen. Snittet och den lägsta dagen räknas per person, efter vem som äter raderna. */
-export function matsummering(summor: readonly Dagssumma[]): Matsummering {
+/**
+ * Översikten i matplanen. Snittet och den lägsta dagen räknas per person, efter vem som äter raderna. Reservdagarna
+ * räknas inte, eftersom maten där bara äts om turen drar ut.
+ */
+export function matsummering(alla: readonly Dagssumma[]): Matsummering {
+  const summor = alla.filter((s) => !s.dag.reserv)
   const medMat = summor.filter((s) => [...s.perPerson.values()].some((n) => n.gram > 0))
   const varden = medMat.flatMap((s) => [...s.perPerson.values()])
   const medel = (f: (n: Naring) => number) => (varden.length ? varden.reduce((t, n) => t + f(n), 0) / varden.length : 0)
@@ -531,7 +731,7 @@ export const PASAR_TILL: Record<Maltid, readonly Katalogmaltid[]> = {
 }
 
 /**
- * Filterknappen i Välj rätt: "Filter: mellanmål, glutenfri". Måltiden står med när påsarna filtreras på den, så att
+ * Filterknappen i påslistan på sidan Skafferi: "Filter: mellanmål, glutenfri". Måltiden står med när påsarna filtreras på den, så att
  * det syns varför en påse inte kommer med i sökningen.
  */
 export function filterknappText(maltid: Maltid | null, allaMaltider: boolean, filter: Kostfilter): string {
@@ -544,12 +744,27 @@ export function pasnamn(p: Pick<Matprodukt, 'marke' | 'namn'>): string {
   return `${p.marke} ${p.namn}`
 }
 
+/** Påsens namn i matsedeln, dagvyn och utskriften: det svenska, annars originalnamnet. Utan märke. */
+export function svensktNamn(p: Pick<Matprodukt, 'namn'> & { svenskt_namn?: string | null }): string {
+  return p.svenskt_namn || p.namn
+}
+
+/**
+ * Namnet som står under påsens namn i katalogen och Lägg till: originalnamnet när påsen har ett svenskt namn (som då
+ * står överst), annars det första andra namnet.
+ */
+export function namnUnder(p: Pick<Matprodukt, 'namn'> & { svenskt_namn?: string | null; andra_namn?: readonly string[] }): string | null {
+  if (!p.svenskt_namn) return forstaAndraNamn(p)
+  // Blå Bands svenska namn är originalnamnet. Då står inget under.
+  return p.svenskt_namn.trim().toLowerCase() === p.namn.trim().toLowerCase() ? null : p.namn
+}
+
 /**
  * Passar påsen det man har skrivit? Varje ord måste finnas i märket, namnet eller ett av de andra namnen, utan hänsyn
  * till stora och små bokstäver. "viltgryta" hittar Real Turmat Reindeer Stew, som också heter Viltgryta.
  */
-export function paseMatchar(p: Pick<Matprodukt, 'marke' | 'namn'> & { andra_namn?: readonly string[] }, sok: string): boolean {
-  return allaOrdFinns([pasnamn(p), ...(p.andra_namn ?? [])].join(' '), sok)
+export function paseMatchar(p: Pick<Matprodukt, 'marke' | 'namn'> & { andra_namn?: readonly string[]; svenskt_namn?: string | null }, sok: string): boolean {
+  return allaOrdFinns([pasnamn(p), p.svenskt_namn ?? '', ...(p.andra_namn ?? [])].join(' '), sok)
 }
 
 /** Det andra namnet som visas under påsens namn, till exempel "Viltgryta". null när påsen inte har något. */
@@ -601,6 +816,11 @@ export interface Ingrediensfalt {
   protein: string
   /** Varan i varukatalogen som raden valdes från. Försvinner när namnet ändras. */
   varukatalogId?: string | null
+  /**
+   * Vikten per st och dl för en vanlig ingrediens som raden valdes från, så att vikten räknas från mängden. Försvinner
+   * när namnet ändras eller när man skriver vikten själv. Sparas inte.
+   */
+  vikter?: { gPerSt: number | null; gPerDl: number | null } | null
 }
 
 export interface TolkadIngrediens {
@@ -630,8 +850,12 @@ export const MAX_RATTNAMN = 80
 /** Samma gräns som receptrader.vara i databasen, så att en egen rätt alltid går att spara som recept. */
 export const MAX_VARUNAMN = 80
 
-/** Kontrollerar formuläret för en egen rätt. Helt tomma rader hoppas över, och en rätt får sakna ingredienser. */
-export function tolkaRattformular(namn: string, falt: readonly Ingrediensfalt[]): Rattformular {
+/**
+ * Kontrollerar formuläret för en egen rätt. Helt tomma rader hoppas över, och en rätt får sakna ingredienser. Med
+ * portioner är mängderna och vikterna skrivna för så många portioner, och de delas till per portion, som de sparas.
+ */
+export function tolkaRattformular(namn: string, falt: readonly Ingrediensfalt[], portioner = 1): Rattformular {
+  const antalPortioner = Math.max(1, Math.round(portioner))
   const n = namn.trim()
   if (!n) return { ok: false, fel: 'Skriv ett namn.' }
   if (n.length > MAX_RATTNAMN) return { ok: false, fel: `Namnet får vara högst ${MAX_RATTNAMN} tecken.` }
@@ -645,16 +869,20 @@ export function tolkaRattformular(namn: string, falt: readonly Ingrediensfalt[])
     if (vara.length > MAX_VARUNAMN) return { ok: false, fel: `${rad}: namnet får vara högst ${MAX_VARUNAMN} tecken.` }
     if (varor.has(vara.toLowerCase())) return { ok: false, fel: `${vara} står två gånger. Lägg ihop mängden på en rad.` }
     varor.add(vara.toLowerCase())
-    const tal = tolkaTal(f.mangd)
-    if (tal !== null && !(tal > 0 && tal <= 10000)) return { ok: false, fel: `${rad}: skriv mängden som ett tal mellan 0,01 och 10 000.` }
+    const skrivenMangd = tolkaTal(f.mangd)
+    const tal = skrivenMangd === null ? null : skrivenMangd / antalPortioner
+    if (tal !== null && !(tal > 0 && tal <= 10000))
+      return { ok: false, fel: antalPortioner > 1 ? `${rad}: mängden per portion ska vara mellan 0,01 och 10 000.` : `${rad}: skriv mängden som ett tal mellan 0,01 och 10 000.` }
     // Mängden sparas med två decimaler, så vikten räknas från den avrundade mängden.
     const mangd = tal === null ? null : Math.round(tal * 100) / 100
-    if (mangd === 0) return { ok: false, fel: `${rad}: mängden är för liten.` }
+    if (mangd === 0) return { ok: false, fel: antalPortioner > 1 ? `${rad}: mängden per portion är för liten.` : `${rad}: mängden är för liten.` }
     const enhet = mangd === null ? null : arEnhet(f.enhet) ? f.enhet : null
     if (mangd !== null && enhet === null) return { ok: false, fel: `${rad}: välj en enhet.` }
-    const skriven = enhet === 'g' || enhet === 'kg' ? null : tolkaTal(f.gram)
+    const skrivenVikt = enhet === 'g' || enhet === 'kg' ? null : tolkaTal(f.gram)
+    // Vikten för flera portioner delas och avrundas till hela gram per portion.
+    const skriven = skrivenVikt === null || antalPortioner === 1 ? skrivenVikt : Number.isFinite(skrivenVikt) && skrivenVikt > 0 ? Math.max(1, Math.round(skrivenVikt / antalPortioner)) : NaN
     if (skriven !== null && !(Number.isInteger(skriven) && skriven >= 1 && skriven <= 5000))
-      return { ok: false, fel: `${rad}: skriv vikten som ett heltal mellan 1 och 5 000 gram.` }
+      return { ok: false, fel: antalPortioner > 1 ? `${rad}: vikten per portion ska vara mellan 1 och 5 000 gram.` : `${rad}: skriv vikten som ett heltal mellan 1 och 5 000 gram.` }
     const gram = gramFor(mangd, enhet) ?? skriven
     if (gram !== null && (gram < 1 || gram > 5000)) return { ok: false, fel: `${rad}: mängden ska vara mellan 1 g och 5 kg per portion.` }
     const kcal = tolkaTal(f.kcal)
@@ -689,3 +917,25 @@ export function naringForRader(rader: readonly TolkadIngrediens[]): Naring {
     NOLL,
   )
 }
+
+/**
+ * Näringen under en ingrediensrad i formuläret: "140 kcal och 13 g protein per 100 g", bara kcal eller bara protein
+ * när det andra saknas, och null när båda saknas.
+ */
+export function naringstext(f: Pick<Ingrediensfalt, 'kcal' | 'protein'>): string | null {
+  const kcal = f.kcal.trim()
+  const protein = f.protein.trim()
+  if (!kcal && !protein) return null
+  const delar = [kcal && `${kcal} kcal`, protein && `${protein} g protein`].filter(Boolean)
+  return `${delar.join(' och ')} per 100 g`
+}
+
+// Gram är förvalt, eftersom det är det vanligaste för friluftsmat och ger energin direkt.
+export const TOM_INGREDIENS: Ingrediensfalt = { vara: '', mangd: '', enhet: 'g', gram: '', kcal: '', protein: '' }
+
+/** Rubriken över ingredienserna: för hur många portioner mängderna skrivs, eller per portion. */
+export function mangdrubrik(portioner: number | null): string {
+  if (portioner === null || portioner < 1) return 'Mängder per portion'
+  return portioner === 1 ? 'Mängder för 1 portion' : `Mängder för ${portioner} portioner`
+}
+

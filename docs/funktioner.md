@@ -9,20 +9,22 @@ Status:
 - **Senare**: en egen modul längre fram.
 - **Idé**: inte bestämt.
 
-Det som inte finns visas i turens översikt och på sidorna i menyn (Dagbok och Statistik) som det kommer att se ut, med etiketten ”Kommer snart”. Exempelinnehållet ligger i `src/lib/exempeldata.ts` och tas bort när modulen byggs på riktigt.
+Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i turen står samlat längst ner under Det här kommer, med namn och en mening per del och utan exempel (`KOMMANDE` i `src/moduler/turer/logik/turdelar.ts`), och turens flikrad visar bara de byggda delarna. Gamla adresser till de borttagna flikarna (`/tur/:id/karta`, `gruppen`, `kostnader` och `sakerhet`) leder till översikten. Exempeldelarna (Redo för avfärd, Resan dit och hem, Delade kostnader, Karta och höjdprofil, Senaste i gruppen, Omröstning, Packläge, Dela och spara, Färdplan och Efter turen i `src/moduler/turer/komponenter/Exempelsektioner.tsx`, med innehållet i `src/lib/exempeldata.ts`) fanns sist i commit `616aec7` (#305), om de behövs som förlaga när delarna byggs. Sidorna i menyn som inte finns (Dagbok och Statistik) och Mitt förråds översikt visas som de kommer att se ut, med etiketten ”Kommer snart”. Deras exempelinnehåll ligger i `src/lib/exempeldata.ts` och tas bort när delen byggs på riktigt.
 
 ## Turen
 
 | Funktion | Status |
 |---|---|
 | Skapa, ändra och se turer | Finns |
-| Bjud in med länk och roller | Finns |
-| Dagsetapper med övernattning | Finns (`/tur/:id/etapper`): från, till, km, var ni sover, bokad och anteckning per dag, med summering och i översikten |
+| Nästa steg först på turens översikt, i ett mörkgrönt band med stora rader: välj datum (en liten ruta med avresa, hemkomst och vandringsdagar, bara för ägare och redigerare), Ska fler med? Bjud in gruppen (bara när man är ensam och turen saknar etapper och packrader), planera första etappen, obokade nätter, gemensamt som ingen bär, nästa måltid och ens egna uppgifter | Finns. Logiken står i `src/moduler/turer/logik/nastaSteg.ts` |
+| Datum och vandringsdagar samtidigt i Ny tur och Ändra turen: en resa på 5 dagar kan ha 3 vandringsdagar, men inte fler vandringsdagar än resans dagar. Ändra i turens huvud (ägare och redigerare) öppnar Ändra turen i en liten ruta, och huvudet och Nästa tur-kortet har en faktarad med lucide-ikoner (`Faktarad`): datum med resans antal dagar, vandringsdagar och reservdagar (reservdagarna bara när de är fler än 0), destination och start (tomma uppgifter döljs, utom datum, `turfakta` i `src/moduler/turer/logik/turlista.ts`) | Finns. Logiken står i `src/moduler/turer/logik/nytur.ts` |
+| Bjud in med länk och roller | Finns. Den som öppnar länken utan att vara inloggad ser turens namn, datum, vem som bjuder in och rollen, och fortsätter med Google, Skapa konto eller Logga in tillbaka till inbjudan |
+| Dagsetapper med övernattning | Finns (`/tur/:id/etapper`): från, till, km, var ni sover, bokad och anteckning per dag, med summering och i översikten. Boendet Ingen övernattning (till exempel sista dagen när man åker hem) kan aldrig vara bokat och ger ingen påminnelse |
 | Bokad eller ej bokad stuga | Senare |
 | Resan dit och hem, biljetter | Senare |
-| Väder från SMHI före avfärd | Senare |
+| Väder före avfärd | Finns på Etapper från nio dagar före avresan: temperatur, väder, nederbörd och vind per dag där ni sover, från MET Norway (CC BY 4.0) via Edge Function `vader` |
 | Svårighetsgrad och typ av boende | Senare |
-| Kopiera en tur | Senare |
+| Kopiera en tur | Finns: Kopiera turen längst ner i översikten (även läsare). Etapper, packlista (det man själv bar, det gemensamma och det alla ska ha), mat och Att göra följer med, men inte deltagare, bokningar, bockar, anteckningar eller kostbehov (`public.kopiera_tur`) |
 | Tecknad bildruta per tur | Finns |
 
 ## Packning och vikt
@@ -31,7 +33,7 @@ Det som inte finns visas i turens översikt och på sidorna i menyn (Dagbok och 
 |---|---|
 | Mitt förråd med produktkatalog | Finns |
 | Förrådet: Grunden, översikt, sök, kategori, sortering, lista och rutnät | Finns |
-| Ditt kök i förrådet: kokkärl och bränsle kopplade till brännaren, vikten för hela köket, och hela köket i packlistan i ett steg | Finns |
+| Egna kök i förrådet: kök med eget namn av saker ur förrådet (samma sak i flera kök), vikten för hela köket, och köket i packlistan där delar går att bocka ur för turen | Finns |
 | Önskelista, utlånat och pensionerat i förrådet | Senare |
 | Köpt, skick, turer och pris per natt för en sak | Senare |
 | Utrustningskatalog: sök och kategorifilter (`/utrustning`) | Finns |
@@ -39,8 +41,8 @@ Det som inte finns visas i turens översikt och på sidorna i menyn (Dagbok och 
 | Källor: Livsmedelsverket (CC BY 4.0) på en egen sida, eftersom vyerna för livsmedel inte visar källan. Påsarna visar sin källa i vyn | Finns (`/kallor`, länkad från sidfoten) |
 | Detaljvyn: en produkt, en sak i förrådet, en påse och ett av MinVandrings recept öppnas i samma vy, ett ark i mobil och en panel från höger på dator, där man kan bläddra mellan korten | Finns (`?produkt=`, `?sak=`, `?pase=`, `?recept=`). Produkter och påsar har inga bilder än, så de visar kategorins ikon |
 | Jämför två saker sida vid sida: två produkter av samma sort (från Utrustningskatalogen eller förrådets saker från katalogen) eller två påsar | Finns. Valet sparas i `sessionStorage` och visas i en list i Utrustningskatalogen, Mitt förråd och Matkatalogen. Jämförelsen öppnas med `?jamfor=1`. Logiken står i `src/moduler/jamfor/logik/jamfor.ts` |
-| Packlista per person | Finns (`/tur/:id/packning`): ur förrådet eller som egen sak, bockar per person, Alla har var sin med egen modell |
-| Basvikt, förbrukning och startvikt | Finns, startvikt per person med mat från matplanen |
+| Packlista per person | Finns (`/tur/:id/packning`): ur förrådet eller som egen sak, bockar per person, Alla har var sin med egen modell. Ny egen sak har samma viktval som förrådet (Går åt under turen, Jag har den på mig) och kan sparas också i Mitt förråd |
+| Basvikt, förbrukning och startvikt | Finns, startvikt per person med mat från matplanen. Rader utan vikt (tom vikt, inte 0 g) visas som "minst 2,6 kg · 3 vikter saknas" |
 | Vikt per kategori och person | Finns: under Startvikt fälls basvikten per kategori ut för varje person, med en stapel per kategori |
 | Storlek på kläder i förrådet | Finns: kläder visas som en modell där man väljer herr eller dam och sin storlek, och appen säger om tillverkarens vikt gäller den storleken |
 | Gemensam utrustning och vem som bär | Finns: gemensamma rader, Jag tar med den (även läsare), förslag på det gruppen behöver och frågor om dubbletter |
@@ -66,20 +68,31 @@ Det som inte finns visas i turens översikt och på sidorna i menyn (Dagbok och 
 | Torka själv i Matkatalogen: 30 recept och 20 råvaruguider att torka hemma, och Kom igång med grundmetod och säkerhet | Finns (`?del=torka`, och ett recept eller en råvara öppnas i den stora detaljvyn med `?torka=<namn>`. Den gamla adressen `/matplanering/katalog/torka-sjalv/<namn>` leder dit), innehållet i `src/moduler/mat/logik/torkasjalvdata.ts`. Äpple och banan har en gemensam sida med receptet |
 | Mina matplaner: nästa tur överst och hur många måltider som saknas i varje tur | Finns (`/matplanering`) |
 | Inköpslista med ansvarig | Finns |
+| Turen som utskrift och PDF | Finns (`/tur/:id/utskrift`, länk på översikten och i turens huvud från sm): en daterad kopia med etapper och nätter, maten per dag med vem som bär och äter, kostbehoven som personerna har samtyckt till att visa, och vad var och en tar med med bockrutor och rader där vikt saknas |
 | Kcal, protein och matvikt per person och dag | Finns |
 | Kostbehov och allergier per deltagare, med samtycke | Finns |
 | Varning när en påse inte passar någon i gruppen | Finns |
-| Fliken Mat: kompakt turhuvud, en ruta per måltid, Nästa att planera och Vem bär vad | Finns |
+| Fliken Mat: turens smala rad, Matsedel och Inköpslista med personvalet (en rullgardin: Hela gruppen eller en person, de andras rätter nedtonade) på samma rad, statusraden med måltider planerade och högst två saker och "+2 till", rutnät på dator och en dag i taget i mobil, den öppnade måltiden, vilka som äter bara när det avviker ("O, E", "3 av 4", "2 var"), Kostbehov och Summering ihopfällda | Finns |
+| Vem bär maten: ta, släpp och fördela rätterna, med matvikten per person och Hela turen för sig | Finns, på fliken Packning |
+| Alla delar: var och en som äter bär sin egen del av det som är i portioner (standard för påsar som flera äter och för Snacks och basvaror per person och dag, ett val för egna rätter, aldrig för det som är för hela gruppen). Räknas i inköpslistan, vikten per person och Fördela jämnt | Finns |
+| Hela turen: snacks, fika och basvaror som inte hör till en måltid, med snabbval som chips (ett tryck visar snabbvalet utan märke och butiksvarorna av samma sort), förval och en sammanfattning med Ändra efter ett val, antal med minus och plus, butiksvaror i förpackningar (1 st per person för hela turen), samma sökning som ingredienserna, mängd per person och dag, per person för hela turen eller för hela gruppen, och Alla, Bara jag eller valda personer. I inköpslistan och vikten, och energin för sig i Summering | Finns |
 | Förslag med näringsvärden från Livsmedelsverket när man skriver ingredienser i egna rätter och recept | Finns |
 | Kostinformation för egna rätter | Senare |
 | Skafferi: påsar hemma med antal och bäst före, och favoriter | Finns (`/matplanering/skafferi`), personligt. Hemma, Favoriter och Recept som tre delar, sortering och kompakta rader som fälls ut |
-| Skafferi: egna rätter hemma och favoritrecept | Finns. En egen rätt hemma har portioner och bäst före och kan kopplas till ett recept. Läggs till i skafferiet eller med Lägg i skafferiet på ett recept, och väljs under Egna rätter i Välj rätt: den läggs i turen utan ingredienser och bärs av den som väljer den. Stjärna på egna recept och MinVandrings recept |
-| Favoriter och det man har hemma först i Välj rätt, och "Köp 2 (du har 1 hemma)" i inköpslistan | Finns |
+| Skafferi: egna rätter hemma och favoritrecept | Finns. En egen rätt hemma har portioner och bäst före och kan kopplas till ett recept. Läggs till i skafferiet eller med Lägg i skafferiet på ett recept, och väljs bland förslagen i Lägg till: den läggs i turen utan ingredienser och bärs av den som väljer den. Stjärna på egna recept och MinVandrings recept |
+| Ny egen rätt och Ändra rätten: bara namnet krävs, ingredienserna fälls ut med Lägg till ingredienser för inköpslistan, en rad per ingrediens med näringen från valet under (Ange näring själv annars), och mängderna för dem som äter. I dagvyn och mobilens blad har en egen rätt Lägg till ingredienser eller Ändra rätten. Egna recept har samma fält, per portion | Finns |
+| Lägg till i en måltid: fältet Vad blir det? med förslag (hemma, turens egna rätter, påsar och recept, det som passar gruppens kost först och resten märkt Passar inte), det man skrivit alltid först som en egen rätt, och sedan Vem äter (alla förvalda), Vem bär (man själv förvald, Alla delar för en påse som flera äter), Samma på fler dagar och ingredienser för en ny egen rätt | Finns |
+| Reservdagen syns som reserv: blågrått band utan årstidsbild med etiketten Reserv och "Äts bara om turen drar ut", streckade kolumner och rutor, aldrig rost status. Två rader i samma måltid med samma namn får märket under namnet | Finns |
+| Inköpslistan efter butiksavdelning: runda avbockningsrutor, mängden nära namnet, vem som köper på raden och Hela gruppen eller Mina inköp | Finns |
+| Inköpslistan: varor för hand (batterier, tändstickor), Hemifrån med namn (räknas som klar) och Köpt och hemifrån ihopfällt längst ner | Finns |
+| Favoriter och det man har hemma först i Lägg till, och "Köp 15 påsar Krispig granola" med "16 behövs till turen, 1 finns hemma" på ens egna rader i inköpslistan | Finns |
+| Samma rätt på flera dagar i ett steg i Lägg till (Samma på fler dagar, hopfälld från början), med samma bärare och ätare alla dagar | Finns. Frågan Lägg till ändå kommer bara när rätten redan ligger i samma måltid på en av de valda dagarna (`dubbletterPaDagar` i `src/moduler/mat/logik/mat.ts`) |
+| MinVandrings recept bland förslagen i Lägg till, bredvid ens egna | Finns. Ett tryck kopierar receptet till turen (eller använder en rätt med samma ingredienser) och lägger det på vald dag och måltid |
 | Egna recept på kontot, att lägga in i vilken tur som helst (kopieras till turen) | Finns (`/matplanering/recept`), personligt |
 | Spara en egen rätt i en tur som recept | Finns |
 | Tips om mat med källor: energi, vatten och bränsle, packning, kcal per 100 g | Finns som artiklar (`/matplanering/tips/<namn>`) med lästid, viktiga siffror och delar som fälls ut. Bilderna är platshållare |
 | MinVandrings recept: 29 recept med ingredienser, steg hemma och på turen och källa, kostfilter, Lägg i turen och Spara som eget recept | Finns (`/matplanering/recept?recept=<id>`, i detaljvyn, och den gamla adressen leder dit), migreringen `receptkatalog` behöver köras. Bilderna är platshållare |
-| Gas till köket: patroner som räcker på sommaren och med snösmältning, enligt Primus veckosiffror | Finns, i turens matplan och som förslaget Gas i packlistan |
+| Gas till köket: patroner som räcker på sommaren och med snösmältning, enligt Primus veckosiffror | Finns, på fliken Packning och som förslaget Gas i packlistan |
 | Dela recept med andra användare | Senare |
 | Proviantering i STF-stugor | Senare |
 
@@ -102,7 +115,7 @@ Det som inte finns visas i turens översikt och på sidorna i menyn (Dagbok och 
 
 | Funktion | Status |
 |---|---|
-| Färdplan till någon hemma | Senare |
+| Färdplan till någon hemma | Finns (`/tur/:id/fardplan`, länk i översikten): avresa, hemkomst och när den hemma ska ringa 112 (dagen efter hemkomst kl. 18.00), vilka som är med, leden på kartan och etapperna med nätter. Telefon och bilens plats fylls i för hand. Kontaktperson som sparas i appen kommer senare |
 | Kontaktperson och hemkomst | Senare |
 | Nödinformation, 112 och täckning | Senare |
 | Lavinprognos för vinterturer | Idé |
@@ -111,7 +124,8 @@ Det som inte finns visas i turens översikt och på sidorna i menyn (Dagbok och 
 
 | Funktion | Status |
 |---|---|
-| GPX-import | Senare |
+| Etapperna på kartan: rita dagens linje, km från linjen | Byggd (Norge i detalj, Sverige med Thunderforest-nyckel) |
+| GPX-import till etapperna: leden fördelas på dagarna, filen laddas aldrig upp | Byggd |
 | Karta och höjdprofil | Senare |
 | Platser längs rutten: stugor, vatten | Senare |
 | Hundinformation | Senare |
@@ -134,5 +148,10 @@ Det som inte finns visas i turens översikt och på sidorna i menyn (Dagbok och 
 | Mobil först och datorvy | Finns |
 | Sidomeny med grupper på dator, bottenmeny med bladen Minnen och Mer i mobil | Finns |
 | Fungerar som app på telefonen (PWA) | Finns |
-| Ljust och mörkt läge, val under Inställningar | Finns |
+| Ljust och mörkt läge, val under Inställningar som sparas på kontot | Finns |
+| Inställningar i en kolumn: profilkortet (namn och bild), mejl, utseende, logga ut. Sidan Profil finns inte längre, `/profil` leder hit | Finns |
+| Radera kontot i appen | Senare. Tills dess mejlar man oss |
+| Kostbehov på profilen: samtycke en gång, följer med in i varje tur (Från din profil), turens egna går före och de går att dölja i en tur, och den som läggs till av någon annan visar dem först när hen själv öppnar turen | Finns |
+| Alltid med: egna saker (medicin, övrigt) som står sist i ens egen packlista i varje tur, bara synliga för en själv, och andra ser bara summan av vikten (Privat 120 g) | Finns |
+| Om dig: hemkommun, vandringsnivå och Visa i första hand (herr- eller dammodeller förvalda i katalogen och Mitt förråd) | Finns |
 | Fiske och jakt i förrådet | Idé |

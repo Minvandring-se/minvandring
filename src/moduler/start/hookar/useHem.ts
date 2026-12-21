@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react'
 import { type TurMedDeltagare, delaUppTurer, lokaltDatum, minaKvar } from '@/moduler/turer'
-import { attGora, type Attgora } from '@/moduler/start/logik/hem'
-import { matdagar, matstatus } from '@/moduler/mat'
+import { attGora, matForHem, type Attgora } from '@/moduler/start/logik/hem'
 import { packat, statusKarta, utanBarare } from '@/moduler/packning'
 import { supabase } from '@/lib/supabase'
-import type { Maltid, PackradRad, PackstatusRad } from '@/lib/typer'
+import type { PackradRad, PackstatusRad } from '@/lib/typer'
 
 /** En tur på Hem: som i Mina turer, och med reservdagarna som matplanen räknar med. */
-export type HemTur = TurMedDeltagare & { reservdagar: number }
+export type HemTur = TurMedDeltagare
 
 export interface Hem {
   /** null medan turerna hämtas, 'fel' om det inte gick. */
@@ -24,7 +23,7 @@ const PACKSTATUS = 'packrad_id, deltagare_id, tur_id, packad, namn, vikt_g, prod
 /** Det som Att göra räknas ur för en tur: måltiderna, packraderna, bockarna och ens egen rad i deltagarna. */
 async function hamtaAttGora(tur: HemTur, anvandarId: string): Promise<Attgora[] | 'fel'> {
   const [maltider, rader, status, deltagare, uppgifter] = await Promise.all([
-    supabase!.from('maltider').select('dag, maltid').eq('tur_id', tur.id),
+    supabase!.from('maltider').select('dag, reservdag, maltid').eq('tur_id', tur.id),
     supabase!.from('packrader').select(PACKRAD).eq('tur_id', tur.id),
     supabase!.from('packstatus').select(PACKSTATUS).eq('tur_id', tur.id),
     supabase!.from('deltagare').select('id, typ, user_id').eq('tur_id', tur.id),
@@ -33,10 +32,8 @@ async function hamtaAttGora(tur: HemTur, anvandarId: string): Promise<Attgora[] 
   if (maltider.error || rader.error || status.error || deltagare.error) return 'fel'
   const packrader = (rader.data as PackradRad[] | null) ?? []
   const mig = ((deltagare.data as { id: string; typ: 'person' | 'hund'; user_id: string | null }[] | null) ?? []).find((d) => d.user_id === anvandarId)
-  const dagar = matdagar(tur.dagar, tur.reservdagar)
   return attGora(tur, {
-    // En tur utan antal dagar har ingen matplan att räkna på.
-    mat: dagar.length ? matstatus(dagar, (maltider.data as { dag: number; maltid: Maltid }[] | null) ?? []) : null,
+    mat: matForHem(tur, (maltider.data as { dag: number | null; reservdag: boolean; maltid: string }[] | null) ?? []),
     utanBarare: utanBarare(packrader),
     packat: mig ? packat(packrader, statusKarta((status.data as PackstatusRad[] | null) ?? []), mig) : null,
     // Går uppgifterna inte att hämta (till exempel innan migreringen är körd) visas resten ändå.
@@ -54,7 +51,7 @@ export function useHem(anvandarId: string): Hem {
     let aktuell = true
     supabase
       .from('turer')
-      .select('id, namn, destination, avresa, hemkomst, dagar, reservdagar, skapad, deltagare(namn, typ, sortering, user_id)')
+      .select('id, namn, destination, startpunkt, avresa, hemkomst, dagar, reservdagar, skapad, deltagare(namn, typ, sortering, user_id)')
       .order('sortering', { referencedTable: 'deltagare' })
       .then(({ data, error }) => {
         if (aktuell) setTurer(error ? 'fel' : ((data as HemTur[] | null) ?? []))

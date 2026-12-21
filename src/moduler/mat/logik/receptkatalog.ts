@@ -92,6 +92,8 @@ export function stegPerPlats(steg: Katalogrecept['steg']): { hemma: Katalogrecep
  * - Vatten på plats kommer inte med, eftersom det varken köps eller bärs.
  * - Mängden delas med portionerna och avrundas till två decimaler. En mängd i g som blir under 1 g per portion (till
  *   exempel en kryddning) kopieras utan mängd, eftersom vikten per portion måste vara minst 1 g.
+ * - Vikten per portion kommer från katalogens gram när enheten inte är g eller kg (1 dl ris), så att kcal och vikt
+ *   räknas även i kopian.
  * - Kcal och protein per 100 g kommer från det kopplade livsmedlet eller märkesvaran.
  */
 export function receptPerPortion(recept: Pick<Katalogrecept, 'portioner' | 'ingredienser'>): TolkadIngrediens[] {
@@ -109,7 +111,7 @@ export function receptPerPortion(recept: Pick<Katalogrecept, 'portioner' | 'ingr
         vara: i.ingrediens.slice(0, MAX_VARUNAMN),
         mangd,
         enhet,
-        gram: gramFor(mangd, enhet),
+        gram: i.enhet === 'g' || i.enhet === 'kg' || i.gram === null ? gramFor(mangd, enhet) : Math.max(1, Math.round(i.gram / recept.portioner)),
         kcalPer100g: kcal === null ? null : Math.min(900, Math.round(kcal)),
         proteinPer100g: kalla?.protein_per_100g ?? null,
         ...(i.varukatalog_id ? { varukatalogId: i.varukatalog_id } : {}),

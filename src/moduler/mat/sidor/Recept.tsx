@@ -12,7 +12,7 @@ import { Panel } from '@/components/ui/panel'
 import { Sektion } from '@/components/ui/sektion'
 import { sparaRecept, taBortRecept, useRecept } from '@/moduler/mat/hookar/useRecept'
 import { useSidtitel } from '@/hooks/useSidtitel'
-import { formateraVikt } from '@/moduler/utrustning'
+import { formateraVikt } from '@/lib/viktformat'
 import { formateraKcal, naringForRader } from '@/moduler/mat/logik/mat'
 import { receptTillRader } from '@/moduler/mat/logik/recept'
 import type { Recept as ReceptTyp } from '@/lib/typer'
@@ -31,7 +31,7 @@ function varorIRecepten(recept: readonly ReceptTyp[]) {
 
 /**
  * Recept: Ens egna recept överst, och MinVandrings recept under. De egna är rätter med ingredienser som sparas på kontot och kan läggas
- * in i vilken tur som helst från Välj rätt. Bara man själv ser sina egna recept. När ett recept läggs i en tur kopieras det, så att en ändring här inte ändrar turen.
+ * in i vilken tur som helst från Lägg till i en måltid. Bara man själv ser sina egna recept. När ett recept läggs i en tur kopieras det, så att en ändring här inte ändrar turen.
  */
 export function Recept() {
   useSidtitel('Recept')
@@ -66,7 +66,7 @@ export function Recept() {
           <TomtLage
             kompakt
             rubrik="Du har inga recept än"
-            text="Skapa ett recept här. Du kan också spara en egen rätt från en tur: öppna Välj rätt, Egna rätter, ändra rätten och tryck på Spara som recept."
+            text="Skapa ett recept här. Du kan också spara en egen rätt från en tur: tryck på Lägg till i en måltid, sedan på pennan vid en av turens egna rätter och på Spara som recept."
             knapp={
               <Button onClick={() => setVy({ typ: 'ny' })}>
                 <Plus className="size-4 text-hjortron-ikon" aria-hidden />
@@ -112,7 +112,9 @@ export function Recept() {
           <EgenRattFormular
             key={vy.typ === 'ny' ? 'ny' : vy.recept.id}
             ram={(falt, knappar) => (
+              // En ruta mitt på skärmen, så att fälten inte blir för breda.
               <Panel
+                mitten
                 etikett={vy.typ === 'ny' ? 'Nytt recept' : `Ändra ${vy.recept.namn}`}
                 onStang={() => setVy(null)}
                 rubrik={<h2 className="text-2xl">{vy.typ === 'ny' ? 'Nytt recept' : 'Ändra receptet'}</h2>}

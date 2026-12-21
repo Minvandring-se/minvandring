@@ -3,7 +3,7 @@ import { arPlanerad, etappdagar, etappfalt, etapprubrik, etappsumma, kmFran, kmT
 import type { Etapp } from '@/lib/typer'
 
 function etapp(dag: number, ovrigt: Partial<Etapp> = {}): Etapp {
-  return { id: `e${dag}`, tur_id: 't', dag, fran: null, till: null, km: null, natt: null, boende: null, bokad: false, notering: null, ...ovrigt }
+  return { id: `e${dag}`, tur_id: 't', dag, fran: null, till: null, km: null, natt: null, boende: null, bokad: false, notering: null, linje: null, ...ovrigt }
 }
 
 const tomt: Etappfalt = { fran: '', till: '', km: '', natt: '', boende: '', bokad: false, notering: '' }
@@ -71,10 +71,22 @@ describe('texter', () => {
     expect(nattText(etapp(1, { natt: 'Sälka fjällstuga', boende: 'stuga' }))).toBe('Natt: Sälka fjällstuga')
     expect(nattText(etapp(1, { boende: 'annat' }))).toBe('Natt: annat boende')
     expect(nattText(etapp(1, { boende: 'talt' }))).toBe('Natt: tält')
+    expect(nattText(etapp(1, { boende: 'ingen' }))).toBe('Ingen övernattning')
+    expect(nattText(etapp(1, { boende: 'ingen', natt: 'Hemma' }))).toBe('Ingen övernattning')
     expect(kmText(12.5)).toBe('12,5 km')
     expect(kmFran('20.5')).toBe(20.5)
     expect(kmFran(null)).toBeNull()
     expect(arPlanerad(etapp(1))).toBe(false)
     expect(arPlanerad(etapp(1, { natt: 'Hemma' }))).toBe(true)
+  })
+})
+
+describe('Ingen övernattning', () => {
+  it('kan inte vara bokad och räknas aldrig som en obokad natt', () => {
+    const falt: Etappfalt = { ...etappfalt(null, null), till: 'Hemma', natt: 'Kvar från förut', boende: 'ingen', bokad: true }
+    const tolkat = tolkaEtapp(falt)
+    expect(tolkat.ok && tolkat.varden).toMatchObject({ boende: 'ingen', bokad: false, natt: null })
+    const summa = etappsumma(etappdagar(2, [etapp(1, { boende: 'stuga', bokad: false }), etapp(2, { boende: 'ingen' })]))
+    expect(summa.obokade).toEqual([1])
   })
 })

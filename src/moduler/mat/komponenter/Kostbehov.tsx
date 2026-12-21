@@ -1,117 +1,169 @@
 import { ChevronDown, Lock } from 'lucide-react'
 import { Ikon } from '@/components/ikoner/Ikon'
 import { useId, useState, type FormEvent } from 'react'
-import { Bricka } from '@/components/ui/bricka'
+import { Link } from 'react-router'
+import { KostbehovRad } from '@/moduler/mat/komponenter/KostbehovRad'
 import { Button } from '@/components/ui/button'
 import { Panel } from '@/components/ui/panel'
-import { ALLERGENER, KOSTVAL, kostsvar, kostsvarText, SAMTYCKE, type Allergen, type Kostval } from '@/moduler/mat/logik/kost'
+import { textknappStil, textlankStil } from '@/components/ui/knappStil'
+import { kostkalla, kostrad, PERSONKOST, SAMTYCKE, TAL_INTE, type Personkost, type TalInte } from '@/moduler/mat/logik/kost'
+import type { Kostval } from '@/moduler/mat/hookar/useProfilkost'
 import { kanAndraKostbehov } from '@/moduler/turer'
 import type { DeltagareRad, Kostbehov as Behovsrad } from '@/lib/typer'
 import { cn } from '@/lib/utils'
-import { uppraknade } from '@/lib/texter'
 
-type Behovsval = Omit<Behovsrad, 'samtycke_tid'>
+type Behovsval = Omit<Behovsrad, 'samtycke_tid' | 'fran_profil'>
 
-const TOMT: Omit<Behovsval, 'deltagare_id'> = { vegetarisk: false, vegansk: false, glutenfri: false, laktosfri: false, utan: [] }
+const TOMT: Kostval = { vegetarisk: false, vegansk: false, utan: [] }
+
+/** Kostbehoven på ens profil i den här turen: om de finns och om man har dolt dem här. */
+export interface MinProfilkost {
+  varden: Kostval | null
+  dold: boolean
+}
 
 /**
- * Kostbehoven i gruppen som en kompakt rad ovanför måltiderna: de kostbehov som finns syns direkt, och raden går att
- * öppna för alla personer och för att ändra sina egna. Bara personen själv anger sina, eftersom uppgifterna bygger på
- * personens eget samtycke. "Inga kostbehov" (sagt uttryckligen) skiljs från att någon inte har svarat.
+ * Kostbehoven i gruppen under matsedeln: en rad per person i deltagarnas ordning, med initialen i personens färg och
+ * kostbehoven som etiketter. Bara personen själv anger sina, eftersom uppgifterna bygger på personens eget samtycke, så
+ * valen finns bara på ens egen rad, som textlänkar. "Inga kostbehov" (sagt uttryckligen) skiljs från "Inte angett".
+ * Ihopfälld med en rad tills man öppnar den. Statusraden öppnar den när ens egna kostbehov saknas.
  */
 export function Kostbehov({
   deltagare,
+  farger,
   kostbehov,
   mittUserId,
+  profil,
   onSpara,
   onTaBort,
+  onDolj,
 }: {
   deltagare: readonly DeltagareRad[]
+  /** Personernas färger (personfarger), som i resten av matfliken. */
+  farger: ReadonlyMap<string, string>
   kostbehov: readonly Behovsrad[]
   mittUserId: string
+  /** Ens kostbehov på profilen, eller null medan de hämtas eller om de inte gick att hämta. */
+  profil: MinProfilkost | null
   onSpara: (behov: Behovsval) => Promise<boolean>
   onTaBort: (deltagareId: string) => Promise<boolean>
+  /** Döljer eller visar profilens kostbehov i turen för ens egen deltagare. */
+  onDolj: (deltagareId: string, dolj: boolean) => Promise<boolean>
 }) {
   const [andrar, setAndrar] = useState<DeltagareRad | null>(null)
-  const [oppen, setOppen] = useState(false)
+  const [arbetar, setArbetar] = useState(false)
+  const [fel, setFel] = useState(false)
   const id = useId()
+
+  async function gor(atgard: () => Promise<boolean>) {
+    setArbetar(true)
+    setFel(false)
+    const ok = await atgard()
+    setArbetar(false)
+    setFel(!ok)
+  }
   const behovFor = (deltagareId: string) => kostbehov.find((k) => k.deltagare_id === deltagareId)
-  const personer = deltagare.filter((d) => d.typ === 'person').map((d) => ({ d, svar: kostsvar(d, behovFor(d.id)) }))
-  const medBehov = personer.filter((p) => p.svar.lage === 'behov')
-  const inga = personer.filter((p) => p.svar.lage === 'inga').map((p) => p.d.namn)
-  const inteSvarat = personer.filter((p) => p.svar.lage !== 'behov' && p.svar.lage !== 'inga').map((p) => p.d.namn)
+  const personer = deltagare.filter((d) => d.typ === 'person')
+  const medBehov = personer.filter((d) => kostrad(behovFor(d.id)).etiketter.length > 0).length
+  const angett = personer.filter((d) => behovFor(d.id)).length
+  const sammanfattning =
+    angett === 0 ? 'Ingen har angett än' : medBehov === 0 ? `Inga kostbehov, ${angett} av ${personer.length} har angett` : `${medBehov} med kostbehov, ${angett} av ${personer.length} har angett`
 
   return (
-    <section aria-labelledby={`${id}-rubrik`} className="rounded-ruta border border-border bg-card">
-      <h2 id={`${id}-rubrik`} className="font-sans text-base">
-        <button
-          type="button"
-          aria-label="Kostbehov"
-          aria-describedby={`${id}-sammanfattning`}
-          aria-expanded={oppen}
-          aria-controls={`${id}-detaljer`}
-          onClick={() => setOppen((o) => !o)}
-          className="flex min-h-14 w-full items-start gap-3 rounded-ruta px-4 py-3 text-left transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-5"
-        >
-          <span className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-start sm:gap-4">
-            <span className="flex shrink-0 items-center gap-2 pt-0.5 font-semibold">
-              <Ikon namn="allergi" className="text-primary" />
-              Kostbehov
-            </span>
-            <span id={`${id}-sammanfattning`} className="flex min-w-0 flex-col gap-1.5 font-normal">
-              {medBehov.length > 0 && (
-                <span className="flex flex-wrap gap-1.5">
-                  {medBehov.map((p) => (
-                    <Bricka key={p.d.id}>
-                      {p.d.namn}: {kostsvarText(p.svar).toLowerCase()}
-                    </Bricka>
-                  ))}
-                </span>
-              )}
-              <span className="text-sm text-muted-foreground">
-                {[
-                  inga.length > 0 && `Inga kostbehov: ${uppraknade(inga)}.`,
-                  inteSvarat.length > 0 && `Har inte angett något: ${uppraknade(inteSvarat)}.`,
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
-              </span>
-            </span>
-          </span>
-          <ChevronDown className={cn('mt-0.5 size-5 shrink-0 text-muted-foreground transition-transform', oppen && 'rotate-180')} aria-hidden />
-        </button>
-      </h2>
-      <div id={`${id}-detaljer`} hidden={!oppen} className="space-y-3 border-t border-border px-4 py-4 sm:px-5">
-        <p className="flex items-start gap-2 text-sm text-muted-foreground">
-          <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
-          Syns bara för er som är med i turen. Var och en anger sina egna.
+    <details className="group min-w-0 rounded-ruta border border-border bg-card">
+      <summary className="flex min-h-14 cursor-pointer items-center gap-3 rounded-ruta px-4 py-3 transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-5 [&::-webkit-details-marker]:hidden">
+        <h2 id={`${id}-rubrik`} className="flex shrink-0 items-center gap-2 font-sans text-base font-semibold">
+          <Ikon namn="allergi" className="text-primary" />
+          Kostbehov
+        </h2>
+        <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{sammanfattning}</span>
+        <ChevronDown className="size-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
+      </summary>
+      <div className="space-y-2 border-t border-border px-4 pt-2 pb-4 sm:px-5">
+      <ul className="divide-y divide-border">
+        {personer.map((d) => {
+          const jag = kanAndraKostbehov({ typ: d.typ, userId: d.user_id }, mittUserId)
+          const rad = behovFor(d.id)
+          const kalla = jag ? kostkalla(rad, profil && { harKostbehov: !!profil.varden, dold: profil.dold }) : null
+          const franProfil = kalla === 'profil'
+          const egenRad = kalla === 'tur'
+          const dold = kalla === 'dold'
+          const kost = dold ? { etiketter: [], tom: 'Dolda i den här turen' } : kostrad(rad)
+          const val = jag && (franProfil || dold || (egenRad && profil?.varden))
+          return (
+            <KostbehovRad
+              key={d.id}
+              namn={jag ? `${d.namn} (du)` : d.namn}
+              farg={farger.get(d.id)}
+              kost={kost}
+              knapp={
+                jag &&
+                !franProfil &&
+                !dold && (
+                  <button type="button" data-egna-kostbehov className={textknappStil} onClick={() => setAndrar(d)} aria-label={rad ? 'Ändra dina kostbehov' : 'Lägg till dina kostbehov'}>
+                    {rad ? 'Ändra' : 'Lägg till'}
+                  </button>
+                )
+              }
+              under={
+                (franProfil || val) && (
+                  <>
+                    {franProfil && (
+                      <Link to="/installningar" className={cn(textlankStil, 'text-sm')}>
+                        Från din profil
+                      </Link>
+                    )}
+                    {val && (
+                      <div data-egna-kostbehov className="flex flex-wrap gap-x-4">
+                        {(franProfil || dold) && (
+                          <button type="button" className={textknappStil} disabled={arbetar} onClick={() => setAndrar(d)}>
+                            Ändra för den här turen
+                          </button>
+                        )}
+                        {franProfil && (
+                          <button type="button" className={textknappStil} disabled={arbetar} onClick={() => gor(() => onDolj(d.id, true))}>
+                            Dölj i den här turen
+                          </button>
+                        )}
+                        {dold && (
+                          <button type="button" className={textknappStil} disabled={arbetar} onClick={() => gor(() => onDolj(d.id, false))}>
+                            Visa från profilen
+                          </button>
+                        )}
+                        {egenRad && profil?.varden && (
+                          <button type="button" className={textknappStil} disabled={arbetar} onClick={() => gor(() => onTaBort(d.id))}>
+                            Använd profilens
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </>
+                )
+              }
+            />
+          )
+        })}
+      </ul>
+      <p className="flex items-start gap-2 text-sm text-muted-foreground">
+        <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
+        Syns bara för er som är med i turen. Var och en anger sina egna, här eller på sin profil.
+      </p>
+      {fel && (
+        <p role="alert" className="text-sm text-destructive">
+          Det gick inte att spara. Kontrollera uppkopplingen och försök igen.
         </p>
-        <ul className="divide-y divide-border">
-          {personer.map(({ d, svar }) => {
-            const jag = kanAndraKostbehov({ typ: d.typ, userId: d.user_id }, mittUserId)
-            return (
-              <li key={d.id} className="flex items-center gap-3 py-2">
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium break-words">{jag ? `${d.namn} (du)` : d.namn}</p>
-                  <p className="text-sm text-muted-foreground">{kostsvarText(svar)}</p>
-                </div>
-                {jag && (
-                  <Button variant="outline" onClick={() => setAndrar(d)} aria-label="Ändra dina kostbehov">
-                    Ändra
-                  </Button>
-                )}
-              </li>
-            )
-          })}
-        </ul>
+      )}
       </div>
       {andrar && (
         <Behovspanel
-          finns={behovFor(andrar.id) !== undefined}
-          forsta={behovFor(andrar.id) ?? { deltagare_id: andrar.id, ...TOMT }}
+          finns={behovFor(andrar.id) !== undefined && !behovFor(andrar.id)?.fran_profil}
+          // Kostbehoven från profilen är förifyllda när man ändrar för turen.
+          forsta={behovFor(andrar.id) ?? profil?.varden ?? TOMT}
+          hjalptext="Frivilligt. Gäller bara den här turen och syns för alla som är med, så att ni kan välja mat som passar."
+          samtycke={SAMTYCKE}
           onStang={() => setAndrar(null)}
           onSpara={async (b) => {
-            const ok = await onSpara(b)
+            const ok = await onSpara({ deltagare_id: andrar.id, ...b })
             if (ok) setAndrar(null)
             return ok
           }}
@@ -122,31 +174,33 @@ export function Kostbehov({
           }}
         />
       )}
-    </section>
+    </details>
   )
 }
 
-function Behovspanel({
+/** Formuläret för ens kostbehov, i turen eller på profilen. Samtycket är aldrig förvalt. */
+export function Behovspanel({
   finns,
   forsta,
+  hjalptext,
+  samtycke: samtyckestext,
   onStang,
   onSpara,
   onTaBort,
 }: {
-  /** Har personen redan sparat kostbehov i turen? Då går de att ta bort. */
+  /** Har personen redan sparat kostbehov här? Då går de att ta bort. */
   finns: boolean
-  forsta: Behovsval
+  forsta: Kostval
+  hjalptext: string
+  samtycke: string
   onStang: () => void
-  onSpara: (b: Behovsval) => Promise<boolean>
+  onSpara: (b: Kostval) => Promise<boolean>
   onTaBort: () => Promise<boolean>
 }) {
   const formId = useId()
-  const [behov, setBehov] = useState<Behovsval>({
-    deltagare_id: forsta.deltagare_id,
+  const [behov, setBehov] = useState<Kostval>({
     vegetarisk: forsta.vegetarisk,
     vegansk: forsta.vegansk,
-    glutenfri: forsta.glutenfri,
-    laktosfri: forsta.laktosfri,
     utan: forsta.utan,
   })
   // Samtycket är aldrig förvalt, inte heller när man ändrar uppgifter man redan har sparat.
@@ -154,8 +208,8 @@ function Behovspanel({
   const [sparar, setSparar] = useState(false)
   const [fel, setFel] = useState<string | null>(null)
 
-  const vaxlaVal = (k: Kostval, pa: boolean) => setBehov((b) => ({ ...b, [k]: pa }))
-  const vaxlaAllergen = (a: Allergen, pa: boolean) => setBehov((b) => ({ ...b, utan: pa ? [...b.utan, a] : b.utan.filter((x) => x !== a) }))
+  const vaxlaVal = (k: Personkost, pa: boolean) => setBehov((b) => ({ ...b, [k]: pa }))
+  const vaxlaAllergen = (a: TalInte, pa: boolean) => setBehov((b) => ({ ...b, utan: pa ? [...b.utan, a] : b.utan.filter((x) => x !== a) }))
 
   async function gor(atgard: () => Promise<boolean>) {
     setFel(null)
@@ -191,28 +245,28 @@ function Behovspanel({
       }
     >
       <form id={formId} onSubmit={spara} noValidate className="space-y-5">
-        <p className="text-sm text-muted-foreground">
-          Uppgifterna sparas bara för den här turen och syns för alla som är med i den, så att ni kan välja mat som passar. Det är
-          frivilligt. Sparar du utan att bocka i något noteras det att du inte har några kostbehov. Ta bort dina kostbehov om du vill ta tillbaka samtycket.
-        </p>
+        <p className="text-sm text-muted-foreground">{hjalptext}</p>
         <fieldset className="space-y-1">
-          <legend className="mb-1 text-sm font-medium">Kost</legend>
-          {KOSTVAL.map((k) => (
+          <legend className="mb-1 font-sans text-base font-semibold">Äter du inte kött?</legend>
+          {PERSONKOST.map((k) => (
             <Kryss key={k.nyckel} etikett={k.etikett} checked={behov[k.nyckel]} onChange={(pa) => vaxlaVal(k.nyckel, pa)} />
           ))}
         </fieldset>
         <fieldset className="space-y-1">
-          <legend className="mb-1 text-sm font-medium">Tål inte</legend>
+          <legend className="mb-1 font-sans text-base font-semibold">Tål du inte något?</legend>
           <div className="grid grid-cols-2 gap-x-3">
-            {ALLERGENER.map((a) => (
+            {TAL_INTE.map((a) => (
               <Kryss key={a.nyckel} etikett={a.etikett} checked={behov.utan.includes(a.nyckel)} onChange={(pa) => vaxlaAllergen(a.nyckel, pa)} />
             ))}
           </div>
         </fieldset>
         <label className="flex cursor-pointer items-start gap-3 rounded-knapp border border-border p-3">
           <input type="checkbox" checked={samtycke} onChange={(e) => setSamtycke(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-primary" />
-          <span className="text-sm">{SAMTYCKE}</span>
+          <span className="text-sm">{samtyckestext}</span>
         </label>
+        <p className="text-xs text-muted-foreground">
+          Sparar du utan att bocka i något noteras att du inte har några kostbehov. Ta bort dina kostbehov när du vill, så tar du tillbaka samtycket.
+        </p>
         {fel && (
           <p role="alert" className="text-sm text-destructive">
             {fel}

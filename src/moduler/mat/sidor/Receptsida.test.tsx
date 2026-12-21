@@ -42,7 +42,7 @@ const grot: Katalogrecept = {
 }
 
 vi.mock('@/moduler/mat/hookar/useReceptkatalog', () => ({
-  useReceptkatalog: () => [grot],
+  useReceptkatalog: () => ({ recept: [grot], forsokIgen: () => {} }),
   useRedigerbaraTurer: () => [],
   hamtaTurlage: async () => null,
 }))

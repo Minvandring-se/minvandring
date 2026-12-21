@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { TolkadIngrediens } from './mat'
-import { ledigtNamn, raderTillFalt, rattTillRader, receptbesked, receptMedNamn, receptTillRader, sammaIngredienser, valForRecept } from './recept'
+import { avrundadMangd, ledigtNamn, raderTillFalt, rattTillRader, receptbesked, receptMedNamn, receptTillRader, sammaIngredienser, valForRecept } from './recept'
 import type { Ingrediens, Ratt, Recept, Vara } from '@/lib/typer'
 
 const rad = (vara: string, gram: number, kcal: number | null = null, protein: number | null = null): TolkadIngrediens => ({
@@ -154,5 +154,24 @@ describe('kopplingen till varukatalogen', () => {
     const rader = receptTillRader(recept)
     expect(rader[0].varukatalogId).toBe('vk1')
     expect(raderTillFalt(rader)[0].varukatalogId).toBe('vk1')
+  })
+})
+
+describe('raderTillFalt för flera portioner', () => {
+  it('räknar upp mängderna och avrundar: en decimal, och hela g och ml från 10', () => {
+    const rader = [
+      { vara: 'Ris', mangd: 166.67, enhet: 'g' as const, gram: 167, kcalPer100g: 350, proteinPer100g: 7 },
+      { vara: 'Lök', mangd: 0.33, enhet: 'st' as const, gram: 33, kcalPer100g: null, proteinPer100g: null },
+      { vara: 'Olja', mangd: 0.15, enhet: 'dl' as const, gram: 14, kcalPer100g: null, proteinPer100g: null },
+    ]
+    expect(raderTillFalt(rader, 3).map((f) => [f.mangd, f.gram])).toEqual([
+      ['500', ''],
+      ['1', '99'],
+      ['0,5', '42'],
+    ])
+    expect(avrundadMangd(9.96, 'g')).toBe(10)
+    expect(avrundadMangd(9.94, 'ml')).toBe(9.9)
+    // En portion visas som den är sparad.
+    expect(raderTillFalt(rader)[0].mangd).toBe('166,67')
   })
 })

@@ -2,7 +2,7 @@ import { Check, ChevronDown, ChevronLeft, Plus } from 'lucide-react'
 import { Kategoriikon } from '@/moduler/utrustning/komponenter/Kategoriikon'
 import { Katalogbild } from '@/components/app/Katalogbild'
 import { useEffect, useId, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { TomtLage } from '@/components/app/TomtLage'
@@ -19,16 +19,20 @@ import { Select } from '@/components/ui/select'
 import { Specrutor } from '@/components/ui/specrutor'
 import { Valchips } from '@/components/ui/valchips'
 import { useDetaljParam } from '@/hooks/useDetaljParam'
+import { useApp } from '@/hooks/useApp'
 import { useSidtitel } from '@/hooks/useSidtitel'
 import { finnsHos } from '@/lib/detaljvy'
 import { arKategori, formateraVikt, KATEGORIER, kategoriFor, produktdetaljer, underkategoriFor, underkategorierFor, type KategoriNyckel } from '@/moduler/utrustning/logik/forrad'
 import { forradsadress } from '@/moduler/utrustning/logik/forradslista'
-import { viktstorlekText } from '@/moduler/utrustning/logik/produktegenskaper'
+import { versionOchViktstorlek } from '@/moduler/utrustning/logik/produktegenskaper'
+import { katalogvalFranAdress, katalogvalTillAdress } from '@/moduler/utrustning/logik/katalogval'
 import {
+  forvaldVariant,
   forvalFranProdukt,
   gArAttSoka,
   grupperaModeller,
   variantnamn,
+  varianterEfterModellval,
   varianterText,
   iForradetText,
   markenMedAntal,
@@ -81,10 +85,12 @@ async function hamtaIForradet(): Promise<IForradetKarta> {
  */
 export function Utrustningskatalog() {
   useSidtitel('Utrustningskatalog')
+  const { modellval } = useApp()
   const id = useId()
   const [text, setText] = useState('')
-  const [kategori, setKategori] = useState<KategoriNyckel | ''>('')
-  const [underkategori, setUnderkategori] = useState('')
+  // Kategorin och sorten står i adressen, så att valet finns kvar när sidan laddas om eller länken delas.
+  const [parametrar, setParametrar] = useSearchParams()
+  const { kategori, underkategori } = katalogvalFranAdress(parametrar)
   const [marke, setMarke] = useState('')
   const [antal, setAntal] = useState<number | null>(null)
   const [lage, setLage] = useState<Lage>(null)
@@ -107,8 +113,7 @@ export function Utrustningskatalog() {
 
   function valjKategori(k: string, u: string) {
     const ny = arKategori(k) ? k : ''
-    setKategori(ny)
-    setUnderkategori(ny && underkategoriFor(ny, u) ? u : '')
+    setParametrar((p) => katalogvalTillAdress({ kategori: ny, underkategori: u }, p), { replace: true })
     // Märket hör till kategorin och sorten, så det nollställs.
     setMarke('')
   }
@@ -210,7 +215,7 @@ export function Utrustningskatalog() {
   /** Bläddrar på dator till modellen på ett annat kort, med dess första storlek. */
   function bytTillModell(nyckel: string) {
     const m = modeller?.find((x) => x.nyckel === nyckel)
-    if (m) detalj.byt(m.varianter[0].id)
+    if (m) detalj.byt(forvaldVariant(m, modellval).id)
   }
 
   return (
@@ -280,7 +285,7 @@ export function Utrustningskatalog() {
       {synliga && synliga.length > 0 && (
         <ul aria-busy={gammal} className={cn('grid gap-3 transition-opacity md:grid-cols-2 xl:grid-cols-3', gammal && 'opacity-60')}>
           {synliga.map((m) => (
-            <Produktkort key={m.nyckel} modell={m} iForradet={iForradet} onOppna={() => detalj.oppna(m.varianter[0].id)} />
+            <Produktkort key={m.nyckel} modell={m} iForradet={iForradet} onOppna={() => detalj.oppna(forvaldVariant(m, modellval).id)} />
           ))}
         </ul>
       )}
@@ -338,6 +343,7 @@ function iForradetFor(modell: Modell<Katalogprodukt>, iForradet: IForradetKarta)
  * Kortet ändras inte när panelen öppnas, så rutnätet står still.
  */
 function Produktkort({ modell, iForradet, onOppna }: { modell: Modell<Katalogprodukt>; iForradet: IForradetKarta; onOppna: () => void }) {
+  const { modellval } = useApp()
   const forsta = modell.varianter[0]
   const { etikett } = kategoriFor(forsta.kategori)
   const flera = modell.varianter.length > 1
@@ -381,7 +387,7 @@ function Produktkort({ modell, iForradet, onOppna }: { modell: Modell<Katalogpro
               <span className="min-w-0 text-sm text-muted-foreground">
                 {flera
                   ? `${etikett}, ${varianterText(modell, formateraVikt)}`
-                  : [etikett, forsta.version, viktstorlekText(forsta.underkategori, forsta.egenskaper)].filter(Boolean).join(', ')}
+                  : [etikett, ...versionOchViktstorlek(forsta.version, forsta.underkategori, forsta.egenskaper)].filter(Boolean).join(', ')}
               </span>
               <span className="shrink-0 @[24rem]:hidden">{vikt}</span>
             </span>
@@ -389,7 +395,7 @@ function Produktkort({ modell, iForradet, onOppna }: { modell: Modell<Katalogpro
         </span>
         {flera && (
           <span className="block w-full space-y-0.5 border-t border-border pt-2 text-sm">
-            {modell.varianter.map((v) => (
+            {varianterEfterModellval(modell, modellval).map((v) => (
               <span key={v.id} className="flex justify-between gap-3">
                 <span className="min-w-0 break-words text-muted-foreground">{variantnamn(v)}</span>
                 <span className="shrink-0 tabular-nums">{formateraVikt(v.packvikt_g)}</span>
@@ -450,7 +456,7 @@ function Produktpanel({
   const finns = iForradetFor(modell, iForradet)
   const kategori = kategoriFor(vald.kategori)
   const under = underkategoriFor(vald.kategori, vald.underkategori)
-  const undertitel = [vald.version, viktstorlekText(vald.underkategori, vald.egenskaper)].filter(Boolean).join(', ')
+  const undertitel = versionOchViktstorlek(vald.version, vald.underkategori, vald.egenskaper).join(', ')
   const bild = utrustningsbild(vald.underkategori)
   return (
     <DetaljVy

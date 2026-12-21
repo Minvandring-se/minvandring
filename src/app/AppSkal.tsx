@@ -12,8 +12,9 @@ import { Logotyp } from '@/components/Logotyp'
 import { Sidfot } from '@/app/Sidfot'
 import { NyTurRuta, useDinaTurer, useNyTur } from '@/moduler/turer'
 import { useNotiser } from '@/moduler/vanner'
-import { arProfilbildHamtad, useProfilbilder, useSession } from '@/moduler/konto'
+import { arProfilbildHamtad, tillampaKontotsTema, useProfilbilder, useSession } from '@/moduler/konto'
 import { aktivSida } from '@/lib/meny'
+import type { Modellval } from '@/lib/typer'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
 
@@ -35,6 +36,7 @@ export function AppSkal() {
   const [namn, setNamn] = useState('')
   const [bildUppdaterad, setBildUppdaterad] = useState<string | null>(null)
   const [profilHamtad, setProfilHamtad] = useState(false)
+  const [modellval, setModellval] = useState<Modellval | null>(null)
   const minBild = useProfilbilder(bildUppdaterad ? [anvandarId] : [], bildUppdaterad)[anvandarId]
   // Platshållare tills vi vet om det finns en bild, och tills bilden i så fall har hämtats.
   const bildLaddar = !profilHamtad || (!!bildUppdaterad && !minBild && !arProfilbildHamtad(anvandarId))
@@ -43,12 +45,14 @@ export function AppSkal() {
     if (!supabase || !anvandarId) return
     supabase
       .from('profiler')
-      .select('namn, bild_uppdaterad')
+      .select('namn, bild_uppdaterad, tema, modellval')
       .eq('id', anvandarId)
       .maybeSingle()
       .then(({ data }) => {
         setNamn(data?.namn?.trim() ?? '')
         setBildUppdaterad((data?.bild_uppdaterad as string | null | undefined) ?? null)
+        tillampaKontotsTema(data?.tema)
+        setModellval((data?.modellval as Modellval | null | undefined) ?? null)
         setProfilHamtad(true)
       })
   }, [anvandarId])
@@ -56,7 +60,7 @@ export function AppSkal() {
   // Ny tur öppnas där man står, med ?ny=1 i adressen (Ny tur på Hem, i menyn, på Mina turer och med en grupp på Vänner).
   const nyTur = useNyTur()
 
-  const kontext: AppKontext = { anvandarId, epost: session?.user.email ?? '', namn, profilHamtad, setNamn, bildUppdaterad, setBildUppdaterad, notiser }
+  const kontext: AppKontext = { anvandarId, epost: session?.user.email ?? '', namn, profilHamtad, setNamn, bildUppdaterad, setBildUppdaterad, modellval, setModellval, notiser }
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[17.5rem_1fr] 3xl:grid-cols-[19.5rem_1fr] print:!block">
@@ -90,7 +94,7 @@ export function AppSkal() {
           </Link>
           <div className="flex items-center gap-1">
             <Notisklocka {...notiser} />
-            <Link to="/profil" aria-label="Din profil" className={cn('flex size-11 items-center justify-center rounded-full transition-shadow hover:ring-2 hover:ring-primary-hover/50', fokus)}>
+            <Link to="/installningar" aria-label="Inställningar och din profil" className={cn('flex size-11 items-center justify-center rounded-full transition-shadow hover:ring-2 hover:ring-primary-hover/50', fokus)}>
               <Namnbricka namn={namn || session?.user.email || '?'} bild={minBild} laddar={bildLaddar} />
             </Link>
           </div>
@@ -135,7 +139,7 @@ export function AppSkal() {
           </div>
         </main>
 
-        <Sidfot className="mx-4 mb-[calc(5rem+env(safe-area-inset-bottom))] lg:hidden print:hidden" />
+        <Sidfot className="mx-4 mb-[calc(5rem+env(safe-area-inset-bottom))] sm:mx-6 lg:mx-10 lg:mb-4 2xl:mx-14 3xl:mx-16 print:hidden" />
       </div>
 
       <div className="contents print:hidden">

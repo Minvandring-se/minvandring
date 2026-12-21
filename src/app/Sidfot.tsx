@@ -7,13 +7,13 @@ const lank =
   'inline-flex min-h-11 items-center rounded-sm underline underline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
 /**
- * Sidfoten på alla sidor utom startsidan: kontakt, adressen i klartext, integritetspolicyn och källorna.
- * "rad" ligger längst ner på sidan, "meny" står staplad längst ner i sidomenyn på dator.
+ * Sidfoten längst ner på alla sidor utom startsidan, både i mobil och på dator: kontakt, adressen i klartext,
+ * integritetspolicyn och källorna. Den står inte i sidomenyn, så att menyn ryms utan att rullas.
  */
-export function Sidfot({ variant = 'rad', className }: { variant?: 'rad' | 'meny'; className?: string }) {
+export function Sidfot({ className }: { className?: string }) {
   return (
-    <footer className={cn('text-sm text-muted-foreground', variant === 'rad' && 'border-t border-border pt-2', className)}>
-      <ul className={cn(variant === 'rad' ? 'flex flex-wrap items-center justify-center gap-x-5' : 'flex flex-col items-start')}>
+    <footer className={cn('border-t border-border pt-2 text-sm text-muted-foreground', className)}>
+      <ul className="flex flex-wrap items-center justify-center gap-x-5">
         {KONTAKT_MEJL && (
           <>
             <li>

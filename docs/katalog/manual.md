@@ -29,7 +29,7 @@ En genomgång är en butik och en kategori, till exempel Outdoorexperten och lig
    cut -d';' -f1-3 supabase/katalog/ryggsackar.csv | tail -n +2 | sed 's/;/ | /g' | sort
    ```
 
-   Byt filnamn efter kategori: `talt-och-vindskydd.csv`, `sovsackar.csv`, `liggunderlag.csv`, `ryggsackar.csv` eller `kok.csv`. `kok.csv` skapas vid den första kökgenomgången, så första gången är listan tom: skriv "Inga ännu." Listan ska vara hämtad från senaste main (`git pull` först), annars missar Astra det som nyss lagts in.
+   Byt filnamn efter kategori: `talt-och-vindskydd.csv`, `sovsackar.csv`, `liggunderlag.csv`, `ryggsackar.csv`, `kok.csv` eller `kangor.csv`. För kängor tas kön med, eftersom samma modell finns för herr och dam: `cut -d';' -f1,2,7 supabase/katalog/kangor.csv | tail -n +2 | sed 's/;/ | /g' | sort`. `kok.csv` skapas vid den första kökgenomgången, så första gången är listan tom: skriv "Inga ännu." Listan ska vara hämtad från senaste main (`git pull` först), annars missar Astra det som nyss lagts in.
 3. Skicka prompten. En butik och en kategori per körning.
 4. Spara svaret i mappen `Claude outputs/` (den ligger utanför Git): CSV:n som `<butik>-<kategori>.csv` och sammanfattningen som `<butik>-<kategori>-genomgang.md`.
 
@@ -122,6 +122,8 @@ Ett stickprov visar inte att allt är rätt. Det fångar systematiska fel som fe
 - Tillverkarens sida finns inte längre: lägg inte till nya produkter. En befintlig rad behålls med butikens sida som `kalla` (aldrig web.archive.org), kommentaren "Utgången. Tillverkarens produktsida finns inte längre." och ingen nivå. `kalla` får inte vara tom.
 
 **Butiksrader.** När tillverkaren saknar produktsida eller vikt får butikens sida användas. `kalla_typ` är `butik`, kommentaren börjar "Vikt och uppgifter från <butik>. ...", raden får aldrig `granskad_datum` eller `kontrollerad_datum`, och butikens vikt ställs aldrig mot tillverkarens.
+
+**Kängornas vikt.** `packvikt_g` för kängor och vandringsskor är alltid ett par. Säger tillverkaren inte om vikten gäller en sko eller ett par räknas talet som en sko och dubblas, och raden får ingen granskad-nivå, eftersom antagandet inte är läst hos tillverkaren. Kommentaren blir "Tillverkaren anger X g utan att säga om vikten gäller en sko eller ett par. Vikten räknas som en sko och packvikten är ett par." Beslutet togs av grundarna 2026-12-05. Regeln per märke står i tabellen "Kängors vikt per märke" i `README.md`.
 
 **Rader som tas bort.** Att ta bort en rad ur CSV:n tar inte bort den ur databasen. Det kräver en egen migrering (skillen `ny-migrering`).
 

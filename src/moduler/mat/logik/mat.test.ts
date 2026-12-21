@@ -1,10 +1,17 @@
 import { describe, expect, it } from 'vitest'
+import { barradUtanBarare } from './matsedel'
 import {
   ingredienserTillDatabasen,
   borjaMed,
   dagssummor,
   formateraKcal,
+  harReservmat,
   grupperaMaltid,
+  ALLA_DELAR,
+  barandelar,
+  bararText,
+  bararval,
+  barkolumner,
   orimligPortion,
   ratterSomSaknar,
   saknasMeningar,
@@ -12,8 +19,17 @@ import {
   filterknappText,
   ensamAtareText,
   dagensText,
+  ratterMedLuckor,
   kcalPer100g,
   matdagar,
+  dagarUtanforTuren,
+  dagIDatabasen,
+  dagnyckel,
+  dubbletterPaDagar,
+  maltiderUtanforTuren,
+  iHelaTuren,
+  maltiderPerTur,
+  paDagar,
   maltidsAdress,
   maltidsord,
   matplanstext,
@@ -43,6 +59,10 @@ import {
   type Ingrediensfalt,
   type Matdata,
   type Pase,
+  namnUnder,
+  paseMatchar,
+  svensktNamn,
+  naringstext,
 } from './mat'
 import type { Ingrediens, Maltid, Maltidsrad, Matprodukt, Ratt, Vara } from '@/lib/typer'
 
@@ -82,13 +102,87 @@ describe('matdagar', () => {
     expect(matdagar(2, 1)).toEqual([
       { dag: 1, reserv: false, namn: 'Dag 1' },
       { dag: 2, reserv: false, namn: 'Dag 2' },
-      { dag: 3, reserv: true, namn: 'Reservdag 1' },
+      { dag: -1, reserv: true, namn: 'Reservdag 1' },
     ])
   })
 
   it('är tom tills antalet dagar är angivet', () => {
     expect(matdagar(null, 1)).toEqual([])
     expect(matdagar(0, 1)).toEqual([])
+  })
+})
+
+describe('dagnyckel och dagIDatabasen', () => {
+  it('gör en reservdag till en negativ nyckel och tillbaka', () => {
+    expect(dagnyckel(3, false)).toBe(3)
+    expect(dagnyckel(1, true)).toBe(-1)
+    expect(dagIDatabasen(-1)).toEqual({ dag: 1, reservdag: true })
+    expect(dagIDatabasen(3)).toEqual({ dag: 3, reservdag: false })
+  })
+})
+
+describe('Hela turen bland raderna i maltider', () => {
+  // Raderna som databasen ger dem: Dag 2, Reservdag 1 och en sak i Hela turen, som saknar dag.
+  const rader = [
+    { id: 'a', tur_id: 't', dag: 2, reservdag: false, maltid: 'lunch' },
+    { id: 'b', tur_id: 't', dag: 1, reservdag: true, maltid: 'frukost' },
+    { id: 'c', tur_id: 't', dag: null, reservdag: false, maltid: 'turen' },
+  ]
+
+  it('paDagar ger raderna med en dag och appens nyckel, utan Hela turen', () => {
+    expect(paDagar(rader)).toEqual([
+      { id: 'a', tur_id: 't', dag: 2, maltid: 'lunch' },
+      { id: 'b', tur_id: 't', dag: -1, maltid: 'frukost' },
+    ])
+  })
+
+  it('iHelaTuren ger bara Hela turen', () => {
+    expect(iHelaTuren(rader)).toEqual([{ id: 'c', tur_id: 't' }])
+  })
+
+  it('Matplanering räknar inte Hela turen som en måltid eller som mat utanför turen', () => {
+    const perTur = maltiderPerTur(rader)
+    expect(perTur.get('t')).toEqual([
+      { dag: 2, maltid: 'lunch' },
+      { dag: -1, maltid: 'frukost' },
+    ])
+    const dagar = matdagar(2, 1)
+    expect(matstatus(dagar, perTur.get('t')!)).toMatchObject({ totalt: 6, planerade: 1, saknas: 5 })
+    expect(dagarUtanforTuren(dagar, paDagar(rader))).toEqual([])
+    expect(maltiderUtanforTuren(2, 1, paDagar(rader))).toBe(0)
+  })
+
+  it('en tur med bara Hela turen har inga måltider', () => {
+    expect(maltiderPerTur([{ tur_id: 't', dag: null, reservdag: false, maltid: 'turen' }]).get('t')).toBeUndefined()
+  })
+})
+
+describe('när turens dagar ändras', () => {
+  // Testturen i buggjakten: 3 dagar och 1 reservdag, och sedan kortas turen till 2 dagar.
+  const maltider = [
+    { dag: 1, maltid: 'frukost' as Maltid },
+    { dag: 3, maltid: 'middag' as Maltid },
+    { dag: 3, maltid: 'lunch' as Maltid },
+    { dag: -1, maltid: 'frukost' as Maltid },
+  ]
+
+  it('låter reservdagens mat stanna på reservdagen', () => {
+    const efter = matdagar(2, 1)
+    expect(efter.map((d) => d.namn)).toEqual(['Dag 1', 'Dag 2', 'Reservdag 1'])
+    expect(saknadeMaltider(efter, maltider).some((p) => p.dag.reserv && p.maltid === 'frukost')).toBe(false)
+  })
+
+  it('räknar måltiderna som hamnar utanför turen', () => {
+    expect(maltiderUtanforTuren(2, 1, maltider)).toBe(2)
+    expect(maltiderUtanforTuren(3, 0, maltider)).toBe(1)
+    expect(maltiderUtanforTuren(3, 1, maltider)).toBe(0)
+    expect(maltiderUtanforTuren(null, 1, maltider)).toBe(4)
+  })
+
+  it('ger dagarna utanför turen, vandringsdagarna först', () => {
+    const rader = [...maltider, { dag: -3, maltid: 'lunch' as Maltid }, { dag: 5, maltid: 'lunch' as Maltid }]
+    expect(dagarUtanforTuren(matdagar(2, 1), rader).map((d) => d.namn)).toEqual(['Dag 3', 'Dag 5', 'Reservdag 3'])
+    expect(dagarUtanforTuren(matdagar(3, 1), maltider)).toEqual([])
   })
 })
 
@@ -192,6 +286,11 @@ describe('dagensText', () => {
     const data = plan([maltid(1, 'middag', 'Gröt'), maltid(1, 'middag', 'Gryta')])
     data.atare = [{ maltid_id: data.maltider[0].id, deltagare_id: 'anna' }, { maltid_id: data.maltider[1].id, deltagare_id: 'erik' }]
     expect(dagensText(dagssummor(data, dagar, ['anna', 'erik'])[0])).toBe('423–700 kcal och 120–150 g per person')
+  })
+
+  it('skriver minst när en rätt saknar energi eller vikt', () => {
+    const text = dagensText({ perPerson: new Map([['anna', { kcal: 600, proteinG: 0, gram: 300, ofullstandig: true }]]) })
+    expect(text).toBe('minst 600 kcal och 300 g per person')
   })
 
   it('skriver tusental med mellanslag i spannet', () => {
@@ -361,6 +460,7 @@ describe('pasdetaljer', () => {
     marke: 'Testmat',
     namn: 'Gryta',
     andra_namn: [],
+    svenskt_namn: null,
     maltid: 'lunch_middag',
     torkning: 'frystorkad',
     vikt_torr_g: 150,
@@ -417,38 +517,44 @@ describe('saknadeMaltider och matstatus', () => {
   const rad = (dag: number, m: Maltid) => ({ dag, maltid: m })
   const text = (p: { dag: { namn: string }; maltid: Maltid }) => `${p.dag.namn} ${p.maltid}`
 
-  it('räknar frukost, lunch och middag på alla dagar, reservdagar inräknade, men inte mellanmål', () => {
-    expect(saknadeMaltider(dagar, [])).toHaveLength(9)
-    expect(saknadeMaltider(dagar, [rad(1, 'mellanmal')])).toHaveLength(9)
-    expect(matstatus(dagar, [])).toMatchObject({ totalt: 9, planerade: 0, saknas: 9 })
+  it('räknar frukost, lunch och middag på vandringsdagarna, men inte mellanmål eller reservdagar', () => {
+    expect(saknadeMaltider(dagar, [])).toHaveLength(6)
+    expect(saknadeMaltider(dagar, [rad(1, 'mellanmal')])).toHaveLength(6)
+    expect(matstatus(dagar, [])).toMatchObject({ totalt: 6, planerade: 0, saknas: 6 })
   })
 
-  it('ger de saknade i ordning, dag för dag med reservdagen sist', () => {
-    const saknas = saknadeMaltider(dagar, [rad(1, 'frukost'), rad(2, 'lunch'), rad(3, 'middag')])
-    expect(saknas.map(text)).toEqual(['Dag 1 lunch', 'Dag 1 middag', 'Dag 2 frukost', 'Dag 2 middag', 'Reservdag 1 frukost', 'Reservdag 1 lunch'])
+  it('ger de saknade i ordning, dag för dag utan reservdagen', () => {
+    const saknas = saknadeMaltider(dagar, [rad(1, 'frukost'), rad(2, 'lunch'), rad(-1, 'middag')])
+    expect(saknas.map(text)).toEqual(['Dag 1 lunch', 'Dag 1 middag', 'Dag 2 frukost', 'Dag 2 middag'])
   })
 
   it('räknar en måltid med flera rätter en gång', () => {
-    expect(matstatus(dagar, [rad(1, 'frukost'), rad(1, 'frukost')])).toMatchObject({ planerade: 1, saknas: 8 })
+    expect(matstatus(dagar, [rad(1, 'frukost'), rad(1, 'frukost')])).toMatchObject({ planerade: 1, saknas: 5 })
   })
 
   it('bortser från rader på dagar som inte finns i turen', () => {
-    expect(matstatus(dagar, [rad(7, 'frukost')]).saknas).toBe(9)
+    expect(matstatus(dagar, [rad(7, 'frukost')]).saknas).toBe(6)
   })
 
   it('pekar på den första som saknas, och null när planen är klar', () => {
     expect(matstatus(dagar, [rad(1, 'frukost')]).forsta).toMatchObject({ dag: { dag: 1 }, maltid: 'lunch' })
     const allt = dagar.flatMap((d) => (['frukost', 'lunch', 'middag'] as const).map((m) => rad(d.dag, m)))
-    expect(matstatus(dagar, allt)).toMatchObject({ saknas: 0, planerade: 9, forsta: null })
+    expect(matstatus(dagar, allt)).toMatchObject({ saknas: 0, planerade: 6, forsta: null })
   })
 
   it('är tom för en tur utan dagar', () => {
     expect(matstatus([], [])).toEqual({ totalt: 0, planerade: 0, saknas: 0, forsta: null })
+    // I turens huvud räknas en måltid först när alla som deltar har mat.
+    const vem = { atare: [{ maltid_id: 'r1', deltagare_id: 'o' }], personer: ['o', 'a'] }
+    const tva = matdagar(1, 0)
+    const full = [{ id: 'r1', dag: 1, maltid: 'frukost' as const }, { id: 'r2', dag: 1, maltid: 'lunch' as const }, { id: 'r3', dag: 1, maltid: 'middag' as const }]
+    expect(matstatus(tva, full).planerade).toBe(3)
+    expect(matstatus(tva, full, vem)).toMatchObject({ planerade: 2, saknas: 1, forsta: { maltid: 'frukost' } })
   })
 
-  it('ger samma saknade som dagssummor', () => {
+  it('ger samma saknade som dagssummor på vandringsdagarna', () => {
     const data: Matdata = { ratter: [ratt('r1')], ingredienser: [], varor: [], pasar: new Map(), maltider: [maltid(1, 'lunch', 'r1')] }
-    const perDag = dagssummor(data, dagar, []).flatMap((s) => s.saknas.map((m) => `${s.dag.dag}:${m}`))
+    const perDag = dagssummor(data, dagar, []).filter((s) => !s.dag.reserv).flatMap((s) => s.saknas.map((m) => `${s.dag.dag}:${m}`))
     expect(saknadeMaltider(dagar, data.maltider).map((p) => `${p.dag.dag}:${p.maltid}`)).toEqual(perDag)
   })
 })
@@ -507,7 +613,7 @@ describe('vemBarVad', () => {
   const data = {
     ratter: [soppa, pase, ratt('tom'), ratt('oanvand', { matprodukt_id: 'mp2' })],
     ingredienser: [ing('soppa', 'linser', 100)],
-    maltider: [bar(2, 'middag', 'p', 'anna'), bar(1, 'middag', 'soppa', 'erik'), bar(1, 'lunch', 'tom'), bar(3, 'frukost', 'soppa', 'erik'), bar(1, 'frukost', 'p')],
+    maltider: [bar(2, 'middag', 'p', 'anna'), bar(1, 'middag', 'soppa', 'erik'), bar(1, 'lunch', 'tom'), bar(-1, 'frukost', 'soppa', 'erik'), bar(1, 'frukost', 'p')],
   }
 
   it('slår ihop raderna per rätt och bärare, i den ordning de äts första gången', () => {
@@ -521,6 +627,24 @@ describe('vemBarVad', () => {
     expect(rader[2].platser.map(platsText)).toEqual(['Middag dag 1', 'Frukost reservdag 1'])
     expect(rader[2].maltidIds).toHaveLength(2)
     expect(rader[0].typ).toBe('pase')
+  })
+
+  it('tar med Hela turen sist, för sig och utan måltider, så att den som bär ser var vikten kommer från', () => {
+    const turmat = [
+      { id: 't1', ratt_id: 'soppa', sortering: 0, bars_av: 'erik', delas: true },
+      { id: 't2', ratt_id: 'tom', sortering: 1, bars_av: null, delas: false },
+    ]
+    const medTuren = { ...data, turmat }
+    const rader = vemBarVad(medTuren, dagar)
+    const turen = rader.filter((r) => r.helaTuren)
+    expect(turen.map((r) => [r.namn, r.barsAv, r.platser, r.maltidIds])).toEqual([
+      ['soppa', 'erik', [], ['t1']],
+      ['tom', null, [], ['t2']],
+    ])
+    // Soppan i måltiderna och i Hela turen är två rader hos Erik.
+    expect(rader.filter((r) => r.rattId === 'soppa' && r.barsAv === 'erik')).toHaveLength(2)
+    expect(rader.slice(-2)).toEqual(turen)
+    expect(barradUtanBarare(medTuren, dagar).some((r) => r.helaTuren)).toBe(false)
   })
 
   it('tar med egna rätter utan ingredienser, som också ska bäras, men inte rader utanför turens dagar', () => {
@@ -707,5 +831,115 @@ describe('ensamAtareText', () => {
   it('är tom när personen inte är ensam ätare på någon rad', () => {
     expect(ensamAtareText(atare, 'erik', 'Erik')).toBeNull()
     expect(ensamAtareText([], 'anna', 'Anna')).toBeNull()
+  })
+})
+
+describe('ratterMedLuckor', () => {
+  it('räknar varje rätt en gång, och inte protein', () => {
+    expect(ratterMedLuckor({ vikt: ['Gryta', 'Gröt'], energi: ['Gryta'] })).toBe(2)
+    expect(ratterMedLuckor({ vikt: [], energi: [] })).toBe(0)
+  })
+})
+
+describe('dubbletterPaDagar', () => {
+  const dagar = matdagar(3, 0)
+  const rad = (dag: number, maltid: Maltid, ratt_id = 'grot') => ({ dag, maltid, ratt_id })
+  const maltider = [rad(1, 'frukost'), rad(2, 'lunch'), rad(3, 'frukost', 'annan')]
+  it('varnar bara för en extra kopia i samma måltid bland de valda dagarna', () => {
+    expect(dubbletterPaDagar(maltider, dagar, 'grot', 'frukost', [2, 3])).toEqual([])
+    expect(dubbletterPaDagar(maltider, dagar, 'grot', 'frukost', [1, 2]).map((p) => `${p.maltid} ${p.dag.namn}`)).toEqual(['frukost Dag 1'])
+    expect(dubbletterPaDagar(maltider, dagar, 'grot', 'lunch', [2])).toHaveLength(1)
+  })
+})
+
+describe('harReservmat', () => {
+  const rad = (dag: number) => ({ id: `m${dag}`, dag, maltid: 'lunch' as const, ratt_id: 'r', sortering: 0, bars_av: null })
+
+  it('är sant bara när en reservdag i turen har mat', () => {
+    expect(harReservmat({ maltider: [rad(1), rad(-1)] }, matdagar(2, 1))).toBe(true)
+    expect(harReservmat({ maltider: [rad(1)] }, matdagar(2, 1))).toBe(false)
+    expect(harReservmat({ maltider: [rad(-1)] }, matdagar(2, 0))).toBe(false)
+  })
+})
+
+describe('svenska namn på påsarna', () => {
+  it('visar det svenska namnet, och originalet under', () => {
+    const med = { namn: 'Pasta Bolognese', svenskt_namn: 'Pasta med köttfärssås', andra_namn: ['Pasta Bolognaise'] }
+    const utan = { namn: 'Mung Dal', svenskt_namn: null, andra_namn: ['Mungbönsdal'] }
+    expect(svensktNamn(med)).toBe('Pasta med köttfärssås')
+    expect(namnUnder(med)).toBe('Pasta Bolognese')
+    expect(svensktNamn(utan)).toBe('Mung Dal')
+    expect(namnUnder(utan)).toBe('Mungbönsdal')
+    expect(namnUnder({ namn: 'Gulaschgryta', svenskt_namn: 'Gulaschgryta', andra_namn: ['Goulash'] })).toBeNull()
+    expect(paseMatchar({ marke: 'Real Turmat', ...med }, 'köttfärssås')).toBe(true)
+  })
+})
+
+describe('formuläret för flera portioner', () => {
+  const rad = (mangd: string, enhet: string, gram = '') => ({ vara: 'Ris', mangd, enhet, gram, kcal: '350', protein: '7' })
+
+  it('delar mängder och vikter med antalet portioner', () => {
+    const svar = tolkaRattformular('Gryta', [rad('500', 'g'), { ...rad('4', 'st', '240'), vara: 'Ägg' }], 4)
+    expect(svar.ok && svar.rader.map((r) => [r.vara, r.mangd, r.enhet, r.gram])).toEqual([
+      ['Ris', 125, 'g', 125],
+      ['Ägg', 1, 'st', 60],
+    ])
+  })
+
+  it('avrundar per portion som databasen sparar, och vikten till hela gram', () => {
+    const svar = tolkaRattformular('Gryta', [rad('500', 'g'), { ...rad('1', 'st', '100'), vara: 'Lök' }], 3)
+    expect(svar.ok && svar.rader.map((r) => [r.mangd, r.gram])).toEqual([
+      [166.67, 167],
+      [0.33, 33],
+    ])
+  })
+
+  it('säger gränserna per portion', () => {
+    expect(tolkaRattformular('Gryta', [rad('0,01', 'g')], 4)).toEqual({ ok: false, fel: 'Ingrediens 1: mängden per portion är för liten.' })
+    expect(tolkaRattformular('Gryta', [rad('50000', 'st')], 4)).toEqual({ ok: false, fel: 'Ingrediens 1: mängden per portion ska vara mellan 0,01 och 10 000.' })
+    expect(tolkaRattformular('Gryta', [rad('1', 'st', '30000')], 2)).toEqual({ ok: false, fel: 'Ingrediens 1: vikten per portion ska vara mellan 1 och 5 000 gram.' })
+    // En portion är som förut.
+    expect(tolkaRattformular('Gryta', [rad('1', 'st', '30,5')])).toEqual({ ok: false, fel: 'Ingrediens 1: skriv vikten som ett heltal mellan 1 och 5 000 gram.' })
+  })
+
+  it('skriver näringen under raden', () => {
+    expect(naringstext({ kcal: '140', protein: '13' })).toBe('140 kcal och 13 g protein per 100 g')
+    expect(naringstext({ kcal: '140', protein: '' })).toBe('140 kcal per 100 g')
+    expect(naringstext({ kcal: '', protein: ' ' })).toBeNull()
+  })
+})
+
+describe('bärarvalet', () => {
+  it('gör Alla delar till kolumnerna och tillbaka', () => {
+    expect(barkolumner(ALLA_DELAR)).toEqual({ bars_av: null, alla_delar: true })
+    expect(barkolumner('anna')).toEqual({ bars_av: 'anna', alla_delar: false })
+    expect(barkolumner(null)).toEqual({ bars_av: null, alla_delar: false })
+    expect(bararval({ bars_av: null, alla_delar: true })).toBe(ALLA_DELAR)
+    expect(bararval({ bars_av: 'anna' })).toBe('anna')
+  })
+
+  it('delar en rad på dem som äter bara med Alla delar', () => {
+    expect(barandelar({ bars_av: 'anna' }, ['anna', 'erik'])).toEqual([{ barare: 'anna', delasPa: 1 }])
+    expect(barandelar({ alla_delar: true }, ['anna', 'erik'])).toEqual([
+      { barare: 'anna', delasPa: 2 },
+      { barare: 'erik', delasPa: 2 },
+    ])
+  })
+
+  it('skriver bärarna för skärmläsare', () => {
+    const namn = (id: string) => (id === 'anna' ? 'Anna' : 'Erik')
+    expect(bararText(['anna'], namn)).toBe('Anna bär')
+    expect(bararText([ALLA_DELAR], namn)).toBe('var och en bär sin del')
+    expect(bararText(['anna', ALLA_DELAR], namn)).toBe('Anna bär, var och en bär sin del')
+    expect(bararText([], namn)).toBeNull()
+  })
+
+  it('håller samma rätt med Alla delar skild från samma rätt med en bärare', () => {
+    const rader = [
+      { ratt_id: 'r', bars_av: null, alla_delar: true },
+      { ratt_id: 'r', bars_av: null, alla_delar: false },
+      { ratt_id: 'r', bars_av: null, alla_delar: true },
+    ]
+    expect(grupperaMaltid(rader).map((g) => g.rader.length)).toEqual([2, 1])
   })
 })

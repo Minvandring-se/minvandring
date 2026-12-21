@@ -1,8 +1,13 @@
+import { FlikAntal } from '@/components/ui/bricka'
 import { cn } from '@/lib/utils'
 
 export interface Del<T extends string> {
   nyckel: T
   namn: string
+  /** Ett antal efter namnet, till exempel varor kvar att köpa. */
+  antal?: number
+  /** Vad antalet är, för skärmläsare, till exempel "kvar att köpa". */
+  antalEtikett?: string
 }
 
 /**
@@ -36,6 +41,12 @@ export function Delval<T extends string>({
           )}
         >
           {d.namn}
+          {!!d.antal && (
+            <span className="ml-2">
+              <FlikAntal antal={d.antal} />
+              {d.antalEtikett && <span className="sr-only"> {d.antalEtikett}</span>}
+            </span>
+          )}
         </button>
       ))}
     </div>

@@ -5,19 +5,27 @@ Turen själv: Mina turer, att skapa en tur, turens ram med flikarna, översikten
 ## Sidor
 
 - `/turer`: Mina turer (`MinaTurer`), kommande och tidigare.
-- `/tur/:id`: turens ram (`TurRam`), som hämtar turen och deltagarna en gång. Flikarna: översikten (`TurOversikt`), `etapper` (`TurEtapper`), `anteckningar` (`TurAnteckningar`) och flikar som inte är byggda än (`TurKommerSnart`).
-- `/ga-med/:kod`: gå med i en tur via inbjudningslänken (`GaMed`).
+- `/tur/:id`: turens ram (`TurRam`), som hämtar turen och deltagarna en gång. Flikarna: översikten (`TurOversikt`), `etapper` (`TurEtapper`), `anteckningar` (`TurAnteckningar`), `fardplan` (`TurFardplan`, färdplanen till någon hemma med när den ska ringa 112, logiken i `logik/fardplan.ts`), `utskrift` (`TurUtskrift`, turen som en daterad kopia att skriva ut eller spara som PDF, utan turens huvud, logiken i `logik/utskrift.ts`) och `TurGammalAdress`, som leder de borttagna flikarna (karta, gruppen, kostnader, sakerhet), gamla adresser (packa, rutt) och okända delar till översikten eller den nya fliken. Flikraden visar bara de byggda delarna (`BYGGDA_TURDELAR`).
+- `/ga-med/:kod`: gå med i en tur via inbjudningslänken (`GaMed`). Den som inte är inloggad ser först förhandsvyn (`InbjudanForhandsvy`, `inbjudan_forhandsvy` i databasen) med Fortsätt med Google, Skapa konto och Logga in, som alla leder tillbaka hit med `vidare`.
 
 ## Tabeller och funktioner i databasen
 
-`turer`, `deltagare` (med `roll`), `etapper`, `uppgifter`, `anteckningar` och `inbjudningar`. Funktionerna `ga_med`, `inbjudan`, `ny_inbjudningskod` och `bocka_uppgift`. Behörigheten bygger på `ar_medlem`, `kan_andra` och `ar_agare`.
+`turer`, `deltagare` (med `roll`), `etapper`, `uppgifter`, `anteckningar` och `inbjudningar`. Funktionerna `ga_med`, `inbjudan`, `inbjudan_forhandsvy` (den enda som `anon` når), `ny_inbjudningskod` och `bocka_uppgift`. Behörigheten bygger på `ar_medlem`, `kan_andra` och `ar_agare`.
 
 ## Det viktigaste
 
 - `logik/roller.ts`: `kanAndra` och `kanAndraKostbehov`, vad varje roll får göra i appen. RLS bestämmer det på riktigt.
 - `logik/turlista.ts`: `delaUppTurer`, `datumIntervall`, `kortNedrakning` och `lokaltDatum`.
 - `logik/etapper.ts`, `logik/uppgifter.ts` och `logik/anteckningar.ts`: reglerna för etapperna, Att göra och anteckningarna.
+- `hookar/sokPlats.ts` och `logik/platssok.ts`: orten (dagens Från, startpunkten eller destinationen) som kartan zoomar till när man börjar rita en dag utan linjer. Webbläsaren frågar Photon (Komoot, OpenStreetMap-data) direkt, och svaren sparas i webbläsaren.
+- `komponenter/OrtSok.tsx`: sökfältet under kartan. Visar förslag medan man skriver (400 ms efter sista tangenttrycket, minst tre tecken), upp till fem orter med länet till höger, och kartan zoomar till den man väljer. Ritar man sedan en dag utan linjer börjar kartan där.
+- `logik/vader.ts`, `hookar/useVader.ts` och `komponenter/VaderIEtapper.tsx`: vädret på Etapper för dagarna inom prognosen, där ni sover. Prognosen hämtas från MET Norway av Edge Function `supabase/functions/vader`, som skickar den User-Agent MET kräver och bara svarar inloggade.
+- `logik/kopiera.ts` och `komponenter/KopieraTur.tsx`: Kopiera turen i översikten. Kopieringen sker i databasen med `public.kopiera_tur(kalla, nytt_namn, ny_avresa)`.
+- `logik/karta.ts`, `komponenter/Kartvy.tsx`, `komponenter/EtappKarta.tsx` och `komponenter/OversiktKarta.tsx`: kartan överst på etappsidan och en liten karta i översiktens Etapper när någon dag är ritad. `logik/gpx.ts` och `komponenter/GpxPanel.tsx`: GPX-importen, som läser filen i webbläsaren, delar leden i dagar (en del per dag i filen, annars jämnt i km) och förenklar varje dag till högst 1000 punkter (Leaflet, laddas först där). Varje dag har en linje (`etapper.linje`, [longitud, latitud]) som ägare och redigerare ritar, och km sätts från linjen när dagen saknar sträcka. Kartbilden kommer från Kartverket (Norge) och Thunderforest (Sverige, bara med `VITE_THUNDERFOREST_KEY`), en i taget.
 - `logik/inbjudan.ts` och `logik/nytur.ts`: inbjudningslänken och att skapa en tur.
 - `logik/oversikt.ts`: `viktPerDeltagare` för översikten.
+- `logik/nastaSteg.ts`: `nastaSteg`, turens nästa steg överst på översikten.
+- `logik/nytur.ts`: `tolkaNar` och `tolkaNyTur`, datum och vandringsdagar som kan stå samtidigt (Ny tur och `komponenter/AndraTurPanel.tsx`: Ändra i turens huvud med `?andra=1` och Välj datum i Nästa steg med `?datum=1`, båda visas av `TurRam`). Fälten är `komponenter/NarFalt.tsx`.
+- `logik/turdelar.ts`: turens delar, `BYGGDA_TURDELAR` för flikraden och `KOMMANDE` för Det här kommer längst ner på översikten.
 - `komponenter/turKontext.ts`: `useTur`, turen och deltagarna för flikarna i ramen, också i packning och mat.
 - `hookar/useDinaTurer.ts` och `hookar/useNyTur.ts`: turerna man är med i och att skapa en ny.

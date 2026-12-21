@@ -16,6 +16,7 @@ Läs den här listan innan du bygger en ny sida eller funktion. Skriv inga egna 
 | En läsvy med mycket innehåll (recept, guide) | `DetaljVy` med `stor`, och `SkrivUt` om den ska gå att skriva ut |
 | Ett formulär eller ett val som öppnas | `Panel` med rubrik och huvudknappen i `fot`, till exempel `SakPanel` |
 | En kort fråga | `Dialog` mitt på skärmen |
+| Ett formulär som öppnas i sidan i stället för knappen (Ändra uppgifter, en etapp, en uppgift) | `useFokusTillbaka`, så att fokus går tillbaka till knappen, och `avbrytMedEscape` på formuläret. Första fältet har `autoFocus` |
 | Ett datum | `Datumfalt`, aldrig `Input type="date"`. Den har alltid `min` och `max` (`DATUM_MIN` och `DATUM_MAX` i `datum.ts`), annars tar Chrome upp till sex siffror i året och hoppar aldrig till månaden. Ett eget `min` eller `max` går före, till exempel hemkomst efter avresa |
 | Sök i en lista | `SokFalt`. I en katalog med filter: `Sokruta` med `Sokrad`, `Filterpanel` och `AktivaFilter` |
 | Jämföra saker | `JamforKnapp` på kortet och i detaljvyn. `Jamforlist` och `Jamforvy` visar resten |
@@ -24,7 +25,10 @@ Läs den här listan innan du bygger en ny sida eller funktion. Skriv inga egna 
 | En knapp med bara en ikon | `IkonKnapp`, eller `ikonKnappStil` på en länk, med `yta` för vanlig yta, bild eller mörkgrön yta |
 | En länk som står för sig själv | `textlankStil`. En textknapp med pil (Visa alla, Tillbaka): `textknappStil` |
 | Siffror | `Nyckeltal` eller `Specrutor`, och `Framsteg` eller `Matare` för en andel |
+| En lista med namn till vänster och vikt eller knapp till höger | `listbredd` (`src/lib/utils.ts`) på listan, så att det som hör ihop inte hamnar långt isär på dator, eller två kolumner (packlistan). Tal och enhet i text hålls ihop med `hallIhop` (`src/lib/texter.ts`) |
+| Välja ett av två eller tre värden (Utseende, Visa i första hand) | `Segmentval`, där det valda är fyllt i primary. Byta innehåll på samma sida: `Delval` |
 | Etiketter | `Bricka` |
+| Bocka av något i en lista (inköpslistan) | `Avbockning`, den runda rutan, i en label med texten så att hela raden är tryckytan |
 | Tomt, laddar eller fel | `TomtLage`, `Laddar` med `Skelett` och `Laddfel` |
 | Något som inte är byggt | `KommerSnart` med exempel ur `src/lib/exempeldata.ts` |
 | Logik (vikt, mat, datum, text, sök) | Rena funktioner i modulens `logik/` (`src/moduler/<modul>/logik/`) med test bredvid, eller i `src/lib` när flera moduler använder dem. Datum i `src/lib/datum.ts`, texter som ska vara likadana i `src/lib/texter.ts`, sök i `src/lib/sok.ts` |
@@ -87,6 +91,8 @@ Skandinavisk, lugn och naturnära, som en välgjord fjällkarta. Allt ska gå at
 
 - Grönt (`primary`) bär appen. Resten är neutralt.
 - Rost (`accent`), som ledkrysset på en fjälled, är för det man ska lägga märke till: det som saknas, nedräkningen, aktiv flik.
+- Dagvyns huvud är symmetriskt: föregående dag till vänster, nästa till höger, rubriken centrerad i mitten med etappen och etiketterna under. Vanliga dagar har årstidsbilden över hela bandet med en mörkgrön ton som är kraftigast bakom texten och svagare mot kanterna.
+- Reservdagen har en mörk skiffer-blågrå ton (`reserv`, med `reserv-foreground`, `reserv-muted`, `reserv-chip`, `reserv-etikett`, `reserv-soft` och `reserv-linje`): bandet i dagvyn utan bild, bandet bakom dagnamnet i rutnätet och rubriken i mobil, och streckade kanter och en blå yta på kolumnerna och rutorna. Den visar aldrig något i rost.
 - Hjortron (`hjortron`) är för möjligheter och det positiva: tips, vinster och att lägga till något. Den får också användas för sidans viktigaste siffra och för små markeringar: ikonen i huvudknappen (`hjortron-ikon`), det aktiva antalet i en flik och den korta linjen under en rubrik. Den används sparsamt, aldrig som text eller signal på ljusa ytor.
 - I praktiken är hjortron oftast bara två saker på en sida: siffran på den mörkgröna ytan (till exempel "12 måltider saknas" eller en förloppslist) och plustecknet i huvudknappen.
 - Hjortron är aldrig text på ljusa ytor. Den används som fyllning (en prick, `bg-hjortron-soft`) eller som text på den mörkgröna ytan (`yta-stark`). Text på `hjortron-soft` är `hjortron-strong` eller `foreground`, och `hjortron-strong` går också som text på ytorna.
@@ -114,7 +120,7 @@ Skandinavisk, lugn och naturnära, som en välgjord fjällkarta. Allt ska gå at
 
 - Ljust läge är Fjällskog och mörkt läge är Polarnatt. Färgerna ligger som variabler i `src/index.css`.
 - Allt ska fungera i båda lägena. Använd bara färgvariablerna, aldrig hårdkodade färger.
-- Man väljer Ljust, Mörkt eller Som enheten under Utseende på Profil. Valet sparas på enheten. Status för läget och valet står i `docs/funktioner.md`.
+- Man väljer Ljust, Mörkt eller Som enheten under Utseende i Inställningar. Valet sparas på kontot (`profiler.tema`) och gäller på alla enheter. Före inloggning och tills profilen har hämtats gäller enhetens val. Status för läget och valet står i `docs/funktioner.md`.
 
 ## Planerade delar
 
@@ -143,9 +149,9 @@ Från designinventeringen i november 2026. Utseendet på komponenterna bestäms 
 
 ### Flikar
 
-- **Byta del av en sida:** `Flikrad`. Det gäller turens delar, Matplaneringens delar och förrådets delar. Flikarna är text på en tunn linje, och den aktiva har en rostfärgad linje under sig, i mobil och på dator. I mobil går raden att svepa och skrollas fram till den aktiva. En del som inte finns än står med ”Snart” och går inte att öppna.
-- **Filtrera en lista:** runda knappar med `role="tab"`, som Kommande och Tidigare i Mina turer och Påsar, Egna rätter och Recept i Välj rätt.
-- **Välja ett värde:** en segmentväljare, som Utseende och året i Statistik.
+- **Byta del av en sida:** `Flikrad`. Det gäller turens delar, Matplaneringens delar och förrådets delar. Flikarna är text på en tunn linje, och den aktiva har en rostfärgad linje under sig, i mobil och på dator. I mobil går raden att svepa och skrollas fram till den aktiva. En del som inte finns än står med ”Snart” och går inte att öppna. Turens delar är en segmentrad (`segment`): en ikon per flik på en tonad bana, den aktiva fylld i primary, och en liten prick i rost när något i fliken behöver göras (samma steg som Nästa steg). Den står i turens verktygsrad med Skriv ut, Bjud in och Ändra och följer med när man skrollar. Översikten har det stora turhuvudet med bilden, de andra flikarna en smal mörkgrön turrad med namn, datum och Byt tur.
+- **Filtrera en lista:** runda knappar med `role="tab"`, som Kommande och Tidigare i Mina turer.
+- **Välja ett värde:** `Segmentval`, som Utseende och Visa i första hand. Det valda segmentet är fyllt i primary med vit text (mörk text i mörkt läge).
 - **Antal i en flik:** `FlikAntal`, en liten prick i hjortron. Aldrig ”(2)”.
 - **Sidomenyn:** en sidas delar står som flikar på sidan och inte i sidomenyn, så att de inte syns två gånger på dator.
 
@@ -188,9 +194,11 @@ Från designinventeringen i november 2026. Utseendet på komponenterna bestäms 
 Det som är öppet och det som är filtrerat står i adressen, så att bakåtknappen stänger och en länk visar samma sak.
 
 - **Detaljvyn:** `?produkt=` (Utrustningskatalogen), `?sak=` (Mitt förråd), `?pase=`, `?vara=`, `?livsmedel=` och `?torka=` (Matkatalogen), `?recept=` (MinVandrings recept). Öppnas och stängs med `useDetaljParam`, och länkas med `DetaljLank`. Påse, vara, livsmedel och recept öppnas där man står (`DetaljerDarManStar`).
+- **Turens flik Mat:** `?del=inkop` (Inköpslista), `?dagen=2` (dagvyn, `r1` för Reservdag 1) och `?dagen=2-lunch` (dagvyn med lunchen markerad, och i mobil bladet för lunchen), båda med `useDetaljParam`, `?dag=` (dagen som visas i mobil, `turen` för Hela turen) och `?visa=` (personen i personfiltret, deltagarens id). De äldre `#inkopslista`, `?min=1` (den inloggade i personfiltret), `?ruta=2-lunch` och `?dag=2&maltid=lunch` skrivs om till dem.
 - **Jämförelsen:** `?jamfor=1`.
-- **Filter och sortering:** `?grupp=` (kommaseparerad), `?bra=`, `?favoriter=1`, `?marke=`, `?ordning=`, och i Matkatalogen `?del=`, `?maltid=`, `?flik=` och `?kategori=`. Filter byts med `replace`, så att bakåtknappen inte går igenom varje val.
+- **Filter och sortering:** `?grupp=` (kommaseparerad), `?bra=`, `?favoriter=1`, `?marke=`, `?ordning=`, i Matkatalogen `?del=`, `?maltid=`, `?flik=`, `?kategori=` och sökordet `?sok=`, och i Utrustningskatalogen `?kategori=` och `?sort=`. Filter byts med `replace`, så att bakåtknappen inte går igenom varje val.
 - **Ny tur:** `?ny=1` öppnar Ny tur där man står (Hem, sidomenyn, Mina turer och Ny tur med gruppen på Vänner, som också lägger till `?grupp=`). Rutan är en `Panel` med `mitten` och `stor` (från lg lika bred som recepten och så hög som innehållet, utan bild), med fälten i innehållet och Skapa tur i foten, och öppnas och stängs med `useNyTur`, som bygger på `useDetaljParam`. Bakåtknappen, Esc och krysset stänger den och man står kvar.
+- **Ändra turen:** `?andra=1` (Ändra i turens huvud) och `?datum=1` (Välj datum i Nästa steg, bara avresa, hemkomst och vandringsdagar) öppnar `AndraTurPanel`, en `Panel` med `mitten` och `liten` (smal och så hög som innehållet) med Spara i foten, där man står i turen. Öppnas och stängs med `useDetaljParam`.
 - **Övrigt:** `?tur=` väljer turen när ett recept ska läggas i en tur och `?vidare=` är sidan efter inloggning.
 - En ny parameter läggs till här.
 

@@ -28,7 +28,7 @@ En påse som redan finns (samma märke och namn, utan hänsyn till stora och sm�
 Semikolon eller komma mellan fälten, och UTF-8 (se beslut 1 ovan). Ett fält som innehåller avgränsaren sätts inom citattecken, till exempel `"gluten,soja"` i en fil med komma. Rubrikraden ska ha exakt de här kolumnerna i den här ordningen:
 
 ```
-marke;namn;andra_namn;maltid;torkning;vikt_torr_g;portioner;kcal;protein_g;fett_g;kolhydrater_g;vatten_ml;tillagning_vatten;tillagning_min;vegetarisk;vegansk;glutenfri;laktosfri;allergener;spar;pris_sek_ca;pris_kalla;kalla;kontrollerad
+marke;namn;andra_namn;svenskt_namn;maltid;torkning;vikt_torr_g;portioner;kcal;protein_g;fett_g;kolhydrater_g;vatten_ml;tillagning_vatten;tillagning_min;vegetarisk;vegansk;glutenfri;laktosfri;allergener;spar;pris_sek_ca;pris_kalla;kalla;kontrollerad
 ```
 
 | Kolumn | Måste finnas | Innehåll |
@@ -36,6 +36,7 @@ marke;namn;andra_namn;maltid;torkning;vikt_torr_g;portioner;kcal;protein_g;fett_
 | `marke` | ja | Märket som tillverkaren skriver det. |
 | `namn` | ja | Tillverkarens namn på måltiden, utan märket. Märke och namn tillsammans ska vara unika. |
 | `andra_namn` | nej | Andra namn på påsen, till exempel det svenska, separerade med `;` (fältet inom citattecken). Det första namnet i listan som blir kvar efter rensningen visas under påsens namn, så det svenska står först. Se Andra namn nedan. |
+| `svenskt_namn` | nej | Det svenska namnet, som matsedeln, dagvyn, mobilens rader och utskriften visar. Den öppnade rätten, katalogen och Lägg till visar originalnamnet under. Tomt ger en varning, och då visas originalnamnet. Högst 120 tecken. För märken med svenska originalnamn (Blå Band) är det samma som `namn`. |
 | `maltid` | ja | `frukost`, `lunch_middag`, `dessert` eller `mellanmal`. |
 | `torkning` | nej | `frystorkad` eller `lufttorkad`. Tomt när det inte framgår. |
 | `vikt_torr_g` | ja | Hela påsens vikt i gram, torr, som heltal. |
@@ -55,7 +56,7 @@ marke;namn;andra_namn;maltid;torkning;vikt_torr_g;portioner;kcal;protein_g;fett_
 
 ## Andra namn
 
-Andra namn gör att man hittar en påse på det namn man känner igen, till exempel ”viltgryta” för Real Turmat Reindeer Stew. Sökningen i Matkatalogen och Välj rätt söker i märket, namnet och de andra namnen, utan hänsyn till stora och små bokstäver. Det första namnet i listan visas under påsens namn. De andra namnen används aldrig för allergener eller kost, även när de säger glutenfri, laktosfri eller vegan.
+Andra namn gör att man hittar en påse på det namn man känner igen, till exempel ”viltgryta” för Real Turmat Reindeer Stew. Sökningen i Matkatalogen och Lägg till söker i märket, namnet, det svenska namnet och de andra namnen, utan hänsyn till stora och små bokstäver. Det första namnet i listan visas under påsens namn. De andra namnen används aldrig för allergener eller kost, även när de säger glutenfri, laktosfri eller vegan.
 
 Vid importen (`rensaAndraNamn` i `src/moduler/mat/logik/matkatalogimport.ts`) tas det här bort, med en varning för det som tas bort helt:
 

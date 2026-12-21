@@ -11,6 +11,8 @@ import {
   forslagSomSaknas,
   packat,
   packradFranForslag,
+  viktFranFalt,
+  iPacklistan,
   packradFranSak,
   passarRaden,
   perKategori,
@@ -251,6 +253,16 @@ describe('medGas', () => {
     const r = medGas([gas], 2, 7)
     expect(r[0].namn).toBe('Gas, 2 × 450 g + 100 g')
     expect(r[0].hjalp).toMatch(/Primus/)
+    // Fulla patroner: 645 + 645 + 198 g. Vikten följer med till raden i packlistan.
+    expect(r[0].vikt_g).toBe(1488)
+    expect(packradFranForslag(r[0], 't').vikt_g).toBe(1488)
+  })
+
+  it('räknar med snösmältning för en vintertur', () => {
+    // Två personer i sju dagar på vintern: 2 × 680 g = 1 360 g. Fyra patroner, och den som ger exakt 1 360 g.
+    const r = medGas([gas], 2, 7, true)
+    expect(r[0].namn).toBe('Gas, 2 × 450 g + 2 × 230 g')
+    expect(r[0].hjalp).toMatch(/snösmältning enligt Primus/)
   })
 
   it('en person i två dagar behöver en 230-grammare', () => {
@@ -262,5 +274,33 @@ describe('medGas', () => {
     expect(medGas([talt, gas], 3, 4)[0]).toEqual(talt)
     expect(medGas([gas], 3, 0)[0]).toEqual(gas)
     expect(medGas([gas], 0, 4)[0]).toEqual(gas)
+  })
+})
+
+describe('viktFranFalt', () => {
+  it('läser hela gram med mellanslag och g, och stoppar det orimliga', () => {
+    expect(viktFranFalt('1 250')).toBe(1250)
+    expect(viktFranFalt('980 g')).toBe(980)
+    expect(viktFranFalt('0')).toBeNull()
+    expect(viktFranFalt('1,5')).toBeNull()
+    expect(viktFranFalt('200000')).toBeNull()
+    expect(viktFranFalt('')).toBeNull()
+  })
+})
+
+describe('iPacklistan', () => {
+  it('hittar saker med samma produkt eller samma namn, och ens egen modell', () => {
+    const saker = [
+      { id: 'a', namn: 'Fjällräven Kajka 85', produkt_id: 'p1' },
+      { id: 'b', namn: 'Min sovsäck', produkt_id: null },
+      { id: 'c', namn: 'Tält', produkt_id: 'p3' },
+      { id: 'd', namn: 'Stormkök', produkt_id: null },
+    ]
+    const rader = [
+      { namn: 'Kajka 85 (omdöpt)', produkt_id: 'p1' },
+      { namn: 'min sovsäck ', produkt_id: null },
+    ]
+    expect([...iPacklistan(saker, rader, [{ namn: 'Tält', produkt_id: null }])].sort()).toEqual(['a', 'b', 'c'])
+    expect(iPacklistan(saker, []).size).toBe(0)
   })
 })

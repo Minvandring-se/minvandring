@@ -3,6 +3,8 @@
 
 // Används av turer, utrustning.
 export { laggTillPackrader, usePacklista } from './hookar/usePacklista'
+// Används av turer.
+export type { Packlista } from './hookar/usePacklista'
 // Används av utrustning.
 export { laggTillMallrader, skapaMall, usePackmallar } from './hookar/usePackmallar'
 // Används av start, turer, utrustning.
@@ -11,8 +13,14 @@ export type { Bars } from './logik/packlista'
 // Används av utrustning.
 export { MALLNAMN_MAX, mallraderFranForrad, sakerText, tolkaMallnamn } from './logik/packmallar'
 export type { Mallvem } from './logik/packmallar'
-// Används av mat, start, turer, utrustning.
-export { basPerKategori, matvikter, packvikter, radvikt, startvikter } from './logik/vikt'
+// Används av start, turer, utrustning.
+export { basPerKategori, packvikter, radvikt, startvikter, vikterSaknas, viktMedLuckor } from './logik/vikt'
 export type { Deltagare, Kategorivikt, Packrad, Startvikt, Typ } from './logik/vikt'
+// Används av konto (Inställningar).
+export { AlltidMedLista } from './komponenter/AlltidMedLista'
+// Används av turer.
+export { useAlltidMed, useAlltidMedITur } from './hookar/useAlltidMed'
+export { medPrivatVikt, privataVikter } from './logik/alltidMed'
+export type { PrivatVikt } from './logik/alltidMed'
 // Används av utrustning.
 export { MAX_VIKT_G, tolkaVikt, visaTolkning } from './logik/viktfalt'

@@ -1,4 +1,4 @@
-import { NotebookPen, Settings, UserRound, type LucideIcon } from 'lucide-react'
+import { NotebookPen, Settings, type LucideIcon } from 'lucide-react'
 import { Ikon, type IkonNamn } from '@/components/ikoner/Ikon'
 import type { Sida } from '@/lib/meny'
 
@@ -18,7 +18,6 @@ const MENYIKON: Record<Sida, IkonNamn | LucideIcon> = {
   statistik: 'statistik',
   vanner: 'vandringskompisar',
   installningar: Settings,
-  profil: UserRound,
 }
 
 /** Menyns ikon för en sida, alltid dekor (namnet står bredvid). Den aktiva sidan får en fetare linje i Lucide-ikonerna. */

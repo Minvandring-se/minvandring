@@ -4,17 +4,17 @@ Mitt förråd, ens egna saker med vikt, och Utrustningskatalogen med MinVandring
 
 ## Sidor
 
-- `/forrad`: Mitt förråd (`Forrad`): lägga till från katalogen eller en egen sak, ändra, se vikten per kategori, ditt kök och lägga saker i en tur.
+- `/forrad`: Mitt förråd (`Forrad`): lägga till från katalogen eller en egen sak, ändra, se vikten per kategori, egna kök och lägga saker i en tur.
 - `/utrustning`: Utrustningskatalogen (`Utrustningskatalog`), med sök och filter.
 
 ## Tabeller i databasen
 
-`forradssaker` (bara ägaren når sina), `produkter` (katalogen, fylls bara via migreringar från `supabase/katalog/`), `kategorier` och `underkategorier`. När saker läggs i en tur skrivs de till `packrader` och `packstatus`.
+`forradssaker` (bara ägaren når sina), `kok` och `kokdelar` (egna kök, bara ägaren), `produkter` (katalogen, fylls bara via migreringar från `supabase/katalog/`), `kategorier` och `underkategorier`. När saker läggs i en tur skrivs de till `packrader` och `packstatus`.
 
 ## Det viktigaste
 
 - `logik/forrad.ts`: kategorierna (`KATEGORIER`, samma nycklar som i databasen), `tolkaSak` och `formateraVikt`.
-- `logik/forradskok.ts`: ditt kök, kokkärl och bränsle som hör till en brännare (`medKoket`).
+- `logik/egnaKok.ts` och `hookar/useEgnaKok.ts`: egna kök med namn och delar ur förrådet (`kok` och `kokdelar`). `komponenter/EgnaKok.tsx` visar köken i förrådet, köket i detaljvyn, Bygg ett kök och Dina kök i en saks detaljvy.
 - `logik/produktsok.ts`: sökningen i katalogen och `grupperaModeller` för herr och dam.
 - `logik/kladstorlek.ts`: ens storlek mot produktens viktstorlek.
 - `logik/produktegenskaper.ts`: egenskaperna som visas för en produkt.

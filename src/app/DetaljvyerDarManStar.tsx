@@ -28,7 +28,7 @@ function PasDarManStar({ detalj }: { detalj: Detalj }) {
 }
 
 function ReceptDarManStar({ detalj }: { detalj: Detalj }) {
-  const katalog = useReceptkatalog()
+  const { recept: katalog } = useReceptkatalog()
   const [adress] = useSearchParams()
   const recept = Array.isArray(katalog) ? katalog.find((r) => r.id === detalj.id) : undefined
   if (!recept) return null

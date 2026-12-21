@@ -3,6 +3,8 @@
 
 // Används av jamfor, packning, ramen, turer.
 export { useMatkatalog, useMatplan } from './hookar/useMatplan'
+// Används av turer.
+export type { Matplan } from './hookar/useMatplan'
 // Används av jamfor.
 export { useNaringsrader } from './hookar/useNaringskatalog'
 export type { Naringsrad } from './hookar/useNaringskatalog'
@@ -14,6 +16,11 @@ export { laggISkafferi, useSkafferi } from './hookar/useSkafferi'
 export { useVarufavoriter } from './hookar/useVarufavoriter'
 // Används av jamfor.
 export { LaggISkafferi } from './komponenter/LaggISkafferi'
+// Används av konto (Inställningar).
+export { ProfilKostbehov } from './komponenter/ProfilKostbehov'
+// Används av turer (turens ram).
+export { ProfilkostVisas } from './komponenter/ProfilkostVisas'
+export { visaProfilkostITur } from './hookar/useProfilkost'
 // Används av ramen.
 export { Naringsvy } from './komponenter/Naringsvy'
 // Används av ramen.
@@ -21,15 +28,23 @@ export { Pasvy } from './komponenter/Pasvy'
 // Används av ramen.
 export { Receptvy } from './komponenter/Receptvy'
 // Används av packning.
-export { formateraPatroner, gasbehov, patronforslag } from './logik/bransle'
+export { VemBarMaten } from './komponenter/VemBarMaten'
+// Används av packning.
+export { formateraPatroner, gasbehov, patronforslag, patronvikt, PRIMUS_G } from './logik/bransle'
+export type { Arstid } from './logik/bransle'
 // Används av packning, turer.
 export { matviktPerDeltagare } from './logik/handlingslista'
 // Används av jamfor.
 export type { Allergen } from './logik/kost'
+// Används av turer (utskriften).
+export { kostrad } from './logik/kost'
+export { SNACKS_OCH_FIKA } from './logik/helaTuren'
+export type { Kostrad } from './logik/kost'
+export { KostbehovRad } from './komponenter/KostbehovRad'
 // Används av jamfor.
 export { monsterForDatabasen } from './logik/livsmedel'
 // Används av jamfor, packning, start, turer.
-export { dagssummor, ensamAtareText, formateraKcal, HUVUDMALTIDER, kcalPer100g, MALTIDER, maltidsAdress, matdagar, matstatus, pasnamn } from './logik/mat'
+export { dagssummor, ensamAtareText, formateraKcal, harReservmat, HUVUDMALTIDER, inkopsadress, kcalPer100g, MALTIDER, maltidsAdress, maltidsord, matdagar, maltiderUtanforTuren, matstatus, paDagar, pasnamn, svensktNamn } from './logik/mat'
 export type { Dagssumma, Matstatus } from './logik/mat'
 // Används av jamfor.
 export { allergentext } from './logik/matkatalog'

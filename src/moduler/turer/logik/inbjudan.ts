@@ -38,3 +38,34 @@ export function nastaSteg(inbjudan: Inbjudan): Steg {
   if (inbjudan.redanMed) return 'oppna'
   return inbjudan.personer.length === 0 ? 'ga-med' : 'fraga'
 }
+
+/** Det den som inte är inloggad får se om en inbjudan: inbjudan_forhandsvy i databasen. */
+export interface Forhandsvy {
+  turnamn: string
+  avresa: string | null
+  hemkomst: string | null
+  dagar: number | null
+  /** Turens ägare, som bjuder in. null när ägaren saknas. */
+  bjuderIn: string | null
+}
+
+const arDatum = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
+
+/** Tolkar svaret från inbjudan_forhandsvy. null om koden är fel eller svaret inte ser ut som väntat. */
+export function tolkaForhandsvy(svar: unknown): Forhandsvy | null {
+  if (typeof svar !== 'object' || svar === null) return null
+  const { namn, avresa, hemkomst, dagar, bjuder_in } = svar as Record<string, unknown>
+  if (!arText(namn)) return null
+  return {
+    turnamn: namn,
+    avresa: arDatum(avresa) ? avresa : null,
+    hemkomst: arDatum(hemkomst) ? hemkomst : null,
+    dagar: typeof dagar === 'number' && Number.isInteger(dagar) && dagar > 0 ? dagar : null,
+    bjuderIn: arText(bjuder_in) ? bjuder_in : null,
+  }
+}
+
+/** Rubriken ovanför turens namn: "Oscar bjuder in dig till", eller "Du är inbjuden till" utan ägare. */
+export function inbjudanRubrik(v: Pick<Forhandsvy, 'bjuderIn'>): string {
+  return v.bjuderIn ? `${v.bjuderIn} bjuder in dig till` : 'Du är inbjuden till'
+}

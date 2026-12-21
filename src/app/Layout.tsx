@@ -4,7 +4,7 @@ import { Logotyp } from '@/components/Logotyp'
 import { Sidfot } from '@/app/Sidfot'
 import { Button } from '@/components/ui/button'
 import { useSession } from '@/moduler/konto'
-import { arAppsida } from '@/lib/navigering'
+import { arAppsida, arOppenSida } from '@/lib/navigering'
 import { supabase } from '@/lib/supabase'
 import { cn, menyBredd } from '@/lib/utils'
 
@@ -12,8 +12,9 @@ export function Layout({ children }: { children: ReactNode }) {
   const session = useSession()
   const { pathname } = useLocation()
 
-  // Startsidan har en egen meny och bilder i full bredd. De inloggade sidorna har en egen ram (AppSkal).
-  if (pathname === '/' || arAppsida(pathname)) return children
+  // Startsidan har en egen meny och bilder i full bredd. De inloggade sidorna har en egen ram (AppSkal), också en sida
+  // som inte finns när man är inloggad.
+  if (pathname === '/' || arAppsida(pathname) || (session && !arOppenSida(pathname))) return children
 
   return (
     // Menyn har samma bredd som på startsidan. Innehållet behåller en smal kolumn, så att formulär och text är lätta att läsa.
@@ -28,8 +29,8 @@ export function Layout({ children }: { children: ReactNode }) {
             <Link to="/turer" className="flex h-11 items-center px-2 text-sm font-medium hover:underline">
               Mina turer
             </Link>
-            <Link to="/profil" className="flex h-11 items-center px-2 text-sm font-medium hover:underline">
-              Profil
+            <Link to="/installningar" className="flex h-11 items-center px-2 text-sm font-medium hover:underline">
+              Inställningar
             </Link>
             <Button variant="ghost" className="px-3" onClick={() => supabase?.auth.signOut()}>
               Logga ut

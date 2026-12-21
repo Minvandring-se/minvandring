@@ -20,6 +20,15 @@
   --color-muted-foreground: #59625c;
   /* Den enda accentfärgen: rost, som ledkrysset på en fjälled. */
   --color-accent: #a8553a;
+  /* Linjerna på kartan. Samma i ljust och mörkt läge, eftersom kartbilden alltid är ljus. */
+  --color-kartlinje: #b3402a;
+  --color-kartlinje-kant: #ffffff;
+  --color-kartdag-1: #b3402a;
+  --color-kartdag-2: #7a2418;
+  --color-kartdag-3: #d8692e;
+  --color-kartdag-4: #9b2f55;
+  --color-kartdag-5: #a9561c;
+  --color-kartdag-6: #c23a3a;
   --color-accent-soft: #f5e4dc;
   /* Text i accentfärg, på accent-soft eller på ytorna. */
   --color-accent-strong: #7a3a24;
@@ -46,6 +55,18 @@
   --color-yta-stark-muted: #c9dacf;
   /* Tunna linjer, kanter och förloppslistens spår på den mörkgröna ytan. */
   --color-yta-stark-linje: #4b6a5a;
+  /* Reservdagen: en mörk skiffer-blågrå, så att den syns som reserv och inte som en vanlig dag. Bandet i dagvyn och
+     bakom dagnamnet i rutnätet (reserv), texten på det (reserv-foreground och reserv-muted), etiketterna på bandet
+     (reserv-chip), etiketten Reserv (reserv-etikett), kolumnernas och rutornas blå yta (reserv-soft) och den streckade
+     ramen (reserv-linje). */
+  --color-reserv: #2f3e4e;
+  --color-reserv-foreground: #ffffff;
+  --color-reserv-muted: #c8d4e0;
+  --color-reserv-chip: #44576b;
+  --color-reserv-etikett: #dce7f2;
+  --color-reserv-etikett-foreground: #1f2b38;
+  --color-reserv-soft: #e4ecf4;
+  --color-reserv-linje: #7a8fa5;
   /* Text och symboler ovanpå foton. Ljus i båda lägena, eftersom fotot inte byter färg. */
   --color-pa-bild: #ffffff;
   /*
@@ -169,6 +190,14 @@ html[data-tema='mork'] {
   --color-muted: #2a3830;
   --color-muted-foreground: #a3b3a9;
   --color-accent: #e0a37f;
+  --color-kartlinje: #b3402a;
+  --color-kartlinje-kant: #ffffff;
+  --color-kartdag-1: #b3402a;
+  --color-kartdag-2: #7a2418;
+  --color-kartdag-3: #d8692e;
+  --color-kartdag-4: #9b2f55;
+  --color-kartdag-5: #a9561c;
+  --color-kartdag-6: #c23a3a;
   --color-accent-soft: #3a2a22;
   --color-accent-strong: #f0c2a6;
   --color-hjortron: #f0b84a;
@@ -185,6 +214,14 @@ html[data-tema='mork'] {
   --color-yta-stark-foreground: #e8efe9;
   --color-yta-stark-muted: #a3b3a9;
   --color-yta-stark-linje: #3d5a4c;
+  --color-reserv: #33465a;
+  --color-reserv-foreground: #f2f6fa;
+  --color-reserv-muted: #c3d0dc;
+  --color-reserv-chip: #46596e;
+  --color-reserv-etikett: #d3e0ec;
+  --color-reserv-etikett-foreground: #1c2733;
+  --color-reserv-soft: #1b2631;
+  --color-reserv-linje: #5a6f85;
   --color-meny: #090e0c;
   --color-sokfalt: #f7faf7;
   --color-sokfalt-foreground: #1c2420;
@@ -216,6 +253,14 @@ html[data-tema='mork'] {
     --color-muted: #2a3830;
     --color-muted-foreground: #a3b3a9;
     --color-accent: #e0a37f;
+    --color-kartlinje: #b3402a;
+    --color-kartlinje-kant: #ffffff;
+    --color-kartdag-1: #b3402a;
+    --color-kartdag-2: #7a2418;
+    --color-kartdag-3: #d8692e;
+    --color-kartdag-4: #9b2f55;
+    --color-kartdag-5: #a9561c;
+    --color-kartdag-6: #c23a3a;
     --color-accent-soft: #3a2a22;
     --color-accent-strong: #f0c2a6;
     --color-hjortron: #f0b84a;
@@ -232,6 +277,14 @@ html[data-tema='mork'] {
     --color-yta-stark-foreground: #e8efe9;
     --color-yta-stark-muted: #a3b3a9;
     --color-yta-stark-linje: #3d5a4c;
+    --color-reserv: #33465a;
+    --color-reserv-foreground: #f2f6fa;
+    --color-reserv-muted: #c3d0dc;
+    --color-reserv-chip: #46596e;
+    --color-reserv-etikett: #d3e0ec;
+    --color-reserv-etikett-foreground: #1c2733;
+    --color-reserv-soft: #1b2631;
+    --color-reserv-linje: #5a6f85;
     --color-meny: #090e0c;
     --color-sokfalt: #f7faf7;
     --color-sokfalt-foreground: #1c2420;
@@ -303,6 +356,10 @@ html[data-tema='mork'] {
   }
   body {
     @apply bg-background text-foreground font-sans antialiased;
+  }
+  /* Plats under sidfoten när Jämför-listen syns (Jamforlist.tsx), så att den aldrig täcker det sista på sidan. */
+  html[data-jamforlist] body {
+    @apply pb-44 lg:pb-36;
   }
   /* Rubrikerna i Fraunces, vikt 600, med lite tätare tecken på de stora. */
   h1,
@@ -398,4 +455,82 @@ input::-ms-clear {
   html.skriver-ut #utskrift button {
     display: none !important;
   }
+}
+/*
+ * Utskrift och PDF i ljust läge, också när appen visas i Polarnatt: bakgrunder skrivs inte ut, så mörka lägets ljusa
+ * text skulle annars hamna på vitt papper. Linjerna blir mörkare, så att de syns på en svartvit skrivare.
+ */
+@media print {
+  html[data-tema],
+  html:not([data-tema]) {
+    color-scheme: light;
+    --color-background: #ffffff;
+    --color-foreground: #1c2420;
+    --color-muted-foreground: #59625c;
+    --color-border: #59625c;
+  }
+}
+
+/*
+ * Kartan över etapperna (Leaflet). Linjerna är rostfärgade med en vit kant, i både ljust och mörkt läge, så att de
+ * syns på den ljusa kartbilden. Zoomknapparna är 44 px, som allt annat man trycker på.
+ */
+.etapplinje-kant {
+  stroke: var(--color-kartlinje-kant);
+  stroke-opacity: 0.9;
+}
+/* Varje dag har sin nyans, och efter sex dagar börjar nyanserna om. Utkastet har dagens nyans, streckad. */
+.etapplinje,
+.etapplinje-ritas {
+  stroke: var(--kartdag, var(--color-kartlinje));
+}
+.etapplinje-ritas {
+  stroke-dasharray: 8 6;
+}
+.etapppunkt,
+.etapppunkt-ritas {
+  stroke: var(--color-kartlinje-kant);
+  fill: var(--kartdag, var(--color-kartlinje));
+  fill-opacity: 1;
+}
+.kartdag-1 {
+  --kartdag: var(--color-kartdag-1);
+}
+.kartdag-2 {
+  --kartdag: var(--color-kartdag-2);
+}
+.kartdag-3 {
+  --kartdag: var(--color-kartdag-3);
+}
+.kartdag-4 {
+  --kartdag: var(--color-kartdag-4);
+}
+.kartdag-5 {
+  --kartdag: var(--color-kartdag-5);
+}
+.kartdag-6 {
+  --kartdag: var(--color-kartdag-6);
+}
+.leaflet-container.karta-ritar {
+  cursor: crosshair;
+}
+.leaflet-container.leaflet-container {
+  font-family: var(--font-sans);
+  background: var(--color-muted);
+}
+.leaflet-container .leaflet-control-zoom.leaflet-bar a,
+.leaflet-container.leaflet-touch .leaflet-control-zoom.leaflet-bar a {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+  color: var(--color-foreground);
+  background: var(--color-card);
+}
+.leaflet-container .leaflet-control-zoom.leaflet-bar a:hover,
+.leaflet-container .leaflet-control-zoom.leaflet-bar a:focus-visible {
+  background: var(--color-primary-soft);
+}
+.leaflet-container .leaflet-control-zoom.leaflet-bar a:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
 }

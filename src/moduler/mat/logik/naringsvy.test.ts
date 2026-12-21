@@ -42,6 +42,6 @@ describe('kortbild', () => {
   it('använder Astras kortbild för kategorin eller huvudgruppen', () => {
     expect(kortbild('varor', 'ost_mejeri')).toBe('kort/varor-ost-mejeri')
     expect(kortbild('livsmedel', null)).toBeNull()
-    expect(livsmedelsbild('Frukt och bär')).toBe('kort/livsmedel-frukt')
+    expect(livsmedelsbild('Frukt och bär', 'Äpple')).toBe('kort/livsmedel-frukt')
   })
 })

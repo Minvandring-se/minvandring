@@ -3,23 +3,29 @@ import { useMemo, useState } from 'react'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { TomtLage } from '@/components/app/TomtLage'
+import { Gasbehov } from '@/moduler/packning/komponenter/Gasbehov'
 import { Gruppbehov } from '@/moduler/packning/komponenter/Gruppbehov'
 import { LaggTillFranMall } from '@/moduler/packning/komponenter/LaggTillFranMall'
 import { LaggTillUtrustning } from '@/moduler/packning/komponenter/LaggTillUtrustning'
 import { Packrad } from '@/moduler/packning/komponenter/Packrad'
 import { Packsummering } from '@/moduler/packning/komponenter/Packsummering'
+import { AlltidMedIPacklistan } from '@/moduler/packning/komponenter/AlltidMedIPacklistan'
+import { packaAlltidMed, useAlltidMed, useAlltidMedITur } from '@/moduler/packning/hookar/useAlltidMed'
+import { privataVikter } from '@/moduler/packning/logik/alltidMed'
 import { SparaSomMall } from '@/moduler/packning/komponenter/SparaSomMall'
 import { ValjEgenModell } from '@/moduler/packning/komponenter/ValjEgenModell'
 import { useTur, viktPerDeltagare, kanAndra as rollKanAndra } from '@/moduler/turer'
 import { FlikAntal } from '@/components/ui/bricka'
 import { Button } from '@/components/ui/button'
 import { Sektion } from '@/components/ui/sektion'
-import { useMatplan, matdagar, matviktPerDeltagare } from '@/moduler/mat'
+import { harReservmat, matdagar, matviktPerDeltagare, useMatplan, VemBarMaten } from '@/moduler/mat'
 import {
   dubbletterBehovs,
   laggTillPackrader,
   satPackad,
   sparaEgenModell,
+  andraPackrad,
+  sparaIForradet,
   taBortPackrad,
   taMedGemensam,
   useMittForrad,
@@ -29,6 +35,8 @@ import {
 import {
   dubbletter,
   egenModell,
+  gemensamModell,
+  iPacklistan,
   filtrera,
   forslagSomSaknas,
   medGas,
@@ -43,6 +51,7 @@ import {
 } from '@/moduler/packning/logik/packlista'
 import type { PackradRad } from '@/lib/typer'
 import { cn } from '@/lib/utils'
+import { arstidFor } from '@/lib/arstid'
 
 const FILTER: readonly { varde: Packfilter; text: string }[] = [
   { varde: 'min', text: 'Min packning' },
@@ -75,19 +84,25 @@ function Packvy({ lista, laddaOm }: { lista: Packlista; laddaOm: () => Promise<v
   const mittId = deltagare.find((d) => d.user_id === mittUserId)?.id ?? null
   const mat = useMatplan(tur.id)
   const forrad = useMittForrad()
+  const alltidMed = useAlltidMed()
+  const alltidMedITur = useAlltidMedITur(tur.id, mittId)
+  const egnaSaker = alltidMed.lage.lage === 'klar' ? alltidMed.lage.data : null
   const [filter, setFilter] = useState<Packfilter>(mittId ? 'min' : 'alla')
   const [panel, setPanel] = useState<{ typ: 'lagg-till' } | { typ: 'fran-mall' } | { typ: 'spara-mall' } | { typ: 'egen'; rad: PackradRad } | null>(null)
   const [fel, setFel] = useState<string | null>(null)
   const [sparar, setSparar] = useState(false)
 
   const { rader, status } = lista
+  const dagar = useMemo(() => matdagar(tur.dagar, tur.reservdagar), [tur.dagar, tur.reservdagar])
+  const antalPersoner = deltagare.filter((d) => d.typ === 'person').length
+  const vinter = arstidFor(tur.avresa) === 'vinter'
   const statusMap = useMemo(() => statusKarta(status), [status])
   const namn = useMemo(() => new Map(deltagare.map((d) => [d.id, d.namn])), [deltagare])
 
   const personvikter = useMemo(() => {
-    const dagar = matdagar(tur.dagar, tur.reservdagar)
     const matvikt = mat.lage.lage === 'klar' ? matviktPerDeltagare(mat.lage.plan, mat.lage.plan.matdeltagare, dagar) : new Map<string, number>()
-    const vikter = viktPerDeltagare(rader, status, deltagare, matvikt)
+    const privat = privataVikter(alltidMedITur.lage.lage === 'klar' ? alltidMedITur.lage.data.summor : new Map(), mittId, egnaSaker)
+    const vikter = viktPerDeltagare(rader, status, deltagare, matvikt, privat)
     // Den egna raden först, sedan gruppen i deltagarlistans ordning.
     return [...deltagare]
       .sort((a, b) => Number(b.id === mittId) - Number(a.id === mittId))
@@ -98,8 +113,9 @@ function Packvy({ lista, laddaOm }: { lista: Packlista; laddaOm: () => Promise<v
         vikt: vikter.get(d.id)!.vikt,
         kategorier: vikter.get(d.id)!.kategorier,
         packat: packat(rader, statusMap, d),
+        privat: privat.get(d.id)?.gram,
       }))
-  }, [rader, status, statusMap, deltagare, mat.lage, tur.dagar, tur.reservdagar, mittId])
+  }, [rader, status, statusMap, deltagare, mat.lage, dagar, mittId, alltidMedITur.lage, egnaSaker])
 
   async function gor(atgard: () => Promise<boolean>, feltext = FELTEXT): Promise<boolean> {
     setFel(null)
@@ -117,15 +133,33 @@ function Packvy({ lista, laddaOm }: { lista: Packlista; laddaOm: () => Promise<v
   return (
     <div className="space-y-5">
       {!kanAndra && (
-        <p className="text-muted-foreground">Du är läsare. Du kan bocka av det du packar, välja din egen modell, ta med gemensamma saker och spara listan som packlista. Ägare och redigerare ändrar listan.</p>
+        <p className="text-muted-foreground">Du är läsare. Du kan bocka av det du packar, välja din egen modell, ta med gemensamma saker, ta och släppa rätter åt dig själv och spara listan som packlista. Ägare och redigerare ändrar listan.</p>
       )}
 
-      {rader.length > 0 && <Packsummering personer={personvikter} mat={mat.lage.lage} />}
+      {rader.length > 0 && <Packsummering personer={personvikter} mat={mat.lage.lage} reservmat={mat.lage.lage === 'klar' && harReservmat(mat.lage.plan, dagar)} />}
+
+      {/* Utan vandringsdagar finns ingen matplan att bära. */}
+      {dagar.length > 0 &&
+        (mat.lage.lage === 'klar' ? (
+          <VemBarMaten
+            plan={mat.lage.plan}
+            dagar={dagar}
+            laddaOm={mat.laddaOm}
+            // Utrustningen är basvikten och förbrukningen, med det gemensamma och Alltid med, men utan maten.
+            utrustning={new Map(personvikter.map((p) => [p.id, { gram: p.vikt.bas + p.vikt.forbrukas, saknas: p.vikt.saknas }]))}
+          />
+        ) : mat.lage.lage === 'laddar' ? (
+          <Laddar text="Hämtar matplanen">
+            <Skelett className="h-48 rounded-yta" />
+          </Laddar>
+        ) : (
+          <Laddfel vad="matplanen" onForsokIgen={mat.laddaOm} />
+        ))}
 
       <Gruppbehov
         dubbletter={dubbletter(rader)}
         utanBarare={utanBarare(rader)}
-        forslag={medGas(forslagSomSaknas(rader), deltagare.filter((d) => d.typ === 'person').length, matdagar(tur.dagar, tur.reservdagar).length)}
+        forslag={medGas(forslagSomSaknas(rader), antalPersoner, dagar.length, vinter)}
         namn={namn}
         kanAndra={kanAndra}
         kanTaMed={mittId !== null}
@@ -135,6 +169,7 @@ function Packvy({ lista, laddaOm }: { lista: Packlista; laddaOm: () => Promise<v
         onLaggTillForslag={(valda) => gor(() => laggTillPackrader(valda.map((f) => packradFranForslag(f, tur.id))))}
       />
 
+      <Gasbehov personer={antalPersoner} dagar={dagar.length} vinter={vinter} />
 
       <Sektion
         rubrik="Packlistan"
@@ -182,29 +217,51 @@ function Packvy({ lista, laddaOm }: { lista: Packlista; laddaOm: () => Promise<v
         ) : synliga.length === 0 ? (
           <TomtLage kompakt text={filter === 'gemensamt' ? 'Inget gemensamt än.' : 'Du har inget i packlistan än.'} />
         ) : (
-          perKategori(synliga).map((k) => (
-            <div key={k.nyckel} className="space-y-1">
-              <h3 className="text-base font-semibold">{k.etikett}</h3>
-              <ul className="divide-y divide-border">
-                {k.rader.map((r) => (
-                  <Packrad
-                    key={r.id}
-                    rad={r}
-                    mittId={mittId}
-                    status={statusMap}
-                    deltagare={deltagare}
-                    namn={namn}
-                    kanAndra={kanAndra}
-                    sparar={sparar}
-                    onBock={(packad) => mittId && gor(() => satPackad(r, mittId, packad))}
-                    onValjEgen={() => setPanel({ typ: 'egen', rad: r })}
-                    onTaMed={(ta) => gor(() => taMedGemensam(r.id, ta), ta ? TAMED_FEL : FELTEXT)}
-                    onTaBort={() => gor(() => taBortPackrad(r.id), 'Det gick inte att ta bort. Kontrollera uppkopplingen och försök igen.')}
-                  />
-                ))}
-              </ul>
-            </div>
-          ))
+          // Kategorierna står i två kolumner på breda skärmar, så att raderna inte blir för långa.
+          <div className="grid gap-x-10 gap-y-5 xl:grid-cols-2 xl:items-start">
+            {perKategori(synliga).map((k) => (
+              <div key={k.nyckel} className="space-y-1">
+                <h3 className="text-base font-semibold">{k.etikett}</h3>
+                <ul className="divide-y divide-border">
+                  {k.rader.map((r) => (
+                    <Packrad
+                      key={r.id}
+                      rad={r}
+                      mittId={mittId}
+                      status={statusMap}
+                      deltagare={deltagare}
+                      namn={namn}
+                      kanAndra={kanAndra}
+                      sparar={sparar}
+                      onBock={(packad) => mittId && gor(() => satPackad(r, mittId, packad))}
+                      onValjEgen={() => setPanel({ typ: 'egen', rad: r })}
+                      onTaMed={(ta) => gor(() => taMedGemensam(r.id, ta), ta ? TAMED_FEL : FELTEXT)}
+                      onTaBort={() => gor(() => taBortPackrad(r.id), 'Det gick inte att ta bort. Kontrollera uppkopplingen och försök igen.')}
+                    />
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Bara i ens egen vy: sakerna läses från profilen och kopieras aldrig till packlistan, som alla ser. */}
+        {mittId && egnaSaker && egnaSaker.length > 0 && (filter === 'min' || rader.length === 0) && (
+          <AlltidMedIPacklistan
+            saker={egnaSaker}
+            packade={alltidMedITur.lage.lage === 'klar' ? alltidMedITur.lage.data.packade : new Set()}
+            sparar={sparar}
+            onBock={(sak, packad) =>
+              void (async () => {
+                setFel(null)
+                setSparar(true)
+                const ok = await packaAlltidMed(sak.id, mittId, packad)
+                setSparar(false)
+                if (ok) await alltidMedITur.laddaOm()
+                else setFel(FELTEXT)
+              })()
+            }
+          />
         )}
 
         {rader.length > 0 && mittId && (
@@ -231,6 +288,7 @@ function Packvy({ lista, laddaOm }: { lista: Packlista; laddaOm: () => Promise<v
         <LaggTillUtrustning
           saker={forrad.saker}
           mittId={mittId}
+          iListan={Array.isArray(forrad.saker) ? iPacklistan(forrad.saker, rader, status.filter((s) => s.deltagare_id === mittId)) : undefined}
           onForsokIgen={forrad.forsokIgen}
           onStang={() => setPanel(null)}
           onLaggTill={async (saker, bars) => {
@@ -241,13 +299,15 @@ function Packvy({ lista, laddaOm }: { lista: Packlista; laddaOm: () => Promise<v
             }
             return ok
           }}
-          onNySak={async (varden, bars) => {
+          onNySak={async (varden, bars, spara) => {
             const ok = await laggTillPackrader([packradFranVarden(varden, tur.id, bars)])
-            if (ok) {
-              setPanel(null)
-              await laddaOm()
-            }
-            return ok
+            if (!ok) return false
+            // Packlistan först. Går förrådet inte att spara ligger saken ändå i listan, så panelen stängs och felet
+            // säger vad som saknas, så att ett nytt försök inte lägger saken i listan två gånger.
+            if (spara && !(await sparaIForradet(varden))) setFel('Saken ligger i packlistan, men sparades inte i Mitt förråd. Lägg till den i Mitt förråd själv.')
+            setPanel(null)
+            await laddaOm()
+            return true
           }}
         />
       )}
@@ -263,13 +323,26 @@ function Packvy({ lista, laddaOm }: { lista: Packlista; laddaOm: () => Promise<v
           onForsokIgen={forrad.forsokIgen}
           onStang={() => setPanel(null)}
           onValj={async (sak) => {
-            const ok = await sparaEgenModell(egenModell(sak, panel.rad, mittId))
+            const rad = panel.rad
+            const ok = rad.gemensam ? await andraPackrad(rad.id, gemensamModell(sak)) : await sparaEgenModell(egenModell(sak, rad, mittId))
             if (ok) {
               setPanel(null)
               await laddaOm()
             }
             return ok
           }}
+          onVikt={
+            panel.rad.gemensam
+              ? async (gram) => {
+                  const ok = await andraPackrad(panel.rad.id, { vikt_g: gram })
+                  if (ok) {
+                    setPanel(null)
+                    await laddaOm()
+                  }
+                  return ok
+                }
+              : undefined
+          }
         />
       )}
     </div>

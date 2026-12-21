@@ -1,6 +1,6 @@
 import { Check, ChartColumn, ChevronDown, ChevronRight, ListPlus, MoreHorizontal, Scale, NotebookPen, Pencil, Plus, ArrowDownUp, RotateCcw, Trash2, Undo2, X } from 'lucide-react'
 import { Kategoriikon } from '@/moduler/utrustning/komponenter/Kategoriikon'
-import { useEffect, useId, useRef, useState, type ComponentProps, type FormEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
@@ -8,7 +8,7 @@ import { SidRubrik } from '@/components/app/SidRubrik'
 import { TomtLage } from '@/components/app/TomtLage'
 import { HelaForradet, Onskelista, StorstaVinsten, ViktPerKategori } from '@/moduler/utrustning/komponenter/Forradsoversikt'
 import { Detaljlista } from '@/moduler/utrustning/komponenter/Detaljlista'
-import { DittKok } from '@/moduler/utrustning/komponenter/DittKok'
+import { Kryssruta, Ungefar } from '@/moduler/utrustning/komponenter/Kryssruta'
 import { Granskad } from '@/moduler/utrustning/komponenter/Granskad'
 import { Kategorifilter } from '@/moduler/utrustning/komponenter/Kategorifilter'
 import { LaggIPacklista, type Tillagda } from '@/moduler/utrustning/komponenter/LaggIPacklista'
@@ -68,7 +68,9 @@ import {
   valjKategori,
   type Listval,
 } from '@/moduler/utrustning/logik/forradslista'
-import { arKok, arKokdel, kokdelar, kokForDel } from '@/moduler/utrustning/logik/forradskok'
+import { anvandsIText, type Kok } from '@/moduler/utrustning/logik/egnaKok'
+import { useEgnaKok } from '@/moduler/utrustning/hookar/useEgnaKok'
+import { EgnaKokDel, KokPanel, KokVy, SakensKok } from '@/moduler/utrustning/komponenter/EgnaKok'
 import { granskning } from '@/moduler/utrustning/logik/granskning'
 import { felrapportLank } from '@/lib/kontakt'
 import { raddelar } from '@/moduler/utrustning/logik/forradsrad'
@@ -91,6 +93,8 @@ type Oppet =
   | { sakId: string }
   | { oversikt: true }
   | { packlista: true }
+  /** Bygg ett kök, eller ändra köket med id. */
+  | { kok: 'ny' | string }
   | null
 
 const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
@@ -122,6 +126,8 @@ export function Forrad() {
   const [omgang, setOmgang] = useState(0)
 
   useHamtaForradet(omgang, setSaker, setLaddfel)
+  const { kok: kokLage } = useEgnaKok(omgang)
+  const kokLista: Kok[] = Array.isArray(kokLage) ? kokLage : []
 
   function hamtaOm() {
     setOmgang((n) => n + 1)
@@ -154,8 +160,12 @@ export function Forrad() {
   // Saken som visas i detaljvyn. Den står i adressen (?sak=<id>), så att bakåtknappen stänger vyn.
   const detalj = useDetaljParam('sak')
   const visad = detalj.id ? alla.find((s) => s.id === detalj.id) : undefined
+  // Ett eget kök i detaljvyn (?kok=<id>).
+  const detaljKok = useDetaljParam('kok')
+  const visatKok = detaljKok.id ? kokLista.find((k) => k.id === detaljKok.id) : undefined
+  const kokOppet = oppet !== null && 'kok' in oppet ? oppet.kok : null
   const radhjalp: Radhjalp = {
-    alla,
+    kokLista,
     oppenSak,
     onVisa: detalj.oppna,
     onKlar: klar,
@@ -196,6 +206,17 @@ export function Forrad() {
   const saknade = heltForrad ? saknadeGrundsaker(alla) : []
   const fler = heltForrad ? flerKategorier(alla) : []
   const visaRad = valt.antal > 0
+  // Egna kök står före kategorin Kök när hela förrådet eller Kök visas och man har köksutrustning eller kök.
+  const egnaKok = (heltForrad || val.kategori === 'kok') && (kokLista.length > 0 || alla.some((s) => s.kategori === 'kok')) && (
+    <EgnaKokDel
+      kok={kokLista}
+      saker={alla}
+      valda={valda}
+      onVaxla={radhjalp.onVaxla}
+      onVisa={(kokId) => detaljKok.oppna(kokId)}
+      onBygg={() => setOppet({ kok: 'ny' })}
+    />
+  )
 
   return (
     // Plats längst ner för den fasta raden, så att den sista saken går att se och trycka på.
@@ -361,8 +382,12 @@ export function Forrad() {
           ) : (
             <div className="space-y-3">
               {delar.map((del) => (
-                <Kategoridel key={del.kategori.nyckel} del={del} sortering={val.sortering} {...radhjalp} />
+                <Fragment key={del.kategori.nyckel}>
+                  {del.kategori.nyckel === 'kok' && egnaKok}
+                  <Kategoridel del={del} sortering={val.sortering} {...radhjalp} />
+                </Fragment>
               ))}
+              {!delar.some((d) => d.kategori.nyckel === 'kok') && egnaKok}
             </div>
           )}
           <Forslag saknade={saknade} kategorier={fler} onSaknad={(s) => oppnaSok(s.kategori, s.underkategori)} onKategori={(k) => oppnaSok(k)} />
@@ -379,7 +404,11 @@ export function Forrad() {
       {visad && (
         <Sakvy
           sak={visad}
-          alla={alla}
+          kokLista={kokLista}
+          onVisaKok={(kokId) => {
+            detalj.stang()
+            detaljKok.oppna(kokId)
+          }}
           onAndra={() => {
             // Formuläret öppnas i listan, som förut, när vyn har stängts.
             detalj.stang()
@@ -388,6 +417,38 @@ export function Forrad() {
           onAndrad={hamtaOm}
           onByt={detalj.byt}
           onStang={detalj.stang}
+        />
+      )}
+
+      {visatKok && (
+        <KokVy
+          kok={visatKok}
+          saker={alla}
+          onAndra={() => {
+            detaljKok.stang()
+            setOppet({ kok: visatKok.id })
+          }}
+          onAndrad={hamtaOm}
+          onBorttaget={() => {
+            detaljKok.stang()
+            hamtaOm()
+          }}
+          onByt={detaljKok.byt}
+          onStang={detaljKok.stang}
+        />
+      )}
+
+      {kokOppet !== null && (
+        <KokPanel
+          kok={kokOppet === 'ny' ? null : (kokLista.find((k) => k.id === kokOppet) ?? null)}
+          kokLista={kokLista}
+          saker={alla}
+          onStang={() => setOppet(null)}
+          onKlar={(kokId) => {
+            setOppet(null)
+            hamtaOm()
+            detaljKok.oppna(kokId)
+          }}
         />
       )}
 
@@ -425,7 +486,7 @@ function useHamtaForradet(omgang: number, setSaker: (s: Forradssak[]) => void, s
   useEffect(() => {
     supabase
       ?.from('forradssaker')
-      .select('id, produkt_id, namn, kategori, underkategori, antal, vikt_g, typ, notering, skapad, kok_id, storlek, produkter(id, marke, modell, packvikt_g, kontrollerad, granskad, kalla_typ, version, underkategori, minvikt_g, kalla, egenskaper)')
+      .select('id, produkt_id, namn, kategori, underkategori, antal, vikt_g, typ, notering, skapad, storlek, produkter(id, marke, modell, packvikt_g, kontrollerad, granskad, kalla_typ, version, underkategori, minvikt_g, kalla, egenskaper)')
       .then(({ data, error }) => {
         setLaddfel(!!error)
         if (!error) setSaker((data as unknown as Forradssak[] | null) ?? [])
@@ -693,33 +754,9 @@ function Atgardsknappar({ visaPacklista, uppmaning, onLaggTill, onPacklista }: {
   )
 }
 
-/** Tecknet ≈ före en uppskattad vikt. Skärmläsare säger "ungefär". */
-function Ungefar() {
-  return (
-    <>
-      <span aria-hidden>≈ </span>
-      <span className="sr-only">ungefär </span>
-    </>
-  )
-}
-
-/** En kryssruta med rundade hörn i hjortron, fylld med en mörk bock när den är vald. Själva rutan är en vanlig kryssruta för tangentbord och skärmläsare. */
-function Kryssruta(props: Omit<ComponentProps<'input'>, 'type' | 'className'>) {
-  return (
-    <span className="relative inline-flex size-6 shrink-0">
-      <input
-        type="checkbox"
-        {...props}
-        className="peer size-6 cursor-pointer appearance-none rounded-[0.4rem] border-2 border-hjortron-strong bg-card transition-colors checked:border-hjortron checked:bg-hjortron hover:border-hjortron focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-      />
-      <Check className="pointer-events-none absolute inset-0 m-auto size-4 text-yta-stark opacity-0 peer-checked:opacity-100" strokeWidth={3} aria-hidden />
-    </span>
-  )
-}
-
 interface Radhjalp {
-  /** Hela förrådet, för köket: delarna och det som kan läggas till. */
-  alla: Forradssak[]
+  /** Ens egna kök, för raden "Används i Sommarköket". */
+  kokLista: Kok[]
   oppenSak: string | null
   /** Öppnar saken i detaljvyn. */
   onVisa: (sakId: string) => void
@@ -881,7 +918,7 @@ function Sakrader({ saker, etikett, gruppRubrik, ...radhjalp }: { saker: Forrads
           ) : (
             <Sakrad
               sak={sak}
-              alla={radhjalp.alla}
+              kokLista={radhjalp.kokLista}
               gruppRubrik={gruppRubrik}
               vald={radhjalp.valda.has(sak.id)}
               onVaxla={() => radhjalp.onVaxla([sak.id])}
@@ -895,6 +932,32 @@ function Sakrader({ saker, etikett, gruppRubrik, ...radhjalp }: { saker: Forrads
 }
 
 /** En liten rostfärgad prick som säger att något saknas och går att fylla i. Bara en markering, texten bredvid bär betydelsen. */
+/** Vikten till höger i raden, med ≈ när den är uppskattad. */
+function Radvikt({ sak, egen }: { sak: Forradssak; egen: boolean }) {
+  return (
+    <span className="shrink-0 text-right">
+      {sak.vikt_g === null ? (
+        <span className="text-sm text-muted-foreground italic">
+          <Prick />
+          Ingen vikt
+        </span>
+      ) : (
+        <>
+          <span className="block font-bold tabular-nums">
+            {viktstatus(sak) === 'uppskattad' && <Ungefar />}
+            {formateraVikt(sak.antal * sak.vikt_g)}
+          </span>
+          {egen ? (
+            <span className="block text-xs text-muted-foreground">Egen vikt</span>
+          ) : (
+            viktstatus(sak) === 'uppskattad' && <span className="block text-xs text-muted-foreground">Uppskattad</span>
+          )}
+        </>
+      )}
+    </span>
+  )
+}
+
 function Prick() {
   return <span aria-hidden className="mr-1.5 inline-block size-2 rounded-full bg-accent align-middle" />
 }
@@ -917,10 +980,6 @@ function jamforsak(sak: Forradssak): Jamforsak | null {
 }
 
 /** Hur saken hör till ens kök: ett kök med delar, en del i ett kök, eller inget. */
-function kokText(sak: Forradssak, alla: Forradssak[]): string | null {
-  const antalDelar = arKok(sak) ? kokdelar(sak, alla).length : 0
-  return antalDelar > 0 ? `Kök med ${antalDelar} ${antalDelar === 1 ? 'del' : 'delar'}` : kokForDel(sak, alla) ? 'Ingår i ditt kök' : null
-}
 
 /**
  * En sak i listan: kryssrutan till vänster, och en knapp med namnet, raden under och vikten till höger. Knappen öppnar
@@ -928,14 +987,14 @@ function kokText(sak: Forradssak, alla: Forradssak[]): string | null {
  */
 function Sakrad({
   sak,
-  alla,
+  kokLista,
   gruppRubrik,
   vald,
   onVaxla,
   onVisa,
 }: {
   sak: Forradssak
-  alla: Forradssak[]
+  kokLista: Kok[]
   /** Rubriken för gruppen saken står i, så att raden under namnet inte upprepar den. */
   gruppRubrik: string | null
   vald: boolean
@@ -963,7 +1022,7 @@ function Sakrad({
             {visatNamn(sak).replaceAll('-', '\u2011')}
             {sak.antal > 1 && <span className="font-normal text-muted-foreground"> × {sak.antal}</span>}
           </span>
-          <span className="block text-sm break-words text-muted-foreground">{raddelar(sak, kokText(sak, alla), gruppRubrik).join(' · ')}</span>
+          <span className="block text-sm break-words text-muted-foreground">{raddelar(sak, anvandsIText(sak.id, kokLista), gruppRubrik).join(' · ')}</span>
           {sak.notering && (
             <span className="mt-1 flex gap-1.5 text-sm break-words text-muted-foreground italic">
               <NotebookPen className="mt-0.5 size-3.5 shrink-0" aria-hidden />
@@ -971,26 +1030,7 @@ function Sakrad({
             </span>
           )}
         </span>
-        <span className="shrink-0 text-right">
-          {sak.vikt_g === null ? (
-            <span className="text-sm text-muted-foreground italic">
-              <Prick />
-              Ingen vikt
-            </span>
-          ) : (
-            <>
-              <span className="block font-bold tabular-nums">
-                {viktstatus(sak) === 'uppskattad' && <Ungefar />}
-                {formateraVikt(sak.antal * sak.vikt_g)}
-              </span>
-              {egen ? (
-                <span className="block text-xs text-muted-foreground">Egen vikt</span>
-              ) : (
-                viktstatus(sak) === 'uppskattad' && <span className="block text-xs text-muted-foreground">Uppskattad</span>
-              )}
-            </>
-          )}
-        </span>
+        <Radvikt sak={sak} egen={egen} />
         <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
       </button>
     </div>
@@ -1004,14 +1044,16 @@ function Sakrad({
  */
 function Sakvy({
   sak,
-  alla,
+  kokLista,
+  onVisaKok,
   onAndra,
   onAndrad,
   onByt,
   onStang,
 }: {
   sak: Forradssak
-  alla: Forradssak[]
+  kokLista: Kok[]
+  onVisaKok: (kokId: string) => void
   onAndra: () => void
   onAndrad: () => void
   onByt: (id: string) => void
@@ -1034,7 +1076,7 @@ function Sakvy({
       ikon={<Kategoriikon kategori={sak.kategori as KategoriNyckel} storlek={96} className="text-muted-foreground" />}
       brickor={
         <>
-          {raddelar(sak, kokText(sak, alla), null).map((text) => (
+          {raddelar(sak, anvandsIText(sak.id, kokLista), null).map((text) => (
             <Bricka key={text} className="shrink-0 whitespace-nowrap">
               {text}
             </Bricka>
@@ -1055,7 +1097,7 @@ function Sakvy({
         </div>
       }
     >
-      <Sakinnehall key={sak.id} sak={sak} alla={alla} onAndrad={onAndrad} />
+      <Sakinnehall key={sak.id} sak={sak} kokLista={kokLista} onAndrad={onAndrad} onVisaKok={onVisaKok} />
       {produkt && <FinnsHos lankar={finnsHos([{ url: produkt.kalla, typ: produkt.kalla_typ === 'butik' ? 'butik' : 'tillverkare' }])} />}
     </DetaljVy>
   )
@@ -1068,7 +1110,7 @@ const STAR_OVERST = new Set(['Kategori', 'Vikt per styck', 'Antal'])
  * Innehållet i detaljvyn för en sak: katalogens uppgifter, din sak med det som inte står överst, anteckningen, köket och
  * en kort rad om det som kommer. Har saken egen vikt går katalogens vikt att sätta tillbaka här.
  */
-function Sakinnehall({ sak, alla, onAndrad }: { sak: Forradssak; alla: Forradssak[]; onAndrad: () => void }) {
+function Sakinnehall({ sak, kokLista, onAndrad, onVisaKok }: { sak: Forradssak; kokLista: Kok[]; onAndrad: () => void; onVisaKok: (kokId: string) => void }) {
   const id = useId()
   const [visaAlla, setVisaAlla] = useState(false)
   const [aterstaller, setAterstaller] = useState(false)
@@ -1147,7 +1189,7 @@ function Sakinnehall({ sak, alla, onAndrad }: { sak: Forradssak; alla: Forradssa
         </div>
       </section>
 
-      {(arKok(sak) || arKokdel(sak)) && <DittKok sak={sak} alla={alla} onAndrad={onAndrad} />}
+      {sak.kategori === 'kok' && <SakensKok sak={sak} kokLista={kokLista} onAndrad={onAndrad} onVisaKok={onVisaKok} />}
 
       {/* Bara en kort rad om det som kommer. Exemplen visas på förrådets översikt, aldrig i en riktig saks vy. */}
       <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">

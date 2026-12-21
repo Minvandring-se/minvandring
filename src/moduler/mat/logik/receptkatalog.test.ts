@@ -38,8 +38,8 @@ describe('kost och allergener i ett recept', () => {
   })
 
   it('ger varningar för gruppen, även för det som är okänt', () => {
-    const v = varningarForRatt(kostdelar({ ingredienser: [gryn, kanel] }), [{ namn: 'Oscar', vegetarisk: false, vegansk: false, glutenfri: true, laktosfri: false, utan: ['notter'] }])
-    expect(v.map((x) => x.text)).toEqual(['Inte glutenfri, passar inte Oscar', 'Okänt om alla ingredienser är utan nötter, gäller Oscar'])
+    const v = varningarForRatt(kostdelar({ ingredienser: [gryn, kanel] }), [{ namn: 'Oscar', vegetarisk: false, vegansk: false, utan: ['gluten', 'notter'] }])
+    expect(v.map((x) => x.text)).toEqual(['Innehåller gluten, passar inte Oscar', 'Okänt om alla ingredienser är utan nötter, gäller Oscar'])
   })
 })
 
@@ -51,6 +51,15 @@ describe('kopian per portion', () => {
       { vara: 'Mjölkpulver', mangd: 3, enhet: 'msk', gram: null, kcalPer100g: 350, proteinPer100g: 12.5 },
       { vara: 'Socker', mangd: 15, enhet: 'g', gram: 15, kcalPer100g: null, proteinPer100g: null },
     ])
+  })
+
+  it('tar med katalogens gram per portion när enheten inte är g eller kg', () => {
+    const [ris, buljong] = receptPerPortion({
+      portioner: 2,
+      ingredienser: [ing(1, 'Risottoris', { mangd: 2, enhet: 'dl', gram: 170 }), ing(2, 'Buljongtärning', { mangd: 1, enhet: 'st', gram: 0.8 })],
+    })
+    expect(ris).toMatchObject({ mangd: 1, enhet: 'dl', gram: 85 })
+    expect(buljong).toMatchObject({ mangd: 0.5, enhet: 'st', gram: 1 })
   })
 
   it('kopierar en kryddning under 1 g per portion utan mängd', () => {

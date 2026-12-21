@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button'
 import { Sektion } from '@/components/ui/sektion'
 import { dubblettSvar, dubblettText, type Dubblett, type Forslag } from '@/moduler/packning/logik/packlista'
 import type { PackradRad } from '@/lib/typer'
+import { listbredd } from '@/lib/utils'
+import { hallIhop } from '@/lib/texter'
 
 /**
  * Det gruppen behöver gemensamt: frågor om dubbletter, gemensamma saker som ingen tar med ännu och förslag på det
@@ -58,12 +60,12 @@ export function Gruppbehov({
       {utanBarare.length > 0 && (
         <div className="space-y-2">
           <h3 className="text-base font-semibold">Ingen tar med ännu</h3>
-          <ul className="divide-y divide-border">
+          <ul className={`divide-y divide-border ${listbredd}`}>
             {utanBarare.map((r) => (
               <li key={r.id} className="flex min-h-11 items-center justify-between gap-3 py-2">
-                <span className="min-w-0 break-words">{r.namn}</span>
+                <span className="min-w-0 break-words">{hallIhop(r.namn)}</span>
                 {kanTaMed && (
-                  <Button variant="ghost" className="px-3 text-primary" disabled={sparar} onClick={() => onTaMed(r)}>
+                  <Button variant="ghost" className="shrink-0 px-3 whitespace-nowrap text-primary" disabled={sparar} onClick={() => onTaMed(r)}>
                     Jag tar med den
                     <span className="sr-only">: {r.namn}</span>
                   </Button>
@@ -95,7 +97,7 @@ export function Gruppbehov({
                     className="size-5 shrink-0 accent-primary"
                   />
                   <span>
-                    {f.namn}
+                    {hallIhop(f.namn)}
                     {f.hjalp && <span className="block text-sm text-muted-foreground">{f.hjalp}</span>}
                   </span>
                 </label>

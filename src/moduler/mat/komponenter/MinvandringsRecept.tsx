@@ -30,7 +30,7 @@ function kcalText(r: Katalogrecept): string | null {
  * adressen (?recept=<id>), så att bakåtknappen stänger vyn och en länk kan öppna den direkt.
  */
 export function MinvandringsRecept() {
-  const recept = useReceptkatalog()
+  const { recept, forsokIgen } = useReceptkatalog()
   const detalj = useDetaljParam('recept')
   const [adress] = useSearchParams()
   const [filter, setFilter] = useState<Kostfilter>(TOMT_FILTER)
@@ -46,7 +46,7 @@ export function MinvandringsRecept() {
         <Skelett className="h-48 rounded-lg" />
       </Laddar>
     )
-  if (recept === 'fel') return <Laddfel vad="MinVandrings recept" onForsokIgen={() => window.location.reload()} />
+  if (recept === 'fel') return <Laddfel vad="MinVandrings recept" onForsokIgen={forsokIgen} />
 
   return (
     <div className="space-y-4">

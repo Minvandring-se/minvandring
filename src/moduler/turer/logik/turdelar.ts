@@ -57,3 +57,24 @@ export function delFranSokvag(sokvag: string | undefined): Turdel {
   if (sokvag === 'rutt') return 'etapper'
   return TURDELAR.find((d) => d.sokvag !== '' && d.sokvag === sokvag)?.del ?? 'oversikt'
 }
+
+/** Det som kommer i turen men inte är byggt än, för delen Det här kommer längst ner på översikten. */
+export const KOMMANDE: readonly { namn: string; text: string }[] = [
+  // Gruppen är inte med: Att göra finns redan på översikten, och omröstningar och det senaste står för sig nedan.
+  ...TURDELAR.filter((d) => !d.byggd && d.del !== 'gruppen').map((d) => ({ namn: d.namn, text: d.blir })),
+  { namn: 'Resan dit och hem', text: 'Tåg, bussar och biljetter till och från leden.' },
+  { namn: 'Omröstning', text: 'Rösta om datum, led eller om ni ska sova i stuga eller tält.' },
+  { namn: 'Senaste i gruppen', text: 'Det senaste som hänt i turen, till exempel vem som bockat av något.' },
+  { namn: 'Packläge', text: 'Stora rutor att bocka av när ni packar kvällen före, även utan nät.' },
+  { namn: 'Dela och kopiera', text: 'Dela packlistan med en länk, importera från andra listor och kopiera hela turen.' },
+  { namn: 'Efter turen', text: 'Dagbok, bilder och vad ni använde.' },
+]
+
+/** Flikarna som visas i turen: bara de delar som är byggda. Det andra står under Det här kommer på översikten. */
+export const BYGGDA_TURDELAR: readonly TurdelInfo[] = TURDELAR.filter((d) => d.byggd)
+
+/** Vart en adress under turen som inte är en flik leder: en byggd del till sin flik, allt annat till översikten. */
+export function malForGammalAdress(turId: string, sokvag: string | undefined): string {
+  const del = delFranSokvag(sokvag)
+  return turdel(del).byggd ? turdelAdress(turId, del) : turdelAdress(turId, 'oversikt')
+}

@@ -37,6 +37,11 @@ Egenskaper per underkategori står i `src/moduler/utrustning/logik/produktegensk
 
 Att ta ställning till: ska appen tillåta produkter som bara har minvikt? I dag kräver importen `packvikt_g`, och produkter där tillverkaren bara anger minimivikt utelämnas. Så blev det för åtta Marmot-tält i genomgången av Outnorth 2026-11-22. Minvikten är lägre än det man faktiskt bär, eftersom pinnar, linor och packpåse inte ingår, så den kan inte stå som packvikt utan att det syns.
 
+Att ta ställning till (2026-12-10): ska katalogen ta med produkter utan vikt? I dag kräver databasen `packvikt_g` (`not null check (packvikt_g > 0)`), och skillen `katalog` säger att en produkt utan vikt, också hos butiken, lämnas ute. Det har hänt i nästan varje genomgång, troligen flera hundra produkter totalt. Exempel: Marmot-tält med bara minvikt, Rab-sovsäckar och Hyperlite- och Black Diamond-ryggsäckar i Long och Wide, Rab Ultrasphere i Wide, och kläder och byxor från bland annat Dobsom, Kari Traa och Skhoop. Loggen i `docs/katalog/genomgangar.csv` skiljer inte alltid på utelämnade för vikt och av andra skäl.
+- För: man hittar sin egen produkt och slipper skriva in den själv, appen klarar redan saknad vikt i förrådet och packlistan, och svenska märken som saknar vikt kommer med.
+- Emot: katalogen är byggd för att jämföra vikter, kort, sortering, Jämför och filter måste kunna visa "Vikt saknas", och de gamla genomgångarna behöver gås igenom igen för att det ska bli konsekvent.
+- Förslag: gör `packvikt_g` frivillig med en migrering, låt importen ta emot rader utan vikt med en kommentar om varför, visa "Vikt saknas" på kortet och lägg dem sist när man sorterar på vikt. Börja med byxorna och Outnorths rester, och ta de andra kategorierna när de ändå gås igenom igen. Beslutet tas av båda grundarna, eftersom det ändrar vad katalogen är.
+
 Att göra: gå igenom Outnorths utelämnade produkter med regeln om butikens sida som reserv för vikt, temperaturer och mått (se skillen `katalog`), främst Urberg och Sydvang. De utelämnades i genomgången 2026-11-22 för att tillverkarens produktsida saknar verifierbar vikt.
 
 ### Kopplingen till packlistan
@@ -140,6 +145,10 @@ Genomgången gjordes 2026-11-22 mot `docs/designforslag.md`, `docs/skisser/desig
 5. **Rubrikstorlek.** Skissens "Mitt förråd" är större än dagens. Liten ändring, gör den om vi vill följa skissen exakt.
 
 Inte kontrollerat än: tomt förråd, tangentbordsfokus och den utfällda detaljen med "Produktuppgifterna har inte granskats". Titta på dem med skillen `kor-appen` när vi bygger.
+
+## Den gamla kopplingen för köket
+
+Sedan `egna_kok` (2026-12-05) ligger köken i `kok` och `kokdelar`, och appen använder inte längre `forradssaker.kok_id`. Migreringen tömde kolumnen. Kolumnen, främmande nyckeln `forradssaker_kok_samma_agare`, checken `forradssaker_kok_inte_sig_sjalv`, indexet `forradssaker_kok_id` och triggern `skydda_forradskok` kan tas bort i en egen migrering när den nya versionen har varit ute ett tag, tillsammans med testerna under "köket i förrådet" i `supabase/rls.test.ts`.
 
 ## Fiske och jakt
 
@@ -250,10 +259,6 @@ Performance Advisor (läst 2026-11-26 med `npx supabase db advisors --remote --t
 
 Kör advisorn igen efter migreringen. Ändringarna i policyerna ska ha tester i `supabase/rls.test.ts`, även om reglerna inte ändras: kör hela sviten och kontrollera att inga tester behöver ändras. Varningarna om `SECURITY DEFINER`-funktioner och tabeller med RLS men utan policyer i Security Advisor är avsiktliga, se avsnittet om databasen i `CLAUDE.md`.
 
-## Receptsidan: Försök igen när recepten inte går att hämta
-
-Matkatalogen och skafferiet visar Försök igen när hämtningen misslyckas (`Laddfel`), men receptsidan och listan med MinVandrings recept visar bara en text om att ladda om sidan. `useReceptkatalog` i `src/moduler/mat/hookar/useReceptkatalog.ts` saknar omhämtning. Ge hooken ett `forsokIgen` som i `useMatkatalog` och visa `Laddfel` i `MinvandringsRecept` och på `Receptsida`.
-
 ## Notisklockan: gränsen på 30 räknas före dolda vänförfrågningar
 
 Klockan hämtar de 30 senaste notiserna (`ANTAL_I_KLOCKAN` i `src/moduler/vanner/logik/notiser.ts`) och döljer sedan notiser om vänförfrågningar som inte gäller längre (`synligaNotiser`). Listan kan därför visa färre än 30 fast det finns äldre notiser. Bestäm om filtreringen ska ske i databasen (till exempel en vy eller ett villkor på `vanforfragan_id` i frågan), så att gränsen gäller de synliga notiserna.
@@ -265,3 +270,26 @@ Ta bort vän, Ta bort grupp och Ny länk på Vänner använder webbläsarens `co
 ## Matkatalogen: favoriterna i ingredienssökningen
 
 Stjärnorna på butiksvaror och livsmedel (`varufavoriter`) syns i dag bara i Matkatalogen: på korten, i detaljvyn och i filtret Favoriter. När man skriver ingredienser i en egen rätt eller ett recept (`IngrediensSok`) ska favoriterna stå först bland träffarna. Det väntar till en egen PR, så att B bara rör Matkatalogen (beslut 29 november 2026).
+## Packlistan: läsare som tar med en gemensam sak sätter inte vikten
+
+Den som tar med en gemensam rad (tält, gas) väljer modell ur förrådet eller skriver vikten med "Välj modell eller vikt" (PR #302). Det ändrar raden i `packrader`, som bara ägare och redigerare får ändra (RLS), så knappen visas inte för en läsare. En läsare kan ta på sig raden med `ta_med_gemensam` men inte sätta vikten.
+
+Förslag: en funktion `public.satt_gemensam_modell(rad, namn, vikt_g, produkt_id)` som, som `ta_med_gemensam`, bara låter den som bär raden ändra just namn, vikt och produkt. Gör det om läsare i praktiken bär gemensam utrustning.
+
+## Matplanen: riktig koppling mellan vara och livsmedel
+
+En vara i en egen rätt som heter exakt som ett livsmedel (som när man väljer ett förslag) varnar för det livsmedlet innehåller, men räknas aldrig som känd åt andra hållet (`delvis` i `Kostinfo`, PR #302). Byter man namn på varan försvinner varningen, och två livsmedel med samma namn går inte att skilja åt.
+
+Förslag: kolumnen `varor.livsmedel_nummer` (och `receptrader.livsmedel_nummer`) med främmande nyckel till `livsmedel`, som `varukatalog_id`, satt när man väljer förslaget. Det kräver nya versioner av `spara_egen_ratt` och `spara_recept`. Då kan varan räknas som helt känd, som ingredienserna i MinVandrings recept.
+
+## Mejlen: avregistrering med ett klick (One-Click)
+
+Mejlen från `skicka-mejl` har rubriken `List-Unsubscribe` med länken till `/avregistrera/KOD`, men inte `List-Unsubscribe-Post: List-Unsubscribe=One-Click`. Sidan kräver ett tryck på knappen, så att mejltjänster som öppnar länkar i förväg inte avregistrerar någon. Gmail och Yahoo kräver One-Click av stora avsändare, och knappen Avsluta prenumeration i mejlprogrammen fungerar bättre med den.
+
+Tankar om hur: en POST till en egen adress (till exempel en Edge Function eller `avregistrera` via PostgREST) som avregistrerar direkt med koden, och `List-Unsubscribe-Post` i `resendMejl` i `supabase/functions/skicka-mejl/mejl.ts`. GET ska fortsätta att visa sidan med knappen.
+
+## Kostbehoven: ta bort glutenfri och laktosfri
+
+Efter `20261206120000_kostbehov_laktos_och_turdagar.sql` står gluten och laktos under det man inte tål (`kostbehov.utan`, domänen `tal_inte_lista`), och Kost är bara vegetarisk och vegansk. Kolumnerna `kostbehov.glutenfri` och `kostbehov.laktosfri` finns kvar, alltid falska (checken `kostbehov_utan_glutenfri_och_laktosfri`), så att en flik med den gamla appen inte gick sönder under publiceringen.
+
+Förslag: en migrering som tar bort checken och de två kolumnerna, när appen har varit ute en tid.

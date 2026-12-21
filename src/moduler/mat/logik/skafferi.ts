@@ -164,6 +164,21 @@ export function taPaseSjalv(ledigt: number, portionerRedan: number, nyaPortioner
   return antalPasar(portionerRedan + nyaPortioner, 1, portionerPerPase) <= ledigt || ledigt > antalPasar(portionerRedan, 1, portionerPerPase)
 }
 
+/**
+ * Vem som bär en påse på varje dag när den läggs på flera dagar i ett steg: samma regel som för en dag (taPaseSjalv),
+ * dag för dag, där portionerna man redan har tagit på sig räknas med. Svarar true för de dagar man bär den själv.
+ */
+export function taPaseSjalvPaDagar(antalDagar: number, ledigt: number, portionerRedan: number, portionerPerDag: number, portionerPerPase: number): boolean[] {
+  const ut: boolean[] = []
+  let redan = portionerRedan
+  for (let i = 0; i < antalDagar; i++) {
+    const sjalv = taPaseSjalv(ledigt, redan, portionerPerDag, portionerPerPase)
+    ut.push(sjalv)
+    if (sjalv) redan += portionerPerDag
+  }
+  return ut
+}
+
 // ─── Lägga i skafferiet och bäst före som månad och år ─────────────────────────
 
 
@@ -237,6 +252,28 @@ export function jamforDatum(avresa: string | null, idag: string): string {
 /** Går påsen ut före turen? Aldrig för en påse utan bäst före. */
 export function garUtFore(bastFore: string | null, datum: string): boolean {
   return bastFore !== null && bastFore < datum
+}
+
+export type Utgang = 'gatt_ut' | 'fore_turen'
+
+/**
+ * Påsarna hemma som har gått ut eller går ut före turens första dag. Har påsen flera rader gäller den som går ut
+ * senast, så att en färsk påse inte märks för att en gammal ligger kvar.
+ */
+export function utgangPerPase(rader: readonly Pick<Skafferirad, 'matprodukt_id' | 'bast_fore'>[], avresa: string | null, idag: string): Map<string, Utgang> {
+  const senast = new Map<string, string | null>()
+  for (const r of rader) {
+    const forut = senast.get(r.matprodukt_id)
+    if (forut === null) continue
+    senast.set(r.matprodukt_id, r.bast_fore === null || forut === undefined || r.bast_fore > forut ? r.bast_fore : forut)
+  }
+  const ut = new Map<string, Utgang>()
+  for (const [id, bastFore] of senast) {
+    if (bastFore === null) continue
+    if (bastFore < idag) ut.set(id, 'gatt_ut')
+    else if (garUtFore(bastFore, jamforDatum(avresa, idag))) ut.set(id, 'fore_turen')
+  }
+  return ut
 }
 
 export type Skafferistatus = 'gatt_ut' | 'snart'

@@ -4,19 +4,20 @@ Packlistan i turen och vikten, och Packlistor: egna mallar och MinVandrings fär
 
 ## Sidor
 
-- `/tur/:id/packning`: packlistan i turen (`TurPackning`), med vem som bär vad, det gemensamma, bockarna och vikten per deltagare.
+- `/tur/:id/packning`: packlistan i turen (`TurPackning`), med vem som bär vad, det gemensamma, bockarna och vikten per deltagare, och Vem bär maten (`VemBarMaten` från mat) och Gas till köket (`Gasbehov`).
 - `/packlistor`: Packlistor (`Packlistor`), ens egna mallar och MinVandrings listor.
 - `/packlistor/:id` och `/packlistor/minvandring/:id`: en lista (`Packlista`).
 
 ## Tabeller och funktioner i databasen
 
-`packrader`, `packstatus`, `packmallar` och `packmallrader`, och sakerna i `forradssaker` när de kopieras in. Funktionerna `ta_med_gemensam`, `spara_packmall` och `anvand_packmall`.
+`packrader`, `packstatus`, `packmallar` och `packmallrader`, Alltid med i `alltid_med` och `alltid_med_packad` (personliga, med summan för andra via `privat_vikt_i_tur`), och sakerna i `forradssaker` när de kopieras in. Funktionerna `ta_med_gemensam`, `spara_packmall` och `anvand_packmall`.
 
 ## Det viktigaste
 
-- `logik/vikt.ts`: `packvikter`, `startvikter`, `basPerKategori`, `matvikter` och `radvikt`, alltså basvikt, förbrukning och total startvikt per deltagare.
+- `logik/vikt.ts`: `packvikter`, `startvikter`, `basPerKategori` och `radvikt`, alltså basvikt, förbrukning och total startvikt per deltagare.
 - `logik/packlista.ts`: vem som bär en rad (`viktrader`, `statusKarta`, `packat`), `dubbletter` och `packradFranSak`.
 - `logik/packmallar.ts`: att spara och använda en mall (`tolkaMallnamn`, `mallraderFranForrad`).
 - `logik/startmallar.ts`: MinVandrings färdiga listor (`STARTMALLAR`, `startmallTillPackrader`).
+- `logik/alltidMed.ts`: Alltid med, `privataVikter` och `medPrivatVikt`. Listan under Inställningar är `komponenter/AlltidMedLista.tsx`, och gruppen i packlistan `komponenter/AlltidMedIPacklistan.tsx`.
 - `logik/viktfalt.ts`: `tolkaVikt`, att läsa en vikt som skrivs in.
 - `hookar/usePacklista.ts` och `hookar/usePackmallar.ts`: hämtar, sparar och lyssnar på Realtime.

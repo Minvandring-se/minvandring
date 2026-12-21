@@ -8,9 +8,13 @@ import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { KATEGORIER } from '../src/moduler/utrustning/logik/forrad'
 import { AVDELNINGAR, ENHETER } from '../src/moduler/mat/logik/handla'
-import { ALLERGENER } from '../src/moduler/mat/logik/kost'
+import { ALLERGENER, TAL_INTE } from '../src/moduler/mat/logik/kost'
 import { AMNEN } from '../src/moduler/komihag/logik/lardomar'
+import { MEJLVAL } from '../src/moduler/konto/logik/mejl'
+import { MODELLVAL, NIVAER } from '../src/moduler/konto/logik/omdig'
+import { ALLTID_MED_TYPER } from '../src/moduler/packning/logik/alltidMed'
 import { NOTISTYPER } from '../src/moduler/vanner/logik/notiser'
+import { BOENDEN } from '../src/moduler/turer/logik/etapper'
 import { godkanda, importera } from '../src/moduler/utrustning/logik/katalogimport'
 import { godkandaLivsmedel, importeraLivsmedel, LIVSMEDELSKOLUMNER, livsmedelSeedSql } from '../src/moduler/mat/logik/livsmedelimport'
 import { godkandaPasar, importeraMatkatalog, MATKOLUMNER, matSeedSql } from '../src/moduler/mat/logik/matkatalogimport'
@@ -88,6 +92,19 @@ async function nyDatabas(migreringar: (fil: string) => boolean = () => true): Pr
     alter default privileges in schema public grant execute on functions to anon, authenticated;
     -- Supabase skapar rls_auto_enable själv (automatisk RLS). En kopia utan search_path, som i ett nytt projekt.
     create function public.rls_auto_enable() returns event_trigger language plpgsql security definer as $$ begin end $$;
+    -- Edge Functions anropar med service_role.
+    create role service_role nologin;
+    -- Enkla kopior av pg_cron, pg_net och Vault, så att migreringarna med schemalagda jobb går att köra här.
+    create schema cron;
+    create table cron.job (jobname text primary key, schedule text, command text);
+    create function cron.schedule(namn text, tid text, kommando text) returns bigint language sql as
+      $$ insert into cron.job values (namn, tid, kommando) on conflict (jobname) do update set schedule = excluded.schedule, command = excluded.command; select 1::bigint $$;
+    create schema net;
+    create table net.anrop (id bigserial primary key, url text, headers jsonb, body jsonb);
+    create function net.http_post(url text, headers jsonb default '{}', body jsonb default '{}') returns bigint language sql as
+      $$ insert into net.anrop (url, headers, body) values (url, headers, body) returning id $$;
+    create schema vault;
+    create table vault.decrypted_secrets (name text primary key, decrypted_secret text);
   `)
   await korMigreringar(ny, migreringar)
   return ny
@@ -163,6 +180,17 @@ describe('funktionerna i public', () => {
     'public.vanlank_agare(text)',
     'public.skydda_gruppmedlem()',
     'public.grupper_utan_vanskap()',
+    'public.notis_mejl()',
+    'public.avregistreringskod(uuid)',
+    'public.mejlko(integer)',
+    'public.mejl_markera(uuid, boolean)',
+    'public.kor_mejlko()',
+    'public.paminnelser_utan_tur()',
+    'public.paminnelse_nytt_datum()',
+    'public.dagliga_paminnelser()',
+    'public.skydda_etapplinje()',
+    'public.skydda_kokdel()',
+    'public.kokdelar_utan_kok()',
   ]
   const forInloggade = [
     'public.ar_medlem(uuid)',
@@ -173,7 +201,7 @@ describe('funktionerna i public', () => {
     'public.ny_inbjudningskod(uuid)',
     'public.delar_tur(uuid)',
     'public.ta_bort_egen_ratt(uuid)',
-    'public.spara_egen_ratt(uuid, uuid, text, jsonb, integer, text, integer)',
+    'public.spara_egen_ratt(uuid, uuid, text, jsonb, integer, text, integer, boolean, boolean, boolean)',
     'public.spara_recept(uuid, text, jsonb)',
     'public.ta_ratt(uuid)',
     'public.slapp_ratt(uuid)',
@@ -196,9 +224,23 @@ describe('funktionerna i public', () => {
     'public.vandrat_ihop()',
     'public.lagg_till_vanner(uuid, uuid[])',
     'public.spara_grupp(uuid, text, uuid[])',
+    'public.spara_kok(uuid, text, uuid[])',
     'public.spara_packmall(uuid, text)',
     'public.anvand_packmall(uuid, uuid)',
+    'public.mejl_pa_igen()',
+    'public.stang_av_mejl()',
+    'public.kostbehov_i_tur(uuid)',
+    'public.visa_profilkost_i_tur(uuid)',
+    'public.privat_vikt_i_tur(uuid)',
   ]
+
+  it('anon kan bara anropa förhandsvyn av en inbjudan och avregistreringen från mejl', async () => {
+    const r = await db.query<{ f: string }>(`
+      select p.oid::regprocedure::text as f from pg_proc p
+      where p.pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute')
+      order by 1`)
+    expect(r.rows.map((x) => x.f)).toEqual(['avregistrera(text)', 'inbjudan_forhandsvy(text)'])
+  })
 
   it('går inte att anropa utan inloggning', async () => {
     for (const f of [...interna, ...forInloggade]) expect(await kanAnropa('anon', f), f).toBe(false)
@@ -644,6 +686,85 @@ describe('ändra deltagare', () => {
   })
 })
 
+describe('förhandsvyn av en inbjudan', () => {
+  let tur: string
+  const vy = (vem: 'anon' | string, kod: string) =>
+    (vem === 'anon' ? somAnon : (f: Parameters<typeof somAnon>[0]) => som(vem, f))((tx) =>
+      tx.query<{ v: Record<string, unknown> | null }>('select public.inbjudan_forhandsvy($1) as v', [kod]),
+    ).then((r) => r.rows[0].v)
+
+  beforeAll(async () => {
+    tur = await skapaTur(A, 'Förhandsvystur')
+    await som(A, (tx) => tx.query(`update public.turer set avresa = '2027-08-07', hemkomst = '2027-08-13', dagar = 7 where id = $1`, [tur]))
+    // En person utan konto, som aldrig får synas i förhandsvyn.
+    await som(A, (tx) => tx.query(`insert into public.deltagare (tur_id, namn, typ) values ($1, 'Hemlig Person', 'person')`, [tur]))
+  })
+
+  it('går att anropa utan inloggning och för inloggade', async () => {
+    expect(await kanAnropa('anon', 'public.inbjudan_forhandsvy(text)')).toBe(true)
+    expect(await kanAnropa('authenticated', 'public.inbjudan_forhandsvy(text)')).toBe(true)
+  })
+
+  it('visar bara namn, datum, vem som bjuder in och rollen', async () => {
+    const v = await vy('anon', await kodFor(tur))
+    const agare = await db.query<{ namn: string }>(`select namn from public.deltagare where tur_id = $1 and roll = 'owner'`, [tur])
+    expect(v).toEqual({ namn: 'Förhandsvystur', avresa: '2027-08-07', hemkomst: '2027-08-13', dagar: 7, bjuder_in: agare.rows[0].namn, roll: 'editor' })
+    expect(JSON.stringify(v)).not.toContain('Hemlig')
+    expect(JSON.stringify(v)).not.toContain(tur)
+  })
+
+  it('svarar null för en kod som inte finns, har fel format eller har bytts ut', async () => {
+    const gammal = await kodFor(tur)
+    expect(await vy('anon', 'A'.repeat(24))).toBeNull()
+    expect(await vy('anon', `${gammal}x`)).toBeNull()
+    expect(await vy('anon', "' or 1=1 --")).toBeNull()
+    expect(await vy('anon', '')).toBeNull()
+    await som(A, (tx) => tx.query('select public.ny_inbjudningskod($1)', [tur]))
+    expect(await vy('anon', gammal)).toBeNull()
+    expect(await vy(B, await kodFor(tur))).toMatchObject({ namn: 'Förhandsvystur' })
+  })
+
+  it('jämför med parametern och inte med kolumnen, så att en kod bara ger sin egen tur', async () => {
+    const annan = await skapaTur(B, 'En annan tur')
+    expect(await vy('anon', await kodFor(annan))).toMatchObject({ namn: 'En annan tur' })
+    expect(await vy('anon', await kodFor(tur))).toMatchObject({ namn: 'Förhandsvystur' })
+  })
+
+  it('tar bort mellanslag runt koden, som ga_med', async () => {
+    expect(await vy('anon', `  ${await kodFor(tur)} `)).toMatchObject({ namn: 'Förhandsvystur' })
+  })
+
+  it('visar ägaren med konto som den som bjuder in, aldrig en ägare utan konto', async () => {
+    const t = await skapaTur(D, 'Tur med ägare utan konto')
+    // Ägaren lägger till en person utan konto först i listan och gör den till ägare.
+    await som(D, (tx) => tx.query(`insert into public.deltagare (tur_id, namn, typ, sortering) values ($1, 'Ägare Utan Konto', 'person', -1)`, [t]))
+    await som(D, (tx) => tx.query(`update public.deltagare set roll = 'owner' where tur_id = $1 and user_id is null`, [t]))
+    const roller = await db.query<{ n: number }>(`select count(*)::int as n from public.deltagare where tur_id = $1 and roll = 'owner'`, [t])
+    expect(roller.rows[0].n).toBe(2)
+    // Äldre än den riktiga ägaren, så att bara villkoret på konto kan välja rätt.
+    await db.query(`update public.deltagare set skapad = now() - interval '1 day' where tur_id = $1 and user_id is null`, [t])
+    const agare = await db.query<{ namn: string }>(`select namn from public.deltagare where tur_id = $1 and user_id = '${D}'`, [t])
+    expect(await vy('anon', await kodFor(t))).toMatchObject({ bjuder_in: agare.rows[0].namn })
+  })
+
+  it('svarar null när turen har tagits bort', async () => {
+    const t = await skapaTur(D, 'Tur som tas bort')
+    const kod = await kodFor(t)
+    await som(D, (tx) => tx.query('delete from public.turer where id = $1', [t]))
+    expect(await vy('anon', kod)).toBeNull()
+  })
+
+  it('skriver ingenting och ger inte anon tillgång till något annat', async () => {
+    const fore = await db.query<{ n: number }>('select count(*)::int as n from public.inbjudningsforsok')
+    for (let i = 0; i < 12; i++) await vy('anon', `gissning-${i}-${'x'.repeat(12)}`)
+    const efter = await db.query<{ n: number }>('select count(*)::int as n from public.inbjudningsforsok')
+    expect(efter.rows[0].n).toBe(fore.rows[0].n)
+    await forvantaFel(somAnon((tx) => tx.query('select public.inbjudan($1)', [`${'A'.repeat(24)}`])))
+    await forvantaFel(somAnon((tx) => tx.query('select public.ga_med($1)', [`${'A'.repeat(24)}`])))
+    await forvantaFel(somAnon((tx) => tx.query('select kod from public.inbjudningar')))
+  })
+})
+
 describe('inbjudningar', () => {
   let tur: string
   let cillasDeltagare: string
@@ -793,6 +914,22 @@ describe('vandringsdagar', () => {
     expect(r.rows[0].dagar).toBeNull()
     await forvantaFel(som(A, (tx) => tx.query('update public.turer set dagar = 0 where id = $1', [tur])))
     await forvantaFel(som(A, (tx) => tx.query('update public.turer set dagar = 31 where id = $1', [tur])))
+  })
+
+  it('får inte vara fler än resans dagar när avresa och hemkomst finns', async () => {
+    const tur = await skapaTur(A, 'Kort resa')
+    // 12–16 augusti är fem dagar.
+    await som(A, (tx) => tx.query(`update public.turer set avresa = '2027-08-12', hemkomst = '2027-08-16', dagar = 5 where id = $1`, [tur]))
+    await som(A, (tx) => tx.query('update public.turer set dagar = 3 where id = $1', [tur]))
+    await forvantaFel(som(A, (tx) => tx.query('update public.turer set dagar = 6 where id = $1', [tur])))
+    await forvantaFel(som(A, (tx) => tx.query(`update public.turer set hemkomst = '2027-08-13' where id = $1`, [tur])))
+    // Hemkomsten får inte vara före avresan, inte heller utan dagar.
+    await forvantaFel(som(A, (tx) => tx.query(`update public.turer set hemkomst = '2027-08-11', dagar = null where id = $1`, [tur])))
+    await som(A, (tx) => tx.query(`update public.turer set hemkomst = '2027-08-12', dagar = 1 where id = $1`, [tur]))
+    // Med bara ett datum finns ingen resa att jämföra med.
+    await som(A, (tx) => tx.query(`update public.turer set hemkomst = null, dagar = 10 where id = $1`, [tur]))
+    const r = await db.query<{ dagar: number }>('select dagar from public.turer where id = $1', [tur])
+    expect(r.rows[0].dagar).toBe(10)
   })
 })
 
@@ -1675,6 +1812,16 @@ describe('matplanen', () => {
       expect(k.rows).toEqual([{ kcal: 600 }])
     })
 
+    it('har ett svenskt namn som inloggade läser, och som inte får vara tomt eller för långt', async () => {
+      await db.query(`update public.matprodukter set svenskt_namn = 'Gryta med linser' where id = $1`, [pase])
+      const r = await som(LASARE, (tx) => tx.query<{ svenskt_namn: string }>('select svenskt_namn from public.matprodukter where id = $1', [pase]))
+      expect(r.rows).toEqual([{ svenskt_namn: 'Gryta med linser' }])
+      await forvantaFel(som(AGARE, (tx) => tx.query(`update public.matprodukter set svenskt_namn = 'Annat' where id = $1`, [pase])))
+      await forvantaFel(db.query(`update public.matprodukter set svenskt_namn = '  ' where id = $1`, [pase]))
+      await forvantaFel(db.query(`update public.matprodukter set svenskt_namn = repeat('x', 121) where id = $1`, [pase]))
+      await db.query('update public.matprodukter set svenskt_namn = null where id = $1', [pase])
+    })
+
     it('går inte att nå utan inloggning', async () => {
       await forvantaFel(somAnon((tx) => tx.query('select id from public.matprodukter')))
     })
@@ -1707,24 +1854,24 @@ describe('matplanen', () => {
 
     it('seed-SQL:en från importen går att köra, och en ny körning uppdaterar påsen', async () => {
       // Fejkade rader i Astras format. De finns bara här.
-      const csv = (kcal: string) =>
+      const csv = (kcal: string, svenskt = 'Viltgryta') =>
         [
           MATKOLUMNER.join(';'),
-          `Seedmat;Gryta;"Viltgryta;8021";lunch_middag;frystorkad;150;2;${kcal};24,5;;;450;varmt;8;ja;ja;ja;;inga;sesam;129;https://butik.exempel.se/g;https://seedmat.exempel.se/g;2026-11-24`,
-          'Seedmat;Müsli;;frukost;;100;;400;;;;;inget;;;;;;;;;;https://seedmat.exempel.se/m;',
+          `Seedmat;Gryta;"Viltgryta;8021";${svenskt};lunch_middag;frystorkad;150;2;${kcal};24,5;;;450;varmt;8;ja;ja;ja;;inga;sesam;129;https://butik.exempel.se/g;https://seedmat.exempel.se/g;2026-11-24`,
+          'Seedmat;Müsli;;;frukost;;100;;400;;;;;inget;;;;;;;;;;https://seedmat.exempel.se/m;',
         ].join('\n')
-      const korSeed = (kcal: string) => db.exec(matSeedSql(godkandaPasar(importeraMatkatalog(csv(kcal))), ['test.csv']))
+      const korSeed = (kcal: string, svenskt?: string) => db.exec(matSeedSql(godkandaPasar(importeraMatkatalog(csv(kcal, svenskt))), ['test.csv']))
       await korSeed('600')
-      await korSeed('640')
+      await korSeed('640', 'Gryta med vilt')
       const r = await som(LASARE, (tx) =>
-        tx.query<{ namn: string; andra_namn: string[]; kcal: number; protein_g: string; allergener: string[] | null; spar: string[]; pris_kalla: string | null; portioner: number }>(
-          `select namn, andra_namn, kcal, protein_g, allergener, spar, pris_kalla, portioner from public.matprodukter where marke = 'Seedmat' order by namn`,
+        tx.query<{ namn: string; andra_namn: string[]; svenskt_namn: string | null; kcal: number; protein_g: string; allergener: string[] | null; spar: string[]; pris_kalla: string | null; portioner: number }>(
+          `select namn, andra_namn, svenskt_namn, kcal, protein_g, allergener, spar, pris_kalla, portioner from public.matprodukter where marke = 'Seedmat' order by namn`,
         ),
       )
       expect(r.rows).toEqual([
         // Siffror tas bort ur andra namn.
-        { namn: 'Gryta', andra_namn: ['Viltgryta'], kcal: 640, protein_g: '24.5', allergener: [], spar: ['sesam'], pris_kalla: 'https://butik.exempel.se/g', portioner: 2 },
-        { namn: 'Müsli', andra_namn: [], kcal: 400, protein_g: null, allergener: null, spar: null, pris_kalla: null, portioner: 1 },
+        { namn: 'Gryta', andra_namn: ['Viltgryta'], svenskt_namn: 'Gryta med vilt', kcal: 640, protein_g: '24.5', allergener: [], spar: ['sesam'], pris_kalla: 'https://butik.exempel.se/g', portioner: 2 },
+        { namn: 'Müsli', andra_namn: [], svenskt_namn: null, kcal: 400, protein_g: null, allergener: null, spar: null, pris_kalla: null, portioner: 1 },
       ])
     })
 
@@ -1747,6 +1894,14 @@ describe('matplanen', () => {
       )
       const nycklar = [...r.rows[0].def.matchAll(/'([a-z]+)'/g)].map((m) => m[1])
       expect(nycklar.sort()).toEqual(ALLERGENER.map((a) => a.nyckel).sort())
+    })
+
+    it('det en person inte tål i databasen är samma som TAL_INTE i kost.ts, allergenerna och laktos', async () => {
+      const r = await db.query<{ def: string }>(
+        `select pg_get_constraintdef(oid) as def from pg_constraint where contypid = 'public.tal_inte_lista'::regtype`,
+      )
+      const nycklar = [...r.rows[0].def.matchAll(/'([a-z]+)'/g)].map((m) => m[1])
+      expect(nycklar.sort()).toEqual(TAL_INTE.map((a) => a.nyckel).sort())
     })
   })
 
@@ -1982,6 +2137,22 @@ describe('matplanen', () => {
         ).rows
 
       const rattnamn = async (ratt: string) => (await db.query<{ namn: string }>('select namn from public.ratter where id = $1', [ratt])).rows[0]?.namn
+
+      it('lägger en rätt på en reservdag som reservdag, så att den stannar där när turens dagar ändras', async () => {
+        const ratt = (
+          await som(REDIGERARE, (tx) =>
+            tx.query<{ id: string }>(`select public.spara_egen_ratt($1::uuid, null, 'Reservgröt', '[]'::jsonb, 1, 'frukost', 0, true) as id`, [tur]),
+          )
+        ).rows[0].id
+        const rad = async () => (await db.query<{ dag: number; reservdag: boolean }>('select dag, reservdag from public.maltider where ratt_id = $1', [ratt])).rows
+        expect(await rad()).toEqual([{ dag: 1, reservdag: true }])
+        // Utan reserv blir det en vandringsdag, som förut.
+        const vanlig = (
+          await som(REDIGERARE, (tx) => tx.query<{ id: string }>(`select public.spara_egen_ratt($1::uuid, null, 'Vanlig gröt', '[]'::jsonb, 1, 'frukost') as id`, [tur]))
+        ).rows[0].id
+        expect((await db.query('select reservdag from public.maltider where ratt_id = $1', [vanlig])).rows).toEqual([{ reservdag: false }])
+        await db.query('delete from public.ratter where id = any($1::uuid[])', [[ratt, vanlig]])
+      })
 
       it('sparar en ny rätt och lägger den i måltiden, och använder en vara som redan finns oavsett stora och små bokstäver', async () => {
         const id = await spara(REDIGERARE, null, 'Havregrynsgröt', [{ vara: 'HAVREGRYN', gram: 50, kcal: 370 }, { vara: 'Lingonsylt', gram: 30, kcal: 200, protein: 0.5 }], [4, 'middag'])
@@ -2421,6 +2592,149 @@ describe('matplanen', () => {
     })
   })
 
+  describe('inköpslistan 4b: hemifrån med namn och varor för hand', () => {
+    const ny = (vem: string, namn: string, kopare: string | null = null, t = tur) =>
+      som(vem, (tx) => tx.query<{ id: string }>('insert into public.inkopsvaror (tur_id, namn, kopare) values ($1, $2, $3) returning id', [t, namn, kopare])).then((r) => r.rows[0].id)
+    const hand = async (id: string) => (await db.query<{ klar: boolean; hemifran: string | null; kopare: string | null }>('select klar, hemifran, kopare from public.inkopsvaror where id = $1', [id])).rows[0]
+
+    it('bocka_inkop sparar vem som tar med varan hemifrån, bara en person i samma tur, och läsaren bara på sina egna rader', async () => {
+      const v = await nyVara(AGARE, tur, 'Hemifrånvara')
+      const bocka = (vem: string, deltagare: string, hemifran: string | null) =>
+        som(vem, (tx) => tx.query('select public.bocka_inkop($1, $2, $3, null, true, $4, $5)', [tur, deltagare, v, '1 dl', hemifran]))
+      const hemifran = async () => (await db.query<{ deltagare_id: string; hemifran: string | null }>('select deltagare_id, hemifran from public.inkop_klart where vara_id = $1 order by deltagare_id', [v])).rows
+      // Läsaren säger att Lisa tar med hens vara hemifrån.
+      await bocka(LASARE, lasarensDeltagare, lisa)
+      expect(await hemifran()).toEqual([{ deltagare_id: lasarensDeltagare, hemifran: lisa }])
+      // Inte på någon annans rad.
+      await forvantaFel(bocka(LASARE, lisa, lasarensDeltagare))
+      // Inte en hund, och inte någon i en annan tur.
+      await forvantaFel(bocka(AGARE, lisa, hund))
+      await forvantaFel(bocka(AGARE, lisa, await deltagareFor(annanTur, AGARE)))
+      // En äldre app anropar med sex argument och får ingen hemifrån.
+      await som(REDIGERARE, (tx) => tx.query('select public.bocka_inkop($1, $2, $3, null, true, $4)', [tur, lisa, v, '1 dl']))
+      expect((await hemifran()).find((r) => r.deltagare_id === lisa)?.hemifran).toBeNull()
+      // Den som tar med varan tas bort ur turen: bocken försvinner, så att varan blir att köpa igen.
+      const p = await som(AGARE, (tx) => tx.query<{ id: string }>("insert into public.deltagare (tur_id, namn) values ($1, 'Har hemma') returning id", [tur]))
+      await bocka(AGARE, agarensDeltagare, p.rows[0].id)
+      await som(AGARE, (tx) => tx.query('delete from public.deltagare where id = $1', [p.rows[0].id]))
+      expect((await hemifran()).some((r) => r.deltagare_id === agarensDeltagare)).toBe(false)
+      // En person som blir hund tar inte med något.
+      const h = await som(AGARE, (tx) => tx.query<{ id: string }>("insert into public.deltagare (tur_id, namn) values ($1, 'Blir hund hemma') returning id", [tur]))
+      await bocka(AGARE, agarensDeltagare, h.rows[0].id)
+      await som(AGARE, (tx) => tx.query("update public.deltagare set typ = 'hund' where id = $1", [h.rows[0].id]))
+      expect((await hemifran()).some((r) => r.deltagare_id === agarensDeltagare)).toBe(false)
+      expect(await kanAnropa('anon', 'public.bocka_inkop(uuid, uuid, uuid, uuid, boolean, text, uuid)')).toBe(false)
+      expect(await kanAnropa('authenticated', 'public.bocka_inkop(uuid, uuid, uuid, uuid, boolean, text, uuid)')).toBe(true)
+      await som(AGARE, (tx) => tx.query('delete from public.varor where id = $1', [v]))
+    })
+
+    it('ägare och redigerare lägger till, ändrar och tar bort varor för hand, läsaren och den som inte är med inte', async () => {
+      const id = await ny(REDIGERARE, 'Batterier', lisa)
+      const andra = await som(AGARE, (tx) => tx.query("update public.inkopsvaror set mangd = '4 st', avdelning = 'ovrigt' where id = $1", [id]))
+      expect(andra.affectedRows).toBe(1)
+      const ser = await som(LASARE, (tx) => tx.query('select namn from public.inkopsvaror where id = $1', [id]))
+      expect(ser.rows).toEqual([{ namn: 'Batterier' }])
+      await forvantaFel(ny(LASARE, 'Läsarens vara'))
+      const lasare = await som(LASARE, (tx) => tx.query("update public.inkopsvaror set namn = 'Ändrad' where id = $1", [id]))
+      expect(lasare.affectedRows).toBe(0)
+      const lasareBort = await som(LASARE, (tx) => tx.query('delete from public.inkopsvaror where id = $1', [id]))
+      expect(lasareBort.affectedRows).toBe(0)
+      const inget = await som(UTOMSTAENDE, (tx) => tx.query('select 1 from public.inkopsvaror where tur_id = $1', [tur]))
+      expect(inget.rows).toHaveLength(0)
+      await forvantaFel(ny(UTOMSTAENDE, 'Stöld'))
+      const utom = await som(UTOMSTAENDE, (tx) => tx.query('delete from public.inkopsvaror where id = $1', [id]))
+      expect(utom.affectedRows).toBe(0)
+      const utomAndra = await som(UTOMSTAENDE, (tx) => tx.query("update public.inkopsvaror set namn = 'x' where id = $1", [id]))
+      expect(utomAndra.affectedRows).toBe(0)
+      // En vara flyttas aldrig till en annan tur, inte ens av den som är ägare i båda.
+      await forvantaFel(som(AGARE, (tx) => tx.query('update public.inkopsvaror set tur_id = $2 where id = $1', [id, annanTur])))
+      await forvantaFel(somAnon((tx) => tx.query('select 1 from public.inkopsvaror')))
+      const har = async (roll: string, r: string) =>
+        (await db.query<{ ok: boolean }>("select has_table_privilege($1, 'public.inkopsvaror', $2) as ok", [roll, r])).rows[0].ok
+      for (const r of ['select', 'insert', 'update', 'delete']) expect(await har('anon', r), r).toBe(false)
+      const rls = await db.query("select relrowsecurity from pg_class where oid = 'public.inkopsvaror'::regclass")
+      expect(rls.rows).toEqual([{ relrowsecurity: true }])
+      const bort = await som(REDIGERARE, (tx) => tx.query('delete from public.inkopsvaror where id = $1', [id]))
+      expect(bort.affectedRows).toBe(1)
+    })
+
+    it('köparen, även en läsare, bockar av sin egen vara och säger vem som tar med den, men inte någon annans', async () => {
+      const egen = await ny(AGARE, 'Tändstickor', lasarensDeltagare)
+      const annans = await ny(AGARE, 'Gasol', lisa)
+      const bocka = (vem: string, id: string, klar: boolean, hemifran: string | null) =>
+        som(vem, (tx) => tx.query<{ ok: boolean }>('select public.bocka_inkopsvara($1, $2, $3) as ok', [id, klar, hemifran])).then((r) => r.rows[0].ok)
+      expect(await bocka(LASARE, egen, true, null)).toBe(true)
+      expect(await hand(egen)).toMatchObject({ klar: true, hemifran: null })
+      expect(await bocka(LASARE, egen, false, lisa)).toBe(true)
+      expect(await hand(egen)).toMatchObject({ klar: false, hemifran: lisa, kopare: lasarensDeltagare })
+      expect(await bocka(LASARE, annans, true, null)).toBe(false)
+      expect(await hand(annans)).toMatchObject({ klar: false })
+      expect(await bocka(UTOMSTAENDE, egen, true, null)).toBe(false)
+      // Bara en person i samma tur tar med något.
+      await forvantaFel(bocka(LASARE, egen, false, hund))
+      await forvantaFel(bocka(LASARE, egen, false, await deltagareFor(annanTur, AGARE)))
+      await forvantaFel(somAnon((tx) => tx.query('select public.bocka_inkopsvara($1, true, null)', [egen])))
+      expect(await kanAnropa('anon', 'public.bocka_inkopsvara(uuid, boolean, uuid)')).toBe(false)
+    })
+
+    it('en köpare med konto som tas bort ur turen ser inte varorna och kan inte bocka av dem längre', async () => {
+      const t = await skapaTur(AGARE, 'Tur där köparen lämnar')
+      const kod = await kodFor(t)
+      await som(LASARE, (tx) => tx.query('select public.ga_med($1)', [kod]))
+      const d = await deltagareFor(t, LASARE)
+      const id = await ny(AGARE, 'Kvar efter köparen', d, t)
+      await som(AGARE, (tx) => tx.query('delete from public.deltagare where id = $1', [d]))
+      expect((await som(LASARE, (tx) => tx.query('select 1 from public.inkopsvaror where tur_id = $1', [t]))).rows).toHaveLength(0)
+      const ok = await som(LASARE, (tx) => tx.query<{ ok: boolean }>('select public.bocka_inkopsvara($1, true, null) as ok', [id]))
+      expect(ok.rows[0].ok).toBe(false)
+      expect(await hand(id)).toMatchObject({ klar: false, kopare: null })
+      await som(AGARE, (tx) => tx.query('delete from public.turer where id = $1', [t]))
+    })
+
+    it('en tur har högst 200 varor för hand, och den gamla bocka_inkop med sex argument finns inte kvar', async () => {
+      const t = await skapaTur(AGARE, 'Tur med många varor')
+      await db.query("insert into public.inkopsvaror (tur_id, namn) select $1, 'Vara ' || n from generate_series(1, 200) n", [t])
+      await forvantaFel(ny(AGARE, 'En för mycket', null, t))
+      await som(AGARE, (tx) => tx.query('delete from public.turer where id = $1', [t]))
+      const gammal = await db.query<{ finns: boolean }>("select to_regprocedure('public.bocka_inkop(uuid,uuid,uuid,uuid,boolean,text)') is not null as finns")
+      expect(gammal.rows[0].finns).toBe(false)
+    })
+
+    it('köparen och den som tar med är personer i samma tur, och blir tomma när de tas bort eller blir hundar', async () => {
+      await forvantaFel(ny(AGARE, 'Hundköp', hund))
+      await forvantaFel(ny(AGARE, 'Fel tur', await deltagareFor(annanTur, AGARE)))
+      await forvantaFel(som(AGARE, (tx) => tx.query("insert into public.inkopsvaror (tur_id, namn, avdelning) values ($1, 'Okänd', 'apotek')", [tur])))
+      await forvantaFel(som(AGARE, (tx) => tx.query("insert into public.inkopsvaror (tur_id, namn) values ($1, '  ')", [tur])))
+      await forvantaFel(som(AGARE, (tx) => tx.query('insert into public.inkopsvaror (tur_id, namn) values ($1, $2)', [tur, 'x'.repeat(81)])))
+      await forvantaFel(som(AGARE, (tx) => tx.query("insert into public.inkopsvaror (tur_id, namn, mangd) values ($1, 'Lång', $2)", [tur, 'x'.repeat(41)])))
+      const p = await som(AGARE, (tx) => tx.query<{ id: string }>("insert into public.deltagare (tur_id, namn) values ($1, 'Tillfällig handlare') returning id", [tur]))
+      const h = await som(AGARE, (tx) => tx.query<{ id: string }>("insert into public.deltagare (tur_id, namn) values ($1, 'Blir hund och handlar') returning id", [tur]))
+      const a = await ny(AGARE, 'Tillfällig vara', p.rows[0].id)
+      const b = await ny(AGARE, 'Hundvara', h.rows[0].id)
+      await som(AGARE, (tx) => tx.query('update public.inkopsvaror set hemifran = $2 where id = $1', [a, h.rows[0].id]))
+      await som(AGARE, (tx) => tx.query('delete from public.deltagare where id = $1', [p.rows[0].id]))
+      expect(await hand(a)).toMatchObject({ kopare: null, hemifran: h.rows[0].id })
+      await som(AGARE, (tx) => tx.query("update public.deltagare set typ = 'hund' where id = $1", [h.rows[0].id]))
+      expect(await hand(a)).toMatchObject({ kopare: null, hemifran: null })
+      expect(await hand(b)).toMatchObject({ kopare: null })
+    })
+
+    it('avdelningarna för varor för hand är desamma som i src/moduler/mat/logik/handla.ts', async () => {
+      const r = await db.query<{ def: string }>(
+        "select pg_get_constraintdef(c.oid) as def from pg_constraint c where c.conrelid = 'public.inkopsvaror'::regclass and pg_get_constraintdef(c.oid) like '%avdelning%'",
+      )
+      const nycklar = [...r.rows[0].def.matchAll(/'([a-z_]+)'::text/g)].map((m) => m[1])
+      expect(nycklar).toEqual(AVDELNINGAR.map((a) => a.nyckel))
+    })
+
+    it('varorna för hand försvinner med turen', async () => {
+      const t = await skapaTur(AGARE, 'Tur med varor för hand')
+      await ny(AGARE, 'Följer med turen', null, t)
+      await som(AGARE, (tx) => tx.query('delete from public.turer where id = $1', [t]))
+      expect((await db.query('select 1 from public.inkopsvaror where tur_id = $1', [t])).rows).toHaveLength(0)
+    })
+  })
+
   describe('MinVandrings recept', () => {
     const TABELLER = ['public.receptkatalog', 'public.receptkatalog_ingredienser', 'public.receptkatalog_steg']
 
@@ -2562,6 +2876,16 @@ describe('matplanen', () => {
       expect(rls.rows).toEqual([{ relrowsecurity: true }])
       // Samma märke och namn två gånger går inte, oavsett stora och små bokstäver.
       await forvantaFel(nyVaruKatalograd('SAREK'))
+    })
+
+    it('sorten är en av nycklarna eller tom, och seeden har fyllt i den', async () => {
+      await forvantaFel(db.query("update public.varukatalog set sort = 'Choklad' where id = $1", [vk]))
+      await db.query("update public.varukatalog set sort = 'chips' where id = $1", [vk])
+      await db.query('update public.varukatalog set sort = null where id = $1', [vk])
+      const daim = await som(LASARE, (tx) => tx.query<{ sort: string }>("select sort from public.varukatalog where marke = 'Marabou' and namn = 'Daim 28 g'"))
+      expect(daim.rows).toEqual([{ sort: 'choklad' }])
+      const u = await som(AGARE, (tx) => tx.query("update public.varukatalog set sort = 'godis' where id = $1", [vk])).catch(() => null)
+      expect(u?.affectedRows ?? 0).toBe(0)
     })
 
     it('spara_egen_ratt sparar kopplingen på varan, och null tar bort den', async () => {
@@ -2737,7 +3061,7 @@ describe('matplanen', () => {
     // Samtycket sparas som en tidpunkt när personen själv sparar sina kostbehov.
     const satt = (vem: string, deltagare: string, utan = `array['gluten']`) =>
       som(vem, (tx) =>
-        tx.query(`insert into public.kostbehov (deltagare_id, glutenfri, utan, samtycke_tid) values ($1, true, ${utan}, now())`, [deltagare]),
+        tx.query(`insert into public.kostbehov (deltagare_id, utan, samtycke_tid) values ($1, ${utan}, now())`, [deltagare]),
       )
     const andra = (vem: string, deltagare: string) =>
       som(vem, (tx) => tx.query('update public.kostbehov set vegansk = true, vegetarisk = true where deltagare_id = $1', [deltagare]))
@@ -2752,6 +3076,19 @@ describe('matplanen', () => {
       await satt(AGARE, agarensDeltagare)
     })
 
+    it('tar laktos bredvid allergenerna, men inget annat, och glutenfri och laktosfri kan inte bli sanna igen', async () => {
+      await taBort(LASARE, lasarensDeltagare)
+      await satt(LASARE, lasarensDeltagare, `array['laktos', 'mjolk']`)
+      const r = await db.query<{ utan: string[] }>('select utan from public.kostbehov where deltagare_id = $1', [lasarensDeltagare])
+      expect(r.rows[0].utan).toEqual(['laktos', 'mjolk'])
+      await forvantaFel(som(LASARE, (tx) => tx.query(`update public.kostbehov set utan = array['laktosfri'] where deltagare_id = $1`, [lasarensDeltagare])))
+      await forvantaFel(som(LASARE, (tx) => tx.query('update public.kostbehov set glutenfri = true where deltagare_id = $1', [lasarensDeltagare])))
+      await forvantaFel(som(LASARE, (tx) => tx.query('update public.kostbehov set laktosfri = true where deltagare_id = $1', [lasarensDeltagare])))
+      // Påsarna har kvar EU:s 14 allergener, utan laktos.
+      await forvantaFel(db.query(`select array['laktos']::public.allergenlista`))
+      await taBort(LASARE, lasarensDeltagare)
+    })
+
     it('var och en kan ange, ändra och ta bort sina egna, även läsaren', async () => {
       await satt(LASARE, lasarensDeltagare, `array['notter']`)
       expect((await andra(LASARE, lasarensDeltagare)).affectedRows).toBe(1)
@@ -2763,7 +3100,7 @@ describe('matplanen', () => {
       const kod = await kodFor(tur)
       await som(NYKOMLING, (tx) => tx.query('select public.ga_med($1)', [kod]))
       const nykomling = await deltagareFor(tur, NYKOMLING)
-      await som(NYKOMLING, (tx) => tx.query('insert into public.kostbehov (deltagare_id, glutenfri) values ($1, true)', [nykomling]))
+      await som(NYKOMLING, (tx) => tx.query('insert into public.kostbehov (deltagare_id, vegetarisk) values ($1, true)', [nykomling]))
       await som(REDIGERARE, (tx) => tx.query('update public.kostbehov set samtycke_tid = null where deltagare_id = $1', [redigerarensDeltagare]))
       const r = await db.query<{ satt: boolean }>('select bool_and(samtycke_tid is not null) as satt from public.kostbehov where deltagare_id = any($1)', [
         [nykomling, redigerarensDeltagare],
@@ -2833,8 +3170,8 @@ describe('matplanen', () => {
       const upsert = (vem: string, deltagare: string) =>
         som(vem, (tx) =>
           tx.query(
-            `insert into public.kostbehov (deltagare_id, laktosfri, samtycke_tid) values ($1, true, now())
-             on conflict (deltagare_id) do update set laktosfri = excluded.laktosfri, samtycke_tid = excluded.samtycke_tid`,
+            `insert into public.kostbehov (deltagare_id, utan, samtycke_tid) values ($1, array['laktos'], now())
+             on conflict (deltagare_id) do update set utan = excluded.utan, samtycke_tid = excluded.samtycke_tid`,
             [deltagare],
           ),
         )
@@ -2919,7 +3256,7 @@ describe('ett konto som raderas', () => {
     await som(MIA, (tx) => tx.query('select public.ga_med($1)', [kod]))
     await som(KIM, (tx) => tx.query(`insert into public.deltagare (tur_id, namn, sortering) values ($1, 'Utan konto', 0)`, [medAndra]))
     kimsRad = (await db.query<{ id: string }>('select id from public.deltagare where tur_id = $1 and user_id = $2', [medAndra, KIM])).rows[0].id
-    await som(KIM, (tx) => tx.query(`insert into public.kostbehov (deltagare_id, glutenfri) values ($1, true)`, [kimsRad]))
+    await som(KIM, (tx) => tx.query(`insert into public.kostbehov (deltagare_id, vegetarisk) values ($1, true)`, [kimsRad]))
     // En tur där ingen annan har konto.
     ensam = await skapaTur(KIM, 'Kims egen tur')
     await som(KIM, (tx) => tx.query(`insert into public.deltagare (tur_id, namn) values ($1, 'Bara namn')`, [ensam]))
@@ -3148,6 +3485,64 @@ describe('migreringen för vem som bär, mot befintliga rader', () => {
 
   it('ingen rad får ätare, så alla äter som förut', async () => {
     expect((await gammal.query('select 1 from public.maltid_atare')).rows).toHaveLength(0)
+  })
+})
+
+describe('migreringen för laktos och turens dagar, mot befintliga rader', () => {
+  const fil = fs.readdirSync(path.join(import.meta.dirname, 'migrations')).find((f) => f.endsWith('_kostbehov_laktos_och_turdagar.sql'))!
+  let gammal: PGlite
+  const id = (n: string) => `00000000-0000-0000-0000-0000000000${n}`
+
+  beforeAll(async () => {
+    gammal = await nyDatabas((f) => f < fil)
+    // En tur med 3 dagars resa och 5 vandringsdagar, en med bara avresa och en med hemkomst före avresa. Lisa hade
+    // både glutenfri och gluten, och laktosfri. Samtycket sattes 2020, och triggern skriver över tiden vid insert.
+    await gammal.exec(`
+      insert into auth.users (id, email) values ('${A}', 'anna@exempel.se');
+      insert into public.turer (id, namn, skapad_av, avresa, hemkomst, dagar) values
+        ('${id('d1')}', 'För många dagar', '${A}', '2027-08-12', '2027-08-14', 5),
+        ('${id('d2')}', 'Bara avresa', '${A}', '2027-08-12', null, 5),
+        ('${id('d3')}', 'Omvända datum', '${A}', '2027-08-14', '2027-08-12', 5),
+        ('${id('d4')}', 'Lagom', '${A}', '2027-08-12', '2027-08-14', 2);
+      insert into public.deltagare (id, tur_id, namn) values ('${id('e1')}', '${id('d1')}', 'Lisa'), ('${id('e2')}', '${id('d1')}', 'Erik');
+      insert into public.kostbehov (deltagare_id, vegetarisk, glutenfri, laktosfri, utan, samtycke_tid) values
+        ('${id('e1')}', false, true, true, '{gluten,notter}', now()),
+        ('${id('e2')}', true, false, false, '{agg}', now());
+      alter table public.kostbehov disable trigger skydda_kostbehov;
+      update public.kostbehov set samtycke_tid = '2020-01-01T00:00:00Z';
+      alter table public.kostbehov enable trigger skydda_kostbehov;
+    `)
+    await korMigreringar(gammal, (f) => f >= fil)
+  })
+
+  it('gör glutenfri till gluten och laktosfri till laktos, utan dubbletter, och låter samtycket stå kvar', async () => {
+    const r = await gammal.query<{ deltagare_id: string; vegetarisk: boolean; glutenfri: boolean; laktosfri: boolean; utan: string[]; samtycke: string }>(
+      `select deltagare_id, vegetarisk, glutenfri, laktosfri, utan, to_char(samtycke_tid at time zone 'UTC', 'YYYY-MM-DD') as samtycke from public.kostbehov order by deltagare_id`,
+    )
+    expect(r.rows).toEqual([
+      { deltagare_id: id('e1'), vegetarisk: false, glutenfri: false, laktosfri: false, utan: ['gluten', 'laktos', 'notter'], samtycke: '2020-01-01' },
+      { deltagare_id: id('e2'), vegetarisk: true, glutenfri: false, laktosfri: false, utan: ['agg'], samtycke: '2020-01-01' },
+    ])
+  })
+
+  it('slår på triggern för samtycket igen', async () => {
+    const r = await gammal.query<{ tgenabled: string }>(`select tgenabled from pg_trigger where tgname = 'skydda_kostbehov'`)
+    expect(r.rows).toEqual([{ tgenabled: 'O' }])
+    await gammal.query(`update public.kostbehov set vegansk = true where deltagare_id = $1`, [id('e2')])
+    const t = await gammal.query<{ ny: boolean }>(`select samtycke_tid > '2021-01-01' as ny from public.kostbehov where deltagare_id = $1`, [id('e2')])
+    expect(t.rows).toEqual([{ ny: true }])
+  })
+
+  it('byter plats på omvända datum, sänker vandringsdagarna till resans dagar och rör inte turer med ett datum', async () => {
+    const r = await gammal.query<{ namn: string; avresa: string | null; hemkomst: string | null; dagar: number }>(
+      `select namn, avresa::text, hemkomst::text, dagar from public.turer order by id`,
+    )
+    expect(r.rows).toEqual([
+      { namn: 'För många dagar', avresa: '2027-08-12', hemkomst: '2027-08-14', dagar: 3 },
+      { namn: 'Bara avresa', avresa: '2027-08-12', hemkomst: null, dagar: 5 },
+      { namn: 'Omvända datum', avresa: '2027-08-12', hemkomst: '2027-08-14', dagar: 3 },
+      { namn: 'Lagom', avresa: '2027-08-12', hemkomst: '2027-08-14', dagar: 2 },
+    ])
   })
 })
 
@@ -4047,6 +4442,84 @@ describe('dagsetapper', () => {
     await som(EA, (tx) => tx.query(`insert into public.etapper (tur_id, dag, boende, bokad) values ($1, 6, 'annat', true)`, [tur]))
   })
 
+  it('har boendet Ingen övernattning, som aldrig kan vara bokat', async () => {
+    await som(EA, (tx) => tx.query(`insert into public.etapper (tur_id, dag, till, boende) values ($1, 8, 'Hemma', 'ingen')`, [tur]))
+    await forvantaFel(som(EA, (tx) => tx.query(`insert into public.etapper (tur_id, dag, boende, bokad) values ($1, 9, 'ingen', true)`, [tur])))
+    const r = await db.query<{ boende: string; bokad: boolean }>('select boende, bokad from public.etapper where tur_id = $1 and dag = 8', [tur])
+    expect(r.rows).toEqual([{ boende: 'ingen', bokad: false }])
+    // En bokad stuga kan inte bli Ingen övernattning så länge den är bokad, om appen skulle glömma att ta bort bocken.
+    await som(EA, (tx) => tx.query(`insert into public.etapper (tur_id, dag, boende, bokad) values ($1, 10, 'stuga', true)`, [tur]))
+    await forvantaFel(som(EC, (tx) => tx.query(`update public.etapper set boende = 'ingen' where tur_id = $1 and dag = 10`, [tur])))
+    // Redigeraren kan välja det, läsaren kan inte ändra boendet.
+    const redigerare = await som(EC, (tx) => tx.query(`update public.etapper set boende = 'ingen', bokad = false where tur_id = $1 and dag = 10`, [tur]))
+    expect(redigerare.affectedRows).toBe(1)
+    const lasare = await som(ED, (tx) => tx.query(`update public.etapper set boende = 'ingen' where tur_id = $1 and dag = 6`, [tur]))
+    expect(lasare.affectedRows).toBe(0)
+  })
+
+  it('redigeraren ritar dagens linje, läsaren och andra kan inte ändra den', async () => {
+    const linje = JSON.stringify([
+      [18.79, 68.35],
+      [18.65, 68.29],
+    ])
+    const r = await som(EC, (tx) => tx.query('update public.etapper set linje = $1 where id = $2', [linje, dag1]))
+    expect(r.affectedRows).toBe(1)
+    const sparad = await som(ED, (tx) => tx.query<{ linje: number[][] }>('select linje from public.etapper where id = $1', [dag1]))
+    expect(sparad.rows[0].linje).toEqual(JSON.parse(linje))
+    const lasare = await som(ED, (tx) => tx.query('update public.etapper set linje = null where id = $1', [dag1]))
+    expect(lasare.affectedRows).toBe(0)
+    const annan = await som(EB, (tx) => tx.query('update public.etapper set linje = null where id = $1', [dag1]))
+    expect(annan.affectedRows).toBe(0)
+    expect((await som(EB, (tx) => tx.query('select linje from public.etapper where id = $1', [dag1]))).rows).toEqual([])
+  })
+
+  it('linjen har 2 till 1000 punkter med longitud och latitud inom gränserna', async () => {
+    const satt = (l: unknown) => som(EA, (tx) => tx.query('update public.etapper set linje = $1 where id = $2', [JSON.stringify(l), dag1]))
+    await forvantaFel(satt([[18.79, 68.35]]))
+    await forvantaFel(satt({ typ: 'linje' }))
+    await forvantaFel(satt([18.79, 68.35]))
+    await forvantaFel(satt([[18.79, 68.35], { lng: 18.6, lat: 68.3 }]))
+    await forvantaFel(satt([[18.79, 68.35], [18.6]]))
+    await forvantaFel(satt([[18.79, 68.35], ['18.6', 68.3]]))
+    await forvantaFel(satt([[18.79, 68.35], [181, 68.3]]))
+    await forvantaFel(satt([[18.79, 68.35], [18.6, 91]]))
+    await forvantaFel(satt(Array.from({ length: 1001 }, (_, i) => [18 + i / 10000, 68])))
+    // JSON-värdet null nekas. Den tomma linjen är SQL:s null, se nedan.
+    await forvantaFel(satt(null))
+    // Långa tal fyller inte raden: högst 64 kB.
+    await forvantaFel(som(EA, (tx) => tx.query(`update public.etapper set linje = ('[[18.' || repeat('1', 70000) || ', 68], [18.6, 68.3]]')::jsonb where id = $1`, [dag1])))
+    expect((await satt([[-180, -90], [180, 90]])).affectedRows).toBe(1)
+    expect((await satt(Array.from({ length: 1000 }, (_, i) => [18 + i / 10000, 68]))).affectedRows).toBe(1)
+    const tom = await som(EA, (tx) => tx.query('update public.etapper set linje = null where id = $1', [dag1]))
+    expect(tom.affectedRows).toBe(1)
+  })
+
+  it('en ny etapp med en ogiltig linje nekas, och läsaren kan inte lägga till en linje', async () => {
+    await forvantaFel(som(EA, (tx) => tx.query(`insert into public.etapper (tur_id, dag, linje) values ($1, 11, '[[18, 68]]')`, [tur])))
+    await forvantaFel(
+      som(EA, (tx) =>
+        tx.query(`insert into public.etapper (tur_id, dag, linje) values ($1, 1, '[[18, 68], [18.1, 68]]') on conflict (tur_id, dag) do update set linje = '[[18, 68]]'`, [tur]),
+      ),
+    )
+    await forvantaFel(som(ED, (tx) => tx.query(`insert into public.etapper (tur_id, dag, linje) values ($1, 12, '[[18, 68], [18.1, 68]]')`, [tur])))
+    await som(EA, (tx) => tx.query(`insert into public.etapper (tur_id, dag, linje) values ($1, 12, '[[18, 68], [18.1, 68]]')`, [tur]))
+  })
+
+  it('kontrollen av linjen går inte att anropa, och etapperna ligger i Realtime med replica identity default', async () => {
+    expect(await kanAnropa('authenticated', 'public.skydda_etapplinje()')).toBe(false)
+    expect(await kanAnropa('anon', 'public.skydda_etapplinje()')).toBe(false)
+    const p = await db.query(`select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'etapper'`)
+    expect(p.rows).toHaveLength(1)
+    const r = await db.query<{ r: string }>(`select relreplident as r from pg_class where oid = 'public.etapper'::regclass`)
+    expect(r.rows[0].r).toBe('d')
+  })
+
+  it('boendena i appen är samma som i databasens check', async () => {
+    const r = await db.query<{ def: string }>(`select pg_get_constraintdef(oid) as def from pg_constraint where conname = 'etapper_boende_check'`)
+    const iDatabasen = [...r.rows[0].def.matchAll(/'([a-z_]+)'::text/g)].map((m) => m[1]).sort()
+    expect(iDatabasen).toEqual(BOENDEN.map((b) => b.nyckel).sort())
+  })
+
   it('en borttagen deltagare ser inte längre etapperna, och en borttagen redigerare ändrar dem inte', async () => {
     await som(EA, (tx) => tx.query('delete from public.deltagare where id = $1', [davidsRad]))
     expect(await synliga(ED, tur)).toBe(0)
@@ -4117,6 +4590,21 @@ describe('längdgränser på textkolumnerna', () => {
     expect(await profilnamn(LC)).toBe('b'.repeat(39))
     await db.query('insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)', [LD, 'ld@exempel.se', JSON.stringify({ namn: '  Doris  ' })])
     expect(await profilnamn(LD)).toBe('Doris')
+  })
+
+  it('ett nytt konto via Google får namnet från Google, men formulärets namn går först', async () => {
+    const nytt = async (epost: string, metadata: Record<string, string>) => {
+      const id = crypto.randomUUID()
+      await db.query('insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)', [id, epost, JSON.stringify(metadata)])
+      return profilnamn(id)
+    }
+    expect(await nytt('g1@gmail.com', { full_name: ' Greta Garbo ', name: 'Greta G', email: 'g1@gmail.com' })).toBe('Greta Garbo')
+    expect(await nytt('g2@gmail.com', { name: 'Gustav' })).toBe('Gustav')
+    expect(await nytt('g3@gmail.com', { full_name: 'G'.repeat(50) })).toBe('G'.repeat(40))
+    // Ett tomt namn från Google hoppas över.
+    expect(await nytt('gunnel@gmail.com', { full_name: '  ', name: '' })).toBe('gunnel')
+    expect(await nytt('g4@gmail.com', { namn: 'Från formuläret', full_name: 'Från Google' })).toBe('Från formuläret')
+    expect(await nytt('g5@gmail.com', { namn: ' ', full_name: 'Gösta' })).toBe('Gösta')
   })
 
   it('rättens och varans namn och varans kategori får vara högst 80 tecken, varans anteckning högst 300', async () => {
@@ -5366,6 +5854,190 @@ describe('vänner i turer', () => {
   })
 })
 
+describe('egna kök', () => {
+  const sak = (vem: string, namn: string, kategori = 'kok', underkategori: string | null = null) =>
+    som(vem, (tx) =>
+      tx.query<{ id: string }>('insert into public.forradssaker (namn, kategori, underkategori) values ($1, $2, $3) returning id', [namn, kategori, underkategori]),
+    ).then((r) => r.rows[0].id)
+  const spara = (vem: string, kok: string | null, namn: string, delar: string[]) =>
+    som(vem, (tx) => tx.query<{ id: string }>('select public.spara_kok($1, $2, $3) as id', [kok, namn, delar])).then((r) => r.rows[0].id)
+  const delar = (kok: string) =>
+    db.query<{ sak_id: string }>('select sak_id from public.kokdelar where kok_id = $1 order by sak_id', [kok]).then((r) => r.rows.map((x) => x.sak_id))
+  const kokFor = (vem: string) => som(vem, (tx) => tx.query<{ namn: string }>('select namn from public.kok order by namn')).then((r) => r.rows.map((x) => x.namn))
+  let brannare: string
+  let kastrull: string
+  let gas: string
+  let sommar: string
+
+  beforeAll(async () => {
+    brannare = await sak(A, 'Annas brännare i köket', 'kok', 'brannare')
+    kastrull = await sak(A, 'Annas kastrull i köket', 'kok', 'kastrull')
+    gas = await sak(A, 'Annas gas i köket', 'kok', 'bransle')
+  })
+
+  it('ägaren sparar ett kök med namn och delar, och andras saker hoppas över', async () => {
+    const bertils = await sak(B, 'Bertils kastrull')
+    sommar = await spara(A, null, '  Sommarköket ', [brannare, kastrull, gas, bertils, crypto.randomUUID(), gas])
+    expect(await kokFor(A)).toContain('Sommarköket')
+    expect(await delar(sommar)).toEqual([brannare, kastrull, gas].sort())
+    const r = await db.query<{ user_id: string }>('select user_id from public.kokdelar where kok_id = $1 limit 1', [sommar])
+    expect(r.rows[0].user_id).toBe(A)
+  })
+
+  it('samma sak kan ingå i flera kök, och delarna går att byta', async () => {
+    const vinter = await spara(A, null, 'Vinterköket', [brannare, gas])
+    expect(await delar(vinter)).toEqual([brannare, gas].sort())
+    expect(await delar(sommar)).toContain(brannare)
+    await spara(A, vinter, 'Vinterköket', [brannare])
+    expect(await delar(vinter)).toEqual([brannare])
+    await som(A, (tx) => tx.query('delete from public.kokdelar where kok_id = $1 and sak_id = $2', [vinter, brannare]))
+    expect(await delar(vinter)).toEqual([])
+    await som(A, (tx) => tx.query('insert into public.kokdelar (kok_id, sak_id) values ($1, $2)', [vinter, kastrull]))
+    expect(await delar(vinter)).toEqual([kastrull])
+  })
+
+  it('namnet är unikt per person oavsett stora och små bokstäver, och högst 40 tecken', async () => {
+    await expect(spara(A, null, 'SOMMARKÖKET', [])).rejects.toThrow(/kok_unikt_namn/)
+    await expect(spara(A, null, 'x'.repeat(41), [])).rejects.toThrow()
+    await expect(spara(A, null, '   ', [])).rejects.toThrow()
+    const bertils = await spara(B, null, 'Sommarköket', [])
+    expect(await kokFor(B)).toEqual(['Sommarköket'])
+    await som(B, (tx) => tx.query('delete from public.kok where id = $1', [bertils]))
+  })
+
+  it('bara köksutrustning ingår i ett kök', async () => {
+    const talt = await sak(A, 'Annas tält bredvid köket', 'talt', 'talt')
+    await expect(spara(A, sommar, 'Sommarköket', [brannare, talt])).rejects.toThrow(/Bara köksutrustning/)
+    await forvantaFel(som(A, (tx) => tx.query('insert into public.kokdelar (kok_id, sak_id) values ($1, $2)', [sommar, talt])))
+    expect(await delar(sommar)).toEqual([brannare, kastrull, gas].sort())
+  })
+
+  it('ingen annan ser, ändrar eller lägger till i någon annans kök', async () => {
+    expect(await kokFor(B)).toEqual([])
+    expect((await som(B, (tx) => tx.query('select 1 from public.kokdelar'))).rows).toEqual([])
+    await expect(spara(B, sommar, 'Kapat', [])).rejects.toThrow(/Hittar inget kök/)
+    const bertils = await sak(B, 'Bertils gas')
+    await forvantaFel(som(B, (tx) => tx.query('insert into public.kokdelar (kok_id, sak_id) values ($1, $2)', [sommar, bertils])))
+    await forvantaFel(som(B, (tx) => tx.query(`insert into public.kokdelar (kok_id, sak_id, user_id) values ($1, $2, '${A}')`, [sommar, bertils])))
+    await forvantaFel(som(B, (tx) => tx.query(`insert into public.kok (namn, user_id) values ('Smugglat', '${A}')`)))
+    expect((await som(B, (tx) => tx.query(`update public.kok set namn = 'Bertils' where id = $1`, [sommar]))).affectedRows).toBe(0)
+    expect((await som(B, (tx) => tx.query('delete from public.kok where id = $1', [sommar]))).affectedRows).toBe(0)
+    expect((await som(B, (tx) => tx.query('delete from public.kokdelar where kok_id = $1', [sommar]))).affectedRows).toBe(0)
+    expect(await delar(sommar)).toEqual([brannare, kastrull, gas].sort())
+  })
+
+  it('ägaren kan inte lägga någon annans sak i sitt kök, ge bort köket eller ändra en del', async () => {
+    const bertils = await sak(B, 'Bertils sak till Annas kök')
+    const annasEgen = await sak(A, 'Annas kåsa till test')
+    await forvantaFel(som(A, (tx) => tx.query('insert into public.kokdelar (kok_id, sak_id) values ($1, $2)', [sommar, bertils])))
+    await forvantaFel(som(A, (tx) => tx.query(`update public.kok set user_id = '${B}' where id = $1`, [sommar])))
+    await forvantaFel(som(A, (tx) => tx.query('update public.kokdelar set sak_id = $1 where kok_id = $2', [annasEgen, sommar])))
+    expect(await delar(sommar)).toEqual([brannare, kastrull, gas].sort())
+  })
+
+  it('rättigheterna: RLS är på, anon har inga, och delarna går inte att ändra', async () => {
+    const har = async (roll: string, tabell: string, vad: string) =>
+      (await db.query<{ r: boolean }>(`select has_table_privilege($1, $2, $3) as r`, [roll, `public.${tabell}`, vad])).rows[0].r
+    for (const t of ['kok', 'kokdelar']) {
+      for (const r of ['select', 'insert', 'update', 'delete']) expect(await har('anon', t, r), `${t} ${r}`).toBe(false)
+      expect((await db.query(`select relrowsecurity from pg_class where oid = 'public.${t}'::regclass`)).rows).toEqual([{ relrowsecurity: true }])
+    }
+    expect(await har('authenticated', 'kokdelar', 'update')).toBe(false)
+    expect(await kanAnropa('anon', 'public.spara_kok(uuid, text, uuid[])')).toBe(false)
+  })
+
+  it('nyckeln stoppar en del från någon annans förråd även förbi RLS', async () => {
+    const bertils = await sak(B, 'Bertils kåsa')
+    await expect(db.query('insert into public.kokdelar (kok_id, sak_id, user_id) values ($1, $2, $3)', [sommar, bertils, A])).rejects.toThrow()
+    await expect(db.query('insert into public.kokdelar (kok_id, sak_id, user_id) values ($1, $2, $3)', [sommar, bertils, B])).rejects.toThrow()
+  })
+
+  it('anon når inga kök', async () => {
+    await forvantaFel(somAnon((tx) => tx.query('select 1 from public.kok')))
+    await forvantaFel(somAnon((tx) => tx.query('select 1 from public.kokdelar')))
+  })
+
+  it('en sak som tas bort eller flyttas ur Kök försvinner ur köket, och ett borttaget kök lämnar sakerna kvar', async () => {
+    const tandare = await sak(A, 'Annas tändare')
+    const spork = await sak(A, 'Annas spork')
+    const kok = await spara(A, null, 'Köket som tas bort', [tandare, spork, brannare])
+    await som(A, (tx) => tx.query('delete from public.forradssaker where id = $1', [tandare]))
+    await som(A, (tx) => tx.query(`update public.forradssaker set kategori = 'ovrigt' where id = $1`, [spork]))
+    expect(await delar(kok)).toEqual([brannare])
+    await som(A, (tx) => tx.query(`update public.forradssaker set kategori = 'kok' where id = $1`, [spork]))
+    expect(await delar(kok)).toEqual([brannare])
+    await som(A, (tx) => tx.query('delete from public.kok where id = $1', [kok]))
+    expect(await delar(kok)).toEqual([])
+    expect((await db.query('select 1 from public.forradssaker where id = any($1)', [[brannare, spork]])).rows).toHaveLength(2)
+  })
+
+  it('ett kök har högst 50 delar', async () => {
+    const fler: string[] = []
+    for (let i = 0; i < 51; i++) fler.push(await sak(A, `Kåsa ${i}`))
+    await expect(spara(A, null, 'För stort', fler)).rejects.toThrow(/högst 50/)
+    const kok = await spara(A, null, 'Fullt', fler.slice(0, 50))
+    await forvantaFel(som(A, (tx) => tx.query('insert into public.kokdelar (kok_id, sak_id) values ($1, $2)', [kok, fler[50]])))
+    await som(A, (tx) => tx.query('delete from public.forradssaker where id = any($1)', [fler]))
+    await som(A, (tx) => tx.query('delete from public.kok where id = $1', [kok]))
+  })
+
+  it('ett konto med kök går att ta bort, och köken försvinner med det', async () => {
+    const K = '00000000-0000-0000-0000-0000000000c3'
+    await db.query(`insert into auth.users (id, email) values ('${K}', 'egnakok@exempel.se')`)
+    const b = await sak(K, 'Brännare', 'kok', 'brannare')
+    await spara(K, null, 'Mitt kök', [b])
+    await db.query('delete from auth.users where id = $1', [K])
+    expect((await db.query('select 1 from public.kok where user_id = $1', [K])).rows).toHaveLength(0)
+  })
+})
+
+describe('egna kök: köken från kok_id flyttas', () => {
+  const fil = fs.readdirSync(path.join(import.meta.dirname, 'migrations')).find((f) => f.endsWith('_egna_kok.sql'))!
+  let gammal: PGlite
+  const id = (n: string) => `00000000-0000-0000-0000-0000000005${n}`
+
+  beforeAll(async () => {
+    gammal = await nyDatabas((f) => f < fil)
+    // Anna har två brännare med samma namn, båda med delar, och en ensam brännare. Bertil har ett komplett kök med gas.
+    await gammal.exec(`
+      insert into auth.users (id, email) values ('${A}', 'anna@exempel.se'), ('${B}', 'bertil@exempel.se');
+      insert into public.forradssaker (id, user_id, namn, kategori, underkategori, skapad) values
+        ('${id('01')}', '${A}', 'Primus Lite+', 'kok', 'brannare', '2026-01-01'),
+        ('${id('02')}', '${A}', 'primus lite+', 'kok', 'brannare', '2026-02-01'),
+        ('${id('03')}', '${A}', 'Ensam brännare', 'kok', 'brannare', '2026-01-01'),
+        ('${id('05')}', '${A}', 'Primus Lite+ (2)', 'kok', 'brannare', '2026-01-15'),
+        ('${id('06')}', '${A}', '${'Långt namn '.repeat(5)}', 'kok', 'komplett_kok', '2026-03-01'),
+        ('${id('04')}', '${B}', 'Trangia 27', 'kok', 'komplett_kok', '2026-01-01');
+      insert into public.forradssaker (id, user_id, namn, kategori, underkategori, kok_id) values
+        ('${id('11')}', '${A}', 'Kastrull', 'kok', 'kastrull', '${id('01')}'),
+        ('${id('12')}', '${A}', 'Gas', 'kok', 'bransle', '${id('01')}'),
+        ('${id('13')}', '${A}', 'Gas två', 'kok', 'bransle', '${id('02')}'),
+        ('${id('14')}', '${B}', 'Sprit', 'kok', 'bransle', '${id('04')}'),
+        ('${id('15')}', '${A}', 'Gas tre', 'kok', 'bransle', '${id('05')}'),
+        ('${id('16')}', '${A}', 'Gas fyra', 'kok', 'bransle', '${id('06')}');
+    `)
+    await korMigreringar(gammal, (f) => f >= fil)
+  })
+
+  it('varje brännare med delar blir ett kök med brännarens namn, och ett upptaget namn får en siffra', async () => {
+    const r = await gammal.query<{ user_id: string; namn: string; delar: string[] }>(`
+      select k.user_id, k.namn, array_agg(d.sak_id::text order by d.sak_id) as delar
+        from public.kok k join public.kokdelar d on d.kok_id = k.id group by k.id order by k.user_id, k.namn`)
+    expect(r.rows).toEqual([
+      { user_id: A, namn: 'Långt namn Långt namn Långt namn Långt n', delar: [id('06'), id('16')] },
+      { user_id: A, namn: 'Primus Lite+', delar: [id('01'), id('11'), id('12')] },
+      { user_id: A, namn: 'Primus Lite+ (2)', delar: [id('05'), id('15')] },
+      { user_id: A, namn: 'primus lite+ (3)', delar: [id('02'), id('13')] },
+      { user_id: B, namn: 'Trangia 27', delar: [id('04'), id('14')] },
+    ])
+  })
+
+  it('kok_id töms', async () => {
+    const r = await gammal.query('select 1 from public.forradssaker where kok_id is not null')
+    expect(r.rows).toHaveLength(0)
+  })
+})
+
 describe('grupper', () => {
   // Egna användare. Rut är vän med Sam, Tea och Ulf. Sam är också vän med Ulf. Vera är ingens vän.
   const RUT = '00000000-0000-0000-0000-0000000004a1'
@@ -5844,5 +6516,1153 @@ describe('att göra i turen', () => {
     // En borttagning skickar bara id, eftersom Realtime skickar borttagningar till alla som lyssnar.
     const r = await db.query<{ r: string }>(`select relreplident as r from pg_class where oid = 'public.uppgifter'::regclass`)
     expect(r.rows[0].r).toBe('d')
+  })
+})
+
+describe('mejl', () => {
+  // Egna användare: Ada och Bo har bekräftade adresser, Obekräftad har det inte.
+  const ADA = '00000000-0000-0000-0000-0000000005a1'
+  const BO = '00000000-0000-0000-0000-0000000005a2'
+  const OBEKRAFTAD = '00000000-0000-0000-0000-0000000005a3'
+
+  beforeAll(async () => {
+    await db.exec(`
+      insert into auth.users (id, email) values ('${ADA}', 'ada@exempel.se'), ('${BO}', 'bo@exempel.se');
+      insert into auth.users (id, email, email_confirmed_at) values ('${OBEKRAFTAD}', 'ny@exempel.se', null);
+    `)
+  })
+
+  /** En notis som databasen skapar, som triggrarna gör. Ger mejlstatusen. */
+  async function notis(till: string, typ = 'tillagd_i_tur') {
+    const r = await db.query<{ id: string; mejl: string | null }>(`insert into public.notiser (user_id, typ, text) values ($1, $2, 'Oscar lade till dig i Sarek') returning id, mejl`, [till, typ])
+    return r.rows[0]
+  }
+
+  const avregKod = async (vem: string) => (await db.query<{ kod: string }>('select public.avregistreringskod($1) as kod', [vem])).rows[0].kod
+
+  it('ger notisen ska för en bekräftad adress, och hoppar över obekräftade och sorter som inte mejlas', async () => {
+    expect((await notis(ADA)).mejl).toBe('ska')
+    expect((await notis(OBEKRAFTAD)).mejl).toBe('hoppas_over')
+    expect((await notis(ADA, 'gick_med')).mejl).toBeNull()
+  })
+
+  it('följer inställningen per sort, och bara ägaren läser och ändrar sina inställningar', async () => {
+    await som(BO, (tx) => tx.query(`insert into public.notisinstallningar (user_id, mejl_tillagd_i_tur) values ('${BO}', false)`))
+    expect((await notis(BO)).mejl).toBe('hoppas_over')
+    expect((await notis(BO, 'vanforfragan')).mejl).toBe('ska')
+    expect((await som(ADA, (tx) => tx.query(`select * from public.notisinstallningar where user_id = '${BO}'`))).rows).toEqual([])
+    const andrade = await som(ADA, (tx) => tx.query(`update public.notisinstallningar set mejl_tillagd_i_tur = true where user_id = '${BO}'`))
+    expect(andrade.affectedRows).toBe(0)
+    await forvantaFel(som(ADA, (tx) => tx.query(`insert into public.notisinstallningar (user_id) values ('${OBEKRAFTAD}')`)))
+    // Avregistreringen och koden går inte att ändra direkt.
+    await forvantaFel(som(BO, (tx) => tx.query(`update public.notisinstallningar set avregistrerad = null where user_id = '${BO}'`)))
+    await forvantaFel(som(BO, (tx) => tx.query(`update public.notisinstallningar set avregistreringskod = 'x' where user_id = '${BO}'`)))
+    // Mejlstatusen på notiserna går inte heller att ändra.
+    await forvantaFel(som(BO, (tx) => tx.query(`update public.notiser set mejl = 'ska' where user_id = '${BO}'`)))
+  })
+
+  it('avregistrera fungerar utan inloggning, bara med rätt kod och bara för den personen', async () => {
+    const kod = await avregKod(ADA)
+    expect(kod).toMatch(/^[0-9a-f]{48}$/)
+    expect(await kanAnropa('anon', 'public.avregistrera(text)')).toBe(true)
+    const fel = kod.slice(0, -1) + (kod.endsWith('0') ? '1' : '0')
+    await somAnon((tx) => tx.query(`select public.avregistrera('fel')`))
+    await somAnon((tx) => tx.query('select public.avregistrera($1)', [fel]))
+    expect((await db.query(`select 1 from public.notisinstallningar where avregistrerad is not null and user_id = '${ADA}'`)).rows).toHaveLength(0)
+    await somAnon((tx) => tx.query('select public.avregistrera($1)', [kod]))
+    const r = await db.query<{ user_id: string }>(`select user_id from public.notisinstallningar where avregistrerad is not null and user_id in ('${ADA}', '${BO}')`)
+    expect(r.rows).toEqual([{ user_id: ADA }])
+    expect((await notis(ADA)).mejl).toBe('hoppas_over')
+    // anon når inget annat.
+    await forvantaFel(somAnon((tx) => tx.query('select * from public.notisinstallningar')))
+    await forvantaFel(somAnon((tx) => tx.query('select public.mejl_pa_igen()')))
+    // Slå på igen, bara för sig själv.
+    await som(BO, (tx) => tx.query('select public.mejl_pa_igen()'))
+    expect((await db.query(`select 1 from public.notisinstallningar where avregistrerad is not null and user_id = '${ADA}'`)).rows).toHaveLength(1)
+    await som(ADA, (tx) => tx.query('select public.mejl_pa_igen()'))
+    expect((await notis(ADA)).mejl).toBe('ska')
+  })
+
+  it('kön hoppar över lästa, dolda och avregistrerade notiser och ger bara bekräftade adresser, och bara service_role når den', async () => {
+    expect(await kanAnropa('authenticated', 'public.mejlko(integer)')).toBe(false)
+    expect(await kanAnropa('authenticated', 'public.mejl_markera(uuid, boolean)')).toBe(false)
+    for (const f of ['public.mejlko(integer)', 'public.mejl_markera(uuid, boolean)']) {
+      const r = await db.query<{ ok: boolean }>("select has_function_privilege('service_role', $1, 'execute') as ok", [f])
+      expect(r.rows[0].ok, f).toBe(true)
+    }
+    const last = await notis(ADA)
+    await db.query('update public.notiser set last = now() where id = $1', [last.id])
+    const dold = await notis(ADA, 'vanforfragan')
+    const ko = await db.query<{ id: string; epost: string; kod: string }>('select * from public.mejlko(50)')
+    const ids = ko.rows.map((r) => r.id)
+    expect(ids).not.toContain(last.id)
+    expect(ids).not.toContain(dold.id)
+    const adresser = ko.rows.map((r) => r.epost)
+    expect(adresser).toContain('ada@exempel.se')
+    expect(adresser).not.toContain('ny@exempel.se')
+    const ada = ko.rows.find((r) => r.epost === 'ada@exempel.se')!
+    expect(ada.kod).toBe(await avregKod(ADA))
+    expect((await db.query<{ mejl: string }>('select mejl from public.notiser where id = $1', [last.id])).rows[0].mejl).toBe('hoppas_over')
+    // Raderna är lämnade: ett anrop till får dem inte igen.
+    expect((await db.query('select * from public.mejlko(50)')).rows).toEqual([])
+    expect((await db.query<{ mejl: string }>('select mejl from public.notiser where id = $1', [ada.id])).rows[0].mejl).toBe('skickas')
+    await db.query('select public.mejl_markera($1, true)', [ada.id])
+    expect((await db.query<{ mejl: string }>('select mejl from public.notiser where id = $1', [ada.id])).rows[0].mejl).toBe('skickat')
+    // Ett skickat mejl går inte att markera om.
+    await db.query('select public.mejl_markera($1, false)', [ada.id])
+    expect((await db.query<{ mejl: string }>('select mejl from public.notiser where id = $1', [ada.id])).rows[0].mejl).toBe('skickat')
+    for (const r of ko.rows.filter((x) => x.id !== ada.id)) await db.query('select public.mejl_markera($1, true)', [r.id])
+  })
+
+  it('försöker ett misslyckat mejl igen högst tre gånger, och en lämnad notis som aldrig besvarades igen', async () => {
+    const n = await notis(ADA)
+    for (let i = 0; i < 3; i++) {
+      const ko = await db.query<{ id: string }>('select id from public.mejlko(50)')
+      expect(ko.rows.map((r) => r.id), `försök ${i + 1}`).toContain(n.id)
+      for (const r of ko.rows) await db.query('select public.mejl_markera($1, $2)', [r.id, r.id !== n.id])
+    }
+    expect((await db.query<{ id: string }>('select id from public.mejlko(50)')).rows.map((r) => r.id)).not.toContain(n.id)
+    expect((await db.query<{ mejl: string }>('select mejl from public.notiser where id = $1', [n.id])).rows[0].mejl).toBe('hoppas_over')
+    // Lämnad för elva minuter sedan utan svar: försöks igen.
+    const h = await notis(ADA)
+    expect((await db.query<{ id: string }>('select id from public.mejlko(50)')).rows.map((r) => r.id)).toContain(h.id)
+    await db.query(`update public.notiser set mejl_lamnad = now() - interval '11 minutes' where id = $1`, [h.id])
+    expect((await db.query<{ id: string }>('select id from public.mejlko(50)')).rows.map((r) => r.id)).toContain(h.id)
+    await db.query('select public.mejl_markera($1, true)', [h.id])
+  })
+
+  it('kontrollerar valen och adressen igen när mejlet ska skickas', async () => {
+    const n = await notis(ADA)
+    await som(ADA, (tx) => tx.query(`insert into public.notisinstallningar (user_id, mejl_tillagd_i_tur) values ('${ADA}', false) on conflict (user_id) do update set mejl_tillagd_i_tur = false`))
+    expect((await db.query<{ id: string }>('select id from public.mejlko(50)')).rows.map((r) => r.id)).not.toContain(n.id)
+    await som(ADA, (tx) => tx.query(`update public.notisinstallningar set mejl_tillagd_i_tur = true where user_id = '${ADA}'`))
+    const m = await notis(ADA)
+    await db.query(`update auth.users set email_confirmed_at = null where id = '${ADA}'`)
+    expect((await db.query<{ id: string }>('select id from public.mejlko(50)')).rows.map((r) => r.id)).not.toContain(m.id)
+    await db.query(`update auth.users set email_confirmed_at = now() where id = '${ADA}'`)
+  })
+
+  it('stoppar de spärrade kolumnerna också när raden skapas, och mejlkolumnerna på notiserna', async () => {
+    const DORA = '00000000-0000-0000-0000-0000000005a5'
+    await db.query(`insert into auth.users (id, email) values ($1, 'dora@exempel.se')`, [DORA])
+    await forvantaFel(som(DORA, (tx) => tx.query(`insert into public.notisinstallningar (user_id, avregistrerad) values ('${DORA}', now())`)))
+    await forvantaFel(som(DORA, (tx) => tx.query(`insert into public.notisinstallningar (user_id, avregistreringskod) values ('${DORA}', 'kand')`)))
+    await forvantaFel(som(DORA, (tx) => tx.query(`update public.notiser set mejl_forsok = 0 where user_id = '${DORA}'`)))
+    await forvantaFel(som(DORA, (tx) => tx.query(`update public.notiser set mejl_lamnad = null where user_id = '${DORA}'`)))
+    expect(await kanAnropa('authenticated', 'public.avregistrera(text)')).toBe(true)
+  })
+
+  it('byter koden när mejlen slås på igen, så att en gammal länk inte stänger av dem', async () => {
+    const FIA = '00000000-0000-0000-0000-0000000005a6'
+    await db.query(`insert into auth.users (id, email) values ($1, 'fia@exempel.se')`, [FIA])
+    const gammal = await avregKod(FIA)
+    await somAnon((tx) => tx.query('select public.avregistrera($1)', [gammal]))
+    await som(FIA, (tx) => tx.query('select public.mejl_pa_igen()'))
+    const ny = await avregKod(FIA)
+    expect(ny).not.toBe(gammal)
+    await somAnon((tx) => tx.query('select public.avregistrera($1)', [gammal]))
+    expect((await db.query(`select 1 from public.notisinstallningar where user_id = '${FIA}' and avregistrerad is not null`)).rows).toEqual([])
+  })
+
+  it('skickar högst tio mejl per dygn till samma person, misslyckade inräknade', async () => {
+    const CILLA = '00000000-0000-0000-0000-0000000005a4'
+    await db.query(`insert into auth.users (id, email) values ($1, 'cilla@exempel.se')`, [CILLA])
+    const status: (string | null)[] = []
+    for (let i = 0; i < 12; i++) status.push((await notis(CILLA)).mejl)
+    expect(status.filter((s) => s === 'ska')).toHaveLength(10)
+    expect(status.slice(10)).toEqual(['hoppas_over', 'hoppas_over'])
+    // Misslyckas alla tio räknas de ändå, så att nästa omgång inte ger tio till.
+    const ko = await db.query<{ id: string; epost: string }>('select id, epost from public.mejlko(50)')
+    for (const r of ko.rows) await db.query('select public.mejl_markera($1, $2)', [r.id, r.epost !== 'cilla@exempel.se'])
+    expect((await notis(CILLA)).mejl).toBe('hoppas_over')
+  })
+
+  it('jobbet schemaläggs och anropar funktionen bara när något väntar och Vault har adressen och hemligheten', async () => {
+    expect((await db.query<{ command: string }>(`select command from cron.job where jobname = 'skicka-mejl'`)).rows).toEqual([{ command: 'select public.kor_mejlko()' }])
+    await db.exec('delete from net.anrop')
+    await db.query('select public.kor_mejlko()')
+    expect((await db.query('select * from net.anrop')).rows).toHaveLength(0)
+    await db.exec(`insert into vault.decrypted_secrets values ('skicka_mejl_url', 'https://exempel.supabase.co/functions/v1/skicka-mejl'), ('cron_hemlighet', 'hemligt')`)
+    await db.query('select public.kor_mejlko()')
+    const anrop = await db.query<{ url: string; headers: { Authorization: string } }>('select url, headers from net.anrop')
+    expect(anrop.rows).toEqual([{ url: 'https://exempel.supabase.co/functions/v1/skicka-mejl', headers: expect.objectContaining({ Authorization: 'Bearer hemligt' }) }])
+    await db.exec(`update public.notiser set mejl = 'skickat' where mejl in ('ska', 'fel'); delete from net.anrop`)
+    await db.query('select public.kor_mejlko()')
+    expect((await db.query('select * from net.anrop')).rows).toHaveLength(0)
+  })
+
+  it('har en kolumn för varje mejlval i appen (MEJLVAL i src/moduler/konto/logik/mejl.ts)', async () => {
+    const r = await db.query<{ k: string }>(`select column_name as k from information_schema.columns where table_schema = 'public' and table_name = 'notisinstallningar'`)
+    expect(r.rows.map((x) => x.k)).toEqual(expect.arrayContaining(MEJLVAL.map((m) => m.nyckel)))
+  })
+
+  it('inställningarna försvinner med kontot', async () => {
+    await db.query('delete from auth.users where id = $1', [BO])
+    expect((await db.query(`select 1 from public.notisinstallningar where user_id = '${BO}'`)).rows).toEqual([])
+  })
+})
+
+describe('påminnelser', () => {
+  // Pia äger turen och Per är med. Ulf är inte med.
+  const PIA = '00000000-0000-0000-0000-0000000006a1'
+  const PER = '00000000-0000-0000-0000-0000000006a2'
+  const ULF = '00000000-0000-0000-0000-0000000006a3'
+  let tur: string
+  let IDAG: string
+  let OM1: string
+  const idag = async () => (await db.query<{ d: string }>(`select to_char((now() at time zone 'Europe/Stockholm')::date, 'YYYY-MM-DD') as d`)).rows[0].d
+  const om = async (dagar: number) => (await db.query<{ d: string }>(`select to_char((now() at time zone 'Europe/Stockholm')::date + $1::int, 'YYYY-MM-DD') as d`, [dagar])).rows[0].d
+
+  beforeAll(async () => {
+    await db.exec(`insert into auth.users (id, email) values ('${PIA}', 'pia@exempel.se'), ('${PER}', 'per@exempel.se'), ('${ULF}', 'ulf@exempel.se')`)
+    tur = await skapaTur(PIA, 'Padjelanta')
+    const kod = await kodFor(tur)
+    await som(PER, (tx) => tx.query('select public.ga_med($1)', [kod]))
+    IDAG = await idag()
+    OM1 = await om(1)
+  })
+
+  const notiser = async (vem: string, typ: string) =>
+    (await db.query<{ text: string; lank: string; mejl: string | null }>('select text, lank, mejl from public.notiser where user_id = $1 and typ = $2 order by skapad', [vem, typ])).rows
+
+  it('är personliga: A ser inte B:s påminnelser och kan inte koppla en till en tur hen inte är med i', async () => {
+    await som(PER, (tx) => tx.query(`insert into public.paminnelser (tur_id, text, datum) values ($1, 'Boka tåget', $2)`, [tur, OM1]))
+    expect((await som(PIA, (tx) => tx.query('select * from public.paminnelser'))).rows).toEqual([])
+    expect((await som(PER, (tx) => tx.query('select text from public.paminnelser'))).rows).toEqual([{ text: 'Boka tåget' }])
+    await forvantaFel(som(ULF, (tx) => tx.query(`insert into public.paminnelser (tur_id, text, datum) values ($1, 'Smyg', $2)`, [tur, OM1])))
+    await forvantaFel(som(ULF, (tx) => tx.query(`insert into public.paminnelser (user_id, text, datum) values ('${PER}', 'Åt någon annan', $1)`, [OM1])))
+    const andrade = await som(PIA, (tx) => tx.query(`update public.paminnelser set text = 'Hackad' where user_id = '${PER}'`))
+    expect(andrade.affectedRows).toBe(0)
+    await forvantaFel(som(PER, (tx) => tx.query(`update public.paminnelser set skickad = now()`)))
+    await forvantaFel(somAnon((tx) => tx.query('select * from public.paminnelser')))
+  })
+
+  it('blir en notis den valda dagen, en gång, och jobbet går inte att anropa från appen', async () => {
+    expect(await kanAnropa('authenticated', 'public.dagliga_paminnelser()')).toBe(false)
+    await som(PIA, (tx) => tx.query(`insert into public.paminnelser (text, datum) values ('Köp gas', $1)`, [IDAG]))
+    await db.query('select public.dagliga_paminnelser()')
+    await db.query('select public.dagliga_paminnelser()')
+    const r = await notiser(PIA, 'paminnelse')
+    expect(r).toEqual([{ text: 'Påminnelse: Köp gas', lank: '/hem', mejl: 'ska' }])
+    // Pers påminnelse är till i morgon och har inte kommit än.
+    expect(await notiser(PER, 'paminnelse')).toEqual([])
+  })
+
+  it('påminner en vecka och en dag före avresan, en gång, och inte den som har lämnat turen', async () => {
+    await db.query('update public.turer set avresa = $1 where id = $2', [await om(7), tur])
+    await db.query('select public.dagliga_paminnelser()')
+    await db.query('select public.dagliga_paminnelser()')
+    // Nya användare utan sparade val får mejlen före avresan (20261207100000_installningar).
+    for (const vem of [PIA, PER]) expect(await notiser(vem, 'auto_paminnelse'), vem).toEqual([{ text: 'Padjelanta börjar om en vecka.', lank: `/tur/${tur}`, mejl: 'ska' }])
+    expect(await notiser(ULF, 'auto_paminnelse')).toEqual([])
+    // Per lämnar. Hans påminnelse finns kvar utan turen, och han får inget när turen börjar i morgon.
+    await db.query('delete from public.deltagare where tur_id = $1 and user_id = $2', [tur, PER])
+    expect((await db.query<{ tur_id: string | null }>(`select tur_id from public.paminnelser where user_id = '${PER}'`)).rows).toEqual([{ tur_id: null }])
+    await db.query('update public.turer set avresa = $1 where id = $2', [await om(1), tur])
+    await db.query('select public.dagliga_paminnelser()')
+    expect((await notiser(PIA, 'auto_paminnelse')).map((n) => n.text)).toEqual(['Padjelanta börjar om en vecka.', 'I morgon börjar Padjelanta.'])
+    // Notiserna om turen försvann när han lämnade den, som för alla notiser om en tur.
+    expect(await notiser(PER, 'auto_paminnelse')).toEqual([])
+  })
+
+  it('mejlar inte automatiska påminnelser till den som har stängt av dem', async () => {
+    await som(PIA, (tx) => tx.query(`insert into public.notisinstallningar (user_id, mejl_auto_paminnelser) values ('${PIA}', false)`))
+    await db.query('update public.turer set avresa = $1 where id = $2', [await om(7), tur])
+    await db.query(`delete from public.notiser where user_id = '${PIA}' and typ = 'auto_paminnelse'`)
+    await db.query('select public.dagliga_paminnelser()')
+    expect((await notiser(PIA, 'auto_paminnelse')).map((n) => n.mejl)).toEqual(['hoppas_over'])
+    await som(PIA, (tx) => tx.query(`update public.notisinstallningar set mejl_auto_paminnelser = true where user_id = '${PIA}'`))
+  })
+  it('påminner igen när avresan flyttas, men inte när dagarna eller reservdagarna ändras', async () => {
+    await db.query('update public.turer set avresa = $1 where id = $2', [await om(7), tur])
+    await db.query('select public.dagliga_paminnelser()')
+    await db.query('update public.turer set dagar = dagar + 2, reservdagar = reservdagar + 1 where id = $1', [tur])
+    await db.query('select public.dagliga_paminnelser()')
+    expect((await notiser(PIA, 'auto_paminnelse')).map((n) => n.text)).toEqual(['Padjelanta börjar om en vecka.'])
+    // Påminnelsen gällde ett tidigare datum (turen flyttades en vecka framåt efter att den kom). Inför det nya datumet
+    // kommer en ny.
+    await db.query(`update public.notiser set nyckel = replace(nyckel, $1, $2) where user_id = $3`, [await om(7), await om(0), PIA])
+    await db.query('select public.dagliga_paminnelser()')
+    expect((await notiser(PIA, 'auto_paminnelse')).map((n) => n.text)).toEqual(['Padjelanta börjar om en vecka.', 'Padjelanta börjar om en vecka.'])
+  })
+
+  it('städar lästa notiser äldre än 90 dagar och dolda förfrågningar äldre än 30 dagar', async () => {
+    const gammal = await db.query<{ id: string }>(`insert into public.notiser (user_id, typ, text, last, skapad) values ('${PIA}', 'gick_med', 'Gammal', now() - interval '91 days', now() - interval '100 days') returning id`)
+    const oläst = await db.query<{ id: string }>(`insert into public.notiser (user_id, typ, text, skapad) values ('${PIA}', 'gick_med', 'Oläst', now() - interval '100 days') returning id`)
+    const dold = await db.query<{ id: string }>(`insert into public.notiser (user_id, typ, text, skapad) values ('${PIA}', 'vanforfragan', 'Dold', now() - interval '31 days') returning id`)
+    await db.query('select public.dagliga_paminnelser()')
+    const kvar = await db.query<{ id: string }>('select id from public.notiser where id = any($1)', [[gammal.rows[0].id, oläst.rows[0].id, dold.rows[0].id]])
+    expect(kvar.rows.map((r) => r.id)).toEqual([oläst.rows[0].id])
+  })
+
+  it('schemaläggs kl. 05.00 UTC, och påminnelserna försvinner med kontot', async () => {
+    expect((await db.query(`select schedule, command from cron.job where jobname = 'paminnelser'`)).rows).toEqual([{ schedule: '0 5 * * *', command: 'select public.dagliga_paminnelser()' }])
+    await db.query('delete from auth.users where id = $1', [PER])
+    expect((await db.query(`select 1 from public.paminnelser where user_id = '${PER}'`)).rows).toEqual([])
+  })
+})
+
+describe('kopiera en tur', () => {
+  const KA = '00000000-0000-0000-0000-0000000001b1'
+  const KB = '00000000-0000-0000-0000-0000000001b2'
+  const KC = '00000000-0000-0000-0000-0000000001b3'
+  const KUTOM = '00000000-0000-0000-0000-0000000001b4'
+  let tur: string
+  let ka: string
+  let kb: string
+
+  const kopiera = (vem: string, kalla: string, namn = 'Fjälltur 2027', avresa: string | null = '2027-08-02') =>
+    som(vem, (tx) => tx.query<{ id: string }>('select public.kopiera_tur($1, $2, $3) as id', [kalla, namn, avresa])).then((r) => r.rows[0].id)
+  const rader = (sql: string, t: string) => db.query(sql, [t]).then((r) => r.rows)
+
+  beforeAll(async () => {
+    await db.exec(
+      `insert into auth.users (id, email) values ('${KA}', 'ka@exempel.se'), ('${KB}', 'kb@exempel.se'), ('${KC}', 'kc@exempel.se'), ('${KUTOM}', 'kutom@exempel.se');`,
+    )
+    tur = await skapaTur(KA, 'Kungsleden 2026')
+    await som(KA, (tx) => tx.query(`update public.turer set destination = 'Abisko', avresa = '2026-08-03', hemkomst = '2026-08-09', dagar = 5 where id = $1`, [tur]))
+    const kod = await kodFor(tur)
+    await som(KB, (tx) => tx.query('select public.ga_med($1)', [kod]))
+    await som(KC, (tx) => tx.query('select public.ga_med($1)', [kod]))
+    const d = await db.query<{ id: string; user_id: string }>('select id, user_id from public.deltagare where tur_id = $1', [tur])
+    ka = d.rows.find((x) => x.user_id === KA)!.id
+    kb = d.rows.find((x) => x.user_id === KB)!.id
+    const kc = d.rows.find((x) => x.user_id === KC)!.id
+    await som(KA, (tx) => tx.query(`update public.deltagare set roll = 'viewer' where id = $1`, [kc]))
+
+    await som(KA, async (tx) => {
+      await tx.query(`insert into public.etapper (tur_id, dag, fran, till, km, natt, boende, bokad, linje) values ($1, 1, 'Abisko', 'Abiskojaure', 15, 'Abiskojaure', 'stuga', true, '[[18.79, 68.35], [18.59, 68.29]]')`, [tur])
+      await tx.query(`insert into public.packrader (tur_id, namn, bars_av) values ($1, 'Annas tält', $2), ($1, 'Bertils kamera', $3)`, [tur, ka, kb])
+      await tx.query(`insert into public.packrader (tur_id, namn, gemensam, bars_av) values ($1, 'Kök', true, $2)`, [tur, kb])
+      await tx.query(`insert into public.packrader (tur_id, namn) values ($1, 'Karta')`, [tur])
+      const alla = await tx.query<{ id: string }>(`insert into public.packrader (tur_id, namn, alla) values ($1, 'Sovsäck', true) returning id`, [tur])
+      await tx.query(`insert into public.packstatus (packrad_id, deltagare_id, tur_id, packad, namn, vikt_g) values ($1, $2, $3, true, 'Min dunsäck', 900), ($1, $4, $3, true, 'Bertils säck', 1200)`, [alla.rows[0].id, ka, tur, kb])
+      const vara = await tx.query<{ id: string }>(`insert into public.varor (tur_id, namn, kcal_per_100g, ansvarig) values ($1, 'Havregryn', 370, $2) returning id`, [tur, kb])
+      const ratt = await tx.query<{ id: string }>(`insert into public.ratter (tur_id, namn) values ($1, 'Gröt') returning id`, [tur])
+      await tx.query(`insert into public.ingredienser (tur_id, ratt_id, vara_id, gram_per_portion) values ($1, $2, $3, 90)`, [tur, ratt.rows[0].id, vara.rows[0].id])
+      const m = await tx.query<{ id: string }>(`insert into public.maltider (tur_id, dag, maltid, ratt_id, bars_av) values ($1, 1, 'frukost', $2, $3) returning id`, [tur, ratt.rows[0].id, kb])
+      await tx.query(`insert into public.maltid_atare (maltid_id, deltagare_id, tur_id) values ($1, $2, $3)`, [m.rows[0].id, kb, tur])
+      await tx.query(`insert into public.uppgifter (tur_id, text, ansvarig, klart_till, klar) values ($1, 'Boka stugor', $2, '2026-06-01', true)`, [tur, kb])
+      await tx.query(`insert into public.anteckningar (tur_id, text) values ($1, 'Hemligt')`, [tur])
+    })
+    // Det som är känsligt eller hör till någon annan och aldrig ska följa med.
+    await som(KB, async (tx) => {
+      await tx.query('insert into public.kostbehov (deltagare_id, vegetarisk) values ($1, true)', [kb])
+      const v = await tx.query<{ id: string }>('select id from public.varor where tur_id = $1', [tur])
+      await tx.query('insert into public.inkop_klart (tur_id, deltagare_id, vara_id) values ($1, $2, $3)', [tur, kb, v.rows[0].id])
+      await tx.query(`insert into public.anteckningar (tur_id, text, privat) values ($1, 'Bertils privata', true)`, [tur])
+    })
+  })
+
+  const ingetKansligt = async (ny: string) => {
+    expect(await rader('select 1 from public.kostbehov k join public.deltagare d on d.id = k.deltagare_id where d.tur_id = $1', ny)).toEqual([])
+    expect(await rader('select 1 from public.inkop_klart where tur_id = $1', ny)).toEqual([])
+    expect(await rader('select 1 from public.anteckningar where tur_id = $1', ny)).toEqual([])
+  }
+
+  it('ger en ny tur där den som kopierar är ensam ägare, med nya datum', async () => {
+    const ny = await kopiera(KA, tur)
+    expect(ny).not.toBe(tur)
+    const t = await rader('select namn, destination, avresa::text, hemkomst::text, dagar from public.turer where id = $1', ny)
+    expect(t).toEqual([{ namn: 'Fjälltur 2027', destination: 'Abisko', avresa: '2027-08-02', hemkomst: '2027-08-08', dagar: 5 }])
+    expect(await rader('select user_id, roll from public.deltagare where tur_id = $1', ny)).toEqual([{ user_id: KA, roll: 'owner' }])
+    expect(await rader('select 1 from public.inbjudningar where tur_id = $1', ny)).toHaveLength(1)
+  })
+
+  it('tar med etapperna, packlistan, maten och Att göra men inte det som hör till andra', async () => {
+    const ny = await kopiera(KA, tur, 'Andra kopian')
+    const jag = (await rader('select id from public.deltagare where tur_id = $1', ny))[0].id
+    expect(await rader('select dag, km, bokad, linje from public.etapper where tur_id = $1', ny)).toEqual([
+      { dag: 1, km: '15.0', bokad: false, linje: [[18.79, 68.35], [18.59, 68.29]] },
+    ])
+    const pack = await rader('select namn, bars_av, gemensam, alla from public.packrader where tur_id = $1 order by namn', ny)
+    expect(pack).toEqual([
+      { namn: 'Annas tält', bars_av: jag, gemensam: false, alla: false },
+      { namn: 'Karta', bars_av: null, gemensam: false, alla: false },
+      { namn: 'Kök', bars_av: null, gemensam: true, alla: false },
+      { namn: 'Sovsäck', bars_av: null, gemensam: false, alla: true },
+    ])
+    expect(await rader('select namn, vikt_g, packad from public.packstatus where tur_id = $1', ny)).toEqual([{ namn: 'Min dunsäck', vikt_g: 900, packad: false }])
+    expect(await rader('select namn, ansvarig from public.varor where tur_id = $1', ny)).toEqual([{ namn: 'Havregryn', ansvarig: null }])
+    const m = await rader(
+      'select m.dag, m.maltid, m.bars_av, r.namn, r.tur_id = m.tur_id as samma from public.maltider m join public.ratter r on r.id = m.ratt_id where m.tur_id = $1',
+      ny,
+    )
+    expect(m).toEqual([{ dag: 1, maltid: 'frukost', bars_av: null, namn: 'Gröt', samma: true }])
+    const ingrediens = await rader('select i.gram_per_portion, v.tur_id = i.tur_id as samma from public.ingredienser i join public.varor v on v.id = i.vara_id where i.tur_id = $1', ny)
+    expect(ingrediens).toEqual([{ gram_per_portion: 90, samma: true }])
+    expect(await rader('select 1 from public.maltid_atare where tur_id = $1', ny)).toEqual([])
+    expect(await rader('select text, ansvarig, klart_till, klar from public.uppgifter where tur_id = $1', ny)).toEqual([{ text: 'Boka stugor', ansvarig: null, klart_till: null, klar: false }])
+    await ingetKansligt(ny)
+  })
+
+  it('en redigerare får med det hen själv bar och sin egen modell, inte ägarens', async () => {
+    const ny = await kopiera(KB, tur, 'Bertils kopia')
+    const jag = (await rader('select id from public.deltagare where tur_id = $1', ny))[0].id
+    expect(await rader('select namn, bars_av from public.packrader where tur_id = $1 order by namn', ny)).toEqual([
+      { namn: 'Bertils kamera', bars_av: jag },
+      { namn: 'Karta', bars_av: null },
+      { namn: 'Kök', bars_av: null },
+      { namn: 'Sovsäck', bars_av: null },
+    ])
+    expect(await rader('select namn, vikt_g, packad from public.packstatus where tur_id = $1', ny)).toEqual([{ namn: 'Bertils säck', vikt_g: 1200, packad: false }])
+    await ingetKansligt(ny)
+  })
+
+  it('en läsare kan kopiera turen till en egen tur, men inte ändra originalet', async () => {
+    const ny = await kopiera(KC, tur, 'Cillas kopia', null)
+    expect(await rader('select user_id, roll from public.deltagare where tur_id = $1', ny)).toEqual([{ user_id: KC, roll: 'owner' }])
+    expect(await rader('select avresa, hemkomst from public.turer where id = $1', ny)).toEqual([{ avresa: null, hemkomst: null }])
+    // Läsaren bar inget, så bara det gemensamma, det alla ska ha och det som ingen bar följer med.
+    expect((await rader('select namn from public.packrader where tur_id = $1 order by namn', ny)).map((r) => r.namn)).toEqual(['Karta', 'Kök', 'Sovsäck'])
+    expect(await rader('select 1 from public.packstatus where tur_id = $1', ny)).toEqual([])
+    await ingetKansligt(ny)
+    // Originalet är oförändrat, och läsaren kan fortfarande inte ändra det.
+    expect(await rader('select bokad from public.etapper where tur_id = $1', tur)).toEqual([{ bokad: true }])
+    expect(await rader('select klar from public.uppgifter where tur_id = $1', tur)).toEqual([{ klar: true }])
+    expect((await rader('select namn from public.packstatus where tur_id = $1 order by namn', tur)).map((r) => r.namn)).toEqual(['Bertils säck', 'Min dunsäck'])
+    const andrad = await som(KC, (tx) => tx.query('update public.etapper set km = 1 where tur_id = $1', [tur]))
+    expect(andrad.affectedRows).toBe(0)
+  })
+
+  it('den som inte är med i turen kan inte kopiera den, och anon kan inte anropa funktionen', async () => {
+    await forvantaFel(kopiera(KUTOM, tur))
+    await forvantaFel(somAnon((tx) => tx.query('select public.kopiera_tur($1, $2, null)', [tur, 'Stöld'])))
+    expect(await kanAnropa('anon', 'public.kopiera_tur(uuid, text, date)')).toBe(false)
+    expect(await kanAnropa('authenticated', 'public.kopiera_tur(uuid, text, date)')).toBe(true)
+  })
+
+  it('kräver ett namn med rimlig längd, och en nekad kopia lämnar ingen tur efter sig', async () => {
+    const fore = (await db.query('select count(*)::int as n from public.turer')).rows[0]
+    await forvantaFel(kopiera(KA, tur, '   '))
+    await forvantaFel(kopiera(KA, tur, 'x'.repeat(500)))
+    expect((await db.query('select count(*)::int as n from public.turer')).rows[0]).toEqual(fore)
+  })
+
+  it('en borttagen deltagare kan inte längre kopiera turen', async () => {
+    await som(KA, (tx) => tx.query('delete from public.deltagare where id = $1', [kb]))
+    await forvantaFel(kopiera(KB, tur))
+  })
+})
+
+describe('inställningar', () => {
+  const ISA = '00000000-0000-0000-0000-0000000007a1'
+  const IDA = '00000000-0000-0000-0000-0000000007a2'
+
+  beforeAll(async () => {
+    await db.exec(`insert into auth.users (id, email) values ('${ISA}', 'isa@exempel.se'), ('${IDA}', 'ida@exempel.se')`)
+  })
+
+  it('sparar utseendet på profilen, bara för en själv och bara giltiga val', async () => {
+    await som(ISA, (tx) => tx.query(`update public.profiler set tema = 'mork' where id = '${ISA}'`))
+    expect((await som(ISA, (tx) => tx.query(`select tema from public.profiler where id = '${ISA}'`))).rows).toEqual([{ tema: 'mork' }])
+    expect((await som(IDA, (tx) => tx.query(`select tema from public.profiler where id = '${ISA}'`))).rows).toEqual([])
+    const andrade = await som(IDA, (tx) => tx.query(`update public.profiler set tema = 'ljus' where id = '${ISA}'`))
+    expect(andrade.affectedRows).toBe(0)
+    await forvantaFel(som(ISA, (tx) => tx.query(`update public.profiler set tema = 'bla' where id = '${ISA}'`)))
+    await som(ISA, (tx) => tx.query(`update public.profiler set tema = null where id = '${ISA}'`))
+    await forvantaFel(somAnon((tx) => tx.query('select tema from public.profiler')))
+  })
+
+  it('stänger av alla mejl för den inloggade och bara den, och mejl_pa_igen slår på dem med valen kvar', async () => {
+    expect(await kanAnropa('anon', 'public.stang_av_mejl()')).toBe(false)
+    await forvantaFel(somAnon((tx) => tx.query('select public.stang_av_mejl()')))
+    await som(IDA, (tx) => tx.query(`insert into public.notisinstallningar (user_id, mejl_vanforfragan) values ('${IDA}', false)`))
+    await som(ISA, (tx) => tx.query('select public.stang_av_mejl()'))
+    await som(ISA, (tx) => tx.query('select public.stang_av_mejl()'))
+    const r = await db.query<{ user_id: string }>(`select user_id from public.notisinstallningar where avregistrerad is not null and user_id in ('${ISA}', '${IDA}')`)
+    expect(r.rows).toEqual([{ user_id: ISA }])
+    const n = await db.query<{ mejl: string }>(`insert into public.notiser (user_id, typ, text) values ($1, 'tillagd_i_tur', 'x') returning mejl`, [ISA])
+    expect(n.rows[0].mejl).toBe('hoppas_over')
+    await som(IDA, (tx) => tx.query('select public.stang_av_mejl()'))
+    await som(IDA, (tx) => tx.query('select public.mejl_pa_igen()'))
+    const val = await som(IDA, (tx) => tx.query(`select mejl_vanforfragan, avregistrerad from public.notisinstallningar where user_id = '${IDA}'`))
+    expect(val.rows).toEqual([{ mejl_vanforfragan: false, avregistrerad: null }])
+  })
+})
+
+describe('migreringen för kostbehov på profilen, mot befintliga deltagare', () => {
+  const fil = fs.readdirSync(path.join(import.meta.dirname, 'migrations')).find((f) => f.endsWith('_kostbehov_pa_profilen.sql'))!
+  let gammal: PGlite
+  const T = '00000000-0000-4000-8000-0000000000f1'
+
+  beforeAll(async () => {
+    gammal = await nyDatabas((f) => f < fil)
+    // B lades till i A:s tur innan migreringen, och Hunden och Utan konto har inget konto.
+    await gammal.exec(`
+      insert into auth.users (id, email) values ('${A}', 'anna@exempel.se'), ('${B}', 'bo@exempel.se');
+      insert into public.turer (id, namn, skapad_av) values ('${T}', 'Gammal tur', '${A}');
+      insert into public.deltagare (tur_id, user_id, namn, roll, typ) values
+        ('${T}', '${B}', 'Bo', 'editor', 'person'),
+        ('${T}', null, 'Utan konto', 'editor', 'person'), ('${T}', null, 'Hunden', 'editor', 'hund');
+    `)
+    await korMigreringar(gammal, (f) => f >= fil)
+  })
+
+  it('döljer profilens kostbehov för alla befintliga deltagare med konto tills de själva öppnar turen', async () => {
+    const r = await gammal.query<{ user_id: string; orsak: string }>(
+      `select d.user_id, h.orsak from public.profilkost_dold h join public.deltagare d on d.id = h.deltagare_id order by d.user_id`,
+    )
+    expect(r.rows).toEqual([
+      { user_id: A, orsak: 'tillagd' },
+      { user_id: B, orsak: 'tillagd' },
+    ])
+    await gammal.exec(`insert into public.profilkostbehov (user_id, vegansk) values ('${B}', true)`)
+    const somI = <R,>(vem: string, sql: string) =>
+      gammal.transaction(async (tx) => {
+        await tx.exec(`set local role authenticated; set local request.jwt.claim.sub = '${vem}';`)
+        return (await tx.query<R>(sql)).rows
+      })
+    const las = (vem: string) => somI<{ fran_profil: boolean }>(vem, `select fran_profil from public.kostbehov_i_tur('${T}')`)
+    expect(await las(A)).toEqual([])
+    expect(await somI<{ v: boolean }>(B, `select public.visa_profilkost_i_tur('${T}') v`)).toEqual([{ v: true }])
+    expect(await las(A)).toEqual([{ fran_profil: true }])
+  })
+})
+
+describe('migreringen för inställningar, mot befintliga rader', () => {
+  const fil = fs.readdirSync(path.join(import.meta.dirname, 'migrations')).find((f) => f.endsWith('_installningar.sql'))!
+  let gammal: PGlite
+
+  beforeAll(async () => {
+    gammal = await nyDatabas((f) => f < fil)
+    // A har aldrig ändrat något, B har slagit på mejlen före avresan och C har stängt av vänförfrågningarna.
+    await gammal.exec(`
+      insert into auth.users (id, email) values ('${A}', 'anna@exempel.se'), ('${B}', 'bo@exempel.se'), ('${C}', 'cia@exempel.se');
+      insert into public.notisinstallningar (user_id, mejl_auto_paminnelser) values ('${B}', true);
+      insert into public.notisinstallningar (user_id, mejl_vanforfragan) values ('${C}', false);
+    `)
+    await korMigreringar(gammal, (f) => f >= fil)
+  })
+
+  it('låter befintliga användare behålla sitt val för mejlen före avresan', async () => {
+    const r = await gammal.query<{ user_id: string; mejl_auto_paminnelser: boolean; mejl_vanforfragan: boolean }>(
+      `select user_id, mejl_auto_paminnelser, mejl_vanforfragan from public.notisinstallningar order by user_id`,
+    )
+    expect(r.rows).toEqual([
+      { user_id: A, mejl_auto_paminnelser: false, mejl_vanforfragan: true },
+      { user_id: B, mejl_auto_paminnelser: true, mejl_vanforfragan: true },
+      { user_id: C, mejl_auto_paminnelser: false, mejl_vanforfragan: false },
+    ])
+    const a = await gammal.query<{ mejl: string }>(`insert into public.notiser (user_id, typ, text) values ($1, 'auto_paminnelse', 'x') returning mejl`, [A])
+    expect(a.rows[0].mejl).toBe('hoppas_over')
+  })
+
+  it('slår på mejlen före avresan för nya användare', async () => {
+    await gammal.exec(`insert into auth.users (id, email) values ('${D}', 'dan@exempel.se')`)
+    const d = await gammal.query<{ mejl: string }>(`insert into public.notiser (user_id, typ, text) values ($1, 'auto_paminnelse', 'x') returning mejl`, [D])
+    expect(d.rows[0].mejl).toBe('ska')
+    await gammal.query(`insert into public.notisinstallningar (user_id) values ($1)`, [D])
+    expect((await gammal.query<{ v: boolean }>(`select mejl_auto_paminnelser as v from public.notisinstallningar where user_id = $1`, [D])).rows).toEqual([{ v: true }])
+  })
+})
+
+describe('om dig', () => {
+  const OLA = '00000000-0000-0000-0000-0000000008a1'
+  const OVE = '00000000-0000-0000-0000-0000000008a2'
+
+  beforeAll(async () => {
+    await db.exec(`insert into auth.users (id, email) values ('${OLA}', 'ola@exempel.se'), ('${OVE}', 'ove@exempel.se')`)
+    // Ola och Ove är med i samma tur och är vänner, och ändå ser Ove inget av Olas Om dig.
+    const tur = await skapaTur(OLA, 'Kungsleden')
+    const kod = await kodFor(tur)
+    await som(OVE, (tx) => tx.query('select public.ga_med($1)', [kod]))
+    await db.query(`insert into public.vanskap (user_a, user_b) values (least($1::uuid, $2::uuid), greatest($1::uuid, $2::uuid))`, [OLA, OVE])
+  })
+
+  it('sparas av ägaren och syns för ingen annan, inte i samma tur och inte för en vän', async () => {
+    await som(OLA, (tx) => tx.query(`update public.profiler set hemkommun = '2480', vandringsniva = 'van', modellval = 'dam' where id = '${OLA}'`))
+    expect((await som(OLA, (tx) => tx.query(`select hemkommun, vandringsniva, modellval from public.profiler where id = '${OLA}'`))).rows).toEqual([
+      { hemkommun: '2480', vandringsniva: 'van', modellval: 'dam' },
+    ])
+    expect((await som(OVE, (tx) => tx.query(`select hemkommun from public.profiler where id = '${OLA}'`))).rows).toEqual([])
+    const andrade = await som(OVE, (tx) => tx.query(`update public.profiler set hemkommun = '0180' where id = '${OLA}'`))
+    expect(andrade.affectedRows).toBe(0)
+    await forvantaFel(somAnon((tx) => tx.query('select hemkommun from public.profiler')))
+  })
+
+  it('har samma nycklar i checkarna som i appen', async () => {
+    for (const [villkor, lista] of [['profiler_vandringsniva', NIVAER], ['profiler_modellval', MODELLVAL]] as const) {
+      const r = await db.query<{ def: string }>('select pg_get_constraintdef(oid) as def from pg_constraint where conname = $1', [villkor])
+      expect([...r.rows[0].def.matchAll(/'([a-z_]+)'::text/g)].map((m) => m[1]), villkor).toEqual(lista.map((n) => n.nyckel))
+    }
+  })
+
+  it('stoppar ogiltiga värden och går att tömma', async () => {
+    await forvantaFel(som(OLA, (tx) => tx.query(`update public.profiler set hemkommun = 'Umeå' where id = '${OLA}'`)))
+    await forvantaFel(som(OLA, (tx) => tx.query(`update public.profiler set hemkommun = '248' where id = '${OLA}'`)))
+    await forvantaFel(som(OLA, (tx) => tx.query(`update public.profiler set vandringsniva = 'expert' where id = '${OLA}'`)))
+    await forvantaFel(som(OLA, (tx) => tx.query(`update public.profiler set modellval = 'barn' where id = '${OLA}'`)))
+    await som(OLA, (tx) => tx.query(`update public.profiler set hemkommun = null, vandringsniva = null, modellval = null where id = '${OLA}'`))
+    expect((await db.query(`select hemkommun, vandringsniva, modellval from public.profiler where id = '${OLA}'`)).rows).toEqual([
+      { hemkommun: null, vandringsniva: null, modellval: null },
+    ])
+  })
+})
+
+describe('kostbehov på profilen', () => {
+  const KIA = '00000000-0000-0000-0000-0000000009a1'
+  const KAJ = '00000000-0000-0000-0000-0000000009a2'
+  const KIM = '00000000-0000-0000-0000-0000000009a3'
+  let tT = ''
+  let tU = ''
+  let kiaT = ''
+  let kiaU = ''
+
+  type Rad = { deltagare_id: string; vegetarisk: boolean; utan: string[]; fran_profil: boolean }
+  const iTur = async (vem: string, tur: string) =>
+    (await som(vem, (tx) => tx.query<Rad>('select deltagare_id, vegetarisk, utan, fran_profil from public.kostbehov_i_tur($1) order by deltagare_id', [tur]))).rows
+  const deltagareFor = async (tur: string, vem: string) =>
+    (await db.query<{ id: string }>('select id from public.deltagare where tur_id = $1 and user_id = $2', [tur, vem])).rows[0].id
+
+  beforeAll(async () => {
+    await db.exec(`insert into auth.users (id, email) values ('${KIA}', 'kia@exempel.se'), ('${KAJ}', 'kaj@exempel.se'), ('${KIM}', 'kim@exempel.se')`)
+    // Kaj äger T och U, och Kia är med i båda. Kim är inte med i någon.
+    tT = await skapaTur(KAJ, 'Tur T')
+    tU = await skapaTur(KAJ, 'Tur U')
+    for (const tur of [tT, tU]) {
+      const kod = await kodFor(tur)
+      await som(KIA, (tx) => tx.query('select public.ga_med($1)', [kod]))
+    }
+    kiaT = await deltagareFor(tT, KIA)
+    kiaU = await deltagareFor(tU, KIA)
+    await som(KIA, (tx) => tx.query(`insert into public.profilkostbehov (vegetarisk, utan) values (true, '{notter}')`))
+  })
+
+  it('läses bara av ägaren direkt, inte av någon i samma tur', async () => {
+    expect((await som(KIA, (tx) => tx.query('select vegetarisk from public.profilkostbehov'))).rows).toEqual([{ vegetarisk: true }])
+    expect((await som(KAJ, (tx) => tx.query('select * from public.profilkostbehov'))).rows).toEqual([])
+    expect((await som(KIM, (tx) => tx.query('select * from public.profilkostbehov'))).rows).toEqual([])
+    const andrade = await som(KAJ, (tx) => tx.query(`update public.profilkostbehov set vegansk = true where user_id = '${KIA}'`))
+    expect(andrade.affectedRows).toBe(0)
+    await forvantaFel(som(KAJ, (tx) => tx.query(`insert into public.profilkostbehov (user_id) values ('${KIA}')`)))
+    await forvantaFel(somAnon((tx) => tx.query('select * from public.profilkostbehov')))
+  })
+
+  it('syns för deltagarna i turen genom kostbehov_i_tur, men inte för den som inte är med', async () => {
+    expect(await iTur(KAJ, tT)).toEqual([{ deltagare_id: kiaT, vegetarisk: true, utan: ['notter'], fran_profil: true }])
+    expect(await iTur(KIM, tT)).toEqual([])
+    expect(await kanAnropa('anon', 'public.kostbehov_i_tur(uuid)')).toBe(false)
+  })
+
+  it('kan döljas i en tur, bara av personen själv, och syns fortfarande i en annan tur', async () => {
+    await forvantaFel(som(KAJ, (tx) => tx.query('insert into public.profilkost_dold (deltagare_id) values ($1)', [kiaT])))
+    await som(KIA, (tx) => tx.query('insert into public.profilkost_dold (deltagare_id) values ($1)', [kiaT]))
+    expect((await som(KAJ, (tx) => tx.query('select * from public.profilkost_dold'))).rows).toEqual([])
+    expect(await iTur(KAJ, tT)).toEqual([])
+    expect((await iTur(KAJ, tU)).map((r) => r.deltagare_id)).toEqual([kiaU])
+    await som(KIA, (tx) => tx.query('delete from public.profilkost_dold where deltagare_id = $1', [kiaT]))
+    expect((await iTur(KAJ, tT)).map((r) => r.fran_profil)).toEqual([true])
+  })
+
+  it('går efter turens egen rad, som fungerar som förut', async () => {
+    await som(KIA, (tx) => tx.query(`insert into public.kostbehov (deltagare_id, vegansk, utan, samtycke_tid) values ($1, true, '{agg}', now())`, [kiaT]))
+    expect(await iTur(KAJ, tT)).toEqual([{ deltagare_id: kiaT, vegetarisk: false, utan: ['agg'], fran_profil: false }])
+    expect((await iTur(KAJ, tU)).map((r) => r.fran_profil)).toEqual([true])
+    await som(KIA, (tx) => tx.query('delete from public.kostbehov where deltagare_id = $1', [kiaT]))
+  })
+
+  it('läses också av en läsare i turen', async () => {
+    await som(KAJ, (tx) => tx.query(`update public.deltagare set roll = 'viewer' where id = $1`, [kiaU]))
+    expect((await iTur(KIA, tU)).map((r) => r.deltagare_id)).toEqual([kiaU])
+  })
+
+  it('sätter tiden för samtycket och går inte att flytta till någon annan', async () => {
+    await db.query(`update public.profilkostbehov set samtycke_tid = '2020-01-01' where user_id = $1`, [KIA])
+    expect((await db.query<{ ny: boolean }>(`select samtycke_tid > '2021-01-01' as ny from public.profilkostbehov where user_id = $1`, [KIA])).rows).toEqual([{ ny: true }])
+    await forvantaFel(som(KIA, (tx) => tx.query(`update public.profilkostbehov set user_id = '${KIM}' where user_id = '${KIA}'`)))
+    await forvantaFel(som(KIA, (tx) => tx.query(`update public.profilkostbehov set utan = '{akta}' where user_id = '${KIA}'`)))
+  })
+
+  it('syns inte längre för turen när personen tas bort ur den, och dolda rader försvinner med deltagaren', async () => {
+    await som(KIA, (tx) => tx.query('insert into public.profilkost_dold (deltagare_id) values ($1)', [kiaU]))
+    await som(KAJ, (tx) => tx.query('delete from public.deltagare where id = $1', [kiaT]))
+    expect(await iTur(KAJ, tT)).toEqual([])
+    await som(KAJ, (tx) => tx.query('delete from public.deltagare where id = $1', [kiaU]))
+    expect((await db.query('select * from public.profilkost_dold where deltagare_id = $1', [kiaU])).rows).toEqual([])
+    // Kia själv når inte längre turen.
+    expect(await iTur(KIA, tU)).toEqual([])
+  })
+
+  it('är dolda för en tur där en vän lade till en, tills man själv öppnar turen', async () => {
+    await db.query(`insert into public.vanskap (user_a, user_b) values (least($1::uuid, $2::uuid), greatest($1::uuid, $2::uuid)) on conflict do nothing`, [KIA, KAJ])
+    const tur = await skapaTur(KAJ, 'Tur med vän')
+    await som(KAJ, (tx) => tx.query('select public.lagg_till_vanner($1, $2)', [tur, [KIA]]))
+    const kia = await deltagareFor(tur, KIA)
+    expect(await iTur(KAJ, tur)).toEqual([])
+    expect((await som(KIA, (tx) => tx.query('select orsak from public.profilkost_dold where deltagare_id = $1', [kia]))).rows).toEqual([{ orsak: 'tillagd' }])
+    // Kaj kan inte visa dem åt Kia, och funktionen gör ingenting för Kaj.
+    const borta = await som(KAJ, (tx) => tx.query('delete from public.profilkost_dold where deltagare_id = $1', [kia]))
+    expect(borta.affectedRows).toBe(0)
+    expect((await som(KAJ, (tx) => tx.query<{ v: boolean }>('select public.visa_profilkost_i_tur($1) v', [tur]))).rows[0].v).toBe(false)
+    expect(await iTur(KAJ, tur)).toEqual([])
+    // Kia sätter aldrig 'tillagd' själv.
+    await forvantaFel(som(KIA, (tx) => tx.query(`update public.profilkost_dold set orsak = 'tillagd' where deltagare_id = $1`, [kia])))
+    // Första gången Kia öppnar turen visas de, och appen får veta det. Andra gången händer inget.
+    expect((await som(KIA, (tx) => tx.query<{ v: boolean }>('select public.visa_profilkost_i_tur($1) v', [tur]))).rows[0].v).toBe(true)
+    expect((await iTur(KAJ, tur)).map((r) => [r.deltagare_id, r.fran_profil])).toEqual([[kia, true]])
+    expect((await som(KIA, (tx) => tx.query<{ v: boolean }>('select public.visa_profilkost_i_tur($1) v', [tur]))).rows[0].v).toBe(false)
+  })
+
+  it('ändras aldrig automatiskt när man själv har dolt dem', async () => {
+    const tur = await skapaTur(KAJ, 'Tur med eget val')
+    const kod = await kodFor(tur)
+    await som(KIA, (tx) => tx.query('select public.ga_med($1)', [kod]))
+    const kia = await deltagareFor(tur, KIA)
+    await forvantaFel(som(KIA, (tx) => tx.query(`insert into public.profilkost_dold (deltagare_id, orsak) values ($1, 'tillagd')`, [kia])))
+    await som(KIA, (tx) => tx.query('insert into public.profilkost_dold (deltagare_id) values ($1)', [kia]))
+    expect((await som(KIA, (tx) => tx.query<{ v: boolean }>('select public.visa_profilkost_i_tur($1) v', [tur]))).rows[0].v).toBe(false)
+    expect(await iTur(KAJ, tur)).toEqual([])
+    expect((await som(KIA, (tx) => tx.query('select orsak from public.profilkost_dold where deltagare_id = $1', [kia]))).rows).toEqual([{ orsak: 'eget' }])
+  })
+
+  it('kan inte döljas igen av ägaren med en update av user_id', async () => {
+    await db.query(`insert into public.vanskap (user_a, user_b) values (least($1::uuid, $2::uuid), greatest($1::uuid, $2::uuid)) on conflict do nothing`, [KIA, KAJ])
+    const tur = await skapaTur(KAJ, 'Tur med update')
+    await som(KAJ, (tx) => tx.query('select public.lagg_till_vanner($1, $2)', [tur, [KIA]]))
+    const kia = await deltagareFor(tur, KIA)
+    await som(KIA, (tx) => tx.query('select public.visa_profilkost_i_tur($1)', [tur]))
+    await som(KAJ, (tx) => tx.query('update public.deltagare set user_id = user_id where id = $1', [kia]))
+    expect((await iTur(KAJ, tur)).map((r) => [r.deltagare_id, r.fran_profil])).toEqual([[kia, true]])
+  })
+
+  it('ger falskt när turen har en egen rad eller profilen saknar kostbehov', async () => {
+    await db.query(`insert into public.vanskap (user_a, user_b) values (least($1::uuid, $2::uuid), greatest($1::uuid, $2::uuid)) on conflict do nothing`, [KIM, KAJ])
+    const tur = await skapaTur(KAJ, 'Tur för Kim')
+    await som(KAJ, (tx) => tx.query('select public.lagg_till_vanner($1, $2)', [tur, [KIM]]))
+    // Kim har inga kostbehov på profilen: döljningen tas bort, men det finns inget att säga.
+    expect((await som(KIM, (tx) => tx.query<{ v: boolean }>('select public.visa_profilkost_i_tur($1) v', [tur]))).rows[0].v).toBe(false)
+    expect((await som(KIM, (tx) => tx.query('select 1 from public.profilkost_dold'))).rows).toEqual([])
+  })
+
+  it('syns när man själv tar över en person utan konto, men aldrig för en person utan konto eller en hund', async () => {
+    const tur = await skapaTur(KAJ, 'Tur med hund')
+    const ids = await som(KAJ, (tx) =>
+      tx.query<{ id: string }>(`insert into public.deltagare (tur_id, namn, typ) values ($1, 'Kia utan konto', 'person'), ($1, 'Hunden', 'hund') returning id`, [tur]),
+    )
+    expect(await iTur(KAJ, tur)).toEqual([])
+    const kod = await kodFor(tur)
+    await som(KIA, (tx) => tx.query('select public.ga_med($1, $2)', [kod, ids.rows[0].id]))
+    expect((await iTur(KAJ, tur)).map((r) => [r.deltagare_id, r.fran_profil])).toEqual([[ids.rows[0].id, true]])
+  })
+
+  it('ger ingenting för en tur man inte är med i eller ett okänt id', async () => {
+    expect(await iTur(KIM, tU)).toEqual([])
+    expect(await iTur(KAJ, crypto.randomUUID())).toEqual([])
+  })
+
+  it('tas bort av ägaren, vilket återkallar samtycket', async () => {
+    await som(KIA, (tx) => tx.query('delete from public.profilkostbehov'))
+    expect((await db.query('select * from public.profilkostbehov where user_id = $1', [KIA])).rows).toEqual([])
+  })
+})
+
+describe('alltid med', () => {
+  const ALA = '00000000-0000-0000-0000-000000000aa1'
+  const ALB = '00000000-0000-0000-0000-000000000aa2'
+  const ALC = '00000000-0000-0000-0000-000000000aa3'
+  let tur = ''
+  let annan = ''
+  let alaSak = ''
+
+  const deltagareFor = async (t: string, vem: string) =>
+    (await db.query<{ id: string }>('select id from public.deltagare where tur_id = $1 and user_id = $2', [t, vem])).rows[0]?.id
+  const privat = async (vem: string, t: string) =>
+    (await som(vem, (tx) => tx.query<{ deltagare_id: string; vikt_g: string }>('select deltagare_id, vikt_g::text from public.privat_vikt_i_tur($1) order by deltagare_id', [t]))).rows
+
+  beforeAll(async () => {
+    await db.exec(`insert into auth.users (id, email) values ('${ALA}', 'ala@exempel.se'), ('${ALB}', 'alb@exempel.se'), ('${ALC}', 'alc@exempel.se')`)
+    // Alb äger turen och Ala är med. Alc är inte med. Ala har en egen tur som Alb inte är med i.
+    tur = await skapaTur(ALB, 'Tur med privata saker')
+    annan = await skapaTur(ALC, 'Alcs tur')
+    const kod = await kodFor(tur)
+    await som(ALA, (tx) => tx.query('select public.ga_med($1)', [kod]))
+    const r = await som(ALA, (tx) =>
+      tx.query<{ id: string }>(`insert into public.alltid_med (namn, typ, vikt_g) values ('Medicin', 'medicin', 40), ('Glasögon', 'ovrigt', 80), ('Plåster', 'ovrigt', null) returning id`),
+    )
+    alaSak = r.rows[0].id
+  })
+
+  it('syns bara för ägaren, också för ägaren av en tur där hen är med', async () => {
+    expect((await som(ALA, (tx) => tx.query('select namn from public.alltid_med order by namn'))).rows.map((r) => (r as { namn: string }).namn)).toEqual(['Glasögon', 'Medicin', 'Plåster'])
+    expect((await som(ALB, (tx) => tx.query('select * from public.alltid_med'))).rows).toEqual([])
+    expect((await som(ALB, (tx) => tx.query(`update public.alltid_med set namn = 'x' where id = $1`, [alaSak]))).affectedRows).toBe(0)
+    expect((await som(ALB, (tx) => tx.query('delete from public.alltid_med where id = $1', [alaSak]))).affectedRows).toBe(0)
+    await forvantaFel(som(ALB, (tx) => tx.query(`insert into public.alltid_med (user_id, namn) values ($1, 'Smygsak')`, [ALA])))
+    await forvantaFel(som(ALA, (tx) => tx.query(`update public.alltid_med set user_id = $1 where id = $2`, [ALB, alaSak])))
+    await forvantaFel(somAnon((tx) => tx.query('select * from public.alltid_med')))
+    await forvantaFel(somAnon((tx) => tx.query('select * from public.alltid_med_packad')))
+  })
+
+  it('bockas bara av ägaren och bara i en tur där hen är med', async () => {
+    const ala = await deltagareFor(tur, ALA)
+    const alb = await deltagareFor(tur, ALB)
+    await som(ALA, (tx) => tx.query('insert into public.alltid_med_packad (sak_id, deltagare_id) values ($1, $2)', [alaSak, ala]))
+    expect((await som(ALB, (tx) => tx.query('select * from public.alltid_med_packad'))).rows).toEqual([])
+    // Alb kan inte bocka Alas sak, varken på sin egen eller på Alas deltagare.
+    await forvantaFel(som(ALB, (tx) => tx.query('insert into public.alltid_med_packad (sak_id, deltagare_id) values ($1, $2)', [alaSak, alb])))
+    await forvantaFel(som(ALB, (tx) => tx.query('insert into public.alltid_med_packad (sak_id, deltagare_id, user_id) values ($1, $2, $3)', [alaSak, ala, ALA])))
+    expect((await som(ALB, (tx) => tx.query('delete from public.alltid_med_packad'))).affectedRows).toBe(0)
+    // Ala kan inte bocka på någon annans deltagare eller i en tur hen inte är med i.
+    await forvantaFel(som(ALA, (tx) => tx.query('insert into public.alltid_med_packad (sak_id, deltagare_id) values ($1, $2)', [alaSak, alb])))
+    const alc = await deltagareFor(annan, ALC)
+    await forvantaFel(som(ALA, (tx) => tx.query('insert into public.alltid_med_packad (sak_id, deltagare_id) values ($1, $2)', [alaSak, alc])))
+  })
+
+  it('ger andra i turen bara summan av vikten, och ingen utanför turen', async () => {
+    const ala = await deltagareFor(tur, ALA)
+    expect(await privat(ALB, tur)).toEqual([{ deltagare_id: ala, vikt_g: '120' }])
+    expect(await privat(ALA, tur)).toEqual([{ deltagare_id: ala, vikt_g: '120' }])
+    expect(await privat(ALC, tur)).toEqual([])
+    await forvantaFel(somAnon((tx) => tx.query('select * from public.privat_vikt_i_tur($1)', [tur])))
+  })
+
+  it('ger ingen rad för den som bara har saker utan vikt', async () => {
+    const t = await skapaTur(ALC, 'Utan vikter')
+    await som(ALC, (tx) => tx.query(`insert into public.alltid_med (namn) values ('Utan vikt')`))
+    expect(await privat(ALC, t)).toEqual([])
+  })
+
+  it('följer inte med när turen kopieras eller sparas som packlista', async () => {
+    await som(ALA, (tx) => tx.query(`select public.kopiera_tur($1, 'Kopia', null)`, [tur]))
+    await som(ALA, (tx) => tx.query(`select public.spara_packmall($1, 'Min mall')`, [tur]))
+    expect((await db.query(`select 1 from public.packrader where namn in ('Medicin', 'Glasögon', 'Plåster')`)).rows).toEqual([])
+    expect((await db.query(`select 1 from public.packmallrader where namn in ('Medicin', 'Glasögon', 'Plåster')`)).rows).toEqual([])
+  })
+
+  it('låter ägaren ändra och ta bort sitt eget, men aldrig flytta en bock', async () => {
+    const ala = await deltagareFor(tur, ALA)
+    const alb = await deltagareFor(tur, ALB)
+    const r = await som(ALA, (tx) => tx.query<{ id: string }>(`insert into public.alltid_med (namn, vikt_g) values ('Tillfällig', 5) returning id`))
+    const sak = r.rows[0].id
+    expect((await som(ALA, (tx) => tx.query(`update public.alltid_med set namn = 'Ny', vikt_g = 6 where id = $1`, [sak]))).affectedRows).toBe(1)
+    await som(ALA, (tx) => tx.query('insert into public.alltid_med_packad (sak_id, deltagare_id) values ($1, $2)', [sak, ala]))
+    await forvantaFel(som(ALA, (tx) => tx.query('update public.alltid_med_packad set deltagare_id = $1 where sak_id = $2', [alb, sak])))
+    expect((await som(ALA, (tx) => tx.query('delete from public.alltid_med_packad where sak_id = $1', [sak]))).affectedRows).toBe(1)
+    expect((await som(ALA, (tx) => tx.query('delete from public.alltid_med where id = $1', [sak]))).affectedRows).toBe(1)
+    // Alb kan inte bocka sin egen sak på Alas deltagare.
+    const albSak = (await som(ALB, (tx) => tx.query<{ id: string }>(`insert into public.alltid_med (namn) values ('Albs sak') returning id`))).rows[0].id
+    await forvantaFel(som(ALB, (tx) => tx.query('insert into public.alltid_med_packad (sak_id, deltagare_id) values ($1, $2)', [albSak, ala])))
+    await som(ALB, (tx) => tx.query('delete from public.alltid_med where id = $1', [albSak]))
+  })
+
+  it('tar bort summan när man själv lämnar turen', async () => {
+    const t = await skapaTur(ALB, 'Tur att lämna')
+    const kod = await kodFor(t)
+    await som(ALA, (tx) => tx.query('select public.ga_med($1)', [kod]))
+    expect(await privat(ALB, t)).toHaveLength(1)
+    const ala = await deltagareFor(t, ALA)
+    await som(ALA, (tx) => tx.query('delete from public.deltagare where id = $1', [ala]))
+    expect(await privat(ALB, t)).toEqual([])
+  })
+
+  it('har samma typer i checken som i appen', async () => {
+    const r = await db.query<{ def: string }>(`select pg_get_constraintdef(oid) as def from pg_constraint where conname = 'alltid_med_typ'`)
+    expect([...r.rows[0].def.matchAll(/'([a-z_]+)'::text/g)].map((m) => m[1])).toEqual(ALLTID_MED_TYPER.map((t) => t.nyckel))
+  })
+
+  it('stoppar felaktiga värden och den 51:a saken', async () => {
+    for (const varden of [`('', 'ovrigt', null)`, `('${'x'.repeat(61)}', 'ovrigt', null)`, `('Mat', 'mat', null)`, `('Minus', 'ovrigt', -1)`]) {
+      await forvantaFel(som(ALB, (tx) => tx.query(`insert into public.alltid_med (namn, typ, vikt_g) values ${varden}`)))
+    }
+    await som(ALB, (tx) => tx.query(`insert into public.alltid_med (namn) select 'Sak ' || g from generate_series(1, 50) g`))
+    await forvantaFel(som(ALB, (tx) => tx.query(`insert into public.alltid_med (namn) values ('Sak 51')`)))
+  })
+
+  it('tar bort bockarna och summan när deltagaren tas bort ur turen', async () => {
+    const ala = await deltagareFor(tur, ALA)
+    await som(ALB, (tx) => tx.query('delete from public.deltagare where id = $1', [ala]))
+    expect((await db.query('select 1 from public.alltid_med_packad where deltagare_id = $1', [ala])).rows).toEqual([])
+    expect(await privat(ALB, tur)).toEqual([])
+    expect(await privat(ALA, tur)).toEqual([])
+  })
+})
+
+describe('Hela turen i matplanen', () => {
+  const HA = '00000000-0000-0000-0000-0000000002e1'
+  const HB = '00000000-0000-0000-0000-0000000002e2'
+  const HC = '00000000-0000-0000-0000-0000000002e3'
+  const HUTOM = '00000000-0000-0000-0000-0000000002e4'
+  let tur: string
+  let ratt: string
+  let lasaren: string
+
+  const rader = (sql: string, params: unknown[]) => db.query(sql, params).then((r) => r.rows)
+  const lagg = (vem: string, dag: number | null, maltid: string, reservdag = false) =>
+    som(vem, (tx) =>
+      tx.query<{ id: string }>('insert into public.maltider (tur_id, dag, reservdag, maltid, ratt_id) values ($1, $2, $3, $4, $5) returning id', [tur, dag, reservdag, maltid, ratt]),
+    ).then((r) => r.rows[0].id)
+  const spara = (vem: string, dag: number | null, maltid: string, delad: boolean, namn = 'Choklad') =>
+    som(vem, (tx) =>
+      tx.query<{ id: string }>(
+        `select public.spara_egen_ratt($1::uuid, null, $2, '[{"vara": "Mjölkchoklad", "mangd": 10, "enhet": "st", "gram": 20}]'::jsonb, $3::int, $4::text, 0, false, $5) as id`,
+        [tur, namn, dag, maltid, delad],
+      ),
+    ).then((r) => r.rows[0].id)
+
+  beforeAll(async () => {
+    await db.exec(
+      `insert into auth.users (id, email) values ('${HA}', 'ha@exempel.se'), ('${HB}', 'hb@exempel.se'), ('${HC}', 'hc@exempel.se'), ('${HUTOM}', 'hutom@exempel.se');`,
+    )
+    tur = await skapaTur(HA, 'Tur med snacks')
+    await som(HA, (tx) => tx.query('update public.turer set dagar = 3, reservdagar = 1 where id = $1', [tur]))
+    const kod = await kodFor(tur)
+    await som(HB, (tx) => tx.query('select public.ga_med($1)', [kod]))
+    await som(HC, (tx) => tx.query('select public.ga_med($1)', [kod]))
+    lasaren = (await db.query<{ id: string }>('select id from public.deltagare where tur_id = $1 and user_id = $2', [tur, HC])).rows[0].id
+    await som(HA, (tx) => tx.query(`update public.deltagare set roll = 'viewer' where id = $1`, [lasaren]))
+    ratt = (await som(HA, (tx) => tx.query<{ id: string }>(`insert into public.ratter (tur_id, namn) values ($1, 'Nötter') returning id`, [tur]))).rows[0].id
+  })
+
+  it('tar en rad i Hela turen utan dag, men inte med en dag, på en reservdag eller en måltid utan dag', async () => {
+    const id = await lagg(HB, null, 'turen')
+    expect(await rader('select dag, reservdag, maltid, delas from public.maltider where id = $1', [id])).toEqual([{ dag: null, reservdag: false, maltid: 'turen', delas: false }])
+    await forvantaFel(lagg(HB, 1, 'turen'))
+    await forvantaFel(lagg(HB, null, 'turen', true))
+    await forvantaFel(lagg(HB, null, 'lunch'))
+    await forvantaFel(lagg(HB, 1, 'fika'))
+    // Vanliga måltider fungerar som förut.
+    await lagg(HB, 1, 'lunch')
+    await lagg(HB, 1, 'frukost', true)
+  })
+
+  it('har Hela turen i checken på maltid, så att namnet på constrainten finns kvar', async () => {
+    const r = await db.query<{ def: string }>(`select pg_get_constraintdef(oid) as def from pg_constraint where conname = 'maltider_maltid_check'`)
+    expect([...r.rows[0].def.matchAll(/'([a-z_]+)'::text/g)].map((m) => m[1])).toEqual(['frukost', 'lunch', 'middag', 'mellanmal', 'turen'])
+  })
+
+  it('läsaren kan inte lägga till i Hela turen, men kan ta och släppa en rad åt sig själv', async () => {
+    await forvantaFel(lagg(HC, null, 'turen'))
+    const id = await lagg(HA, null, 'turen')
+    const tog = await som(HC, (tx) => tx.query<{ ok: boolean }>('select public.ta_ratt($1) as ok', [id]))
+    expect(tog.rows[0].ok).toBe(true)
+    expect(await rader('select bars_av from public.maltider where id = $1', [id])).toEqual([{ bars_av: lasaren }])
+    const slappte = await som(HC, (tx) => tx.query<{ ok: boolean }>('select public.slapp_ratt($1) as ok', [id]))
+    expect(slappte.rows[0].ok).toBe(true)
+    // Läsaren kan inte göra raden delad.
+    const andrad = await som(HC, (tx) => tx.query('update public.maltider set delas = true where id = $1', [id]))
+    expect(andrad.affectedRows).toBe(0)
+    // Redigeraren kan.
+    const ok = await som(HB, (tx) => tx.query('update public.maltider set delas = true where id = $1', [id]))
+    expect(ok.affectedRows).toBe(1)
+  })
+
+  it('ätarna fungerar på en rad i Hela turen, och en utomstående ser ingenting', async () => {
+    const id = await lagg(HA, null, 'turen')
+    await som(HA, (tx) => tx.query('insert into public.maltid_atare (tur_id, maltid_id, deltagare_id) values ($1, $2, $3)', [tur, id, lasaren]))
+    expect(await rader('select deltagare_id from public.maltid_atare where maltid_id = $1', [id])).toEqual([{ deltagare_id: lasaren }])
+    const sett = await som(HUTOM, (tx) => tx.query(`select 1 from public.maltider where tur_id = $1 and maltid = 'turen'`, [tur]))
+    expect(sett.rows).toEqual([])
+    await forvantaFel(lagg(HUTOM, null, 'turen'))
+    await forvantaFel(spara(HUTOM, null, 'turen', true, 'Smyg'))
+  })
+
+  it('spara_egen_ratt lägger en rätt i Hela turen, delad eller per person', async () => {
+    const delad = await spara(HB, null, 'turen', true)
+    expect(await rader('select dag, maltid, delas from public.maltider where ratt_id = $1', [delad])).toEqual([{ dag: null, maltid: 'turen', delas: true }])
+    const perPerson = await spara(HB, null, 'turen', false, 'Chips')
+    expect(await rader('select delas from public.maltider where ratt_id = $1', [perPerson])).toEqual([{ delas: false }])
+    // En dag på Hela turen stoppas av checken, och då sparas ingenting.
+    await forvantaFel(spara(HB, 2, 'turen', true, 'Godis'))
+    expect(await rader(`select 1 from public.ratter where tur_id = $1 and namn = 'Godis'`, [tur])).toEqual([])
+    await forvantaFel(spara(HC, null, 'turen', true, 'Läsarens godis'))
+  })
+
+  it('Kopiera tur tar med Hela turen och delas, utan bärare och ätare', async () => {
+    const id = (await spara(HA, null, 'turen', true, 'Kaffe'))
+    await som(HA, (tx) => tx.query(`update public.maltider set bars_av = (select id from public.deltagare where tur_id = $1 and user_id = $2) where ratt_id = $3`, [tur, HA, id]))
+    const ny = (await som(HB, (tx) => tx.query<{ id: string }>('select public.kopiera_tur($1, $2, null) as id', [tur, 'Kopia med snacks']))).rows[0].id
+    const kopior = await rader(
+      `select m.dag, m.reservdag, m.delas, m.bars_av, r.namn from public.maltider m join public.ratter r on r.id = m.ratt_id
+        where m.tur_id = $1 and m.maltid = 'turen' order by r.namn`,
+      [ny],
+    )
+    expect(kopior.find((k) => k.namn === 'Kaffe')).toEqual({ dag: null, reservdag: false, delas: true, bars_av: null, namn: 'Kaffe' })
+    expect(kopior.filter((k) => k.namn === 'Chips')).toEqual([{ dag: null, reservdag: false, delas: false, bars_av: null, namn: 'Chips' }])
+    expect(await rader('select 1 from public.maltid_atare where tur_id = $1', [ny])).toEqual([])
+    // Vanliga måltider följer med som förut.
+    expect(await rader(`select dag, reservdag from public.maltider where tur_id = $1 and maltid = 'frukost'`, [ny])).toEqual([{ dag: 1, reservdag: true }])
+  })
+})
+
+describe('Alla delar i matplanen', () => {
+  const DA = '00000000-0000-0000-0000-0000000002f1'
+  const DB = '00000000-0000-0000-0000-0000000002f2'
+  const DC = '00000000-0000-0000-0000-0000000002f3'
+  const DUTOM = '00000000-0000-0000-0000-0000000002f4'
+  let tur: string
+  let ratt: string
+  let agaren: string
+
+  const rader = (sql: string, params: unknown[]) => db.query(sql, params).then((r) => r.rows)
+  const lagg = (vem: string, dag: number | null, maltid: string, allaDelar: boolean) =>
+    som(vem, (tx) =>
+      tx.query<{ id: string }>('insert into public.maltider (tur_id, dag, maltid, ratt_id, alla_delar) values ($1, $2, $3, $4, $5) returning id', [tur, dag, maltid, ratt, allaDelar]),
+    ).then((r) => r.rows[0].id)
+
+  beforeAll(async () => {
+    await db.exec(
+      `insert into auth.users (id, email) values ('${DA}', 'da@exempel.se'), ('${DB}', 'db@exempel.se'), ('${DC}', 'dc@exempel.se'), ('${DUTOM}', 'dutom@exempel.se');`,
+    )
+    tur = await skapaTur(DA, 'Tur med delar')
+    await som(DA, (tx) => tx.query('update public.turer set dagar = 3 where id = $1', [tur]))
+    const kod = await kodFor(tur)
+    await som(DB, (tx) => tx.query('select public.ga_med($1)', [kod]))
+    await som(DC, (tx) => tx.query('select public.ga_med($1)', [kod]))
+    const lasaren = (await db.query<{ id: string }>('select id from public.deltagare where tur_id = $1 and user_id = $2', [tur, DC])).rows[0].id
+    await som(DA, (tx) => tx.query(`update public.deltagare set roll = 'viewer' where id = $1`, [lasaren]))
+    agaren = (await db.query<{ id: string }>('select id from public.deltagare where tur_id = $1 and user_id = $2', [tur, DA])).rows[0].id
+    ratt = (await som(DA, (tx) => tx.query<{ id: string }>(`insert into public.ratter (tur_id, namn) values ($1, 'Pasta') returning id`, [tur]))).rows[0].id
+  })
+
+  it('en rad där alla bär sin del har ingen bärare', async () => {
+    const id = await lagg(DB, 1, 'middag', true)
+    expect(await rader('select alla_delar, bars_av from public.maltider where id = $1', [id])).toEqual([{ alla_delar: true, bars_av: null }])
+    // Bärare och Alla delar samtidigt stoppas av checken, både när raden läggs till och när den ändras.
+    await expect(som(DB, (tx) => tx.query('insert into public.maltider (tur_id, dag, maltid, ratt_id, alla_delar, bars_av) values ($1, 1, $2, $3, true, $4)', [tur, 'lunch', ratt, agaren]))).rejects.toThrow(/maltider_alla_delar_utan_barare/)
+    await expect(som(DB, (tx) => tx.query('update public.maltider set bars_av = $2 where id = $1', [id, agaren]))).rejects.toThrow(/maltider_alla_delar_utan_barare/)
+    // Byta till en bärare för hela raden, och tillbaka, i samma uppdatering.
+    await som(DB, (tx) => tx.query('update public.maltider set bars_av = $2, alla_delar = false where id = $1', [id, agaren]))
+    expect(await rader('select alla_delar, bars_av from public.maltider where id = $1', [id])).toEqual([{ alla_delar: false, bars_av: agaren }])
+    await som(DB, (tx) => tx.query('update public.maltider set bars_av = null, alla_delar = true where id = $1', [id]))
+    expect(await rader('select alla_delar, bars_av from public.maltider where id = $1', [id])).toEqual([{ alla_delar: true, bars_av: null }])
+  })
+
+  it('gäller Snacks och fika per person och dag, men aldrig det som är för hela gruppen', async () => {
+    const id = await lagg(DA, null, 'turen', true)
+    expect(await rader('select maltid, alla_delar, delas from public.maltider where id = $1', [id])).toEqual([{ maltid: 'turen', alla_delar: true, delas: false }])
+    // Kaffe för hela gruppen delas inte upp: varken som ny rad eller genom att göra en rad med Alla delar till gruppens.
+    await expect(som(DA, (tx) => tx.query(`insert into public.maltider (tur_id, maltid, ratt_id, alla_delar, delas) values ($1, 'turen', $2, true, true)`, [tur, ratt]))).rejects.toThrow(/maltider_alla_delar_inte_delas/)
+    await expect(som(DA, (tx) => tx.query('update public.maltider set delas = true where id = $1', [id]))).rejects.toThrow(/maltider_alla_delar_inte_delas/)
+    // Byter man till hela gruppen får raden en bärare i samma uppdatering.
+    await som(DA, (tx) => tx.query('update public.maltider set delas = true, alla_delar = false, bars_av = $2 where id = $1', [id, agaren]))
+    expect(await rader('select alla_delar, delas, bars_av from public.maltider where id = $1', [id])).toEqual([{ alla_delar: false, delas: true, bars_av: agaren }])
+  })
+
+  it('läsaren kan varken välja Alla delar eller ta en sådan rad åt sig själv', async () => {
+    const vanlig = await lagg(DA, 2, 'lunch', false)
+    const andrad = await som(DC, (tx) => tx.query('update public.maltider set alla_delar = true where id = $1', [vanlig]))
+    expect(andrad.affectedRows).toBe(0)
+    await forvantaFel(lagg(DC, 2, 'middag', true))
+    const delad = await lagg(DA, 2, 'middag', true)
+    const tog = await som(DC, (tx) => tx.query<{ ok: boolean }>('select public.ta_ratt($1) as ok', [delad]))
+    expect(tog.rows[0].ok).toBe(false)
+    // Inte heller ägaren tar en sådan rad med ta_ratt. Hen byter bärare för hela raden i stället.
+    const agarenTog = await som(DA, (tx) => tx.query<{ ok: boolean }>('select public.ta_ratt($1) as ok', [delad]))
+    expect(agarenTog.rows[0].ok).toBe(false)
+    expect(await rader('select alla_delar, bars_av from public.maltider where id = $1', [delad])).toEqual([{ alla_delar: true, bars_av: null }])
+    // En vanlig rad tar läsaren som förut.
+    const tar = await som(DC, (tx) => tx.query<{ ok: boolean }>('select public.ta_ratt($1) as ok', [vanlig]))
+    expect(tar.rows[0].ok).toBe(true)
+  })
+
+  it('en utomstående ser och ändrar ingenting', async () => {
+    const id = await lagg(DA, 3, 'frukost', false)
+    const sett = await som(DUTOM, (tx) => tx.query('select 1 from public.maltider where tur_id = $1', [tur]))
+    expect(sett.rows).toEqual([])
+    const andrad = await som(DUTOM, (tx) => tx.query('update public.maltider set alla_delar = true where id = $1', [id]))
+    expect(andrad.affectedRows).toBe(0)
+    await forvantaFel(lagg(DUTOM, 3, 'lunch', true))
+  })
+
+  it('slapp_ratt, spara_egen_ratt för hela gruppen och en borttagen ätare krockar inte med Alla delar', async () => {
+    const id = await lagg(DA, 1, 'frukost', true)
+    const slappt = await som(DC, (tx) => tx.query<{ ok: boolean }>('select public.slapp_ratt($1) as ok', [id]))
+    expect(slappt.rows[0].ok).toBe(false)
+    expect(await rader('select alla_delar, bars_av from public.maltider where id = $1', [id])).toEqual([{ alla_delar: true, bars_av: null }])
+    await som(DA, (tx) => tx.query(`select public.spara_egen_ratt($1, null, 'Kaffe', '[]'::jsonb, null, 'turen', 0, false, true)`, [tur]))
+    expect(await rader(`select m.alla_delar, m.delas from public.maltider m join public.ratter r on r.id = m.ratt_id where r.namn = 'Kaffe' and m.tur_id = $1`, [tur])).toEqual([{ alla_delar: false, delas: true }])
+    // En ätare som tas bort ur turen: raden finns kvar med Alla delar.
+    const utan = (await som(DA, (tx) => tx.query<{ id: string }>(`insert into public.deltagare (tur_id, namn) values ($1, 'Utan konto') returning id`, [tur]))).rows[0].id
+    await som(DA, (tx) => tx.query('insert into public.maltid_atare (tur_id, maltid_id, deltagare_id) values ($1, $2, $3)', [tur, id, utan]))
+    await som(DA, (tx) => tx.query('delete from public.deltagare where id = $1', [utan]))
+    expect(await rader('select alla_delar, bars_av from public.maltider where id = $1', [id])).toEqual([{ alla_delar: true, bars_av: null }])
+  })
+
+  it('Kopiera tur tar med Alla delar', async () => {
+    const ny = (await som(DB, (tx) => tx.query<{ id: string }>('select public.kopiera_tur($1, $2, null) as id', [tur, 'Kopia med delar']))).rows[0].id
+    const gamla = await rader('select dag, maltid, alla_delar from public.maltider where tur_id = $1 order by maltid, dag, alla_delar, sortering', [tur])
+    const kopior = await rader('select dag, maltid, alla_delar, bars_av from public.maltider where tur_id = $1 order by maltid, dag, alla_delar, sortering', [ny])
+    expect(kopior.map(({ bars_av: _b, ...k }) => k)).toEqual(gamla)
+    expect(kopior.some((k) => k.alla_delar)).toBe(true)
+    expect(kopior.every((k) => k.bars_av === null)).toBe(true)
+  })
+})
+
+describe('Snacks och fika per person för hela turen', () => {
+  const PA = '00000000-0000-0000-0000-000000000301'
+  const PB = '00000000-0000-0000-0000-000000000302'
+  const PC = '00000000-0000-0000-0000-000000000303'
+  const PUTOM = '00000000-0000-0000-0000-000000000304'
+  let tur: string
+  let ratt: string
+
+  const rader = (sql: string, params: unknown[]) => db.query(sql, params).then((r) => r.rows)
+  const spara = (vem: string, namn: string, delad: boolean, forTuren: boolean, maltid = 'turen', dag: number | null = null) =>
+    som(vem, (tx) =>
+      tx.query<{ id: string }>(
+        `select public.spara_egen_ratt($1::uuid, null, $2, '[{"vara": "Nötter", "mangd": 200, "enhet": "g"}]'::jsonb, $3::int, $4::text, 0, false, $5, $6) as id`,
+        [tur, namn, dag, maltid, delad, forTuren],
+      ),
+    ).then((r) => r.rows[0].id)
+
+  beforeAll(async () => {
+    await db.exec(
+      `insert into auth.users (id, email) values ('${PA}', 'pa@exempel.se'), ('${PB}', 'pb@exempel.se'), ('${PC}', 'pc@exempel.se'), ('${PUTOM}', 'putom@exempel.se');`,
+    )
+    tur = await skapaTur(PA, 'Tur med nötter')
+    await som(PA, (tx) => tx.query('update public.turer set dagar = 4 where id = $1', [tur]))
+    const kod = await kodFor(tur)
+    await som(PB, (tx) => tx.query('select public.ga_med($1)', [kod]))
+    await som(PC, (tx) => tx.query('select public.ga_med($1)', [kod]))
+    const lasaren = (await db.query<{ id: string }>('select id from public.deltagare where tur_id = $1 and user_id = $2', [tur, PC])).rows[0].id
+    await som(PA, (tx) => tx.query(`update public.deltagare set roll = 'viewer' where id = $1`, [lasaren]))
+    ratt = (await som(PA, (tx) => tx.query<{ id: string }>(`insert into public.ratter (tur_id, namn) values ($1, 'Russin') returning id`, [tur]))).rows[0].id
+  })
+
+  it('spara_egen_ratt lägger en sak per person för hela turen i samma transaktion', async () => {
+    const r = await spara(PB, 'Nötter', false, true)
+    expect(await rader('select maltid, dag, delas, per_tur from public.maltider where ratt_id = $1', [r])).toEqual([{ maltid: 'turen', dag: null, delas: false, per_tur: true }])
+    // Utan for_turen är det per person och dag, som förut.
+    const choklad = await spara(PB, 'Choklad', false, false)
+    expect(await rader('select per_tur from public.maltider where ratt_id = $1', [choklad])).toEqual([{ per_tur: false }])
+    // null räknas som false.
+    const godis = (
+      await som(PB, (tx) => tx.query<{ id: string }>(`select public.spara_egen_ratt($1::uuid, null, 'Godis', '[]'::jsonb, null, 'turen', 0, false, false, null) as id`, [tur]))
+    ).rows[0].id
+    expect(await rader('select per_tur from public.maltider where ratt_id = $1', [godis])).toEqual([{ per_tur: false }])
+  })
+
+  it('läget finns bara i Hela turen och aldrig samtidigt som för hela gruppen', async () => {
+    await expect(spara(PA, 'Kaffe', true, true)).rejects.toThrow(/maltider_per_tur_inte_delas/)
+    expect(await rader(`select 1 from public.ratter where tur_id = $1 and namn = 'Kaffe'`, [tur])).toEqual([])
+    await expect(spara(PA, 'Gröt', false, true, 'frukost', 1)).rejects.toThrow(/maltider_per_tur_bara_turen/)
+    await expect(som(PA, (tx) => tx.query(`insert into public.maltider (tur_id, dag, maltid, ratt_id, per_tur) values ($1, 1, 'lunch', $2, true)`, [tur, ratt]))).rejects.toThrow(
+      /maltider_per_tur_bara_turen/,
+    )
+    // Alla delar går med per person för hela turen.
+    const id = (await som(PA, (tx) => tx.query<{ id: string }>(`insert into public.maltider (tur_id, maltid, ratt_id, per_tur, alla_delar) values ($1, 'turen', $2, true, true) returning id`, [tur, ratt]))).rows[0].id
+    expect(await rader('select per_tur, alla_delar from public.maltider where id = $1', [id])).toEqual([{ per_tur: true, alla_delar: true }])
+  })
+
+  it('läsaren och en utomstående ändrar inte läget', async () => {
+    const id = (await som(PA, (tx) => tx.query<{ id: string }>(`insert into public.maltider (tur_id, maltid, ratt_id) values ($1, 'turen', $2) returning id`, [tur, ratt]))).rows[0].id
+    expect((await som(PC, (tx) => tx.query('update public.maltider set per_tur = true where id = $1', [id]))).affectedRows).toBe(0)
+    expect((await som(PUTOM, (tx) => tx.query('update public.maltider set per_tur = true where id = $1', [id]))).affectedRows).toBe(0)
+    await expect(spara(PC, 'Läsarens nötter', false, true)).rejects.toThrow()
+    await expect(spara(PUTOM, 'Smyg', false, true)).rejects.toThrow()
+    expect((await som(PB, (tx) => tx.query('update public.maltider set per_tur = true where id = $1', [id]))).affectedRows).toBe(1)
+  })
+
+  it('Kopiera tur tar med läget', async () => {
+    const ny = (await som(PB, (tx) => tx.query<{ id: string }>('select public.kopiera_tur($1, $2, null) as id', [tur, 'Kopia med nötter']))).rows[0].id
+    const kopior = await rader(
+      `select r.namn, m.per_tur, m.delas from public.maltider m join public.ratter r on r.id = m.ratt_id where m.tur_id = $1 and r.namn in ('Nötter', 'Choklad') order by r.namn`,
+      [ny],
+    )
+    expect(kopior).toEqual([
+      { namn: 'Choklad', per_tur: false, delas: false },
+      { namn: 'Nötter', per_tur: true, delas: false },
+    ])
   })
 })

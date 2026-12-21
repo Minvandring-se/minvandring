@@ -49,9 +49,16 @@ export function Integritet() {
           <li>Ditt namn och din mejladress.</li>
           <li>
             Din profilbild, om du har lagt in en. Den syns bara för dig, dem du delar en tur med och dina vänner, och du kan ta bort den
-            när som helst i Profil.
+            när som helst under Inställningar.
           </li>
           <li>Ditt lösenord. Det sparas krypterat hos Supabase, så varken vi eller någon annan kan se det.</li>
+          <li>
+            Om du loggar in med Google: ditt namn, din mejladress, ett id för ditt Google-konto och en länk till din profilbild hos
+            Google. Det är vad Google skickar till oss, och Supabase sparar det tillsammans med inloggningen. Namnet blir ditt namn
+            här om du inte redan har ett, och du kan ändra det under Inställningar. Mejladressen kopplar ihop inloggningen med ett konto som har
+            samma adress. Profilbilden hos Google använder vi inte. Vi får aldrig ditt lösenord till Google och kan inte se något
+            annat i ditt Google-konto.
+          </li>
           <li>Dina turer och det ni lägger in i dem: deltagare, packning och mat.</li>
           <li>Namn på deltagare utan konto, som någon annan i turen har lagt till, till exempel en kompis eller en hund.</li>
           <li>
@@ -60,9 +67,15 @@ export function Integritet() {
             skickades.
           </li>
           <li>
-            Dina kostbehov och allergier, om du själv anger dem under Mat i en tur. Det är frivilligt, och bara du kan ange dina. De
-            sparas för en tur i taget, tillsammans med när du samtyckte.
+            Dina kostbehov och allergier, om du själv anger dem under Mat i en tur eller på din profil under Inställningar. Det är
+            frivilligt, och bara du kan ange dina. De sparas för en tur i taget eller en gång på profilen, tillsammans med när du
+            samtyckte.
           </li>
+          <li>
+            Om du själv fyller i dem under Om dig i Inställningar: din hemkommun, din vandringsnivå och om du vill se herr- eller
+            dammodeller först. Allt är frivilligt och går att tömma när som helst.
+          </li>
+          <li>Ditt val av ljust eller mörkt läge, så att det gäller på alla dina enheter.</li>
         </ul>
       </Avsnitt>
 
@@ -78,6 +91,21 @@ export function Integritet() {
           kostbehov. Då raderas uppgifterna direkt. De raderas också när du lämnar turen eller turen
           raderas.
         </p>
+        <p>
+          Kostbehov på profilen sparar vi med ett samtycke som du ger en gång, och de följer med in i turerna du är med i. Du kan
+          dölja dem i en viss tur, och det du har fyllt i för en tur gäller före profilen. Lägger någon annan till dig i en
+          tur visas de först när du själv har öppnat turen. Du återkallar samtycket genom att ta bort
+          dem under Inställningar.
+        </p>
+        <p>
+          Alltid med är saker du själv lägger till under Inställningar, till exempel mediciner och glasögon. De syns bara
+          för dig, även i turer du delar med andra. De andra i turen ser bara den sammanlagda vikten, aldrig vad det är eller hur många saker det är. Har du bara en sak
+          med vikt syns alltså dess vikt.
+        </p>
+        <p>
+          Hemkommun och vandringsnivå använder vi bara i anonym statistik om var och hur folk vandrar, aldrig så att någon kan se att
+          det är du. Valet av herr- eller dammodeller använder vi bara för att visa de modellerna först i katalogen och Mitt förråd.
+        </p>
       </Avsnitt>
 
       <Avsnitt rubrik="Vem som ser dina uppgifter">
@@ -85,7 +113,9 @@ export function Integritet() {
           Bara de som är med i samma tur ser turen, deltagarna och deras namn. Den som har turens inbjudningslänk kan gå med i turen
           efter att ha loggat in, så dela länken bara med dem du vill ha med. Det gäller också kostbehov och allergier: de syns för
           alla i samma tur, så att ni kan välja mat som passar, men inte för någon annan. Ingen annan kan ange eller ändra dina.
+          Kostbehoven på din profil syns bara för dem du delar en tur med, och inte i en tur där du har dolt dem.
         </p>
+        <p>Det du fyller i under Om dig ser bara du, inte heller dina vänner eller de du delar en tur med.</p>
         <p>
           Dina vänner ser ditt namn, din profilbild och vilka turer ni har haft ihop, men inget annat. Den som skickar en förfrågan till
           en mejladress får aldrig veta om adressen har ett konto hos oss. Den som har din vänlänk kan bli din vän direkt, så dela den
@@ -98,8 +128,24 @@ export function Integritet() {
       <Avsnitt rubrik="Tjänster som hanterar uppgifterna åt oss">
         <ul className="list-disc space-y-1 pl-5">
           <li>Supabase sköter databasen och inloggningen. Uppgifterna ligger i deras datacenter i Stockholm.</li>
-          <li>Resend skickar mejlen, till exempel när du skapar konto eller väljer nytt lösenord. Mejlen skickas från Irland.</li>
+          <li>Resend skickar mejlen, till exempel när du skapar konto eller väljer nytt lösenord, och mejl om notiser som du har valt under Inställningar. Mejlen skickas från Irland.</li>
+          <li>
+            Google sköter inloggningen om du väljer Fortsätt med Google. Då får Google veta att du loggar in på MinVandring.
+          </li>
           <li>Vercel driver webbplatsen. När du besöker den behandlar Vercel tekniska uppgifter som behövs för att visa sidan, till exempel din IP-adress.</li>
+          <li>
+            Kartan över etapperna hämtar kartbilder från Kartverket i Norge och Thunderforest i Storbritannien. De får din IP-adress
+            och vilket område du tittar på, men inte vem du är eller vilken tur det gäller. Linjerna ni ritar sparas bara hos oss.
+          </li>
+          <li>
+            Vädret på Etapper hämtas från MET Norway i Norge via vår server. MET får platsen där ni sover, men inte vem du är,
+            din IP-adress eller vilken tur det gäller.
+          </li>
+          <li>
+            När du söker en ort på kartan, eller börjar rita en dag utan linjer, frågar appen platssöket Photon hos Komoot
+            i Tyskland, som bygger på OpenStreetMap. Photon får det du skriver i sökfältet, även medan du skriver, eller
+            orten du har skrivit i turen, och din IP-adress, men inte vem du är eller vilken tur det gäller.
+          </li>
         </ul>
       </Avsnitt>
 

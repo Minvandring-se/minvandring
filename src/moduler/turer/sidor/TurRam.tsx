@@ -5,12 +5,18 @@ import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { Tillbaka } from '@/moduler/turer/komponenter/Tillbaka'
 import type { TurKontext } from '@/moduler/turer/komponenter/turKontext'
-import { TurHuvud } from '@/moduler/turer/komponenter/TurHuvud'
+import { TurHuvud, Turrad, TurVerktyg } from '@/moduler/turer/komponenter/TurHuvud'
+import { useFlikprickar } from '@/moduler/turer/hookar/useFlikprickar'
+import { AndraTurPanel } from '@/moduler/turer/komponenter/AndraTurPanel'
+import { useDetaljParam } from '@/hooks/useDetaljParam'
+import { kanAndra } from '@/moduler/turer/logik/roller'
 import { useSidtitel } from '@/hooks/useSidtitel'
 import { tolkaRad } from '@/lib/hamtning'
+import { arUuid } from '@/lib/id'
 import { supabase } from '@/lib/supabase'
 import { aktivTurdel, turdel } from '@/moduler/turer/logik/turdelar'
 import type { DeltagareRad, Tur } from '@/lib/typer'
+import { ProfilkostVisas, visaProfilkostITur } from '@/moduler/mat'
 
 /** Deltagarna i turen, eller null om de inte gick att hämta. */
 async function hamtaDeltagare(id: string | undefined): Promise<DeltagareRad[] | null> {
@@ -21,7 +27,8 @@ async function hamtaDeltagare(id: string | undefined): Promise<DeltagareRad[] | 
 
 /** Turen och deltagarna. Utan deltagarna vet vi inte vilken roll man har, så då räknas hela hämtningen som misslyckad. */
 async function hamtaTur(id: string | undefined): Promise<{ tur: Tur | 'saknas' | 'fel'; deltagare: DeltagareRad[] }> {
-  if (!supabase || !id) return { tur: 'saknas', deltagare: [] }
+  // Ett id som inte är ett uuid finns inte, och skickas inte till databasen.
+  if (!supabase || !arUuid(id)) return { tur: 'saknas', deltagare: [] }
   const [svar, deltagare] = await Promise.all([
     supabase.from('turer').select('id, namn, destination, startpunkt, avresa, hemkomst, dagar, reservdagar').eq('id', id).maybeSingle(),
     hamtaDeltagare(id),
@@ -47,7 +54,14 @@ function Ram({ id }: { id: string | undefined }) {
   // undefined medan turen hämtas, 'saknas' när den inte finns (eller man inte är med) och 'fel' när den inte gick att hämta.
   const [tur, setTur] = useState<Tur | 'saknas' | 'fel' | undefined>(undefined)
   const [deltagare, setDeltagare] = useState<DeltagareRad[]>([])
+  // Sant när profilens kostbehov just började visas i turen, för att man själv öppnade den efter att ha lagts till.
+  const [profilkostVisas, setProfilkostVisas] = useState(false)
   const aktiv = aktivTurdel(pathname)
+  // Ändra i turens huvud (?andra=1) och Välj datum i Nästa steg (?datum=1) öppnar samma lilla ruta.
+  const andra = useDetaljParam('andra')
+  const datum = useDetaljParam('datum')
+  // Utskriften har sin egen rubrik, utan turens bild och flikar.
+  const utskrift = /^\/tur\/[^/]+\/(utskrift|fardplan)\/?$/.test(pathname)
 
   const uppdateraDeltagare = useCallback(async () => {
     const rader = await hamtaDeltagare(id)
@@ -60,7 +74,11 @@ function Ram({ id }: { id: string | undefined }) {
   }, [])
 
   useEffect(() => {
-    hamtaTur(id).then(visa)
+    // Döljningen tas bort innan delsidorna hämtar kostbehoven, eftersom de visas först när turen är hämtad.
+    Promise.all([hamtaTur(id), arUuid(id) ? visaProfilkostITur(id) : false]).then(([svar, visas]) => {
+      setProfilkostVisas(visas)
+      visa(svar)
+    })
   }, [id, visa])
 
   const delnamn = turdel(aktiv).namn
@@ -72,8 +90,8 @@ function Ram({ id }: { id: string | undefined }) {
         <Skelett className="hidden h-11 w-72 md:block" />
         <Skelett className="h-80 rounded-lg md:h-96 md:rounded-[1.375rem]" />
         <Skelett className="h-11 w-full max-w-2xl" />
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-          <Skelett className="h-56 rounded-lg lg:col-span-2" />
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+          <Skelett className="h-56 rounded-lg xl:col-span-2" />
           <Skelett className="h-56 rounded-lg" />
         </div>
       </Laddar>
@@ -99,20 +117,67 @@ function Ram({ id }: { id: string | undefined }) {
       </div>
     )
 
+  const minDeltagare = deltagare.find((d) => d.user_id === mittUserId)
   const kontext: TurKontext = {
     tur,
     deltagare,
-    minRoll: deltagare.find((d) => d.user_id === mittUserId)?.roll ?? null,
+    minRoll: minDeltagare?.roll ?? null,
     mittUserId,
     setTur,
     uppdateraDeltagare,
   }
 
+  return <Turvy kontext={kontext} aktiv={aktiv} utskrift={utskrift} profilkostVisas={profilkostVisas} onProfilkostKlar={() => setProfilkostVisas(false)} andra={andra} datum={datum} />
+}
+
+/**
+ * Turen när den är hämtad. Från sm står verktygsraden (flikarna, Skriv ut, Bjud in och Ändra) överst och sedan huvudet,
+ * i mobil står huvudet först. Översikten har det stora huvudet med bilden, de andra flikarna den smala turraden.
+ */
+function Turvy({
+  kontext,
+  aktiv,
+  utskrift,
+  profilkostVisas,
+  onProfilkostKlar,
+  andra,
+  datum,
+}: {
+  kontext: TurKontext
+  aktiv: ReturnType<typeof aktivTurdel>
+  utskrift: boolean
+  profilkostVisas: boolean
+  onProfilkostKlar: () => void
+  andra: ReturnType<typeof useDetaljParam>
+  datum: ReturnType<typeof useDetaljParam>
+}) {
+  const { tur, deltagare, minRoll, mittUserId, setTur } = kontext
+  const prickar = useFlikprickar(tur, deltagare, minRoll, mittUserId, aktiv)
+  const minDeltagare = deltagare.find((d) => d.user_id === mittUserId)
+
   return (
-    <div className="space-y-5 lg:space-y-6">
-      {/* Fliken Mat har ett eget, kompakt huvud med matplanens läge, så att maten syns direkt i mobil. */}
-      {aktiv !== 'mat' && <TurHuvud tur={tur} deltagare={deltagare} minRoll={kontext.minRoll} />}
-      <Outlet context={kontext} />
+    <div className="flex flex-col gap-5 lg:gap-6">
+      {!utskrift && <TurVerktyg tur={tur} minRoll={minRoll} prickar={prickar} className="order-2 sm:order-1" />}
+      {!utskrift &&
+        (aktiv === 'oversikt' ? (
+          <TurHuvud tur={tur} deltagare={deltagare} minRoll={minRoll} className="order-1 sm:order-2" />
+        ) : (
+          <Turrad tur={tur} bytTill={aktiv === 'mat' ? '/matplanering' : '/turer'} className="order-1 sm:order-2" />
+        ))}
+      {profilkostVisas && minDeltagare && (
+        <div className="order-3">
+          <ProfilkostVisas deltagareId={minDeltagare.id} onKlar={onProfilkostKlar} />
+        </div>
+      )}
+      <div className="order-4">
+        <Outlet context={kontext} />
+      </div>
+      {kanAndra(minRoll) &&
+        (andra.id ? (
+          <AndraTurPanel tur={tur} onSparad={setTur} onStang={andra.stang} />
+        ) : (
+          datum.id && <AndraTurPanel tur={tur} baraDatum onSparad={setTur} onStang={datum.stang} />
+        ))}
     </div>
   )
 }

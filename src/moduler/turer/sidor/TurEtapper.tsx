@@ -1,18 +1,20 @@
 import { Pencil, Plus } from 'lucide-react'
 import { Ikon } from '@/components/ikoner/Ikon'
-import { useId, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useId, useRef, useState, type FormEvent } from 'react'
+import { avbrytMedEscape, useFokusTillbaka } from '@/hooks/useFokusTillbaka'
 import { Link } from 'react-router'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { TomtLage } from '@/components/app/TomtLage'
 import { useTur } from '@/moduler/turer/komponenter/turKontext'
+import { VaderIEtapper } from '@/moduler/turer/komponenter/VaderIEtapper'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { knappStil } from '@/components/ui/knappStil'
 import { Nyckeltal } from '@/components/ui/nyckeltal'
 import { Sektion } from '@/components/ui/sektion'
 import { Select } from '@/components/ui/select'
-import { sparaEtapp, taBortEtapp, useEtapper } from '@/moduler/turer/hookar/useEtapper'
+import { sparaEtapp, sparaLinje, taBortEtapp, useEtapper } from '@/moduler/turer/hookar/useEtapper'
 import { dagensDatum } from '@/lib/datum'
 import {
   BOENDEN,
@@ -36,6 +38,9 @@ import { turdelAdress } from '@/moduler/turer/logik/turdelar'
 import type { Boende, Etapp } from '@/lib/typer'
 import { cn } from '@/lib/utils'
 import { uppraknade } from '@/lib/texter'
+
+// Leaflet är stort, så kartan laddas först när etappsidan visas.
+const EtappKarta = lazy(() => import('@/moduler/turer/komponenter/EtappKarta').then((m) => ({ default: m.EtappKarta })))
 
 const FELTEXT = 'Det gick inte att spara. Kontrollera uppkopplingen och försök igen.'
 const TOMFEL = 'Det gick inte att tömma dagen. Kontrollera uppkopplingen och försök igen.'
@@ -77,6 +82,20 @@ export function TurEtapper() {
     <div className="space-y-5">
       {!kanAndra && <p className="text-muted-foreground">Du är läsare. Ägare och redigerare planerar etapperna.</p>}
       <Summering summa={summa} dagar={tur.dagar} />
+      <Suspense fallback={<Skelett className="h-80 rounded-yta sm:h-[26rem]" />}>
+        <EtappKarta
+          dagar={dagar}
+          kanAndra={kanAndra}
+          startpunkt={tur.startpunkt}
+          destination={tur.destination}
+          onSparaLinje={async (dag, linje, km) => {
+            const ok = await sparaLinje(tur.id, dag, linje, km)
+            if (ok) await laddaOm()
+            return ok
+          }}
+        />
+      </Suspense>
+      <VaderIEtapper avresa={tur.avresa} dagar={dagar} />
       <Sektion rubrik="Dag för dag">
         <ol>
           {dagar.map((d, i) => (
@@ -167,6 +186,8 @@ function Dag({
   onTaBort: (id: string) => Promise<boolean>
 }) {
   const { etapp } = dag
+  const knapp = useRef<HTMLButtonElement>(null)
+  useFokusTillbaka(oppen, () => knapp.current)
   const rubrik = etapprubrik(etapp)
   const km = kmFran(etapp?.km)
   const natt = nattText(etapp)
@@ -217,7 +238,7 @@ function Dag({
           <EtappFormular dag={dag} igar={igar} onSpara={onSpara} onTaBort={onTaBort} onAvbryt={onStang} />
         ) : (
           kanAndra && (
-            <Button variant="outline" onClick={onOppna} aria-label={etapp ? `Ändra dag ${dag.dag}` : `Planera dag ${dag.dag}`}>
+            <Button ref={knapp} variant="outline" onClick={onOppna} aria-label={etapp ? `Ändra dag ${dag.dag}` : `Planera dag ${dag.dag}`}>
               {etapp ? <Pencil className="size-4" aria-hidden /> : <Plus className="size-4" aria-hidden />}
               {etapp ? 'Ändra' : 'Planera dagen'}
             </Button>
@@ -272,7 +293,7 @@ function EtappFormular({
   }
 
   return (
-    <form onSubmit={spara} aria-label={`Dag ${dag.dag}`} className="space-y-4 rounded-lg border border-border bg-card p-4">
+    <form onSubmit={spara} onKeyDown={avbrytMedEscape(onAvbryt)} aria-label={`Dag ${dag.dag}`} className="space-y-4 rounded-lg border border-border bg-card p-4">
       <div className="grid grid-cols-1 gap-3 min-[28rem]:grid-cols-2">
         <Falt id={`${id}-fran`} etikett="Från">
           <Input id={`${id}-fran`} autoFocus maxLength={MAX_TEXT} value={falt.fran} onChange={(e) => andra('fran', e.target.value)} placeholder="T.ex. Abisko" />
@@ -285,9 +306,12 @@ function EtappFormular({
         <Input id={`${id}-km`} inputMode="decimal" className="max-w-32" value={falt.km} onChange={(e) => andra('km', e.target.value)} placeholder="15" />
       </Falt>
       <div className="grid grid-cols-1 gap-3 min-[28rem]:grid-cols-2">
-        <Falt id={`${id}-natt`} etikett="Var ni sover">
-          <Input id={`${id}-natt`} maxLength={MAX_TEXT} value={falt.natt} onChange={(e) => andra('natt', e.target.value)} placeholder="T.ex. Abiskojaure fjällstuga" />
-        </Falt>
+        {/* Med Ingen övernattning finns ingen plats att sova på. */}
+        {falt.boende !== 'ingen' && (
+          <Falt id={`${id}-natt`} etikett="Var ni sover">
+            <Input id={`${id}-natt`} maxLength={MAX_TEXT} value={falt.natt} onChange={(e) => andra('natt', e.target.value)} placeholder="T.ex. Abiskojaure fjällstuga" />
+          </Falt>
+        )}
         <Falt id={`${id}-boende`} etikett="Boende">
           <Select id={`${id}-boende`} value={falt.boende} onChange={(e) => andra('boende', e.target.value as Boende | '')}>
             <option value="">Inget valt</option>

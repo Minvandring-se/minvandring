@@ -9,6 +9,7 @@ function rad(andra: Partial<Record<(typeof MATKOLUMNER)[number], string>> = {}):
     marke: 'Testmat',
     namn: 'Gryta med linser',
     andra_namn: '',
+    svenskt_namn: 'Linsgryta',
     maltid: 'lunch_middag',
     torkning: 'frystorkad',
     vikt_torr_g: '150',
@@ -45,6 +46,7 @@ describe('importeraMatkatalog', () => {
         marke: 'Testmat',
         namn: 'Gryta med linser',
         andra_namn: [],
+        svenskt_namn: 'Linsgryta',
         maltid: 'lunch_middag',
         torkning: 'frystorkad',
         vikt_torr_g: 150,
@@ -68,6 +70,13 @@ describe('importeraMatkatalog', () => {
         kontrollerad: null,
       },
     ])
+  })
+
+  it('varnar när det svenska namnet saknas, och originalnamnet visas då', () => {
+    const r = importeraMatkatalog(fil(rad({ svenskt_namn: '  ' })))
+    expect(godkandaPasar(r)[0].svenskt_namn).toBeNull()
+    expect(r.rader[0].varningar).toContain('svenskt_namn: saknas, originalnamnet visas')
+    expect(importeraMatkatalog(fil(rad({ svenskt_namn: 'x'.repeat(121) }))).rader[0].fel).toContain('svenskt_namn: högst 120 tecken')
   })
 
   it('kräver exakt kolumnerna i rätt ordning', () => {

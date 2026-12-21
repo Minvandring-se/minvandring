@@ -7,7 +7,6 @@ import { Menyikon } from '@/app/Menyikon'
 import { Menykurvor } from '@/app/Menykurvor'
 import { Namnbricka } from '@/components/app/Namnbricka'
 import { Logotyp } from '@/components/Logotyp'
-import { Sidfot } from '@/app/Sidfot'
 import { Ikon, type IkonNamn } from '@/components/ikoner/Ikon'
 import { GRUPPSTART, MENYGRUPPER, oppnaGrupper, SIDOR, UNDERSIDOR, type Gruppnyckel, type Menygrupp, type Sida } from '@/lib/meny'
 import type { TurIListan } from '@/moduler/turer'
@@ -92,8 +91,9 @@ function Grupp({ grupp, aktiv, oppen, onVaxla, onOppna }: { grupp: Menygrupp; ak
 /**
  * Sidomenyn på dator, enligt skissen Meny-ljus och Meny-mork: en vit meny mot den tonade innehållsytan (i mörkt läge
  * mörkare än innehållet). Logotypen leder till Hem. Överst Hem, sedan grupperna Planera, Utrustning, Minnen och Kommer
- * snart, som fälls ut. Gruppen med den aktiva sidan är öppen, och Kommer snart är stängd från början. Under grupperna
- * Dina turer med nedräkning, och längst ner profilen och Inställningar på en rad. Ligger kvar när man scrollar.
+ * snart, som fälls ut en åt gången. Gruppen med den aktiva sidan är öppen, och Kommer snart är stängd från början.
+ * Under grupperna Dina turer med nedräkning, så många som ryms, och längst ner profilen, som leder till Inställningar.
+ * Ligger kvar när man scrollar sidan, och rullas bara själv i mycket låga fönster.
  */
 export function Sidomeny({
   aktiv,
@@ -114,37 +114,34 @@ export function Sidomeny({
   bildLaddar: boolean
   profilHamtad: boolean
 }) {
-  // Gruppen med den aktiva sidan öppnas när man byter sida. Grupper man själv har öppnat eller stängt ligger kvar.
+  // En grupp är öppen åt gången, så att menyn ryms utan att rullas. Gruppen med den aktiva sidan öppnas när man byter
+  // sida. En sida utanför grupperna (till exempel Hem) låter den öppna gruppen vara.
   const [oppna, setOppna] = useState<Set<Gruppnyckel>>(() => oppnaGrupper(aktiv))
   const [forraAktiv, setForraAktiv] = useState(aktiv)
   if (aktiv !== forraAktiv) {
     setForraAktiv(aktiv)
-    setOppna((o) => new Set([...o, ...oppnaGrupper(aktiv)]))
+    const grupp = oppnaGrupper(aktiv)
+    if (grupp.size > 0) setOppna(grupp)
   }
-  const vaxla = (g: Gruppnyckel) =>
-    setOppna((o) => {
-      const ny = new Set(o)
-      if (ny.has(g)) ny.delete(g)
-      else ny.add(g)
-      return ny
-    })
+  const vaxla = (g: Gruppnyckel) => setOppna((o) => new Set(o.has(g) ? [] : [g]))
 
   return (
     <aside className="hidden border-r border-border bg-meny lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto">
       {/* Kurvorna följer menyns hela höjd, så att de ligger längst ner även när menyn är högre än skärmen. */}
       <div className="relative isolate flex flex-1 flex-col">
         <Menykurvor />
-        <div className="flex flex-1 flex-col px-4 pt-6 pb-4">
+        {/* I låga fönster är luften överst mindre, så att menyn ryms. */}
+        <div className="flex flex-1 flex-col px-4 pt-3 pb-4 [@media(min-height:760px)]:pt-6">
           <Link to="/hem" className={cn('flex min-h-11 items-center rounded-md px-2', fokus)}>
             <Logotyp className="text-xl 3xl:text-2xl" />
           </Link>
-          <nav aria-label="Huvudmeny" className="mt-4">
+          <nav aria-label="Huvudmeny" className="mt-2 [@media(min-height:760px)]:mt-4">
             <ul className="space-y-0.5">
               <li>
                 <Menyrad sida="hem" aktiv={aktiv === 'hem'} />
               </li>
               {MENYGRUPPER.map((g) => (
-                <Grupp key={g.nyckel} grupp={g} aktiv={aktiv} oppen={oppna.has(g.nyckel)} onVaxla={() => vaxla(g.nyckel)} onOppna={() => setOppna((o) => new Set([...o, g.nyckel]))} />
+                <Grupp key={g.nyckel} grupp={g} aktiv={aktiv} oppen={oppna.has(g.nyckel)} onVaxla={() => vaxla(g.nyckel)} onOppna={() => setOppna(new Set([g.nyckel]))} />
               ))}
             </ul>
           </nav>
@@ -152,39 +149,25 @@ export function Sidomeny({
         </div>
 
         <div className="border-t border-border px-4 pt-3 pb-3">
-          <div className="flex items-center gap-1">
-            <Link
-              to="/profil"
-              aria-current={aktiv === 'profil' ? 'page' : undefined}
-              className={cn('flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-lg px-2 transition-colors', fokus, aktiv === 'profil' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}
-            >
-              <Namnbricka namn={namn || epost || '?'} bild={bild} laddar={bildLaddar} />
-              {profilHamtad ? (
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium 3xl:text-[1.0625rem]">{namn || 'Din profil'}</span>
-                  <span className={cn('block text-xs', aktiv === 'profil' ? 'text-primary-foreground/80' : 'text-muted-foreground')}>Profil</span>
-                </span>
-              ) : (
-                <>
-                  <Skelett className="h-4 w-24" />
-                  <span className="sr-only">Din profil</span>
-                </>
-              )}
-            </Link>
-            <Link
-              to="/installningar"
-              aria-label="Inställningar"
-              aria-current={aktiv === 'installningar' ? 'page' : undefined}
-              className={cn(
-                'flex size-11 shrink-0 items-center justify-center rounded-lg transition-colors',
-                fokus,
-                aktiv === 'installningar' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-              )}
-            >
-              <Settings className="size-5" aria-hidden />
-            </Link>
-          </div>
-          <Sidfot variant="meny" className="px-3 pt-2 text-xs" />
+          <Link
+            to="/installningar"
+            aria-current={aktiv === 'installningar' ? 'page' : undefined}
+            className={cn('flex min-h-12 min-w-0 items-center gap-3 rounded-lg px-2 transition-colors', fokus, aktiv === 'installningar' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}
+          >
+            <Namnbricka namn={namn || epost || '?'} bild={bild} laddar={bildLaddar} />
+            {profilHamtad ? (
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-medium 3xl:text-[1.0625rem]">{namn || 'Din profil'}</span>
+                <span className={cn('block text-xs', aktiv === 'installningar' ? 'text-primary-foreground/80' : 'text-muted-foreground')}>Inställningar</span>
+              </span>
+            ) : (
+              <>
+                <Skelett className="h-4 w-24" />
+                <span className="sr-only">Inställningar</span>
+              </>
+            )}
+            <Settings className={cn('size-5 shrink-0', aktiv === 'installningar' ? 'text-primary-foreground/80' : 'text-muted-foreground')} aria-hidden />
+          </Link>
         </div>
       </div>
     </aside>

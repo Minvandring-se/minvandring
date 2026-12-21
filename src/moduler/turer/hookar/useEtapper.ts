@@ -5,7 +5,7 @@ import type { Etapp } from '@/lib/typer'
 
 export type Etapplage = { lage: 'laddar' } | { lage: 'fel' } | { lage: 'klar'; etapper: Etapp[] }
 
-const KOLUMNER = 'id, tur_id, dag, fran, till, km, natt, boende, bokad, notering'
+const KOLUMNER = 'id, tur_id, dag, fran, till, km, natt, boende, bokad, notering, linje'
 
 async function hamta(turId: string): Promise<Etapp[] | null> {
   if (!supabase) return null
@@ -46,6 +46,18 @@ export function useEtapper(turId: string): { lage: Etapplage; laddaOm: () => Pro
 export async function sparaEtapp(turId: string, dag: number, varden: Etappvarden): Promise<boolean> {
   if (!supabase) return false
   const { error } = await supabase.from('etapper').upsert({ tur_id: turId, dag, ...varden }, { onConflict: 'tur_id,dag' })
+  return !error
+}
+
+/**
+ * Sparar dagens linje på kartan, eller tar bort den med null. Med km sätts också etappens kilometer. Rör inga andra
+ * fält, så en ny dag får bara linjen.
+ */
+export async function sparaLinje(turId: string, dag: number, linje: [number, number][] | null, km?: number): Promise<boolean> {
+  if (!supabase) return false
+  const rad: { tur_id: string; dag: number; linje: [number, number][] | null; km?: number } = { tur_id: turId, dag, linje }
+  if (km !== undefined) rad.km = km
+  const { error } = await supabase.from('etapper').upsert(rad, { onConflict: 'tur_id,dag' })
   return !error
 }
 

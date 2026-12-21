@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { HUVUDGRUPPER, huvudgruppFor } from '@/moduler/mat/logik/livsmedelsgrupper'
+import { grupperAttHamta, huvudgruppFor } from '@/moduler/mat/logik/livsmedelsgrupper'
 import { monsterForDatabasen, rangordnaLivsmedel } from '@/moduler/mat/logik/livsmedel'
 import { kortForLivsmedel, kortForVara, rakna, type Livsmedelskort, type Naringskort, type Varukort } from '@/moduler/mat/logik/matkatalog'
+import { arUuid } from '@/lib/id'
 import { supabase } from '@/lib/supabase'
 import type { Livsmedel, Varukatalogvara } from '@/lib/typer'
 import { rangordnaVaror, varumonster } from '@/moduler/mat/logik/varukatalog'
@@ -46,7 +47,7 @@ async function hamtaVaror(sok: string, kategorier: readonly string[]): Promise<N
 
 async function hamtaLivsmedel(sok: string, huvudgrupper: readonly string[]): Promise<Naringskort[] | 'fel'> {
   const monster = monsterForDatabasen(sok)
-  const grupper = HUVUDGRUPPER.filter((h) => huvudgrupper.includes(h.nyckel)).flatMap((h) => h.grupper)
+  const grupper = grupperAttHamta(huvudgrupper)
   const rader = await allaSidor<Livsmedelskort>((fran, till) => {
     let fraga = supabase!.from('livsmedel').select(LIVSMEDELSKOLUMNER)
     // Mönstren består bara av bokstäver, siffror och %, så de går att sätta in i filtret som de är.
@@ -56,7 +57,8 @@ async function hamtaLivsmedel(sok: string, huvudgrupper: readonly string[]): Pro
   })
   if (rader === 'fel') return 'fel'
   const sorterade = monster ? rangordnaLivsmedel(rader, sok, MAX_TOTALT) : [...rader].sort((a, b) => a.namn.localeCompare(b.namn, 'sv'))
-  return sorterade.map(kortForLivsmedel)
+  const kort = sorterade.map(kortForLivsmedel)
+  return huvudgrupper.length ? kort.filter((k) => k.nyckel !== null && huvudgrupper.includes(k.nyckel)) : kort
 }
 
 /**
@@ -89,16 +91,14 @@ export function useNaringskatalog(del: 'varor' | 'livsmedel', sok: string, grupp
   return svar?.nyckel === nyckel ? svar.kort : null
 }
 
-/** Sidor om 1 000 rader, eftersom databasen inte lämnar fler åt gången. */
-async function allaVarden(tabell: 'varukatalog' | 'livsmedel', kolumn: 'kategori' | 'grupp'): Promise<(string | null)[] | 'fel'> {
-  const ut: (string | null)[] = []
-  for (let fran = 0; ; fran += MAX) {
-    const { data, error } = await supabase!.from(tabell).select(kolumn).order(kolumn).range(fran, fran + MAX - 1)
-    if (error) return 'fel'
-    const rader = (data as Record<string, string | null>[] | null) ?? []
-    ut.push(...rader.map((r) => r[kolumn]))
-    if (rader.length < MAX) return ut
+/** Rutan varje rad hör till: varans kategori, eller livsmedlets huvudgrupp efter grupp och namn. */
+async function allaRutor(del: 'varor' | 'livsmedel'): Promise<(string | null)[] | 'fel'> {
+  if (del === 'varor') {
+    const rader = await allaSidor<Pick<Varukatalogvara, 'kategori'>>((fran, till) => supabase!.from('varukatalog').select('kategori').order('id').range(fran, till))
+    return rader === 'fel' ? rader : rader.map((r) => r.kategori)
   }
+  const rader = await allaSidor<Pick<Livsmedel, 'grupp' | 'namn'>>((fran, till) => supabase!.from('livsmedel').select('grupp, namn').order('nummer').range(fran, till))
+  return rader === 'fel' ? rader : rader.map((r) => huvudgruppFor(r.grupp, r.namn))
 }
 
 /** Hur många butiksvaror det finns per kategori, eller livsmedel per huvudgrupp, för rutorna. Tomt om det inte gick att hämta. */
@@ -109,9 +109,9 @@ export function useGruppantal(del: 'varor' | 'livsmedel'): Record<string, number
     if (!supabase) return
     let aktuell = true
     const hamta = async () => {
-      const varden = del === 'varor' ? await allaVarden('varukatalog', 'kategori') : await allaVarden('livsmedel', 'grupp')
-      if (!aktuell || varden === 'fel') return
-      setAntal({ del, antal: rakna(del === 'varor' ? varden : varden.map(huvudgruppFor)) })
+      const rutor = await allaRutor(del)
+      if (!aktuell || rutor === 'fel') return
+      setAntal({ del, antal: rakna(rutor) })
     }
     void hamta()
     return () => {
@@ -158,7 +158,10 @@ export async function hamtaNaringsrader(del: 'varor' | 'livsmedel', idn: readonl
   if (!supabase) return 'fel'
   if (idn.length === 0) return []
   if (del === 'varor') {
-    const { data, error } = await supabase.from('varukatalog').select('*').in('id', [...idn])
+    // Ett id som inte är ett uuid (till exempel en gammal länk) finns inte, och skickas inte till databasen.
+    const giltiga = idn.filter(arUuid)
+    if (giltiga.length === 0) return idn.map(() => null)
+    const { data, error } = await supabase.from('varukatalog').select('*').in('id', giltiga)
     if (error) return 'fel'
     const rader = (data as Varukatalogvara[] | null) ?? []
     return idn.map((id) => {
@@ -167,6 +170,7 @@ export async function hamtaNaringsrader(del: 'varor' | 'livsmedel', idn: readonl
     })
   }
   const nummer = idn.map(Number).filter((n) => Number.isInteger(n) && n > 0)
+  if (nummer.length === 0) return idn.map(() => null)
   const { data, error } = await supabase.from('livsmedel').select('*').in('nummer', nummer)
   if (error) return 'fel'
   const rader = (data as Livsmedel[] | null) ?? []

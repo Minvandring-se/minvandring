@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nastaSteg, tolkaInbjudan } from './inbjudan'
+import { inbjudanRubrik, nastaSteg, tolkaForhandsvy, tolkaInbjudan } from './inbjudan'
 
 const svar = { tur_id: 't1', namn: 'Sarek 2027', redan_med: false, personer: [{ id: 'd1', namn: 'Pichi' }] }
 
@@ -33,5 +33,26 @@ describe('nastaSteg', () => {
 
   it('öppnar turen utan frågor när man redan är med', () => {
     expect(nastaSteg({ ...inbjudan, redanMed: true })).toBe('oppna')
+  })
+})
+
+describe('tolkaForhandsvy', () => {
+  it('tar namn, datum, dagar och vem som bjuder in', () => {
+    expect(tolkaForhandsvy({ namn: 'Kungsleden', avresa: '2027-08-07', hemkomst: '2027-08-13', dagar: 7, bjuder_in: 'Oscar', roll: 'editor' })).toEqual({
+      turnamn: 'Kungsleden',
+      avresa: '2027-08-07',
+      hemkomst: '2027-08-13',
+      dagar: 7,
+      bjuderIn: 'Oscar',
+    })
+  })
+  it('klarar det som saknas och stoppar det som inte ser ut som väntat', () => {
+    expect(tolkaForhandsvy({ namn: 'Tur', avresa: null, hemkomst: 'i morgon', dagar: 0, bjuder_in: null })).toEqual({ turnamn: 'Tur', avresa: null, hemkomst: null, dagar: null, bjuderIn: null })
+    expect(tolkaForhandsvy(null)).toBeNull()
+    expect(tolkaForhandsvy({ namn: '' })).toBeNull()
+  })
+  it('skriver vem som bjuder in', () => {
+    expect(inbjudanRubrik({ bjuderIn: 'Oscar' })).toBe('Oscar bjuder in dig till')
+    expect(inbjudanRubrik({ bjuderIn: null })).toBe('Du är inbjuden till')
   })
 })

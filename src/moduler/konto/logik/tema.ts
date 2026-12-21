@@ -1,4 +1,5 @@
-// Ljust och mörkt läge. Valet sparas per enhet i localStorage och gäller tills man ändrar det under Utseende på Profil.
+// Ljust och mörkt läge. Valet sparas på kontot (profiler.tema) och i localStorage på enheten. Före inloggning och tills
+// profilen har hämtats gäller enhetens val, sedan kontots om det finns ett (temaEfterInloggning).
 // Samma nyckel och samma logik finns i ett litet skript i index.html, som sätter läget innan React startar så att sidan inte blinkar.
 
 export type Temaval = 'ljus' | 'mork' | 'system'
@@ -13,6 +14,17 @@ export const TEMAFARG: Record<Lage, string> = { ljus: '#f7f8f5', mork: '#0e1512'
 /** Ett sparat värde som ett giltigt val. Saknat, okänt eller trasigt värde blir "system". */
 export function tolkaTemaval(varde: unknown): Temaval {
   return TEMAVAL.includes(varde as Temaval) ? (varde as Temaval) : 'system'
+}
+
+/** Händelsen på window när kontots val har tillämpats, så att Utseende visar det. */
+export const TEMA_HANDELSE = 'minvandring-tema'
+
+/**
+ * Valet som ska gälla när profilen har hämtats: kontots, eller null när kontot inte har något giltigt val och enhetens
+ * val får stå kvar.
+ */
+export function temaEfterInloggning(konto: unknown): Temaval | null {
+  return TEMAVAL.includes(konto as Temaval) ? (konto as Temaval) : null
 }
 
 /** Läser valet. Går lagringen inte att nå (privat läge, blockerad) gäller "system". */

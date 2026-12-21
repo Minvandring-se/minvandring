@@ -1,5 +1,5 @@
 import { Star } from 'lucide-react'
-import { useId, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
@@ -27,10 +27,10 @@ import { useDetaljParam } from '@/hooks/useDetaljParam'
 import { useSidtitel } from '@/hooks/useSidtitel'
 import { kortbild } from '@/moduler/mat/logik/naringsvy'
 import { antalNaringsfilter, BRA, filtreraNaring, harNaringsfilter, naringsfilterFranAdress, naringsfilterTillAdress, ORDNINGAR, sorteraNaring, TOMT_NARINGSFILTER, vaxla, type Naringsfilter, type Ordning } from '@/moduler/mat/logik/naringsfilter'
-import { formateraVikt } from '@/moduler/utrustning'
-import { allergenetikett, kostvalsetikett, type Kostfilter } from '@/moduler/mat/logik/kost'
+import { formateraVikt } from '@/lib/viktformat'
+import { allergenetikett, arAllergen, kostvalsetikett, type Kostfilter } from '@/moduler/mat/logik/kost'
 import { HUVUDGRUPPER } from '@/moduler/mat/logik/livsmedelsgrupper'
-import { forstaAndraNamn, formateraKcal, kcalPer100g } from '@/moduler/mat/logik/mat'
+import { formateraKcal, kcalPer100g, namnUnder, svensktNamn } from '@/moduler/mat/logik/mat'
 import {
   antalPerMaltid,
   bytDel,
@@ -45,8 +45,13 @@ import {
   marken,
   mestEnergi,
   naringPer100,
+  pristext,
   SIDSTORLEK,
+  MAX_SOK,
+  sokFranAdress,
   sokPasar,
+  sokTillAdress,
+  visaPasar,
   SORTERINGAR,
   type Katalogdel,
   type Katalogfilter,
@@ -92,9 +97,14 @@ function aktivaNaringsfilter(f: Naringsfilter, del: 'varor' | 'livsmedel', andra
  */
 export function Matkatalog() {
   useSidtitel('Matkatalog')
-  const [sok, setSok] = useState('')
   const [filterOppet, setFilterOppet] = useState(false)
   const [parametrar, setParametrar] = useSearchParams()
+  // Sökordet står också i adressen, så att det finns kvar när sidan laddas om eller länken delas. Fältet har ett eget
+  // tillstånd, eftersom adressen uppdateras efter att man har skrivit nästa bokstav, och skrivs till adressen efteråt.
+  const [sok, setSok] = useState(() => sokFranAdress(parametrar))
+  useEffect(() => {
+    setParametrar((p) => (sokFranAdress(p) === sok.slice(0, MAX_SOK) ? p : sokTillAdress(sok, p)), { replace: true })
+  }, [sok, setParametrar])
   const del = delFranAdress(parametrar)
   const filter = useMemo(() => filterFranAdress(parametrar), [parametrar])
   const naring = useMemo(() => naringsfilterFranAdress(parametrar, del === 'pasar' || del === 'torka' ? [] : naringsrutor(del).map((r) => r.nyckel)), [parametrar, del])
@@ -144,7 +154,7 @@ export function Matkatalog() {
           filter={naring}
           andraFilter={andraNaring}
           kost={kost}
-          andraKost={(k) => andraFilter({ val: [...k.val], utan: [...k.utan] })}
+          andraKost={(k) => andraFilter({ val: [...k.val], utan: k.utan.filter(arAllergen) })}
           filterOppet={filterOppet}
           onStangFilter={() => setFilterOppet(false)}
           onRensaAllt={rensaAllt}
@@ -248,7 +258,7 @@ function Pasdel({
   const markeslista = useMemo(() => marken(lista), [lista])
   const basta = mestEnergi(traffar)
   const oppen = paseId ? lista.find((p) => p.id === paseId) : undefined
-  const visa = sok.trim().length > 0 || filter.maltid !== ''
+  const visa = visaPasar(sok, filter)
   const egna = skafferi && skafferi !== 'fel' ? skafferi : null
 
   const harFilter = filter.val.length > 0 || filter.utan.length > 0 || filter.marke !== ''
@@ -256,7 +266,7 @@ function Pasdel({
     <Filterpanel visa={VISA.pasar} onStang={onStangFilter} harFilter={harFilter} onRensaAllt={() => andraFilter({ val: [], utan: [], marke: '' })}>
       <Filterinnehall
         kost={{ val: filter.val, utan: filter.utan }}
-        onKost={(f) => andraFilter({ val: [...f.val], utan: [...f.utan] })}
+        onKost={(f) => andraFilter({ val: [...f.val], utan: f.utan.filter(arAllergen) })}
         marke={
           <div className="space-y-1">
             <label htmlFor={`${id}-marke`} className="block font-medium">
@@ -301,7 +311,7 @@ function Pasdel({
         ))}
       </Rutor>
 
-      {!visa && <TomtLage kompakt text="Sök eller välj en måltid, så visas påsarna här." />}
+      {!visa && <TomtLage kompakt text="Sök, välj en måltid eller filtrera, så visas påsarna här." />}
 
       {visa && (
         <section aria-labelledby={`${id}-traffar`} className="space-y-4">
@@ -328,7 +338,7 @@ function Pasdel({
           {traffar.length > 0 && (
             <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {traffar.map((p) => (
-                <Paskort key={p.id} pase={p} mestEnergi={p.id === basta} favorit={!!egna?.favoriter.has(p.id)} onOppna={() => detalj.oppna(p.id)} />
+                <Paskort key={p.id} pase={p} mestEnergi={p.id === basta} favorit={!!egna?.favoriter.has(p.id)} visaPris={filter.sortering === 'pris'} onOppna={() => detalj.oppna(p.id)} />
               ))}
             </ul>
           )}
@@ -637,7 +647,8 @@ function Naringskortet({
 }
 
 /** En påse i katalogen: namn, märke, vikt och energi, och kostetiketterna. Ett tryck öppnar panelen. */
-function Paskort({ pase, mestEnergi, favorit, onOppna }: { pase: Matprodukt; mestEnergi: boolean; favorit: boolean; onOppna: () => void }) {
+/** Ett kort i påslistan. Med visaPris (sorteringen Lägst pris) står priset på kortet, så att ordningen går att förstå. */
+function Paskort({ pase, mestEnergi, favorit, visaPris, onOppna }: { pase: Matprodukt; mestEnergi: boolean; favorit: boolean; visaPris: boolean; onOppna: () => void }) {
   const per100 = kcalPer100g(pase.kcal, pase.vikt_torr_g)
   const etiketter = kostetiketter(pase)
   return (
@@ -661,13 +672,14 @@ function Paskort({ pase, mestEnergi, favorit, onOppna }: { pase: Matprodukt; mes
             </Bricka>
           )}
           <span className="flex w-full items-start gap-3">
-            <PasNamn marke={pase.marke} namn={pase.namn} ettAnnat={forstaAndraNamn(pase)} className="flex-1" namnKlass="font-semibold" />
+            <PasNamn marke={pase.marke} namn={svensktNamn(pase)} ettAnnat={namnUnder(pase)} className="flex-1" namnKlass="font-semibold" />
             {favorit && <Star className="mt-0.5 size-5 shrink-0 fill-primary text-primary" role="img" aria-label="Favorit" />}
           </span>
           <span className="flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums">
             <span>{formateraVikt(pase.vikt_torr_g)}</span>
             <span>{formateraKcal(pase.kcal)}</span>
             {per100 !== null && <span className="font-semibold">{per100} kcal per 100 g</span>}
+            {visaPris && <span className={pase.pris_sek_ca === null ? 'text-muted-foreground' : 'font-semibold'}>{pristext(pase) ?? 'Pris saknas'}</span>}
           </span>
           {etiketter.length > 0 && (
             <span className="flex flex-wrap gap-1.5">

@@ -13,7 +13,7 @@ const valknapp = (vald: boolean) =>
     vald ? 'border-primary bg-primary-soft font-semibold text-primary' : 'border-border bg-card hover:bg-muted',
   )
 
-/** Knapparna för de fyra kostvalen och "Utan" allergener, som fälls ut. Används i Välj rätt och i Matkatalogen. */
+/** Knapparna för de fyra kostvalen och "Utan" allergener, som fälls ut. Används i Matkatalogen och på sidan Skafferi. */
 export function Kostfilterval({ filter, onAndra }: { filter: Kostfilter; onAndra: (f: Kostfilter) => void }) {
   const id = useId()
   const [visaAllergener, setVisaAllergener] = useState(filter.utan.length > 0)

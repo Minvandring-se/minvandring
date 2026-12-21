@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { NyPackrad } from '@/moduler/packning/logik/packlista'
 import { supabase } from '@/lib/supabase'
 import type { Forradssak, PackradRad, PackstatusRad } from '@/lib/typer'
+import type { SakVarden } from '@/moduler/utrustning'
 
 export interface Packlista {
   rader: PackradRad[]
@@ -64,7 +65,7 @@ export function useMittForrad(): { saker: Forradssak[] | null | 'fel'; forsokIge
     let aktuell = true
     supabase
       ?.from('forradssaker')
-      .select('id, produkt_id, namn, kategori, underkategori, antal, vikt_g, typ, notering, kok_id')
+      .select('id, produkt_id, namn, kategori, underkategori, antal, vikt_g, typ, notering')
       .order('namn')
       .then(({ data, error }) => {
         if (aktuell) setSaker(error ? 'fel' : ((data as Forradssak[] | null) ?? []))
@@ -103,6 +104,20 @@ export async function sparaEgenModell(
 ): Promise<boolean> {
   if (!supabase) return false
   const { error } = await supabase.from('packstatus').upsert(modell, { onConflict: 'packrad_id,deltagare_id' })
+  return !error
+}
+
+/** Ändrar en rad i listan, till exempel modellen och vikten på en gemensam rad. Bara ägare och redigerare (RLS). */
+export async function andraPackrad(id: string, andring: Partial<Pick<PackradRad, 'namn' | 'vikt_g' | 'produkt_id'>>): Promise<boolean> {
+  if (!supabase) return false
+  const { data, error } = await supabase.from('packrader').update(andring).eq('id', id).select('id')
+  return !error && (data?.length ?? 0) === 1
+}
+
+/** Sparar en ny egen sak också i ens förråd (Spara också i Mitt förråd). Förrådet är personligt (RLS). */
+export async function sparaIForradet(varden: SakVarden): Promise<boolean> {
+  if (!supabase) return false
+  const { error } = await supabase.from('forradssaker').insert({ ...varden, produkt_id: null })
   return !error
 }
 

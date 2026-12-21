@@ -1,0 +1,314 @@
+import { useId, useMemo, useRef, useState, type ChangeEvent } from 'react'
+import { Button } from '@/components/ui/button'
+import { Sektion } from '@/components/ui/sektion'
+import { Select } from '@/components/ui/select'
+import { GpxPanel, type GpxLage } from '@/moduler/turer/komponenter/GpxPanel'
+import { Kartvy } from '@/moduler/turer/komponenter/Kartvy'
+import { etapprubrik, kmFran, kmText, type Etappdag } from '@/moduler/turer/logik/etapper'
+import { dagsslut, flyttbart, forenkla, gpxDagar, lasGpx, MAX_GPX_BYTE, narmasteIndex, slaIhop } from '@/moduler/turer/logik/gpx'
+import { sokPlats, type Plats } from '@/moduler/turer/hookar/sokPlats'
+import { OrtSok } from '@/moduler/turer/komponenter/OrtSok'
+import { dagslinjer, platsfraga, ritfokus, startutkast, forvaldKalla, kartkallor, kmForLinje, linjeKm, MAX_PUNKTER, MIN_PUNKTER, type Kartkalla, type Punkt } from '@/moduler/turer/logik/karta'
+import { cn } from '@/lib/utils'
+
+function platstext(p: Plats): string {
+  return `Kartan visar ${[p.namn, p.lan].filter(Boolean).join(', ') || 'platsen'} (platssök från OpenStreetMap).`
+}
+
+/**
+ * Etapperna på kartan: varje dags linje och övernattningen som en punkt. Ägare och redigerare ritar en dag i taget
+ * genom att trycka ut punkter längs leden, eller läser in en GPX-fil som fördelas på dagarna. Filen läses i
+ * webbläsaren och laddas aldrig upp. Laddas bara när etappsidan visas (Leaflet är stort).
+ */
+export function EtappKarta({
+  dagar,
+  kanAndra,
+  startpunkt = null,
+  destination = null,
+  onSparaLinje,
+}: {
+  dagar: readonly Etappdag[]
+  /** Turens startpunkt och destination, för att zooma till orten när man börjar rita utan linjer. */
+  startpunkt?: string | null
+  destination?: string | null
+  kanAndra: boolean
+  /** Sparar dagens linje (null tar bort den). km sätts bara när dagen saknar sträcka. */
+  onSparaLinje: (dag: number, linje: Punkt[] | null, km?: number) => Promise<boolean>
+}) {
+  const kallor = useMemo(() => kartkallor(import.meta.env.VITE_THUNDERFOREST_KEY), [])
+  const linjer = useMemo(() => dagslinjer(dagar), [dagar])
+  const [kalla, setKalla] = useState<Kartkalla>(() => forvaldKalla(kallor, linjer.map((l) => l.linje)))
+  const [ritar, setRitar] = useState<number | null>(null)
+  const [utkast, setUtkast] = useState<Punkt[]>([])
+  const [valdDag, setValdDag] = useState<number>(dagar[0]?.dag ?? 1)
+  const [sparar, setSparar] = useState(false)
+  // Vad kartan visar. Varje gång n ökar flyttar kartan sig: till fokus, eller till alla linjer när fokus är tomt.
+  const [vy, setVy] = useState<{ n: number; fokus: Punkt[] | null; text: string | null }>({ n: 0, fokus: null, text: null })
+  // Orten man senast valde i sökningen. Kartan börjar där när man ritar en dag som inte har något att visa.
+  const [valdPlats, setValdPlats] = useState<Plats | null>(null)
+  const visa = (fokus: Punkt[] | null, text: string | null = null) => setVy((v) => ({ n: v.n + 1, fokus, text }))
+  const [sparfel, setSparfel] = useState(false)
+  const [gpx, setGpx] = useState<GpxLage | null>(null)
+  const [gpxSparar, setGpxSparar] = useState<string | null>(null)
+  const [gpxFel, setGpxFel] = useState<string | null>(null)
+  const filfalt = useRef<HTMLInputElement>(null)
+  const vandringsdagar = useMemo(() => dagar.filter((d) => !d.efterTuren), [dagar])
+  const forslag = useMemo(
+    () =>
+      gpx
+        ? gpxDagar(
+            gpx.led,
+            gpx.slut,
+            vandringsdagar.map((d) => d.dag),
+          )
+        : [],
+    [gpx, vandringsdagar],
+  )
+  const forslagslinjer = useMemo(
+    () => forslag.flatMap((f) => {
+      const dag = vandringsdagar.find((d) => d.dag === f.dag)
+      return dag ? [{ dag, linje: f.linje }] : []
+    }),
+    [forslag, vandringsdagar],
+  )
+
+  async function lasFil(e: ChangeEvent<HTMLInputElement>) {
+    const fil = e.target.files?.[0]
+    e.target.value = ''
+    if (!fil) return
+    setGpxFel(null)
+    if (fil.size > MAX_GPX_BYTE) {
+      setGpxFel('Filen är för stor. Den får vara högst 20 MB.')
+      return
+    }
+    let text: string
+    try {
+      text = await fil.text()
+    } catch {
+      setGpxFel('Det gick inte att läsa filen.')
+      return
+    }
+    const r = lasGpx(text)
+    if (!r.ok) {
+      setGpxFel(r.fel)
+      return
+    }
+    setGpx((g) => ({
+      filnamn: fil.name,
+      nummer: (g?.nummer ?? 0) + 1,
+      led: slaIhop(r.delar),
+      slut: dagsslut(r.delar, vandringsdagar.length),
+      enPerDag: r.delar.length === vandringsdagar.length,
+      flyttar: null,
+      ersattKm: false,
+    }))
+  }
+
+  function flyttaDagsslut(p: Punkt) {
+    setGpx((g) => {
+      if (!g || g.flyttar === null) return g
+      const [fran, till] = flyttbart(g.slut, g.flyttar, g.led.length)
+      const slut = [...g.slut]
+      slut[g.flyttar] = narmasteIndex(g.led, p, fran, till)
+      return { ...g, slut, flyttar: null }
+    })
+  }
+
+  async function sparaGpx() {
+    if (!gpx) return
+    setGpxFel(null)
+    for (const [i, f] of forslag.entries()) {
+      setGpxSparar(`Sparar dag ${i + 1} av ${forslag.length} …`)
+      const etapp = vandringsdagar.find((d) => d.dag === f.dag)?.etapp
+      const km = f.km !== null && (gpx.ersattKm || kmFran(etapp?.km) === null) ? f.km : undefined
+      const ok = await onSparaLinje(f.dag, forenkla(f.linje), km)
+      if (!ok) {
+        setGpxSparar(null)
+        setGpxFel(
+          i === 0
+            ? 'Det gick inte att spara. Kontrollera uppkopplingen och försök igen.'
+            : `Dag ${forslag[i].dag} och dagarna efter sparades inte. Kontrollera uppkopplingen och försök igen.`,
+        )
+        return
+      }
+    }
+    setGpxSparar(null)
+    setGpx(null)
+    visa(null)
+  }
+
+  async function borjaRita(dag: number) {
+    setUtkast(startutkast(linjer, dag))
+    setRitar(dag)
+    setSparfel(false)
+    const fokus = ritfokus(linjer, dag)
+    if (fokus) return visa(fokus)
+    // Har dagen inget att visa: orten man sökte fram, annars dagens Från, startpunkten eller destinationen.
+    if (valdPlats) return visa([valdPlats.punkt], platstext(valdPlats))
+    const fraga = platsfraga(dagar.find((d) => d.dag === dag)?.etapp?.fran, startpunkt, destination)
+    if (!fraga) return
+    const plats = await sokPlats(fraga)
+    if (plats) visa([plats.punkt], platstext(plats))
+  }
+
+  async function spara(linje: Punkt[] | null) {
+    if (ritar === null) return
+    const dag = dagar.find((d) => d.dag === ritar)
+    setSparar(true)
+    setSparfel(false)
+    const km = linje && kmFran(dag?.etapp?.km) === null ? (kmForLinje(linje) ?? undefined) : undefined
+    const ok = await onSparaLinje(ritar, linje, km)
+    setSparar(false)
+    if (!ok) {
+      setSparfel(true)
+      return
+    }
+    setRitar(null)
+    setUtkast([])
+    visa(null)
+  }
+
+  const valId = useId()
+  const ritdag = dagar.find((d) => d.dag === ritar)
+  const hadeLinje = ritar !== null && linjer.some((l) => l.dag.dag === ritar)
+
+  return (
+    <Sektion
+      rubrik="Karta"
+      atgard={
+        kallor.length > 1 ? (
+          <div className="flex gap-1" role="group" aria-label="Karta över">
+            {kallor.map((k) => (
+              <Button key={k.nyckel} variant={k.nyckel === kalla.nyckel ? 'outline' : 'ghost'} aria-pressed={k.nyckel === kalla.nyckel} onClick={() => setKalla(k)}>
+                {k.namn}
+              </Button>
+            ))}
+          </div>
+        ) : undefined
+      }
+    >
+      <div className="space-y-3">
+        <Kartvy
+          linjer={gpx ? forslagslinjer : linjer}
+          kalla={kalla}
+          ritar={gpx ? null : ritar}
+          utkast={utkast}
+          onKlick={
+            ritar !== null
+              ? (p) => setUtkast((u) => (u.length >= MAX_PUNKTER ? u : [...u, p]))
+              : gpx?.flyttar !== null && gpx?.flyttar !== undefined
+                ? flyttaDagsslut
+                : undefined
+          }
+          onTaBortPunkt={ritar !== null ? (i) => setUtkast((u) => u.filter((_, j) => j !== i)) : undefined}
+          omradeNyckel={gpx ? `gpx-${gpx.nummer}` : vy.n}
+          fokus={gpx ? null : vy.fokus}
+          className={ritar !== null || gpx ? 'h-[70vh] max-h-[40rem] min-h-80' : 'h-80 sm:h-[26rem]'}
+        />
+        {vy.text && <p className="text-sm text-muted-foreground">{vy.text}</p>}
+        {!gpx && (
+          <OrtSok
+            onValj={(p) => {
+              setValdPlats(p)
+              visa([p.punkt], platstext(p))
+            }}
+          />
+        )}
+        {kallor.length === 1 && <p className="text-sm text-muted-foreground">Kartbilden visar bara Norge i detalj. Linjerna går att rita överallt.</p>}
+        {linjer.length === 0 && ritar === null && !gpx && (
+          <p className="text-sm text-muted-foreground">
+            {kanAndra ? 'Ingen dag är ritad än. Välj en dag och tryck ut leden på kartan.' : 'Ingen dag är ritad på kartan än.'}
+          </p>
+        )}
+        {kanAndra && gpx && (
+          <GpxPanel
+            lage={gpx}
+            dagar={vandringsdagar}
+            forslag={forslag}
+            sparar={gpxSparar}
+            fel={gpxFel}
+            onAndra={setGpx}
+            onSpara={sparaGpx}
+            onAvbryt={() => {
+              setGpx(null)
+              setGpxFel(null)
+            }}
+          />
+        )}
+        {kanAndra && ritar === null && !gpx && (
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="min-w-0 flex-1 space-y-1">
+              <label htmlFor={valId} className="text-sm font-medium">
+                Rita en dag
+              </label>
+              <Select id={valId} value={valdDag} onChange={(e) => setValdDag(Number(e.target.value))}>
+                {dagar.map((d) => (
+                  <option key={d.dag} value={d.dag}>
+                    {`Dag ${d.dag}${etapprubrik(d.etapp) ? `: ${etapprubrik(d.etapp)}` : ''}${linjer.some((l) => l.dag.dag === d.dag) ? ' (ritad)' : ''}`}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <Button variant="outline" onClick={() => borjaRita(valdDag)}>
+              {linjer.some((l) => l.dag.dag === valdDag) ? 'Ändra linjen' : 'Rita'}
+            </Button>
+          </div>
+        )}
+        {kanAndra && ritar === null && !gpx && (
+          <div className="space-y-1">
+            {/* Filfältet är dolt och öppnas av knappen. Filen läses här och laddas aldrig upp. */}
+            <input ref={filfalt} type="file" accept=".gpx,application/gpx+xml" className="sr-only" tabIndex={-1} aria-hidden onChange={lasFil} />
+            <Button variant="outline" onClick={() => filfalt.current?.click()}>
+              Importera GPX
+            </Button>
+            <p className="text-sm text-muted-foreground">Har ni leden som GPX-fil, till exempel från en kartapp eller en klocka, fördelas den på dagarna.</p>
+            {gpxFel && <p className="text-sm font-semibold text-accent-strong">{gpxFel}</p>}
+          </div>
+        )}
+        {kanAndra && ritar !== null && (
+          <div className="space-y-3 rounded-ruta border border-border p-3">
+            <div>
+              <p className="font-semibold">
+                Dag {ritar}
+                {ritdag && etapprubrik(ritdag.etapp) ? `: ${etapprubrik(ritdag.etapp)}` : ''}
+              </p>
+              <p className="text-sm text-muted-foreground">Tryck på kartan längs leden, i ordning. Sista punkten är där ni sover. Högerklicka på en punkt, eller håll fingret på den, för att ta bort den.</p>
+
+            </div>
+            <p className={cn('text-sm', utkast.length < MIN_PUNKTER && 'text-muted-foreground')} aria-live="polite">
+              {utkast.length === 0
+                ? 'Inga punkter än.'
+                : `${utkast.length} ${utkast.length === 1 ? 'punkt' : 'punkter'}${utkast.length >= MIN_PUNKTER ? `, ${kmText(Math.round(linjeKm(utkast) * 10) / 10)} längs linjen` : ''}`}
+              {utkast.length >= MAX_PUNKTER && ` Högst ${MAX_PUNKTER} punkter.`}
+            </p>
+            {sparfel && <p className="text-sm font-semibold text-accent-strong">Det gick inte att spara. Kontrollera uppkopplingen och försök igen.</p>}
+            <div className="flex flex-wrap gap-2">
+              <Button disabled={sparar || utkast.length < MIN_PUNKTER} onClick={() => spara(utkast)}>
+                Spara linjen
+              </Button>
+              <Button variant="outline" disabled={sparar || utkast.length === 0} onClick={() => setUtkast((u) => u.slice(0, -1))}>
+                Ångra punkt
+              </Button>
+              {hadeLinje && (
+                <Button variant="outline" disabled={sparar} onClick={() => spara(null)}>
+                  Ta bort linjen
+                </Button>
+              )}
+              <Button
+                variant="ghost"
+                disabled={sparar}
+                onClick={() => {
+                  setRitar(null)
+                  setUtkast([])
+                  setSparfel(false)
+                }}
+              >
+                Avbryt
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+    </Sektion>
+  )
+}

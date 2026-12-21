@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { godkandaVaror, importeraVarukatalog, tolkaVarde, VARUKOLUMNER, varuSeedSql } from './varukatalogimport'
+import sortMigrering from '/supabase/migrations/20261208120000_varukatalog_sort.sql?raw'
+import { godkandaVaror, importeraVarukatalog, tolkaVarde, VARUKOLUMNER, VARUSORTER, varuSeedSql } from './varukatalogimport'
 
 const huvud = VARUKOLUMNER.join(',')
 const rad = (over: Partial<Record<(typeof VARUKOLUMNER)[number], string>> = {}) => {
@@ -29,6 +30,7 @@ const rad = (over: Partial<Record<(typeof VARUKOLUMNER)[number], string>> = {}) 
     pris_sek_ca: '34.5',
     pris_kalla: 'https://exempel.se/pris',
     kalla: 'https://www.polarbrod.se/',
+    sort: '',
     ...over,
   }
   return VARUKOLUMNER.map((k) => (/[",]/.test(falt[k]) ? `"${falt[k]}"` : falt[k])).join(',')
@@ -90,6 +92,12 @@ describe('importeraVarukatalog', () => {
     expect(r.rader[0].varningar.some((v) => v.startsWith('kcal_100g: 600 kcal'))).toBe(true)
   })
 
+  it('läser sorten, och tom cell är ingen sort', () => {
+    const r = importeraVarukatalog([huvud, rad({ sort: 'choklad' }), rad({ namn: 'Utan sort', ean: '' }), rad({ namn: 'Fel sort', ean: '', sort: 'Choklad' })].join('\n'))
+    expect(r.rader.map((x) => x.vara?.sort)).toEqual(['choklad', null, undefined])
+    expect(r.rader[2].fel[0]).toMatch(/^sort: /)
+  })
+
   it('stoppar en fil med fel kolumner', () => {
     expect(importeraVarukatalog('marke,namn\nA,B').filfel.length).toBeGreaterThan(0)
   })
@@ -103,5 +111,12 @@ describe('varuSeedSql', () => {
     expect(sql).toContain("'Sarek''s'")
     expect(sql).toContain("array['gluten']::text[]")
     expect(sql).toContain('on conflict (lower(marke), lower(namn)) do update set')
+  })
+})
+
+describe('VARUSORTER', () => {
+  it('stämmer med checken på varukatalog.sort', () => {
+    const check = sortMigrering.match(/sort in \(([^)]*)\)/)![1]
+    expect([...check.matchAll(/'([a-z_]+)'/g)].map((m) => m[1])).toEqual([...VARUSORTER])
   })
 })

@@ -23,8 +23,14 @@ export const ALLERGENER = [
 ] as const
 export type Allergen = (typeof ALLERGENER)[number]['nyckel']
 
+/** Det en person kan välja att den inte tål: allergenerna och laktos (kostbehov.utan). */
+export type TalInte = Allergen | 'laktos'
+
 /** Rollerna i en tur (se roller i modulen turer). */
 export type Roll = 'owner' | 'editor' | 'viewer'
+
+/** Visa i första hand under Om dig: vilka modeller av kläder som är förvalda. Tomt räknas som båda. */
+export type Modellval = 'herr' | 'dam' | 'bada'
 
 /** Var en sak bärs, för vikten (se vikt i modulen packning). */
 export type Typ = 'ryggsack' | 'kropp' | 'forbrukas'
@@ -49,8 +55,6 @@ export interface Forradssak {
   skapad?: string
   /** Produkten saken kommer från, när listan hämtas med den. Saknas för saker man har skrivit in själv. */
   produkter?: ForradsProdukt | null
-  /** Brännaren eller det kompletta köket ett kokkärl eller bränsle hör till i ens kök, när listan hämtas med det. */
-  kok_id?: string | null
   /** Ens egen storlek på ett klädesplagg, när listan hämtas med den. */
   storlek?: string | null
 }
@@ -114,7 +118,8 @@ export interface Tur {
   reservdagar: number
 }
 
-export type Boende = 'stuga' | 'talt' | 'annat'
+/** Var man sover efter dagens etapp. ingen: ingen övernattning, till exempel sista dagen när man åker hem. */
+export type Boende = 'stuga' | 'talt' | 'annat' | 'ingen'
 
 /** En dag i turen, som den står i etapper. */
 export interface Etapp {
@@ -130,6 +135,18 @@ export interface Etapp {
   boende: Boende | null
   bokad: boolean
   notering: string | null
+  /** Dagens etapp på kartan som [longitud, latitud], i ordning. Sista punkten är där man sover. */
+  linje: [number, number][] | null
+}
+
+/** En deltagare så som vikterna räknas, i packlistan och i maten. */
+export interface Deltagare {
+  id: string
+  typ: 'person' | 'hund'
+  /** Andel av maten (0–1). null = dela resten lika mellan personerna. */
+  matandel: number | null
+  /** Bara hundar: egen mat per dag i gram. */
+  hundmatPerDagG?: number | null
 }
 
 export interface DeltagareRad {
@@ -190,6 +207,8 @@ export interface Matprodukt {
   namn: string
   /** Andra namn på påsen, till exempel det svenska. Bara för sökningen. Det första visas under namnet. */
   andra_namn: string[]
+  /** Det svenska namnet, som matsedeln, dagvyn och utskriften visar. null när det saknas: då visas namn. */
+  svenskt_namn: string | null
   maltid: Katalogmaltid
   torkning: 'frystorkad' | 'lufttorkad' | null
   vikt_torr_g: number
@@ -216,6 +235,9 @@ export interface Matprodukt {
 }
 
 /** Kategorierna i varukatalogen. Nycklarna står också i migreringen varukatalog. */
+/** Sorten för snabbvalen i Snacks och basvaror. Samma som checken på varukatalog.sort. */
+export type Varusort = 'choklad' | 'godis' | 'chips' | 'notter' | 'torkad_frukt' | 'bars' | 'dryck'
+
 export type Varukategori = 'brod' | 'frukost' | 'ost_mejeri' | 'korv_chark' | 'snabbmat' | 'tuber_smaksattning' | 'mellanmal' | 'drycker'
 
 /** En märkesvara i varukatalogen, med näring per 100 g. Tomma kostval och allergener betyder okänt. */
@@ -247,6 +269,8 @@ export interface Varukatalogvara {
   pris_sek_ca: number | null
   pris_kalla: string | null
   kalla: string
+  /** Sorten för snabbvalen i Snacks och basvaror, eller null. */
+  sort: Varusort | null
 }
 
 /** En påse man har hemma, i ens eget skafferi. bast_fore är ÅÅÅÅ-MM-DD. */
@@ -342,17 +366,55 @@ export interface InkopKlart {
   ratt_id: string | null
   /** Mängden som bockades av, som den stod i listan. null för bockar från före 25 november 2026. */
   mangd?: string | null
+  /** Personen som tar med varan eller påsen hemifrån. Bocken räknas då som klar. */
+  hemifran?: string | null
+}
+
+/** En vara som har lagts till i inköpslistan för hand, till exempel batterier eller tändstickor. */
+export interface Inkopsvara {
+  id: string
+  namn: string
+  /** Mängden som fritext, till exempel "4 st". */
+  mangd: string | null
+  /** Butiksavdelningen, en nyckel i AVDELNINGAR. */
+  avdelning: string
+  /** Personen som köper, eller null när ingen köper än. */
+  kopare: string | null
+  klar: boolean
+  /** Personen som tar med varan hemifrån. */
+  hemifran: string | null
 }
 
 /** En rätt i en måltid en viss dag. En måltid kan ha flera rätter. */
 export interface Maltidsrad {
   id: string
+  /** Dagens nyckel i appen: 3 för Dag 3 och -1 för Reservdag 1 (dagnyckel i mat.ts). I databasen är det dag och reservdag. */
   dag: number
   maltid: Maltid
   ratt_id: string
   sortering: number
   /** Deltagaren som bär raden. Tomt när ingen gör det. */
   bars_av?: string | null
+  /** Alla delar: var och en som äter raden bär sin egen del. Då är bars_av tom. */
+  alla_delar?: boolean
+}
+
+/**
+ * En sak i Hela turen: mat som ska med men inte hör till en måltid, som snacks, fika och basvaror. I databasen en rad i
+ * maltider med maltid 'turen' och ingen dag.
+ */
+export interface Turmatrad {
+  id: string
+  ratt_id: string
+  sortering: number
+  /** Deltagaren som bär raden. Tomt när ingen gör det. */
+  bars_av?: string | null
+  /** Alla delar: var och en som äter raden bär sin egen del. Då är bars_av tom. */
+  alla_delar?: boolean
+  /** Mängden gäller hela gruppen ("10 st choklad"), inte en portion per ätare ("2 st per person"). */
+  delas: boolean
+  /** Mängden gäller per person för hela turen ("1 påse nötter"), inte per vandringsdag. Aldrig samtidigt som delas. */
+  per_tur?: boolean
 }
 
 /** En som äter en rad i matplanen, som raden ser ut i maltid_atare. Inga rader för en måltid betyder att alla äter. */
@@ -366,11 +428,12 @@ export interface Kostbehov {
   deltagare_id: string
   vegetarisk: boolean
   vegansk: boolean
-  glutenfri: boolean
-  laktosfri: boolean
-  utan: Allergen[]
+  /** Det personen inte tål, med laktos. Glutenfri och laktosfri finns kvar i tabellen men används inte. */
+  utan: TalInte[]
   /** När personen samtyckte till att uppgifterna sparas och visas för deltagarna i turen. */
   samtycke_tid: string
+  /** Kostbehoven kommer från personens profil, eftersom turen inte har någon egen rad (kostbehov_i_tur). */
+  fran_profil?: boolean
 }
 
 /** Om livsmedlet är torrt, rått eller tillagat. Vandrare packar torr vikt, så det ska synas i förslagen. */
@@ -443,7 +506,7 @@ export interface Receptkatalogsteg {
 }
 
 /** Sorterna av notiser. Samma lista som checken på notiser.typ, och ett test kontrollerar att de stämmer överens (se notiser i modulen vanner). */
-export const NOTISTYPER = ['gick_med', 'vanforfragan', 'van_godkand', 'van_via_lank', 'tillagd_i_tur'] as const
+export const NOTISTYPER = ['gick_med', 'vanforfragan', 'van_godkand', 'van_via_lank', 'tillagd_i_tur', 'paminnelse', 'auto_paminnelse'] as const
 export type Notistyp = (typeof NOTISTYPER)[number]
 
 /** En notis i klockan, som raden i notiser. */

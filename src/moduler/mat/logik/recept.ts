@@ -25,13 +25,26 @@ export function rattTillRader(rattId: string, ingredienser: readonly Ingrediens[
 
 const medKomma = (tal: number | null) => tal?.toString().replace('.', ',') ?? ''
 
-/** Raderna som fält i formuläret. Decimaler skrivs med komma. Vikten står bara för andra enheter än g och kg. */
-export function raderTillFalt(rader: readonly TolkadIngrediens[]): Ingrediensfalt[] {
+/**
+ * En mängd för flera portioner, som den visas i formuläret: en decimal, och hela tal för g och ml från 10 och uppåt,
+ * så att 166,67 g × 3 blir 500 g.
+ */
+export function avrundadMangd(tal: number, enhet: string | null): number {
+  return (enhet === 'g' || enhet === 'ml') && tal >= 10 ? Math.round(tal) : Math.round(tal * 10) / 10
+}
+
+/**
+ * Raderna som fält i formuläret. Decimaler skrivs med komma. Vikten står bara för andra enheter än g och kg. Med
+ * portioner räknas mängden och vikten upp till så många portioner och avrundas (avrundadMangd).
+ */
+export function raderTillFalt(rader: readonly TolkadIngrediens[], portioner = 1): Ingrediensfalt[] {
+  const n = Math.max(1, Math.round(portioner))
+  const upp = (tal: number | null, enhet: string | null) => (tal === null || n === 1 ? tal : avrundadMangd(tal * n, enhet))
   return rader.map((r) => ({
     vara: r.vara,
-    mangd: medKomma(r.mangd),
+    mangd: medKomma(upp(r.mangd, r.enhet)),
     enhet: r.enhet ?? 'g',
-    gram: r.enhet === 'g' || r.enhet === 'kg' ? '' : medKomma(r.gram),
+    gram: r.enhet === 'g' || r.enhet === 'kg' ? '' : medKomma(r.gram === null || n === 1 ? r.gram : Math.round(r.gram * n)),
     kcal: r.kcalPer100g?.toString() ?? '',
     protein: r.proteinPer100g?.toString().replace('.', ',') ?? '',
     ...(r.varukatalogId ? { varukatalogId: r.varukatalogId } : {}),

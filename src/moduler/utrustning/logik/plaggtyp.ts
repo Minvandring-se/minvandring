@@ -33,6 +33,8 @@ const FRAN_PLAGG: Record<string, Plaggtyp> = {
   troja: 'trojor',
   langarmad: 'trojor',
   kortarmad: 'trojor',
+  tshirt: 'trojor',
+  skjorta: 'trojor',
 }
 
 /** Underkategorier som i sig säger vilket plagg det är. Underställ går före katalogens plagg, så att långkalsonger blir underställ. */

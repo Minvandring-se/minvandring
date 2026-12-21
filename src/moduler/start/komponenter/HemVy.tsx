@@ -98,9 +98,10 @@ function Valkomstband({ namn, idag, nasta }: { namn: string; idag: string; nasta
             </h1>
             <p className="text-yta-stark-muted lg:text-lg">Planera ditt nästa äventyr.</p>
           </div>
-          <div className="flex flex-wrap gap-2 pt-1">
-            <Link to={nyTur.to} state={nyTur.state} className={knappStil({ variant: 'hjortron' })}>
-              <Plus className="size-4" aria-hidden />
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            {/* Ny tur är bandets huvudknapp: större än Lägg till vänner. */}
+            <Link to={nyTur.to} state={nyTur.state} className={cn(knappStil({ variant: 'hjortron', size: 'lg' }), 'h-14 px-7 text-lg shadow-soft')}>
+              <Plus className="size-5" aria-hidden strokeWidth={2.5} />
               Ny tur
             </Link>
             <Link to="/vanner" className={knappStil({ variant: 'kant-stark' })}>
@@ -299,7 +300,8 @@ function HittaVandring() {
 const GENVAGAR: readonly { namn: string; till: string; ikon: IkonNamn }[] = [
   { namn: 'Matplanering', till: '/matplanering', ikon: 'matplanering' },
   { namn: 'Mitt förråd', till: '/forrad', ikon: 'mitt-forrad' },
-  { namn: 'Utrustningskatalog', till: '/utrustning', ikon: 'utrustningskatalog' },
+  // Mjukt bindestreck, så att ordet bryts som Utrustnings- / katalog i 390 px och inte mitt i ett led.
+  { namn: 'Utrustnings­katalog', till: '/utrustning', ikon: 'utrustningskatalog' },
   { namn: 'Skafferi', till: '/matplanering/skafferi', ikon: 'skafferi' },
 ]
 

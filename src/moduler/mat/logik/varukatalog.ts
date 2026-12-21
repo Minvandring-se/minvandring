@@ -3,7 +3,7 @@
 import type { Kostinfo } from './kost'
 import { MAX_VARUNAMN } from './mat'
 import type { Varukatalogvara, Varukategori } from '@/lib/typer'
-import { ord } from '@/lib/sok'
+import { ord, sokniva } from '@/lib/sok'
 
 /** Kategorierna som de visas, till exempel som bricka på ett förslag. */
 export const KATEGORIETIKETT: Record<Varukategori, string> = {
@@ -19,8 +19,21 @@ export const KATEGORIETIKETT: Record<Varukategori, string> = {
 
 export type Katalogforslag = Pick<
   Varukatalogvara,
-  'id' | 'marke' | 'namn' | 'kategori' | 'kcal_per_100g' | 'protein_per_100g' | 'vegetarisk' | 'vegansk' | 'glutenfri' | 'laktosfri' | 'allergener' | 'spar'
+  'id' | 'marke' | 'namn' | 'kategori' | 'forpackning_g' | 'portion_g' | 'kcal_per_100g' | 'protein_per_100g' | 'vegetarisk' | 'vegansk' | 'glutenfri' | 'laktosfri' | 'allergener' | 'spar' | 'sort'
 >
+
+/** Storleken sist i namnet, som "210 g", "8 x 60 g" eller "6 x 42,5 g". */
+const STORLEK = /\s+((?:\d+\s*[x×]\s*)?\d+(?:[.,]\d+)?\s*(?:g|kg|ml|l))$/i
+
+/**
+ * Märke, namn och storlek som de visas i förslagen: "Estrella Ostbåge XL Cheddar, 210 g". Storleken i namnet används
+ * när den finns ("Kexchoklad, 8 x 60 g"), annars förpackningens vikt.
+ */
+export function visningsnamn(v: Pick<Varukatalogvara, 'marke' | 'namn' | 'forpackning_g'>): string {
+  const m = v.namn.match(STORLEK)
+  const namn = m ? v.namn.slice(0, m.index).trim() : v.namn.trim()
+  return `${v.marke} ${namn}, ${m ? m[1] : `${v.forpackning_g} g`}`
+}
 
 /** Namnet som varan får i turen eller receptet: märke och namn, högst 80 tecken som en vara. */
 export function varunamnFor(v: Pick<Varukatalogvara, 'marke' | 'namn'>): string {
@@ -34,24 +47,25 @@ export function kostinfoForVara(v: Pick<Varukatalogvara, 'vegetarisk' | 'vegansk
 
 
 /**
- * De bästa förslagen för det man har skrivit: alla ord måste finnas i märket eller namnet. Först varor där märke och
- * namn börjar med det man skrivit, sedan där ett ord börjar med det första sökordet, sedan övriga, och vid lika det
+ * De bästa förslagen för det man har skrivit, i sökordningen från sokniva. Märke och namn räknas som ett namn
+ * ("Bullens Pilsnerkorv"), men namnet för sig gäller också, så att "pilsnerkorv" är en exakt träff. Vid lika det
  * kortaste namnet.
  */
 export function rangordnaVaror<T extends Pick<Varukatalogvara, 'marke' | 'namn'>>(kandidater: readonly T[], sok: string, max = 3): T[] {
-  const sokord = ord(sok)
-  if (sokord.length === 0) return []
-  const fras = sokord.join(' ')
   return kandidater
     .flatMap((k) => {
-      const text = ord(`${k.marke} ${k.namn}`).join(' ')
-      if (!sokord.every((s) => text.includes(s))) return []
-      const t = text.startsWith(fras) || ord(k.namn).join(' ').startsWith(fras) ? 0 : text.split(' ').some((o) => o.startsWith(sokord[0])) ? 1 : 2
-      return [{ k, t, langd: text.length }]
+      const t = varuniva(k, sok)
+      return t === null ? [] : [{ k, t, langd: `${k.marke} ${k.namn}`.length }]
     })
     .sort((a, b) => a.t - b.t || a.langd - b.langd || a.k.namn.localeCompare(b.k.namn, 'sv'))
     .slice(0, max)
     .map((x) => x.k)
+}
+
+/** Nivån enligt sokniva för en vara: det bästa av märke och namn tillsammans och namnet för sig. */
+export function varuniva(v: Pick<Varukatalogvara, 'marke' | 'namn'>, sok: string): number | null {
+  const nivaer = [sokniva(`${v.marke} ${v.namn}`, sok), sokniva(v.namn, sok)].filter((n): n is NonNullable<typeof n> => n !== null)
+  return nivaer.length === 0 ? null : Math.min(...nivaer)
 }
 
 /** Mönstret som databasen söker med (ilike): det längsta ordet. null när det man skrivit är för kort. */

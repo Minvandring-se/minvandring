@@ -19,6 +19,7 @@ import {
 import { granskning } from './granskning'
 import { visaEgenskaper } from './produktegenskaper'
 import type { Forradssak } from '@/lib/typer'
+import { formateraVikt } from '@/lib/viktformat'
 import { tolkaVikt, type Typ } from '@/moduler/packning'
 
 export interface Underkategori {
@@ -302,13 +303,6 @@ export function forvaldTyp(kategori: string, underkategori: string | null = null
   return underkategoriFor(kategori, underkategori)?.typ ?? kategoriFor(kategori).typ
 }
 
-/** Vikt i gram, eller i kilo från 1000 g: "850 g", "1 kg", "1,25 kg". */
-export function formateraVikt(g: number): string {
-  if (g < 1000) return `${Math.round(g)} g`
-  const kg = (g / 1000).toFixed(2).replace(/\.?0+$/, '')
-  return `${kg.replace('.', ',')} kg`
-}
-
 export interface Kategorigrupp {
   kategori: Kategori
   /** Sakerna i kategorin, i bokstavsordning. */
@@ -370,6 +364,7 @@ export const MAX_NAMN = 80
 export const MAX_NOTERING = 300
 export const MAX_ANTAL = 99
 export { MAX_VIKT_G } from '@/moduler/packning'
+export { formateraVikt }
 
 const HELTAL = /^\d+$/
 

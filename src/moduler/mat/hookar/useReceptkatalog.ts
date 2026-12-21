@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { Behov } from '@/moduler/mat/logik/kost'
 import type { Katalogrecept } from '@/moduler/mat/logik/receptkatalog'
 import { supabase } from '@/lib/supabase'
@@ -13,8 +13,10 @@ const KOLUMNER = `id, namn, maltid, portioner, kok_kravs, torkning_hemma, beskri
 const tal = (v: unknown) => (v === null || v === undefined ? null : Number(v))
 
 /** MinVandrings recept med ingredienser, kopplingar och steg. null medan de hämtas, 'fel' om det inte gick. */
-export function useReceptkatalog(): Katalogrecept[] | null | 'fel' {
+export function useReceptkatalog(): { recept: Katalogrecept[] | null | 'fel'; forsokIgen: () => void } {
   const [recept, setRecept] = useState<Katalogrecept[] | null | 'fel'>(null)
+  // Räknas upp av Försök igen, så att recepten hämtas igen.
+  const [omgang, setOmgang] = useState(0)
 
   useEffect(() => {
     if (!supabase) return
@@ -42,9 +44,13 @@ export function useReceptkatalog(): Katalogrecept[] | null | 'fel' {
     return () => {
       aktuell = false
     }
+  }, [omgang])
+  const forsokIgen = useCallback(() => {
+    setRecept(null)
+    setOmgang((n) => n + 1)
   }, [])
 
-  return recept
+  return { recept, forsokIgen }
 }
 
 /**
@@ -122,14 +128,8 @@ export async function hamtaTurlage(turId: string): Promise<Turlage | null> {
     supabase.from('deltagare').select('id, namn, typ').eq('tur_id', turId),
   ])
   if (ratter.error || ingredienser.error || varor.error || deltagare.error) return null
-  // Kostbehoven hör till deltagarna, och RLS släpper bara fram dem i turer man är med i.
-  const kostbehov = await supabase
-    .from('kostbehov')
-    .select('deltagare_id, vegetarisk, vegansk, glutenfri, laktosfri, utan, samtycke_tid')
-    .in(
-      'deltagare_id',
-      (deltagare.data as { id: string }[]).map((d) => d.id),
-    )
+  // Turens egna kostbehov, annars profilens. Funktionen ger bara något i turer man är med i.
+  const kostbehov = await supabase.rpc('kostbehov_i_tur', { tur: turId })
   if (kostbehov.error) return null
   const namn = new Map((deltagare.data as { id: string; namn: string }[]).map((d) => [d.id, d.namn]))
   return {

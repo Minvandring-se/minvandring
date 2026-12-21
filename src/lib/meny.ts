@@ -14,7 +14,6 @@ export type Sida =
   | 'statistik'
   | 'vanner'
   | 'installningar'
-  | 'profil'
 
 export interface Menysida {
   sida: Sida
@@ -90,10 +89,9 @@ export const SIDOR: Record<Sida, Menysida> = {
     namn: 'Inställningar',
     till: '/installningar',
     byggd: true,
-    beskrivning: 'Ljust, mörkt och konto',
+    beskrivning: 'Profil, mejl och utseende',
     blir: '',
   },
-  profil: { sida: 'profil', namn: 'Profil', till: '/profil', byggd: true, beskrivning: 'Ditt namn och din bild', blir: '' },
 }
 
 /** En del av en sida i menyn, till exempel Matkatalog under Matplanering. */
@@ -124,7 +122,7 @@ export interface Menygrupp {
 
 /** Grupperna i sidomenyn på dator, i ordning, under Hem. Kommer snart samlar sidorna som inte är byggda. */
 /** Grupper vars rubrik också är en länk: ett tryck öppnar gruppen och går till sidan. Pilen fäller ut och ihop. */
-export const GRUPPSTART: Partial<Record<Gruppnyckel, Sida>> = { planera: 'turer', utrustning: 'forrad' }
+export const GRUPPSTART: Partial<Record<Gruppnyckel, Sida>> = { planera: 'turer', utrustning: 'forrad', vandrare: 'vanner', minnen: 'kom-ihag' }
 
 export const MENYGRUPPER: readonly Menygrupp[] = [
   { nyckel: 'planera', rubrik: 'Planera', sidor: ['turer', 'matplanering'] },

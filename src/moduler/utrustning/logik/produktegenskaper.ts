@@ -341,6 +341,10 @@ export const MELLANLAGERMATERIAL = ['fleece', 'ull', 'syntet', 'blandat'] as con
 export const MELLANLAGERPLAGG = ['troja', 'jacka', 'vast'] as const
 export const UNDERSTALLSMATERIAL = ['ull', 'syntet', 'blandat'] as const
 export const UNDERSTALLSPLAGG = ['langarmad', 'kortarmad', 'byxor'] as const
+/** T-shirt är kortärmad, långärmad är en tröja utan krage (även med huva), skjorta har krage och knappar. */
+export const TROJPLAGG = ['tshirt', 'langarmad', 'skjorta'] as const
+/** Annat är till exempel ren bomull, lyocell (TENCEL) och hampa. */
+export const TROJMATERIAL = ['ull', 'syntet', 'blandat', 'annat'] as const
 /** Blandat är till exempel G-1000, polyester och bomull. */
 export const BYXMATERIAL = ['syntet', 'blandat', 'ull'] as const
 /** Zipoff är byxor med avtagbara ben. */
@@ -414,6 +418,20 @@ const UNDERSTALL: Egenskap[] = [
   { nyckel: 'tyg', etikett: 'Tyg', sort: 'text' },
 ]
 
+/**
+ * T-shirts, långärmade tröjor och skjortor för vandring. Det tillverkaren säljer som underställ eller baslager hör
+ * till underställen, och fleece och andra mellanlager till mellanlagren.
+ */
+const TROJOR: Egenskap[] = [
+  ...PLAGG,
+  { nyckel: 'plagg', etikett: 'Plagg', sort: 'val', val: TROJPLAGG, forJamforelse: true, viktig: true },
+  { nyckel: 'material', etikett: 'Material', sort: 'val', val: TROJMATERIAL, forJamforelse: true, viktig: true },
+  { nyckel: 'tygvikt_gm2', etikett: 'Tygvikt', sort: 'heltal', min: 50, max: 500, enhet: 'g/m²', forJamforelse: true },
+  { nyckel: 'huva', etikett: 'Huva', sort: 'janej' },
+  // Fri text, till exempel "Merino 150" eller "Polygiene-behandlad polyester".
+  { nyckel: 'tyg', etikett: 'Tyg', sort: 'text' },
+]
+
 /** Vandringsbyxor, byxor med avtagbara ben, shorts och kjolar. Regnbyxor hör till regnkläderna. */
 const BYXOR: Egenskap[] = [
   ...PLAGG,
@@ -429,7 +447,9 @@ export const SKOMATERIAL = ['lader', 'syntet', 'blandat'] as const
 
 /**
  * Kängor och vandringsskor. Vikten i packvikt_g gäller ett par. Anger tillverkaren vikten för en sko dubblas
- * den, och det står i kommentaren. Storleken vikten gäller står i viktstorlek, till exempel "42" eller "UK 8".
+ * den, och det står i kommentaren. Säger tillverkaren inte om vikten gäller en sko eller ett par räknas den
+ * som en sko och dubblas, och raden får ingen granskad-nivå (beslut 2026-12-05, se docs/katalog/README.md).
+ * Storleken vikten gäller står i viktstorlek, till exempel "42" eller "UK 8".
  */
 const KANGOR: Egenskap[] = [
   ...PLAGG,
@@ -442,7 +462,7 @@ const KANGOR: Egenskap[] = [
 ]
 
 /** Underkategorier med kläder, där vikten gäller en viss storlek. */
-const KLADER: readonly string[] = ['understall', 'mellanlager', 'isolering', 'vindklader', 'regnklader', 'byxor', 'kangor']
+const KLADER: readonly string[] = ['understall', 'mellanlager', 'isolering', 'vindklader', 'regnklader', 'byxor', 'trojor', 'kangor']
 
 /** Är underkategorin kläder, där vikten gäller en viss storlek och kön? */
 export function arKlader(underkategori: string | null | undefined): boolean {
@@ -459,6 +479,17 @@ export function viktstorlekText(underkategori: string, egenskaper: Record<string
   const kon = typeof e.kon === 'string' && e.kon ? e.kon[0].toUpperCase() + e.kon.slice(1) : null
   const storlek = typeof e.viktstorlek === 'string' && e.viktstorlek.trim() ? `vikt i storlek ${e.viktstorlek.trim()}` : 'storleken för vikten anges inte'
   return kon ? `${kon}, ${storlek}` : storlek[0].toUpperCase() + storlek.slice(1)
+}
+
+/**
+ * Versionen och kön och storleken för vikten, som de står efter namnet: "Dam, vikt i storlek M". Versionen hoppas över
+ * när den bara är könet, så att det inte blir "Dam, Dam, …".
+ */
+export function versionOchViktstorlek(version: string | null, underkategori: string, egenskaper: Record<string, unknown> | null | undefined): string[] {
+  const vikt = viktstorlekText(underkategori, egenskaper)
+  const v = version?.trim() || null
+  const samma = v !== null && vikt !== null && vikt.toLocaleLowerCase('sv-SE').startsWith(`${v.toLocaleLowerCase('sv-SE')},`)
+  return [samma ? null : v, vikt].filter((d): d is string => d !== null)
 }
 
 /** Fillpower anges bara för dun. */
@@ -557,6 +588,7 @@ export const EGENSKAPER: Partial<Record<UnderkategoriNyckel, Egenskap[]>> = {
   vindklader: VINDKLADER,
   regnklader: REGNKLADER,
   byxor: BYXOR,
+  trojor: TROJOR,
   kangor: KANGOR,
   powerbank: POWERBANK,
   flaska: FLASKA,
@@ -677,6 +709,7 @@ const VALNAMN: Record<string, string> = {
   kortarmad: 'Kortärmad',
   vast: 'Väst',
   zipoff: 'Avtagbara ben',
+  tshirt: 'T-shirt',
   uppblasbar: 'Uppblåsbar',
   fylld: 'Uppblåsbar med fyllning',
   kanga: 'Känga',

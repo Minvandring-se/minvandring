@@ -21,15 +21,18 @@ export function Valchips({
   liten = false,
 }: {
   etikett: string
-  /** Texten på knappen som tar bort valet, till exempel "Alla". */
-  alla: string
+  /**
+   * Texten på knappen som tar bort valet, till exempel "Alla". Utan den finns ingen sådan knapp, och ett tryck på det
+   * valda valet tar bort det i stället.
+   */
+  alla?: string
   val: readonly Valchip[]
   vald: string
   onValj: (nyckel: string) => void
   /** Ett val under ett annat: mindre knappar på en ljusgrön yta, så att raden ser ut att höra till valet ovanför. */
   liten?: boolean
 }) {
-  const knappar: Valchip[] = [{ nyckel: '', namn: alla }, ...val]
+  const knappar: Valchip[] = alla === undefined ? [...val] : [{ nyckel: '', namn: alla }, ...val]
   return (
     <div role="group" aria-label={etikett} className={cn(
         '-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:overflow-visible sm:px-0',
@@ -44,7 +47,7 @@ export function Valchips({
               key={v.nyckel || 'alla'}
               type="button"
               aria-pressed={aktiv}
-              onClick={() => onValj(v.nyckel)}
+              onClick={() => onValj(alla === undefined && aktiv ? '' : v.nyckel)}
               className={cn(
                 'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
                 liten ? 'px-3.5 text-[0.8125rem]' : 'px-4 text-sm',

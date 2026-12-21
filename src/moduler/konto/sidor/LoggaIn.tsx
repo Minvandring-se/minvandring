@@ -1,12 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate, useSearchParams } from 'react-router'
-import { Falt, Felruta, KontoKort, LosenordFalt, Sidlank } from '@/moduler/konto/komponenter/KontoDelar'
+import { Falt, Felruta, GoogleInloggning, KontoKort, LosenordFalt, Sidlank } from '@/moduler/konto/komponenter/KontoDelar'
 import { Button } from '@/components/ui/button'
 import { useSession } from '@/moduler/konto/hookar/useSession'
 import { authFel, kontrolleraEpost, medVidare, sakerVidare } from '@/moduler/konto/logik/konto'
 import { supabase } from '@/lib/supabase'
 
-/** Inloggning med mejl och lösenord. */
+/** Inloggning med Google eller med mejl och lösenord. */
 export function LoggaIn() {
   const session = useSession()
   const [params] = useSearchParams()
@@ -38,6 +38,7 @@ export function LoggaIn() {
 
   return (
     <KontoKort rubrik="Logga in">
+      <GoogleInloggning vidare={vidare} />
       <form onSubmit={loggaIn} noValidate className="space-y-4">
         <Falt
           etikett="Mejladress"

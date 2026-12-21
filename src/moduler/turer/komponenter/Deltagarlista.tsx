@@ -10,6 +10,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Sektion } from '@/components/ui/sektion'
 import { Select } from '@/components/ui/select'
+import { textlankStil } from '@/components/ui/knappStil'
+import { cn } from '@/lib/utils'
 import { ROLLBESKRIVNING, ROLLNAMN, arAgare, kanAndra, kanTaBort, type Roll } from '@/moduler/turer/logik/roller'
 import { ensamAtareText } from '@/moduler/mat'
 import { supabase } from '@/lib/supabase'
@@ -30,7 +32,9 @@ const ROLLER: Roll[] = ['owner', 'editor', 'viewer']
 
 export function Deltagarlista({ tur, deltagare, bilder, minRoll, mittUserId, onAndrad, onLamnat }: Props) {
   const [nyttNamn, setNyttNamn] = useState('')
-  const [nyTyp, setNyTyp] = useState<'person' | 'hund'>('hund')
+  const [nyTyp, setNyTyp] = useState<'person' | 'hund'>('person')
+  // Lägg till någon utan konto är infällt tills man trycker på länken.
+  const [laggerTill, setLaggerTill] = useState(false)
   const [fel, setFel] = useState('')
   // Samma roller som får bjuda in i dag: ägare och redigerare.
   const farBjudaIn = minRoll !== null && kanAndra(minRoll)
@@ -203,8 +207,19 @@ export function Deltagarlista({ tur, deltagare, bilder, minRoll, mittUserId, onA
       </details>
 
       {kanAndra(minRoll) && (
-        <form onSubmit={laggTill} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-1">
-          <p className="col-span-2 text-sm font-medium">Lägg till en hund eller någon utan konto</p>
+        <button
+          type="button"
+          aria-expanded={laggerTill}
+          aria-controls={`${faltId}-utan-konto`}
+          onClick={() => setLaggerTill((l) => !l)}
+          className={cn(textlankStil, 'self-start text-sm')}
+        >
+          <Plus className="size-4" aria-hidden />
+          Lägg till någon utan konto
+        </button>
+      )}
+      {kanAndra(minRoll) && laggerTill && (
+        <form id={`${faltId}-utan-konto`} onSubmit={laggTill} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-1">
           <label htmlFor={`${faltId}-typ`} className="col-span-2 text-sm text-muted-foreground">
             Typ
           </label>
@@ -214,8 +229,8 @@ export function Deltagarlista({ tur, deltagare, bilder, minRoll, mittUserId, onA
             value={nyTyp}
             onChange={(e) => setNyTyp(e.target.value as 'person' | 'hund')}
           >
-            <option value="hund">Hund</option>
             <option value="person">Person utan konto</option>
+            <option value="hund">Hund</option>
           </Select>
           <label htmlFor={`${faltId}-namn`} className="col-span-2 text-sm text-muted-foreground">
             Namn
