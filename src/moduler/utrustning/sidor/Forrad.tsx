@@ -1,4 +1,4 @@
-import { Check, ChartColumn, ChevronDown, ChevronRight, ListPlus, MoreHorizontal, Scale, NotebookPen, Pencil, Plus, ArrowDownUp, RotateCcw, Trash2, Undo2, X } from 'lucide-react'
+import { ChartColumn, ChevronDown, ChevronRight, ListPlus, MoreHorizontal, Scale, NotebookPen, Pencil, Plus, ArrowDownUp, RotateCcw, Trash2, Undo2, X } from 'lucide-react'
 import { Kategoriikon } from '@/moduler/utrustning/komponenter/Kategoriikon'
 import { Fragment, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
@@ -9,6 +9,7 @@ import { TomtLage } from '@/components/app/TomtLage'
 import { HelaForradet, Onskelista, StorstaVinsten, ViktPerKategori } from '@/moduler/utrustning/komponenter/Forradsoversikt'
 import { Detaljlista } from '@/moduler/utrustning/komponenter/Detaljlista'
 import { Kryssruta, Ungefar } from '@/moduler/utrustning/komponenter/Kryssruta'
+import { vikterSaknas } from '@/moduler/packning'
 import { Granskad } from '@/moduler/utrustning/komponenter/Granskad'
 import { Kategorifilter } from '@/moduler/utrustning/komponenter/Kategorifilter'
 import { LaggIPacklista, type Tillagda } from '@/moduler/utrustning/komponenter/LaggIPacklista'
@@ -35,6 +36,7 @@ import { finnsHos } from '@/lib/detaljvy'
 import { useSidtitel } from '@/hooks/useSidtitel'
 import {
   antalGranskade,
+  behoverGranskas,
   flerKategorier,
   formateraVikt,
   kategoriFor,
@@ -397,7 +399,7 @@ export function Forrad() {
       {/* Sammanfattningen står längst ner, så att listan börjar direkt under verktygen. */}
       {alla.length > 0 && (
         <p className="text-muted-foreground">
-          <Sammanfattning saker={alla} viktG={summa.viktG} kategorier={summa.grupper.length} />
+          <Sammanfattning saker={alla} viktG={summa.viktG} utanVikt={summa.utanVikt} kategorier={summa.grupper.length} />
         </p>
       )}
 
@@ -712,16 +714,21 @@ function SaknadRuta({ saknad, onValj }: { saknad: SaknadGrundsak; onValj: () => 
   )
 }
 
-/** Den diskreta raden längst ner på sidan: antal saker, kategorier och hela förrådets vikt, med ≈ när någon vikt är uppskattad. */
-function Sammanfattning({ saker, viktG, kategorier }: { saker: Forradssak[]; viktG: number; kategorier: number }) {
+/**
+ * Den diskreta raden längst ner på sidan: antal saker, kategorier och hela förrådets vikt, med ≈ när någon vikt är
+ * uppskattad och "minst … · 3 vikter saknas" när saker saknar vikt, så att summan inte läses som hela vikten.
+ */
+function Sammanfattning({ saker, viktG, utanVikt, kategorier }: { saker: Forradssak[]; viktG: number; utanVikt: number; kategorier: number }) {
   const uppskattad = saker.some((s) => viktstatus(s) === 'uppskattad')
   return (
     <span className="text-sm tabular-nums">
       {sakerText(saker.length)} · {kategorier === 1 ? '1 kategori' : `${kategorier} kategorier`} ·{' '}
       <span className="font-medium text-foreground">
+        {utanVikt > 0 && 'minst '}
         {uppskattad && <Ungefar />}
         {formateraVikt(viktG)}
       </span>
+      {utanVikt > 0 && ` · ${vikterSaknas(utanVikt)}`}
     </span>
   )
 }
@@ -793,6 +800,7 @@ function Verktygsrad({ val, onVal, onSok, saker, visas, onOversikt }: { val: Lis
       ]
     : []
   if (val.granska) aktiva.push({ nyckel: 'granska', text: 'Saknad eller uppskattad vikt', onTaBort: () => onVal({ ...val, granska: false }) })
+  const granskbara = saker.filter(behoverGranskas).length
   const sortering = SORTERINGAR.find((s) => s.varde === val.sortering)?.etikett
   return (
     <section aria-label="Sök, filtrera och sortera" className="space-y-2">
@@ -854,6 +862,16 @@ function Verktygsrad({ val, onVal, onSok, saker, visas, onOversikt }: { val: Lis
             underkategori={val.underkategori}
             onAndra={(kategori, underkategori) => onVal(valjKategori(val, kategori, underkategori))}
           />
+          {/* Granska vikter: bara saker vars vikt saknas eller är uppskattad. Visas bara när det finns sådana saker. */}
+          {(granskbara > 0 || !!val.granska) && (
+            <label className="flex min-h-11 cursor-pointer items-center gap-3">
+              <Kryssruta checked={!!val.granska} onChange={(e) => onVal({ ...val, granska: e.target.checked })} />
+              <span>
+                <span className="block font-medium">Granska vikter</span>
+                <span className="block text-sm text-muted-foreground">Bara saker vars vikt saknas eller är uppskattad ({granskbara})</span>
+              </span>
+            </label>
+          )}
         </Filterpanel>
       )}
     </section>
