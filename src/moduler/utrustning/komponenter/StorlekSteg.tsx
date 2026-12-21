@@ -1,7 +1,7 @@
 import { ArrowLeft } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { formateraVikt } from '@/moduler/utrustning/logik/forrad'
+import { katalogvikt } from '@/moduler/utrustning/logik/forrad'
 import { konEtikett, storlekarFor, viktlage, viktlageText, viktstorlek } from '@/moduler/utrustning/logik/kladstorlek'
 import { produktnamn } from '@/moduler/utrustning/logik/produktsok'
 import type { Produkt } from '@/lib/typer'
@@ -58,7 +58,7 @@ export function StorlekSteg({
 
       <div aria-live="polite" className="rounded-lg border border-border bg-muted/40 p-3">
         <p>
-          <span className="font-heading text-lg font-semibold tabular-nums">{formateraVikt(produkt.packvikt_g)}</span>
+          <span className="font-heading text-lg font-semibold tabular-nums">{katalogvikt(produkt.packvikt_g)}</span>
           {viktFor && <span className="text-sm text-muted-foreground"> i storlek {viktFor}</span>}
         </p>
         <p className={cn('text-sm', lage.lage === 'samma' ? 'text-primary' : 'text-muted-foreground')}>

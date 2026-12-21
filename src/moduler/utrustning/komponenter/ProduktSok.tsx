@@ -13,7 +13,7 @@ import { granskning } from '@/moduler/utrustning/logik/granskning'
 import { arKlader, viktstorlekText } from '@/moduler/utrustning/logik/produktegenskaper'
 import { SokFalt } from '@/components/ui/sokfalt'
 import { Select } from '@/components/ui/select'
-import { KATEGORIER, arKategori, arUnderkategori, formateraVikt, kategoriFor, underkategoriFor, underkategorierFor, type KategoriNyckel, type SaknadGrundsak, type UnderkategoriNyckel } from '@/moduler/utrustning/logik/forrad'
+import { KATEGORIER, arKategori, arUnderkategori, katalogvikt, kategoriFor, underkategoriFor, underkategorierFor, type KategoriNyckel, type SaknadGrundsak, type UnderkategoriNyckel } from '@/moduler/utrustning/logik/forrad'
 import {
   antalText,
   gArAttSoka,
@@ -494,7 +494,7 @@ function Produktrad({
             finnsRedan && <span className="block text-sm text-muted-foreground">Finns redan i ditt förråd</span>
           )}
         </span>
-        <span className="shrink-0 text-sm font-medium">{formateraVikt(produkt.packvikt_g)}</span>
+        <span className="shrink-0 text-sm font-medium">{katalogvikt(produkt.packvikt_g)}</span>
         <Plus className="size-4 shrink-0 text-muted-foreground" aria-hidden />
       </button>
       {/* Bara granskade produkter har en etikett. Den ligger utanför knappen, eftersom den själv går att trycka på. */}
@@ -535,11 +535,12 @@ function Modellrad({
         <span className="min-w-0 flex-1">
           <span className="block font-medium break-words">{produktnamn(modell)}</span>
           <span className="block text-sm text-muted-foreground">
-            {varianterText(modell, formateraVikt)}
+            {varianterText(modell, katalogvikt)}
             {modell.varianter.some((v) => nyss.has(v.id)) ? ', tillagd' : antalIForradet > 0 && ', finns redan i ditt förråd'}
           </span>
         </span>
-        <span className="shrink-0 text-sm font-medium">från {formateraVikt(modell.varianter[0].packvikt_g)}</span>
+        <span className="shrink-0 text-sm font-medium">{modell.varianter[0].packvikt_g !== null && 'från '}
+          {katalogvikt(modell.varianter[0].packvikt_g)}</span>
         <ChevronDown className={cn('size-5 shrink-0 text-muted-foreground transition-transform', utfalld && 'rotate-180')} aria-hidden />
       </button>
       <ul id={id} hidden={!utfalld} aria-label={`Varianter av ${produktnamn(modell)}`} className="divide-y divide-border border-t border-border bg-muted/40">

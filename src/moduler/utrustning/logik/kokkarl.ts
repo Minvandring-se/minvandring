@@ -117,9 +117,15 @@ export function passarMed<P extends Koksak>(produkt: Koksak, kandidater: P[]): P
     .sort((a, b) => forst(a) - forst(b) || (a.packvikt_g ?? Infinity) - (b.packvikt_g ?? Infinity))
 }
 
-/** Den sammanlagda vikten för en brännare och de kokkärl man har valt till den, i gram. */
-export function kokvikt(delar: readonly { packvikt_g: number }[]): number {
-  return delar.reduce((summa, d) => summa + d.packvikt_g, 0)
+/**
+ * Den sammanlagda vikten för en brännare och de kokkärl man har valt till den, i gram, och hur många delar som saknar
+ * vikt. En saknad vikt räknas aldrig som noll i det som visas.
+ */
+export function kokvikt(delar: readonly { packvikt_g: number | null }[]): { gram: number; saknas: number } {
+  return {
+    gram: delar.reduce((summa, d) => summa + (d.packvikt_g ?? 0), 0),
+    saknas: delar.filter((d) => d.packvikt_g === null).length,
+  }
 }
 
 /**

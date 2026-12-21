@@ -87,7 +87,8 @@ export interface Produkt {
   version: string | null
   kategori: string
   underkategori: string
-  packvikt_g: number
+  /** Tom när varken tillverkaren eller butiken anger vikten. */
+  packvikt_g: number | null
   /** Dagen en grundare stickprovskontrollerade genomgången produkten ingick i. */
   kontrollerad: string | null
   /** Dagen vikten jämfördes med tillverkarens sida. */

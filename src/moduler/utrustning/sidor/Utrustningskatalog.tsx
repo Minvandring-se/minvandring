@@ -22,7 +22,7 @@ import { useDetaljParam } from '@/hooks/useDetaljParam'
 import { useApp } from '@/hooks/useApp'
 import { useSidtitel } from '@/hooks/useSidtitel'
 import { finnsHos } from '@/lib/detaljvy'
-import { arKategori, formateraVikt, KATEGORIER, kategoriFor, produktdetaljer, underkategoriFor, underkategorierFor, type KategoriNyckel } from '@/moduler/utrustning/logik/forrad'
+import { arKategori, katalogvikt, KATEGORIER, kategoriFor, produktdetaljer, underkategoriFor, underkategorierFor, type KategoriNyckel } from '@/moduler/utrustning/logik/forrad'
 import { forradsadress } from '@/moduler/utrustning/logik/forradslista'
 import { versionOchViktstorlek } from '@/moduler/utrustning/logik/produktegenskaper'
 import { katalogvalFranAdress, katalogvalTillAdress } from '@/moduler/utrustning/logik/katalogval'
@@ -351,8 +351,8 @@ function Produktkort({ modell, iForradet, onOppna }: { modell: Modell<Katalogpro
   const bild = utrustningsbild(forsta.underkategori)
   const vikt = (
     <span className="font-heading text-lg font-semibold tabular-nums">
-      {flera && <span className="font-sans text-sm font-normal text-muted-foreground">från </span>}
-      {formateraVikt(forsta.packvikt_g)}
+      {flera && forsta.packvikt_g !== null && <span className="font-sans text-sm font-normal text-muted-foreground">från </span>}
+      {katalogvikt(forsta.packvikt_g)}
     </span>
   )
   return (
@@ -386,7 +386,7 @@ function Produktkort({ modell, iForradet, onOppna }: { modell: Modell<Katalogpro
             <span className="flex items-start justify-between gap-3">
               <span className="min-w-0 text-sm text-muted-foreground">
                 {flera
-                  ? `${etikett}, ${varianterText(modell, formateraVikt)}`
+                  ? `${etikett}, ${varianterText(modell, katalogvikt)}`
                   : [etikett, ...versionOchViktstorlek(forsta.version, forsta.underkategori, forsta.egenskaper)].filter(Boolean).join(', ')}
               </span>
               <span className="shrink-0 @[24rem]:hidden">{vikt}</span>
@@ -398,7 +398,7 @@ function Produktkort({ modell, iForradet, onOppna }: { modell: Modell<Katalogpro
             {varianterEfterModellval(modell, modellval).map((v) => (
               <span key={v.id} className="flex justify-between gap-3">
                 <span className="min-w-0 break-words text-muted-foreground">{variantnamn(v)}</span>
-                <span className="shrink-0 tabular-nums">{formateraVikt(v.packvikt_g)}</span>
+                <span className="shrink-0 tabular-nums">{katalogvikt(v.packvikt_g)}</span>
               </span>
             ))}
           </span>
@@ -515,7 +515,7 @@ function Produktpanel({
               {/* En prick i hjortron på den valda storleken, utöver den gröna markeringen. */}
               {v.id === vald.id && <span aria-hidden className="size-2 shrink-0 rounded-full bg-hjortron" />}
               {variantnamn(v)}
-              <span className="tabular-nums opacity-80">{formateraVikt(v.packvikt_g)}</span>
+              <span className="tabular-nums opacity-80">{katalogvikt(v.packvikt_g)}</span>
             </button>
           ))}
         </div>
