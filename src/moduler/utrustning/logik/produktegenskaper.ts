@@ -330,6 +330,30 @@ const FLASKA: Egenskap[] = [
   { nyckel: 'material', etikett: 'Material', sort: 'val', val: FLASKMATERIAL, forJamforelse: true },
 ]
 
+/** Kåsor och muggar. En hopfällbar mugg är av silikon eller tyg och kan tryckas ihop. */
+export const KASTYPER = ['kasa', 'mugg', 'termosmugg', 'hopfallbar'] as const
+export const KASMATERIAL = ['tra', 'plast', 'silikon', 'titan', 'rostfritt', 'aluminium', 'annat'] as const
+
+/** Kåsor och muggar: volymen och materialet är det man jämför. */
+const KASA: Egenskap[] = [
+  { nyckel: 'typ', etikett: 'Typ', sort: 'val', val: KASTYPER, forJamforelse: true, viktig: true },
+  { nyckel: 'volym_l', etikett: 'Volym', sort: 'decimal', min: 0.05, max: 1.5, enhet: 'l', forJamforelse: true, viktig: true },
+  { nyckel: 'material', etikett: 'Material', sort: 'val', val: KASMATERIAL, forJamforelse: true, viktig: true },
+  { nyckel: 'lock', etikett: 'Lock ingår', sort: 'janej' },
+]
+
+/** Bestick för en person. Knivar för friluftsliv hör till sin egen underkategori. */
+export const BESTICKTYPER = ['spork', 'sked', 'gaffel', 'set', 'annat'] as const
+export const BESTICKMATERIAL = ['titan', 'aluminium', 'rostfritt', 'plast', 'tra', 'annat'] as const
+
+const BESTICK: Egenskap[] = [
+  { nyckel: 'typ', etikett: 'Typ', sort: 'val', val: BESTICKTYPER, forJamforelse: true, viktig: true },
+  { nyckel: 'material', etikett: 'Material', sort: 'val', val: BESTICKMATERIAL, forJamforelse: true, viktig: true },
+  { nyckel: 'langd_cm', etikett: 'Längd', sort: 'decimal', min: 5, max: 40, enhet: 'cm', forJamforelse: true },
+  { nyckel: 'hopfallbar', etikett: 'Hopfällbar', sort: 'janej' },
+  { nyckel: 'antal_delar', etikett: 'Antal delar', sort: 'heltal', min: 1, max: 12 },
+]
+
 /** Vem plagget är skuret för. */
 export const PLAGGKON = ['herr', 'dam', 'unisex'] as const
 export const FYLLNINGAR = ['dun', 'syntet', 'blandat'] as const
@@ -577,6 +601,8 @@ export const EGENSKAPER: Partial<Record<UnderkategoriNyckel, Egenskap[]>> = {
   brannare: BRANNARE,
   komplett_kok: BRANNARE,
   kastrull: KASTRULL,
+  kasa: KASA,
+  bestick: BESTICK,
   bransle: BRANSLE,
   filter: VATTENRENING,
   rening: VATTENRENING,
@@ -710,6 +736,9 @@ const VALNAMN: Record<string, string> = {
   vast: 'Väst',
   zipoff: 'Avtagbara ben',
   tshirt: 'T-shirt',
+  kasa: 'Kåsa',
+  hopfallbar: 'Hopfällbar mugg',
+  tra: 'Trä',
   uppblasbar: 'Uppblåsbar',
   fylld: 'Uppblåsbar med fyllning',
   kanga: 'Känga',

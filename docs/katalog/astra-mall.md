@@ -146,7 +146,7 @@ marke;modell;version;underkategori;packvikt_g;minvikt_g;typ;bransle;personer;eff
 
 ### Kokkärl
 
-Lösa kastruller, kittlar, stekpannor och kokset utan brännare går i samma fil som köken (`kok.csv`) med `underkategori` `kastrull`. Kåsor och muggar lämnas ute.
+Lösa kastruller, kittlar, stekpannor och kokset utan brännare går i samma fil som köken (`kok.csv`) med `underkategori` `kastrull`. Kåsor, muggar och bestick har en egen fil, se nedan.
 
 ```
 marke;modell;version;underkategori;packvikt_g;typ;packmatt_cm;system;volym_l;material;varmevaxlare;lock;antal_delar;bara_system;pris_sek_ca;ean;kalla;kontrollerad_datum;kommentar
@@ -161,6 +161,25 @@ marke;modell;version;underkategori;packvikt_g;typ;packmatt_cm;system;volym_l;mat
 - `varmevaxlare` och `lock`: `ja` eller `nej`, tomt om det inte framgår
 - `antal_delar`: heltal, kastruller, lock och stekpannor räknade för sig
 - `bara_system`: `ja` bara när tillverkaren säger att kokkärlet enbart fungerar med sitt eget kök (MSR skriver till exempel att Reactor-kastrullerna bara passar Reactor). Kräver `system`. Annars tomt
+
+### Kåsor, muggar och bestick
+
+Kåsor, muggar och bestick går i en egen fil, `kasor-och-bestick.csv`, som skapas vid den första genomgången.
+
+```
+marke;modell;version;underkategori;packvikt_g;typ;volym_l;material;lock;langd_cm;hopfallbar;antal_delar;pris_sek_ca;ean;kalla;kontrollerad_datum;kommentar
+```
+
+- Det man äter och dricker ur och med på tur, för en person. Lämna ute termosar och flaskor (de hör till Vatten), tallrikar och skålar, campingset för flera personer, knivar för friluftsliv, glas och vardagsmuggar.
+- `version`: varianten när samma modell finns i flera storlekar (`0,3 l`, `Long`). En rad per variant, eftersom vikten skiljer sig.
+- `underkategori`: `kasa` för kåsor och muggar, `bestick` för bestick
+- `packvikt_g`: vikten i gram för det som säljs, med lock om locket ingår
+- `typ` för `kasa`: `kasa` (med handtag i samma stycke, oftast trä eller plast), `mugg`, `termosmugg` (dubbla väggar eller isolering) eller `hopfallbar` (silikon eller tyg som går att trycka ihop)
+- `typ` för `bestick`: `spork` (sked och gaffel i ett), `sked`, `gaffel`, `set` (flera delar som säljs tillsammans) eller `annat`
+- `volym_l`: bara för `kasa`, i liter med komma (250 ml skrivs `0,25`)
+- `material` för `kasa`: `tra`, `plast`, `silikon`, `titan`, `rostfritt`, `aluminium` eller `annat`. För `bestick`: `titan`, `aluminium`, `rostfritt`, `plast`, `tra` eller `annat`
+- `lock`: bara för `kasa`, `ja` eller `nej`, tomt om det inte framgår
+- `langd_cm`, `hopfallbar` och `antal_delar`: bara för `bestick`. Längden i cm med komma, `hopfallbar` `ja` eller `nej`, och `antal_delar` heltal (en spork är 1)
 
 ### Bränsle
 
