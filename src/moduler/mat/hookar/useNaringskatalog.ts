@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { grupperAttHamta, huvudgruppFor } from '@/moduler/mat/logik/livsmedelsgrupper'
 import { monsterForDatabasen, rangordnaLivsmedel } from '@/moduler/mat/logik/livsmedel'
 import { kortForLivsmedel, kortForVara, rakna, type Livsmedelskort, type Naringskort, type Varukort } from '@/moduler/mat/logik/matkatalog'
+import { MAX_TOTALT, allaSidor } from '@/lib/allaSidor'
 import { arUuid } from '@/lib/id'
 import { supabase } from '@/lib/supabase'
 import type { Livsmedel, Varukatalogvara } from '@/lib/typer'
@@ -9,26 +10,8 @@ import { rangordnaVaror, varumonster } from '@/moduler/mat/logik/varukatalog'
 
 const VARUKOLUMNER = 'id, marke, namn, kategori, kcal_per_100g, protein_per_100g, vegetarisk, vegansk, glutenfri, laktosfri, allergener, spar'
 const LIVSMEDELSKOLUMNER = 'nummer, namn, grupp, tillstand, kcal_per_100g, protein_per_100g, vatten_per_100g, allergener'
-/** Fler än så hämtas inte för en sökning eller grupp. Den största gruppen har knappt 700 livsmedel. */
-const MAX = 1000
 
 export type Hamtat<T> = T | null | 'fel'
-
-/** Högst så många rader hämtas, i sidor om MAX. Hela livsmedelsdatabasen har drygt 2 600. */
-const MAX_TOTALT = 5000
-
-/** Alla rader för frågan, en sida om 1 000 i taget eftersom databasen inte lämnar fler åt gången. */
-async function allaSidor<T>(sida: (fran: number, till: number) => PromiseLike<{ data: unknown; error: unknown }>): Promise<T[] | 'fel'> {
-  const ut: T[] = []
-  for (let fran = 0; fran < MAX_TOTALT; fran += MAX) {
-    const { data, error } = await sida(fran, fran + MAX - 1)
-    if (error) return 'fel'
-    const rader = (data as T[] | null) ?? []
-    ut.push(...rader)
-    if (rader.length < MAX) break
-  }
-  return ut
-}
 
 async function hamtaVaror(sok: string, kategorier: readonly string[]): Promise<Naringskort[] | 'fel'> {
   const monster = varumonster(sok)

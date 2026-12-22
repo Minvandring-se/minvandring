@@ -31,6 +31,7 @@ import {
   type Modell,
 } from '@/moduler/utrustning/logik/produktsok'
 import { KOKVARMARE } from '@/moduler/utrustning/logik/kokkarl'
+import { allaSidor } from '@/lib/allaSidor'
 import { supabase } from '@/lib/supabase'
 import type { Produkt } from '@/lib/typer'
 import { useApp } from '@/hooks/useApp'
@@ -98,18 +99,21 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
   }
 
 
-  // Märkena hämtas en gång per kategori och underkategori.
+  // Märkena hämtas en gång per kategori och underkategori, ur alla produkter där: de största har fler än databasen lämnar åt gången.
   const valt = `${kategori}|${underkategori}`
   useEffect(() => {
     if (!supabase || !kategori) return
     let avbruten = false
-    let fraga = supabase
-      .from('produkter')
-      .select('id, marke, modell, version, kategori, underkategori, packvikt_g, kontrollerad, granskad, kalla_typ')
-      .eq('kategori', kategori)
-    if (underkategori) fraga = fraga.eq('underkategori', underkategori)
-    fraga.limit(MAX_PRODUKTER).then(({ data }) => {
-      if (!avbruten) setMarken({ for: `${kategori}|${underkategori}`, lista: markenMedAntal(grupperaModeller((data as Produkt[] | null) ?? [])) })
+    const klient = supabase
+    void allaSidor<Produkt>((fran, till) => {
+      let fraga = klient
+        .from('produkter')
+        .select('id, marke, modell, version, kategori, underkategori, packvikt_g, kontrollerad, granskad, kalla_typ')
+        .eq('kategori', kategori)
+      if (underkategori) fraga = fraga.eq('underkategori', underkategori)
+      return fraga.order('id').range(fran, till)
+    }).then((rader) => {
+      if (!avbruten) setMarken({ for: `${kategori}|${underkategori}`, lista: rader === 'fel' ? [] : markenMedAntal(grupperaModeller(rader)) })
     })
     return () => {
       avbruten = true

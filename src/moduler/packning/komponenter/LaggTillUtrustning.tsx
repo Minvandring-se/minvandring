@@ -7,7 +7,7 @@ import { Panel } from '@/components/ui/panel'
 import { SokFalt } from '@/components/ui/sokfalt'
 import { Select } from '@/components/ui/select'
 import { useId, useState } from 'react'
-import { faltFran, formateraVikt, KATEGORIER, kategoriFor, medKategori, medUnderkategori, tolkaSak, TYPVAL, typEfterVal, underkategorierFor, type SakVarden, anvandsIText, kokssaker, useEgnaKok } from '@/moduler/utrustning'
+import { faltFran, formateraVikt, KATEGORIER, kategoriFor, medKategori, medUnderkategori, tolkaSak, TYPVAL, typEfterVal, underkategorierFor, type SakVarden, anvandsIText, kokssaker, matcharSok, useEgnaKok } from '@/moduler/utrustning'
 import type { Bars } from '@/moduler/packning/logik/packlista'
 import type { Forradssak } from '@/lib/typer'
 
@@ -67,7 +67,7 @@ export function LaggTillUtrustning({
       }
       return ny
     })
-  const lista = Array.isArray(saker) ? saker.filter((s) => s.namn.toLowerCase().includes(sok.trim().toLowerCase())) : []
+  const lista = Array.isArray(saker) ? saker.filter((s) => matcharSok(s, sok)) : []
 
   async function spara() {
     setFel(null)
@@ -136,7 +136,7 @@ export function LaggTillUtrustning({
             )}
             {saker === 'fel' && <Laddfel vad="ditt förråd" onForsokIgen={onForsokIgen} />}
             {Array.isArray(saker) && lista.length === 0 && (
-              <TomtLage kompakt text={saker.length === 0 ? 'Ditt förråd är tomt. Skriv in saken som en ny egen sak.' : 'Inga saker med det namnet.'} />
+              <TomtLage kompakt text={saker.length === 0 ? 'Ditt förråd är tomt. Skriv in saken som en ny egen sak.' : 'Inga saker i förrådet matchar.'} />
             )}
             {kokMedDelar.length > 0 && !sok.trim() && (
               <fieldset className="space-y-1">

@@ -141,11 +141,30 @@ function rad(etikett: string, a: string | null, b: string | null, basta?: { a: n
 const pris = (kr: number | null) => (kr ? `${kr.toLocaleString('sv-SE')} kr` : null)
 
 /**
- * Raderna för två produkter: vikt först, sedan pris om någon av dem har ett, och sedan egenskaperna för underkategorin
- * i den ordning de står där. En egenskap som ingen av dem har visas inte.
+ * Ens egna vikter per produkt, för sakerna i förrådet där vikten skiljer sig från katalogens. Har man produkten flera
+ * gånger med olika egna vikter går det inte att veta vilken som jämförs, och då gäller katalogens.
  */
-export function produktrader(a: Katalogprodukt, b: Katalogprodukt): Jamforrad[] {
-  const rader = [rad('Vikt', a.packvikt_g === null ? null : formateraVikt(a.packvikt_g), b.packvikt_g === null ? null : formateraVikt(b.packvikt_g), { a: a.packvikt_g, b: b.packvikt_g, riktning: 'lagst', marke: 'Lättast' })]
+export function egnaVikter(saker: readonly { produkt_id: string; vikt_g: number | null }[], produkter: ReadonlyMap<string, Pick<Katalogprodukt, 'packvikt_g'>>): Map<string, number> {
+  const olika = new Map<string, Set<number>>()
+  for (const s of saker) {
+    const produkt = produkter.get(s.produkt_id)
+    if (!produkt || s.vikt_g === null || s.vikt_g === produkt.packvikt_g) continue
+    olika.set(s.produkt_id, (olika.get(s.produkt_id) ?? new Set<number>()).add(s.vikt_g))
+  }
+  return new Map([...olika].filter(([, vikter]) => vikter.size === 1).map(([id, vikter]) => [id, [...vikter][0]]))
+}
+
+/**
+ * Raderna för två produkter: vikt först, sedan pris om någon av dem har ett, och sedan egenskaperna för underkategorin
+ * i den ordning de står där. En egenskap som ingen av dem har visas inte. Ens egen vikt går före katalogens.
+ */
+export function produktrader(a: Katalogprodukt, b: Katalogprodukt, egna: ReadonlyMap<string, number> = new Map()): Jamforrad[] {
+  const vikt = (p: Katalogprodukt) => egna.get(p.id) ?? p.packvikt_g
+  const vikttext = (p: Katalogprodukt) => {
+    const g = vikt(p)
+    return g === null ? null : `${formateraVikt(g)}${egna.has(p.id) ? ', din vikt' : ''}`
+  }
+  const rader = [rad('Vikt', vikttext(a), vikttext(b), { a: vikt(a), b: vikt(b), riktning: 'lagst', marke: 'Lättast' })]
   if (a.pris_sek_ca || b.pris_sek_ca) rader.push(rad('Pris', pris(a.pris_sek_ca), pris(b.pris_sek_ca)))
   const ea = new Map(visaEgenskaper(a.underkategori, a.egenskaper).map((e) => [e.nyckel, e]))
   const eb = new Map(visaEgenskaper(b.underkategori, b.egenskaper).map((e) => [e.nyckel, e]))

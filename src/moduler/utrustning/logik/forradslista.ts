@@ -1,9 +1,10 @@
 // Sök, sortering och filtrering i Mitt förråd, och hur valen sparas i adressen. Rena funktioner utan databas.
 import { KATEGORIER, arKategori, behoverGranskas, kategoriFor, underkategoriFor, underkategorierFor, type Filterval, type KategoriNyckel } from './forrad'
 import type { Forradssak } from '@/lib/typer'
-import { allaOrdFinns } from '@/lib/sok'
+import { sokorden } from '@/lib/sok'
 
-const ORDNING: readonly string[] = KATEGORIER.map((k) => k.nyckel)
+/** Kategorins plats i KATEGORIER. */
+const plats = (nyckel: string) => KATEGORIER.findIndex((k) => k.nyckel === nyckel)
 
 /** Sakerna visas alltid grupperade per kategori. Sorteringen gäller inom varje kategori. */
 export const SORTERINGAR = [
@@ -104,9 +105,26 @@ function soktext(sak: Forradssak): string {
   return [sak.namn, sak.produkter?.marke, sak.produkter?.version, sak.notering].filter(Boolean).join(' ').toLowerCase()
 }
 
-/** Matchar saken söktexten? Varje ord ska finnas någonstans i namn, märke, version eller anteckning. */
+/** Kortaste ordet som söks bland kategorierna, som i katalogen. Kortare ord skulle träffa nästan alla. */
+const MIN_KATEGORIORD = 3
+
+/**
+ * Är ordet namnet på sakens sort eller kategori? En sak från katalogen heter märke och modell, så "sovsäck" finns
+ * sällan i namnet. Sorten går före kategorin: "tält" ger tälten och tillbehören men inte tarpen i Tält och vindskydd.
+ * Heter ingen sort i kategorin så, som "sova", passar hela kategorin.
+ */
+function passarSort(sak: Forradssak, ord: string): boolean {
+  if (ord.length < MIN_KATEGORIORD) return false
+  const kategori = kategoriFor(sak.kategori)
+  const sorter = underkategorierFor(kategori.nyckel).filter((u) => u.etikett.toLowerCase().includes(ord))
+  if (sorter.length > 0) return sorter.some((u) => u.nyckel === sak.underkategori)
+  return kategori.etikett.toLowerCase().includes(ord)
+}
+
+/** Matchar saken söktexten? Varje ord ska finnas i namn, märke, version eller anteckning, eller vara sakens sort eller kategori. */
 export function matcharSok(sak: Forradssak, sok: string): boolean {
-  return allaOrdFinns(soktext(sak), sok)
+  const text = soktext(sak)
+  return sokorden(sok).every((ord) => text.includes(ord) || passarSort(sak, ord))
 }
 
 /**
@@ -163,7 +181,7 @@ export function kategorierIForradet(saker: readonly Forradssak[]): { nyckel: Kat
   return [...finns]
     .filter(arKategori)
     .map((nyckel) => ({ nyckel, etikett: kategoriFor(nyckel).etikett }))
-    .sort((a, b) => ORDNING.indexOf(a.nyckel) - ORDNING.indexOf(b.nyckel))
+    .sort((a, b) => plats(a.nyckel) - plats(b.nyckel))
 }
 
 /**
@@ -175,7 +193,7 @@ export function kategorivalIForradet(saker: readonly Forradssak[], vald: Kategor
   const finns = kategorierIForradet(saker)
   const lista = vald && !finns.some((k) => k.nyckel === vald) ? [...finns, { nyckel: vald, etikett: kategoriFor(vald).etikett }] : finns
   return lista
-    .sort((a, b) => ORDNING.indexOf(a.nyckel) - ORDNING.indexOf(b.nyckel))
+    .sort((a, b) => plats(a.nyckel) - plats(b.nyckel))
     .map((k) => ({ nyckel: k.nyckel, etikett: k.etikett, antal: antal[k.nyckel] ?? 0 }))
 }
 

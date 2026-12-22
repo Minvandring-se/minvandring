@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Panel } from '@/components/ui/panel'
 import { SokFalt } from '@/components/ui/sokfalt'
 import { useJamfor } from '@/moduler/jamfor/hookar/useJamfor'
-import { INTE_ANGETT, livsmedelTillSak, naringsjamforelse, paseTillSak, pasrader, produktrader, produktTillSak, sortnamn, varaTillSak, type Jamforrad, type Jamforsak, type Jamforsort, type Naringsdata } from '@/moduler/jamfor/logik/jamfor'
+import { egnaVikter, INTE_ANGETT, livsmedelTillSak, naringsjamforelse, paseTillSak, pasrader, produktrader, produktTillSak, sortnamn, varaTillSak, type Jamforrad, type Jamforsak, type Jamforsort, type Naringsdata } from '@/moduler/jamfor/logik/jamfor'
 import { supabase } from '@/lib/supabase'
 import type { Katalogprodukt, Matprodukt } from '@/lib/typer'
 import { FavoritKnapp } from '@/components/ui/favoritKnapp'
@@ -212,7 +212,7 @@ function Sokning({ text, onText, sortText, traffar, onAvbryt }: { text: string; 
 function Produktjamforelse({ saker, sort, onStang }: { saker: Jamforsak[]; sort: Extract<Jamforsort, { typ: 'produkt' }>; onStang: () => void }) {
   const j = useJamfor()
   const ids = saker.map((s) => s.id).join(',')
-  const [data, setData] = useState<{ ids: string; produkter: Map<string, Katalogprodukt>; iForradet: Set<string> } | 'fel' | null>(null)
+  const [data, setData] = useState<{ ids: string; produkter: Map<string, Katalogprodukt>; iForradet: Set<string>; egna: Map<string, number> } | 'fel' | null>(null)
   const [omgang, setOmgang] = useState(0)
   const [laggTill, setLaggTill] = useState<Katalogprodukt | null>(null)
 
@@ -224,13 +224,13 @@ function Produktjamforelse({ saker, sort, onStang }: { saker: Jamforsak[]; sort:
     ;(async () => {
       const [p, f] = await Promise.all([
         klient.from('produkter').select(KOLUMNER).in('id', lista),
-        klient.from('forradssaker').select('produkt_id').in('produkt_id', lista),
+        klient.from('forradssaker').select('produkt_id, vikt_g').in('produkt_id', lista),
       ])
       if (avbruten) return
       if (p.error || f.error) return setData('fel')
       const produkter = new Map(((p.data as Katalogprodukt[] | null) ?? []).map((x) => [x.id, x]))
-      const iForradet = new Set(((f.data as { produkt_id: string }[] | null) ?? []).map((x) => x.produkt_id))
-      setData({ ids, produkter, iForradet })
+      const mina = (f.data as { produkt_id: string; vikt_g: number | null }[] | null) ?? []
+      setData({ ids, produkter, iForradet: new Set(mina.map((x) => x.produkt_id)), egna: egnaVikter(mina, produkter) })
     })()
     return () => {
       avbruten = true
@@ -246,7 +246,7 @@ function Produktjamforelse({ saker, sort, onStang }: { saker: Jamforsak[]; sort:
     const p = produkter[i]
     return { sak: s, namn: p ? [p.modell, p.version].filter(Boolean).join(', ') : s.namn, tillverkare: p?.marke ?? '' }
   })
-  const rader = produkter[0] && produkter[1] ? produktrader(produkter[0], produkter[1]) : null
+  const rader = produkter[0] && produkter[1] ? produktrader(produkter[0], produkter[1], aktuell?.egna) : null
 
   return (
     <>
