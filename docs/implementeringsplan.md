@@ -48,8 +48,9 @@ Filer, funktioner och beteenden som nämns är **[Kod]** (verifierat i koden). M
 
 ## Fas 1: Packlistan först
 
-### [ ] 1.1 Flytta packlistan överst
+### 1.1 Flytta packlistan överst
 
+- [ ] **Steg 1.1 är klart**
 - **Vad:** Ordningen blir Startvikt, Packlistan, Det gruppen behöver, Vem bär maten, Gas till köket.
 - **Varför:** Listan börjar i dag 1 460 till 2 120 px ner i mobilen.
 - **Hur:** Flytta `Sektion` med Packlistan direkt efter `Packsummering`. Texten i den tomma listan säger "välj det gruppen behöver ovanför" och ändras till "nedanför". Innehållet i `VemBarMaten` och `Gasbehov` rörs inte.
@@ -62,8 +63,9 @@ Filer, funktioner och beteenden som nämns är **[Kod]** (verifierat i koden). M
   - Mat och gas ser ut som förut, men längre ner.
 - **Verifiera:** Mät rubrikens läge i en tom tur, en tur med färdig lista och en tur med mat för 14 dagar.
 
-### [ ] 1.2 Bocken syns direkt
+### 1.2 Bocken syns direkt
 
+- [ ] **Steg 1.2 är klart**
 - **Vad:** Ett tryck ändrar rutan genast. Sparningen sker i bakgrunden och låser inget.
 - **Varför:** Varje bock gör i dag tre anrop och låser alla rutor. Med 400 ms fördröjning sparades tre av fem snabba tryck.
 - **Hur:**
@@ -84,8 +86,9 @@ Filer, funktioner och beteenden som nämns är **[Kod]** (verifierat i koden). M
   - Utan nät går bocken tillbaka med ett begripligt fel. (Kön kommer i fas 3.)
 - **Verifiera:** Tester för `bockar.ts`. Prova med strypt nät i webbläsaren, och med två fönster öppna i samma tur.
 
-### [ ] 1.3 Planera och Packa
+### 1.3 Planera och Packa
 
+- [ ] **Steg 1.3 är klart**
 - **Vad:** Två lägen överst på fliken. Packa visar framsteget, stora rader med bock och inget annat.
 - **Varför:** Fem rader ryms per skärm, framsteget syns bara överst och krysset för att ta bort sitter på varje rad även när man packar.
 - **Hur:**
@@ -105,8 +108,9 @@ Filer, funktioner och beteenden som nämns är **[Kod]** (verifierat i koden). M
   - Bakåtknappen fungerar, och en omladdning behåller läget.
 - **Verifiera:** Packa en lista med 65 rader i mobilen från början till slut.
 
-### [ ] 1.4 Lugnare rad, och allt annat bakom ett tryck
+### 1.4 Lugnare rad, och allt annat bakom ett tryck
 
+- [ ] **Steg 1.4 är klart**
 - **Vad:** Raden i Planera visar namn och vikt. Ett tryck öppnar en panel med antal, vikt, var saken bärs, vem som tar med den och Ta bort.
 - **Varför:** En egen rad går i dag inte att ändra, bara ta bort. "Du" och krysset upprepas på varje rad.
 - **Hur:**
@@ -126,8 +130,9 @@ Filer, funktioner och beteenden som nämns är **[Kod]** (verifierat i koden). M
   - Panelen går att använda med tangentbord, och fokus går tillbaka till raden.
 - **Verifiera:** Gå igenom de tre radsorterna som ägare och som läsare. Tester för det som räknas ut.
 
-### [ ] 1.5 Startvikten som en siffra
+### 1.5 Startvikten som en siffra
 
+- [ ] **Steg 1.5 är klart**
 - **Vad:** Min startvikt står stort ovanför listan med Bas, Förbrukning och Mat under. Ett tryck visar resten och gruppens vikter.
 - **Varför:** Siffran är liten, och fem uppgifter står i en löpande mening.
 - **Hur:** Gör om `Packsummering` till en låg rad. Flytta kategorierna och de andra personerna till en `Panel`, med de fem tyngsta sakerna. Varje sak där öppnar radens panel. "minst" och "vikter saknas" är kvar. På dator står vikten till höger om listan.
@@ -140,8 +145,9 @@ Filer, funktioner och beteenden som nämns är **[Kod]** (verifierat i koden). M
   - Första raden i listan börjar högst 500 px ner i mobilen.
 - **Verifiera:** Jämför siffrorna före och efter i samma tur. Befintliga tester i `vikt.test.ts` ändras inte.
 
-### [ ] 1.6 Det som saknas, överst och kort
+### 1.6 Det som saknas, överst och kort
 
+- [ ] **Steg 1.6 är klart**
 - **Vad:** En rad ovanför listan när något saknas: en gemensam sak ingen tar med, en möjlig dubblett eller något en grupp brukar behöva.
 - **Varför:** Rutan Det gruppen behöver är hög och hamnar under listan efter 1.1.
 - **Hur:** Visa en sak i taget, i den ordningen, med samma knappar som i dag. Förslagen blir "Saknas i listan: kök, gas och vattenfilter" med Visa, som öppnar dagens förslag i en panel. Räkningen av gasen (`medGas`) ändras inte.
@@ -152,8 +158,9 @@ Filer, funktioner och beteenden som nämns är **[Kod]** (verifierat i koden). M
 - **Klart när:** Raden är högst 72 px hög, försvinner när inget saknas och alla frågor från dagens ruta går att besvara.
 - **Verifiera:** En tur med två kök och en gemensam sak utan bärare. En tur där inget saknas.
 
-### [ ] 1.7 Tyngst först
+### 1.7 Tyngst först
 
+- [ ] **Steg 1.7 är klart**
 - **Vad:** Listan i Planera går att sortera efter kategori eller tyngst först.
 - **Varför:** Det går i dag inte att se vad som väger mest utan att läsa alla rader.
 - **Hur:** Ett val bredvid Lägg till. Tyngst först visar en enda lista utan kategorier, med min vikt på rader alla har var sin av. Saker utan vikt står sist.
@@ -168,8 +175,9 @@ Filer, funktioner och beteenden som nämns är **[Kod]** (verifierat i koden). M
 
 ## Fas 2: Rätt sak på raden
 
-### [ ] 2.1 Version och storlek i listorna
+### 2.1 Version och storlek i listorna
 
+- [ ] **Steg 2.1 är klart**
 - **Vad:** Storlek och version visas under namnet i packlistan och i väljaren.
 - **Varför:** Två storlekar av samma modell ser likadana ut, och båda märks "Finns i listan".
 - **Hur:**
@@ -183,8 +191,9 @@ Filer, funktioner och beteenden som nämns är **[Kod]** (verifierat i koden). M
 - **Klart när:** Fjällräven Abisko Three Seasons i Regular och Long går att skilja åt, och bara den som ligger i listan är märkt.
 - **Verifiera:** Utöka testerna för `iPacklistan`.
 
-### [ ] 2.2 Byt sak från raden
+### 2.2 Byt sak från raden
 
+- [ ] **Steg 2.2 är klart**
 - **Vad:** Radens panel börjar med mina andra saker av samma sort, med skillnaden i gram och den nya startvikten. Ett tryck byter.
 - **Varför:** Att byta tält tar fem tryck och en sökning, och skillnaden syns inte.
 - **Hur:**
@@ -204,8 +213,9 @@ Filer, funktioner och beteenden som nämns är **[Kod]** (verifierat i koden). M
   - En läsare kan byta sin egen modell men inte gruppens rader.
 - **Verifiera:** Tester för skillnaden med antal över ett, saknad vikt och förbrukning. Prova alla tre radsorterna.
 
-### [ ] 2.3 Alla har var sin: behovet och min sak
+### 2.3 Alla har var sin: behovet och min sak
 
+- [ ] **Steg 2.3 är klart**
 - **Vad:** Raden heter efter sorten, till exempel Sovsäck. Min sak och min vikt gäller bara mig.
 - **Varför:** Lägger jag in min sovsäck får hela gruppen min modell och min vikt.
 - **Hur:**
