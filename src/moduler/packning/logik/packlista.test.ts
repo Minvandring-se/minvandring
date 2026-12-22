@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { KATEGORIER } from '@/moduler/utrustning'
 import {
   attPacka,
+  tolkaPackordning,
+  tyngstForst,
+  visadRadvikt,
   medGas,
   detSomSaknas,
   dubbletter,
@@ -181,6 +184,31 @@ describe('kategorier', () => {
     ])
     expect(k.map((x) => x.etikett)).toEqual(['Sova', 'Övrigt'])
     expect(k[0].rader.map((r) => r.namn)).toEqual(['Kudde', 'Liggunderlag', 'Sovsäck'])
+  })
+})
+
+describe('tyngst först', () => {
+  const tre = rad({ namn: 'Tre pinnar', antal: 3, vikt_g: 200 })
+  const tung = rad({ namn: 'Säck', vikt_g: 900, alla: true })
+  const lika = rad({ namn: 'Annan', vikt_g: 600 })
+  const noll = rad({ namn: 'Noll', vikt_g: 0 })
+  const utan = rad({ namn: 'Utan vikt', vikt_g: null })
+
+  it('räknar vikt gånger antal, sorterar lika tunga efter namn och ställer de utan vikt sist', () => {
+    expect(tyngstForst([utan, noll, tre, lika, tung], new Map(), 'anna')).toEqual([tung, lika, tre, noll, utan])
+  })
+
+  it('räknar min egen modell på det alla har var sin av, men inte någon annans', () => {
+    const status = statusKarta([bock(tung, 'anna', { vikt_g: 500 }), bock(tung, 'oscar', { vikt_g: 2000 })])
+    expect(visadRadvikt(tung, status, 'anna')).toBe(500)
+    expect(tyngstForst([tung, lika], status, 'anna')).toEqual([lika, tung])
+    expect(tyngstForst([tung, lika], status, 'oscar')).toEqual([tung, lika])
+  })
+
+  it('läser valet ur adressen, och allt annat är per kategori', () => {
+    expect(tolkaPackordning('tyngst')).toBe('tyngst')
+    expect(tolkaPackordning(null)).toBe('kategori')
+    expect(tolkaPackordning('annat')).toBe('kategori')
   })
 })
 

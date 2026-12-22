@@ -24,7 +24,7 @@ export function Packsummering({ person, ensam, mat, onOppna }: { person: Personv
           </span>
           <span className="block text-sm text-muted-foreground">
             {[`Bas ${formateraVikt(vikt.bas)}`, `Förbrukning ${formateraVikt(vikt.forbrukas)}`, mat === 'klar' ? `Mat ${formateraVikt(vikt.mat)}` : mat === 'laddar' ? 'Mat hämtas' : 'Mat saknas'].join(' · ')}
-            {vikt.saknas > 0 && <> · <span className="font-medium whitespace-nowrap text-accent-strong">{vikterSaknas(vikt.saknas)}</span></>}
+            {vikt.saknas > 0 && <span className="block font-medium text-accent-strong">{vikterSaknas(vikt.saknas)}</span>}
           </span>
         </span>
         <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />

@@ -164,6 +164,29 @@ export function perKategori(rader: readonly PackradRad[]): Packkategori[] {
   })
 }
 
+/** Ordningen i Planera: per kategori eller allt i en lista med det tyngsta först (?ordning=tyngst). */
+export type Packordning = 'kategori' | 'tyngst'
+
+export function tolkaPackordning(varde: string | null): Packordning {
+  return varde === 'tyngst' ? 'tyngst' : 'kategori'
+}
+
+/**
+ * Radens vikt som den visas i Planera: vikt gånger antal, med ens egen modell på en rad alla har var sin av. null när
+ * vikten saknas.
+ */
+export function visadRadvikt(rad: Pick<PackradRad, 'id' | 'alla' | 'antal' | 'vikt_g'>, status: ReadonlyMap<string, PackstatusRad>, mittId: string | null): number | null {
+  const egen = rad.alla && mittId ? status.get(statusnyckel(rad.id, mittId))?.vikt_g : null
+  const styck = egen ?? rad.vikt_g
+  return styck === null ? null : styck * Math.max(1, rad.antal)
+}
+
+/** Raderna med det tyngsta först, efter vikten som visas. Lika tunga står efter namn, och de utan vikt sist. */
+export function tyngstForst(rader: readonly PackradRad[], status: ReadonlyMap<string, PackstatusRad>, mittId: string | null): PackradRad[] {
+  const vikt = new Map(rader.map((r) => [r.id, visadRadvikt(r, status, mittId) ?? -1]))
+  return [...rader].sort((a, b) => vikt.get(b.id)! - vikt.get(a.id)! || a.namn.localeCompare(b.namn, 'sv'))
+}
+
 /** Bockarna med packrad och deltagare som nyckel. */
 export function statusKarta(status: readonly PackstatusRad[]): Map<string, PackstatusRad> {
   return new Map(status.map((s) => [statusnyckel(s.packrad_id, s.deltagare_id), s]))
