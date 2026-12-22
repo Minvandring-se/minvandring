@@ -1,7 +1,7 @@
 // Sidan Hem: välkomstbandet, Att göra för nästa tur och inspirationen. Rena funktioner utan databas.
 import type { Arstid } from '@/lib/arstid'
 import { maltidsAdress, matdagar, matstatus, paDagar, type Matstatus } from '@/moduler/mat'
-import { turdelAdress, type TurIListan } from '@/moduler/turer'
+import { packningsAdress, turdelAdress, type TurIListan } from '@/moduler/turer'
 import { dagarFran, MANADER } from '@/lib/datum'
 import { uppraknade } from '@/lib/texter'
 
@@ -87,7 +87,7 @@ export function attGora(
       nyckel: 'gemensamt',
       text: utanBarare.length === 1 ? '1 gemensam sak har ingen som bär' : `${utanBarare.length} gemensamma saker har ingen som bär`,
       under: fler > 0 ? `${namn.join(', ')} och ${fler} till` : uppraknade(namn),
-      till: turdelAdress(tur.id, 'packning'),
+      till: packningsAdress(tur.id, 'planera'),
     })
   }
   if (packat && packat.totalt > 0 && packat.packat < packat.totalt)
@@ -95,7 +95,7 @@ export function attGora(
       nyckel: 'packat',
       text: `Du har packat ${Math.round((packat.packat / packat.totalt) * 100)} %`,
       under: `Din packlista, ${packat.packat} av ${packat.totalt} ${packat.totalt === 1 ? 'sak' : 'saker'}`,
-      till: turdelAdress(tur.id, 'packning'),
+      till: packningsAdress(tur.id, 'packa'),
     })
   return ut.slice(0, 4)
 }

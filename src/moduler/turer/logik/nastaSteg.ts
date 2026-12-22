@@ -1,7 +1,7 @@
 // Nästa steg överst på turens översikt: det gruppen faktiskt behöver göra härnäst i just den här turen.
 import { maltidsAdress, maltidsord, type Matstatus } from '@/moduler/mat'
 import { hallIhop, uppraknade } from '@/lib/texter'
-import { turdelAdress, type Turdel } from './turdelar'
+import { packningsAdress, turdelAdress, type Turdel } from './turdelar'
 
 export interface Steg {
   nyckel: 'datum' | 'bjud-in' | 'etapper' | 'natter' | 'gemensamt' | 'mat' | 'uppgifter'
@@ -81,7 +81,7 @@ function allaSteg(d: Stegdata): Steg[] {
       nyckel: 'gemensamt',
       text: d.utanBarare.length === 1 ? '1 gemensam sak har ingen som bär' : `${d.utanBarare.length} gemensamma saker har ingen som bär`,
       under: hallIhop(d.utanBarare.length > 3 ? `${forsta.join(', ')} och ${d.utanBarare.length - 3} till` : uppraknade(forsta)),
-      till: turdelAdress(d.turId, 'packning'),
+      till: packningsAdress(d.turId, 'planera'),
     })
   }
 

@@ -6,7 +6,7 @@ import { formateraVikt } from '@/moduler/utrustning'
 import type { AlltidMedSak } from '@/moduler/packning/logik/alltidMed'
 
 /** Ens egna saker i Alltid med, sist i ens egen packlista. Läses direkt från profilen och syns bara för en själv. */
-export function AlltidMedIPacklistan({ saker, packade, onBock }: { saker: readonly AlltidMedSak[]; packade: ReadonlySet<string>; onBock: (sak: AlltidMedSak, packad: boolean) => void }) {
+export function AlltidMedIPacklistan({ saker }: { saker: readonly AlltidMedSak[] }) {
   return (
     <div className="space-y-1">
       <h3 className="flex items-center gap-2 text-base font-semibold">
@@ -20,20 +20,12 @@ export function AlltidMedIPacklistan({ saker, packade, onBock }: { saker: readon
         </Link>
       </p>
       <ul className="divide-y divide-border">
-        {saker.map((s) => {
-          const packad = packade.has(s.id)
-          return (
-            <li key={s.id} className="py-2">
-              <label className="flex min-h-11 cursor-pointer items-center gap-3">
-                <input type="checkbox" checked={packad} onChange={(e) => onBock(s, e.target.checked)} className="size-5 shrink-0 accent-primary" />
-                <span className="flex min-w-0 flex-1 items-baseline justify-between gap-3">
-                  <span className={cn('min-w-0 break-words', packad && 'text-muted-foreground line-through')}>{s.namn}</span>
-                  <span className="shrink-0 text-sm tabular-nums">{s.vikt_g === null ? 'Ingen vikt' : formateraVikt(s.vikt_g)}</span>
-                </span>
-              </label>
-            </li>
-          )
-        })}
+        {saker.map((s) => (
+          <li key={s.id} className="flex min-h-11 items-center justify-between gap-3 py-2">
+            <span className="min-w-0 break-words">{s.namn}</span>
+            <span className="shrink-0 text-sm tabular-nums">{s.vikt_g === null ? 'Ingen vikt' : formateraVikt(s.vikt_g)}</span>
+          </li>
+        ))}
       </ul>
     </div>
   )

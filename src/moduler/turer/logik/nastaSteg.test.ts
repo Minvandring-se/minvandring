@@ -47,7 +47,7 @@ describe('nastaSteg', () => {
     expect(nastaSteg(d).map((s) => [s.text, s.under ?? null, s.till])).toEqual([
       ['Välj datum för turen', null, '/tur/t?datum=1'],
       ['2 nätter är inte bokade', null, '/tur/t/etapper'],
-      ['2 gemensamma saker har ingen som bär', 'Kök och Gas, 2 × 450 g', '/tur/t/packning'],
+      ['2 gemensamma saker har ingen som bär', 'Kök och Gas, 2 × 450 g', '/tur/t/packning?lage=planera'],
       ['Planera lunch dag 1', '5 måltider saknas', '/tur/t/mat?dag=1&maltid=lunch'],
     ])
     expect(text({ ...d, harDatum: true })).toContain('Du har 1 sak att göra')

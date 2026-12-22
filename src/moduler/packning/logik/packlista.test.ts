@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { KATEGORIER } from '@/moduler/utrustning'
 import {
+  attPacka,
   medGas,
   detSomSaknas,
   dubbletter,
@@ -181,6 +182,15 @@ describe('kategorier', () => {
     ])
     expect(k.map((x) => x.etikett)).toEqual(['Sova', 'Övrigt'])
     expect(k[0].rader.map((r) => r.namn)).toEqual(['Kudde', 'Liggunderlag', 'Sovsäck'])
+  })
+})
+
+describe('det jag själv ska packa', () => {
+  it('är det jag bär och det alla har var sin av, men inte andras saker eller det som inte ska med', () => {
+    const min = rad({ bars_av: 'anna' })
+    const gemensam = rad({ bars_av: 'anna', gemensam: true })
+    const alla = rad({ alla: true })
+    expect(attPacka([min, gemensam, alla, rad({ bars_av: 'oscar' }), rad({ gemensam: true }), rad({ bars_av: 'anna', med: false })], 'anna')).toEqual([min, gemensam, alla])
   })
 })
 

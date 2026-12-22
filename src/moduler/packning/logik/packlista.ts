@@ -179,6 +179,11 @@ export function somPackar(rad: PackradRad, deltagare: readonly { id: string; typ
   return rad.bars_av ? [rad.bars_av] : []
 }
 
+/** Det deltagaren själv ska packa: det hen bär och det alla har var sin av, utom det som inte ska med. */
+export function attPacka(rader: readonly PackradRad[], deltagareId: string): PackradRad[] {
+  return rader.filter((r) => r.med && (r.alla || r.bars_av === deltagareId))
+}
+
 /** Hur mycket av det deltagaren ska packa som är packat. */
 export function packat(
   rader: readonly PackradRad[],

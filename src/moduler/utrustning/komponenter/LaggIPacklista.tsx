@@ -74,7 +74,7 @@ export function LaggIPacklista({ saker, onKlar, onStang }: { saker: Forradssak[]
       const ok = await laggTillPackrader(packraderTillTur(saker, valdTur, satt))
       setSparar(false)
       if (!ok) return setFel('Det gick inte att lägga till sakerna. Kontrollera uppkopplingen och försök igen.')
-      return onKlar({ tur: true, namn: valdTur.namn, lank: `/tur/${valdTur.turId}/packning`, antal: saker.length })
+      return onKlar({ tur: true, namn: valdTur.namn, lank: `/tur/${valdTur.turId}/packning?lage=planera`, antal: saker.length })
     }
     let mall: { id: string; namn: string; rader: { sortering: number }[] }
     if (valtNy) {
