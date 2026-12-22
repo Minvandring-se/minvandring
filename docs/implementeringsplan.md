@@ -245,8 +245,8 @@ Första svaret, från Andreas 22 december 2026: skillnaden mellan Planera och Pa
 **Mål:** Öppna packlistan och bocka av utan nät, enligt tabellen i målbilden.
 
 - [x] **3.1** Spara turen, deltagarna och packlistan på telefonen när de har hämtats, och visa dem när hämtningen misslyckas. I dag stannar hela turen på ett fel i `TurRam.tsx` innan packlistan ens visas.
-- [ ] **3.2** Lägg bockar i en kö som överlever att appen stängs. Den bygger på de väntande bockarna i 1.2.
-- [ ] **3.3** Visa "3 bockar sparas när du är uppkopplad igen", och stäng det som kräver nät.
+- [x] **3.2** Lägg bockar i en kö som överlever att appen stängs. Den bygger på de väntande bockarna i 1.2.
+- [x] **3.3** Visa "3 bockar sparas när du är uppkopplad igen", och stäng det som kräver nät.
 - [x] **3.4** Radera allt sparat vid utloggning, byte av konto och när man inte längre är med i turen. Byggs i samma PR som 3.1, så att inget sparas utan att också städas bort. En tur som är slut raderas också.
 - [ ] **3.5** Prova appstart i flygplansläge på en riktig iPhone och Android, också när inloggningen har hunnit gå ut.
 
@@ -255,6 +255,8 @@ Första svaret, från Andreas 22 december 2026: skillnaden mellan Planera och Pa
 **Beslut:** Alltid med kan innehålla namn på mediciner. Tills vidare sparas de inte på telefonen, bara den sammanlagda vikten, och appen säger att de visas med nät. Andreas har inte svarat än, så det kan ändras.
 
 **Så fungerar 3.1:** Nätet frågas alltid först. Svarar det inte inom 2,5 sekunder, eller saknas det helt, visas kopian med en rad om när den hämtades. Kopian byts när nätet är tillbaka. Bara kommande och pågående turer som man har öppnat sparas.
+
+**Så fungerar 3.2 och 3.3:** En bock sparas på telefonen när man trycker och tas bort när databasen har svarat. Svarar nätet inte inom 15 sekunder väntar bocken. Appens ram skickar det som väntar när appen öppnas, när nätet är tillbaka och var tjugonde sekund, även om man inte öppnar turen igen. Säger databasen nej går bocken tillbaka med ett fel. Loggar man ut med bockar som väntar försvinner de, och Inställningar säger det innan.
 
 ## Fas 4: Turen minns saken
 

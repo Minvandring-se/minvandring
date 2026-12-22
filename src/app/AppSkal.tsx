@@ -13,6 +13,7 @@ import { behallBara, glomAndras, telefonen } from '@/lib/utanNat'
 import { Logotyp } from '@/components/Logotyp'
 import { Sidfot } from '@/app/Sidfot'
 import { lokaltDatum, NyTurRuta, useDinaTurer, useNyTur } from '@/moduler/turer'
+import { useBockarIBakgrunden } from '@/moduler/packning'
 import { useNotiser } from '@/moduler/vanner'
 import { arProfilbildHamtad, tillampaKontotsTema, useProfilbilder, useSession } from '@/moduler/konto'
 import { aktivSida } from '@/lib/meny'
@@ -66,6 +67,9 @@ export function AppSkal() {
   useEffect(() => {
     if (anvandarId && dinaTurer) behallBara(telefonen(), anvandarId, dinaTurer.map((t) => t.id), lokaltDatum())
   }, [anvandarId, dinaTurer])
+
+  // Bockar som gjordes utan nät skickas härifrån, även om man inte öppnar turen igen.
+  useBockarIBakgrunden(anvandarId)
 
   // Ny tur öppnas där man står, med ?ny=1 i adressen (Ny tur på Hem, i menyn, på Mina turer och med en grupp på Vänner).
   const nyTur = useNyTur()

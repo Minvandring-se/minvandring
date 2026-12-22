@@ -1,6 +1,8 @@
 // Det som sparas på telefonen så att packlistan går att öppna utan nät: turen, deltagarna, packlistan och vikterna för
 // ens kommande turer. Bara den inloggades egna turer, och allt raderas vid utloggning, när ett annat konto loggar in,
 // när man inte längre är med och när turen är slut. Alltid med sparas aldrig, bara summan av vikten.
+//
+// Bockarna som väntar på nät ligger för sig (…:bockar), så att de inte försvinner när turen är slut innan de är sparade.
 import type { DeltagareRad, PackradRad, PackstatusRad, Tur } from '@/lib/typer'
 
 const PREFIX = 'minvandring-utan-nat:'
@@ -20,7 +22,21 @@ export interface SparadTur {
   vikter?: { mat: [string, number][] | null; privat: [string, number][] }
 }
 
+/** En bock som ännu inte är sparad i databasen. */
+export interface VantandeBock {
+  nyckel: string
+  turId: string
+  deltagareId: string
+  typ: 'rad' | 'alltid-med'
+  /** Packraden, eller saken i Alltid med. */
+  id: string
+  /** Sakens namn. Sparas aldrig för Alltid med, som kan vara mediciner. */
+  namn: string | null
+  varde: boolean
+}
+
 const nyckel = (anvandarId: string, turId: string) => `${PREFIX}${anvandarId}:${turId}`
+const BOCKAR = ':bockar'
 
 /** Webbläsarens lagring, eller null när den är avstängd. */
 export function telefonen(): Lagring | null {
@@ -76,7 +92,7 @@ function skriv(l: Lagring, anvandarId: string, s: SparadTur) {
 /** Sparar turen och deltagarna, och behåller packlistan som redan är sparad. En tur som är slut sparas inte. */
 export function sparaTur(l: Lagring | null, anvandarId: string, tur: Tur, deltagare: DeltagareRad[], nu: Date, idag: string) {
   if (!l || !anvandarId) return
-  if (slut(tur, idag)) return glomTur(l, anvandarId, tur.id)
+  if (slut(tur, idag)) return taBort(l, nyckel(anvandarId, tur.id))
   const forut = lasTur(l, anvandarId, tur.id)
   skriv(l, anvandarId, { ...forut, version: VERSION, tur, deltagare, hamtad: nu.toISOString() })
 }
@@ -87,9 +103,15 @@ export function sparaDel(l: Lagring | null, anvandarId: string, turId: string, d
   if (l && forut) skriv(l, anvandarId, { ...forut, ...del })
 }
 
+/** Raderar turen och bockarna som väntar, när man inte längre är med eller turen är borta. */
 export function glomTur(l: Lagring | null, anvandarId: string, turId: string) {
+  taBort(l, nyckel(anvandarId, turId))
+  taBort(l, nyckel(anvandarId, turId) + BOCKAR)
+}
+
+function taBort(l: Lagring | null, k: string) {
   try {
-    l?.removeItem(nyckel(anvandarId, turId))
+    l?.removeItem(k)
   } catch {
     // Avstängd lagring har inget att ta bort.
   }
@@ -105,9 +127,60 @@ export function glomAndras(l: Lagring | null, anvandarId: string) {
   glomDar(l, (k) => !k.startsWith(`${PREFIX}${anvandarId}:`))
 }
 
-/** Raderar turerna man inte längre är med i och de som är slut. turer är alla ens turer i databasen. */
+/**
+ * Raderar turerna man inte längre är med i och de som är slut. turer är alla ens turer i databasen. Bockar som väntar i
+ * en tur som är slut ligger kvar tills de är sparade.
+ */
 export function behallBara(l: Lagring | null, anvandarId: string, turer: readonly string[], idag: string) {
-  for (const s of sparadeTurer(l, anvandarId)) if (!turer.includes(s.tur.id) || slut(s.tur, idag)) glomTur(l, anvandarId, s.tur.id)
+  for (const s of sparadeTurer(l, anvandarId)) if (slut(s.tur, idag)) taBort(l, nyckel(anvandarId, s.tur.id))
+  const mina = nyckel(anvandarId, '')
+  glomDar(l, (k) => k.startsWith(mina) && !turer.includes(k.slice(mina.length).replace(BOCKAR, '')))
+}
+
+function lasBockar(l: Lagring, k: string): VantandeBock[] {
+  try {
+    const b: unknown = JSON.parse(l.getItem(k) ?? '[]')
+    return Array.isArray(b) ? (b as VantandeBock[]).filter((x) => typeof x?.nyckel === 'string' && typeof x.varde === 'boolean') : []
+  } catch {
+    return []
+  }
+}
+
+function skrivBockar(l: Lagring, k: string, bockar: readonly VantandeBock[]) {
+  if (bockar.length === 0) return taBort(l, k)
+  try {
+    l.setItem(k, JSON.stringify(bockar))
+  } catch {
+    // Fullt eller avstängt. Då väntar bocken bara så länge appen är öppen.
+  }
+}
+
+/** Bockarna som väntar på nät, i alla ens turer. */
+export function lasVantande(l: Lagring | null, anvandarId: string): VantandeBock[] {
+  if (!l || !anvandarId) return []
+  try {
+    const mina = nyckel(anvandarId, '')
+    return nycklar(l).filter((k) => k.startsWith(mina) && k.endsWith(BOCKAR)).flatMap((k) => lasBockar(l, k))
+  } catch {
+    return []
+  }
+}
+
+/** Lägger en bock i väntan på att den sparas. Den ersätter ett äldre tryck på samma ruta. */
+export function laggTillVantande(l: Lagring | null, anvandarId: string, bock: VantandeBock) {
+  if (!l || !anvandarId) return
+  const k = nyckel(anvandarId, bock.turId) + BOCKAR
+  const { nyckel: n, turId, deltagareId, typ, id, varde } = bock
+  const sparas: VantandeBock = { nyckel: n, turId, deltagareId, typ, id, namn: typ === 'rad' ? bock.namn : null, varde }
+  skrivBockar(l, k, [...lasBockar(l, k).filter((b) => b.nyckel !== n), sparas])
+}
+
+/** Tar bort en bock som inte väntar längre. Har man tryckt igen, till exempel i en annan flik, ligger det nya trycket kvar. */
+export function taBortVantande(l: Lagring | null, anvandarId: string, bock: VantandeBock) {
+  if (!l || !anvandarId) return
+  const k = nyckel(anvandarId, bock.turId) + BOCKAR
+  const forut = lasBockar(l, k)
+  if (forut.length > 0) skrivBockar(l, k, forut.filter((b) => b.nyckel !== bock.nyckel || b.varde !== bock.varde))
 }
 
 function glomDar(l: Lagring | null, villkor: (k: string) => boolean) {

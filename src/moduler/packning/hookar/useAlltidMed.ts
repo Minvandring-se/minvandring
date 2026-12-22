@@ -82,12 +82,3 @@ export function useAlltidMedITur(turId: string, mittId: string | null): { lage: 
   }, [turId, mittId])
   return { lage, laddaOm }
 }
-
-/** Bockar av eller tar bort bocken för en egen sak i turen. */
-export async function packaAlltidMed(sakId: string, deltagareId: string, packad: boolean): Promise<boolean> {
-  if (!supabase) return false
-  const { error } = packad
-    ? await supabase.from('alltid_med_packad').upsert({ sak_id: sakId, deltagare_id: deltagareId }, { ignoreDuplicates: true })
-    : await supabase.from('alltid_med_packad').delete().eq('sak_id', sakId).eq('deltagare_id', deltagareId)
-  return !error
-}

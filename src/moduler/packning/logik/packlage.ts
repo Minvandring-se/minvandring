@@ -1,6 +1,20 @@
 // De två lägena på turens flik Packning: Planera (välj, fördela och väg) och Packa (bocka av). Rena funktioner.
 
+import { vantarText } from '@/moduler/packning/logik/bockar'
+
 export type Packningslage = 'planera' | 'packa'
+
+/** Vad läget är till för, under valet. */
+const LAGESTEXT: Record<Packningslage, string> = {
+  planera: 'Välj vad som ska med och se vikten.',
+  packa: 'Bocka av det du lägger i ryggsäcken.',
+}
+
+/** Raden under valet av läge. Väntar bockar på nät säger den det i stället, så att listan inte flyttar sig när man bockar av. */
+export function lagesrad(lage: Packningslage, vantar: number, utanNat: boolean): string {
+  if (lage === 'planera' && utanNat) return 'Utan nät kan du bocka av i Packa, men inte ändra listan.'
+  return vantar > 0 ? vantarText(vantar) : LAGESTEXT[lage]
+}
 
 /** Parametern i adressen, till exempel ?lage=packa. */
 export const LAGE_PARAM = 'lage'

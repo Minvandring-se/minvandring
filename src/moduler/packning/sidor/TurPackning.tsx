@@ -10,11 +10,11 @@ import { LaggTillFranMall } from '@/moduler/packning/komponenter/LaggTillFranMal
 import { LaggTillUtrustning } from '@/moduler/packning/komponenter/LaggTillUtrustning'
 import { PackaVy } from '@/moduler/packning/komponenter/PackaVy'
 import { PlaneraVy, type Packpanel } from '@/moduler/packning/komponenter/PlaneraVy'
-import { useProvaIgen } from '@/hooks/useUppkopplad'
-import { packaAlltidMed, useAlltidMed, useAlltidMedITur } from '@/moduler/packning/hookar/useAlltidMed'
+import { useProvaIgen, useUppkopplad } from '@/hooks/useUppkopplad'
+import { useAlltidMed, useAlltidMedITur } from '@/moduler/packning/hookar/useAlltidMed'
 import { useBockar } from '@/moduler/packning/hookar/useBockar'
-import { arBockad, bockfelText, medBockar } from '@/moduler/packning/logik/bockar'
-import { LAGE_PARAM, lasPacklage, sparaPacklage, valtLage, type Packningslage } from '@/moduler/packning/logik/packlage'
+import { alltidMedNyckel, arBockad, bockfelText, medBockar } from '@/moduler/packning/logik/bockar'
+import { LAGE_PARAM, lagesrad, lasPacklage, sparaPacklage, valtLage, type Packningslage } from '@/moduler/packning/logik/packlage'
 import { privataVikter } from '@/moduler/packning/logik/alltidMed'
 import { ViktPanel, type Matlage } from '@/moduler/packning/komponenter/ViktPanel'
 import { tyngst } from '@/moduler/packning/logik/vikt'
@@ -33,7 +33,6 @@ import {
   laggTillNyaRader,
   laggTillPackrader,
   sparaVemandring,
-  satPackad,
   sparaByte,
   sparaIForradet,
   taBortPackrad,
@@ -68,12 +67,6 @@ const LAGEN: readonly Del<Packningslage>[] = [
   { nyckel: 'packa', namn: 'Packa' },
 ]
 
-/** Vad läget är till för, under knapparna. */
-const LAGESTEXT: Record<Packningslage, string> = {
-  planera: 'Välj vad som ska med och se vikten.',
-  packa: 'Bocka av det du lägger i ryggsäcken.',
-}
-
 const FELTEXT = 'Det gick inte att spara. Kontrollera uppkopplingen och försök igen.'
 const UTAN_MODELL = 'Raderna ligger i packlistan, men din egen sak sparades inte. Tryck på raden och välj din.'
 const TAMED_FEL = 'Det gick inte att ta med saken. Kanske har någon annan redan tagit den. Kontrollera uppkopplingen och försök igen.'
@@ -106,7 +99,6 @@ export function TurPackning() {
 
 function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: number; sparad: boolean; laddaOm: () => Promise<void> }) {
   const { tur, deltagare, minRoll, mittUserId } = useTur()
-  const kanAndra = rollKanAndra(minRoll)
   const mittId = deltagare.find((d) => d.user_id === mittUserId)?.id ?? null
   const mat = useMatplan(tur.id)
   const forrad = useMittForrad()
@@ -116,8 +108,12 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
   const [panel, setPanel] = useState<Packpanel | null>(null)
   const [fel, setFel] = useState<string | null>(null)
   const [sparar, setSparar] = useState(false)
-  // Bockarna syns direkt och sparas i bakgrunden, så de låser inget och väntar inte på varandra.
-  const { bockar, bocka, fel: bockfel, stangFel: stangBockfel } = useBockar()
+  // Bockarna syns direkt och sparas i bakgrunden, så de låser inget och väntar inte på varandra. Utan nät väntar de.
+  const { bockar, bocka, vantar, fel: bockfel, stangFel: stangBockfel } = useBockar(mittUserId, tur.id)
+  // Bara bockarna går att spara senare. Allt annat är stängt tills nätet är tillbaka och bockarna är sparade.
+  const uppkopplad = useUppkopplad()
+  const utanNat = sparad || !uppkopplad || vantar > 0
+  const kanAndra = rollKanAndra(minRoll) && !utanNat
 
   const angraByte = useAngra()
 
@@ -143,8 +139,8 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
 
   const packadeEgna = useMemo(() => {
     const hamtat = alltidMedITur.lage.lage === 'klar' ? alltidMedITur.lage.data : { packade: new Set<string>(), hamtad: 0 }
-    return new Set((egnaSaker ?? []).filter((s) => arBockad(bockar, `alltid:${s.id}`, hamtat.packade.has(s.id), hamtat.hamtad)).map((s) => s.id))
-  }, [alltidMedITur.lage, egnaSaker, bockar])
+    return new Set((egnaSaker ?? []).filter((s) => arBockad(bockar, alltidMedNyckel(s.id, mittId ?? ''), hamtat.packade.has(s.id), hamtat.hamtad)).map((s) => s.id))
+  }, [alltidMedITur.lage, egnaSaker, bockar, mittId])
 
   // Maten och Alltid med går inte att räkna ur packlistan. Summorna sparas på telefonen och gäller tills de har hämtats, så
   // att startvikten inte tyst blir lägre utan nät.
@@ -195,7 +191,7 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
   const dubblett = dubbletter(rader)
   const ingenTarMed = utanBarare(rader)
   const forslag = medGas(forslagSomSaknas(rader), antalPersoner, dagar.length, vinter)
-  const saknas = detSomSaknas(ingenTarMed, dubblett, kanAndra ? forslag : [])
+  const saknas = utanNat ? null : detSomSaknas(ingenTarMed, dubblett, kanAndra ? forslag : [])
   const taMed = (r: PackradRad) => gor(() => taMedGemensam(r.id, true), TAMED_FEL)
 
   /** Byter ett val i adressen utan ett nytt steg i historiken, som filter på andra sidor. */
@@ -241,7 +237,7 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
       {kanPacka && (
         <div className="space-y-1.5">
           <Delval etikett="Läge" delar={LAGEN} vald={lage} onValj={bytLage} />
-          <p className="px-1 text-sm text-muted-foreground">{LAGESTEXT[lage]}</p>
+          <p role="status" className="px-1 text-sm text-muted-foreground">{lagesrad(lage, vantar, utanNat)}</p>
         </div>
       )}
       {/* Det kan vara mediciner, så det sparas aldrig på telefonen. */}
@@ -254,8 +250,8 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
           mittId={mittId}
           egnaSaker={egnaSaker ?? []}
           packadeEgna={packadeEgna}
-          onBock={(r, varde) => bocka({ nyckel: statusnyckel(r.id, mittId), namn: r.namn, varde, spara: (v) => satPackad(r, mittId, v) })}
-          onBockEgen={(sak, varde) => bocka({ nyckel: `alltid:${sak.id}`, namn: sak.namn, varde, spara: (v) => packaAlltidMed(sak.id, mittId, v) })}
+          onBock={(r, varde) => bocka({ nyckel: statusnyckel(r.id, mittId), turId: tur.id, deltagareId: mittId, typ: 'rad', id: r.id, namn: r.namn, varde })}
+          onBockEgen={(sak, varde) => bocka({ nyckel: alltidMedNyckel(sak.id, mittId), turId: tur.id, deltagareId: mittId, typ: 'alltid-med', id: sak.id, namn: sak.namn, varde })}
         />
       ) : (
         <PlaneraVy
@@ -265,6 +261,7 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
           namn={namn}
           mittId={mittId}
           kanAndra={kanAndra}
+          utanNat={utanNat}
           sparar={sparar}
           personvikter={personvikter}
           mat={mat}
@@ -311,7 +308,7 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
           forslag={forslag}
           namn={namn}
           kanAndra={kanAndra}
-          kanTaMed={mittId !== null}
+          kanTaMed={mittId !== null && !utanNat}
           sparar={sparar}
           fel={fel}
           onTaMed={taMed}
@@ -335,7 +332,8 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
           mittId={mittId}
           deltagare={deltagare}
           namn={namn}
-          kanAndra={kanAndra}
+          kanAndra={rollKanAndra(minRoll)}
+          utanNat={utanNat}
           sparar={sparar}
           fel={fel}
           onSpara={async (andring) => {
@@ -343,7 +341,7 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
             if (Object.keys(andring).length === 0 || (await gor(() => sparaVemandring(oppenRad.id, medSaken(oppenRad, andring, (id) => statusMap.get(statusnyckel(oppenRad.id, id))))))) radParam.stang()
           }}
           byt={
-            mittId && kanByta(oppenRad, mittId, kanAndra) ? (
+            mittId && !utanNat && kanByta(oppenRad, mittId, kanAndra) ? (
               <Bytlista
                 rad={oppenRad}
                 min={statusMap.get(statusnyckel(oppenRad.id, mittId))}

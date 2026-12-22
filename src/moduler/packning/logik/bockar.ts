@@ -2,6 +2,7 @@
 import { statusnyckel } from '@/moduler/packning/logik/packlista'
 import type { PackstatusRad } from '@/lib/typer'
 import { uppraknade } from '@/lib/texter'
+import type { VantandeBock } from '@/lib/utanNat'
 
 /** Det senaste man tryckt på en ruta. */
 export interface Vantande {
@@ -12,54 +13,137 @@ export interface Vantande {
 
 export type Bockar = ReadonlyMap<string, Vantande>
 
-export interface Bock {
-  nyckel: string
-  /** Sakens namn, till felet om bocken inte går att spara. */
-  namn: string
-  varde: boolean
-  /** Sparar värdet. Falskt när det inte gick. */
-  spara: (varde: boolean) => Promise<boolean>
+/** En bock på en rad i packlistan eller på en sak i Alltid med, för en deltagare i en tur. */
+export interface Bock extends VantandeBock {
+  /** Sakens namn, till felet om bocken inte går att spara. Tomt på en sak i Alltid med som väntat sedan appen stängdes. */
+  namn: string | null
+}
+
+/** Vad databasen svarade: sparad, inget svar (prova igen) eller nej (bocken går tillbaka). */
+export type Svar = 'sparad' | 'natfel' | 'nekad'
+
+export interface Kolage {
+  bockar: Bockar
+  /** Bockarna som inte gick fram och väntar på nät. */
+  vantar: readonly Bock[]
+  /** Bockarna som databasen sa nej till. */
+  fel: readonly Bock[]
+}
+
+/** Var bockarna ligger tills de är sparade, så att de överlever att appen stängs. */
+export interface Bockminne {
+  las: () => readonly Bock[]
+  laggTill: (bock: Bock) => void
+  /** Bocken är sparad i databasen, eller nekad. */
+  klar: (bock: Bock, sparad: boolean) => void
 }
 
 /**
  * Kön för bockarna. Varje ruta sparas för sig, och två tryck på samma ruta skickas i ordning, så att det sista gäller.
- * Går en bock inte att spara går rutan tillbaka till det som senast sparades.
+ * Utan nät väntar bocken och skickas igen med provaIgen. Säger databasen nej går rutan tillbaka till det som senast sparades.
  */
-export function skapaBockko(onAndring: (bockar: Bockar) => void, onFel: (bock: Bock) => void, nu: () => number = () => performance.now()) {
+export function skapaBockko(spara: (bock: Bock) => Promise<Svar>, minne: Bockminne, onAndring: () => void, nu: () => number = () => performance.now()) {
+  /** Det senaste trycket per ruta, tills det är sparat. */
   const senaste = new Map<string, Bock>()
   const sparade = new Map<string, Vantande>()
   const pagar = new Set<string>()
-  let bockar: Bockar = new Map()
+  const utanNat = new Set<string>()
+  const nekade = new Map<string, Bock>()
+  let provar = false
+  let stoppad = false
+  let lage: Kolage
 
-  function visa(nyckel: string, v: Vantande | undefined) {
-    const nya = new Map(bockar)
-    if (v) nya.set(nyckel, v)
-    else nya.delete(nyckel)
-    bockar = nya
-    onAndring(nya)
+  for (const b of minne.las()) {
+    senaste.set(b.nyckel, b)
+    utanNat.add(b.nyckel)
   }
+  raknaLage()
 
-  async function skicka(nyckel: string) {
-    pagar.add(nyckel)
-    for (;;) {
-      const bock = senaste.get(nyckel)!
-      const ok = await bock.spara(bock.varde).catch(() => false)
-      if (ok) sparade.set(nyckel, { varde: bock.varde, sparad: nu() })
-      // Tryckte man igen medan bocken var på väg skickas det nya värdet nu.
-      if (senaste.get(nyckel)!.varde !== bock.varde) continue
-      pagar.delete(nyckel)
-      visa(nyckel, sparade.get(nyckel))
-      if (!ok) onFel(bock)
-      return
+  function raknaLage() {
+    lage = {
+      bockar: new Map([...sparade, ...[...senaste.values()].map((b): [string, Vantande] => [b.nyckel, { varde: b.varde, sparad: null }])]),
+      vantar: [...senaste.values()].filter((b) => utanNat.has(b.nyckel)),
+      fel: [...nekade.values()],
     }
   }
 
-  return function bocka(bock: Bock) {
-    senaste.set(bock.nyckel, bock)
-    visa(bock.nyckel, { varde: bock.varde, sparad: null })
-    if (!pagar.has(bock.nyckel)) void skicka(bock.nyckel)
+  function andrat() {
+    raknaLage()
+    onAndring()
+  }
+
+  async function skicka(nyckel: string): Promise<Svar> {
+    pagar.add(nyckel)
+    for (;;) {
+      const bock = senaste.get(nyckel)!
+      const svar = await spara(bock).catch((): Svar => 'natfel')
+      if (stoppad) return svar
+      if (svar === 'sparad') sparade.set(nyckel, { varde: bock.varde, sparad: nu() })
+      // Tryckte man igen medan bocken var på väg skickas det nya värdet nu.
+      if (svar !== 'natfel' && senaste.get(nyckel)!.varde !== bock.varde) continue
+      pagar.delete(nyckel)
+      if (svar === 'natfel') utanNat.add(nyckel)
+      else {
+        senaste.delete(nyckel)
+        utanNat.delete(nyckel)
+        minne.klar(bock, svar === 'sparad')
+        if (svar === 'nekad') nekade.set(nyckel, bock)
+      }
+      andrat()
+      return svar
+    }
+  }
+
+  /** Skickar det som väntar, en i taget. Svarar inte nätet får resten vänta till nästa gång. */
+  async function provaIgen() {
+    if (provar || stoppad) return
+    provar = true
+    for (const nyckel of [...utanNat]) {
+      if (pagar.has(nyckel) || !utanNat.has(nyckel)) continue
+      if ((await skicka(nyckel)) === 'natfel' || stoppad) break
+    }
+    provar = false
+  }
+
+  return {
+    lage: () => lage,
+    provaIgen,
+    bocka(bock: Bock) {
+      senaste.set(bock.nyckel, bock)
+      // Ett nytt försök med saken tar bort felet om den.
+      nekade.delete(bock.nyckel)
+      minne.laggTill(bock)
+      andrat()
+      if (!pagar.has(bock.nyckel))
+        void skicka(bock.nyckel).then((svar) => {
+          if (svar === 'sparad' && utanNat.size > 0) void provaIgen()
+        })
+    },
+    stangFel() {
+      nekade.clear()
+      andrat()
+    },
+    /** När någon loggar ut. Inget mer skickas eller sparas på telefonen. */
+    stoppa() {
+      stoppad = true
+    },
   }
 }
+
+/**
+ * Tolkar databasens svar på en bock. Har någon tagit bort saken under tiden (23503) finns inget att bocka av, och det är
+ * inget fel. 401 är en inloggning som inte har hunnit förnyas.
+ */
+export function bocksvar({ error, status }: { error: { code?: string } | null; status: number }): Svar {
+  if (!error || error.code === RADEN_FINNS_INTE) return 'sparad'
+  return !status || status >= 500 || [401, 408, 429].includes(status) ? 'natfel' : 'nekad'
+}
+
+/** Postgres-kod när raden som det pekas på inte finns. */
+export const RADEN_FINNS_INTE = '23503'
+
+/** Nyckeln för en sak i Alltid med. Samma sak bockas av för sig i varje tur. */
+export const alltidMedNyckel = (sakId: string, deltagareId: string) => `alltid:${sakId}:${deltagareId}`
 
 /**
  * Om rutan är ikryssad. Det man tryckt gäller tills det finns en hämtning som började efter att bocken sparades, så
@@ -83,10 +167,16 @@ export function medBockar(status: readonly PackstatusRad[], bockar: Bockar, hamt
   })
 }
 
-/** Felet när bockar inte gick att spara: "Bocken för Tält sparades inte. …" eller "3 bockar sparades inte: …". */
-export function bockfelText(namn: readonly string[]): string {
-  const slut = 'Kontrollera uppkopplingen och försök igen.'
+/** Felet när databasen sa nej: "Bocken för Tält sparades inte. …" eller "3 bockar sparades inte: …". */
+export function bockfelText(fel: readonly Pick<Bock, 'namn'>[]): string {
+  const slut = 'Ladda om sidan och försök igen.'
+  const namn = fel.map((b) => b.namn ?? 'en sak i Alltid med')
   if (namn.length === 1) return `Bocken för ${namn[0]} sparades inte. ${slut}`
   const visas = namn.length > 3 ? [...namn.slice(0, 2), `${namn.length - 2} till`] : namn
   return `${namn.length} bockar sparades inte: ${uppraknade(visas)}. ${slut}`
+}
+
+/** "1 bock sparas när du är uppkopplad igen." */
+export function vantarText(antal: number): string {
+  return `${antal} ${antal === 1 ? 'bock' : 'bockar'} sparas när du är uppkopplad igen.`
 }

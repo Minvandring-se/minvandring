@@ -1,16 +1,18 @@
 import type { ReactNode } from 'react'
-import { Link, useLocation } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { Logotyp } from '@/components/Logotyp'
 import { Sidfot } from '@/app/Sidfot'
 import { Button } from '@/components/ui/button'
 import { loggaUt, useSession } from '@/moduler/konto'
 import { arAppsida, arOppenSida } from '@/lib/navigering'
 import { supabase } from '@/lib/supabase'
+import { lasVantande, telefonen } from '@/lib/utanNat'
 import { cn, menyBredd } from '@/lib/utils'
 
 export function Layout({ children }: { children: ReactNode }) {
   const session = useSession()
   const { pathname } = useLocation()
+  const navigate = useNavigate()
 
   // Startsidan har en egen meny och bilder i full bredd. De inloggade sidorna har en egen ram (AppSkal), också en sida
   // som inte finns när man är inloggad.
@@ -32,7 +34,8 @@ export function Layout({ children }: { children: ReactNode }) {
             <Link to="/installningar" className="flex h-11 items-center px-2 text-sm font-medium hover:underline">
               Inställningar
             </Link>
-            <Button variant="ghost" className="px-3" onClick={() => void loggaUt()}>
+            {/* Väntar bockar på nät säger Inställningar att de försvinner. */}
+            <Button variant="ghost" className="px-3" onClick={() => (lasVantande(telefonen(), session.user.id).length > 0 ? navigate('/installningar') : void loggaUt())}>
               Logga ut
             </Button>
           </div>

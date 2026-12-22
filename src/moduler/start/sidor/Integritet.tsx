@@ -78,7 +78,8 @@ export function Integritet() {
           <li>Ditt val av ljust eller mörkt läge, så att det gäller på alla dina enheter.</li>
           <li>
             På din telefon eller dator: dina kommande turer med packlistan, deltagarnas namn och vikterna, så att du kan öppna
-            packlistan utan nät. Det du har i Alltid med sparas inte där, bara den sammanlagda vikten.
+            packlistan utan nät, och det du bockar av tills det är sparat hos oss. Namnen på det du har i Alltid med sparas inte
+            där, bara den sammanlagda vikten.
           </li>
         </ul>
       </Avsnitt>

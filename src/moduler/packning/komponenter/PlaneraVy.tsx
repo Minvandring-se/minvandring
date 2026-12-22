@@ -36,6 +36,7 @@ export function PlaneraVy({
   namn,
   mittId,
   kanAndra,
+  utanNat,
   sparar,
   personvikter,
   mat,
@@ -59,6 +60,8 @@ export function PlaneraVy({
   namn: ReadonlyMap<string, string>
   mittId: string | null
   kanAndra: boolean
+  /** Utan nät går listan att läsa, men inte att ändra. */
+  utanNat: boolean
   sparar: boolean
   personvikter: readonly Personvikt[]
   mat: ReturnType<typeof useMatplan>
@@ -122,7 +125,7 @@ export function PlaneraVy({
 
           {rader.length > 0 && (
             <p className="text-sm text-muted-foreground">
-              {kanAndra ? 'Tryck på en sak för att byta eller ändra den.' : 'Du är läsare. Tryck på en sak för att välja din egen modell eller ta med den.'}
+              {kanAndra ? 'Tryck på en sak för att byta eller ändra den.' : utanNat ? 'Tryck på en sak för att se uppgifterna om den.' : 'Du är läsare. Tryck på en sak för att välja din egen modell eller ta med den.'}
             </p>
           )}
 
@@ -177,7 +180,7 @@ export function PlaneraVy({
           {/* Bara i ens egen vy: sakerna läses från profilen och kopieras aldrig till packlistan, som alla ser. */}
           {mittId && egnaSaker.length > 0 && (filter === 'min' || ensam || rader.length === 0) && <AlltidMedIPacklistan saker={egnaSaker} />}
 
-          {rader.length > 0 && mittId && (
+          {rader.length > 0 && mittId && !utanNat && (
             <div className="-mx-3 flex flex-wrap border-t border-border pt-3">
               {kanAndra && franPacklista('ghost')}
               <Button variant="ghost" className="px-3" onClick={() => onOppna({ typ: 'spara-mall' })}>
@@ -210,6 +213,8 @@ export function PlaneraVy({
           <Laddar text="Hämtar matplanen">
             <Skelett className="h-48 rounded-yta" />
           </Laddar>
+        ) : utanNat ? (
+          <p className="px-1 text-sm text-muted-foreground">Vem som bär maten visas när du har nät.</p>
         ) : (
           <Laddfel vad="matplanen" onForsokIgen={mat.laddaOm} />
         ))}
