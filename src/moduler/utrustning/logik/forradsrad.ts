@@ -15,12 +15,13 @@ export interface MedVersion {
   produkter?: Pick<ForradsProdukt, 'version' | 'underkategori' | 'egenskaper'> | null
 }
 
-/** Versionen (inte One Size eller samma som kön), och kön och ens storlek för kläder ur katalogen. */
-function versionsdelar({ storlek, produkter: p }: MedVersion): string[] {
+/** Versionen (inte One Size, samma som kön eller det namnet redan slutar med), och kön och ens storlek för kläder ur katalogen. */
+function versionsdelar({ namn, storlek, produkter: p }: MedVersion): string[] {
   if (!p) return []
   const klader = arKlader(p.underkategori)
   const kon = klader ? konEtikett(p.egenskaper) : null
-  const version = p.version && !TOMMA_VERSIONER.test(p.version.trim()) && p.version !== kon ? p.version : null
+  const iNamnet = !!p.version && namn.trim().toLowerCase().endsWith(` ${p.version.trim().toLowerCase()}`)
+  const version = p.version && !TOMMA_VERSIONER.test(p.version.trim()) && p.version !== kon && !iNamnet ? p.version : null
   return [version, kon, klader ? storlek : null].filter((d): d is string => !!d)
 }
 

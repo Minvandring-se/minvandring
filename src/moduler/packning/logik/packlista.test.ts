@@ -10,7 +10,6 @@ import {
   dubbletter,
   dubblettSvar,
   dubblettText,
-  egenModell,
   filtrera,
   FORSLAG_GEMENSAMT,
   forslagSomSaknas,
@@ -18,7 +17,6 @@ import {
   packradFranForslag,
   iPacklistan,
   packradFranSak,
-  passarRaden,
   perKategori,
   somPackar,
   statusKarta,
@@ -265,24 +263,7 @@ describe('nya rader', () => {
     expect(packradFranForslag(FORSLAG_GEMENSAMT[0], 't')).toMatchObject({ namn: 'Tält', gemensam: true, bars_av: null, alla: false, vikt_g: null })
   })
 
-  it('sparar ens egen modell på en rad som alla ska ha', () => {
-    const r = rad({ alla: true })
-    expect(egenModell(sak({ namn: 'Mammut', vikt_g: 980, produkt_id: 'p2' }), r, 'anna')).toEqual({
-      packrad_id: r.id, deltagare_id: 'anna', tur_id: 't', namn: 'Mammut', vikt_g: 980, produkt_id: 'p2',
-    })
-  })
-
-  it('föreslår förrådets saker i samma kategori, samma underkategori först', () => {
-    const r = rad({ alla: true, kategori: 'sova', underkategori: 'sovsack' })
-    const saker = [
-      sak({ id: '1', namn: 'Underlag', kategori: 'sova', underkategori: 'liggunderlag' }),
-      sak({ id: '2', namn: 'Sovsäck', kategori: 'sova', underkategori: 'sovsack' }),
-      sak({ id: '3', namn: 'Tält', kategori: 'talt' }),
-    ]
-    expect(passarRaden(saker, r).map((s) => s.id)).toEqual(['2', '1'])
-  })
 })
-
 
 describe('frågan om dubbletter', () => {
   const namn = new Map([['anna', 'Anna'], ['oscar', 'Oscar'], ['pichi', 'Pichi']])

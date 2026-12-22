@@ -29,6 +29,7 @@ Läs den här listan innan du bygger en ny sida eller funktion. Skriv inga egna 
 | Välja ett av två eller tre värden (Utseende, Visa i första hand) | `Segmentval`, där det valda är fyllt i primary. Byta innehåll på samma sida: `Delval` |
 | Etiketter | `Bricka` |
 | Bocka av något i en lista (inköpslistan) | `Avbockning`, den runda rutan, i en label med texten så att hela raden är tryckytan |
+| Något som går att ångra en stund | `Angrarad` längst ner. `useAngra` när det redan är sparat (byt sak), `useBortagning` när det sparas först när tiden har gått |
 | Tomt, laddar eller fel | `TomtLage`, `Laddar` med `Skelett` och `Laddfel` |
 | Något som inte är byggt | `KommerSnart` med exempel ur `src/lib/exempeldata.ts` |
 | Logik (vikt, mat, datum, text, sök) | Rena funktioner i modulens `logik/` (`src/moduler/<modul>/logik/`) med test bredvid, eller i `src/lib` när flera moduler använder dem. Datum i `src/lib/datum.ts`, texter som ska vara likadana i `src/lib/texter.ts`, sök i `src/lib/sok.ts` |

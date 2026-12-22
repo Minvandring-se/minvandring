@@ -68,6 +68,10 @@ describe('version och storlek i packlistan', () => {
     expect(listnamn(jacka)).toBe('Fjällräven Keb Jacket')
   })
 
+  it('upprepar inte versionen när namnet redan slutar med den', () => {
+    expect(versionstext({ namn: 'Nordisk Halland 2 LW 2.0', produkter: produkt({ version: '2.0', underkategori: 'talt' }) })).toBeNull()
+  })
+
   it('säger inget om One Size eller en egen sak', () => {
     expect(versionstext({ namn: 'Stavar', produkter: produkt({ version: 'One Size', underkategori: 'stavar' }) })).toBeNull()
     expect(versionstext({ namn: 'Min kåsa M', storlek: 'M', produkter: null })).toBeNull()

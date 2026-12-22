@@ -2,6 +2,7 @@ import { X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
 import { Laddar, Skelett } from '@/components/app/Laddar'
+import { Angrarad } from '@/components/app/Angrarad'
 import { Laddfel } from '@/components/app/Laddfel'
 import { Gruppbehov } from '@/moduler/packning/komponenter/Gruppbehov'
 import { LaggTillFranMall } from '@/moduler/packning/komponenter/LaggTillFranMall'
@@ -17,7 +18,9 @@ import { ViktPanel } from '@/moduler/packning/komponenter/ViktPanel'
 import { tyngst } from '@/moduler/packning/logik/vikt'
 import { RadPanel } from '@/moduler/packning/komponenter/RadPanel'
 import { SparaSomMall } from '@/moduler/packning/komponenter/SparaSomMall'
-import { ValjEgenModell } from '@/moduler/packning/komponenter/ValjEgenModell'
+import { Bytlista } from '@/moduler/packning/komponenter/Bytlista'
+import { byteTill, kanByta, skillnadstext, type Bytesval } from '@/moduler/packning/logik/byt'
+import { listnamn } from '@/moduler/utrustning'
 import { useTur, viktPerDeltagare, kanAndra as rollKanAndra } from '@/moduler/turer'
 import { Button } from '@/components/ui/button'
 import { Delval, type Del } from '@/components/ui/delval'
@@ -26,7 +29,7 @@ import {
   dubbletterBehovs,
   laggTillPackrader,
   satPackad,
-  sparaEgenModell,
+  sparaByte,
   andraPackrad,
   sparaIForradet,
   taBortPackrad,
@@ -38,8 +41,6 @@ import {
 import {
   detSomSaknas,
   dubbletter,
-  egenModell,
-  gemensamModell,
   iPacklistan,
   forslagSomSaknas,
   medGas,
@@ -56,6 +57,7 @@ import {
 import type { PackradRad } from '@/lib/typer'
 import { arstidFor } from '@/lib/arstid'
 import { useDetaljParam } from '@/hooks/useDetaljParam'
+import { useAngra } from '@/hooks/useAngra'
 import { useMinBredd } from '@/hooks/useMinBredd'
 
 const LAGEN: readonly Del<Packningslage>[] = [
@@ -96,6 +98,8 @@ function Packvy({ lista, hamtad, laddaOm }: { lista: Packlista; hamtad: number; 
   const [sparar, setSparar] = useState(false)
   // Bockarna syns direkt och sparas i bakgrunden, så de låser inget och väntar inte på varandra.
   const { bockar, bocka, fel: bockfel, stangFel: stangBockfel } = useBockar()
+
+  const angraByte = useAngra()
 
   const { rader } = lista
   const status = useMemo(() => medBockar(lista.status, bockar, hamtad, tur.id, rader, mittId), [lista.status, bockar, hamtad, tur.id, rader, mittId])
@@ -177,6 +181,15 @@ function Packvy({ lista, hamtad, laddaOm }: { lista: Packlista; hamtad: number; 
     radParam.oppna(r.id)
   }
 
+  async function byt(rad: PackradRad, { sak, skillnad }: Bytesval) {
+    if (!mittId) return
+    const { byte, angra } = byteTill(sak, rad, statusMap.get(statusnyckel(rad.id, mittId)), mittId)
+    if (!(await gor(() => sparaByte(byte, mittId)))) return
+    radParam.stang()
+    const text = `Bytte till ${listnamn(sak)}${skillnad === null || skillnad === 0 ? '' : `, ${skillnadstext(skillnad)}`}`
+    angraByte.visa(text, () => void gor(() => sparaByte(angra, mittId), 'Det gick inte att ångra bytet. Kontrollera uppkopplingen och försök igen.'))
+  }
+
   function visaBehov() {
     setFel(null)
     behov.oppna('1')
@@ -247,6 +260,8 @@ function Packvy({ lista, hamtad, laddaOm }: { lista: Packlista; hamtad: number; 
         </div>
       )}
 
+      {angraByte.text && !feltext && !oppenRad && <Angrarad text={angraByte.text} sekunder={angraByte.sekunder} onAngra={angraByte.angra} />}
+
       {behov.id && (
         <Gruppbehov
           dubbletter={dubblett}
@@ -285,7 +300,19 @@ function Packvy({ lista, hamtad, laddaOm }: { lista: Packlista; hamtad: number; 
             // Utan ändringar finns inget att spara, och då stängs panelen direkt.
             if (Object.keys(andring).length === 0 || (await gor(() => andraPackrad(oppenRad.id, andring)))) radParam.stang()
           }}
-          onValjModell={() => setPanel({ typ: 'egen', rad: oppenRad })}
+          byt={
+            mittId && kanByta(oppenRad, mittId, kanAndra) ? (
+              <Bytlista
+                rad={oppenRad}
+                min={statusMap.get(statusnyckel(oppenRad.id, mittId))}
+                saker={forrad.saker}
+                start={personvikter.find((p) => p.jag)?.vikt ?? null}
+                sparar={sparar}
+                onForsokIgen={forrad.forsokIgen}
+                onByt={(val) => byt(oppenRad, val)}
+              />
+            ) : null
+          }
           onTaMed={async (ta) => {
             if (await gor(() => taMedGemensam(oppenRad.id, ta), ta ? TAMED_FEL : FELTEXT)) radParam.stang()
           }}
@@ -331,23 +358,6 @@ function Packvy({ lista, hamtad, laddaOm }: { lista: Packlista; hamtad: number; 
 
       {panel?.typ === 'spara-mall' && <SparaSomMall turId={tur.id} forslag={tur.namn} onStang={() => setPanel(null)} />}
 
-      {panel?.typ === 'egen' && mittId && (
-        <ValjEgenModell
-          rad={panel.rad}
-          saker={forrad.saker}
-          onForsokIgen={forrad.forsokIgen}
-          onStang={() => setPanel(null)}
-          onValj={async (sak) => {
-            const rad = panel.rad
-            const ok = rad.gemensam ? await andraPackrad(rad.id, gemensamModell(sak)) : await sparaEgenModell(egenModell(sak, rad, mittId))
-            if (ok) {
-              setPanel(null)
-              await laddaOm()
-            }
-            return ok
-          }}
-        />
-      )}
     </div>
   )
 }
