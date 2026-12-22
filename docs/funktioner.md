@@ -45,7 +45,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Basvikt, förbrukning och startvikt | Finns, startvikt per person med mat från matplanen. Rader utan vikt (tom vikt, inte 0 g) visas som "minst 2,6 kg · 3 vikter saknas" |
 | Vikt per kategori och person | Finns: under Startvikt fälls basvikten per kategori ut för varje person, med en stapel per kategori |
 | Storlek på kläder i förrådet | Finns: kläder visas som en modell där man väljer herr eller dam och sin storlek, och appen säger om tillverkarens vikt gäller den storleken |
-| Gemensam utrustning och vem som bär | Finns: gemensamma rader, Jag tar med den (även läsare), förslag på det gruppen behöver och frågor om dubbletter |
+| Gemensam utrustning och vem som bär | Finns: gemensamma rader, Jag tar med den (även läsare), förslag på det gruppen behöver och frågor om dubbletter. Det viktigaste som saknas står på en rad ovanför listan |
 | Viktmål för turen | Senare |
 | Buren vikt | Senare |
 | Packläge att bocka av | Senare |

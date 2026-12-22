@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { KATEGORIER } from '@/moduler/utrustning'
 import {
   medGas,
+  detSomSaknas,
   dubbletter,
   dubblettSvar,
   dubblettText,
@@ -93,6 +94,36 @@ describe('gemensamma saker utan bärare', () => {
   it('är de gemensamma rader som ska med och som ingen tar med', () => {
     const kok = rad({ gemensam: true })
     expect(utanBarare([kok, rad({ gemensam: true, bars_av: 'anna' }), rad({ gemensam: true, med: false }), rad({})])).toEqual([kok])
+  })
+})
+
+describe('det som saknas, på raden ovanför listan', () => {
+  const filter = rad({ namn: 'Vattenfilter', gemensam: true, underkategori: 'filter' })
+  const karta = rad({ namn: 'Karta', gemensam: true, underkategori: 'karta' })
+  const tvaKok = dubbletter([rad({ underkategori: 'brannare', bars_av: 'anna' }), rad({ underkategori: 'komplett_kok', bars_av: 'oscar' })])
+
+  it('är tom när inget saknas', () => {
+    expect(detSomSaknas([], [], [])).toBeNull()
+  })
+
+  it('visar först en gemensam sak som ingen tar med, och räknar resten utan förslagen', () => {
+    expect(detSomSaknas([filter, karta], tvaKok, FORSLAG_GEMENSAMT)).toEqual({ typ: 'barare', text: 'Ingen tar med Vattenfilter', rad: filter, mer: 'Visa 2 till' })
+  })
+
+  it('leder till förslagen när saken är den enda utan bärare, och ingenstans när inget mer finns', () => {
+    expect(detSomSaknas([filter], [], FORSLAG_GEMENSAMT)).toMatchObject({ mer: 'Visa förslag' })
+    expect(detSomSaknas([filter], [], [])).toMatchObject({ mer: null })
+  })
+
+  it('frågar sedan om dubbletten, och visar sist förslagen', () => {
+    expect(detSomSaknas([], tvaKok, FORSLAG_GEMENSAMT)).toEqual({ typ: 'dubblett', text: 'Kök: 2 i listan. Behövs båda?' })
+    expect(detSomSaknas([], [], FORSLAG_GEMENSAMT)).toEqual({ typ: 'forslag', text: 'Saknas i listan: tält, kök, gas och 4\u00a0till' })
+  })
+
+  it('räknar upp få förslag, utan gasens patroner', () => {
+    const tva = medGas(FORSLAG_GEMENSAMT.filter((f) => ['bransle', 'filter'].includes(f.underkategori)), 2, 5)
+    expect(tva[0].namn).toMatch(/^Gas, /)
+    expect(detSomSaknas([], [], tva)).toMatchObject({ text: 'Saknas i listan: gas och vattenfilter' })
   })
 })
 

@@ -8,6 +8,7 @@ import { Gruppbehov } from '@/moduler/packning/komponenter/Gruppbehov'
 import { LaggTillFranMall } from '@/moduler/packning/komponenter/LaggTillFranMall'
 import { LaggTillUtrustning } from '@/moduler/packning/komponenter/LaggTillUtrustning'
 import { Packrad } from '@/moduler/packning/komponenter/Packrad'
+import { Saknasrad } from '@/moduler/packning/komponenter/Saknasrad'
 import { Packsummering } from '@/moduler/packning/komponenter/Packsummering'
 import { AlltidMedIPacklistan } from '@/moduler/packning/komponenter/AlltidMedIPacklistan'
 import { packaAlltidMed, useAlltidMed, useAlltidMedITur } from '@/moduler/packning/hookar/useAlltidMed'
@@ -33,6 +34,7 @@ import {
   type Packlista,
 } from '@/moduler/packning/hookar/usePacklista'
 import {
+  detSomSaknas,
   dubbletter,
   egenModell,
   gemensamModell,
@@ -52,6 +54,7 @@ import {
 import type { PackradRad } from '@/lib/typer'
 import { cn } from '@/lib/utils'
 import { arstidFor } from '@/lib/arstid'
+import { useDetaljParam } from '@/hooks/useDetaljParam'
 
 const FILTER: readonly { varde: Packfilter; text: string }[] = [
   { varde: 'min', text: 'Min packning' },
@@ -94,6 +97,8 @@ function Packvy({ lista, laddaOm }: { lista: Packlista; laddaOm: () => Promise<v
 
   const { rader, status } = lista
   const dagar = useMemo(() => matdagar(tur.dagar, tur.reservdagar), [tur.dagar, tur.reservdagar])
+  // Det gruppen behöver öppnas från raden ovanför listan och står i adressen, så att bakåtknappen stänger.
+  const behov = useDetaljParam('saknas')
   const antalPersoner = deltagare.filter((d) => d.typ === 'person').length
   const vinter = arstidFor(tur.avresa) === 'vinter'
   const statusMap = useMemo(() => statusKarta(status), [status])
@@ -127,6 +132,17 @@ function Packvy({ lista, laddaOm }: { lista: Packlista; laddaOm: () => Promise<v
     return ok
   }
 
+  const dubblett = dubbletter(rader)
+  const ingenTarMed = utanBarare(rader)
+  const forslag = medGas(forslagSomSaknas(rader), antalPersoner, dagar.length, vinter)
+  const saknas = detSomSaknas(ingenTarMed, dubblett, kanAndra ? forslag : [])
+  const taMed = (r: PackradRad) => gor(() => taMedGemensam(r.id, true), TAMED_FEL)
+
+  function visaBehov() {
+    setFel(null)
+    behov.oppna('1')
+  }
+
   const synliga = filtrera(rader, filter, mittId)
   const antal = (f: Packfilter) => filtrera(rader, f, mittId).length
 
@@ -155,6 +171,8 @@ function Packvy({ lista, laddaOm }: { lista: Packlista; laddaOm: () => Promise<v
           ) : undefined
         }
       >
+        {saknas && <Saknasrad saknas={saknas} kanTaMed={mittId !== null} sparar={sparar} onTaMed={taMed} onVisa={visaBehov} />}
+
         {rader.length > 0 && (
           <div role="tablist" aria-label="Visa" className="flex flex-wrap gap-2">
             {FILTER.filter((f) => f.varde !== 'min' || mittId).map((f) => (
@@ -179,7 +197,7 @@ function Packvy({ lista, laddaOm }: { lista: Packlista; laddaOm: () => Promise<v
         {rader.length === 0 ? (
           <TomtLage
             kompakt
-            text={kanAndra && mittId ? 'Packlistan är tom. Lägg till utrustning ur ditt förråd, eller välj det gruppen behöver nedanför.' : 'Packlistan är tom än så länge.'}
+            text={kanAndra && mittId ? 'Packlistan är tom. Lägg till utrustning ur ditt förråd, eller börja med det som saknas ovanför.' : 'Packlistan är tom än så länge.'}
           />
         ) : synliga.length === 0 ? (
           <TomtLage kompakt text={filter === 'gemensamt' ? 'Inget gemensamt än.' : 'Du har inget i packlistan än.'} />
@@ -241,19 +259,6 @@ function Packvy({ lista, laddaOm }: { lista: Packlista; laddaOm: () => Promise<v
         )}
       </Sektion>
 
-      <Gruppbehov
-        dubbletter={dubbletter(rader)}
-        utanBarare={utanBarare(rader)}
-        forslag={medGas(forslagSomSaknas(rader), antalPersoner, dagar.length, vinter)}
-        namn={namn}
-        kanAndra={kanAndra}
-        kanTaMed={mittId !== null}
-        sparar={sparar}
-        onTaMed={(r) => gor(() => taMedGemensam(r.id, true), TAMED_FEL)}
-        onBehovs={(d) => gor(() => dubbletterBehovs(d.rader.map((r) => r.id)))}
-        onLaggTillForslag={(valda) => gor(() => laggTillPackrader(valda.map((f) => packradFranForslag(f, tur.id))))}
-      />
-
       {/* Utan vandringsdagar finns ingen matplan att bära. */}
       {dagar.length > 0 &&
         (mat.lage.lage === 'klar' ? (
@@ -275,13 +280,33 @@ function Packvy({ lista, laddaOm }: { lista: Packlista; laddaOm: () => Promise<v
       <Gasbehov personer={antalPersoner} dagar={dagar.length} vinter={vinter} />
 
       {/* Felet syns längst ner på skärmen, nära det man just tryckte på, också långt ner i listan. */}
-      {fel && (
+      {fel && !behov.id && (
         <div role="alert" className="fixed inset-x-4 bottom-4 z-40 mx-auto flex max-w-lg items-start gap-3 rounded-lg border border-border bg-card p-3 shadow-soft">
           <p className="min-w-0 flex-1 text-sm text-destructive">{fel}</p>
           <Button variant="ghost" size="ikon" aria-label="Stäng" onClick={() => setFel(null)}>
             <X className="size-4" aria-hidden />
           </Button>
         </div>
+      )}
+
+      {behov.id && (
+        <Gruppbehov
+          dubbletter={dubblett}
+          utanBarare={ingenTarMed}
+          forslag={forslag}
+          namn={namn}
+          kanAndra={kanAndra}
+          kanTaMed={mittId !== null}
+          sparar={sparar}
+          fel={fel}
+          onTaMed={taMed}
+          onBehovs={(d) => gor(() => dubbletterBehovs(d.rader.map((r) => r.id)))}
+          onLaggTillForslag={(valda) => gor(() => laggTillPackrader(valda.map((f) => packradFranForslag(f, tur.id))))}
+          onStang={() => {
+            setFel(null)
+            behov.stang()
+          }}
+        />
       )}
 
       {panel?.typ === 'lagg-till' && mittId && (
