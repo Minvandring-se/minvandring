@@ -191,6 +191,10 @@ describe('funktionerna i public', () => {
     'public.skydda_etapplinje()',
     'public.skydda_kokdel()',
     'public.kokdelar_utan_kok()',
+    'public.packrad_sak_foljer_raden()',
+    'public.packrad_sak_foljer_modellen()',
+    'public.packrad_flyttas_inte()',
+    'public.packmallrad_byter_sak()',
   ]
   const forInloggade = [
     'public.ar_medlem(uuid)',
@@ -227,6 +231,7 @@ describe('funktionerna i public', () => {
     'public.spara_kok(uuid, text, uuid[])',
     'public.spara_packmall(uuid, text)',
     'public.anvand_packmall(uuid, uuid)',
+    'public.uppdatera_turer_fran_sak(uuid, uuid[])',
     'public.mejl_pa_igen()',
     'public.stang_av_mejl()',
     'public.kostbehov_i_tur(uuid)',
@@ -7678,4 +7683,329 @@ describe('Snacks och fika per person för hela turen', () => {
       { namn: 'Nötter', per_tur: true, delas: false },
     ])
   })
+})
+
+describe('turen minns saken', () => {
+  // Saga äger turerna, Rut är redigerare, Lars läsare. Udda är inte med.
+  const SAGA = '00000000-0000-0000-0000-0000000002c1'
+  const RUT = '00000000-0000-0000-0000-0000000002c2'
+  const LARS = '00000000-0000-0000-0000-0000000002c3'
+  const UDDA = '00000000-0000-0000-0000-0000000002c4'
+  const ALLA = [SAGA, RUT, LARS, UDDA]
+  let tur: string
+  let gammalTur: string
+  let person: Record<string, string>
+  let sagasTalt: string
+  let rutsTalt: string
+  let sagasSack: string
+  let larsSack: string
+  let taltrad: string
+  let sackrad: string
+
+  const nySak = (vem: string, namn: string, vikt: number | null, kategori = 'talt') =>
+    som(vem, (tx) => tx.query<{ id: string }>('insert into public.forradssaker (namn, kategori, vikt_g) values ($1, $2, $3) returning id', [namn, kategori, vikt])).then((r) => r.rows[0].id)
+  const koppla = (vem: string, rad: string, t: string, sak: string) =>
+    som(vem, (tx) => tx.query('insert into public.packrad_sak (packrad_id, tur_id, sak_id) values ($1, $2, $3) on conflict (packrad_id, user_id) do update set packrad_id = excluded.packrad_id, tur_id = excluded.tur_id, sak_id = excluded.sak_id', [rad, t, sak]))
+  const kopplingar = async (rad: string) =>
+    (await db.query<{ user_id: string; sak_id: string }>('select user_id, sak_id from public.packrad_sak where packrad_id = $1 order by user_id', [rad])).rows
+  const rad = async (id: string) => (await db.query<{ namn: string; vikt_g: number | null; storlek: string | null }>('select namn, vikt_g, storlek from public.packrader where id = $1', [id])).rows[0]
+  const nyRad = (t: string, namn: string, bar: string | null, alla = false) =>
+    som(SAGA, (tx) => tx.query<{ id: string }>('insert into public.packrader (tur_id, namn, vikt_g, bars_av, alla) values ($1, $2, $3, $4, $5) returning id', [t, namn, alla ? null : 1400, bar, alla])).then((r) => r.rows[0].id)
+  const uppdatera = (vem: string, sak: string, turer: string[]) =>
+    som(vem, (tx) => tx.query<{ n: number }>('select public.uppdatera_turer_fran_sak($1, $2) as n', [sak, turer])).then((r) => r.rows[0].n)
+  const deltagareI = async (t: string) =>
+    Object.fromEntries((await db.query<{ id: string; user_id: string }>('select id, user_id from public.deltagare where tur_id = $1', [t])).rows.map((d) => [d.user_id, d.id]))
+
+  beforeAll(async () => {
+    await db.exec(`insert into auth.users (id, email) values ${ALLA.map((u, i) => `('${u}', 'sak${i}@exempel.se')`).join()};`)
+    tur = await skapaTur(SAGA, 'Sarek 2099')
+    await som(SAGA, (tx) => tx.query(`update public.turer set avresa = '2099-07-01', hemkomst = '2099-07-05' where id = $1`, [tur]))
+    gammalTur = await skapaTur(SAGA, 'Padjelanta 2020')
+    await som(SAGA, (tx) => tx.query(`update public.turer set avresa = '2020-07-01', hemkomst = '2020-07-05' where id = $1`, [gammalTur]))
+    const kod = await kodFor(tur)
+    for (const u of [RUT, LARS]) await som(u, (tx) => tx.query('select public.ga_med($1)', [kod]))
+    person = await deltagareI(tur)
+    await som(SAGA, (tx) => tx.query(`update public.deltagare set roll = 'viewer' where id = $1`, [person[LARS]]))
+    sagasTalt = await nySak(SAGA, 'Hilleberg Nallo', 1400)
+    rutsTalt = await nySak(RUT, 'Ruts tält', 2000)
+    sagasSack = await nySak(SAGA, 'Sagas säck', 900, 'sova')
+    larsSack = await nySak(LARS, 'Lars säck', 1100, 'sova')
+    taltrad = await nyRad(tur, 'Hilleberg Nallo', person[SAGA])
+    sackrad = await nyRad(tur, 'Sovsäck', null, true)
+    for (const [u, namn, vikt] of [[SAGA, 'Sagas säck', 900], [LARS, 'Lars säck', 1100]] as const)
+      await som(u, (tx) => tx.query('insert into public.packstatus (packrad_id, deltagare_id, tur_id, namn, vikt_g, packad) values ($1, $2, $3, $4, $5, true)', [sackrad, person[u], tur, namn, vikt]))
+    await koppla(SAGA, taltrad, tur, sagasTalt)
+    await koppla(SAGA, sackrad, tur, sagasSack)
+    await koppla(LARS, sackrad, tur, larsSack)
+  })
+
+  it('bara jag ser mina kopplingar, inte ens den som äger turen ser andras', async () => {
+    const ser = (vem: string) => som(vem, (tx) => tx.query<{ sak_id: string }>('select sak_id from public.packrad_sak')).then((r) => r.rows.map((x) => x.sak_id).sort())
+    expect(await ser(SAGA)).toEqual([sagasTalt, sagasSack].sort())
+    expect(await ser(LARS)).toEqual([larsSack])
+    expect(await ser(RUT)).toEqual([])
+    expect(await ser(UDDA)).toEqual([])
+    await forvantaFel(somAnon((tx) => tx.query('select 1 from public.packrad_sak')))
+  })
+
+  it('ingen ändrar eller tar bort andras, eller kopplar åt någon annan', async () => {
+    expect((await som(SAGA, (tx) => tx.query('delete from public.packrad_sak where user_id = $1', [LARS]))).affectedRows).toBe(0)
+    expect((await som(RUT, (tx) => tx.query('update public.packrad_sak set sak_id = $1', [rutsTalt]))).affectedRows).toBe(0)
+    await forvantaFel(som(SAGA, (tx) => tx.query('insert into public.packrad_sak (packrad_id, tur_id, user_id, sak_id) values ($1, $2, $3, $4)', [taltrad, tur, RUT, rutsTalt])))
+    await forvantaFel(som(SAGA, (tx) => tx.query('update public.packrad_sak set user_id = $1, sak_id = $2 where packrad_id = $3', [RUT, rutsTalt, taltrad])))
+  })
+
+  it('saken måste vara min, raden höra till turen och jag vara med', async () => {
+    await forvantaFel(koppla(RUT, taltrad, tur, sagasTalt))
+    await forvantaFel(koppla(SAGA, taltrad, gammalTur, sagasTalt))
+    const uddasSak = await nySak(UDDA, 'Uddas tält', 1000)
+    await forvantaFel(koppla(UDDA, taltrad, tur, uddasSak))
+  })
+
+  it('uppdaterar raden och min modell, men inte bocken, andras modell eller andras rader', async () => {
+    await som(SAGA, (tx) => tx.query(`update public.forradssaker set namn = 'Nallo med lätta pinnar', vikt_g = 1200, storlek = 'L' where id = $1`, [sagasTalt]))
+    expect(await rad(taltrad)).toMatchObject({ namn: 'Hilleberg Nallo', vikt_g: 1400 })
+    expect(await uppdatera(SAGA, sagasTalt, [tur])).toBe(1)
+    expect(await rad(taltrad)).toEqual({ namn: 'Nallo med lätta pinnar', vikt_g: 1200, storlek: 'L' })
+    expect(await kopplingar(taltrad)).toEqual([{ user_id: SAGA, sak_id: sagasTalt }])
+
+    await som(LARS, (tx) => tx.query(`update public.forradssaker set namn = 'Lars nya säck', vikt_g = 1000 where id = $1`, [larsSack]))
+    // En läsare får uppdatera sin egen modell.
+    expect(await uppdatera(LARS, larsSack, [tur])).toBe(1)
+    const m = await db.query('select namn, vikt_g, packad from public.packstatus where packrad_id = $1 order by namn', [sackrad])
+    expect(m.rows).toEqual([{ namn: 'Lars nya säck', vikt_g: 1000, packad: true }, { namn: 'Sagas säck', vikt_g: 900, packad: true }])
+    expect(await rad(sackrad)).toMatchObject({ namn: 'Sovsäck', vikt_g: null })
+    expect(await kopplingar(sackrad)).toHaveLength(2)
+  })
+
+  it('en läsare ändrar inte gruppens rader, och ingen uppdaterar från någon annans sak', async () => {
+    const larsTalt = await nySak(LARS, 'Lars tält', 3000)
+    const r = await nyRad(tur, 'Lars tält', person[LARS])
+    await koppla(LARS, r, tur, larsTalt)
+    await som(LARS, (tx) => tx.query('update public.forradssaker set vikt_g = 2500 where id = $1', [larsTalt]))
+    expect(await uppdatera(LARS, larsTalt, [tur])).toBe(0)
+    expect((await rad(r)).vikt_g).toBe(1400)
+    await forvantaFel(uppdatera(RUT, sagasTalt, [tur]))
+    await forvantaFel(somAnon((tx) => tx.query('select public.uppdatera_turer_fran_sak($1, $2)', [sagasTalt, [tur]])))
+  })
+
+  it('en tur som är slut ändras aldrig, och en tur som inte är vald lämnas', async () => {
+    const jag = (await deltagareI(gammalTur))[SAGA]
+    const gammal = await nyRad(gammalTur, 'Hilleberg Nallo', jag)
+    await koppla(SAGA, gammal, gammalTur, sagasTalt)
+    expect(await uppdatera(SAGA, sagasTalt, [gammalTur])).toBe(0)
+    expect(await rad(gammal)).toMatchObject({ namn: 'Hilleberg Nallo', vikt_g: 1400 })
+    expect(await uppdatera(SAGA, sagasTalt, [])).toBe(0)
+    // Utan hemkomst räknas vandringsdagarna, och utan datum är turen inte slut.
+    const utan = await skapaTur(SAGA, 'Någon gång')
+    const u = await nyRad(utan, 'Hilleberg Nallo', (await deltagareI(utan))[SAGA])
+    await koppla(SAGA, u, utan, sagasTalt)
+    expect(await uppdatera(SAGA, sagasTalt, [gammalTur, utan])).toBe(1)
+    await som(SAGA, (tx) => tx.query(`update public.turer set avresa = '2020-01-01', dagar = 3 where id = $1`, [utan]))
+    expect(await uppdatera(SAGA, sagasTalt, [utan])).toBe(0)
+  })
+
+  it('en sak utan vikt nollar inte vikten i turen', async () => {
+    const sak = await nySak(SAGA, 'Kåsa', null)
+    const r = await nyRad(tur, 'Kåsa', person[SAGA])
+    await koppla(SAGA, r, tur, sak)
+    expect(await uppdatera(SAGA, sak, [tur])).toBe(1)
+    expect((await rad(r)).vikt_g).toBe(1400)
+  })
+
+  it('kopplingen försvinner när någon annan byter saken på raden, men inte när vikten eller bäraren ändras', async () => {
+    const sak = await nySak(SAGA, 'Gammalt kök', 400)
+    const r = await nyRad(tur, 'Gammalt kök', person[SAGA])
+    await koppla(SAGA, r, tur, sak)
+    await som(RUT, (tx) => tx.query('update public.packrader set vikt_g = 390, bars_av = $1 where id = $2', [person[RUT], r]))
+    expect(await kopplingar(r)).toHaveLength(1)
+    await som(RUT, (tx) => tx.query(`update public.packrader set namn = 'Ruts kök' where id = $1`, [r]))
+    expect(await kopplingar(r)).toEqual([])
+  })
+
+  it('kopplingen försvinner när jag byter min modell, och bara min', async () => {
+    await som(LARS, (tx) => tx.query(`update public.packstatus set namn = 'Lånad säck' where packrad_id = $1 and deltagare_id = $2`, [sackrad, person[LARS]]))
+    expect(await kopplingar(sackrad)).toEqual([{ user_id: SAGA, sak_id: sagasSack }])
+    // En bock rör den inte.
+    await som(SAGA, (tx) => tx.query('update public.packstatus set packad = false where packrad_id = $1 and deltagare_id = $2', [sackrad, person[SAGA]]))
+    expect(await kopplingar(sackrad)).toHaveLength(1)
+  })
+
+  it('till och från Alla har var sin följer kopplingen med den som bär', async () => {
+    const sak = await nySak(SAGA, 'Mitt liggunderlag', 500, 'sova')
+    const r = await nyRad(tur, 'Mitt liggunderlag', person[SAGA])
+    await koppla(SAGA, r, tur, sak)
+    await som(SAGA, async (tx) => {
+      await tx.query(`insert into public.packstatus (packrad_id, deltagare_id, tur_id, namn, vikt_g) values ($1, $2, $3, 'Mitt liggunderlag', 500)`, [r, person[SAGA], tur])
+      await tx.query(`update public.packrader set namn = 'Liggunderlag', alla = true, bars_av = null, vikt_g = null where id = $1`, [r])
+    })
+    expect(await kopplingar(r)).toEqual([{ user_id: SAGA, sak_id: sak }])
+    // Raden blir Ruts. Då är det inte min sak längre.
+    await som(RUT, (tx) => tx.query(`update public.packrader set namn = 'Ruts underlag', alla = false, bars_av = $1 where id = $2`, [person[RUT], r]))
+    expect(await kopplingar(r)).toEqual([])
+  })
+
+  it('kopplingen står inte kvar när raden blir något annat på väg från Alla har var sin, eller när jag väljer en ny modell', async () => {
+    const sak = await nySak(SAGA, 'Sagas underlag', 500, 'sova')
+    const r = await nyRad(tur, 'Underlag', null, true)
+    await koppla(SAGA, r, tur, sak)
+    await som(RUT, (tx) => tx.query(`update public.packrader set namn = 'Gruppens tält', alla = false, bars_av = $1 where id = $2`, [person[SAGA], r]))
+    expect(await kopplingar(r)).toEqual([])
+    // Med min modell på raden är det fortfarande min sak, också när jag har döpt om den i förrådet.
+    const r2 = await nyRad(tur, 'Underlag', null, true)
+    await som(SAGA, (tx) => tx.query(`insert into public.packstatus (packrad_id, deltagare_id, tur_id, namn) values ($1, $2, $3, 'Sagas underlag')`, [r2, person[SAGA], tur]))
+    await koppla(SAGA, r2, tur, sak)
+    await som(SAGA, (tx) => tx.query(`update public.forradssaker set namn = 'Omdöpt underlag' where id = $1`, [sak]))
+    await som(RUT, (tx) => tx.query(`update public.packrader set namn = 'Sagas underlag', alla = false, bars_av = $1 where id = $2`, [person[SAGA], r2]))
+    expect(await kopplingar(r2)).toHaveLength(1)
+    // En ny modell på en rad som var kopplad utan modell.
+    const r3 = await nyRad(tur, 'Underlag', null, true)
+    await koppla(SAGA, r3, tur, sak)
+    await som(SAGA, (tx) => tx.query('insert into public.packstatus (packrad_id, deltagare_id, tur_id, packad) values ($1, $2, $3, true)', [r3, person[SAGA], tur]))
+    expect(await kopplingar(r3)).toHaveLength(1)
+    await som(SAGA, (tx) => tx.query('delete from public.packstatus where packrad_id = $1', [r3]))
+    await som(SAGA, (tx) => tx.query(`insert into public.packstatus (packrad_id, deltagare_id, tur_id, namn) values ($1, $2, $3, 'Lånat')`, [r3, person[SAGA], tur]))
+    expect(await kopplingar(r3)).toEqual([])
+  })
+
+  it('en redigerare får samma fel vare sig raden är kopplad eller inte', async () => {
+    const okopplad = await nyRad(tur, 'Sax', person[SAGA])
+    const fel = async (sql: string, p: unknown[]) => som(RUT, (tx) => tx.query(sql, p)).then(() => 'inget fel', (e: Error) => e.message)
+    expect(await kopplingar(taltrad)).toHaveLength(1)
+    for (const id of [taltrad, okopplad]) {
+      expect(await fel('update public.packrader set id = gen_random_uuid() where id = $1', [id])).toBe('En rad i packlistan kan inte flyttas')
+      expect(await fel('update public.packrader set tur_id = $2 where id = $1', [id, gammalTur])).toBe('En rad i packlistan kan inte flyttas')
+    }
+  })
+
+  it('när två har kopplat samma gemensamma rad försvinner bara den andras när raden blir min sak', async () => {
+    const mitt = await nySak(SAGA, 'Kök', 400)
+    const ruts = await nySak(RUT, 'Kök', 500)
+    const r = await nyRad(tur, 'Kök', person[RUT])
+    await koppla(SAGA, r, tur, mitt)
+    await koppla(RUT, r, tur, ruts)
+    await som(RUT, (tx) => tx.query(`update public.forradssaker set namn = 'Ruts nya kök' where id = $1`, [ruts]))
+    expect(await uppdatera(RUT, ruts, [tur])).toBe(1)
+    expect(await kopplingar(r)).toEqual([{ user_id: RUT, sak_id: ruts }])
+  })
+
+  it('en sak utan storlek behåller storleken i turen', async () => {
+    const sak = await nySak(SAGA, 'Byxa', 300, 'klader')
+    const r = await nyRad(tur, 'Byxa', person[SAGA])
+    await som(SAGA, (tx) => tx.query(`update public.packrader set storlek = 'M' where id = $1`, [r]))
+    await koppla(SAGA, r, tur, sak)
+    await uppdatera(SAGA, sak, [tur])
+    expect(await rad(r)).toEqual({ namn: 'Byxa', vikt_g: 300, storlek: 'M' })
+  })
+
+  it('i en sparad lista försvinner kopplingen när raden blir en annan sak, men inte när antalet ändras', async () => {
+    const mall = (await som(SAGA, (tx) => tx.query<{ id: string }>(`insert into public.packmallar (namn) values ('Egen') returning id`))).rows[0].id
+    const nyMallrad = () =>
+      som(SAGA, (tx) => tx.query<{ id: string }>(`insert into public.packmallrader (mall_id, namn, alla, egen_namn, sak_id) values ($1, 'Säck', true, 'Sagas säck', $2) returning id`, [mall, sagasSack])).then((r) => r.rows[0].id)
+    const andra = async (id: string, set: string) => {
+      await som(SAGA, (tx) => tx.query(`update public.packmallrader set ${set} where id = $1`, [id]))
+      return (await db.query<{ sak_id: string | null }>('select sak_id from public.packmallrader where id = $1', [id])).rows[0].sak_id
+    }
+    const m = await nyMallrad()
+    expect(await andra(m, 'antal = 2')).toBe(sagasSack)
+    expect(await andra(m, `namn = 'Sovsäck'`)).toBe(sagasSack)
+    expect(await andra(m, 'alla = false, gemensam = true, egen_namn = null')).toBeNull()
+    expect(await andra(await nyMallrad(), `egen_namn = 'Lånad'`)).toBeNull()
+    await som(SAGA, (tx) => tx.query('delete from public.packmallar where id = $1', [mall]))
+  })
+
+  it('följer med i en sparad lista, till nästa tur och i en kopierad tur, men bara mina egna', async () => {
+    const mall = (await som(SAGA, (tx) => tx.query<{ id: string }>(`select public.spara_packmall($1, 'Sagas lista') as id`, [tur]))).rows[0].id
+    const m = await db.query<{ namn: string; sak_id: string | null }>('select namn, sak_id from public.packmallrader where mall_id = $1', [mall])
+    expect(m.rows.find((x) => x.namn === 'Sovsäck')?.sak_id).toBe(sagasSack)
+    expect(m.rows.find((x) => x.namn === 'Nallo med lätta pinnar')?.sak_id).toBe(sagasTalt)
+
+    const nasta = await skapaTur(SAGA, 'Nästa')
+    await som(SAGA, (tx) => tx.query('select public.anvand_packmall($1, $2)', [mall, nasta]))
+    const kopia = (await som(SAGA, (tx) => tx.query<{ id: string }>(`select public.kopiera_tur($1, 'Kopia') as id`, [tur]))).rows[0].id
+    for (const t of [nasta, kopia]) {
+      const k = await db.query<{ user_id: string; sak_id: string }>('select user_id, sak_id from public.packrad_sak where tur_id = $1', [t])
+      expect(k.rows.every((x) => x.user_id === SAGA)).toBe(true)
+      expect(k.rows.map((x) => x.sak_id)).toEqual(expect.arrayContaining([sagasTalt, sagasSack]))
+    }
+    // Rut kopierar turen och får inget av Sagas förråd med sig.
+    const ruts = (await som(RUT, (tx) => tx.query<{ id: string }>(`select public.kopiera_tur($1, 'Ruts kopia') as id`, [tur]))).rows[0].id
+    expect((await db.query('select 1 from public.packrad_sak where tur_id = $1 and (user_id <> $2 or sak_id = any ($3))', [ruts, RUT, [sagasTalt, sagasSack]])).rows).toEqual([])
+    // En annans sak går inte att lägga i en egen lista.
+    await forvantaFel(som(SAGA, (tx) => tx.query('update public.packmallrader set sak_id = $1 where mall_id = $2', [rutsTalt, mall])))
+  })
+
+  it('tas saken bort står raderna kvar, i turen och i listan', async () => {
+    const mallrader = () => db.query<{ sak_id: string | null }>(`select sak_id from public.packmallrader where user_id = $1 and namn = 'Sovsäck'`, [SAGA])
+    expect((await mallrader()).rows[0].sak_id).toBe(sagasSack)
+    await som(SAGA, (tx) => tx.query('delete from public.forradssaker where id = $1', [sagasSack]))
+    expect(await kopplingar(sackrad)).toEqual([])
+    expect((await rad(sackrad)).namn).toBe('Sovsäck')
+    expect((await mallrader()).rows).toEqual([{ sak_id: null }])
+  })
+
+  it('den som lämnar turen förlorar sina kopplingar dit', async () => {
+    const sak = await nySak(LARS, 'Lars pannlampa', 80)
+    const r = await nyRad(tur, 'Lars pannlampa', person[LARS])
+    await koppla(LARS, r, tur, sak)
+    await som(SAGA, (tx) => tx.query('delete from public.deltagare where id = $1', [person[LARS]]))
+    expect(await kopplingar(r)).toEqual([])
+    expect((await db.query('select 1 from public.forradssaker where id = $1', [sak])).rows).toHaveLength(1)
+    // Och kan inte göra en ny, med samma fel vare sig raden finns eller inte.
+    for (const id of [r, crypto.randomUUID()]) await expect(koppla(LARS, id, tur, sak)).rejects.toThrow(/row-level security/)
+  })
+
+  it('ett konto som raderas tar med sig sina kopplingar', async () => {
+    const r = await nyRad(tur, 'Ruts tält', person[RUT])
+    await koppla(RUT, r, tur, rutsTalt)
+    await db.query('delete from auth.users where id = $1', [RUT])
+    expect(await kopplingar(r)).toEqual([])
+    expect((await rad(r)).namn).toBe('Ruts tält')
+  })
+})
+
+describe('kopplingen för rader som redan finns', () => {
+  const fil = fs.readdirSync(path.join(import.meta.dirname, 'migrations')).find((f) => f.endsWith('_packrad_sak.sql'))!
+
+  it('sätts bara när det kan vara en enda av mina saker, och ändrar inga rader', async () => {
+    const gammal = await nyDatabas((f) => f < fil)
+    const T = '00000000-0000-0000-0000-0000000000d9'
+    await gammal.exec(`
+      insert into auth.users (id, email) values ('${A}', 'anna@exempel.se'), ('${B}', 'bertil@exempel.se');
+      insert into public.turer (id, namn, skapad_av) values ('${T}', 'Tur', '${A}');
+      insert into public.deltagare (tur_id, namn) values ('${T}', 'Utan konto');
+      insert into public.forradssaker (user_id, namn, kategori, vikt_g, storlek) values
+        ('${A}', 'Tält', 'talt', 1400, null), ('${A}', 'Jacka', 'klader', 300, 'M'), ('${A}', 'Jacka', 'klader', 320, 'L'),
+        ('${A}', 'Kåsa', 'kok', 50, null), ('${A}', 'Kåsa', 'kok', 60, null), ('${A}', 'Min säck', 'sova', 900, null),
+        ('${B}', 'Karta', 'sakerhet', 80, null);
+      insert into public.forradssaker (user_id, namn, kategori, produkt_id) select '${A}', 'Pump', 'sova', id from public.produkter limit 1;
+      insert into public.forradssaker (user_id, namn, kategori) values ('${A}', 'Lakan', 'sova'), ('${A}', 'Lakan', 'sova');
+      insert into public.packrader (tur_id, namn, vikt_g, storlek, bars_av)
+        select '${T}', x.namn, 1, x.storlek, d.id from public.deltagare d,
+          (values ('Tält', null), ('Jacka', 'L'), ('Kåsa', null), ('Karta', null), ('Eget', null), ('Pump', null)) x (namn, storlek)
+        where d.tur_id = '${T}' and d.user_id = '${A}';
+      insert into public.packrader (tur_id, namn) values ('${T}', 'Min säck');
+      insert into public.packrader (tur_id, namn, bars_av) select '${T}', 'Tält', id from public.deltagare where tur_id = '${T}' and user_id is null;
+      insert into public.packrader (tur_id, namn, alla) values ('${T}', 'Sovsäck', true);
+      insert into public.packrader (tur_id, namn, alla) values ('${T}', 'Lakan', true);
+      insert into public.packstatus (packrad_id, deltagare_id, tur_id, namn)
+        select r.id, d.id, '${T}', case r.namn when 'Lakan' then 'Lakan' else 'Min säck' end
+          from public.packrader r, public.deltagare d where r.alla and d.tur_id = '${T}' and d.user_id = '${A}';
+    `)
+    const status = async () => (await gammal.query('select * from public.packstatus order by packrad_id')).rows
+    const fore = (await gammal.query('select * from public.packrader order by id')).rows
+    const statusFore = await status()
+    expect(statusFore).toHaveLength(2)
+    await korMigreringar(gammal, (f) => f >= fil)
+    expect((await gammal.query('select * from public.packrader order by id')).rows).toEqual(fore)
+    expect(await status()).toEqual(statusFore)
+    const k = await gammal.query(`
+      select r.namn as rad, s.namn as sak, s.vikt_g, k.user_id from public.packrad_sak k
+      join public.packrader r on r.id = k.packrad_id join public.forradssaker s on s.id = k.sak_id order by r.namn`)
+    expect(k.rows).toEqual([
+      { rad: 'Jacka', sak: 'Jacka', vikt_g: 320, user_id: A },
+      { rad: 'Sovsäck', sak: 'Min säck', vikt_g: 900, user_id: A },
+      { rad: 'Tält', sak: 'Tält', vikt_g: 1400, user_id: A },
+    ])
+  }, 60_000)
 })

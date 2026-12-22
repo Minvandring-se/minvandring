@@ -153,7 +153,7 @@ En ny, privat tabell som minns vilken av mina saker en rad kommer från, här ka
 **Det här ersätter förslaget i analysen**, som var en kolumn i `packrader`. Alla i turen läser `packrader`, så en egen tabell med åtkomst bara för ägaren är säkrare. Den fungerar också lika för mina egna rader, gemensamma rader och sådant alla har var sin av.
 
 - Sparade listor får motsvarande koppling i `packmallrader`, som redan är privat.
-- Rader som finns i dag får ingen koppling. För dem gissar appen på produkt och namn, som nu.
+- Rader som finns i dag får en koppling när det bara kan vara en av mina saker (samma namn, produkt och storlek). För de andra gissar appen på produkt och namn, som nu.
 - Version visas via produkten. Ingen ny kolumn behövs.
 - Inga befintliga rader ändras eller tas bort.
 
