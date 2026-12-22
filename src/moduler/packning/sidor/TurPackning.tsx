@@ -1,20 +1,22 @@
 import { X } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Angrarad } from '@/components/app/Angrarad'
 import { Laddfel } from '@/components/app/Laddfel'
+import { SparatNotis } from '@/components/app/SparatNotis'
 import { Gruppbehov } from '@/moduler/packning/komponenter/Gruppbehov'
 import { LaggTillFranMall } from '@/moduler/packning/komponenter/LaggTillFranMall'
 import { LaggTillUtrustning } from '@/moduler/packning/komponenter/LaggTillUtrustning'
 import { PackaVy } from '@/moduler/packning/komponenter/PackaVy'
 import { PlaneraVy, type Packpanel } from '@/moduler/packning/komponenter/PlaneraVy'
+import { useProvaIgen } from '@/hooks/useUppkopplad'
 import { packaAlltidMed, useAlltidMed, useAlltidMedITur } from '@/moduler/packning/hookar/useAlltidMed'
 import { useBockar } from '@/moduler/packning/hookar/useBockar'
 import { arBockad, bockfelText, medBockar } from '@/moduler/packning/logik/bockar'
 import { LAGE_PARAM, lasPacklage, sparaPacklage, valtLage, type Packningslage } from '@/moduler/packning/logik/packlage'
 import { privataVikter } from '@/moduler/packning/logik/alltidMed'
-import { ViktPanel } from '@/moduler/packning/komponenter/ViktPanel'
+import { ViktPanel, type Matlage } from '@/moduler/packning/komponenter/ViktPanel'
 import { tyngst } from '@/moduler/packning/logik/vikt'
 import { RadPanel } from '@/moduler/packning/komponenter/RadPanel'
 import { SparaSomMall } from '@/moduler/packning/komponenter/SparaSomMall'
@@ -56,6 +58,7 @@ import {
 } from '@/moduler/packning/logik/packlista'
 import type { PackradRad } from '@/lib/typer'
 import { arstidFor } from '@/lib/arstid'
+import { lasTur, sparaDel, telefonen } from '@/lib/utanNat'
 import { useDetaljParam } from '@/hooks/useDetaljParam'
 import { useAngra } from '@/hooks/useAngra'
 import { useMinBredd } from '@/hooks/useMinBredd'
@@ -77,8 +80,8 @@ const TAMED_FEL = 'Det gick inte att ta med saken. Kanske har någon annan redan
 
 /** Turens packlista i två lägen: Planera (vikterna, listan och vem som bär vad) och Packa (bocka av det man själv ska packa). */
 export function TurPackning() {
-  const { tur } = useTur()
-  const { lage, laddaOm } = usePacklista(tur.id)
+  const { tur, mittUserId, sparad } = useTur()
+  const { lage, laddaOm } = usePacklista(tur.id, mittUserId, sparad !== null)
 
   if (lage.lage === 'laddar')
     return (
@@ -88,10 +91,20 @@ export function TurPackning() {
       </Laddar>
     )
   if (lage.lage === 'fel') return <Laddfel vad="packlistan" onForsokIgen={laddaOm} />
-  return <Packvy lista={lage.lista} hamtad={lage.hamtad} laddaOm={laddaOm} />
+  return (
+    <>
+      {/* Visar redan turens ram det sparade säger den det. */}
+      {lage.sparad && !sparad && (
+        <div className="pb-4 sm:pb-5">
+          <SparatNotis hamtad={lage.sparad} />
+        </div>
+      )}
+      <Packvy lista={lage.lista} hamtad={lage.hamtad} sparad={lage.sparad !== null} laddaOm={laddaOm} />
+    </>
+  )
 }
 
-function Packvy({ lista, hamtad, laddaOm }: { lista: Packlista; hamtad: number; laddaOm: () => Promise<void> }) {
+function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: number; sparad: boolean; laddaOm: () => Promise<void> }) {
   const { tur, deltagare, minRoll, mittUserId } = useTur()
   const kanAndra = rollKanAndra(minRoll)
   const mittId = deltagare.find((d) => d.user_id === mittUserId)?.id ?? null
@@ -133,9 +146,24 @@ function Packvy({ lista, hamtad, laddaOm }: { lista: Packlista; hamtad: number; 
     return new Set((egnaSaker ?? []).filter((s) => arBockad(bockar, `alltid:${s.id}`, hamtat.packade.has(s.id), hamtat.hamtad)).map((s) => s.id))
   }, [alltidMedITur.lage, egnaSaker, bockar])
 
+  // Maten och Alltid med går inte att räkna ur packlistan. Summorna sparas på telefonen och gäller tills de har hämtats, så
+  // att startvikten inte tyst blir lägre utan nät.
+  const sparadeVikter = useMemo(() => lasTur(telefonen(), mittUserId, tur.id)?.vikter, [mittUserId, tur.id])
+  const delar = [mat, alltidMed, alltidMedITur]
+  useProvaIgen(delar.some((d) => d.lage.lage === 'fel') || forrad.saker === 'fel', () => {
+    for (const d of delar) if (d.lage.lage === 'fel') void d.laddaOm()
+    if (forrad.saker === 'fel') forrad.forsokIgen()
+  })
+  const matplan = mat.lage.lage === 'klar' ? mat.lage.plan : null
+  const matvikt = useMemo(() => (matplan ? matviktPerDeltagare(matplan, matplan.matdeltagare, dagar) : new Map(sparadeVikter?.mat ?? [])), [matplan, dagar, sparadeVikter])
+  const matlage = matplan || sparadeVikter?.mat ? 'klar' : mat.lage.lage
+  const privatsummor = alltidMedITur.lage.lage === 'klar' ? alltidMedITur.lage.data.summor : null
+  useEffect(() => {
+    if (matplan && privatsummor) sparaDel(telefonen(), mittUserId, tur.id, { vikter: { mat: [...matvikt], privat: [...privatsummor] } })
+  }, [matplan, matvikt, privatsummor, mittUserId, tur.id])
+
   const personvikter = useMemo(() => {
-    const matvikt = mat.lage.lage === 'klar' ? matviktPerDeltagare(mat.lage.plan, mat.lage.plan.matdeltagare, dagar) : new Map<string, number>()
-    const privat = privataVikter(alltidMedITur.lage.lage === 'klar' ? alltidMedITur.lage.data.summor : new Map(), mittId, egnaSaker)
+    const privat = privataVikter(alltidMedITur.lage.lage === 'klar' ? alltidMedITur.lage.data.summor : new Map(sparadeVikter?.privat), mittId, egnaSaker)
     const vikter = viktPerDeltagare(rader, status, deltagare, matvikt, privat)
     const vrader = viktrader(rader, status)
     // Den egna raden först, sedan gruppen i deltagarlistans ordning.
@@ -152,7 +180,7 @@ function Packvy({ lista, hamtad, laddaOm }: { lista: Packlista; hamtad: number; 
         packat: d.id === mittId ? { packat: packat(rader, statusMap, d).packat + packadeEgna.size, totalt: packat(rader, statusMap, d).totalt + (egnaSaker?.length ?? 0) } : packat(rader, statusMap, d),
         privat: privat.get(d.id)?.gram,
       }))
-  }, [rader, status, statusMap, deltagare, mat.lage, dagar, mittId, alltidMedITur.lage, egnaSaker, packadeEgna])
+  }, [rader, status, statusMap, deltagare, matvikt, sparadeVikter, mittId, alltidMedITur.lage, egnaSaker, packadeEgna])
 
   async function gor(atgard: () => Promise<boolean>, feltext = FELTEXT): Promise<boolean> {
     setFel(null)
@@ -205,7 +233,7 @@ function Packvy({ lista, hamtad, laddaOm }: { lista: Packlista; hamtad: number; 
   const oppenRad = lage === 'planera' ? rader.find((r) => r.id === radParam.id) : undefined
   // Från xl står vikterna bredvid listan och behöver ingen panel.
   const bred = useMinBredd(80)
-  const matinfo = { mat: mat.lage.lage, reservmat: mat.lage.lage === 'klar' && harReservmat(mat.lage.plan, dagar) }
+  const matinfo: { mat: Matlage; reservmat: boolean } = { mat: matlage, reservmat: matplan !== null && harReservmat(matplan, dagar) }
   const feltext = fel ?? (bockfel.length > 0 ? bockfelText(bockfel) : null)
 
   return (
@@ -216,6 +244,8 @@ function Packvy({ lista, hamtad, laddaOm }: { lista: Packlista; hamtad: number; 
           <p className="px-1 text-sm text-muted-foreground">{LAGESTEXT[lage]}</p>
         </div>
       )}
+      {/* Det kan vara mediciner, så det sparas aldrig på telefonen. */}
+      {mittId && (alltidMed.lage.lage === 'fel' || (sparad && egnaSaker === null)) && <p className="px-1 text-sm text-muted-foreground">Det du har i Alltid med visas när du har nät.</p>}
 
       {lage === 'packa' && mittId ? (
         <PackaVy

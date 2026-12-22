@@ -48,7 +48,8 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Gemensam utrustning och vem som bär | Finns: gemensamma rader, Jag tar med den (även läsare), förslag på det gruppen behöver och frågor om dubbletter. Det viktigaste som saknas står på en rad ovanför listan |
 | Viktmål för turen | Senare |
 | Buren vikt | Senare |
-| Planera och Packa: två lägen i turens packning. Packa visar bara det man själv ska packa, med stora rader, hur långt man har kommit och Visa kvar. Senaste läget sparas per tur på enheten | Finns (`?lage=packa`). Utan nät: Senare |
+| Planera och Packa: två lägen i turens packning. Packa visar bara det man själv ska packa, med stora rader, hur långt man har kommit och Visa kvar. Senaste läget sparas per tur på enheten | Finns (`?lage=packa`) |
+| Öppna packlistan utan nät: kommande turer man har öppnat sparas på telefonen med packlistan, deltagarna och vikterna. Hem och Mina turer visar vägen dit. Raderas vid utloggning, när turen är slut och när man inte längre är med. Alltid med sparas aldrig, bara summan | Finns. Bocka av utan nät: Senare |
 | Utskrivbar packlista | Senare |
 | Packlistor och mallar | Finns: Spara som packlista och Från packlista i turens packning, och under Packlistor en egen sida per packlista med vikt och rader att ändra, Ny packlista och Gör till min egen för startmallarna |
 | Färdiga mallar från MinVandring | Finns: tre startmallar (Fjälltur sommar med tält, Stugtur i fjällen, Helg i skogen) under Packlistor och i Från packlista |

@@ -38,6 +38,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Det som behövs för att appen ska se rätt ut utan nät: koden, de latinska typsnitten och logotypen. Bilderna hämtas när de visas.
+        globPatterns: ['**/*.{js,css,html}', 'assets/*-latin-wght-normal-*.woff2', 'brand/minvandring-symbol-*.svg'],
         // Sidladdningar hämtas från nätet först, så att en ny version kommer vid nästa laddning även om den nya
         // service workern inte har installerats klart. Svaren sparas inte. Utan nät, eller när nätet inte svarar inom
         // 3 sekunder, svarar service workern med den förcachade index.html, även för sidor man inte har öppnat förut.

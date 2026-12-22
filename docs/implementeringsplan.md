@@ -244,15 +244,17 @@ Första svaret, från Andreas 22 december 2026: skillnaden mellan Planera och Pa
 
 **Mål:** Öppna packlistan och bocka av utan nät, enligt tabellen i målbilden.
 
-- [ ] **3.1** Spara turen, deltagarna och packlistan på telefonen när de har hämtats, och visa dem när hämtningen misslyckas. I dag stannar hela turen på ett fel i `TurRam.tsx` innan packlistan ens visas.
+- [x] **3.1** Spara turen, deltagarna och packlistan på telefonen när de har hämtats, och visa dem när hämtningen misslyckas. I dag stannar hela turen på ett fel i `TurRam.tsx` innan packlistan ens visas.
 - [ ] **3.2** Lägg bockar i en kö som överlever att appen stängs. Den bygger på de väntande bockarna i 1.2.
 - [ ] **3.3** Visa "3 bockar sparas när du är uppkopplad igen", och stäng det som kräver nät.
-- [ ] **3.4** Radera allt sparat vid utloggning, byte av konto och när man inte längre är med i turen.
+- [x] **3.4** Radera allt sparat vid utloggning, byte av konto och när man inte längre är med i turen. Byggs i samma PR som 3.1, så att inget sparas utan att också städas bort. En tur som är slut raderas också.
 - [ ] **3.5** Prova appstart i flygplansläge på en riktig iPhone och Android, också när inloggningen har hunnit gå ut.
 
 **Prioritet, insats, risk:** P0, L till XL, hög. **Beroenden:** 1.2, 1.3.
 
-**Beslut innan vi börjar:** Alltid med kan innehålla namn på mediciner. Ska de sparas på telefonen, eller bara visas med nät?
+**Beslut:** Alltid med kan innehålla namn på mediciner. Tills vidare sparas de inte på telefonen, bara den sammanlagda vikten, och appen säger att de visas med nät. Andreas har inte svarat än, så det kan ändras.
+
+**Så fungerar 3.1:** Nätet frågas alltid först. Svarar det inte inom 2,5 sekunder, eller saknas det helt, visas kopian med en rad om när den hämtades. Kopian byts när nätet är tillbaka. Bara kommande och pågående turer som man har öppnat sparas.
 
 ## Fas 4: Turen minns saken
 

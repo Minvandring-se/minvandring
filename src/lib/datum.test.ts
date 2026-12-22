@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dagarMellan, dagensDatum, datumText, dagarFran, KORTA_MANADER, laggTillDagar, MANADER } from './datum'
+import { dagarMellan, dagensDatum, datumText, dagarFran, KORTA_MANADER, laggTillDagar, MANADER, klockslag } from './datum'
 
 describe('dagarMellan', () => {
   it('räknar båda dagarna', () => {
@@ -61,5 +61,13 @@ describe('månader och dagar', () => {
     expect(laggTillDagar('2027-07-30', 3)).toBe('2027-08-02')
     expect(laggTillDagar('2027-01-01', -1)).toBe('2026-12-31')
     expect(laggTillDagar('2028-02-28', 1)).toBe('2028-02-29')
+  })
+})
+
+describe('klockslag', () => {
+  const nu = new Date(2026, 11, 22, 12, 0)
+  it('säger i dag eller datumet, med tid', () => {
+    expect(klockslag(new Date(2026, 11, 22, 9, 4).toISOString(), nu)).toBe('i dag kl. 09.04')
+    expect(klockslag(new Date(2026, 11, 20, 18, 2).toISOString(), nu)).toBe('20 december kl. 18.02')
   })
 })

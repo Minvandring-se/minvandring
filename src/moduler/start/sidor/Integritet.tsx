@@ -76,6 +76,10 @@ export function Integritet() {
             dammodeller först. Allt är frivilligt och går att tömma när som helst.
           </li>
           <li>Ditt val av ljust eller mörkt läge, så att det gäller på alla dina enheter.</li>
+          <li>
+            På din telefon eller dator: dina kommande turer med packlistan, deltagarnas namn och vikterna, så att du kan öppna
+            packlistan utan nät. Det du har i Alltid med sparas inte där, bara den sammanlagda vikten.
+          </li>
         </ul>
       </Avsnitt>
 
@@ -166,8 +170,9 @@ export function Integritet() {
 
       <Avsnitt rubrik="Kakor">
         <p>
-          Vi använder inga kakor för spårning eller statistik. Det enda vi sparar i din webbläsare är det som behövs för att du ska
-          vara inloggad. Det försvinner när du loggar ut.
+          Vi använder inga kakor för spårning eller statistik. I din webbläsare sparar vi det som behövs för att du ska vara
+          inloggad, dina val för hur appen ser ut och de kommande turerna som går att öppna utan nät. Inloggningen och turerna
+          försvinner när du loggar ut. En tur försvinner också när den är slut eller när du inte längre är med i den.
         </p>
       </Avsnitt>
 

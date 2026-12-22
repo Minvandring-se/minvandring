@@ -163,7 +163,7 @@ export function TurOversikt() {
  */
 function useSiffror() {
   const { tur, deltagare, mittUserId, minRoll } = useTur()
-  const pack = usePacklista(tur.id)
+  const pack = usePacklista(tur.id, mittUserId)
   const mat = useMatplan(tur.id)
   const mittDeltagare = deltagare.find((d) => d.user_id === mittUserId)?.id ?? null
   const alltidMed = useAlltidMed()

@@ -8,9 +8,11 @@ import { Namnbricka } from '@/components/app/Namnbricka'
 import { Notisklocka } from '@/app/Notisklocka'
 import { Sidomeny } from '@/app/Sidomeny'
 import { Felgrans } from '@/app/Felgrans'
+import { UtanNat } from '@/app/UtanNat'
+import { behallBara, glomAndras, telefonen } from '@/lib/utanNat'
 import { Logotyp } from '@/components/Logotyp'
 import { Sidfot } from '@/app/Sidfot'
-import { NyTurRuta, useDinaTurer, useNyTur } from '@/moduler/turer'
+import { lokaltDatum, NyTurRuta, useDinaTurer, useNyTur } from '@/moduler/turer'
 import { useNotiser } from '@/moduler/vanner'
 import { arProfilbildHamtad, tillampaKontotsTema, useProfilbilder, useSession } from '@/moduler/konto'
 import { aktivSida } from '@/lib/meny'
@@ -56,6 +58,14 @@ export function AppSkal() {
         setProfilHamtad(true)
       })
   }, [anvandarId])
+
+  // Det sparade på telefonen: bara mitt, och bara turer jag fortfarande är med i och som inte är slut.
+  useEffect(() => {
+    if (anvandarId) glomAndras(telefonen(), anvandarId)
+  }, [anvandarId])
+  useEffect(() => {
+    if (anvandarId && dinaTurer) behallBara(telefonen(), anvandarId, dinaTurer.map((t) => t.id), lokaltDatum())
+  }, [anvandarId, dinaTurer])
 
   // Ny tur öppnas där man står, med ?ny=1 i adressen (Ny tur på Hem, i menyn, på Mina turer och med en grupp på Vänner).
   const nyTur = useNyTur()
@@ -122,6 +132,7 @@ export function AppSkal() {
           className="w-full flex-1 px-4 pt-5 pb-8 outline-none sm:px-6 lg:px-10 lg:pt-1 lg:pb-12 2xl:px-14 2xl:pt-2 3xl:px-16 3xl:pt-4 3xl:text-[1.0625rem]"
         >
           <div className="mx-auto w-full max-w-[75rem]">
+            <UtanNat anvandarId={anvandarId} />
             <Felgrans aterstall={pathname}>
             <Suspense
               fallback={
