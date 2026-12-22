@@ -10,7 +10,7 @@ import { formateraVikt, kategoriFor } from '@/moduler/utrustning'
 import { vikterSaknas, viktMedLuckor } from '@/moduler/packning'
 import { HUVUDMALTIDER, inkopsadress, MALTIDER, type Dagssumma } from '@/moduler/mat'
 import { iBitar, type Deltagarvikt, type GemensamSak } from '@/moduler/turer/logik/oversikt'
-import { turdelAdress } from '@/moduler/turer/logik/turdelar'
+import { packningsAdress, turdelAdress } from '@/moduler/turer/logik/turdelar'
 import { cn } from '@/lib/utils'
 
 // Översiktens delar med turens riktiga siffror: din vikt, vikten per person, den gemensamma utrustningen och maten
@@ -43,7 +43,7 @@ function stapeldelar(kategorier: readonly { kategori: string; vikt: number }[]) 
 /** Din startvikt överst, basvikten per kategori som en stapel och basvikt, förbrukning och mat som nyckeltal. */
 export function DinVikt({ turId, lage, className }: Props & { turId: string; lage: Lage<Deltagarvikt | null> }) {
   return (
-    <Sektion rubrik="Din vikt" atgard={<Link to={turdelAdress(turId, 'packning')} className={lankKlass}>Packlistan</Link>} className={className}>
+    <Sektion rubrik="Din vikt" atgard={<Link to={packningsAdress(turId, 'planera')} className={lankKlass}>Packlistan</Link>} className={className}>
       {lage.lage === 'laddar' && <Hamtar text="Hämtar din vikt" />}
       {lage.lage === 'fel' && <Laddfel vad="packlistan" onForsokIgen={lage.laddaOm} />}
       {lage.lage === 'klar' && (lage.data === null || (lage.data.vikt.start === 0 && lage.data.vikt.saknas === 0) ? (
@@ -139,7 +139,7 @@ export function GemensamUtrustning({
   className,
 }: Props & { turId: string; lage: Lage<readonly GemensamSak[]>; namnFor: (id: string) => string | undefined }) {
   return (
-    <Sektion rubrik="Gemensam utrustning" atgard={<Link to={turdelAdress(turId, 'packning')} className={lankKlass}>Fördela i packlistan</Link>} className={className}>
+    <Sektion rubrik="Gemensam utrustning" atgard={<Link to={packningsAdress(turId, 'planera')} className={lankKlass}>Fördela i packlistan</Link>} className={className}>
       {lage.lage === 'laddar' && <Hamtar text="Hämtar den gemensamma utrustningen" />}
       {lage.lage === 'fel' && <Laddfel vad="packlistan" onForsokIgen={lage.laddaOm} />}
       {lage.lage === 'klar' &&

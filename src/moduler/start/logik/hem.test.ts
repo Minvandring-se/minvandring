@@ -35,8 +35,8 @@ describe('Att göra', () => {
     })
     expect(rader).toEqual([
       { nyckel: 'maltider', text: '12 måltider saknas', under: 'Matplanen för Sörmlandsleden', till: '/tur/abc/mat?dag=1&maltid=middag' },
-      { nyckel: 'gemensamt', text: '3 gemensamma saker har ingen som bär', under: 'Tält, kök och första hjälpen', till: '/tur/abc/packning' },
-      { nyckel: 'packat', text: 'Du har packat 40 %', under: 'Din packlista, 18 av 45 saker', till: '/tur/abc/packning' },
+      { nyckel: 'gemensamt', text: '3 gemensamma saker har ingen som bär', under: 'Tält, kök och första hjälpen', till: '/tur/abc/packning?lage=planera' },
+      { nyckel: 'packat', text: 'Du har packat 40 %', under: 'Din packlista, 18 av 45 saker', till: '/tur/abc/packning?lage=packa' },
     ])
   })
 

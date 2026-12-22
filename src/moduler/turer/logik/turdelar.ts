@@ -43,6 +43,11 @@ export function turdelAdress(turId: string, del: Turdel): string {
   return sokvag ? `/tur/${turId}/${sokvag}` : `/tur/${turId}`
 }
 
+/** Adressen till packningen i ett bestämt läge, så att länken visar rätt sak oavsett vad man valde senast i turen. */
+export function packningsAdress(turId: string, lage: 'planera' | 'packa'): string {
+  return `${turdelAdress(turId, 'packning')}?lage=${lage}`
+}
+
 /**
  * Vilken del av turen en adress visar, för fliken som markeras och sidans titel. Okända adresser under turen
  * räknas som översikten, och gamla adresser (packa, rutt) som sina nya flikar, precis som sidan som visas.
@@ -65,7 +70,7 @@ export const KOMMANDE: readonly { namn: string; text: string }[] = [
   { namn: 'Resan dit och hem', text: 'Tåg, bussar och biljetter till och från leden.' },
   { namn: 'Omröstning', text: 'Rösta om datum, led eller om ni ska sova i stuga eller tält.' },
   { namn: 'Senaste i gruppen', text: 'Det senaste som hänt i turen, till exempel vem som bockat av något.' },
-  { namn: 'Packläge', text: 'Stora rutor att bocka av när ni packar kvällen före, även utan nät.' },
+  { namn: 'Packa utan nät', text: 'Öppna packlistan och bocka av även när du saknar täckning.' },
   { namn: 'Dela och kopiera', text: 'Dela packlistan med en länk, importera från andra listor och kopiera hela turen.' },
   { namn: 'Efter turen', text: 'Dagbok, bilder och vad ni använde.' },
 ]

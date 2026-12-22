@@ -4,7 +4,7 @@ Packlistan i turen och vikten, och Packlistor: egna mallar och MinVandrings fär
 
 ## Sidor
 
-- `/tur/:id/packning`: packlistan i turen (`TurPackning`), med vem som bär vad, det gemensamma, bockarna och vikten per deltagare, och Vem bär maten (`VemBarMaten` från mat) och Gas till köket (`Gasbehov`).
+- `/tur/:id/packning`: packlistan i turen (`TurPackning`) i två lägen (`logik/packlage.ts`). Planera (`PlaneraVy`) har vem som bär vad, det gemensamma och vikten per deltagare, och Vem bär maten (`VemBarMaten` från mat) och Gas till köket (`Gasbehov`). Packa (`PackaVy`) har bockarna för det man själv ska packa.
 - `/packlistor`: Packlistor (`Packlistor`), ens egna mallar och MinVandrings listor.
 - `/packlistor/:id` och `/packlistor/minvandring/:id`: en lista (`Packlista`).
 

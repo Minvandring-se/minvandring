@@ -16,9 +16,8 @@ function barare(rad: PackradRad, namn: ReadonlyMap<string, string>, mittId: stri
 }
 
 /**
- * En rad i packlistan: bocken för den inloggade när hen ska packa raden (hela raden går att trycka på), namn, vikt
- * och vem som tar med den. På en rad som alla ska ha visas ens egen modell. Den som får ändra raderna kan ta bort
- * den, efter en fråga.
+ * En rad i packlistan i Planera: namn, vikt och vem som tar med den. På en rad som alla ska ha visas ens egen modell.
+ * Den som får ändra raderna kan ta bort den, efter en fråga. Bockarna finns i Packa.
  */
 export function Packrad({
   rad,
@@ -28,7 +27,6 @@ export function Packrad({
   namn,
   kanAndra,
   sparar,
-  onBock,
   onValjEgen,
   onTaMed,
   onTaBort,
@@ -40,14 +38,12 @@ export function Packrad({
   namn: ReadonlyMap<string, string>
   kanAndra: boolean
   sparar: boolean
-  onBock: (packad: boolean) => void
   onValjEgen: () => void
   onTaMed: (ta: boolean) => void
   onTaBort: () => void
 }) {
   const [fragar, setFragar] = useState(false)
   const packare = somPackar(rad, deltagare)
-  const minBock = mittId !== null && packare.includes(mittId)
   const min = mittId ? status.get(statusnyckel(rad.id, mittId)) : undefined
   const egen = rad.alla ? min : undefined
   const styckvikt = egen?.vikt_g ?? rad.vikt_g
@@ -55,12 +51,11 @@ export function Packrad({
   const vem = barare(rad, namn, mittId)
   const ingen = rad.gemensam && !rad.bars_av
   const packadeAv = packare.filter((id) => status.get(statusnyckel(rad.id, id))?.packad).length
-  const packad = minBock && !!min?.packad
 
   const namnrad = (
     <span className="flex min-w-0 flex-1 items-baseline justify-between gap-3">
       {/* Ord bryts aldrig mitt i, och bindestreck är hårda (U+2011), som i förrådet. */}
-      <span className={cn('line-clamp-2 min-w-0 [overflow-wrap:normal]', packad && 'text-muted-foreground line-through')}>
+      <span className="line-clamp-2 min-w-0 [overflow-wrap:normal]">
         {rad.antal > 1 && `${rad.antal} × `}
         {hallIhop(rad.namn.replaceAll('-', '‑'))}
       </span>
@@ -70,18 +65,8 @@ export function Packrad({
 
   return (
     <li className="space-y-1 py-2">
-      {minBock ? (
-        <label className="flex min-h-11 cursor-pointer items-center gap-3">
-          <input type="checkbox" checked={packad} onChange={(e) => onBock(e.target.checked)} className="size-5 shrink-0 accent-primary" />
-          {namnrad}
-        </label>
-      ) : (
-        <div className="flex min-h-11 items-center gap-3">
-          <span className="size-5 shrink-0" aria-hidden />
-          {namnrad}
-        </div>
-      )}
-      <div className="flex items-start gap-2 pl-8">
+      <div className="flex min-h-11 items-center">{namnrad}</div>
+      <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1 space-y-1">
           {egen?.namn && <p className="text-sm break-words">Din modell: {egen.namn}</p>}
           <p className={cn('text-sm', ingen ? 'font-medium text-accent-strong' : 'text-muted-foreground')}>

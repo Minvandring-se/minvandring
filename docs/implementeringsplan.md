@@ -88,7 +88,7 @@ Filer, funktioner och beteenden som nämns är **[Kod]** (verifierat i koden). M
 
 ### 1.3 Planera och Packa
 
-- [ ] **Steg 1.3 är klart**
+- [x] **Steg 1.3 är klart**
 - **Vad:** Två lägen överst på fliken. Packa visar framsteget, stora rader med bock och inget annat.
 - **Varför:** Fem rader ryms per skärm, framsteget syns bara överst och krysset för att ta bort sitter på varje rad även när man packar.
 - **Hur:**
