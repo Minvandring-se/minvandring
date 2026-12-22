@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { kladinfo, ledigtMallnamn, mallraderFranForrad, radnamn, uppskattadVikt, mallPerKategori, mallvem, mallvikter, nastaSortering, nyMallrad, sakerText, sammanfatta, tolkaMallnamn, vemKolumner, visatNamn, type Packmallrad } from './packmallar'
+import { kladinfo, ledigtMallnamn, mallraderFranForrad, mallradFranVarden, radnamn, uppskattadVikt, mallPerKategori, mallvem, mallvikter, nastaSortering, nyMallrad, sakerText, sammanfatta, tolkaMallnamn, vemKolumner, visatNamn, type Packmallrad } from './packmallar'
 
 const rad = (r: Partial<Packmallrad>): Packmallrad => ({
   id: r.namn ?? 'x',
@@ -154,6 +154,14 @@ describe('mallraderFranForrad', () => {
     const sak = { namn: 'Tält', kategori: 'talt', underkategori: null, antal: 1, vikt_g: 2000, typ: 'ryggsack' as const }
     expect(mallraderFranForrad('m1', [sak], [], 'gemensam').map((r) => [r.alla, r.gemensam])).toEqual([[false, true]])
     expect(mallraderFranForrad('m1', [sak], [], 'alla').map((r) => [r.alla, r.gemensam])).toEqual([[true, false]])
+  })
+
+  it('Alla har var sin: raden är behovet, och saken är min egen modell', () => {
+    const sak = { namn: 'Abisko', kategori: 'sova', underkategori: 'sovsack', produkt_id: 'p', antal: 1, vikt_g: 1300, typ: 'ryggsack' as const }
+    const min = { egen_namn: 'Abisko', egen_vikt_g: 1300, egen_produkt_id: 'p', vikt_g: null, produkt_id: null }
+    expect(mallraderFranForrad('m1', [sak], [], 'alla')[0]).toMatchObject({ namn: 'Sovsäck', ...min })
+    expect(mallradFranVarden('m1', sak, [{ sortering: 4 }], 'alla')).toMatchObject({ namn: 'Abisko', sortering: 5, ...min })
+    expect(mallradFranVarden('m1', sak, [], 'jag')).not.toHaveProperty('egen_namn')
   })
 
   it('börjar på 1 i en tom mall', () => {

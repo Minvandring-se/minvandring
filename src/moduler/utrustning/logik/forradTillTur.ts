@@ -1,5 +1,5 @@
 // Att lägga saker ur förrådet direkt i en turs packlista. Rena funktioner utan databas.
-import { packradFranSak, type Bars, type Mallvem } from '@/moduler/packning'
+import { nyaRader, type Bars, type Mallvem } from '@/moduler/packning'
 import type { Forradssak } from '@/lib/typer'
 
 /** En tur man är med i, från ens rad i deltagare. */
@@ -29,8 +29,11 @@ export function turerAttPackaI(turer: readonly MinTur[], idag: string): MinTur[]
     })
 }
 
-/** Sakerna som rader i turens packlista. Jag och Gemensam bärs av en själv, Alla har var sin bärs av var och en. */
+/**
+ * Sakerna som rader i turens packlista. Jag och Gemensam bärs av en själv. Med Alla har var sin är raden behovet och
+ * saken ens egen modell.
+ */
 export function packraderTillTur(saker: readonly Forradssak[], tur: Pick<MinTur, 'turId' | 'deltagareId'>, vem: Mallvem) {
   const bars: Bars = vem === 'alla' ? { som: 'alla' } : { som: vem, id: tur.deltagareId }
-  return saker.map((s) => packradFranSak(s, tur.turId, bars))
+  return nyaRader(saker, tur.turId, bars, tur.deltagareId)
 }

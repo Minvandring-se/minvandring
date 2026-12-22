@@ -24,14 +24,16 @@ describe('packraderTillTur', () => {
   const mal = { turId: 't1', deltagareId: 'd1' }
 
   it('Jag: man bär saken själv', () => {
-    expect(packraderTillTur([sak], mal, 'jag')[0]).toMatchObject({ tur_id: 't1', namn: 'Kajka 85', vikt_g: 3390, bars_av: 'd1', alla: false, gemensam: false, notering: null })
+    expect(packraderTillTur([sak], mal, 'jag').rader[0]).toMatchObject({ tur_id: 't1', namn: 'Kajka 85', vikt_g: 3390, bars_av: 'd1', alla: false, gemensam: false, notering: null })
   })
 
   it('Gemensam: man bär den åt gruppen', () => {
-    expect(packraderTillTur([sak], mal, 'gemensam')[0]).toMatchObject({ bars_av: 'd1', gemensam: true, alla: false })
+    expect(packraderTillTur([sak], mal, 'gemensam').rader[0]).toMatchObject({ bars_av: 'd1', gemensam: true, alla: false })
   })
 
-  it('Alla har var sin: ingen enskild bär raden', () => {
-    expect(packraderTillTur([sak], mal, 'alla')[0]).toMatchObject({ bars_av: null, alla: true, gemensam: false })
+  it('Alla har var sin: raden är behovet och saken är min egen modell', () => {
+    const { rader, modeller } = packraderTillTur([sak], mal, 'alla')
+    expect(rader[0]).toMatchObject({ namn: 'Ryggsäck', vikt_g: null, bars_av: null, alla: true, gemensam: false })
+    expect(modeller[0]).toMatchObject({ packrad_id: rader[0].id, deltagare_id: 'd1', namn: 'Kajka 85', vikt_g: 3390 })
   })
 })

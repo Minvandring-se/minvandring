@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { formateraVikt } from '@/moduler/utrustning'
-import { MALLVEM_TEXT, kladinfo, mallvem, radnamn, uppskattadVikt, visadVikt, visatNamn, type Mallvem, type Packmallrad } from '@/moduler/packning/logik/packmallar'
+import { MALLVEM_TEXT, kladinfo, mallvem, radnamn, uppskattadVikt, visadVikt, type Mallvem, type Packmallrad } from '@/moduler/packning/logik/packmallar'
 import { tolkaVikt, visaTolkning } from '@/moduler/packning/logik/viktfalt'
 
 export interface Mallandring {
@@ -88,7 +88,8 @@ export function Mallrad({
           </>
         )}
       </div>
-      {rad.egen_namn && <p className="text-sm break-words">Din modell: {visatNamn(rad)}</p>}
+      {/* Namnet ovanför är min egen modell. Här står vad raden heter för de andra i en tur. */}
+      {rad.egen_namn && rad.egen_namn !== rad.namn && <p className="text-sm break-words text-muted-foreground">För de andra: {rad.namn}</p>}
       {lage === 'fraga' && (
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <span className="text-sm font-medium">Ta bort ur packlistan?</span>

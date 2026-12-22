@@ -29,8 +29,8 @@ import {
   ledigtMallnamn,
   mallPerKategori,
   mallvikter,
-  nastaSortering,
-  nyMallrad,
+  mallraderFranForrad,
+  mallradFranVarden,
   sakerText,
   sammanfatta,
   tolkaMallnamn,
@@ -229,13 +229,12 @@ function Mallvy({ mall, laddaOm }: { mall: Packmall; laddaOm: () => Promise<void
           onForsokIgen={forrad.forsokIgen}
           onStang={() => setPanel(false)}
           onLaggTill={async (saker, bars) => {
-            const start = nastaSortering(rader)
-            const ok = await gor(() => laggTillMallrader(saker.map((sak, i) => nyMallrad(mall.id, sak, bars.som, start + i))))
+            const ok = await gor(() => laggTillMallrader(mallraderFranForrad(mall.id, saker, rader, bars.som)))
             if (ok) setPanel(false)
             return ok
           }}
           onNySak={async (varden, bars) => {
-            const ok = await gor(() => laggTillMallrader([nyMallrad(mall.id, varden, bars.som, nastaSortering(rader))]))
+            const ok = await gor(() => laggTillMallrader([mallradFranVarden(mall.id, varden, rader, bars.som)]))
             if (ok) setPanel(false)
             return ok
           }}

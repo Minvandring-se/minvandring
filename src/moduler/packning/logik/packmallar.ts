@@ -1,5 +1,6 @@
 // Packlistor: egna mallar som sparas på kontot och läggs i en tur. Rena funktioner utan databas.
 import { KATEGORIER, granskning, konEtikett, utanKon, arKlader } from '@/moduler/utrustning'
+import { behovsnamn } from '@/moduler/packning/logik/behov'
 import type { ForradsProdukt } from '@/lib/typer'
 import type { Typ } from './vikt'
 
@@ -206,6 +207,9 @@ export interface NyMallrad {
   gemensam: boolean
   sortering: number
   storlek?: string | null
+  egen_namn?: string
+  egen_vikt_g?: number | null
+  egen_produkt_id?: string | null
 }
 
 /** En sak att lägga i en mall, ur förrådet, från formuläret eller ur en startmall. */
@@ -245,5 +249,20 @@ export function mallraderFranForrad(
   vem: Mallvem = 'jag',
 ): NyMallrad[] {
   const start = nastaSortering(rader)
-  return saker.map((sak, i) => nyMallrad(mallId, sak, vem, start + i))
+  const namn = vem === 'alla' ? behovsnamn(saker) : []
+  return saker.map((sak, i) => {
+    const rad = nyMallrad(mallId, sak, vem, start + i)
+    return vem === 'alla' ? medMinModell(rad, namn[i]) : rad
+  })
+}
+
+/** En sak man skriver in själv. Namnet är också behovet, men med Alla har var sin är vikten bara min. */
+export function mallradFranVarden(mallId: string, sak: Parameters<typeof nyMallrad>[1], rader: readonly Pick<Packmallrad, 'sortering'>[], vem: Mallvem): NyMallrad {
+  const rad = nyMallrad(mallId, sak, vem, nastaSortering(rader))
+  return vem === 'alla' ? medMinModell(rad, rad.namn) : rad
+}
+
+/** Alla har var sin: raden är behovet, och min sak och min vikt gäller bara mig, som i turens packlista. */
+function medMinModell(rad: NyMallrad, behov: string): NyMallrad {
+  return { ...rad, namn: behov, produkt_id: null, vikt_g: null, egen_namn: rad.namn, egen_vikt_g: rad.vikt_g, egen_produkt_id: rad.produkt_id }
 }

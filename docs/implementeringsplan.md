@@ -215,7 +215,7 @@ Filer, funktioner och beteenden som nämns är **[Kod]** (verifierat i koden). M
 
 ### 2.3 Alla har var sin: behovet och min sak
 
-- [ ] **Steg 2.3 är klart**
+- [x] **Steg 2.3 är klart**
 - **Vad:** Raden heter efter sorten, till exempel Sovsäck. Min sak och min vikt gäller bara mig.
 - **Varför:** Lägger jag in min sovsäck får hela gruppen min modell och min vikt.
 - **Hur:**
