@@ -138,39 +138,6 @@ function Packvy({ lista, laddaOm }: { lista: Packlista; laddaOm: () => Promise<v
 
       {rader.length > 0 && <Packsummering personer={personvikter} mat={mat.lage.lage} reservmat={mat.lage.lage === 'klar' && harReservmat(mat.lage.plan, dagar)} />}
 
-      {/* Utan vandringsdagar finns ingen matplan att bära. */}
-      {dagar.length > 0 &&
-        (mat.lage.lage === 'klar' ? (
-          <VemBarMaten
-            plan={mat.lage.plan}
-            dagar={dagar}
-            laddaOm={mat.laddaOm}
-            // Utrustningen är basvikten och förbrukningen, med det gemensamma och Alltid med, men utan maten.
-            utrustning={new Map(personvikter.map((p) => [p.id, { gram: p.vikt.bas + p.vikt.forbrukas, saknas: p.vikt.saknas }]))}
-          />
-        ) : mat.lage.lage === 'laddar' ? (
-          <Laddar text="Hämtar matplanen">
-            <Skelett className="h-48 rounded-yta" />
-          </Laddar>
-        ) : (
-          <Laddfel vad="matplanen" onForsokIgen={mat.laddaOm} />
-        ))}
-
-      <Gruppbehov
-        dubbletter={dubbletter(rader)}
-        utanBarare={utanBarare(rader)}
-        forslag={medGas(forslagSomSaknas(rader), antalPersoner, dagar.length, vinter)}
-        namn={namn}
-        kanAndra={kanAndra}
-        kanTaMed={mittId !== null}
-        sparar={sparar}
-        onTaMed={(r) => gor(() => taMedGemensam(r.id, true), TAMED_FEL)}
-        onBehovs={(d) => gor(() => dubbletterBehovs(d.rader.map((r) => r.id)))}
-        onLaggTillForslag={(valda) => gor(() => laggTillPackrader(valda.map((f) => packradFranForslag(f, tur.id))))}
-      />
-
-      <Gasbehov personer={antalPersoner} dagar={dagar.length} vinter={vinter} />
-
       <Sektion
         rubrik="Packlistan"
         atgard={
@@ -212,7 +179,7 @@ function Packvy({ lista, laddaOm }: { lista: Packlista; laddaOm: () => Promise<v
         {rader.length === 0 ? (
           <TomtLage
             kompakt
-            text={kanAndra && mittId ? 'Packlistan är tom. Lägg till utrustning ur ditt förråd, eller välj det gruppen behöver ovanför.' : 'Packlistan är tom än så länge.'}
+            text={kanAndra && mittId ? 'Packlistan är tom. Lägg till utrustning ur ditt förråd, eller välj det gruppen behöver nedanför.' : 'Packlistan är tom än så länge.'}
           />
         ) : synliga.length === 0 ? (
           <TomtLage kompakt text={filter === 'gemensamt' ? 'Inget gemensamt än.' : 'Du har inget i packlistan än.'} />
@@ -273,6 +240,39 @@ function Packvy({ lista, laddaOm }: { lista: Packlista; laddaOm: () => Promise<v
           </div>
         )}
       </Sektion>
+
+      <Gruppbehov
+        dubbletter={dubbletter(rader)}
+        utanBarare={utanBarare(rader)}
+        forslag={medGas(forslagSomSaknas(rader), antalPersoner, dagar.length, vinter)}
+        namn={namn}
+        kanAndra={kanAndra}
+        kanTaMed={mittId !== null}
+        sparar={sparar}
+        onTaMed={(r) => gor(() => taMedGemensam(r.id, true), TAMED_FEL)}
+        onBehovs={(d) => gor(() => dubbletterBehovs(d.rader.map((r) => r.id)))}
+        onLaggTillForslag={(valda) => gor(() => laggTillPackrader(valda.map((f) => packradFranForslag(f, tur.id))))}
+      />
+
+      {/* Utan vandringsdagar finns ingen matplan att bära. */}
+      {dagar.length > 0 &&
+        (mat.lage.lage === 'klar' ? (
+          <VemBarMaten
+            plan={mat.lage.plan}
+            dagar={dagar}
+            laddaOm={mat.laddaOm}
+            // Utrustningen är basvikten och förbrukningen, med det gemensamma och Alltid med, men utan maten.
+            utrustning={new Map(personvikter.map((p) => [p.id, { gram: p.vikt.bas + p.vikt.forbrukas, saknas: p.vikt.saknas }]))}
+          />
+        ) : mat.lage.lage === 'laddar' ? (
+          <Laddar text="Hämtar matplanen">
+            <Skelett className="h-48 rounded-yta" />
+          </Laddar>
+        ) : (
+          <Laddfel vad="matplanen" onForsokIgen={mat.laddaOm} />
+        ))}
+
+      <Gasbehov personer={antalPersoner} dagar={dagar.length} vinter={vinter} />
 
       {/* Felet syns längst ner på skärmen, nära det man just tryckte på, också långt ner i listan. */}
       {fel && (
