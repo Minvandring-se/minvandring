@@ -72,7 +72,7 @@ export function Packrad({
     <li className="space-y-1 py-2">
       {minBock ? (
         <label className="flex min-h-11 cursor-pointer items-center gap-3">
-          <input type="checkbox" checked={packad} disabled={sparar} onChange={(e) => onBock(e.target.checked)} className="size-5 shrink-0 accent-primary" />
+          <input type="checkbox" checked={packad} onChange={(e) => onBock(e.target.checked)} className="size-5 shrink-0 accent-primary" />
           {namnrad}
         </label>
       ) : (

@@ -12,6 +12,8 @@ import { Saknasrad } from '@/moduler/packning/komponenter/Saknasrad'
 import { Packsummering } from '@/moduler/packning/komponenter/Packsummering'
 import { AlltidMedIPacklistan } from '@/moduler/packning/komponenter/AlltidMedIPacklistan'
 import { packaAlltidMed, useAlltidMed, useAlltidMedITur } from '@/moduler/packning/hookar/useAlltidMed'
+import { useBockar } from '@/moduler/packning/hookar/useBockar'
+import { arBockad, bockfelText, medBockar } from '@/moduler/packning/logik/bockar'
 import { privataVikter } from '@/moduler/packning/logik/alltidMed'
 import { SparaSomMall } from '@/moduler/packning/komponenter/SparaSomMall'
 import { ValjEgenModell } from '@/moduler/packning/komponenter/ValjEgenModell'
@@ -48,6 +50,7 @@ import {
   packradFranVarden,
   perKategori,
   statusKarta,
+  statusnyckel,
   utanBarare,
   type Packfilter,
 } from '@/moduler/packning/logik/packlista'
@@ -78,10 +81,10 @@ export function TurPackning() {
       </Laddar>
     )
   if (lage.lage === 'fel') return <Laddfel vad="packlistan" onForsokIgen={laddaOm} />
-  return <Packvy lista={lage.lista} laddaOm={laddaOm} />
+  return <Packvy lista={lage.lista} hamtad={lage.hamtad} laddaOm={laddaOm} />
 }
 
-function Packvy({ lista, laddaOm }: { lista: Packlista; laddaOm: () => Promise<void> }) {
+function Packvy({ lista, hamtad, laddaOm }: { lista: Packlista; hamtad: number; laddaOm: () => Promise<void> }) {
   const { tur, deltagare, minRoll, mittUserId } = useTur()
   const kanAndra = rollKanAndra(minRoll)
   const mittId = deltagare.find((d) => d.user_id === mittUserId)?.id ?? null
@@ -94,8 +97,11 @@ function Packvy({ lista, laddaOm }: { lista: Packlista; laddaOm: () => Promise<v
   const [panel, setPanel] = useState<{ typ: 'lagg-till' } | { typ: 'fran-mall' } | { typ: 'spara-mall' } | { typ: 'egen'; rad: PackradRad } | null>(null)
   const [fel, setFel] = useState<string | null>(null)
   const [sparar, setSparar] = useState(false)
+  // Bockarna syns direkt och sparas i bakgrunden, så de låser inget och väntar inte på varandra.
+  const { bockar, bocka, fel: bockfel, stangFel: stangBockfel } = useBockar()
 
-  const { rader, status } = lista
+  const { rader } = lista
+  const status = useMemo(() => medBockar(lista.status, bockar, hamtad, tur.id, rader, mittId), [lista.status, bockar, hamtad, tur.id, rader, mittId])
   const dagar = useMemo(() => matdagar(tur.dagar, tur.reservdagar), [tur.dagar, tur.reservdagar])
   // Det gruppen behöver öppnas från raden ovanför listan och står i adressen, så att bakåtknappen stänger.
   const behov = useDetaljParam('saknas')
@@ -142,6 +148,10 @@ function Packvy({ lista, laddaOm }: { lista: Packlista; laddaOm: () => Promise<v
     setFel(null)
     behov.oppna('1')
   }
+
+  const alltidPackade = alltidMedITur.lage.lage === 'klar' ? alltidMedITur.lage.data : { packade: new Set<string>(), hamtad: 0 }
+  const packadeEgna = new Set((egnaSaker ?? []).filter((s) => arBockad(bockar, `alltid:${s.id}`, alltidPackade.packade.has(s.id), alltidPackade.hamtad)).map((s) => s.id))
+  const feltext = fel ?? (bockfel.length > 0 ? bockfelText(bockfel) : null)
 
   const synliga = filtrera(rader, filter, mittId)
   const antal = (f: Packfilter) => filtrera(rader, f, mittId).length
@@ -218,7 +228,7 @@ function Packvy({ lista, laddaOm }: { lista: Packlista; laddaOm: () => Promise<v
                       namn={namn}
                       kanAndra={kanAndra}
                       sparar={sparar}
-                      onBock={(packad) => mittId && gor(() => satPackad(r, mittId, packad))}
+                      onBock={(varde) => mittId && bocka({ nyckel: statusnyckel(r.id, mittId), namn: r.namn, varde, spara: (v) => satPackad(r, mittId, v) })}
                       onValjEgen={() => setPanel({ typ: 'egen', rad: r })}
                       onTaMed={(ta) => gor(() => taMedGemensam(r.id, ta), ta ? TAMED_FEL : FELTEXT)}
                       onTaBort={() => gor(() => taBortPackrad(r.id), 'Det gick inte att ta bort. Kontrollera uppkopplingen och försök igen.')}
@@ -234,18 +244,8 @@ function Packvy({ lista, laddaOm }: { lista: Packlista; laddaOm: () => Promise<v
         {mittId && egnaSaker && egnaSaker.length > 0 && (filter === 'min' || rader.length === 0) && (
           <AlltidMedIPacklistan
             saker={egnaSaker}
-            packade={alltidMedITur.lage.lage === 'klar' ? alltidMedITur.lage.data.packade : new Set()}
-            sparar={sparar}
-            onBock={(sak, packad) =>
-              void (async () => {
-                setFel(null)
-                setSparar(true)
-                const ok = await packaAlltidMed(sak.id, mittId, packad)
-                setSparar(false)
-                if (ok) await alltidMedITur.laddaOm()
-                else setFel(FELTEXT)
-              })()
-            }
+            packade={packadeEgna}
+            onBock={(sak, varde) => bocka({ nyckel: `alltid:${sak.id}`, namn: sak.namn, varde, spara: (v) => packaAlltidMed(sak.id, mittId, v) })}
           />
         )}
 
@@ -280,10 +280,18 @@ function Packvy({ lista, laddaOm }: { lista: Packlista; laddaOm: () => Promise<v
       <Gasbehov personer={antalPersoner} dagar={dagar.length} vinter={vinter} />
 
       {/* Felet syns längst ner på skärmen, nära det man just tryckte på, också långt ner i listan. */}
-      {fel && !behov.id && (
+      {feltext && !behov.id && (
         <div role="alert" className="fixed inset-x-4 bottom-4 z-40 mx-auto flex max-w-lg items-start gap-3 rounded-lg border border-border bg-card p-3 shadow-soft">
-          <p className="min-w-0 flex-1 text-sm text-destructive">{fel}</p>
-          <Button variant="ghost" size="ikon" aria-label="Stäng" onClick={() => setFel(null)}>
+          <p className="min-w-0 flex-1 text-sm text-destructive">{feltext}</p>
+          <Button
+            variant="ghost"
+            size="ikon"
+            aria-label="Stäng"
+            onClick={() => {
+              setFel(null)
+              stangBockfel()
+            }}
+          >
             <X className="size-4" aria-hidden />
           </Button>
         </div>

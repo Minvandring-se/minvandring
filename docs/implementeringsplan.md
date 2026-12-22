@@ -65,7 +65,7 @@ Filer, funktioner och beteenden som nämns är **[Kod]** (verifierat i koden). M
 
 ### 1.2 Bocken syns direkt
 
-- [ ] **Steg 1.2 är klart**
+- [x] **Steg 1.2 är klart**
 - **Vad:** Ett tryck ändrar rutan genast. Sparningen sker i bakgrunden och låser inget.
 - **Varför:** Varje bock gör i dag tre anrop och låser alla rutor. Med 400 ms fördröjning sparades tre av fem snabba tryck.
 - **Hur:**
