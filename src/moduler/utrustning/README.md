@@ -14,10 +14,12 @@ Mitt förråd, ens egna saker med vikt, och Utrustningskatalogen med MinVandring
 ## Det viktigaste
 
 - `logik/forrad.ts`: kategorierna (`KATEGORIER`, samma nycklar som i databasen), `tolkaSak` och `formateraVikt`.
-- `logik/egnaKok.ts` och `hookar/useEgnaKok.ts`: egna kök med namn och delar ur förrådet (`kok` och `kokdelar`). `komponenter/EgnaKok.tsx` visar köken i förrådet, köket i detaljvyn, Bygg ett kök och Dina kök i en saks detaljvy.
+- `logik/egnaKok.ts` och `hookar/useEgnaKok.ts`: egna kök med namn och delar ur förrådet (`kok` och `kokdelar`). `komponenter/EgnaKokDel.tsx` visar köken i förrådets lista och `komponenter/EgnaKok.tsx` köket i detaljvyn, Bygg ett kök och Dina kök i en saks detaljvy.
 - `logik/produktsok.ts`: sökningen i katalogen och `grupperaModeller` för herr och dam.
 - `logik/kladstorlek.ts`: ens storlek mot produktens viktstorlek.
 - `logik/produktegenskaper.ts`: egenskaperna som visas för en produkt.
 - `logik/forradTillTur.ts`: att lägga saker i en tur (`turerAttPackaI`, `packraderTillTur`).
 - `logik/katalogimport.ts` och `logik/granskning.ts`: läser katalogens CSV-filer, och granskningsnivåerna.
+- `komponenter/Kategoridel.tsx`, `EgnaKokDel.tsx`, `Sakrader.tsx` och `Sakrad.tsx`: förrådets lista. `Listkort.tsx` och `Listrad.tsx` är kortet och raden de delar, med kolumnerna i `radkolumner`. `logik/forradslista.ts` avgör underrubrikerna och minns stängda kategorier, och `logik/forradsrad.ts` namnet och varianten på raden.
+- `komponenter/kategorifarg.ts`: kategoriernas färger, som står i `src/index.css`.
 - `komponenter/SakPanel.tsx`: panelen för en sak, som andra moduler också visar.

@@ -288,7 +288,7 @@ Första svaret, från Andreas 22 december 2026: skillnaden mellan Planera och Pa
 
 - [ ] **6.1** Dela upp `Forrad.tsx` (1 296 rader) utan att ändra hur sidan fungerar. Egen PR.
 - [ ] **6.2** Ändra öppnas i en panel. `SakPanel` finns redan.
-- [ ] **6.3** Ta bort Lägg till i packlista ovanför listan. Hopfällda kategorier minns sitt läge.
+- [x] **6.3** Renare lista med markeringsläge. Hopfällda kategorier minns sitt läge. Lägg till i packlista står kvar och startar markeringen.
 - [ ] **6.4** Registrering: träffarna ovanför tangentbordet, egen sak som sista rad och Ångra på raden.
 - [ ] **6.5** På dator öppnas saken bredvid listan.
 

@@ -124,3 +124,14 @@ export function kokfel(meddelande: string | undefined): string {
   if (meddelande?.includes('Bara köksutrustning')) return 'Bara saker i kategorin Kök kan ingå i ett kök.'
   return 'Det gick inte att spara köket. Kontrollera uppkopplingen och försök igen.'
 }
+
+/** "3 delar", "1 del" eller "inga delar än", efter kökets namn i förrådets lista. */
+export function antalDelar(antal: number): string {
+  return antal === 0 ? 'inga delar än' : `${antal} ${antal === 1 ? 'del' : 'delar'}`
+}
+
+/** Om kökets delar är markerade: alla, bara några eller inga. */
+export function markeradeDelar(delar: readonly Forradssak[], valda: ReadonlySet<string>): boolean | 'delvis' {
+  const antal = delar.filter((d) => valda.has(d.id)).length
+  return antal > 0 && antal < delar.length ? 'delvis' : antal > 0
+}

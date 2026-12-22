@@ -15,8 +15,7 @@ import {
   sortera,
   underkategorivalIForradet,
   valFranAdress,
-  valjKategori,
-} from './forradslista'
+  valjKategori, delasIGrupper, lasStangda, sparaStangda } from './forradslista'
 import type { Forradssak } from '@/lib/typer'
 
 function sak(delar: Partial<Forradssak>): Forradssak {
@@ -348,5 +347,32 @@ describe('Granska vikter', () => {
     expect(valFranAdress(new URLSearchParams('granska=1'))).toEqual(val)
     expect(harFilter(val)).toBe(true)
     expect(utanFilter(val)).toEqual(FORVALDA_VAL)
+  })
+})
+
+describe('underrubriker i en kategori', () => {
+  const grupper = (...antal: number[]) => antal.map((n) => ({ saker: Array(n).fill(0) }))
+  it('visas bara i en stor kategori där grupperna är stora nog', () => {
+    expect(delasIGrupper(grupper(5, 5, 3))).toBe(true)
+    expect(delasIGrupper(grupper(6, 6))).toBe(false)
+    expect(delasIGrupper(grupper(...Array(7).fill(2)))).toBe(false)
+    expect(delasIGrupper([])).toBe(false)
+  })
+})
+
+describe('stängda kategorier', () => {
+  it('sparas på enheten, och utan lagring är alla öppna', () => {
+    let sparat: string | null = null
+    const l = { getItem: () => sparat, setItem: (_: string, v: string) => void (sparat = v) }
+    expect(lasStangda(() => l).size).toBe(0)
+    sparaStangda(() => l, new Set(['kok', 'sova']))
+    expect([...lasStangda(() => l)]).toEqual(['kok', 'sova'])
+    sparat = '{trasigt'
+    expect(lasStangda(() => l).size).toBe(0)
+    const sparrad = () => {
+      throw new Error('blockerad')
+    }
+    expect(lasStangda(sparrad).size).toBe(0)
+    expect(() => sparaStangda(sparrad, new Set())).not.toThrow()
   })
 })

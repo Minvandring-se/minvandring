@@ -46,3 +46,21 @@ export function raddelar(sak: Forradssak, kok: string | null, gruppRubrik: strin
   const marke = p?.marke && !sak.namn.toLowerCase().startsWith(p.marke.toLowerCase()) ? p.marke : null
   return [under === gruppRubrik ? null : under, ...versionsdelar(sak), kok, marke].filter((d): d is string => !!d)
 }
+
+/** Storleken eller versionen i förrådets lista: "M/L", och för kläder bara storleken. Kön och allt annat står i sakens vy. */
+export function radvariant(sak: MedVersion): string | null {
+  return versionsdelar(sak).at(-1) ?? null
+}
+
+/**
+ * Namnet delat så att slutet kan hållas ihop med storleken eller antalet efter det, och de aldrig står ensamma på en rad.
+ * Är sista ordet kort följer ordet före med, så att det blir "Skort II" och inte bara "II".
+ */
+export function namnMedSlut(namn: string): { borjan: string; slut: string } {
+  let i = namn.lastIndexOf(' ')
+  if (i > 0 && namn.length - i - 1 <= 3) {
+    const forra = namn.lastIndexOf(' ', i - 1)
+    if (forra > 0 && namn.length - forra - 1 <= 14) i = forra
+  }
+  return i < 0 ? { borjan: '', slut: namn } : { borjan: namn.slice(0, i + 1), slut: namn.slice(i + 1) }
+}

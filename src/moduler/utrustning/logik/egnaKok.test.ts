@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { anvandsIText, delarText, kokfel, kokkandidater, kokMedSak, kokssaker, koketsVikt, kontrolleraKoknamn, nyttKoknamn, type Kok } from './egnaKok'
+import { antalDelar, anvandsIText, delarText, kokfel, kokkandidater, kokMedSak, kokssaker, koketsVikt, kontrolleraKoknamn, markeradeDelar, nyttKoknamn, type Kok } from './egnaKok'
 import type { Forradssak } from '@/lib/typer'
 
 function sak(id: string, underkategori: string | null, ovrigt: Partial<Forradssak> = {}, egenskaper?: Record<string, unknown>): Forradssak {
@@ -104,5 +104,19 @@ describe('kokfel', () => {
     expect(kokfel('Hittar inget kök')).toMatch(/finns inte längre/)
     expect(kokfel('Bara köksutrustning kan ingå i ett kök')).toMatch(/kategorin Kök/)
     expect(kokfel(undefined)).toMatch(/uppkopplingen/)
+  })
+})
+
+describe('köket i förrådets lista', () => {
+  it('säger hur många delar det har', () => {
+    expect([0, 1, 3].map(antalDelar)).toEqual(['inga delar än', '1 del', '3 delar'])
+  })
+
+  it('är markerat när alla delar är det, och delvis när bara några är det', () => {
+    const delar = [sak('a', null), sak('b', null)]
+    expect(markeradeDelar(delar, new Set())).toBe(false)
+    expect(markeradeDelar(delar, new Set(['a', 'x']))).toBe('delvis')
+    expect(markeradeDelar(delar, new Set(['a', 'b']))).toBe(true)
+    expect(markeradeDelar([], new Set(['a']))).toBe(false)
   })
 })

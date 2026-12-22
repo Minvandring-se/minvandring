@@ -87,6 +87,9 @@ Skandinavisk, lugn och naturnära, som en välgjord fjällkarta. Allt ska gå at
 - Kort med bild på översiktssidorna (turkortet, turens översikt, Mina matplaner, recepten och tipsen) använder `Bildkort` (`src/components/ui/bildkort.tsx`). Brett kort: texten till vänster och bilden till höger (40 procent) med en båge i kortets färg. Smalt kort: bilden överst, 200 px, som tonar ut mot texten. Kort som går att trycka på lyfts vid hovring och fokus.
 - Alla sökfält använder `SokFalt` (`src/components/ui/sokfalt.tsx`) med samma utseende som i Matkatalogen. Skriv inga egna sökfält.
 - Mitt förråd har ett ljust sökfält för de egna sakerna på samma rad som Filter, sortering och Viktöversikt, som är ikoner i mobil. Under raden står Lägg till utrustning, som öppnar panelen med katalogsöket överst, bredvid Lägg till i packlista. Katalogfältet får fokus först när man trycker i det. Raden med antal saker, kategorier och totalvikt står längst ner på sidan, med "minst … · 3 vikter saknas" när vikter saknas. Granska vikter ligger i Filter.
+- Förrådets lista har ett kort per kategori (`Kategoridel`): ikon, namn, antal, vikt och pil. En rad (`Sakrad`) är en enda knapp på minst 48 px (44 px på dator) med namnet, storleken och antalet dämpat efter namnet, och vikten i en egen spalt till höger. ≈ står bara vid uppskattade vikter. Allt annat om saken står i dess vy, och en anteckning syns som en liten ikon. Underrubriker visas bara i en kategori med fler än 12 saker och i snitt minst 2,5 per grupp. Är listan bred får underkategori, variant och antal egna kolumner. Det styrs av listans bredd och inte skärmens, eftersom sidomenyn tar plats.
+- Egna kök har samma kort (`Listkort`) och rader (`Listrad`) som sakerna: köket, hur många delar det har och vikten. Att markera ett kök markerar alla delar, och ett streck i kryssrutan betyder att bara några är markerade.
+- Kryssrutorna i förrådet syns bara i markeringsläget, i spalten under pilen, så att inget flyttar sig. Det startas med Markera ovanför listan, Lägg till i packlista eller ett långt tryck på en rad, och avslutas med Avbryt.
 
 ## Två accentfärger: rost och hjortron
 
@@ -98,6 +101,7 @@ Skandinavisk, lugn och naturnära, som en välgjord fjällkarta. Allt ska gå at
 - I praktiken är hjortron oftast bara två saker på en sida: siffran på den mörkgröna ytan (till exempel "12 måltider saknas" eller en förloppslist) och plustecknet i huvudknappen.
 - Hjortron är aldrig text på ljusa ytor. Den används som fyllning (en prick, `bg-hjortron-soft`) eller som text på den mörkgröna ytan (`yta-stark`). Text på `hjortron-soft` är `hjortron-strong` eller `foreground`, och `hjortron-strong` går också som text på ytorna.
 - Använd aldrig fler signalfärger. Fel visas med `destructive`.
+- Kategorifärgerna (`kat-*` och `katmarke-*`, nio dova nyanser ur fjällnaturen) hjälper en att hitta i utrustningen och betyder aldrig något. De finns bara i kategorins huvud, aldrig på raderna under. I ljust läge har huvudet färgen och ikonen står i hjortron på en skogsgrön cirkel, vilket är det enda undantaget från att hjortron finns på högst ett par ställen. I mörkt läge har huvudet en djup ton av färgen och ikonen är mörk på en ljus cirkel i samma färg. De varma tonerna är dämpade där, eftersom de annars blir bruna. Närliggande kategorier delar färg. Vilken som har vilken står i `kategorifarg.ts`. Än så länge används de bara i Mitt förråd.
 
 ## Typsnitt
 

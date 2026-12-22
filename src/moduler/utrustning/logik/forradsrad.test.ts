@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { listnamn, raddelar, versionstext } from './forradsrad'
+import { listnamn, raddelar, versionstext, radvariant, namnMedSlut } from './forradsrad'
 import type { ForradsProdukt, Forradssak } from '@/lib/typer'
 
 function produkt(delar: Partial<ForradsProdukt>): ForradsProdukt {
@@ -76,5 +76,26 @@ describe('version och storlek i packlistan', () => {
     expect(versionstext({ namn: 'Stavar', produkter: produkt({ version: 'One Size', underkategori: 'stavar' }) })).toBeNull()
     expect(versionstext({ namn: 'Min kåsa M', storlek: 'M', produkter: null })).toBeNull()
     expect(listnamn({ namn: 'Min kåsa M', produkter: null })).toBe('Min kåsa M')
+  })
+})
+
+describe('raden i förrådets lista', () => {
+  const produkt = (p: object) => ({ version: null, underkategori: 'ryggsack', egenskaper: {}, ...p }) as never
+  it('visar storleken eller versionen, och för kläder bara storleken', () => {
+    expect(radvariant({ namn: 'Fjällräven Abisko Hike 35', produkter: produkt({ version: 'M/L' }) })).toBe('M/L')
+    expect(radvariant({ namn: 'Gregory Stout 45', produkter: produkt({ version: 'One Size' }) })).toBeNull()
+    expect(radvariant({ namn: 'Regnjacka', storlek: 'L', produkter: produkt({ version: 'Herr', underkategori: 'regnklader', egenskaper: { kon: 'herr' } }) })).toBe('L')
+    expect(radvariant({ namn: 'Kåsa' })).toBeNull()
+  })
+
+  it('håller ihop namnets slut, så att ett kort ord aldrig står ensamt med storleken', () => {
+    const delat = (n: string) => [namnMedSlut(n).borjan, namnMedSlut(n).slut]
+    expect(delat('Bergans Vega Down Hood Jacket')).toEqual(['Bergans Vega Down Hood ', 'Jacket'])
+    expect(delat('Craghoppers NosiLife Pro Skort II')).toEqual(['Craghoppers NosiLife Pro ', 'Skort II'])
+    expect(delat('Fjällräven Abisko Hike 35')).toEqual(['Fjällräven Abisko ', 'Hike 35'])
+    expect(delat('Packpåse 8 l')).toEqual(['Packpåse ', '8 l'])
+    expect(delat('Kåsa')).toEqual(['', 'Kåsa'])
+    // Ett långt ord före bryts hellre än att det blir ett stort tomrum.
+    expect(delat('Något Säkerhetsutrustningen X')).toEqual(['Något Säkerhetsutrustningen ', 'X'])
   })
 })
