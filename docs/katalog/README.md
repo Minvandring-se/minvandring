@@ -25,6 +25,7 @@ Filerna här ligger medvetet utanför `supabase/katalog/`, så att `npm run kata
 | Liggunderlag | ✓ 2026-11-19 | ✓ 2026-11-22 | ✓ 2026-11-22 | ✓ 2026-11-22 | ✓ 2026-11-22 |
 | Ryggsäckar | ✓ 2026-11-19 | ✓ 2026-11-22 | ✓ 2026-11-22 | ✓ 2026-11-22 | ✓ 2026-11-22 |
 | Kök | ✓ 2026-11-23 | ✓ 2026-11-23 | ✓ 2026-11-30 | ✓ 2026-11-30 | ✓ 2026-11-30 |
+| Kåsor och bestick | ✓ 2026-12-21 | ✓ 2026-12-21 | ✓ 2026-12-21 | ✓ 2026-12-21 | ✓ 2026-12-21 |
 | Vattenrening | ✓ 2026-11-23 | ✓ 2026-11-23 | ✓ 2026-11-23 | ✓ 2026-11-23 | ✓ 2026-11-23 |
 | Vandringsstavar | ✓ 2026-11-24 | ✓ 2026-11-24 | ✓ 2026-11-24 | ✓ 2026-11-24 | ✓ 2026-11-24 |
 | Pannlampor | ✓ 2026-11-24 | ✓ 2026-11-24 | ✓ 2026-11-24 | ✓ 2026-11-24 | ✓ 2026-11-24 |
@@ -45,7 +46,7 @@ Kök har också gåtts igenom direkt hos tillverkarna: gaspatroner från Primus,
 - `redan_fanns`: hur många som redan fanns från en tidigare genomgång
 - `utelamnade`: hur många som inte togs med, med skäl i `kommentar`
 - `kommentar`: vilka som utelämnades och varför
-- `genomgang`: genomgångens id, `ÅÅÅÅ-MM-DD-butik-kategori` med små bokstäver utan å, ä, ö, till exempel `2026-11-22-xxl-talt`. Kategorierna är `talt`, `sov`, `ligg`, `ryggsack`, `kok`, `vatten`, `stavar`, `pannlampa`, `klader`, `powerbank`, `flaska` och `kudde`. Samma id står i kolumnen `genomgang` på varje rad i CSV:n som kom med genomgången. Det lagras bara i CSV:erna, inte i databasen.
+- `genomgang`: genomgångens id, `ÅÅÅÅ-MM-DD-butik-kategori` med små bokstäver utan å, ä, ö, till exempel `2026-11-22-xxl-talt`. Kategorierna är `talt`, `sov`, `ligg`, `ryggsack`, `kok`, `vatten`, `stavar`, `pannlampa`, `klader`, `powerbank`, `flaska`, `kudde` och `kasor`. Samma id står i kolumnen `genomgang` på varje rad i CSV:n som kom med genomgången. Det lagras bara i CSV:erna, inte i databasen.
 - `godkand`: datum då en av grundarna godkände genomgången efter stickprov. Tomt tills dess. Sätts av `--godkann`.
 
 ## Granskningsnivåer

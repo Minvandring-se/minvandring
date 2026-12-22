@@ -337,7 +337,7 @@ export const KASMATERIAL = ['tra', 'plast', 'silikon', 'titan', 'rostfritt', 'al
 /** Kåsor och muggar: volymen och materialet är det man jämför. */
 const KASA: Egenskap[] = [
   { nyckel: 'typ', etikett: 'Typ', sort: 'val', val: KASTYPER, forJamforelse: true, viktig: true },
-  { nyckel: 'volym_l', etikett: 'Volym', sort: 'decimal', min: 0.05, max: 1.5, enhet: 'l', forJamforelse: true, viktig: true },
+  { nyckel: 'volym_l', etikett: 'Volym', sort: 'decimal', min: 0.02, max: 1.5, enhet: 'l', forJamforelse: true, viktig: true },
   { nyckel: 'material', etikett: 'Material', sort: 'val', val: KASMATERIAL, forJamforelse: true, viktig: true },
   { nyckel: 'lock', etikett: 'Lock ingår', sort: 'janej' },
 ]
