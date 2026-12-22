@@ -75,7 +75,8 @@ import {
 } from '@/moduler/utrustning/logik/forradslista'
 import { anvandsIText, type Kok } from '@/moduler/utrustning/logik/egnaKok'
 import { useEgnaKok } from '@/moduler/utrustning/hookar/useEgnaKok'
-import { EgnaKokDel, KokPanel, KokVy, SakensKok } from '@/moduler/utrustning/komponenter/EgnaKok'
+import { EgnaKokDel } from '@/moduler/utrustning/komponenter/EgnaKokDel'
+import { KokPanel, KokVy, SakensKok } from '@/moduler/utrustning/komponenter/EgnaKok'
 import { granskning } from '@/moduler/utrustning/logik/granskning'
 import { felrapportLank } from '@/lib/kontakt'
 import { Angrarad } from '@/components/app/Angrarad'
@@ -238,11 +239,25 @@ export function Forrad() {
     // Knappen man startade med är tillbaka först efter omritningen.
     window.requestAnimationFrame(() => markera.current?.focus({ preventScroll: true }))
   }
+  function minnsOppen(kort: string, oppen: boolean) {
+    // Det man öppnar och stänger medan man söker eller filtrerar gäller bara då.
+    if (!heltForrad) return
+    const nya = new Set(stangda)
+    if (oppen) nya.delete(kort)
+    else nya.add(kort)
+    setStangda(nya)
+    sparaStangda(() => window.localStorage, nya)
+  }
+
   // Egna kök står före kategorin Kök när hela förrådet eller Kök visas och man har köksutrustning eller kök.
   const egnaKok = (heltForrad || val.kategori === 'kok') && (kokLista.length > 0 || alla.some((s) => s.kategori === 'kok')) && (
     <EgnaKokDel
       kok={kokLista}
       saker={alla}
+      key={heltForrad ? 'allt' : 'filtrerat'}
+      oppenFranBorjan={!heltForrad || !stangda.has('egna-kok')}
+      onOppen={(oppen) => minnsOppen('egna-kok', oppen)}
+      markerar={visaRad}
       valda={valda}
       onVaxla={radhjalp.onVaxla}
       onVisa={(kokId) => detaljKok.oppna(kokId)}
@@ -436,14 +451,7 @@ export function Forrad() {
                     helaKategorin={alla.filter((s) => s.kategori === del.kategori.nyckel)}
                     sortering={val.sortering}
                     oppenFranBorjan={!heltForrad || !stangda.has(del.kategori.nyckel)}
-                    onOppen={(oppen) => {
-                      if (!heltForrad) return
-                      const nya = new Set(stangda)
-                      if (oppen) nya.delete(del.kategori.nyckel)
-                      else nya.add(del.kategori.nyckel)
-                      setStangda(nya)
-                      sparaStangda(() => window.localStorage, nya)
-                    }}
+                    onOppen={(oppen) => minnsOppen(del.kategori.nyckel, oppen)}
                     {...radhjalp}
                   />
                 </Fragment>

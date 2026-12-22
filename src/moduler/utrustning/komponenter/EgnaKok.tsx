@@ -1,18 +1,17 @@
-import { ChevronDown, ChevronRight, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { Pencil, Plus, Trash2, X } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
 import { TomtLage } from '@/components/app/TomtLage'
 import { Button } from '@/components/ui/button'
 import { IkonKnapp } from '@/components/ui/ikonKnapp'
-import { DETALJ_ATTRIBUT, DetaljVy } from '@/components/ui/detaljvy'
+import { DetaljVy } from '@/components/ui/detaljvy'
 import { Input } from '@/components/ui/input'
 import { Panel } from '@/components/ui/panel'
 import { Kategoriikon } from '@/moduler/utrustning/komponenter/Kategoriikon'
 import { Kryssruta, Ungefar } from '@/moduler/utrustning/komponenter/Kryssruta'
 import { laggIKok, sparaKok, taBortKok, taUrKok } from '@/moduler/utrustning/hookar/useEgnaKok'
 import { formateraVikt, underkategoriFor } from '@/moduler/utrustning/logik/forrad'
-import { delarText, kokfel, kokkandidater, kokMedSak, kokssaker, koketsVikt, kontrolleraKoknamn, KOKDELAR_MAX, KOKNAMN_MAX, type Kok } from '@/moduler/utrustning/logik/egnaKok'
+import { kokfel, kokkandidater, kokMedSak, kokssaker, koketsVikt, kontrolleraKoknamn, KOKDELAR_MAX, KOKNAMN_MAX, type Kok } from '@/moduler/utrustning/logik/egnaKok'
 import type { Forradssak } from '@/lib/typer'
-import { cn } from '@/lib/utils'
 
 const FEL = 'Det gick inte att ta saken ur köket. Kontrollera uppkopplingen och försök igen.'
 
@@ -30,97 +29,6 @@ function Koksvikt({ delar }: { delar: readonly Forradssak[] }) {
 
 function sakvikt(s: Forradssak) {
   return s.vikt_g === null ? 'Ingen vikt' : formateraVikt(s.vikt_g * s.antal)
-}
-
-/**
- * Egna kök överst i förrådets lista: ett kort med köken man har byggt, med namn, delar och vikt, och Bygg ett kök.
- * Kryssrutan markerar alla kökets delar, så att köket kan läggas i en packlista. Där går delar att bocka ur för turen.
- */
-export function EgnaKokDel({
-  kok,
-  saker,
-  valda,
-  onVaxla,
-  onVisa,
-  onBygg,
-}: {
-  kok: readonly Kok[]
-  saker: readonly Forradssak[]
-  valda: ReadonlySet<string>
-  onVaxla: (ids: string[]) => void
-  onVisa: (kokId: string) => void
-  onBygg: () => void
-}) {
-  const id = useId()
-  const [oppen, setOppen] = useState(true)
-  return (
-    <section aria-labelledby={`${id}-rubrik`} className="overflow-hidden rounded-lg border border-border bg-card">
-      <h2 id={`${id}-rubrik`} className="font-sans text-base">
-        <button
-          type="button"
-          aria-expanded={oppen}
-          aria-controls={`${id}-kok`}
-          onClick={() => setOppen((o) => !o)}
-          className="flex min-h-14 w-full items-center gap-3 bg-muted/50 px-4 py-2 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-        >
-          <Kategoriikon kategori="kok" storlek={24} />
-          <span className="min-w-0 flex-1 font-semibold">
-            Egna kök <span className="font-normal text-muted-foreground tabular-nums">({kok.length})</span>
-          </span>
-          <ChevronDown className={cn('size-5 shrink-0 text-muted-foreground transition-transform', oppen && 'rotate-180')} aria-hidden />
-        </button>
-      </h2>
-      <div id={`${id}-kok`} hidden={!oppen} className="border-t border-border">
-        {kok.length === 0 ? (
-          <p className="px-4 pt-3 text-sm text-muted-foreground">
-            Bygg ett kök av brännaren, kokkärlen och bränslet i förrådet. Då ser du vad allt väger tillsammans och kan ta med hela köket i en packlista.
-          </p>
-        ) : (
-          <ul aria-labelledby={`${id}-rubrik`} className="divide-y divide-border">
-            {kok.map((k) => {
-              const delar = kokssaker(k, saker)
-              const alla = delar.length > 0 && delar.every((d) => valda.has(d.id))
-              return (
-                <li key={k.id} className={cn('flex items-stretch', alla && 'bg-primary-soft')}>
-                  <label className={cn('flex min-h-14 w-14 shrink-0 items-center justify-center', delar.length > 0 ? 'cursor-pointer' : 'cursor-default opacity-50')}>
-                    <Kryssruta
-                      checked={alla}
-                      disabled={delar.length === 0}
-                      onChange={() => onVaxla(delar.map((d) => d.id))}
-                      aria-label={`Markera ${k.namn} med alla delar`}
-                    />
-                  </label>
-                  <span aria-hidden className="my-3 w-px shrink-0 bg-border" />
-                  <button
-                    type="button"
-                    aria-haspopup="dialog"
-                    {...{ [DETALJ_ATTRIBUT]: k.id }}
-                    onClick={() => onVisa(k.id)}
-                    className="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2.5 pr-3 pl-4 text-left transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-semibold break-words">{k.namn}</span>
-                      <span className="block text-sm break-words text-muted-foreground">{delarText(delar)}</span>
-                    </span>
-                    <span className="shrink-0 text-right font-bold tabular-nums">
-                      <Koksvikt delar={delar} />
-                    </span>
-                    <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-        )}
-        <div className="p-3">
-          <Button variant="outline" onClick={onBygg}>
-            <Plus className="size-4" aria-hidden />
-            Bygg ett kök
-          </Button>
-        </div>
-      </div>
-    </section>
-  )
 }
 
 /**

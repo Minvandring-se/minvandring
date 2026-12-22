@@ -1,18 +1,10 @@
-import { Check, FileText } from 'lucide-react'
-import { DETALJ_ATTRIBUT } from '@/components/ui/detaljvy'
-import { useLangtryck } from '@/moduler/utrustning/hookar/useLangtryck'
+import { FileText } from 'lucide-react'
+import { dampad, Listrad } from '@/moduler/utrustning/komponenter/Listrad'
 import { Radvikt } from '@/moduler/utrustning/komponenter/Radvikt'
 import { kategoriFor, underkategoriFor } from '@/moduler/utrustning/logik/forrad'
 import { listnamn, namnMedSlut, radvariant } from '@/moduler/utrustning/logik/forradsrad'
 import type { Forradssak } from '@/lib/typer'
 import { cn } from '@/lib/utils'
-
-/**
- * Kolumnerna i förrådets lista efter hur bred listan är: namnet och vikten, sedan underkategorin och till sist varianten
- * och antalet i egna kolumner. Den sista smala spalten ligger under kategorins pil och har kryssrutan i markeringsläget.
- */
-export const radkolumner =
-  'grid items-center gap-x-2.5 pr-3 pl-3.5 grid-cols-[minmax(0,1fr)_auto_1.375rem] @xl:grid-cols-[minmax(0,1fr)_12rem_5.75rem_1.375rem] @4xl:grid-cols-[minmax(0,1fr)_minmax(9.5rem,15rem)_7.5rem_3.5rem_6.875rem_1.375rem]'
 
 /** Hårda bindestreck (U+2011), så att "2-Person" inte delas på två rader. */
 const utanDelning = (text: string) => text.replaceAll('-', '\u2011')
@@ -21,29 +13,15 @@ const utanDelning = (text: string) => text.replaceAll('-', '\u2011')
 const KORT_VARIANT = 8
 
 /**
- * En sak i listan. Hela raden är en knapp som öppnar saken, och i markeringsläget en kryssruta. Etiketterna för
- * kolumnerna läses upp på varje rad, eftersom listan inte är en tabell.
+ * En sak i listan. Etiketterna för kolumnerna läses upp på varje rad, eftersom listan inte är en tabell.
  */
 export function Sakrad({ sak, markerar, vald, onVaxla, onVisa }: { sak: Forradssak; markerar: boolean; vald: boolean; onVaxla: () => void; onVisa: () => void }) {
-  const langtryck = useLangtryck(!markerar, onVaxla)
   const variant = radvariant(sak)
   const kort = variant !== null && variant.length <= KORT_VARIANT
   const { borjan, slut } = namnMedSlut(utanDelning(listnamn(sak)))
   const under = (underkategoriFor(sak.kategori, sak.underkategori)?.etikett ?? kategoriFor(sak.kategori).etikett).replace(/\s*\(.*\)$/, '')
-  const dampad = 'text-sm font-normal text-muted-foreground'
   return (
-    <button
-      type="button"
-      {...(markerar ? { role: 'checkbox', 'aria-checked': vald } : { 'aria-haspopup': 'dialog' as const, [DETALJ_ATTRIBUT]: sak.id })}
-      onClick={markerar ? onVaxla : onVisa}
-      {...langtryck}
-      className={cn(
-        radkolumner,
-        // Fokus får inte hamna bakom raden längst ner.
-        'min-h-12 w-full scroll-mb-44 cursor-pointer py-2 text-left transition-colors select-none [-webkit-touch-callout:none] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring active:bg-primary-soft @4xl:min-h-11 @4xl:py-1.5',
-        vald ? 'bg-primary-soft hover:bg-primary-soft' : 'hover:bg-muted/50',
-      )}
-    >
+    <Listrad id={sak.id} markerar={markerar} vald={vald} onVaxla={onVaxla} onVisa={onVisa}>
       <span className="min-w-0 text-[0.96875rem] leading-snug font-medium break-words">
         {borjan}
         <span className={cn(slut.length <= 16 && '@max-4xl:whitespace-nowrap')}>
@@ -72,18 +50,6 @@ export function Sakrad({ sak, markerar, vald, onVaxla, onVisa }: { sak: Forradss
         {sak.antal}
       </span>
       <Radvikt sak={sak} />
-      <span aria-hidden>
-        {markerar && (
-          <span
-            className={cn(
-              'flex size-5.5 items-center justify-center rounded-[0.4rem] border-[1.5px]',
-              vald ? 'border-primary bg-primary text-primary-foreground' : 'border-muted-foreground bg-card',
-            )}
-          >
-            {vald && <Check className="size-4" strokeWidth={2.5} />}
-          </span>
-        )}
-      </span>
-    </button>
+    </Listrad>
   )
 }
