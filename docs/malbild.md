@@ -53,7 +53,7 @@ Under Byt finns antal, vikt, var saken bärs och Ta bort. Är ni flera finns ock
 | Se vikterna som de var senast | Se vad andra har packat sedan dess |
 
 - Raden "3 bockar sparas när du är uppkopplad igen" syns bara när något väntar.
-- Har samma sak bockats på två telefoner gäller den senaste bocken.
+- Har samma sak bockats på två telefoner gäller den bock som sparas sist, alltså den från telefonen som får nät sist.
 - Har raden tagits bort under tiden försvinner bocken utan fel.
 - Det som sparats på telefonen raderas när man loggar ut.
 
@@ -177,9 +177,13 @@ En ny, privat tabell som minns vilken av mina saker en rad kommer från, här ka
 
 En riktig packning hemma, med dig och Oscar, räcker långt för 1 och 2.
 
-## Beslut jag behöver
+## Beslut
 
-1. **Får listan ligga ovanför Vem bär maten och Gas till köket?** Innehållet ändras inte, bara ordningen. Stäm gärna av med Oscar. Säger han nej ger Packa ändå en ren lista, men Planera har kvar sitt största problem.
-2. **Är Planera och Packa rätt uppdelning?** Jag rekommenderar ja.
-3. **Ska Packlistor heta Sparade listor?** Jag rekommenderar ja.
-4. **Ska Spara också i Mitt förråd vara förvald?** Jag rekommenderar ja.
+Godkänt av Andreas 22 december 2026:
+
+1. Packlistan ligger ovanför Vem bär maten och Gas till köket. Innehållet i dem ändras inte.
+2. Planera och Packa är två lägen.
+3. Packlistor heter Sparade listor.
+4. Spara också i Mitt förråd är förvalt för saker ur katalogen.
+
+Vägen dit står i `docs/implementeringsplan.md`.
