@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bastaKolumn, ersatt, INTE_ANGETT, lasVal, laggTill, livsmedelTillSak, naringsjamforelse, paseTillSak, pasrader, produktrader, produktTillSak, sammaSort, taBort, varaTillSak, type Jamforsak } from './jamfor'
+import { bastaKolumn, egnaVikter, ersatt, INTE_ANGETT, lasVal, laggTill, livsmedelTillSak, naringsjamforelse, paseTillSak, pasrader, produktrader, produktTillSak, sammaSort, taBort, varaTillSak, type Jamforsak } from './jamfor'
 import type { Katalogprodukt, Matprodukt } from '@/lib/typer'
 
 const produkt = (id: string, andra: Partial<Katalogprodukt> = {}): Katalogprodukt => ({
@@ -196,5 +196,28 @@ describe('butiksvaror och livsmedel', () => {
     expect(rader[1].basta).toEqual({ kolumn: 0, marke: 'Mest protein' })
     expect(rader[2].varden[1]).toBe(INTE_ANGETT)
     expect(rader[3].varden).toEqual(['Gluten', INTE_ANGETT])
+  })
+})
+
+describe('ens egen vikt i jämförelsen', () => {
+  const tungt = produkt('a', { packvikt_g: 3750 })
+  const latt = produkt('b', { packvikt_g: 2270 })
+  const produkter = new Map([tungt, latt].map((p) => [p.id, p]))
+
+  it('går före katalogens och avgör vilken som är lättast', () => {
+    const [vikt] = produktrader(tungt, latt, egnaVikter([{ produkt_id: 'a', vikt_g: 1980 }, { produkt_id: 'b', vikt_g: 2270 }], produkter))
+    expect(vikt.varden).toEqual(['1,98 kg, din vikt', '2,27 kg'])
+    expect(vikt.basta).toEqual({ kolumn: 0, marke: 'Lättast' })
+  })
+
+  it('används inte när den saknas, är katalogens eller skiljer sig mellan flera egna', () => {
+    expect(egnaVikter([{ produkt_id: 'a', vikt_g: null }, { produkt_id: 'b', vikt_g: 2270 }], produkter).size).toBe(0)
+    expect(egnaVikter([{ produkt_id: 'a', vikt_g: 3750 }, { produkt_id: 'a', vikt_g: 1999 }], produkter).get('a')).toBe(1999)
+    expect(egnaVikter([{ produkt_id: 'a', vikt_g: 1999 }, { produkt_id: 'a', vikt_g: 2100 }], produkter).has('a')).toBe(false)
+  })
+
+  it('fyller i en vikt som katalogen saknar', () => {
+    const utan = produkt('c', { packvikt_g: null })
+    expect(egnaVikter([{ produkt_id: 'c', vikt_g: 900 }], new Map([[utan.id, utan]])).get('c')).toBe(900)
   })
 })
