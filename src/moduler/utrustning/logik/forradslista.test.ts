@@ -74,6 +74,25 @@ describe('matcharSok', () => {
     expect(matcharSok(kniv, 'kniv')).toBe(true)
     expect(matcharSok(kniv, 'mora')).toBe(false)
   })
+
+  it('hittar saken på sorten när namnet bara är märke och modell', () => {
+    const anjan = sak({ namn: 'Hilleberg Anjan 2', kategori: 'talt', underkategori: 'talt' })
+    const tarp = sak({ namn: 'Hilleberg Tarp 5', kategori: 'talt', underkategori: 'tarp' })
+    const exos = sak({ namn: 'Osprey Exos 48', kategori: 'packning', underkategori: 'ryggsack' })
+    const pase = sak({ namn: 'Exped Fold', kategori: 'packning', underkategori: 'packpasar' })
+    expect(matcharSok(exos, 'ryggsäck')).toBe(true)
+    expect(matcharSok(pase, 'ryggsäck')).toBe(false)
+    expect(matcharSok(anjan, 'tält')).toBe(true)
+    expect(matcharSok(tarp, 'tält')).toBe(false)
+    expect(matcharSok(anjan, 'tält hilleberg')).toBe(true)
+    expect(matcharSok(anjan, 'tält fjällräven')).toBe(false)
+  })
+
+  it('hittar hela kategorin när ingen sort heter så', () => {
+    expect(matcharSok(sak({ namn: 'Rab Neutrino', kategori: 'sova', underkategori: 'sovsack' }), 'sova')).toBe(true)
+    expect(matcharSok(sak({ namn: 'Filt', kategori: 'sova' }), 'sova')).toBe(true)
+    expect(matcharSok(kniv, 'sova')).toBe(false)
+  })
 })
 
 describe('filtrera', () => {

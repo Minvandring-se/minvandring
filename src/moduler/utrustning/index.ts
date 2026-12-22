@@ -16,6 +16,8 @@ export { useEgnaKok } from './hookar/useEgnaKok'
 export { anvandsIText, kokssaker } from './logik/egnaKok'
 export type { Kok } from './logik/egnaKok'
 // Används av packning.
+export { matcharSok } from './logik/forradslista'
+// Används av packning.
 export { granskning } from './logik/granskning'
 // Används av packning.
 export { konEtikett, utanKon } from './logik/kladstorlek'
