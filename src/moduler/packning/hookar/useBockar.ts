@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
 import { useProvaIgen } from '@/hooks/useUppkopplad'
 import { supabase } from '@/lib/supabase'
 import { laggTillVantande, lasTur, lasVantande, sparaDel, taBortVantande, telefonen } from '@/lib/utanNat'
-import { bocksvar, medBockar, skapaBockko, type Bock, type Bockar, type Bockminne, type Svar } from '@/moduler/packning/logik/bockar'
+import { antalAndringar, bocksvar, medBockar, skapaBockko, type Bock, type Bockar, type Bockminne, type Svar } from '@/moduler/packning/logik/bockar'
 
 /** Så länge väntar en bock på svar innan den räknas som utan nät. */
 const SVAR_MS = 15_000
@@ -75,18 +75,18 @@ export function useBockarIBakgrunden(anvandarId: string) {
   useProvaIgen(vantar, () => void bockkoFor(anvandarId).provaIgen())
 }
 
-/** Hur många bockar som väntar på nät, i alla turer. */
+/** Hur många ändringar som väntar på nät, i alla turer. */
 export function useVantandeBockar(anvandarId: string): number {
-  return useSyncExternalStore(lyssna, () => bockkoFor(anvandarId).lage().vantar.length)
+  return useSyncExternalStore(lyssna, () => antalAndringar(bockkoFor(anvandarId).lage().vantar))
 }
 
-/** Bockarna man nyss tryckt på i turen, hur många som väntar på nät och de som databasen sa nej till. */
-export function useBockar(anvandarId: string, turId: string): { bockar: Bockar; bocka: (bock: Bock) => void; vantar: number; fel: Bock[]; stangFel: () => void } {
+/** Bockarna man nyss tryckt på i turen, de som väntar på nät och de som databasen sa nej till. */
+export function useBockar(anvandarId: string, turId: string): { bockar: Bockar; bocka: (bock: Bock) => void; vantar: Bock[]; fel: Bock[]; stangFel: () => void } {
   const lage = useSyncExternalStore(lyssna, () => bockkoFor(anvandarId).lage())
   const bocka = useCallback((bock: Bock) => bockkoFor(anvandarId).bocka(bock), [anvandarId])
   const stangFel = useCallback(() => bockkoFor(anvandarId).stangFel(), [anvandarId])
   return useMemo(
-    () => ({ bockar: lage.bockar, bocka, stangFel, vantar: lage.vantar.filter((b) => b.turId === turId).length, fel: lage.fel.filter((b) => b.turId === turId) }),
+    () => ({ bockar: lage.bockar, bocka, stangFel, vantar: lage.vantar.filter((b) => b.turId === turId), fel: lage.fel.filter((b) => b.turId === turId) }),
     [lage, bocka, stangFel, turId],
   )
 }

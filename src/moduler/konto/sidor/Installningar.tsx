@@ -60,7 +60,7 @@ export function Installningar() {
         <div className="space-y-2">
           {vantar > 0 && (
             <p role="status" className="text-sm text-accent-strong">
-              {vantar === 1 ? '1 bock i packlistan är inte sparad än. Loggar du ut nu försvinner den.' : `${vantar} bockar i packlistan är inte sparade än. Loggar du ut nu försvinner de.`}
+              {vantar === 1 ? '1 ändring i packlistan är inte sparad än. Loggar du ut nu försvinner den.' : `${vantar} ändringar i packlistan är inte sparade än. Loggar du ut nu försvinner de.`}
             </p>
           )}
           <Button variant="outline" onClick={() => void loggaUtOchGaHem()}>
