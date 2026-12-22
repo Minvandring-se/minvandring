@@ -8,7 +8,7 @@ import { useSidtitel } from '@/hooks/useSidtitel'
 import { KONTAKT_MEJL } from '@/lib/kontakt'
 import { loggaUt } from '@/moduler/konto/hookar/loggaUt'
 import { ProfilKostbehov } from '@/moduler/mat'
-import { AlltidMedLista } from '@/moduler/packning'
+import { AlltidMedLista, useVantandeBockar } from '@/moduler/packning'
 import { Mejlval } from '@/moduler/konto/komponenter/Mejlval'
 import { OmDig } from '@/moduler/konto/komponenter/OmDig'
 import { Profilkort } from '@/moduler/konto/komponenter/Profilkort'
@@ -22,6 +22,8 @@ export function Installningar() {
   const navigate = useNavigate()
   const { anvandarId, epost } = useApp()
   useSidtitel('Inställningar')
+
+  const vantar = useVantandeBockar(anvandarId)
 
   async function loggaUtOchGaHem() {
     await loggaUt()
@@ -55,10 +57,17 @@ export function Installningar() {
         </div>
       </Sektion>
       <div className="space-y-4 border-t border-border pt-6">
-        <Button variant="outline" onClick={() => void loggaUtOchGaHem()}>
-          <LogOut className="size-4" aria-hidden />
-          Logga ut
-        </Button>
+        <div className="space-y-2">
+          {vantar > 0 && (
+            <p role="status" className="text-sm text-accent-strong">
+              {vantar === 1 ? '1 bock i packlistan är inte sparad än. Loggar du ut nu försvinner den.' : `${vantar} bockar i packlistan är inte sparade än. Loggar du ut nu försvinner de.`}
+            </p>
+          )}
+          <Button variant="outline" onClick={() => void loggaUtOchGaHem()}>
+            <LogOut className="size-4" aria-hidden />
+            Logga ut
+          </Button>
+        </div>
         <div className="space-y-1">
           <h2 className="font-sans text-base font-semibold">Radera kontot</h2>
           <p className="text-sm text-muted-foreground">

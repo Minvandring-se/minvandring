@@ -70,7 +70,6 @@ export const KOMMANDE: readonly { namn: string; text: string }[] = [
   { namn: 'Resan dit och hem', text: 'Tåg, bussar och biljetter till och från leden.' },
   { namn: 'Omröstning', text: 'Rösta om datum, led eller om ni ska sova i stuga eller tält.' },
   { namn: 'Senaste i gruppen', text: 'Det senaste som hänt i turen, till exempel vem som bockat av något.' },
-  { namn: 'Packa utan nät', text: 'Öppna packlistan och bocka av även när du saknar täckning.' },
   { namn: 'Dela och kopiera', text: 'Dela packlistan med en länk, importera från andra listor och kopiera hela turen.' },
   { namn: 'Efter turen', text: 'Dagbok, bilder och vad ni använde.' },
 ]

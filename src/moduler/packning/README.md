@@ -25,6 +25,6 @@ Packlistan i turen och vikten, och Packlistor: egna mallar och MinVandrings fär
 - `logik/byt.ts` och `komponenter/Bytlista.tsx`: byt en sak mot en annan ur förrådet, med skillnaden i vikt och Ångra (`useAngra` i `src/hooks/` och `Angrarad` i `src/components/app/`).
 - `logik/behov.ts`: Alla har var sin. Raden är behovet ("Sovsäck") utan vikt, och min sak sparas som min egen modell, i turen (`nyaRader`), i packlistorna och när en rad byter till eller från Alla har var sin (`medSaken`).
 - `logik/radandring.ts`: texten under namnet i Planera (`radtext`) och ändringarna från radens panel (`tolkaRadfalt`, `komponenter/RadPanel.tsx`).
-- `logik/bockar.ts` och `hookar/useBockar.ts`: bocken syns direkt och sparas i bakgrunden. En hämtning som började innan bocken sparades skriver aldrig över den.
+- `logik/bockar.ts` och `hookar/useBockar.ts`: bocken syns direkt och sparas i bakgrunden. Kön är en för hela appen. Utan nät väntar bocken på telefonen, och appens ram (`useBockarIBakgrunden`) skickar den när nätet är tillbaka. En hämtning som började innan bocken sparades skriver aldrig över den.
 - Utan nät: `usePacklista` sparar listan på telefonen (`src/lib/utanNat.ts`) och visar kopian när nätet saknas eller är långsamt (`src/lib/hamtaMedReserv.ts`). Turen sparas i `TurRam`. Alltid med sparas aldrig, bara summan av vikten.
 - `hookar/usePacklista.ts` och `hookar/usePackmallar.ts`: hämtar, sparar och lyssnar på Realtime.

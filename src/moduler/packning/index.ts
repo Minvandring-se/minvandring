@@ -18,7 +18,10 @@ export type { Mallvem } from './logik/packmallar'
 export { basPerKategori, packvikter, radvikt, startvikter, vikterSaknas, viktMedLuckor } from './logik/vikt'
 export type { Deltagare, Kategorivikt, Packrad, Startvikt, Typ } from './logik/vikt'
 // Används av konto (Inställningar).
+export { useVantandeBockar } from './hookar/useBockar'
 export { AlltidMedLista } from './komponenter/AlltidMedLista'
+// Används av appens ram.
+export { useBockarIBakgrunden } from './hookar/useBockar'
 // Används av turer.
 export { useAlltidMed, useAlltidMedITur } from './hookar/useAlltidMed'
 export { medPrivatVikt, privataVikter } from './logik/alltidMed'

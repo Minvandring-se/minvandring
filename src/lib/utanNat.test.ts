@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { behallBara, glomAllt, glomAndras, lasTur, sparaDel, sparadeTurer, sparaTur } from './utanNat'
+import { behallBara, glomAllt, glomAndras, glomTur, laggTillVantande, lasTur, lasVantande, sparaDel, sparadeTurer, sparaTur, taBortVantande, type VantandeBock } from './utanNat'
 import type { Tur } from '@/lib/typer'
 
 function minne(max = Infinity) {
@@ -122,4 +122,61 @@ it('visar den närmaste turen först och de utan datum sist', () => {
   const l = minne()
   for (const t of [tur({ id: 'a', avresa: null, hemkomst: null }), tur({ id: 'b' }), tur({ id: 'c', avresa: '2027-01-02', hemkomst: null })]) sparaTur(l, 'jag', t, [], nu, idag)
   expect(sparadeTurer(l, 'jag').map((s) => s.tur.id)).toEqual(['c', 'b', 'a'])
+})
+
+describe('bockarna som väntar på nät', () => {
+  const bock = (b: Partial<VantandeBock> = {}): VantandeBock => ({ nyckel: 'r1:jag', turId: 't1', deltagareId: 'd1', typ: 'rad', id: 'r1', namn: 'Tält', varde: true, ...b })
+
+  it('ligger kvar tills de är sparade, med det sista trycket', () => {
+    const l = minne()
+    laggTillVantande(l, 'jag', bock())
+    laggTillVantande(l, 'jag', bock({ varde: false }))
+    laggTillVantande(l, 'jag', bock({ nyckel: 'r2:jag', turId: 't2' }))
+    expect(lasVantande(l, 'jag')).toEqual([bock({ varde: false }), bock({ nyckel: 'r2:jag', turId: 't2' })])
+    // Det sparade var ett äldre tryck.
+    taBortVantande(l, 'jag', bock({ varde: true }))
+    expect(lasVantande(l, 'jag')).toHaveLength(2)
+    taBortVantande(l, 'jag', bock({ varde: false }))
+    taBortVantande(l, 'jag', bock({ nyckel: 'r2:jag', turId: 't2' }))
+    expect(l.m.size).toBe(0)
+  })
+
+  it('sparar aldrig namnet på en sak i Alltid med', () => {
+    const l = minne()
+    laggTillVantande(l, 'jag', bock({ typ: 'alltid-med', namn: 'Hjärtmedicin' }))
+    expect([...l.m.values()].join()).not.toContain('Hjärtmedicin')
+    expect(lasVantande(l, 'jag')[0].namn).toBeNull()
+  })
+
+  it('räknas inte som en sparad tur, och en annan kan inte läsa dem', () => {
+    const l = minne()
+    laggTillVantande(l, 'jag', bock())
+    expect(sparadeTurer(l, 'jag')).toEqual([])
+    expect([lasVantande(l, 'elis'), lasVantande(l, ''), lasVantande(null, 'jag')]).toEqual([[], [], []])
+  })
+
+  it('blir kvar när turen är slut, men inte när man inte längre är med', () => {
+    const l = minne()
+    laggTillVantande(l, 'jag', bock())
+    sparaTur(l, 'jag', tur({ hemkomst: '2026-12-01', avresa: '2026-11-20' }), [], nu, idag)
+    behallBara(l, 'jag', ['t1'], idag)
+    expect(lasVantande(l, 'jag')).toHaveLength(1)
+    behallBara(l, 'jag', ['t2'], idag)
+    expect(lasVantande(l, 'jag')).toEqual([])
+    laggTillVantande(l, 'jag', bock())
+    glomTur(l, 'jag', 't1')
+    expect(l.m.size).toBe(0)
+  })
+
+  it('raderas vid utloggning och för andra konton, och klarar trasigt innehåll', () => {
+    const l = minne()
+    laggTillVantande(l, 'elis', bock())
+    glomAndras(l, 'jag')
+    expect(l.m.size).toBe(0)
+    laggTillVantande(l, 'jag', bock())
+    glomAllt(l)
+    expect(l.m.size).toBe(0)
+    l.setItem('minvandring-utan-nat:jag:t1:bockar', '{trasigt')
+    expect(lasVantande(l, 'jag')).toEqual([])
+  })
 })

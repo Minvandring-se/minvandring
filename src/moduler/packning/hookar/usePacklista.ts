@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { NyPackrad } from '@/moduler/packning/logik/packlista'
 import type { NyaRader, Vemandring } from '@/moduler/packning/logik/behov'
+import { RADEN_FINNS_INTE } from '@/moduler/packning/logik/bockar'
 import type { Byte, Modell } from '@/moduler/packning/logik/byt'
 import type { Radandring } from '@/moduler/packning/logik/radandring'
 import { useProvaIgen } from '@/hooks/useUppkopplad'
@@ -161,9 +162,6 @@ export async function taBortPackrad(id: string): Promise<boolean> {
   const { error } = await supabase.from('packrader').delete().eq('id', id)
   return !error
 }
-
-/** Postgres-kod när raden som det pekas på inte finns. */
-const RADEN_FINNS_INTE = '23503'
 
 /**
  * Bocken för en deltagare på en rad. Skapar raden i packstatus om den inte finns. Har någon tagit bort saken under

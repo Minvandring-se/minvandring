@@ -24,7 +24,8 @@ export function RadPanel({
   mittId,
   deltagare,
   namn,
-  kanAndra,
+  kanAndra: farAndra,
+  utanNat: saknarNat,
   sparar,
   fel,
   onSpara,
@@ -40,6 +41,8 @@ export function RadPanel({
   deltagare: readonly DeltagareRad[]
   namn: ReadonlyMap<string, string>
   kanAndra: boolean
+  /** Utan nät visas uppgifterna, men inget går att ändra. */
+  utanNat: boolean
   sparar: boolean
   fel: string | null
   onSpara: (andring: Radandring) => void
@@ -51,6 +54,10 @@ export function RadPanel({
 }) {
   const id = useId()
   const [fragar, setFragar] = useState(false)
+  // Försvinner nätet medan panelen är öppen står formuläret kvar, så att det man har skrivit inte går förlorat.
+  const [oppnadUtanNat] = useState(saknarNat)
+  const utanNat = saknarNat && oppnadUtanNat
+  const kanAndra = farAndra && !utanNat
   const bararJag = rad.bars_av !== null && rad.bars_av === mittId
   const ingen = rad.gemensam && !rad.bars_av
 
@@ -85,9 +92,11 @@ export function RadPanel({
         {mittId && ingen && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-accent/25 bg-accent-soft p-3">
             <p className="text-sm font-medium text-accent-strong">Ingen tar med ännu</p>
-            <Button variant="outline" disabled={sparar} onClick={() => onTaMed(true)}>
-              Jag tar med den
-            </Button>
+            {!utanNat && (
+              <Button variant="outline" disabled={sparar} onClick={() => onTaMed(true)}>
+                Jag tar med den
+              </Button>
+            )}
           </div>
         )}
         {mittId && rad.alla && (
@@ -114,7 +123,7 @@ export function RadPanel({
           <Uppgifter rad={rad} namn={namn} mittId={mittId} />
         )}
 
-        {!kanAndra && rad.gemensam && bararJag && (
+        {!kanAndra && !utanNat && rad.gemensam && bararJag && (
           <Button variant="outline" disabled={sparar} onClick={() => onTaMed(false)}>
             Jag tar inte med den
           </Button>
