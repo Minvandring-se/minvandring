@@ -101,6 +101,39 @@ export function utanBarare<T extends Pick<PackradRad, 'gemensam' | 'med' | 'bars
   return rader.filter((r) => r.gemensam && r.med && !r.bars_av)
 }
 
+/** Raden ovanför packlistan om det som saknas: det viktigaste först, och resten bakom Visa. */
+export type Saknas =
+  | {
+      typ: 'barare'
+      text: string
+      /** Den gemensamma saken som ingen tar med. */
+      rad: PackradRad
+      /** Det som inte får plats på raden, till exempel "Visa 2 till". Tom när inget mer finns att visa. */
+      mer: string | null
+    }
+  | { typ: 'dubblett' | 'forslag'; text: string }
+
+/**
+ * Det viktigaste som saknas, eller null när inget gör det: en gemensam sak som ingen tar med, sedan en möjlig dubblett
+ * och sist det en grupp brukar behöva.
+ */
+export function detSomSaknas(utan: readonly PackradRad[], dubblett: readonly Dubblett[], forslag: readonly Forslag[]): Saknas | null {
+  if (utan.length > 0) {
+    const till = utan.length - 1 + dubblett.length
+    return { typ: 'barare', text: `Ingen tar med ${utan[0].namn}`, rad: utan[0], mer: till > 0 ? `Visa ${till} till` : forslag.length > 0 ? 'Visa förslag' : null }
+  }
+  if (dubblett.length > 0) return { typ: 'dubblett', text: dubblettKort(dubblett[0]) }
+  if (forslag.length > 0) return { typ: 'forslag', text: `Saknas i listan: ${forslagKort(forslag)}` }
+  return null
+}
+
+/** De tre första förslagen med små bokstäver, utan gasens patroner och med talet ihop med till: "tält, kök, gas och 4 till". */
+function forslagKort(forslag: readonly Forslag[]): string {
+  const namn = forslag.slice(0, 3).map((f) => f.namn.split(',')[0].toLowerCase())
+  const till = forslag.length - namn.length
+  return uppraknade(till > 0 ? [...namn, `${till}\u00a0till`] : namn)
+}
+
 // ─── Listan ───────────────────────────────────────────────────────────────────
 
 export type Packfilter = 'min' | 'alla' | 'gemensamt'
@@ -286,14 +319,27 @@ export function dubblettSvar(d: Dubblett): string {
   return dubblettAntal(d) === 2 ? 'Ja, båda behövs' : 'Ja, alla behövs'
 }
 
+function dubblettDelar(d: Dubblett): { sort: string; antal: number; fraga: string } {
+  const antal = dubblettAntal(d)
+  return {
+    sort: d.etikett.charAt(0).toUpperCase() + d.etikett.slice(1),
+    antal,
+    fraga: antal === 2 ? 'Behövs båda?' : `Behövs alla ${ANTALORD[antal] ?? antal}?`,
+  }
+}
+
+/** Frågan i en rad: "Kök: 2 i listan. Behövs båda?" Vem som tar med vad står i dubblettText. */
+function dubblettKort(d: Dubblett): string {
+  const { sort, antal, fraga } = dubblettDelar(d)
+  return `${sort}: ${antal} i listan. ${fraga}`
+}
+
 /**
  * Frågan om en dubblett, till exempel "Kök: Anna och Oscar tar med ett var. Behövs båda?". Rader som ingen tar med
  * ännu sägs för sig.
  */
 export function dubblettText(d: Dubblett, namn: ReadonlyMap<string, string>): string {
-  const sort = d.etikett.charAt(0).toUpperCase() + d.etikett.slice(1)
-  const antal = dubblettAntal(d)
-  const fraga = antal === 2 ? 'Behövs båda?' : `Behövs alla ${ANTALORD[antal] ?? antal}?`
+  const { sort, antal, fraga } = dubblettDelar(d)
   const barare = [...new Set(d.rader.flatMap((r) => (r.bars_av ? [namn.get(r.bars_av) ?? 'Någon'] : [])))]
   const utan = d.rader.filter((r) => !r.bars_av).reduce((n, r) => n + Math.max(1, r.antal), 0)
   const resten = utan === 0 ? '' : `, och ${utan === 1 ? 'en till' : `${ANTALORD[utan] ?? utan} till`} har ingen tagit på sig`

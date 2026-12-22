@@ -147,13 +147,13 @@ Filer, funktioner och beteenden som nämns är **[Kod]** (verifierat i koden). M
 
 ### 1.6 Det som saknas, överst och kort
 
-- [ ] **Steg 1.6 är klart**
+- [x] **Steg 1.6 är klart**
 - **Vad:** En rad ovanför listan när något saknas: en gemensam sak ingen tar med, en möjlig dubblett eller något en grupp brukar behöva.
 - **Varför:** Rutan Det gruppen behöver är hög och hamnar under listan efter 1.1.
 - **Hur:** Visa en sak i taget, i den ordningen, med samma knappar som i dag. Förslagen blir "Saknas i listan: kök, gas och vattenfilter" med Visa, som öppnar dagens förslag i en panel. Räkningen av gasen (`medGas`) ändras inte.
 - **Filer:** `komponenter/Gruppbehov.tsx`, `sidor/TurPackning.tsx`, `logik/packlista.ts` (vilken som visas, med test)
 - **Databas:** Nej
-- **Beroenden:** 1.1, 1.3
+- **Beroenden:** 1.1
 - **Prioritet, insats, risk:** P1, M, låg
 - **Klart när:** Raden är högst 72 px hög, försvinner när inget saknas och alla frågor från dagens ruta går att besvara.
 - **Verifiera:** En tur med två kök och en gemensam sak utan bärare. En tur där inget saknas.
