@@ -132,7 +132,7 @@ Filer, funktioner och beteenden som nämns är **[Kod]** (verifierat i koden). M
 
 ### 1.5 Startvikten som en siffra
 
-- [ ] **Steg 1.5 är klart**
+- [x] **Steg 1.5 är klart**
 - **Vad:** Min startvikt står stort ovanför listan med Bas, Förbrukning och Mat under. Ett tryck visar resten och gruppens vikter.
 - **Varför:** Siffran är liten, och fem uppgifter står i en löpande mening.
 - **Hur:** Gör om `Packsummering` till en låg rad. Flytta kategorierna och de andra personerna till en `Panel`, med de fem tyngsta sakerna. Varje sak där öppnar radens panel. "minst" och "vikter saknas" är kvar. På dator står vikten till höger om listan.

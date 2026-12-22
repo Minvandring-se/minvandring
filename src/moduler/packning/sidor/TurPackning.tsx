@@ -13,13 +13,15 @@ import { useBockar } from '@/moduler/packning/hookar/useBockar'
 import { arBockad, bockfelText, medBockar } from '@/moduler/packning/logik/bockar'
 import { LAGE_PARAM, lasPacklage, sparaPacklage, valtLage, type Packningslage } from '@/moduler/packning/logik/packlage'
 import { privataVikter } from '@/moduler/packning/logik/alltidMed'
+import { ViktPanel } from '@/moduler/packning/komponenter/ViktPanel'
+import { tyngst } from '@/moduler/packning/logik/vikt'
 import { RadPanel } from '@/moduler/packning/komponenter/RadPanel'
 import { SparaSomMall } from '@/moduler/packning/komponenter/SparaSomMall'
 import { ValjEgenModell } from '@/moduler/packning/komponenter/ValjEgenModell'
 import { useTur, viktPerDeltagare, kanAndra as rollKanAndra } from '@/moduler/turer'
 import { Button } from '@/components/ui/button'
 import { Delval, type Del } from '@/components/ui/delval'
-import { matdagar, matviktPerDeltagare, useMatplan } from '@/moduler/mat'
+import { harReservmat, matdagar, matviktPerDeltagare, useMatplan } from '@/moduler/mat'
 import {
   dubbletterBehovs,
   laggTillPackrader,
@@ -48,10 +50,12 @@ import {
   statusKarta,
   statusnyckel,
   utanBarare,
+  viktrader,
 } from '@/moduler/packning/logik/packlista'
 import type { PackradRad } from '@/lib/typer'
 import { arstidFor } from '@/lib/arstid'
 import { useDetaljParam } from '@/hooks/useDetaljParam'
+import { useMinBredd } from '@/hooks/useMinBredd'
 
 const LAGEN: readonly Del<Packningslage>[] = [
   { nyckel: 'planera', namn: 'Planera' },
@@ -99,6 +103,8 @@ function Packvy({ lista, hamtad, laddaOm }: { lista: Packlista; hamtad: number; 
   const behov = useDetaljParam('saknas')
   // Saken som är öppen i Planera. Finns den inte kvar, till exempel när någon tog bort den, visas ingen panel.
   const radParam = useDetaljParam('rad')
+  // Vikterna, från startvikten i Planera. Öppnas en sak därifrån går bakåtknappen tillbaka till vikterna.
+  const viktParam = useDetaljParam('vikt')
   // Läget står i adressen, och valet sparas per tur på enheten. Utan något att packa finns bara Planera.
   const [parametrar, setParametrar] = useSearchParams()
   const { hash, state } = useLocation()
@@ -119,13 +125,16 @@ function Packvy({ lista, hamtad, laddaOm }: { lista: Packlista; hamtad: number; 
     const matvikt = mat.lage.lage === 'klar' ? matviktPerDeltagare(mat.lage.plan, mat.lage.plan.matdeltagare, dagar) : new Map<string, number>()
     const privat = privataVikter(alltidMedITur.lage.lage === 'klar' ? alltidMedITur.lage.data.summor : new Map(), mittId, egnaSaker)
     const vikter = viktPerDeltagare(rader, status, deltagare, matvikt, privat)
+    const vrader = viktrader(rader, status)
     // Den egna raden först, sedan gruppen i deltagarlistans ordning.
     return [...deltagare]
       .sort((a, b) => Number(b.id === mittId) - Number(a.id === mittId))
       .filter((d) => d.typ === 'person' || (vikter.get(d.id)?.vikt.start ?? 0) > 0)
       .map((d) => ({
         id: d.id,
-        namn: d.id === mittId ? `${d.namn} (du)` : d.namn,
+        namn: d.namn,
+        jag: d.id === mittId,
+        tyngst: tyngst(vrader, { id: d.id, typ: d.typ, matandel: null }, 5).map((t) => ({ rad: rader[t.plats], vikt: t.vikt })),
         vikt: vikter.get(d.id)!.vikt,
         kategorier: vikter.get(d.id)!.kategorier,
         packat: d.id === mittId ? { packat: packat(rader, statusMap, d).packat + packadeEgna.size, totalt: packat(rader, statusMap, d).totalt + (egnaSaker?.length ?? 0) } : packat(rader, statusMap, d),
@@ -156,16 +165,24 @@ function Packvy({ lista, hamtad, laddaOm }: { lista: Packlista; hamtad: number; 
     setParametrar(p, { replace: true, state })
   }
 
+  function oppnaRad(r: PackradRad) {
+    setFel(null)
+    radParam.oppna(r.id)
+  }
+
   function visaBehov() {
     setFel(null)
     behov.oppna('1')
   }
 
   const oppenRad = lage === 'planera' ? rader.find((r) => r.id === radParam.id) : undefined
+  // Från xl står vikterna bredvid listan och behöver ingen panel.
+  const bred = useMinBredd(80)
+  const matinfo = { mat: mat.lage.lage, reservmat: mat.lage.lage === 'klar' && harReservmat(mat.lage.plan, dagar) }
   const feltext = fel ?? (bockfel.length > 0 ? bockfelText(bockfel) : null)
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       {kanPacka && <Delval etikett="Läge" delar={LAGEN} vald={lage} onValj={bytLage} />}
 
       {lage === 'packa' && mittId ? (
@@ -194,11 +211,11 @@ function Packvy({ lista, hamtad, laddaOm }: { lista: Packlista; hamtad: number; 
           egnaSaker={egnaSaker ?? []}
           saknas={saknas}
           onTaMed={taMed}
-          onOppnaRad={(r) => {
-            setFel(null)
-            radParam.oppna(r.id)
-          }}
+          onOppnaRad={oppnaRad}
+          bred={bred}
+          matinfo={matinfo}
           onVisaBehov={visaBehov}
+          onVisaVikt={() => viktParam.oppna('1')}
           onOppna={setPanel}
         />
       )}
@@ -239,6 +256,10 @@ function Packvy({ lista, hamtad, laddaOm }: { lista: Packlista; hamtad: number; 
             behov.stang()
           }}
         />
+      )}
+
+      {viktParam.id && !oppenRad && lage === 'planera' && !bred && rader.length > 0 && (
+        <ViktPanel personer={personvikter} {...matinfo} onOppnaRad={oppnaRad} onStang={viktParam.stang} />
       )}
 
       {oppenRad && (
