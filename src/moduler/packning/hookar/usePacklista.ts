@@ -3,7 +3,10 @@ import type { NyPackrad } from '@/moduler/packning/logik/packlista'
 import type { NyaRader, Vemandring } from '@/moduler/packning/logik/behov'
 import type { Byte, Modell } from '@/moduler/packning/logik/byt'
 import type { Radandring } from '@/moduler/packning/logik/radandring'
+import { useProvaIgen } from '@/hooks/useUppkopplad'
+import { RESERV_MS } from '@/lib/hamtaMedReserv'
 import { samla } from '@/lib/samla'
+import { lasTur, sparaDel, telefonen } from '@/lib/utanNat'
 import { supabase } from '@/lib/supabase'
 import type { Forradssak, PackradRad, PackstatusRad } from '@/lib/typer'
 import type { SakVarden } from '@/moduler/utrustning'
@@ -17,7 +20,13 @@ export type Packlage =
   | { lage: 'laddar' }
   | { lage: 'fel' }
   /** hamtad är när hämtningen började (performance.now()), så att en nyare bock inte skrivs över av den. */
-  | { lage: 'klar'; lista: Packlista; hamtad: number }
+  | {
+      lage: 'klar'
+      lista: Packlista
+      hamtad: number
+      /** När listan sparades på telefonen, när det är den kopian som visas. */
+      sparad: string | null
+    }
 
 /** Det som skiljer två storlekar av samma modell åt. */
 const VERSION = 'produkter(version, underkategori, egenskaper)'
@@ -34,16 +43,27 @@ async function hamtaPacklista(turId: string): Promise<Packlista | null> {
   return { rader: rader.data as unknown as PackradRad[], status: status.data as unknown as PackstatusRad[] }
 }
 
+/** Packlistan som ligger på telefonen. hamtad är 0, så att det man bockar av alltid gäller före den. */
+function sparat(anvandarId: string, turId: string): Packlage | null {
+  const l = lasTur(telefonen(), anvandarId, turId)?.lista
+  return l ? { lage: 'klar', lista: { rader: l.rader, status: l.status }, hamtad: 0, sparad: l.hamtad } : null
+}
+
 /**
  * Turens packlista. Hämtas igen när någon i turen ändrar en rad eller en bock, så att alla ser samma lista. Många
  * ändringar i följd ger en hämtning. laddaOm hämtar allt igen efter en egen ändring.
+ *
+ * Listan sparas på telefonen när turen är sparad där (TurRam). Utan nät visas den kopian, och appen provar igen tills
+ * den når databasen. Visar turens ram redan sin kopia (turenSparad) väntar listan inte på nätet en gång till.
  */
-export function usePacklista(turId: string): { lage: Packlage; laddaOm: () => Promise<void> } {
+export function usePacklista(turId: string, anvandarId: string, turenSparad = false): { lage: Packlage; laddaOm: () => Promise<void> } {
   const [lage, setLage] = useState<Packlage>({ lage: 'laddar' })
 
   // Hämtningarna numreras i den ordning de började. De kan bli klara i en annan ordning, och en äldre får aldrig skriva
   // över en nyare som redan visas.
   const nummer = useRef({ senaste: 0, visad: 0 })
+  // Bara läget när listan öppnas spelar roll.
+  const kopiaDirekt = useRef(turenSparad)
 
   const hamta = useCallback(
     async (bakgrund: boolean) => {
@@ -54,15 +74,22 @@ export function usePacklista(turId: string): { lage: Packlage; laddaOm: () => Pr
       if (min <= n.visad) return
       n.visad = min
       // Går en hämtning i bakgrunden inte fram står listan kvar som den är.
-      setLage((forut) => (lista ? { lage: 'klar', lista, hamtad } : bakgrund && forut.lage === 'klar' ? forut : { lage: 'fel' }))
+      if (lista) {
+        sparaDel(telefonen(), anvandarId, turId, { lista: { ...lista, hamtad: new Date().toISOString() } })
+        setLage({ lage: 'klar', lista, hamtad, sparad: null })
+        return
+      }
+      setLage((forut) => (forut.lage === 'klar' && (bakgrund || forut.sparad) ? forut : (sparat(anvandarId, turId) ?? { lage: 'fel' })))
     },
-    [turId],
+    [turId, anvandarId],
   )
   const laddaOm = useCallback(() => hamta(false), [hamta])
 
   useEffect(() => {
     const n = nummer.current
-    void hamta(false)
+    queueMicrotask(() => void hamta(false))
+    // På ett långsamt nät visas det sparade tills svaret kommer.
+    const reserv = window.setTimeout(() => setLage((forut) => (forut.lage === 'laddar' ? (sparat(anvandarId, turId) ?? forut) : forut)), navigator.onLine && !kopiaDirekt.current ? RESERV_MS : 0)
     const andring = samla(() => void hamta(true))
     const kanal = supabase
       ?.channel(`packlista-${turId}`)
@@ -72,10 +99,13 @@ export function usePacklista(turId: string): { lage: Packlage; laddaOm: () => Pr
     return () => {
       // En hämtning som är på väg hör till turen man lämnade.
       n.visad = n.senaste
+      window.clearTimeout(reserv)
       andring.avbryt()
       if (kanal) supabase?.removeChannel(kanal)
     }
-  }, [turId, hamta])
+  }, [turId, anvandarId, hamta])
+
+  useProvaIgen(lage.lage === 'klar' && lage.sparad !== null, () => void hamta(true))
 
   return { lage, laddaOm }
 }

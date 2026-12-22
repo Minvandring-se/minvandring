@@ -25,9 +25,9 @@ import type { DeltagareRad, Etapp, Tur } from '@/lib/typer'
  * ruta att bocka i på papper och rader där vikten saknas. Appens ram och knapparna skrivs inte ut.
  */
 export function TurUtskrift() {
-  const { tur, deltagare } = useTur()
+  const { tur, deltagare, mittUserId } = useTur()
   const etapper = useEtapper(tur.id)
-  const pack = usePacklista(tur.id)
+  const pack = usePacklista(tur.id, mittUserId)
   const mat = useMatplan(tur.id)
   // Tiden när sidan öppnades. Kopian visar inget som ändras efter det, så den räknas inte om.
   const [nu] = useState(() => new Date())

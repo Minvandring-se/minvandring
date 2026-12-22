@@ -3,6 +3,11 @@ import { Outlet, useLocation, useParams } from 'react-router'
 import { useApp } from '@/hooks/useApp'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
+import { SparatNotis } from '@/components/app/SparatNotis'
+import { useProvaIgen } from '@/hooks/useUppkopplad'
+import { hamtaMedReserv } from '@/lib/hamtaMedReserv'
+import { glomTur, lasTur, sparaTur, telefonen } from '@/lib/utanNat'
+import { lokaltDatum } from '@/moduler/turer/logik/turlista'
 import { Tillbaka } from '@/moduler/turer/komponenter/Tillbaka'
 import type { TurKontext } from '@/moduler/turer/komponenter/turKontext'
 import { TurHuvud, Turrad, TurVerktyg } from '@/moduler/turer/komponenter/TurHuvud'
@@ -56,6 +61,8 @@ function Ram({ id }: { id: string | undefined }) {
   const [deltagare, setDeltagare] = useState<DeltagareRad[]>([])
   // Sant när profilens kostbehov just började visas i turen, för att man själv öppnade den efter att ha lagts till.
   const [profilkostVisas, setProfilkostVisas] = useState(false)
+  // När turen sparades på telefonen, när det är den kopian som visas.
+  const [sparad, setSparad] = useState<string | null>(null)
   const aktiv = aktivTurdel(pathname)
   // Ändra i turens huvud (?andra=1) och Välj datum i Nästa steg (?datum=1) öppnar samma lilla ruta.
   const andra = useDetaljParam('andra')
@@ -68,18 +75,41 @@ function Ram({ id }: { id: string | undefined }) {
     if (rader) setDeltagare(rader)
   }, [id])
 
-  const visa = useCallback((svar: Awaited<ReturnType<typeof hamtaTur>>) => {
-    setDeltagare(svar.deltagare)
-    setTur(svar.tur)
-  }, [])
+  /** Hämtar turen, med kopian på telefonen i reserv. */
+  const hamta = useCallback(
+    () =>
+      hamtaMedReserv({
+        hamta: async () => {
+          // Döljningen tas bort innan delsidorna hämtar kostbehoven, eftersom de visas först när turen är hämtad.
+          const [svar, visas] = await Promise.all([hamtaTur(id), arUuid(id) ? visaProfilkostITur(id) : false])
+          return svar.tur === 'fel' ? null : { ...svar, visas }
+        },
+        sparat: () => lasTur(telefonen(), mittUserId, id ?? ''),
+        onNytt: ({ tur, deltagare, visas }) => {
+          // Turen finns inte längre, eller så är man inte med i den. Då ska den inte ligga kvar på telefonen heller.
+          if (tur === 'saknas') glomTur(telefonen(), mittUserId, id ?? '')
+          setProfilkostVisas(visas)
+          setDeltagare(deltagare)
+          setTur(tur)
+          setSparad(null)
+        },
+        onSparat: (s) => {
+          setDeltagare(s.deltagare)
+          setTur(s.tur)
+          setSparad(s.hamtad)
+        },
+        onFel: () => setTur('fel'),
+      }),
+    [id, mittUserId],
+  )
 
+  useEffect(() => hamta(), [hamta])
+  useProvaIgen(sparad !== null, hamta)
+
+  // Kopian på telefonen följer med när turen ändras. Packlistan sparas av usePacklista.
   useEffect(() => {
-    // Döljningen tas bort innan delsidorna hämtar kostbehoven, eftersom de visas först när turen är hämtad.
-    Promise.all([hamtaTur(id), arUuid(id) ? visaProfilkostITur(id) : false]).then(([svar, visas]) => {
-      setProfilkostVisas(visas)
-      visa(svar)
-    })
-  }, [id, visa])
+    if (typeof tur === 'object' && sparad === null) sparaTur(telefonen(), mittUserId, tur, deltagare, new Date(), lokaltDatum())
+  }, [tur, deltagare, sparad, mittUserId])
 
   const delnamn = turdel(aktiv).namn
   useSidtitel(typeof tur === 'object' ? (aktiv === 'oversikt' ? tur.namn : `${delnamn} · ${tur.namn}`) : tur === undefined ? 'Hämtar turen' : 'Tur')
@@ -111,7 +141,7 @@ function Ram({ id }: { id: string | undefined }) {
           vad="turen"
           onForsokIgen={() => {
             setTur(undefined)
-            hamtaTur(id).then(visa)
+            hamta()
           }}
         />
       </div>
@@ -123,6 +153,7 @@ function Ram({ id }: { id: string | undefined }) {
     deltagare,
     minRoll: minDeltagare?.roll ?? null,
     mittUserId,
+    sparad,
     setTur,
     uppdateraDeltagare,
   }
@@ -151,7 +182,7 @@ function Turvy({
   andra: ReturnType<typeof useDetaljParam>
   datum: ReturnType<typeof useDetaljParam>
 }) {
-  const { tur, deltagare, minRoll, mittUserId, setTur } = kontext
+  const { tur, deltagare, minRoll, mittUserId, sparad, setTur } = kontext
   const prickar = useFlikprickar(tur, deltagare, minRoll, mittUserId, aktiv)
   const minDeltagare = deltagare.find((d) => d.user_id === mittUserId)
 
@@ -164,6 +195,11 @@ function Turvy({
         ) : (
           <Turrad tur={tur} bytTill={aktiv === 'mat' ? '/matplanering' : '/turer'} className="order-1 sm:order-2" />
         ))}
+      {sparad && (
+        <div className="order-3">
+          <SparatNotis hamtad={sparad} />
+        </div>
+      )}
       {profilkostVisas && minDeltagare && (
         <div className="order-3">
           <ProfilkostVisas deltagareId={minDeltagare.id} onKlar={onProfilkostKlar} />

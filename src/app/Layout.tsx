@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router'
 import { Logotyp } from '@/components/Logotyp'
 import { Sidfot } from '@/app/Sidfot'
 import { Button } from '@/components/ui/button'
-import { useSession } from '@/moduler/konto'
+import { loggaUt, useSession } from '@/moduler/konto'
 import { arAppsida, arOppenSida } from '@/lib/navigering'
 import { supabase } from '@/lib/supabase'
 import { cn, menyBredd } from '@/lib/utils'
@@ -32,7 +32,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <Link to="/installningar" className="flex h-11 items-center px-2 text-sm font-medium hover:underline">
               Inställningar
             </Link>
-            <Button variant="ghost" className="px-3" onClick={() => supabase?.auth.signOut()}>
+            <Button variant="ghost" className="px-3" onClick={() => void loggaUt()}>
               Logga ut
             </Button>
           </div>

@@ -6,7 +6,7 @@ import { Sektion } from '@/components/ui/sektion'
 import { useApp } from '@/hooks/useApp'
 import { useSidtitel } from '@/hooks/useSidtitel'
 import { KONTAKT_MEJL } from '@/lib/kontakt'
-import { supabase } from '@/lib/supabase'
+import { loggaUt } from '@/moduler/konto/hookar/loggaUt'
 import { ProfilKostbehov } from '@/moduler/mat'
 import { AlltidMedLista } from '@/moduler/packning'
 import { Mejlval } from '@/moduler/konto/komponenter/Mejlval'
@@ -23,8 +23,8 @@ export function Installningar() {
   const { anvandarId, epost } = useApp()
   useSidtitel('Inställningar')
 
-  async function loggaUt() {
-    await supabase?.auth.signOut()
+  async function loggaUtOchGaHem() {
+    await loggaUt()
     navigate('/', { replace: true })
   }
 
@@ -55,7 +55,7 @@ export function Installningar() {
         </div>
       </Sektion>
       <div className="space-y-4 border-t border-border pt-6">
-        <Button variant="outline" onClick={loggaUt}>
+        <Button variant="outline" onClick={() => void loggaUtOchGaHem()}>
           <LogOut className="size-4" aria-hidden />
           Logga ut
         </Button>

@@ -51,3 +51,11 @@ export function laggTillDagar(iso: string, dagar: number): string {
  */
 export const DATUM_MIN = '1900-01-01'
 export const DATUM_MAX = '2099-12-31'
+
+/** När något hände, för texten "sparat på telefonen, från …": "i dag kl. 09.54" eller "20 december kl. 18.02". */
+export function klockslag(iso: string, nu: Date = new Date()): string {
+  const d = new Date(iso)
+  const tid = `kl. ${String(d.getHours()).padStart(2, '0')}.${String(d.getMinutes()).padStart(2, '0')}`
+  if (d.toDateString() === nu.toDateString()) return `i dag ${tid}`
+  return `${d.toLocaleDateString('sv-SE', { day: 'numeric', month: 'long' })} ${tid}`
+}
