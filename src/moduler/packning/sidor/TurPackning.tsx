@@ -65,6 +65,12 @@ const LAGEN: readonly Del<Packningslage>[] = [
   { nyckel: 'packa', namn: 'Packa' },
 ]
 
+/** Vad läget är till för, under knapparna. */
+const LAGESTEXT: Record<Packningslage, string> = {
+  planera: 'Välj vad som ska med och se vikten.',
+  packa: 'Bocka av det du lägger i ryggsäcken.',
+}
+
 const FELTEXT = 'Det gick inte att spara. Kontrollera uppkopplingen och försök igen.'
 const UTAN_MODELL = 'Raderna ligger i packlistan, men din egen sak sparades inte. Tryck på raden och välj din.'
 const TAMED_FEL = 'Det gick inte att ta med saken. Kanske har någon annan redan tagit den. Kontrollera uppkopplingen och försök igen.'
@@ -204,7 +210,12 @@ function Packvy({ lista, hamtad, laddaOm }: { lista: Packlista; hamtad: number; 
 
   return (
     <div className="space-y-4 sm:space-y-5">
-      {kanPacka && <Delval etikett="Läge" delar={LAGEN} vald={lage} onValj={bytLage} />}
+      {kanPacka && (
+        <div className="space-y-1.5">
+          <Delval etikett="Läge" delar={LAGEN} vald={lage} onValj={bytLage} />
+          <p className="px-1 text-sm text-muted-foreground">{LAGESTEXT[lage]}</p>
+        </div>
+      )}
 
       {lage === 'packa' && mittId ? (
         <PackaVy
