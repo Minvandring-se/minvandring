@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { raddelar } from './forradsrad'
+import { listnamn, raddelar, versionstext } from './forradsrad'
 import type { ForradsProdukt, Forradssak } from '@/lib/typer'
 
 function produkt(delar: Partial<ForradsProdukt>): ForradsProdukt {
@@ -54,5 +54,23 @@ describe('raddelar', () => {
 
   it('en egen sak utan katalog visar bara underkategorin', () => {
     expect(raddelar(sak({ produkt_id: null, namn: 'Kåsa', kategori: 'kok', underkategori: 'kasa' }), null, null)).toEqual(['Kåsa och mugg'])
+  })
+})
+
+describe('version och storlek i packlistan', () => {
+  it('skiljer två storlekar av samma modell åt', () => {
+    expect(versionstext({ namn: 'Fjällräven Abisko Three Seasons', produkter: produkt({ version: 'Long', underkategori: 'sovsack' }) })).toBe('Long')
+  })
+
+  it('visar herr eller dam och storleken för kläder, och tar bort M sist i namnet', () => {
+    const jacka = { namn: 'Fjällräven Keb Jacket M', storlek: 'L', produkter: produkt({ underkategori: 'regnklader', egenskaper: { kon: 'herr' } }) }
+    expect(versionstext(jacka)).toBe('Herr · L')
+    expect(listnamn(jacka)).toBe('Fjällräven Keb Jacket')
+  })
+
+  it('säger inget om One Size eller en egen sak', () => {
+    expect(versionstext({ namn: 'Stavar', produkter: produkt({ version: 'One Size', underkategori: 'stavar' }) })).toBeNull()
+    expect(versionstext({ namn: 'Min kåsa M', storlek: 'M', produkter: null })).toBeNull()
+    expect(listnamn({ namn: 'Min kåsa M', produkter: null })).toBe('Min kåsa M')
   })
 })

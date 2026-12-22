@@ -1,12 +1,38 @@
 // Raden under namnet i förrådets lista: bara det som tillför något. Allt finns kvar i den utfällda delen.
 // Rena funktioner utan databas.
 import { kategoriFor, underkategoriFor } from './forrad'
-import { konEtikett } from './kladstorlek'
+import { konEtikett, utanKon } from './kladstorlek'
 import { arKlader } from './produktegenskaper'
-import type { Forradssak } from '@/lib/typer'
+import type { ForradsProdukt, Forradssak } from '@/lib/typer'
 
 /** Versioner som inte säger något i listan. */
 const TOMMA_VERSIONER = /^(one size|onesize|en storlek|os)$/i
+
+/** Det som behövs för att skilja två storlekar av samma modell åt. */
+export interface MedVersion {
+  namn: string
+  storlek?: string | null
+  produkter?: Pick<ForradsProdukt, 'version' | 'underkategori' | 'egenskaper'> | null
+}
+
+/** Versionen (inte One Size eller samma som kön), och kön och ens storlek för kläder ur katalogen. */
+function versionsdelar({ storlek, produkter: p }: MedVersion): string[] {
+  if (!p) return []
+  const klader = arKlader(p.underkategori)
+  const kon = klader ? konEtikett(p.egenskaper) : null
+  const version = p.version && !TOMMA_VERSIONER.test(p.version.trim()) && p.version !== kon ? p.version : null
+  return [version, kon, klader ? storlek : null].filter((d): d is string => !!d)
+}
+
+/** Versionen och storleken i en rad, till exempel "Long" eller "Herr · L", eller null när inget skiljer. */
+export function versionstext(sak: MedVersion): string | null {
+  return versionsdelar(sak).join(' · ') || null
+}
+
+/** Namnet i en lista: för kläder ur katalogen utan M eller W sist, eftersom det läses som storleken. */
+export function listnamn({ namn, produkter }: MedVersion): string {
+  return produkter && arKlader(produkter.underkategori) ? utanKon(namn) : namn
+}
 
 /**
  * Delarna i raden under namnet, i ordning: underkategorin (inte när gruppens rubrik redan säger den), versionen (inte
@@ -16,10 +42,6 @@ const TOMMA_VERSIONER = /^(one size|onesize|en storlek|os)$/i
 export function raddelar(sak: Forradssak, kok: string | null, gruppRubrik: string | null): string[] {
   const under = underkategoriFor(sak.kategori, sak.underkategori)?.etikett ?? kategoriFor(sak.kategori).etikett
   const p = sak.produkter
-  const klader = !!p && arKlader(p.underkategori)
-  const kon = klader ? konEtikett(p.egenskaper) : null
-  const storlek = klader ? (sak.storlek ?? null) : null
-  const version = p?.version && !TOMMA_VERSIONER.test(p.version.trim()) && p.version !== kon ? p.version : null
   const marke = p?.marke && !sak.namn.toLowerCase().startsWith(p.marke.toLowerCase()) ? p.marke : null
-  return [under === gruppRubrik ? null : under, version, kon, storlek, kok, marke].filter((d): d is string => !!d)
+  return [under === gruppRubrik ? null : under, ...versionsdelar(sak), kok, marke].filter((d): d is string => !!d)
 }

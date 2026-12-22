@@ -20,7 +20,7 @@ export interface Radfalt {
   gemensam: boolean
 }
 
-export type Radandring = Partial<Pick<PackradRad, 'antal' | 'vikt_g' | 'typ' | 'bars_av' | 'alla' | 'gemensam'>> & { storlek?: null }
+export type Radandring = Partial<Pick<PackradRad, 'antal' | 'vikt_g' | 'typ' | 'bars_av' | 'alla' | 'gemensam'>> & { storlek?: string | null }
 
 export function radfaltFran(rad: PackradRad): Radfalt {
   return {

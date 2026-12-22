@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Panel } from '@/components/ui/panel'
 import { Valchips } from '@/components/ui/valchips'
-import { formateraVikt, kategoriFor } from '@/moduler/utrustning'
+import { formateraVikt, kategoriFor, listnamn, versionstext } from '@/moduler/utrustning'
 import { vikterSaknas, type Kategorivikt, type Startvikt } from '@/moduler/packning/logik/vikt'
 import type { PackradRad } from '@/lib/typer'
 import { hallIhop } from '@/lib/texter'
@@ -93,7 +93,7 @@ export function Viktuppgifter({ personer, mat, reservmat, onOppnaRad }: Props) {
                 >
                   <span className="line-clamp-2 min-w-0 [overflow-wrap:normal]">
                     {rad.antal > 1 && `${rad.antal} × `}
-                    {hallIhop(rad.namn.replaceAll('-', '‑'))}
+                    {hallIhop([listnamn(rad), versionstext(rad)].filter(Boolean).join(', ').replaceAll('-', '‑'))}
                   </span>
                   <span className="shrink-0 text-sm tabular-nums">{formateraVikt(g)}</span>
                 </button>

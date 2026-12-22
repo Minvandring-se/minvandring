@@ -20,6 +20,7 @@ export { matcharSok } from './logik/forradslista'
 // Används av packning.
 export { granskning } from './logik/granskning'
 // Används av packning.
+export { listnamn, versionstext } from './logik/forradsrad'
 export { konEtikett, utanKon } from './logik/kladstorlek'
 // Används av jamfor, packning.
 export { arKlader, egenskaperFor, visaEgenskaper } from './logik/produktegenskaper'

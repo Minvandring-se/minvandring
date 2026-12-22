@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Panel } from '@/components/ui/panel'
 import { Select } from '@/components/ui/select'
-import { formateraVikt, TYPVAL, typEfterVal } from '@/moduler/utrustning'
+import { formateraVikt, listnamn, versionstext, TYPVAL, typEfterVal } from '@/moduler/utrustning'
 import { ALLA, INGEN, MAX_PACKANTAL, radfaltFran, tolkaRadfalt, type Radandring, type Radfalt } from '@/moduler/packning/logik/radandring'
 import { tolkaVikt, visaTolkning } from '@/moduler/packning/logik/viktfalt'
 import type { DeltagareRad, PackradRad, PackstatusRad } from '@/lib/typer'
@@ -62,7 +62,12 @@ export function RadPanel({
     <Panel
       etikett={rad.namn}
       onStang={onStang}
-      rubrik={<h2 className="text-2xl break-words">{hallIhop(rad.namn)}</h2>}
+      rubrik={
+        <div>
+          <h2 className="text-2xl break-words">{hallIhop(listnamn(rad))}</h2>
+          {versionstext(rad) && <p className="text-sm text-muted-foreground">{versionstext(rad)}</p>}
+        </div>
+      }
       fot={
         kanAndra || fel ? (
           <div className="space-y-3">
@@ -93,7 +98,7 @@ export function RadPanel({
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted p-3">
             <p className="min-w-0 flex-1 text-sm">
               <span className="block text-muted-foreground">Din modell</span>
-              <span className="font-medium break-words">{min?.namn ? hallIhop(`${min.namn}${min.vikt_g === null ? '' : `, ${formateraVikt(min.vikt_g)}`}`) : 'Inte vald'}</span>
+              <span className="font-medium break-words">{min?.namn ? hallIhop([min.namn, versionstext({ namn: min.namn, produkter: min.produkter }), min.vikt_g === null ? null : formateraVikt(min.vikt_g)].filter(Boolean).join(', ')) : 'Inte vald'}</span>
             </p>
             {valjKnapp}
           </div>
