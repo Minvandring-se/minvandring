@@ -1,6 +1,6 @@
 // Det som sparas på telefonen så att packlistan går att öppna utan nät: turen, deltagarna, packlistan och vikterna för
 // ens kommande turer. Bara den inloggades egna turer, och allt raderas vid utloggning, när ett annat konto loggar in,
-// när man inte längre är med och när turen är slut. Alltid med sparas aldrig, bara summan av vikten.
+// när man inte längre är med och när turen är slut. Alltid med sparas aldrig, bara antalet och summan av vikten.
 //
 // Bockarna som väntar på nät ligger för sig (…:bockar), så att de inte försvinner när turen är slut innan de är sparade.
 import type { DeltagareRad, PackradRad, PackstatusRad, Tur } from '@/lib/typer'
@@ -20,6 +20,8 @@ export interface SparadTur {
   lista?: { rader: PackradRad[]; status: PackstatusRad[]; hamtad: string }
   /** Vikterna som inte går att räkna ur packlistan, i gram per deltagare. */
   vikter?: { mat: [string, number][] | null; privat: [string, number][] }
+  /** Hur många saker man har i Alltid med, så att appen bara säger att de saknas när det finns några. */
+  alltidMed?: number
 }
 
 /** En bock som ännu inte är sparad i databasen. */
@@ -33,6 +35,8 @@ export interface VantandeBock {
   /** Sakens namn. Sparas aldrig för Alltid med, som kan vara mediciner. */
   namn: string | null
   varde: boolean
+  /** Det som var sparat innan man tryckte. Samma som varde när man har bockat i och ur igen. */
+  fore?: boolean
 }
 
 const nyckel = (anvandarId: string, turId: string) => `${PREFIX}${anvandarId}:${turId}`
@@ -98,7 +102,7 @@ export function sparaTur(l: Lagring | null, anvandarId: string, tur: Tur, deltag
 }
 
 /** Sparar en del av en tur som redan är sparad, till exempel packlistan. Är turen inte sparad händer inget. */
-export function sparaDel(l: Lagring | null, anvandarId: string, turId: string, del: Partial<Pick<SparadTur, 'lista' | 'vikter'>>) {
+export function sparaDel(l: Lagring | null, anvandarId: string, turId: string, del: Partial<Pick<SparadTur, 'lista' | 'vikter' | 'alltidMed'>>) {
   const forut = lasTur(l, anvandarId, turId)
   if (l && forut) skriv(l, anvandarId, { ...forut, ...del })
 }
@@ -170,8 +174,8 @@ export function lasVantande(l: Lagring | null, anvandarId: string): VantandeBock
 export function laggTillVantande(l: Lagring | null, anvandarId: string, bock: VantandeBock) {
   if (!l || !anvandarId) return
   const k = nyckel(anvandarId, bock.turId) + BOCKAR
-  const { nyckel: n, turId, deltagareId, typ, id, varde } = bock
-  const sparas: VantandeBock = { nyckel: n, turId, deltagareId, typ, id, namn: typ === 'rad' ? bock.namn : null, varde }
+  const { nyckel: n, turId, deltagareId, typ, id, varde, fore } = bock
+  const sparas: VantandeBock = { nyckel: n, turId, deltagareId, typ, id, namn: typ === 'rad' ? bock.namn : null, varde, fore }
   skrivBockar(l, k, [...lasBockar(l, k).filter((b) => b.nyckel !== n), sparas])
 }
 

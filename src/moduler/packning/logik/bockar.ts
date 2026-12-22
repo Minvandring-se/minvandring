@@ -24,7 +24,7 @@ export type Svar = 'sparad' | 'natfel' | 'nekad'
 
 export interface Kolage {
   bockar: Bockar
-  /** Bockarna som inte gick fram och väntar på nät. */
+  /** Bockarna som inte gick fram och väntar på nät, också de som man har bockat i och ur igen. */
   vantar: readonly Bock[]
   /** Bockarna som databasen sa nej till. */
   fel: readonly Bock[]
@@ -72,6 +72,11 @@ export function skapaBockko(spara: (bock: Bock) => Promise<Svar>, minne: Bockmin
     onAndring()
   }
 
+  function lagg(bock: Bock) {
+    senaste.set(bock.nyckel, bock)
+    minne.laggTill(bock)
+  }
+
   async function skicka(nyckel: string): Promise<Svar> {
     pagar.add(nyckel)
     for (;;) {
@@ -80,7 +85,11 @@ export function skapaBockko(spara: (bock: Bock) => Promise<Svar>, minne: Bockmin
       if (stoppad) return svar
       if (svar === 'sparad') sparade.set(nyckel, { varde: bock.varde, sparad: nu() })
       // Tryckte man igen medan bocken var på väg skickas det nya värdet nu.
-      if (svar !== 'natfel' && senaste.get(nyckel)!.varde !== bock.varde) continue
+      const nasta = senaste.get(nyckel)!
+      if (svar !== 'natfel' && nasta.varde !== bock.varde) {
+        if (svar === 'sparad') lagg({ ...nasta, fore: bock.varde })
+        continue
+      }
       pagar.delete(nyckel)
       if (svar === 'natfel') utanNat.add(nyckel)
       else {
@@ -109,10 +118,11 @@ export function skapaBockko(spara: (bock: Bock) => Promise<Svar>, minne: Bockmin
     lage: () => lage,
     provaIgen,
     bocka(bock: Bock) {
-      senaste.set(bock.nyckel, bock)
+      // Väntar inget tryck på rutan sedan förut visade den det som är sparat.
+      const forra = senaste.get(bock.nyckel)
+      lagg({ ...bock, fore: forra ? forra.fore : !bock.varde })
       // Ett nytt försök med saken tar bort felet om den.
       nekade.delete(bock.nyckel)
-      minne.laggTill(bock)
       andrat()
       if (!pagar.has(bock.nyckel))
         void skicka(bock.nyckel).then((svar) => {
@@ -176,7 +186,15 @@ export function bockfelText(fel: readonly Pick<Bock, 'namn'>[]): string {
   return `${namn.length} bockar sparades inte: ${uppraknade(visas)}. ${slut}`
 }
 
-/** "1 bock sparas när du är uppkopplad igen." */
+/**
+ * Hur många saker som får ett nytt värde när bockarna sparas. Varje sak räknas en gång, och inte alls när man har bockat
+ * i och ur igen. Bocken skickas ändå, eftersom ett tidigare tryck kan ha kommit fram utan att svaret gjorde det.
+ */
+export function antalAndringar(vantar: readonly Pick<Bock, 'varde' | 'fore'>[]): number {
+  return vantar.filter((b) => b.varde !== b.fore).length
+}
+
+/** "1 ändring sparas när du är uppkopplad igen." */
 export function vantarText(antal: number): string {
-  return `${antal} ${antal === 1 ? 'bock' : 'bockar'} sparas när du är uppkopplad igen.`
+  return `${antal} ${antal === 1 ? 'ändring' : 'ändringar'} sparas när du är uppkopplad igen.`
 }

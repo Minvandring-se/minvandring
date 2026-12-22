@@ -79,7 +79,7 @@ export function Integritet() {
           <li>
             På din telefon eller dator: dina kommande turer med packlistan, deltagarnas namn och vikterna, så att du kan öppna
             packlistan utan nät, och det du bockar av tills det är sparat hos oss. Namnen på det du har i Alltid med sparas inte
-            där, bara den sammanlagda vikten.
+            där, bara antalet och den sammanlagda vikten.
           </li>
         </ul>
       </Avsnitt>

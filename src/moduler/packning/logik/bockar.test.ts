@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { arBockad, bockfelText, bocksvar, medBockar, skapaBockko, vantarText, type Bock, type Bockar, type Svar } from './bockar'
+import { antalAndringar, arBockad, bockfelText, bocksvar, medBockar, skapaBockko, vantarText, type Bock, type Bockar, type Svar } from './bockar'
 import type { PackstatusRad } from '@/lib/typer'
 
 const bock = (nyckel: string, varde: boolean): Bock => ({ nyckel, turId: 't', deltagareId: 'jag', typ: 'rad', id: nyckel, namn: `Sak ${nyckel}`, varde })
@@ -152,6 +152,30 @@ describe('bockar utan nät', () => {
     expect(k.telefonen()).toEqual([])
   })
 
+  it('räknas en gång per sak, och inte när man har bockat i och ur igen', async () => {
+    const k = kopp()
+    const antal = () => antalAndringar(k.ko.lage().vantar)
+    for (let i = 0; i < 101; i++) {
+      k.tryck('a', i % 2 === 0)
+      await k.skickat[i].svara('natfel')
+    }
+    expect(antal()).toBe(1)
+    k.tryck('a', false)
+    await k.skickat[101].svara('natfel')
+    expect(antal()).toBe(0)
+    // Den skickas ändå, eftersom ett tidigare tryck kan ha kommit fram.
+    expect(k.vantar()).toEqual(['a'])
+  })
+
+  it('räknar från det som sparades sist', async () => {
+    const k = kopp()
+    k.tryck('a', true)
+    k.tryck('a', false)
+    await k.skickat[0].svara('sparad')
+    await k.skickat[1].svara('natfel')
+    expect(antalAndringar(k.ko.lage().vantar)).toBe(1)
+  })
+
   it('slutar försöka när nätet inte svarar', async () => {
     const k = kopp([bock('a', true), bock('b', true)])
     void k.ko.provaIgen()
@@ -227,6 +251,6 @@ describe('texterna om bockar', () => {
   })
 
   it('säger hur många som väntar', () => {
-    expect([vantarText(1), vantarText(3)]).toEqual(['1 bock sparas när du är uppkopplad igen.', '3 bockar sparas när du är uppkopplad igen.'])
+    expect([vantarText(1), vantarText(3)]).toEqual(['1 ändring sparas när du är uppkopplad igen.', '3 ändringar sparas när du är uppkopplad igen.'])
   })
 })

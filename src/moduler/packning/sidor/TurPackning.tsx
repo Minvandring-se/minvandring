@@ -13,7 +13,7 @@ import { PlaneraVy, type Packpanel } from '@/moduler/packning/komponenter/Planer
 import { useProvaIgen, useUppkopplad } from '@/hooks/useUppkopplad'
 import { useAlltidMed, useAlltidMedITur } from '@/moduler/packning/hookar/useAlltidMed'
 import { useBockar } from '@/moduler/packning/hookar/useBockar'
-import { alltidMedNyckel, arBockad, bockfelText, medBockar } from '@/moduler/packning/logik/bockar'
+import { alltidMedNyckel, antalAndringar, arBockad, bockfelText, medBockar } from '@/moduler/packning/logik/bockar'
 import { LAGE_PARAM, lagesrad, lasPacklage, sparaPacklage, valtLage, type Packningslage } from '@/moduler/packning/logik/packlage'
 import { privataVikter } from '@/moduler/packning/logik/alltidMed'
 import { ViktPanel, type Matlage } from '@/moduler/packning/komponenter/ViktPanel'
@@ -112,7 +112,7 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
   const { bockar, bocka, vantar, fel: bockfel, stangFel: stangBockfel } = useBockar(mittUserId, tur.id)
   // Bara bockarna går att spara senare. Allt annat är stängt tills nätet är tillbaka och bockarna är sparade.
   const uppkopplad = useUppkopplad()
-  const utanNat = sparad || !uppkopplad || vantar > 0
+  const utanNat = sparad || !uppkopplad || vantar.length > 0
   const kanAndra = rollKanAndra(minRoll) && !utanNat
 
   const angraByte = useAngra()
@@ -144,7 +144,12 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
 
   // Maten och Alltid med går inte att räkna ur packlistan. Summorna sparas på telefonen och gäller tills de har hämtats, så
   // att startvikten inte tyst blir lägre utan nät.
-  const sparadeVikter = useMemo(() => lasTur(telefonen(), mittUserId, tur.id)?.vikter, [mittUserId, tur.id])
+  const kopia = useMemo(() => lasTur(telefonen(), mittUserId, tur.id), [mittUserId, tur.id])
+  const sparadeVikter = kopia?.vikter
+  const antalEgna = egnaSaker?.length
+  useEffect(() => {
+    if (antalEgna !== undefined) sparaDel(telefonen(), mittUserId, tur.id, { alltidMed: antalEgna })
+  }, [antalEgna, mittUserId, tur.id])
   const delar = [mat, alltidMed, alltidMedITur]
   useProvaIgen(delar.some((d) => d.lage.lage === 'fel') || forrad.saker === 'fel', () => {
     for (const d of delar) if (d.lage.lage === 'fel') void d.laddaOm()
@@ -237,11 +242,11 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
       {kanPacka && (
         <div className="space-y-1.5">
           <Delval etikett="Läge" delar={LAGEN} vald={lage} onValj={bytLage} />
-          <p role="status" className="px-1 text-sm text-muted-foreground">{lagesrad(lage, vantar, utanNat)}</p>
+          <p role="status" className="px-1 text-sm text-muted-foreground">{lagesrad(lage, antalAndringar(vantar), utanNat)}</p>
         </div>
       )}
       {/* Det kan vara mediciner, så det sparas aldrig på telefonen. */}
-      {mittId && (alltidMed.lage.lage === 'fel' || (sparad && egnaSaker === null)) && <p className="px-1 text-sm text-muted-foreground">Det du har i Alltid med visas när du har nät.</p>}
+      {mittId && kopia?.alltidMed !== 0 && (alltidMed.lage.lage === 'fel' || (sparad && egnaSaker === null)) && <p className="px-1 text-sm text-muted-foreground">Det du har i Alltid med visas när du har nät.</p>}
 
       {lage === 'packa' && mittId ? (
         <PackaVy

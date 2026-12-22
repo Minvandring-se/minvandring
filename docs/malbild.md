@@ -52,7 +52,7 @@ Under Byt finns antal, vikt, var saken bärs och Ta bort. Är ni flera finns ock
 | Bocka av sina egna saker | Lägga till, byta och ta bort |
 | Se vikterna som de var senast | Se vad andra har packat sedan dess |
 
-- Raden "3 bockar sparas när du är uppkopplad igen" syns bara när något väntar.
+- Raden "3 ändringar sparas när du är uppkopplad igen" syns bara när något väntar.
 - Har samma sak bockats på två telefoner gäller den bock som sparas sist, alltså den från telefonen som får nät sist.
 - Har raden tagits bort under tiden försvinner bocken utan fel.
 - Det som sparats på telefonen raderas när man loggar ut.
