@@ -94,6 +94,30 @@
   --color-person-g: #74492a;
   --color-person-h: #4a5a63;
   --color-person-foreground: #ffffff;
+  /*
+   * Kategorierna i utrustningen, dova nyanser ur fjällnaturen. kat är ytan i kategorins huvud, katmarke cirkeln bakom
+   * ikonen och katmarke-ikon ikonen. I ljust läge har ytan färgen och cirkeln är skogsgrön, i mörkt läge tvärtom.
+   * Vilken kategori som har vilken färg står i kategorifarg.ts. De betyder aldrig något, som ett fel eller en varning.
+   */
+  --color-kat-barrskog: #d1e1d7;
+  --color-kat-fjallhed: #e4e9d4;
+  --color-kat-fjallsjo: #dae8f3;
+  --color-kat-hjortron: #f3e4cd;
+  --color-kat-fjallback: #d9eaeb;
+  --color-kat-lav: #e3e9de;
+  --color-kat-sandsten: #f0e4da;
+  --color-kat-skiffer: #e1e6f0;
+  --color-kat-sten: #e7e6e2;
+  --color-katmarke-barrskog: #1f3d2e;
+  --color-katmarke-fjallhed: #1f3d2e;
+  --color-katmarke-fjallsjo: #1f3d2e;
+  --color-katmarke-hjortron: #1f3d2e;
+  --color-katmarke-fjallback: #1f3d2e;
+  --color-katmarke-lav: #1f3d2e;
+  --color-katmarke-sandsten: #1f3d2e;
+  --color-katmarke-skiffer: #1f3d2e;
+  --color-katmarke-sten: #1f3d2e;
+  --color-katmarke-ikon: #e8a33d;
 
   /* Skärmar från 1920 px, utöver Tailwinds egna brytpunkter (2xl är 1536 px). */
   --breakpoint-3xl: 120rem;
@@ -179,6 +203,25 @@ html[data-tema='mork'] {
   --color-person-g: #dfb991;
   --color-person-h: #b9c6cd;
   --color-person-foreground: #122019;
+  --color-kat-barrskog: #24302a;
+  --color-kat-fjallhed: #24302a;
+  --color-kat-fjallsjo: #24302a;
+  --color-kat-hjortron: #24302a;
+  --color-kat-fjallback: #24302a;
+  --color-kat-lav: #24302a;
+  --color-kat-sandsten: #24302a;
+  --color-kat-skiffer: #24302a;
+  --color-kat-sten: #24302a;
+  --color-katmarke-barrskog: #9ecaaf;
+  --color-katmarke-fjallhed: #bac498;
+  --color-katmarke-fjallsjo: #9bc3e6;
+  --color-katmarke-hjortron: #d6b991;
+  --color-katmarke-fjallback: #90c9d0;
+  --color-katmarke-lav: #b2c4ac;
+  --color-katmarke-sandsten: #e0b29e;
+  --color-katmarke-skiffer: #b4bcdf;
+  --color-katmarke-sten: #c0beb5;
+  --color-katmarke-ikon: #122019;
   --color-background: #0e1512;
   --color-foreground: #e8efe9;
   --color-card: #1b2620;
@@ -242,6 +285,25 @@ html[data-tema='mork'] {
     --color-person-g: #dfb991;
     --color-person-h: #b9c6cd;
     --color-person-foreground: #122019;
+    --color-kat-barrskog: #24302a;
+    --color-kat-fjallhed: #24302a;
+    --color-kat-fjallsjo: #24302a;
+    --color-kat-hjortron: #24302a;
+    --color-kat-fjallback: #24302a;
+    --color-kat-lav: #24302a;
+    --color-kat-sandsten: #24302a;
+    --color-kat-skiffer: #24302a;
+    --color-kat-sten: #24302a;
+    --color-katmarke-barrskog: #9ecaaf;
+    --color-katmarke-fjallhed: #bac498;
+    --color-katmarke-fjallsjo: #9bc3e6;
+    --color-katmarke-hjortron: #d6b991;
+    --color-katmarke-fjallback: #90c9d0;
+    --color-katmarke-lav: #b2c4ac;
+    --color-katmarke-sandsten: #e0b29e;
+    --color-katmarke-skiffer: #b4bcdf;
+    --color-katmarke-sten: #c0beb5;
+    --color-katmarke-ikon: #122019;
     --color-background: #0e1512;
     --color-foreground: #e8efe9;
     --color-card: #1b2620;
