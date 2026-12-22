@@ -175,6 +175,7 @@ Filer, funktioner och beteenden som nämns är **[Kod]** (verifierat i koden). M
 - **Hur:**
   - Hämta versionen via `produkter(version)`, som förrådet redan gör, och `storlek` som redan finns på raden men inte hämtas.
   - `iPacklistan` jämför produkten när både saken och raden har en, och namnet bara annars.
+  - Min egen modell på en rad alla har var sin av sparar ingen klädstorlek i dag. Där visas bara versionen.
 - **Filer:** `hookar/usePacklista.ts`, `logik/packlista.ts`, `komponenter/Packrad.tsx`, `komponenter/LaggTillUtrustning.tsx`, `src/lib/typer.ts`
 - **Databas:** Nej
 - **Beroenden:** Inga. Lättast efter 1.4.
