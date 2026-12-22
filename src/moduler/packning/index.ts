@@ -20,6 +20,12 @@ export type { Deltagare, Kategorivikt, Packrad, Startvikt, Typ } from './logik/v
 // Används av konto (Inställningar).
 export { useVantandeBockar } from './hookar/useBockar'
 export { AlltidMedLista } from './komponenter/AlltidMedLista'
+// Används av utrustning (Mitt förråd).
+export { hamtaTurfraga, sparaKopplingar, useSakernasTurer } from './hookar/kopplingar'
+export type { Turfraga } from './hookar/kopplingar'
+export { UppdateraTurer } from './komponenter/UppdateraTurer'
+export { borttagenText, liggerI } from './logik/sakensTurer'
+export type { SakITur } from './logik/sakensTurer'
 // Används av appens ram.
 export { useBockarIBakgrunden } from './hookar/useBockar'
 // Används av turer.

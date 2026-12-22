@@ -59,30 +59,36 @@ export type Modell = Pick<PackstatusRad, 'packrad_id' | 'deltagare_id' | 'tur_id
 export type Radbyte = Radandring & Pick<PackradRad, 'namn' | 'vikt_g' | 'produkt_id' | 'underkategori'>
 
 /** Det som sparas vid ett byte, och det som ger tillbaka läget före. */
-export type Byte =
+export type Byte = {
+  /** Min sak i förrådet som raden kommer från efteråt, eller null när ingen är känd. */
+  sakId: string | null
+} & (
   /** Raden får sakens namn och vikt, så att hela gruppen ser vad som kommer med. packad är min bock. */
   | { typ: 'rad'; rad: PackradRad; andring: Radbyte; packad: { fore: boolean; efter: boolean } }
   /** Min egen modell på en rad alla har var sin av. Bocken sparas i samma rad. */
   | { typ: 'modell'; modell: Modell }
+)
 
-/** Bytet och hur det ångras. Antalet behålls, och var saken packad blir den opackad. */
-export function byteTill(sak: Forradssak, rad: PackradRad, min: PackstatusRad | undefined, mittId: string): { byte: Byte; angra: Byte } {
+/** Bytet och hur det ångras. Antalet behålls, och var saken packad blir den opackad. foreSak är saken raden kom från. */
+export function byteTill(sak: Forradssak, rad: PackradRad, min: PackstatusRad | undefined, mittId: string, foreSak: string | null): { byte: Byte; angra: Byte } {
   if (rad.alla) {
     const nyckel = { packrad_id: rad.id, deltagare_id: mittId, tur_id: rad.tur_id }
     return {
-      byte: { typ: 'modell', modell: { ...nyckel, packad: false, namn: sak.namn, vikt_g: sak.vikt_g, produkt_id: sak.produkt_id } },
-      angra: { typ: 'modell', modell: { ...nyckel, packad: min?.packad ?? false, namn: min?.namn ?? null, vikt_g: min?.vikt_g ?? null, produkt_id: min?.produkt_id ?? null } },
+      byte: { sakId: sak.id, typ: 'modell', modell: { ...nyckel, packad: false, namn: sak.namn, vikt_g: sak.vikt_g, produkt_id: sak.produkt_id } },
+      angra: { sakId: foreSak, typ: 'modell', modell: { ...nyckel, packad: min?.packad ?? false, namn: min?.namn ?? null, vikt_g: min?.vikt_g ?? null, produkt_id: min?.produkt_id ?? null } },
     }
   }
   const packad = min?.packad ?? false
   return {
     byte: {
+      sakId: sak.id,
       typ: 'rad',
       rad,
       andring: { namn: sak.namn, vikt_g: sak.vikt_g, produkt_id: sak.produkt_id, underkategori: sak.underkategori, storlek: sak.storlek?.trim() || null },
       packad: { fore: packad, efter: false },
     },
     angra: {
+      sakId: foreSak,
       typ: 'rad',
       rad,
       andring: { namn: rad.namn, vikt_g: rad.vikt_g, produkt_id: rad.produkt_id, underkategori: rad.underkategori, storlek: rad.storlek ?? null },

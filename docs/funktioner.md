@@ -50,6 +50,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Buren vikt | Senare |
 | Planera och Packa: två lägen i turens packning. Packa visar bara det man själv ska packa, med stora rader, hur långt man har kommit och Visa kvar. Senaste läget sparas per tur på enheten | Finns (`?lage=packa`) |
 | Öppna packlistan utan nät: kommande turer man har öppnat sparas på telefonen med packlistan, deltagarna och vikterna. Hem och Mina turer visar vägen dit. Raderas vid utloggning, när turen är slut och när man inte längre är med. Alltid med sparas aldrig, bara antalet och summan | Finns |
+| Turen minns saken: ändras vikten, namnet eller storleken på en sak i Mitt förråd frågar appen "Uppdatera dina turer?", med de kommande turerna förvalda och vad som ändras i var och en. Tidigare turer ändras aldrig. Saken visar vilka turer den ligger i, och en borttagen sak säger var den ligger kvar. Bara man själv ser kopplingen | Finns |
 | Bocka av utan nät: bockarna ligger kvar på telefonen, också när appen stängs, och sparas när nätet är tillbaka. Raden "3 ändringar sparas när du är uppkopplad igen" syns så länge något väntar. Varje sak räknas en gång, och inte alls när man har bockat i och ur igen. Allt annat i packlistan är stängt utan nät | Finns |
 | Utskrivbar packlista | Senare |
 | Packlistor och mallar | Finns: Spara som packlista och Från packlista i turens packning, och under Packlistor en egen sida per packlista med vikt och rader att ändra, Ny packlista och Gör till min egen för startmallarna |

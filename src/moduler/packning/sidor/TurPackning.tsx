@@ -12,6 +12,7 @@ import { PackaVy } from '@/moduler/packning/komponenter/PackaVy'
 import { PlaneraVy, type Packpanel } from '@/moduler/packning/komponenter/PlaneraVy'
 import { useProvaIgen, useUppkopplad } from '@/hooks/useUppkopplad'
 import { useAlltidMed, useAlltidMedITur } from '@/moduler/packning/hookar/useAlltidMed'
+import { hamtaKoppling } from '@/moduler/packning/hookar/kopplingar'
 import { useBockar } from '@/moduler/packning/hookar/useBockar'
 import { alltidMedNyckel, antalAndringar, arBockad, bockfelText, medBockar } from '@/moduler/packning/logik/bockar'
 import { LAGE_PARAM, lagesrad, lasPacklage, sparaPacklage, valtLage, type Packningslage } from '@/moduler/packning/logik/packlage'
@@ -219,7 +220,7 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
 
   async function byt(rad: PackradRad, { sak, skillnad }: Bytesval) {
     if (!mittId) return
-    const { byte, angra } = byteTill(sak, rad, statusMap.get(statusnyckel(rad.id, mittId)), mittId)
+    const { byte, angra } = byteTill(sak, rad, statusMap.get(statusnyckel(rad.id, mittId)), mittId, await hamtaKoppling(rad.id))
     if (!(await gor(() => sparaByte(byte, mittId)))) return
     radParam.stang()
     const text = `Bytte till ${listnamn(sak)}${skillnad === null || skillnad === 0 ? '' : `, ${skillnadstext(skillnad)}`}`
@@ -387,12 +388,13 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
             return true
           }}
           onNySak={async (varden, bars, spara) => {
-            const svar = await laggTillNyaRader(nyRadFranVarden(varden, tur.id, bars, mittId))
+            const nya = nyRadFranVarden(varden, tur.id, bars, mittId)
+            const svar = await laggTillNyaRader(nya)
             if (svar === 'fel') return false
             if (svar === 'utan-modell') setFel(UTAN_MODELL)
             // Packlistan först. Går förrådet inte att spara ligger saken ändå i listan, så panelen stängs och felet
             // säger vad som saknas, så att ett nytt försök inte lägger saken i listan två gånger.
-            if (spara && !(await sparaIForradet(varden))) setFel('Saken ligger i packlistan, men sparades inte i Mitt förråd. Lägg till den i Mitt förråd själv.')
+            if (spara && !(await sparaIForradet(varden, nya.rader[0]))) setFel('Saken ligger i packlistan, men sparades inte i Mitt förråd. Lägg till den i Mitt förråd själv.')
             setPanel(null)
             await laddaOm()
             return true

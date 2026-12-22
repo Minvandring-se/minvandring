@@ -2,6 +2,7 @@
 import { packradFranSak, packradFranVarden, type Bars, type NyPackrad } from '@/moduler/packning/logik/packlista'
 import type { Radandring } from '@/moduler/packning/logik/radandring'
 import type { Modell } from '@/moduler/packning/logik/byt'
+import type { Koppling } from '@/moduler/packning/logik/sakensTurer'
 import { underkategoriFor, type SakVarden } from '@/moduler/utrustning'
 import type { Forradssak, PackradRad, PackstatusRad } from '@/lib/typer'
 
@@ -29,9 +30,11 @@ export function behovsnamn(saker: readonly MedSort[]): string[] {
 }
 
 export interface NyaRader {
-  rader: (NyPackrad & { id?: string })[]
+  rader: (NyPackrad & { id: string })[]
   /** Min egen modell på raderna alla har var sin av. */
   modeller: Modell[]
+  /** Vilken av mina saker varje rad kommer från. */
+  kopplingar: Koppling[]
 }
 
 /** Raden utan min modell och min vikt, och modellen för sig. */
@@ -46,19 +49,20 @@ const slumpId = () => crypto.randomUUID()
 
 /** Saker ur förrådet som rader i turen, och med Alla har var sin också min egen modell på varje rad. */
 export function nyaRader(saker: readonly Forradssak[], turId: string, bars: Bars, mittId: string, nyttId: () => string = slumpId): NyaRader {
-  const rader = saker.map((s) => packradFranSak(s, turId, bars))
-  if (bars.som !== 'alla') return { rader, modeller: [] }
+  const rader = saker.map((s) => ({ ...packradFranSak(s, turId, bars), id: nyttId() }))
+  const kopplingar = rader.map((r, i) => ({ packrad_id: r.id, tur_id: turId, sak_id: saker[i].id }))
+  if (bars.som !== 'alla') return { rader, modeller: [], kopplingar }
   const namn = behovsnamn(saker)
-  const delade = rader.map((r, i) => delaUpp(r, namn[i], mittId, nyttId()))
-  return { rader: delade.map((d) => d.rad), modeller: delade.map((d) => d.modell) }
+  const delade = rader.map((r, i) => delaUpp(r, namn[i], mittId, r.id))
+  return { rader: delade.map((d) => d.rad), modeller: delade.map((d) => d.modell), kopplingar }
 }
 
 /** En sak man skriver in själv. Namnet man skrev är också vad de andra ser, men vikten gäller bara en själv. */
 export function nyRadFranVarden(v: SakVarden, turId: string, bars: Bars, mittId: string, nyttId: () => string = slumpId): NyaRader {
-  const rad = packradFranVarden(v, turId, bars)
-  if (bars.som !== 'alla') return { rader: [rad], modeller: [] }
-  const d = delaUpp(rad, rad.namn, mittId, nyttId())
-  return { rader: [d.rad], modeller: [d.modell] }
+  const rad = { ...packradFranVarden(v, turId, bars), id: nyttId() }
+  if (bars.som !== 'alla') return { rader: [rad], modeller: [], kopplingar: [] }
+  const d = delaUpp(rad, rad.namn, mittId, rad.id)
+  return { rader: [d.rad], modeller: [d.modell], kopplingar: [] }
 }
 
 export type Vemandring = Radandring & Partial<Pick<PackradRad, 'namn' | 'produkt_id'>>
