@@ -1,10 +1,11 @@
-import { ClipboardList, Plus, Save } from 'lucide-react'
-import { useState } from 'react'
+import { ArrowDownUp, ClipboardList, Plus, Save } from 'lucide-react'
+import { useId, useState } from 'react'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { TomtLage } from '@/components/app/TomtLage'
 import { FlikAntal } from '@/components/ui/bricka'
 import { Button } from '@/components/ui/button'
+import { Select } from '@/components/ui/select'
 import { Sektion } from '@/components/ui/sektion'
 import { VemBarMaten, type matdagar, type useMatplan } from '@/moduler/mat'
 import { AlltidMedIPacklistan } from '@/moduler/packning/komponenter/AlltidMedIPacklistan'
@@ -14,7 +15,7 @@ import { Packsummering } from '@/moduler/packning/komponenter/Packsummering'
 import { Viktuppgifter, type Matlage, type Personvikt } from '@/moduler/packning/komponenter/ViktPanel'
 import { Saknasrad } from '@/moduler/packning/komponenter/Saknasrad'
 import type { AlltidMedSak } from '@/moduler/packning/logik/alltidMed'
-import { filtrera, perKategori, type Packfilter, type Saknas } from '@/moduler/packning/logik/packlista'
+import { filtrera, perKategori, tolkaPackordning, tyngstForst, type Packfilter, type Packordning, type Saknas } from '@/moduler/packning/logik/packlista'
 import type { DeltagareRad, PackradRad, PackstatusRad } from '@/lib/typer'
 import { cn } from '@/lib/utils'
 
@@ -48,6 +49,8 @@ export function PlaneraVy({
   onVisaVikt,
   bred,
   matinfo,
+  ordning,
+  onOrdning,
   onOppna,
 }: {
   rader: readonly PackradRad[]
@@ -70,6 +73,8 @@ export function PlaneraVy({
   /** Så bred skärm att vikterna får plats bredvid listan. */
   bred: boolean
   matinfo: { mat: Matlage; reservmat: boolean }
+  ordning: Packordning
+  onOrdning: (ordning: Packordning) => void
   onOppna: (panel: Packpanel) => void
 }) {
   const [filter, setFilter] = useState<Packfilter>(mittId && deltagare.length > 1 ? 'min' : 'alla')
@@ -86,6 +91,10 @@ export function PlaneraVy({
     </Button>
   )
 
+  const packrad = (r: PackradRad, className?: string) => (
+    <Packrad key={r.id} rad={r} mittId={mittId} status={status} deltagare={deltagare} namn={namn} onOppna={() => onOppnaRad(r)} className={className} />
+  )
+
   return (
     <>
       {visaVikt && !bred && <Packsummering person={personvikter[0]} ensam={ensam} mat={matinfo.mat} onOppna={onVisaVikt} />}
@@ -95,17 +104,18 @@ export function PlaneraVy({
           rubrik="Packlistan"
           className="@container min-w-0 flex-1 gap-3 p-4 sm:gap-4 sm:p-6"
           atgard={
-            kanAndra && mittId ? (
-              <div className="flex flex-wrap gap-2">
-                {rader.length === 0 && franPacklista('outline')}
+            <>
+              {rader.length > 1 && <Ordningsval ordning={ordning} onOrdning={onOrdning} />}
+              {kanAndra && mittId && rader.length === 0 && franPacklista('outline')}
+              {kanAndra && mittId && (
                 <Button className="max-sm:px-4" onClick={() => onOppna({ typ: 'lagg-till' })}>
                   <Plus className="size-4 text-hjortron-ikon" aria-hidden />
                   <span>
                     Lägg till<span className="max-sm:sr-only"> utrustning</span>
                   </span>
                 </Button>
-              </div>
-            ) : undefined
+              )}
+            </>
           }
         >
           {saknas && <Saknasrad saknas={saknas} kanTaMed={mittId !== null} sparar={sparar} onTaMed={onTaMed} onVisa={onVisaBehov} />}
@@ -140,6 +150,12 @@ export function PlaneraVy({
             />
           ) : synliga.length === 0 ? (
             <TomtLage kompakt text={filter === 'gemensamt' ? 'Inget gemensamt än.' : 'Du har inget i packlistan än.'} />
+          ) : ordning === 'tyngst' ? (
+            <div className="space-y-1">
+              <h3 className="text-base font-semibold">Tyngst först</h3>
+              {/* En enda ordning, så på breda skärmar läser man ner i den första kolumnen och sedan den andra. */}
+              <ul className="gap-x-10 @3xl:columns-2">{tyngstForst(synliga, status, mittId).map((r) => packrad(r, 'break-inside-avoid border-b border-border'))}</ul>
+            </div>
           ) : (
             // Kategorierna står i två kolumner på breda skärmar, så att raderna inte blir för långa.
             <div className="grid gap-x-10 gap-y-5 @3xl:grid-cols-2 @3xl:items-start">
@@ -147,17 +163,7 @@ export function PlaneraVy({
                 <div key={k.nyckel} className="space-y-1">
                   <h3 className="text-base font-semibold">{k.etikett}</h3>
                   <ul className="divide-y divide-border">
-                    {k.rader.map((r) => (
-                      <Packrad
-                        key={r.id}
-                        rad={r}
-                        mittId={mittId}
-                        status={status}
-                        deltagare={deltagare}
-                        namn={namn}
-                        onOppna={() => onOppnaRad(r)}
-                      />
-                    ))}
+                    {k.rader.map((r) => packrad(r))}
                   </ul>
                 </div>
               ))}
@@ -206,5 +212,31 @@ export function PlaneraVy({
 
       <Gasbehov personer={deltagare.filter((d) => d.typ === 'person').length} dagar={dagar.length} vinter={vinter} />
     </>
+  )
+}
+
+/** Sorteringen. I mobil en ikon som öppnar telefonens egen väljare, som i Mitt förråd. */
+function Ordningsval({ ordning, onOrdning }: { ordning: Packordning; onOrdning: (ordning: Packordning) => void }) {
+  const id = useId()
+  return (
+    <div className="relative shrink-0">
+      <label htmlFor={id} className="sr-only">
+        Sortera
+      </label>
+      <ArrowDownUp className="pointer-events-none absolute top-1/2 left-1/2 size-4 -translate-1/2 sm:hidden" aria-hidden />
+      <Select
+        id={id}
+        className="max-sm:w-11 max-sm:appearance-none max-sm:px-0 max-sm:text-transparent sm:w-auto"
+        value={ordning}
+        onChange={(e) => onOrdning(tolkaPackordning(e.target.value))}
+      >
+        <option value="kategori" className="text-foreground">
+          Efter kategori
+        </option>
+        <option value="tyngst" className="text-foreground">
+          Tyngst först
+        </option>
+      </Select>
+    </div>
   )
 }

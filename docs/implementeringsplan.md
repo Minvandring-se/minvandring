@@ -160,7 +160,7 @@ Filer, funktioner och beteenden som nämns är **[Kod]** (verifierat i koden). M
 
 ### 1.7 Tyngst först
 
-- [ ] **Steg 1.7 är klart**
+- [x] **Steg 1.7 är klart**
 - **Vad:** Listan i Planera går att sortera efter kategori eller tyngst först.
 - **Varför:** Det går i dag inte att se vad som väger mest utan att läsa alla rader.
 - **Hur:** Ett val bredvid Lägg till. Tyngst först visar en enda lista utan kategorier, med min vikt på rader alla har var sin av. Saker utan vikt står sist.

@@ -49,6 +49,7 @@ import {
   packradFranVarden,
   statusKarta,
   statusnyckel,
+  tolkaPackordning,
   utanBarare,
   viktrader,
 } from '@/moduler/packning/logik/packlista'
@@ -158,11 +159,17 @@ function Packvy({ lista, hamtad, laddaOm }: { lista: Packlista; hamtad: number; 
   const saknas = detSomSaknas(ingenTarMed, dubblett, kanAndra ? forslag : [])
   const taMed = (r: PackradRad) => gor(() => taMedGemensam(r.id, true), TAMED_FEL)
 
+  /** Byter ett val i adressen utan ett nytt steg i historiken, som filter på andra sidor. */
+  function bytParam(namn: string, varde: string | null) {
+    const p = new URLSearchParams(parametrar)
+    if (varde === null) p.delete(namn)
+    else p.set(namn, varde)
+    setParametrar(p, { replace: true, state })
+  }
+
   function bytLage(nytt: Packningslage) {
     sparaPacklage(() => window.localStorage, tur.id, nytt)
-    const p = new URLSearchParams(parametrar)
-    p.set(LAGE_PARAM, nytt)
-    setParametrar(p, { replace: true, state })
+    bytParam(LAGE_PARAM, nytt)
   }
 
   function oppnaRad(r: PackradRad) {
@@ -214,6 +221,8 @@ function Packvy({ lista, hamtad, laddaOm }: { lista: Packlista; hamtad: number; 
           onOppnaRad={oppnaRad}
           bred={bred}
           matinfo={matinfo}
+          ordning={tolkaPackordning(parametrar.get('ordning'))}
+          onOrdning={(o) => bytParam('ordning', o === 'tyngst' ? o : null)}
           onVisaBehov={visaBehov}
           onVisaVikt={() => viktParam.oppna('1')}
           onOppna={setPanel}

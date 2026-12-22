@@ -1,5 +1,5 @@
 import { formateraVikt } from '@/moduler/utrustning'
-import { somPackar, statusnyckel } from '@/moduler/packning/logik/packlista'
+import { somPackar, statusnyckel, visadRadvikt } from '@/moduler/packning/logik/packlista'
 import { radtext } from '@/moduler/packning/logik/radandring'
 import type { DeltagareRad, PackradRad, PackstatusRad } from '@/lib/typer'
 import { hallIhop } from '@/lib/texter'
@@ -16,6 +16,7 @@ export function Packrad({
   deltagare,
   namn,
   onOppna,
+  className,
 }: {
   rad: PackradRad
   mittId: string | null
@@ -23,11 +24,11 @@ export function Packrad({
   deltagare: readonly DeltagareRad[]
   namn: ReadonlyMap<string, string>
   onOppna: () => void
+  className?: string
 }) {
   const packare = somPackar(rad, deltagare)
   const min = rad.alla && mittId ? status.get(statusnyckel(rad.id, mittId)) : undefined
-  const styckvikt = min?.vikt_g ?? rad.vikt_g
-  const vikt = styckvikt === null ? null : styckvikt * Math.max(1, rad.antal)
+  const vikt = visadRadvikt(rad, status, mittId)
   const under = radtext(rad, {
     mittId,
     namn,
@@ -37,7 +38,7 @@ export function Packrad({
   })
 
   return (
-    <li>
+    <li className={className}>
       <button
         type="button"
         onClick={onOppna}
