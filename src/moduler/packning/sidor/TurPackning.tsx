@@ -19,6 +19,7 @@ import { tyngst } from '@/moduler/packning/logik/vikt'
 import { RadPanel } from '@/moduler/packning/komponenter/RadPanel'
 import { SparaSomMall } from '@/moduler/packning/komponenter/SparaSomMall'
 import { Bytlista } from '@/moduler/packning/komponenter/Bytlista'
+import { medSaken, nyaRader, nyRadFranVarden } from '@/moduler/packning/logik/behov'
 import { byteTill, kanByta, skillnadstext, type Bytesval } from '@/moduler/packning/logik/byt'
 import { listnamn } from '@/moduler/utrustning'
 import { useTur, viktPerDeltagare, kanAndra as rollKanAndra } from '@/moduler/turer'
@@ -27,10 +28,11 @@ import { Delval, type Del } from '@/components/ui/delval'
 import { harReservmat, matdagar, matviktPerDeltagare, useMatplan } from '@/moduler/mat'
 import {
   dubbletterBehovs,
+  laggTillNyaRader,
   laggTillPackrader,
+  sparaVemandring,
   satPackad,
   sparaByte,
-  andraPackrad,
   sparaIForradet,
   taBortPackrad,
   taMedGemensam,
@@ -46,8 +48,6 @@ import {
   medGas,
   packat,
   packradFranForslag,
-  packradFranSak,
-  packradFranVarden,
   statusKarta,
   statusnyckel,
   tolkaPackordning,
@@ -66,6 +66,7 @@ const LAGEN: readonly Del<Packningslage>[] = [
 ]
 
 const FELTEXT = 'Det gick inte att spara. Kontrollera uppkopplingen och försök igen.'
+const UTAN_MODELL = 'Raderna ligger i packlistan, men din egen sak sparades inte. Tryck på raden och välj din.'
 const TAMED_FEL = 'Det gick inte att ta med saken. Kanske har någon annan redan tagit den. Kontrollera uppkopplingen och försök igen.'
 
 /** Turens packlista i två lägen: Planera (vikterna, listan och vem som bär vad) och Packa (bocka av det man själv ska packa). */
@@ -298,7 +299,7 @@ function Packvy({ lista, hamtad, laddaOm }: { lista: Packlista; hamtad: number; 
           fel={fel}
           onSpara={async (andring) => {
             // Utan ändringar finns inget att spara, och då stängs panelen direkt.
-            if (Object.keys(andring).length === 0 || (await gor(() => andraPackrad(oppenRad.id, andring)))) radParam.stang()
+            if (Object.keys(andring).length === 0 || (await gor(() => sparaVemandring(oppenRad.id, medSaken(oppenRad, andring, (id) => statusMap.get(statusnyckel(oppenRad.id, id))))))) radParam.stang()
           }}
           byt={
             mittId && kanByta(oppenRad, mittId, kanAndra) ? (
@@ -334,16 +335,17 @@ function Packvy({ lista, hamtad, laddaOm }: { lista: Packlista; hamtad: number; 
           onForsokIgen={forrad.forsokIgen}
           onStang={() => setPanel(null)}
           onLaggTill={async (saker, bars) => {
-            const ok = await laggTillPackrader(saker.map((s) => packradFranSak(s, tur.id, bars)))
-            if (ok) {
-              setPanel(null)
-              await laddaOm()
-            }
-            return ok
+            const svar = await laggTillNyaRader(nyaRader(saker, tur.id, bars, mittId))
+            if (svar === 'fel') return false
+            if (svar === 'utan-modell') setFel(UTAN_MODELL)
+            setPanel(null)
+            await laddaOm()
+            return true
           }}
           onNySak={async (varden, bars, spara) => {
-            const ok = await laggTillPackrader([packradFranVarden(varden, tur.id, bars)])
-            if (!ok) return false
+            const svar = await laggTillNyaRader(nyRadFranVarden(varden, tur.id, bars, mittId))
+            if (svar === 'fel') return false
+            if (svar === 'utan-modell') setFel(UTAN_MODELL)
             // Packlistan först. Går förrådet inte att spara ligger saken ändå i listan, så panelen stängs och felet
             // säger vad som saknas, så att ett nytt försök inte lägger saken i listan två gånger.
             if (spara && !(await sparaIForradet(varden))) setFel('Saken ligger i packlistan, men sparades inte i Mitt förråd. Lägg till den i Mitt förråd själv.')

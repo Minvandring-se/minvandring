@@ -318,6 +318,7 @@ export function Forrad() {
           <p className="font-medium">
             {iPacklista.antal === 1 ? '1 sak' : `${iPacklista.antal} saker`} ligger nu i {iPacklista.tur ? 'packningen för' : 'packlistan'} {iPacklista.namn}.
           </p>
+          {iPacklista.utanModell && <p>Dina egna saker sparades inte på raderna. Öppna packningen, tryck på raden och välj din.</p>}
           <Link to={iPacklista.lank} className={cn('inline-flex min-h-11 items-center font-medium underline underline-offset-4', fokus)}>
             {iPacklista.tur ? 'Öppna packningen' : 'Öppna packlistan'}
           </Link>

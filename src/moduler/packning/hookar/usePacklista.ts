@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { NyPackrad } from '@/moduler/packning/logik/packlista'
+import type { NyaRader, Vemandring } from '@/moduler/packning/logik/behov'
 import type { Byte, Modell } from '@/moduler/packning/logik/byt'
 import type { Radandring } from '@/moduler/packning/logik/radandring'
 import { samla } from '@/lib/samla'
@@ -103,6 +104,26 @@ export async function laggTillPackrader(rader: NyPackrad[]): Promise<boolean> {
   if (!supabase || rader.length === 0) return false
   const { error } = await supabase.from('packrader').insert(rader)
   return !error
+}
+
+/**
+ * Lägger till raderna och sedan min egen modell på dem alla har var sin av. Går bara modellerna fel ligger raderna kvar
+ * i listan, så att ett nytt försök inte lägger dem dubbelt, och svaret är 'utan-modell'.
+ */
+export async function laggTillNyaRader({ rader, modeller }: NyaRader): Promise<'ok' | 'fel' | 'utan-modell'> {
+  if (!(await laggTillPackrader(rader))) return 'fel'
+  if (modeller.length === 0) return 'ok'
+  const { error } = (await supabase?.from('packstatus').insert(modeller)) ?? { error: true }
+  return error ? 'utan-modell' : 'ok'
+}
+
+/**
+ * Sparar ändringen från radens panel. Modellen sparas först, eftersom den inte syns förrän raden är något alla har var
+ * sin av: går raden sedan inte att spara är allt som förut.
+ */
+export async function sparaVemandring(radId: string, { andring, modell }: { andring: Vemandring; modell: Modell | null }): Promise<boolean> {
+  if (modell && !(await sparaEgenModell(modell))) return false
+  return andraPackrad(radId, andring)
 }
 
 export async function taBortPackrad(id: string): Promise<boolean> {

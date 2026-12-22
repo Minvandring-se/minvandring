@@ -4,7 +4,7 @@ import { Laddfel } from '@/components/app/Laddfel'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Panel } from '@/components/ui/panel'
-import { laggTillMallrader, skapaMall, usePackmallar, laggTillPackrader, MALLNAMN_MAX, mallraderFranForrad, sakerText, tolkaMallnamn, type Mallvem } from '@/moduler/packning'
+import { laggTillMallrader, skapaMall, usePackmallar, laggTillNyaRader, MALLNAMN_MAX, mallraderFranForrad, sakerText, tolkaMallnamn, type Mallvem } from '@/moduler/packning'
 import { lokaltDatum } from '@/moduler/turer'
 import { packraderTillTur, turerAttPackaI, type MinTur } from '@/moduler/utrustning/logik/forradTillTur'
 import { supabase } from '@/lib/supabase'
@@ -17,6 +17,8 @@ export interface Tillagda {
   namn: string
   lank: string
   antal: number
+  /** Raderna sparades men inte ens egna saker på dem alla har var sin av. */
+  utanModell?: boolean
 }
 
 /** Turerna man är med i, med ens egen rad. null när det inte gick att hämta. */
@@ -71,10 +73,10 @@ export function LaggIPacklista({ saker, onKlar, onStang }: { saker: Forradssak[]
     setFel(null)
     if (valdTur) {
       setSparar(true)
-      const ok = await laggTillPackrader(packraderTillTur(saker, valdTur, satt))
+      const svar = await laggTillNyaRader(packraderTillTur(saker, valdTur, satt))
       setSparar(false)
-      if (!ok) return setFel('Det gick inte att lägga till sakerna. Kontrollera uppkopplingen och försök igen.')
-      return onKlar({ tur: true, namn: valdTur.namn, lank: `/tur/${valdTur.turId}/packning?lage=planera`, antal: saker.length })
+      if (svar === 'fel') return setFel('Det gick inte att lägga till sakerna. Kontrollera uppkopplingen och försök igen.')
+      return onKlar({ tur: true, namn: valdTur.namn, lank: `/tur/${valdTur.turId}/packning?lage=planera`, antal: saker.length, utanModell: svar === 'utan-modell' })
     }
     let mall: { id: string; namn: string; rader: { sortering: number }[] }
     if (valtNy) {

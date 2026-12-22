@@ -29,6 +29,8 @@ export function Packrad({
   const packare = somPackar(rad, deltagare)
   const min = rad.alla && mittId ? status.get(statusnyckel(rad.id, mittId)) : undefined
   const vikt = visadRadvikt(rad, status, mittId)
+  // Alla har var sin, och jag har inte valt min än.
+  const valjDin = rad.alla && mittId !== null && vikt === null && !min?.namn
   const version = versionstext(rad)
   const under = radtext(rad, {
     mittId,
@@ -54,7 +56,11 @@ export function Packrad({
           {version && <span className="block text-sm text-muted-foreground">{version}</span>}
           {under && <span className={cn('block text-sm break-words', rad.gemensam && !rad.bars_av ? 'font-medium text-accent-strong' : 'text-muted-foreground')}>{under}</span>}
         </span>
-        <span className={cn('shrink-0 text-sm tabular-nums', vikt === null && 'text-muted-foreground')}>{vikt === null ? 'Ingen vikt' : formateraVikt(vikt)}</span>
+        {valjDin ? (
+          <span className="shrink-0 text-sm font-medium text-primary underline underline-offset-4">Välj din</span>
+        ) : (
+          <span className={cn('shrink-0 text-sm tabular-nums', vikt === null && 'text-muted-foreground')}>{vikt === null ? 'Ingen vikt' : formateraVikt(vikt)}</span>
+        )}
       </button>
     </li>
   )

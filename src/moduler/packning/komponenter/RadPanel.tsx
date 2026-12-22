@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Panel } from '@/components/ui/panel'
 import { Select } from '@/components/ui/select'
 import { formateraVikt, listnamn, versionstext, TYPVAL, typEfterVal } from '@/moduler/utrustning'
+import { behovsnamn } from '@/moduler/packning/logik/behov'
 import { ALLA, INGEN, MAX_PACKANTAL, radfaltFran, tolkaRadfalt, type Radandring, type Radfalt } from '@/moduler/packning/logik/radandring'
 import { tolkaVikt, visaTolkning } from '@/moduler/packning/logik/viktfalt'
 import type { DeltagareRad, PackradRad, PackstatusRad } from '@/lib/typer'
@@ -152,6 +153,9 @@ function Formular({ id, rad, mittId, deltagare, onSpara }: { id: string; rad: Pa
   // Ensam i turen finns inget att välja mellan, om inte raden redan är något annat än min egen.
   const visaVem = deltagare.length > 1 || rad.bars_av !== mittId || rad.gemensam
 
+  // Saken stannar hos den som bär den, och raden blir det alla behöver (medSaken).
+  const blirBehov = falt.vem === ALLA && !rad.alla && rad.bars_av !== null
+
   function spara(e: FormEvent) {
     e.preventDefault()
     const svar = tolkaRadfalt(falt, rad)
@@ -194,7 +198,7 @@ function Formular({ id, rad, mittId, deltagare, onSpara }: { id: string; rad: Pa
             {vikt.ok ? tolkning : <span className="text-destructive">{vikt.fel}</span>}
           </p>
         </div>
-        {falt.vem === ALLA && <p className="col-span-2 -mt-2 text-sm text-muted-foreground">Vikten gäller den som inte har valt sin egen modell.</p>}
+        {falt.vem === ALLA && rad.alla && rad.vikt_g !== null && <p className="col-span-2 -mt-2 text-sm text-muted-foreground">Vikten gäller den som inte har valt sin egen modell.</p>}
       </div>
 
       {visaVem && (
@@ -214,6 +218,11 @@ function Formular({ id, rad, mittId, deltagare, onSpara }: { id: string; rad: Pa
             <option value={ALLA}>Alla har var sin</option>
             <option value={INGEN}>Ingen än</option>
           </Select>
+          {blirBehov && (
+            <p className="text-sm text-muted-foreground">
+              Raden får heta {behovsnamn([rad])[0]}. {rad.bars_av === mittId ? 'Din sak och din vikt gäller bara dig' : 'Saken och vikten gäller bara den som tar med den nu'}, och de andra väljer sina egna.
+            </p>
+          )}
           {falt.vem !== ALLA && falt.vem !== INGEN && (
             <label className="flex min-h-11 cursor-pointer items-center gap-3 py-1">
               <input type="checkbox" className="size-5 shrink-0 accent-primary" checked={falt.gemensam} onChange={(e) => andra({ gemensam: e.target.checked })} />

@@ -2,13 +2,14 @@
 // Raderna skrivs av scripts/flytta.mjs, med vilka som använder dem.
 
 // Används av turer, utrustning.
-export { laggTillPackrader, usePacklista } from './hookar/usePacklista'
+export { laggTillNyaRader, usePacklista } from './hookar/usePacklista'
 // Används av turer.
 export type { Packlista } from './hookar/usePacklista'
 // Används av utrustning.
 export { laggTillMallrader, skapaMall, usePackmallar } from './hookar/usePackmallar'
 // Används av start, turer, utrustning.
-export { packat, packradFranSak, statusKarta, utanBarare, viktrader } from './logik/packlista'
+export { nyaRader } from './logik/behov'
+export { packat, statusKarta, utanBarare, viktrader } from './logik/packlista'
 export type { Bars } from './logik/packlista'
 // Används av utrustning.
 export { MALLNAMN_MAX, mallraderFranForrad, sakerText, tolkaMallnamn } from './logik/packmallar'
