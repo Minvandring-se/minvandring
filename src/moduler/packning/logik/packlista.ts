@@ -296,26 +296,33 @@ export function egenModell(sak: Forradssak, rad: PackradRad, deltagareId: string
  * Modellen på en gemensam rad, ur förrådet hos den som tar med den. Raden får sakens namn och vikt, så att hela
  * gruppen ser vad som kommer med och vikten räknas.
  */
-export function gemensamModell(sak: Forradssak): Pick<PackradRad, 'namn' | 'vikt_g' | 'produkt_id'> {
-  return { namn: sak.namn, vikt_g: sak.vikt_g, produkt_id: sak.produkt_id }
+export function gemensamModell(sak: Forradssak): Pick<PackradRad, 'namn' | 'vikt_g' | 'produkt_id'> & { storlek: string | null } {
+  return { namn: sak.namn, vikt_g: sak.vikt_g, produkt_id: sak.produkt_id, storlek: sak.storlek?.trim() || null }
 }
 
 /**
- * Förrådets saker som redan finns i turens packlista: samma produkt i katalogen, eller samma namn (saken kopierades in
- * med sitt namn). Ens egen modell på en rad som alla ska ha räknas också.
+ * Förrådets saker som redan finns i turens packlista. Kommer både saken och raden ur katalogen är det samma sak bara när
+ * det är samma produkt, så att Regular och Long av en sovsäck hålls isär, och för kläder samma storlek när båda har en.
+ * Annars räcker samma namn, eftersom saken kopierades in med sitt namn. Ens egen modell på en rad som alla ska ha räknas
+ * också.
  */
 export function iPacklistan(
-  saker: readonly Pick<Forradssak, 'id' | 'namn' | 'produkt_id'>[],
-  rader: readonly Pick<PackradRad, 'namn' | 'produkt_id'>[],
+  saker: readonly Pick<Forradssak, 'id' | 'namn' | 'produkt_id' | 'storlek'>[],
+  rader: readonly Pick<PackradRad, 'namn' | 'produkt_id' | 'storlek'>[],
   minaModeller: readonly Pick<PackstatusRad, 'namn' | 'produkt_id'>[] = [],
 ): Set<string> {
-  const produkter = new Set<string>()
-  const namn = new Set<string>()
-  for (const r of [...rader, ...minaModeller]) {
-    if (r.produkt_id) produkter.add(r.produkt_id)
-    if (r.namn) namn.add(r.namn.trim().toLocaleLowerCase('sv-SE'))
-  }
-  return new Set(saker.filter((s) => (s.produkt_id && produkter.has(s.produkt_id)) || namn.has(s.namn.trim().toLocaleLowerCase('sv-SE'))).map((s) => s.id))
+  const iListan: readonly { namn: string | null; produkt_id: string | null; storlek?: string | null }[] = [...rader, ...minaModeller]
+  const lika = (namn: string | null) => (namn ?? '').trim().toLocaleLowerCase('sv-SE')
+  return new Set(
+    saker
+      .filter((s) =>
+        iListan.some((r) => {
+          if (!s.produkt_id || !r.produkt_id) return lika(r.namn) !== '' && lika(r.namn) === lika(s.namn)
+          return s.produkt_id === r.produkt_id && (!s.storlek || !r.storlek || s.storlek === r.storlek)
+        }),
+      )
+      .map((s) => s.id),
+  )
 }
 
 /** Förrådets saker som passar en rad som alla ska ha: samma underkategori först, sedan samma kategori. */

@@ -4,7 +4,7 @@ import { TomtLage } from '@/components/app/TomtLage'
 import { Panel } from '@/components/ui/panel'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { formateraVikt } from '@/moduler/utrustning'
+import { formateraVikt, listnamn, versionstext } from '@/moduler/utrustning'
 import { passarRaden } from '@/moduler/packning/logik/packlista'
 import type { Forradssak, PackradRad } from '@/lib/typer'
 
@@ -68,7 +68,10 @@ export function ValjEgenModell({
                   }}
                   className={`flex min-h-11 w-full items-center justify-between gap-3 px-3 py-2 text-left hover:bg-muted ${fokus}`}
                 >
-                  <span className="min-w-0 break-words">{s.namn}</span>
+                  <span className="min-w-0 break-words">
+                    {listnamn(s)}
+                    {versionstext(s) && <span className="block text-sm text-muted-foreground">{versionstext(s)}</span>}
+                  </span>
                   <span className="shrink-0 text-sm tabular-nums">{sparar === s.id ? 'Sparar …' : s.vikt_g === null ? 'Ingen vikt' : formateraVikt(s.vikt_g)}</span>
                 </button>
               </li>

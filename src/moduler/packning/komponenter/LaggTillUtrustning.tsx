@@ -7,7 +7,7 @@ import { Panel } from '@/components/ui/panel'
 import { SokFalt } from '@/components/ui/sokfalt'
 import { Select } from '@/components/ui/select'
 import { useId, useState } from 'react'
-import { faltFran, formateraVikt, KATEGORIER, kategoriFor, medKategori, medUnderkategori, tolkaSak, TYPVAL, typEfterVal, underkategorierFor, type SakVarden, anvandsIText, kokssaker, matcharSok, useEgnaKok } from '@/moduler/utrustning'
+import { faltFran, formateraVikt, KATEGORIER, kategoriFor, medKategori, medUnderkategori, tolkaSak, TYPVAL, typEfterVal, underkategorierFor, type SakVarden, anvandsIText, kokssaker, listnamn, matcharSok, useEgnaKok, versionstext } from '@/moduler/utrustning'
 import type { Bars } from '@/moduler/packning/logik/packlista'
 import type { Forradssak } from '@/lib/typer'
 
@@ -184,7 +184,8 @@ export function LaggTillUtrustning({
                         className="size-5 shrink-0 accent-primary"
                       />
                       <span className="min-w-0 flex-1 break-words">
-                        {s.namn}
+                        {listnamn(s)}
+                        {versionstext(s) && <span className="block text-sm text-muted-foreground">{versionstext(s)}</span>}
                         {iListan.has(s.id) && <span className="block text-sm font-medium text-primary">Finns i listan</span>}
                         {anvandsIText(s.id, kokLista) && <span className="block text-sm text-muted-foreground">{anvandsIText(s.id, kokLista)}</span>}
                       </span>

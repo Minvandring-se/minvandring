@@ -182,7 +182,14 @@ export interface PackradRad {
   med: boolean
   notering: string | null
   sortering: number
+  /** Ens storlek på ett klädesplagg, kopierad från förrådet. Tom på en rad alla har var sin av. */
+  storlek?: string | null
+  /** Produktens version, när listan hämtas med den. */
+  produkter?: Versionsprodukt | null
 }
+
+/** Det som skiljer två storlekar av samma modell åt, ur katalogen. */
+export type Versionsprodukt = Pick<ForradsProdukt, 'version' | 'underkategori' | 'egenskaper'>
 
 /** En deltagares bock på en packrad och, på rader som alla ska ha, hens egen modell. */
 export interface PackstatusRad {
@@ -193,6 +200,8 @@ export interface PackstatusRad {
   namn: string | null
   vikt_g: number | null
   produkt_id: string | null
+  /** Den egna modellens version, när listan hämtas med den. */
+  produkter?: Versionsprodukt | null
 }
 
 /** Måltiderna i matplanen, som de står i maltider.maltid. */

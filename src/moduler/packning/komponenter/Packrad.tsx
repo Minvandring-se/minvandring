@@ -1,4 +1,4 @@
-import { formateraVikt } from '@/moduler/utrustning'
+import { formateraVikt, listnamn, versionstext } from '@/moduler/utrustning'
 import { somPackar, statusnyckel, visadRadvikt } from '@/moduler/packning/logik/packlista'
 import { radtext } from '@/moduler/packning/logik/radandring'
 import type { DeltagareRad, PackradRad, PackstatusRad } from '@/lib/typer'
@@ -29,10 +29,11 @@ export function Packrad({
   const packare = somPackar(rad, deltagare)
   const min = rad.alla && mittId ? status.get(statusnyckel(rad.id, mittId)) : undefined
   const vikt = visadRadvikt(rad, status, mittId)
+  const version = versionstext(rad)
   const under = radtext(rad, {
     mittId,
     namn,
-    egenModell: min?.namn ?? null,
+    egenModell: min?.namn ? [listnamn({ namn: min.namn, produkter: min.produkter }), versionstext({ namn: min.namn, produkter: min.produkter })].filter(Boolean).join(', ') : null,
     packadeAv: packare.filter((id) => status.get(statusnyckel(rad.id, id))?.packad).length,
     packare: packare.length,
   })
@@ -48,8 +49,9 @@ export function Packrad({
           {/* Ord bryts aldrig mitt i, och bindestreck är hårda (U+2011), som i förrådet. */}
           <span className="line-clamp-2 [overflow-wrap:normal]">
             {rad.antal > 1 && `${rad.antal} × `}
-            {hallIhop(rad.namn.replaceAll('-', '‑'))}
+            {hallIhop(listnamn(rad).replaceAll('-', '‑'))}
           </span>
+          {version && <span className="block text-sm text-muted-foreground">{version}</span>}
           {under && <span className={cn('block text-sm break-words', rad.gemensam && !rad.bars_av ? 'font-medium text-accent-strong' : 'text-muted-foreground')}>{under}</span>}
         </span>
         <span className={cn('shrink-0 text-sm tabular-nums', vikt === null && 'text-muted-foreground')}>{vikt === null ? 'Ingen vikt' : formateraVikt(vikt)}</span>

@@ -75,11 +75,11 @@ import { useEgnaKok } from '@/moduler/utrustning/hookar/useEgnaKok'
 import { EgnaKokDel, KokPanel, KokVy, SakensKok } from '@/moduler/utrustning/komponenter/EgnaKok'
 import { granskning } from '@/moduler/utrustning/logik/granskning'
 import { felrapportLank } from '@/lib/kontakt'
-import { raddelar } from '@/moduler/utrustning/logik/forradsrad'
+import { listnamn, raddelar } from '@/moduler/utrustning/logik/forradsrad'
 import { tolkaVikt, visaTolkning, sakerText } from '@/moduler/packning'
 import { grupperaKategori } from '@/moduler/utrustning/logik/plaggtyp'
 import { arKlader } from '@/moduler/utrustning/logik/produktegenskaper'
-import { forradsStorlekText, konEtikett, utanKon, viktstorlek } from '@/moduler/utrustning/logik/kladstorlek'
+import { forradsStorlekText, konEtikett, viktstorlek } from '@/moduler/utrustning/logik/kladstorlek'
 import { supabase } from '@/lib/supabase'
 import type { Forradssak } from '@/lib/typer'
 import { cn } from '@/lib/utils'
@@ -982,14 +982,6 @@ function Prick() {
 
 const lankKlass = cn(textlankStil, 'text-sm')
 
-/**
- * Namnet i listan. För kläder ur katalogen utan M eller W sist, eftersom det betyder herr eller dam och lätt läses som
- * storleken. Kön står i raden under.
- */
-function visatNamn(sak: Forradssak): string {
-  return sak.produkter && arKlader(sak.produkter.underkategori) ? utanKon(sak.namn) : sak.namn
-}
-
 /** Saken som den jämförs: som produkten den kommer från. Egna saker som inte kommer från katalogen jämförs inte. */
 function jamforsak(sak: Forradssak): Jamforsak | null {
   const p = sak.produkter
@@ -1037,7 +1029,7 @@ function Sakrad({
         <span className="min-w-0 flex-1">
           <span id={`${id}-namn`} className="block font-semibold break-words hyphens-manual">
             {/* Hårda bindestreck (U+2011), så att "2-Person" inte delas på två rader. */}
-            {visatNamn(sak).replaceAll('-', '\u2011')}
+            {listnamn(sak).replaceAll('-', '\u2011')}
             {sak.antal > 1 && <span className="font-normal text-muted-foreground"> × {sak.antal}</span>}
           </span>
           <span className="block text-sm break-words text-muted-foreground">{raddelar(sak, anvandsIText(sak.id, kokLista), gruppRubrik).join(' · ')}</span>
@@ -1087,7 +1079,7 @@ function Sakvy({
   return (
     <DetaljVy
       id={sak.id}
-      rubrik={visatNamn(sak)}
+      rubrik={listnamn(sak)}
       onByt={onByt}
       onStang={onStang}
       bilder={bild ? [<Katalogbild key={bild} namn={bild} />] : []}

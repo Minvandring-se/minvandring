@@ -17,8 +17,10 @@ export type Packlage =
   /** hamtad är när hämtningen började (performance.now()), så att en nyare bock inte skrivs över av den. */
   | { lage: 'klar'; lista: Packlista; hamtad: number }
 
-const RAD = 'id, tur_id, namn, kategori, underkategori, produkt_id, antal, vikt_g, typ, bars_av, alla, gemensam, dubblett_ok, med, notering, sortering'
-const STATUS = 'packrad_id, deltagare_id, tur_id, packad, namn, vikt_g, produkt_id'
+/** Det som skiljer två storlekar av samma modell åt. */
+const VERSION = 'produkter(version, underkategori, egenskaper)'
+const RAD = `id, tur_id, namn, kategori, underkategori, produkt_id, antal, vikt_g, typ, bars_av, alla, gemensam, dubblett_ok, med, notering, sortering, storlek, ${VERSION}`
+const STATUS = `packrad_id, deltagare_id, tur_id, packad, namn, vikt_g, produkt_id, ${VERSION}`
 
 async function hamtaPacklista(turId: string): Promise<Packlista | null> {
   if (!supabase) return null
@@ -27,7 +29,7 @@ async function hamtaPacklista(turId: string): Promise<Packlista | null> {
     supabase.from('packstatus').select(STATUS).eq('tur_id', turId),
   ])
   if (rader.error || status.error) return null
-  return { rader: rader.data as PackradRad[], status: status.data as PackstatusRad[] }
+  return { rader: rader.data as unknown as PackradRad[], status: status.data as unknown as PackstatusRad[] }
 }
 
 /**
@@ -84,10 +86,10 @@ export function useMittForrad(): { saker: Forradssak[] | null | 'fel'; forsokIge
     let aktuell = true
     supabase
       ?.from('forradssaker')
-      .select('id, produkt_id, namn, kategori, underkategori, antal, vikt_g, typ, notering')
+      .select(`id, produkt_id, namn, kategori, underkategori, antal, vikt_g, typ, notering, storlek, ${VERSION}`)
       .order('namn')
       .then(({ data, error }) => {
-        if (aktuell) setSaker(error ? 'fel' : ((data as Forradssak[] | null) ?? []))
+        if (aktuell) setSaker(error ? 'fel' : ((data as unknown as Forradssak[] | null) ?? []))
       })
     return () => {
       aktuell = false

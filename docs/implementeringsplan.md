@@ -177,7 +177,7 @@ Filer, funktioner och beteenden som nämns är **[Kod]** (verifierat i koden). M
 
 ### 2.1 Version och storlek i listorna
 
-- [ ] **Steg 2.1 är klart**
+- [x] **Steg 2.1 är klart**
 - **Vad:** Storlek och version visas under namnet i packlistan och i väljaren.
 - **Varför:** Två storlekar av samma modell ser likadana ut, och båda märks "Finns i listan".
 - **Hur:**

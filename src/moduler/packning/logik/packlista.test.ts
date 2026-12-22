@@ -360,4 +360,26 @@ describe('iPacklistan', () => {
     expect([...iPacklistan(saker, rader, [{ namn: 'Tält', produkt_id: null }])].sort()).toEqual(['a', 'b', 'c'])
     expect(iPacklistan(saker, []).size).toBe(0)
   })
+
+  it('håller isär två storlekar av samma modell, som har samma namn men var sin produkt', () => {
+    const namn = 'Fjällräven Abisko Three Seasons'
+    const saker = [
+      { id: 'regular', namn, produkt_id: 'p-regular' },
+      { id: 'long', namn, produkt_id: 'p-long' },
+      { id: 'egen', namn, produkt_id: null },
+    ]
+    expect([...iPacklistan(saker, [{ namn, produkt_id: 'p-long' }])].sort()).toEqual(['egen', 'long'])
+    expect([...iPacklistan(saker, [], [{ namn, produkt_id: 'p-regular' }])].sort()).toEqual(['egen', 'regular'])
+    // En rad utan produkt går bara att jämföra på namnet.
+    expect(iPacklistan(saker, [{ namn, produkt_id: null }]).size).toBe(3)
+  })
+
+  it('håller isär två storlekar av samma plagg, men bara när raden har en storlek', () => {
+    const saker = [
+      { id: 'm', namn: 'Jacka', produkt_id: 'p', storlek: 'M' },
+      { id: 'l', namn: 'Jacka', produkt_id: 'p', storlek: 'L' },
+    ]
+    expect([...iPacklistan(saker, [{ namn: 'Jacka', produkt_id: 'p', storlek: 'L' }])]).toEqual(['l'])
+    expect(iPacklistan(saker, [{ namn: 'Jacka', produkt_id: 'p', storlek: null }]).size).toBe(2)
+  })
 })
