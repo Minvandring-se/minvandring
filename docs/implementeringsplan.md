@@ -262,11 +262,11 @@ Första svaret, från Andreas 22 december 2026: skillnaden mellan Planera och Pa
 
 **Mål:** Kommande turer kan följa med när en sak ändras i förrådet. Tidigare turer ändras aldrig.
 
-- [ ] **4.1** Migrering med den privata tabellen `packrad_sak`: läsbar bara för ägaren, sak och rad måste höra till rätt person och tur, och kopplingen försvinner med saken eller raden.
+- [x] **4.1** Migrering med den privata tabellen `packrad_sak`: läsbar bara för ägaren, sak och rad måste höra till rätt person och tur, och kopplingen försvinner med saken eller raden.
 - [ ] **4.2** Spara kopplingen när en sak läggs till eller byts.
 - [ ] **4.3** Frågan "Uppdatera dina turer?" när vikt, namn eller storlek ändras.
 - [ ] **4.4** "Ligger i" på saken, och "Ligger kvar i 2 turer" när den tas bort.
-- [ ] **4.5** Låt kopplingen följa med i sparade listor och kopierade turer (`spara_packmall`, `anvand_packmall`, `kopiera_tur`).
+- [ ] **4.5** Låt kopplingen följa med i sparade listor och kopierade turer (`spara_packmall`, `anvand_packmall`, `kopiera_tur`). Databasdelen ingår i 4.1.
 
 **Prioritet, insats, risk:** P1, L, medel. **Beroenden:** 2.2, 2.3. Testerna måste visa att ingen annan i turen kan läsa kopplingen.
 
