@@ -45,10 +45,13 @@ export interface AlltidMedITur {
   summor: Map<string, number>
   /** Ens egna saker som är packade i turen. */
   packade: Set<string>
+  /** När hämtningen började (performance.now()), så att en nyare bock inte skrivs över av den. */
+  hamtad: number
 }
 
 async function hamtaITur(turId: string, mittId: string | null): Promise<Lage<AlltidMedITur>> {
   if (!supabase) return { lage: 'fel' }
+  const hamtad = performance.now()
   const [summor, bockar] = await Promise.all([
     supabase.rpc('privat_vikt_i_tur', { tur: turId }),
     mittId ? supabase.from('alltid_med_packad').select('sak_id').eq('deltagare_id', mittId) : Promise.resolve({ data: [], error: null }),
@@ -59,6 +62,7 @@ async function hamtaITur(turId: string, mittId: string | null): Promise<Lage<All
     data: {
       summor: new Map((summor.data as { deltagare_id: string; vikt_g: number | string }[]).map((r) => [r.deltagare_id, Number(r.vikt_g)])),
       packade: new Set((bockar.data as { sak_id: string }[]).map((r) => r.sak_id)),
+      hamtad,
     },
   }
 }

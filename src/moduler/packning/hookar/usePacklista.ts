@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { NyPackrad } from '@/moduler/packning/logik/packlista'
+import { samla } from '@/lib/samla'
 import { supabase } from '@/lib/supabase'
 import type { Forradssak, PackradRad, PackstatusRad } from '@/lib/typer'
 import type { SakVarden } from '@/moduler/utrustning'
@@ -9,7 +10,11 @@ export interface Packlista {
   status: PackstatusRad[]
 }
 
-export type Packlage = { lage: 'laddar' } | { lage: 'fel' } | { lage: 'klar'; lista: Packlista }
+export type Packlage =
+  | { lage: 'laddar' }
+  | { lage: 'fel' }
+  /** hamtad är när hämtningen började (performance.now()), så att en nyare bock inte skrivs över av den. */
+  | { lage: 'klar'; lista: Packlista; hamtad: number }
 
 const RAD = 'id, tur_id, namn, kategori, underkategori, produkt_id, antal, vikt_g, typ, bars_av, alla, gemensam, dubblett_ok, med, notering, sortering'
 const STATUS = 'packrad_id, deltagare_id, tur_id, packad, namn, vikt_g, produkt_id'
@@ -25,34 +30,47 @@ async function hamtaPacklista(turId: string): Promise<Packlista | null> {
 }
 
 /**
- * Turens packlista. Hämtas igen när någon i turen ändrar en rad eller en bock, så att alla ser samma lista.
- * laddaOm hämtar allt igen efter en egen ändring.
+ * Turens packlista. Hämtas igen när någon i turen ändrar en rad eller en bock, så att alla ser samma lista. Många
+ * ändringar i följd ger en hämtning. laddaOm hämtar allt igen efter en egen ändring.
  */
 export function usePacklista(turId: string): { lage: Packlage; laddaOm: () => Promise<void> } {
   const [lage, setLage] = useState<Packlage>({ lage: 'laddar' })
 
-  const laddaOm = useCallback(async () => {
-    const lista = await hamtaPacklista(turId)
-    setLage(lista ? { lage: 'klar', lista } : { lage: 'fel' })
-  }, [turId])
+  // Hämtningarna numreras i den ordning de började. De kan bli klara i en annan ordning, och en äldre får aldrig skriva
+  // över en nyare som redan visas.
+  const nummer = useRef({ senaste: 0, visad: 0 })
+
+  const hamta = useCallback(
+    async (bakgrund: boolean) => {
+      const n = nummer.current
+      const min = ++n.senaste
+      const hamtad = performance.now()
+      const lista = await hamtaPacklista(turId)
+      if (min <= n.visad) return
+      n.visad = min
+      // Går en hämtning i bakgrunden inte fram står listan kvar som den är.
+      setLage((forut) => (lista ? { lage: 'klar', lista, hamtad } : bakgrund && forut.lage === 'klar' ? forut : { lage: 'fel' }))
+    },
+    [turId],
+  )
+  const laddaOm = useCallback(() => hamta(false), [hamta])
 
   useEffect(() => {
-    let aktuell = true
-    const hamta = () =>
-      hamtaPacklista(turId).then((lista) => {
-        if (aktuell) setLage(lista ? { lage: 'klar', lista } : { lage: 'fel' })
-      })
-    hamta()
+    const n = nummer.current
+    void hamta(false)
+    const andring = samla(() => void hamta(true))
     const kanal = supabase
       ?.channel(`packlista-${turId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'packrader', filter: `tur_id=eq.${turId}` }, hamta)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'packstatus', filter: `tur_id=eq.${turId}` }, hamta)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'packrader', filter: `tur_id=eq.${turId}` }, andring.anropa)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'packstatus', filter: `tur_id=eq.${turId}` }, andring.anropa)
       .subscribe()
     return () => {
-      aktuell = false
+      // En hämtning som är på väg hör till turen man lämnade.
+      n.visad = n.senaste
+      andring.avbryt()
       if (kanal) supabase?.removeChannel(kanal)
     }
-  }, [turId])
+  }, [turId, hamta])
 
   return { lage, laddaOm }
 }
@@ -89,13 +107,19 @@ export async function taBortPackrad(id: string): Promise<boolean> {
   return !error
 }
 
-/** Bocken för en deltagare på en rad. Skapar raden i packstatus om den inte finns. */
+/** Postgres-kod när raden som det pekas på inte finns. */
+const RADEN_FINNS_INTE = '23503'
+
+/**
+ * Bocken för en deltagare på en rad. Skapar raden i packstatus om den inte finns. Har någon tagit bort saken under
+ * tiden finns inget att bocka av, och det är inget fel.
+ */
 export async function satPackad(rad: PackradRad, deltagareId: string, packad: boolean): Promise<boolean> {
   if (!supabase) return false
   const { error } = await supabase
     .from('packstatus')
     .upsert({ packrad_id: rad.id, deltagare_id: deltagareId, tur_id: rad.tur_id, packad }, { onConflict: 'packrad_id,deltagare_id' })
-  return !error
+  return !error || error.code === RADEN_FINNS_INTE
 }
 
 /** Ens egen modell på en rad som alla ska ha. Bocken lämnas som den är. */
