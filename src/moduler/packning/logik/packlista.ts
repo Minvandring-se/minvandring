@@ -277,14 +277,6 @@ export function gemensamModell(sak: Forradssak): Pick<PackradRad, 'namn' | 'vikt
   return { namn: sak.namn, vikt_g: sak.vikt_g, produkt_id: sak.produkt_id }
 }
 
-/** Vikten i gram från ett fält, till exempel "1 250" eller "1250 g". null när den inte går att läsa eller är orimlig. */
-export function viktFranFalt(text: string): number | null {
-  const siffror = text.replace(/\s/g, '').replace(/g$/i, '')
-  if (!/^\d+$/.test(siffror)) return null
-  const g = Number(siffror)
-  return g >= 1 && g <= 100000 ? g : null
-}
-
 /**
  * Förrådets saker som redan finns i turens packlista: samma produkt i katalogen, eller samma namn (saken kopierades in
  * med sitt namn). Ens egen modell på en rad som alla ska ha räknas också.

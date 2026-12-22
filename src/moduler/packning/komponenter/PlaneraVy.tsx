@@ -42,7 +42,7 @@ export function PlaneraVy({
   egnaSaker,
   saknas,
   onTaMed,
-  onTaBort,
+  onOppnaRad,
   onVisaBehov,
   onOppna,
 }: {
@@ -59,8 +59,8 @@ export function PlaneraVy({
   vinter: boolean
   egnaSaker: readonly AlltidMedSak[]
   saknas: Saknas | null
-  onTaMed: (rad: PackradRad, ta: boolean) => void
-  onTaBort: (rad: PackradRad) => void
+  onTaMed: (rad: PackradRad) => void
+  onOppnaRad: (rad: PackradRad) => void
   onVisaBehov: () => void
   onOppna: (panel: Packpanel) => void
 }) {
@@ -93,7 +93,7 @@ export function PlaneraVy({
           ) : undefined
         }
       >
-        {saknas && <Saknasrad saknas={saknas} kanTaMed={mittId !== null} sparar={sparar} onTaMed={(r) => onTaMed(r, true)} onVisa={onVisaBehov} />}
+        {saknas && <Saknasrad saknas={saknas} kanTaMed={mittId !== null} sparar={sparar} onTaMed={onTaMed} onVisa={onVisaBehov} />}
 
         {rader.length > 0 && (
           <div role="tablist" aria-label="Visa" className="flex flex-wrap gap-2">
@@ -138,11 +138,7 @@ export function PlaneraVy({
                       status={status}
                       deltagare={deltagare}
                       namn={namn}
-                      kanAndra={kanAndra}
-                      sparar={sparar}
-                      onValjEgen={() => onOppna({ typ: 'egen', rad: r })}
-                      onTaMed={(ta) => onTaMed(r, ta)}
-                      onTaBort={() => onTaBort(r)}
+                      onOppna={() => onOppnaRad(r)}
                     />
                   ))}
                 </ul>

@@ -20,5 +20,6 @@ Packlistan i turen och vikten, och Packlistor: egna mallar och MinVandrings fär
 - `logik/startmallar.ts`: MinVandrings färdiga listor (`STARTMALLAR`, `startmallTillPackrader`).
 - `logik/alltidMed.ts`: Alltid med, `privataVikter` och `medPrivatVikt`. Listan under Inställningar är `komponenter/AlltidMedLista.tsx`, och gruppen i packlistan `komponenter/AlltidMedIPacklistan.tsx`.
 - `logik/viktfalt.ts`: `tolkaVikt`, att läsa en vikt som skrivs in.
+- `logik/radandring.ts`: texten under namnet i Planera (`radtext`) och ändringarna från radens panel (`tolkaRadfalt`, `komponenter/RadPanel.tsx`).
 - `logik/bockar.ts` och `hookar/useBockar.ts`: bocken syns direkt och sparas i bakgrunden. En hämtning som började innan bocken sparades skriver aldrig över den.
 - `hookar/usePacklista.ts` och `hookar/usePackmallar.ts`: hämtar, sparar och lyssnar på Realtime.

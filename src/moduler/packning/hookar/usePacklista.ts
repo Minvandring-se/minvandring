@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { NyPackrad } from '@/moduler/packning/logik/packlista'
+import type { Radandring } from '@/moduler/packning/logik/radandring'
 import { samla } from '@/lib/samla'
 import { supabase } from '@/lib/supabase'
 import type { Forradssak, PackradRad, PackstatusRad } from '@/lib/typer'
@@ -131,8 +132,8 @@ export async function sparaEgenModell(
   return !error
 }
 
-/** Ändrar en rad i listan, till exempel modellen och vikten på en gemensam rad. Bara ägare och redigerare (RLS). */
-export async function andraPackrad(id: string, andring: Partial<Pick<PackradRad, 'namn' | 'vikt_g' | 'produkt_id'>>): Promise<boolean> {
+/** Ändrar en rad i listan: antal, vikt, vem som tar med den eller modellen. Bara ägare och redigerare (RLS). */
+export async function andraPackrad(id: string, andring: Radandring & Partial<Pick<PackradRad, 'namn' | 'produkt_id'>>): Promise<boolean> {
   if (!supabase) return false
   const { data, error } = await supabase.from('packrader').update(andring).eq('id', id).select('id')
   return !error && (data?.length ?? 0) === 1
