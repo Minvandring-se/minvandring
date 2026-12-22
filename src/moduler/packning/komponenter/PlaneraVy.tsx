@@ -120,7 +120,11 @@ export function PlaneraVy({
         >
           {saknas && <Saknasrad saknas={saknas} kanTaMed={mittId !== null} sparar={sparar} onTaMed={onTaMed} onVisa={onVisaBehov} />}
 
-          {!kanAndra && <p className="text-sm text-muted-foreground">Du är läsare. Tryck på en sak för att välja din egen modell eller ta med den.</p>}
+          {rader.length > 0 && (
+            <p className="text-sm text-muted-foreground">
+              {kanAndra ? 'Tryck på en sak för att byta eller ändra den.' : 'Du är läsare. Tryck på en sak för att välja din egen modell eller ta med den.'}
+            </p>
+          )}
 
           {rader.length > 0 && !ensam && (
             <div role="tablist" aria-label="Visa" className="flex flex-wrap gap-1.5 sm:gap-2">

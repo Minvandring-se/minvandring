@@ -60,7 +60,8 @@ export function PackaVy({
       return {
         nyckel: r.id,
         namn: `${r.antal > 1 ? `${r.antal} × ` : ''}${r.namn}`,
-        under: r.alla ? min?.namn : null,
+        // Raden kan heta som min sak, till exempel när flera av samma sort lades till på en gång.
+        under: r.alla && min?.namn !== r.namn ? min?.namn : null,
         packad: !!min?.packad,
         onBock: (packad) => onBock(r, packad),
       }

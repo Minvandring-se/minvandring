@@ -236,6 +236,8 @@ Filer, funktioner och beteenden som nämns är **[Kod]** (verifierat i koden). M
 
 **Stanna här och pröva på riktigt.**
 
+Första svaret, från Andreas 22 december 2026: skillnaden mellan Planera och Packa och hur man byter en sak förstods inte utan förklaring. Korta texter under lägena och ovanför listan är tillagda. Pröva dem på Oscar innan lägena behålls eller slås ihop.
+
 ---
 
 ## Fas 3: Packa utan nät
