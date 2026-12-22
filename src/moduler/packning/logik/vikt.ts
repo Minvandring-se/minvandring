@@ -122,6 +122,18 @@ export function basPerKategori(rader: readonly Packrad[], d: Deltagare): Kategor
 }
 
 /**
+ * Det tyngsta i deltagarens ryggsäck: utrustning och förbrukning, vikt gånger antal, tyngst först. Det man har på sig och
+ * rader utan vikt tas inte med. Svaret har radernas platser i listan, så att den som anropar hittar sina egna rader.
+ */
+export function tyngst(rader: readonly Packrad[], d: Deltagare, antal: number): { plats: number; vikt: number }[] {
+  return rader
+    .map((rad, plats) => ({ plats, vikt: rad.typ !== 'kropp' && barRaden(rad, d) ? radvikt(rad, d.id) : 0 }))
+    .filter((r) => r.vikt > 0)
+    .sort((a, b) => b.vikt - a.vikt || a.plats - b.plats)
+    .slice(0, antal)
+}
+
+/**
  * En vikt som den visas när vikter kan saknas: "2,6 kg", eller "minst 2,6 kg · 3 vikter saknas" när rader saknar
  * vikt, så att en för låg summa inte läses som hela vikten.
  */

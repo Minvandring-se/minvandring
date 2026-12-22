@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { barRaden, basPerKategori, packvikter, radvikt, startvikter, type Deltagare, type Packrad, viktMedLuckor } from './vikt'
+import { barRaden, basPerKategori, packvikter, radvikt, startvikter, type Deltagare, type Packrad, viktMedLuckor, tyngst } from './vikt'
 
 const oscar: Deltagare = { id: 'o', typ: 'person', matandel: null }
 const andreas: Deltagare = { id: 'a', typ: 'person', matandel: null }
@@ -158,6 +158,34 @@ describe('basPerKategori', () => {
   it('räknar var och ens egen modell och bara det deltagaren bär', () => {
     expect(basPerKategori(rader, oscar)).toEqual([{ kategori: 'sov', vikt: 1200 }])
     expect(basPerKategori(rader, bamse)).toEqual([])
+  })
+})
+
+describe('det tyngsta i ryggsäcken', () => {
+  const rader = [
+    rad({ viktG: 100, antal: 4, barsAv: 'a' }),
+    rad({ viktG: 900, alla: true, egenVikt: new Map([['o', 1200]]) }),
+    rad({ viktG: 2000, typ: 'kropp', barsAv: 'a' }),
+    rad({ viktG: 450, typ: 'forbrukas', barsAv: 'a' }),
+    rad({ viktG: null, barsAv: 'a' }),
+    rad({ viktG: 3000, barsAv: 'o' }),
+    rad({ viktG: 5000, barsAv: 'a', med: false }),
+  ]
+
+  it('räknar vikt gånger antal och tar inte med det man har på sig, det som inte ska med eller andras saker', () => {
+    expect(tyngst(rader, andreas, 5)).toEqual([
+      { plats: 1, vikt: 900 },
+      { plats: 3, vikt: 450 },
+      { plats: 0, vikt: 400 },
+    ])
+  })
+
+  it('räknar var och ens egen modell och tar bara med så många man ber om', () => {
+    expect(tyngst(rader, oscar, 5)).toEqual([
+      { plats: 5, vikt: 3000 },
+      { plats: 1, vikt: 1200 },
+    ])
+    expect(tyngst(rader, andreas, 1)).toEqual([{ plats: 1, vikt: 900 }])
   })
 })
 
