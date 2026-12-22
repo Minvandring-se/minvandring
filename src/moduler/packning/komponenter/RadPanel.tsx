@@ -1,0 +1,268 @@
+import { Minus, Plus } from 'lucide-react'
+import { useId, useState, type FormEvent } from 'react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Panel } from '@/components/ui/panel'
+import { Select } from '@/components/ui/select'
+import { formateraVikt, TYPVAL, typEfterVal } from '@/moduler/utrustning'
+import { ALLA, INGEN, MAX_PACKANTAL, radfaltFran, tolkaRadfalt, type Radandring, type Radfalt } from '@/moduler/packning/logik/radandring'
+import { tolkaVikt, visaTolkning } from '@/moduler/packning/logik/viktfalt'
+import type { DeltagareRad, PackradRad, PackstatusRad } from '@/lib/typer'
+import { hallIhop } from '@/lib/texter'
+
+/** Etiketten när det inte är jag som tar med saken. */
+const PA_KROPPEN = 'Bärs på kroppen'
+
+/**
+ * En sak i turens packlista: antal, vikt, var den bärs, vem som tar med den och Ta bort. Ägare och redigerare ändrar.
+ * En läsare ser uppgifterna och gör sina egna val: sin modell, och att ta med eller släppa en gemensam sak.
+ */
+export function RadPanel({
+  rad,
+  min,
+  mittId,
+  deltagare,
+  namn,
+  kanAndra,
+  sparar,
+  fel,
+  onSpara,
+  onValjModell,
+  onTaMed,
+  onTaBort,
+  onStang,
+}: {
+  rad: PackradRad
+  /** Min egen rad i packstatus, med min modell på en rad alla har var sin av. */
+  min: PackstatusRad | undefined
+  mittId: string | null
+  deltagare: readonly DeltagareRad[]
+  namn: ReadonlyMap<string, string>
+  kanAndra: boolean
+  sparar: boolean
+  fel: string | null
+  onSpara: (andring: Radandring) => void
+  onValjModell: () => void
+  onTaMed: (ta: boolean) => void
+  onTaBort: () => void
+  onStang: () => void
+}) {
+  const id = useId()
+  const [fragar, setFragar] = useState(false)
+  const bararJag = rad.bars_av !== null && rad.bars_av === mittId
+  const ingen = rad.gemensam && !rad.bars_av
+
+  const valjKnapp = (
+    <Button variant="outline" onClick={onValjModell}>
+      {rad.alla ? (min?.namn ? 'Byt din modell' : 'Välj din modell') : 'Välj ur ditt förråd'}
+    </Button>
+  )
+
+  return (
+    <Panel
+      etikett={rad.namn}
+      onStang={onStang}
+      rubrik={<h2 className="text-2xl break-words">{hallIhop(rad.namn)}</h2>}
+      fot={
+        kanAndra || fel ? (
+          <div className="space-y-3">
+            {fel && (
+              <p role="alert" className="text-sm text-destructive">
+                {fel}
+              </p>
+            )}
+            {kanAndra && (
+              <Button type="submit" form={`${id}-formular`} disabled={sparar} className="w-full sm:w-auto">
+                {sparar ? 'Sparar …' : 'Spara'}
+              </Button>
+            )}
+          </div>
+        ) : undefined
+      }
+    >
+      <div className="space-y-5">
+        {mittId && ingen && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-accent/25 bg-accent-soft p-3">
+            <p className="text-sm font-medium text-accent-strong">Ingen tar med ännu</p>
+            <Button variant="outline" disabled={sparar} onClick={() => onTaMed(true)}>
+              Jag tar med den
+            </Button>
+          </div>
+        )}
+        {mittId && rad.alla && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted p-3">
+            <p className="min-w-0 flex-1 text-sm">
+              <span className="block text-muted-foreground">Din modell</span>
+              <span className="font-medium break-words">{min?.namn ? hallIhop(`${min.namn}${min.vikt_g === null ? '' : `, ${formateraVikt(min.vikt_g)}`}`) : 'Inte vald'}</span>
+            </p>
+            {valjKnapp}
+          </div>
+        )}
+        {/* Raden får sakens namn och vikt, så bara den som får ändra raden väljer. */}
+        {rad.gemensam && bararJag && kanAndra && valjKnapp}
+
+        {kanAndra ? (
+          // Nyckeln gör om formuläret när raden har ändrats, till exempel av en annan modell, så att det visar det nya.
+          <Formular
+            key={[rad.antal, rad.vikt_g, rad.typ, rad.bars_av, rad.alla, rad.gemensam].join()}
+            id={id}
+            rad={rad}
+            mittId={mittId}
+            deltagare={deltagare}
+            onSpara={onSpara}
+          />
+        ) : (
+          <Uppgifter rad={rad} namn={namn} mittId={mittId} />
+        )}
+
+        {!kanAndra && rad.gemensam && bararJag && (
+          <Button variant="outline" disabled={sparar} onClick={() => onTaMed(false)}>
+            Jag tar inte med den
+          </Button>
+        )}
+
+        {kanAndra && (
+          <div className="border-t border-border pt-3">
+            {fragar ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm font-medium">{deltagare.length > 1 ? 'Ta bort för alla i turen?' : 'Ta bort ur packlistan?'}</span>
+                <Button variant="outline" className="text-destructive" disabled={sparar} onClick={onTaBort}>
+                  Ta bort
+                </Button>
+                <Button variant="ghost" onClick={() => setFragar(false)}>
+                  Avbryt
+                </Button>
+              </div>
+            ) : (
+              <Button variant="ghost" className="-ml-3 px-3 text-destructive" onClick={() => setFragar(true)}>
+                Ta bort ur packlistan
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
+    </Panel>
+  )
+}
+
+function Formular({ id, rad, mittId, deltagare, onSpara }: { id: string; rad: PackradRad; mittId: string | null; deltagare: readonly DeltagareRad[]; onSpara: (andring: Radandring) => void }) {
+  const [falt, setFalt] = useState<Radfalt>(() => radfaltFran(rad))
+  const andra = (nytt: Partial<Radfalt>) => setFalt((f) => ({ ...f, ...nytt }))
+  const vikt = tolkaVikt(falt.vikt)
+  // Hela gram behöver ingen tolkning, men kilo gör det: "1,2 kg" visar "= 1 200 g".
+  const tolkning = /^\d*$/.test(falt.vikt.trim()) ? null : visaTolkning(falt.vikt)
+  // Ensam i turen finns inget att välja mellan, om inte raden redan är något annat än min egen.
+  const visaVem = deltagare.length > 1 || rad.bars_av !== mittId || rad.gemensam
+
+  function spara(e: FormEvent) {
+    e.preventDefault()
+    const svar = tolkaRadfalt(falt, rad)
+    if (svar.ok) onSpara(svar.andring)
+  }
+
+  return (
+    <form id={`${id}-formular`} onSubmit={spara} noValidate className="space-y-5">
+      <div className="grid grid-cols-2 gap-4">
+        <div className="space-y-1">
+          <p id={`${id}-antal`} className="text-sm font-medium">
+            Antal
+          </p>
+          <div role="group" aria-labelledby={`${id}-antal`} className="flex items-center gap-1">
+            <Button variant="outline" size="ikon" type="button" aria-label="Minska antal" disabled={falt.antal <= 1} onClick={() => andra({ antal: falt.antal - 1 })}>
+              <Minus className="size-4" aria-hidden />
+            </Button>
+            <span aria-live="polite" className="min-w-9 text-center font-semibold tabular-nums">
+              {falt.antal}
+            </span>
+            <Button variant="outline" size="ikon" type="button" aria-label="Öka antal" disabled={falt.antal >= MAX_PACKANTAL} onClick={() => andra({ antal: falt.antal + 1 })}>
+              <Plus className="size-4" aria-hidden />
+            </Button>
+          </div>
+        </div>
+        <div className="space-y-1">
+          <label htmlFor={`${id}-vikt`} className="block text-sm font-medium">
+            Vikt per styck
+          </label>
+          <Input
+            id={`${id}-vikt`}
+            value={falt.vikt}
+            inputMode="decimal"
+            placeholder="g eller kg"
+            aria-invalid={!vikt.ok || undefined}
+            aria-describedby={`${id}-vikthjalp`}
+            onChange={(e) => andra({ vikt: e.target.value })}
+          />
+          <p id={`${id}-vikthjalp`} className="text-sm text-muted-foreground empty:hidden">
+            {vikt.ok ? tolkning : <span className="text-destructive">{vikt.fel}</span>}
+          </p>
+        </div>
+        {falt.vem === ALLA && <p className="col-span-2 -mt-2 text-sm text-muted-foreground">Vikten gäller den som inte har valt sin egen modell.</p>}
+      </div>
+
+      {visaVem && (
+        <div className="space-y-1">
+          <label htmlFor={`${id}-vem`} className="block text-sm font-medium">
+            Vem tar med den?
+          </label>
+          <Select id={`${id}-vem`} value={falt.vem} onChange={(e) => andra({ vem: e.target.value })}>
+            {/* Jag först, sedan de andra i turens ordning. */}
+            {[...deltagare]
+              .sort((a, b) => Number(b.id === mittId) - Number(a.id === mittId))
+              .map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.id === mittId ? 'Du' : d.namn}
+                </option>
+              ))}
+            <option value={ALLA}>Alla har var sin</option>
+            <option value={INGEN}>Ingen än</option>
+          </Select>
+          {falt.vem !== ALLA && falt.vem !== INGEN && (
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 py-1">
+              <input type="checkbox" className="size-5 shrink-0 accent-primary" checked={falt.gemensam} onChange={(e) => andra({ gemensam: e.target.checked })} />
+              <span>
+                <span className="block text-sm font-medium">Gemensam</span>
+                <span className="block text-sm text-muted-foreground">Hela gruppen använder den</span>
+              </span>
+            </label>
+          )}
+        </div>
+      )}
+
+      <div className="space-y-1">
+        {TYPVAL.map((v) => (
+          <label key={v.typ} className="flex min-h-11 cursor-pointer items-center gap-3 py-1">
+            <input type="checkbox" className="size-5 shrink-0 accent-primary" checked={falt.typ === v.typ} onChange={(e) => andra({ typ: typEfterVal(v.typ, e.target.checked) })} />
+            <span>
+              <span className="block text-sm font-medium">{v.typ === 'kropp' && falt.vem !== mittId ? PA_KROPPEN : v.etikett}</span>
+              <span className="block text-sm text-muted-foreground">{v.hjalp}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+    </form>
+  )
+}
+
+/** Uppgifterna för en läsare, som inte ändrar raden. */
+function Uppgifter({ rad, namn, mittId }: { rad: PackradRad; namn: ReadonlyMap<string, string>; mittId: string | null }) {
+  const vem = rad.alla ? 'Alla har var sin' : rad.bars_av === null ? 'Ingen än' : rad.bars_av === mittId ? 'Du' : (namn.get(rad.bars_av) ?? 'Någon')
+  const uppgifter: [string, string][] = [
+    ['Antal', String(Math.max(1, rad.antal))],
+    ['Vikt per styck', rad.vikt_g === null ? 'Ingen vikt' : formateraVikt(rad.vikt_g)],
+    ['Vem tar med den?', rad.gemensam && rad.bars_av ? `${vem}, åt gruppen` : vem],
+  ]
+  const typ = TYPVAL.find((v) => v.typ === rad.typ)
+  return (
+    <div className="space-y-3">
+      <dl className="divide-y divide-border">
+        {uppgifter.map(([etikett, varde]) => (
+          <div key={etikett} className="flex min-h-11 items-center justify-between gap-3 py-2">
+            <dt className="text-sm text-muted-foreground">{etikett}</dt>
+            <dd className="min-w-0 text-right font-medium break-words">{varde}</dd>
+          </div>
+        ))}
+      </dl>
+      {typ && <p className="text-sm text-muted-foreground">{`${typ.typ === 'kropp' && rad.bars_av !== mittId ? PA_KROPPEN : typ.etikett}. ${typ.hjalp}.`}</p>}
+    </div>
+  )
+}

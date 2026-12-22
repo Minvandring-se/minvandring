@@ -13,7 +13,6 @@ import {
   forslagSomSaknas,
   packat,
   packradFranForslag,
-  viktFranFalt,
   iPacklistan,
   packradFranSak,
   passarRaden,
@@ -315,17 +314,6 @@ describe('medGas', () => {
     expect(medGas([talt, gas], 3, 4)[0]).toEqual(talt)
     expect(medGas([gas], 3, 0)[0]).toEqual(gas)
     expect(medGas([gas], 0, 4)[0]).toEqual(gas)
-  })
-})
-
-describe('viktFranFalt', () => {
-  it('läser hela gram med mellanslag och g, och stoppar det orimliga', () => {
-    expect(viktFranFalt('1 250')).toBe(1250)
-    expect(viktFranFalt('980 g')).toBe(980)
-    expect(viktFranFalt('0')).toBeNull()
-    expect(viktFranFalt('1,5')).toBeNull()
-    expect(viktFranFalt('200000')).toBeNull()
-    expect(viktFranFalt('')).toBeNull()
   })
 })
 

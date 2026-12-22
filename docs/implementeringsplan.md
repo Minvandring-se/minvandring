@@ -110,7 +110,7 @@ Filer, funktioner och beteenden som nämns är **[Kod]** (verifierat i koden). M
 
 ### 1.4 Lugnare rad, och allt annat bakom ett tryck
 
-- [ ] **Steg 1.4 är klart**
+- [x] **Steg 1.4 är klart**
 - **Vad:** Raden i Planera visar namn och vikt. Ett tryck öppnar en panel med antal, vikt, var saken bärs, vem som tar med den och Ta bort.
 - **Varför:** En egen rad går i dag inte att ändra, bara ta bort. "Du" och krysset upprepas på varje rad.
 - **Hur:**

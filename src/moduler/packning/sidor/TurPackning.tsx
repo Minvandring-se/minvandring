@@ -13,6 +13,7 @@ import { useBockar } from '@/moduler/packning/hookar/useBockar'
 import { arBockad, bockfelText, medBockar } from '@/moduler/packning/logik/bockar'
 import { LAGE_PARAM, lasPacklage, sparaPacklage, valtLage, type Packningslage } from '@/moduler/packning/logik/packlage'
 import { privataVikter } from '@/moduler/packning/logik/alltidMed'
+import { RadPanel } from '@/moduler/packning/komponenter/RadPanel'
 import { SparaSomMall } from '@/moduler/packning/komponenter/SparaSomMall'
 import { ValjEgenModell } from '@/moduler/packning/komponenter/ValjEgenModell'
 import { useTur, viktPerDeltagare, kanAndra as rollKanAndra } from '@/moduler/turer'
@@ -96,6 +97,8 @@ function Packvy({ lista, hamtad, laddaOm }: { lista: Packlista; hamtad: number; 
   const dagar = useMemo(() => matdagar(tur.dagar, tur.reservdagar), [tur.dagar, tur.reservdagar])
   // Det gruppen behöver öppnas från raden ovanför listan och står i adressen, så att bakåtknappen stänger.
   const behov = useDetaljParam('saknas')
+  // Saken som är öppen i Planera. Finns den inte kvar, till exempel när någon tog bort den, visas ingen panel.
+  const radParam = useDetaljParam('rad')
   // Läget står i adressen, och valet sparas per tur på enheten. Utan något att packa finns bara Planera.
   const [parametrar, setParametrar] = useSearchParams()
   const { hash, state } = useLocation()
@@ -158,6 +161,7 @@ function Packvy({ lista, hamtad, laddaOm }: { lista: Packlista; hamtad: number; 
     behov.oppna('1')
   }
 
+  const oppenRad = lage === 'planera' ? rader.find((r) => r.id === radParam.id) : undefined
   const feltext = fel ?? (bockfel.length > 0 ? bockfelText(bockfel) : null)
 
   return (
@@ -189,15 +193,18 @@ function Packvy({ lista, hamtad, laddaOm }: { lista: Packlista; hamtad: number; 
           vinter={vinter}
           egnaSaker={egnaSaker ?? []}
           saknas={saknas}
-          onTaMed={(r, ta) => (ta ? taMed(r) : gor(() => taMedGemensam(r.id, false)))}
-          onTaBort={(r) => gor(() => taBortPackrad(r.id), 'Det gick inte att ta bort. Kontrollera uppkopplingen och försök igen.')}
+          onTaMed={taMed}
+          onOppnaRad={(r) => {
+            setFel(null)
+            radParam.oppna(r.id)
+          }}
           onVisaBehov={visaBehov}
           onOppna={setPanel}
         />
       )}
 
       {/* Felet syns längst ner på skärmen, nära det man just tryckte på, också långt ner i listan. */}
-      {feltext && !behov.id && (
+      {feltext && !behov.id && !oppenRad && (
         <div role="alert" className="fixed inset-x-4 bottom-4 z-40 mx-auto flex max-w-lg items-start gap-3 rounded-lg border border-border bg-card p-3 shadow-soft">
           <p className="min-w-0 flex-1 text-sm text-destructive">{feltext}</p>
           <Button
@@ -230,6 +237,34 @@ function Packvy({ lista, hamtad, laddaOm }: { lista: Packlista; hamtad: number; 
           onStang={() => {
             setFel(null)
             behov.stang()
+          }}
+        />
+      )}
+
+      {oppenRad && (
+        <RadPanel
+          rad={oppenRad}
+          min={mittId ? statusMap.get(statusnyckel(oppenRad.id, mittId)) : undefined}
+          mittId={mittId}
+          deltagare={deltagare}
+          namn={namn}
+          kanAndra={kanAndra}
+          sparar={sparar}
+          fel={fel}
+          onSpara={async (andring) => {
+            // Utan ändringar finns inget att spara, och då stängs panelen direkt.
+            if (Object.keys(andring).length === 0 || (await gor(() => andraPackrad(oppenRad.id, andring)))) radParam.stang()
+          }}
+          onValjModell={() => setPanel({ typ: 'egen', rad: oppenRad })}
+          onTaMed={async (ta) => {
+            if (await gor(() => taMedGemensam(oppenRad.id, ta), ta ? TAMED_FEL : FELTEXT)) radParam.stang()
+          }}
+          onTaBort={async () => {
+            if (await gor(() => taBortPackrad(oppenRad.id), 'Det gick inte att ta bort. Kontrollera uppkopplingen och försök igen.')) radParam.stang()
+          }}
+          onStang={() => {
+            setFel(null)
+            radParam.stang()
           }}
         />
       )}
@@ -281,18 +316,6 @@ function Packvy({ lista, hamtad, laddaOm }: { lista: Packlista; hamtad: number; 
             }
             return ok
           }}
-          onVikt={
-            panel.rad.gemensam
-              ? async (gram) => {
-                  const ok = await andraPackrad(panel.rad.id, { vikt_g: gram })
-                  if (ok) {
-                    setPanel(null)
-                    await laddaOm()
-                  }
-                  return ok
-                }
-              : undefined
-          }
         />
       )}
     </div>
