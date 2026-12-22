@@ -1,0 +1,108 @@
+// Turen minns saken: vilka turer en sak i förrådet ligger i, och vad som skiljer när saken har ändrats. Rena funktioner.
+import { lage, lokaltDatum } from '@/moduler/turer'
+import { formateraVikt } from '@/moduler/utrustning'
+import type { Forradssak } from '@/lib/typer'
+
+/** Vilken av mina saker en rad i turens packlista kommer från. Bara jag ser det (packrad_sak). */
+export interface Koppling {
+  packrad_id: string
+  tur_id: string
+  sak_id: string
+}
+
+interface Turuppgifter {
+  id: string
+  namn: string
+  avresa: string | null
+  hemkomst: string | null
+  dagar: number | null
+}
+
+/** Det som en rad i turen har kopierat från saken. */
+interface Uppgifter {
+  namn: string
+  vikt_g: number | null
+  storlek: string | null
+}
+
+/** En sak i en turs packlista, som det står där nu. */
+export interface SakITur extends Uppgifter {
+  sakId: string
+  tur: Turuppgifter
+  /** Min egen modell på en rad alla har var sin av. Den har ingen storlek. */
+  alla: boolean
+  /** Får jag ändra det? Sin egen modell får man alltid ändra, gruppens rader bara som ägare eller redigerare. */
+  farAndra: boolean
+}
+
+/** Raden som den hämtas: kopplingen med packraden, turen, min roll och modellerna på raden. */
+export interface HamtadKoppling {
+  sak_id: string
+  deltagare: { id: string; roll: string } | null
+  packrader: (Uppgifter & { alla: boolean; turer: Turuppgifter | null; packstatus: { deltagare_id: string; namn: string | null; vikt_g: number | null }[] }) | null
+}
+
+export function tolkaKopplingar(rader: readonly HamtadKoppling[]): SakITur[] {
+  return rader.flatMap(({ sak_id, deltagare, packrader: r }): SakITur[] => {
+    if (!r?.turer || !deltagare) return []
+    const bas = { sakId: sak_id, tur: r.turer, alla: r.alla }
+    if (!r.alla) return [{ ...bas, namn: r.namn, vikt_g: r.vikt_g, storlek: r.storlek, farAndra: deltagare.roll !== 'viewer' }]
+    const min = r.packstatus.find((p) => p.deltagare_id === deltagare.id)
+    return min?.namn ? [{ ...bas, namn: min.namn, vikt_g: min.vikt_g, storlek: null, farAndra: true }] : []
+  })
+}
+
+const storlekPa = (s: { storlek?: string | null }) => s.storlek?.trim() || null
+
+/** Har det som turerna kopierar ändrats, alltså namnet, vikten eller storleken? */
+export function andradForTurer(fore: Pick<Forradssak, 'namn' | 'vikt_g' | 'storlek'>, efter: Pick<Forradssak, 'namn' | 'vikt_g' | 'storlek'>): boolean {
+  return fore.namn !== efter.namn || fore.vikt_g !== efter.vikt_g || storlekPa(fore) !== storlekPa(efter)
+}
+
+/** Vad som blir annorlunda i turen, till exempel ["1,4 kg blir 1,2 kg"]. Saknar saken vikt eller storlek behåller turen sin. */
+function skillnader(sak: Pick<Forradssak, 'namn' | 'vikt_g' | 'storlek'>, i: SakITur): string[] {
+  const ut: string[] = []
+  if (sak.namn !== i.namn) ut.push(`${i.namn} blir ${sak.namn}`)
+  if (sak.vikt_g !== null && sak.vikt_g !== i.vikt_g) ut.push(i.vikt_g === null ? `får vikten ${formateraVikt(sak.vikt_g)}` : `${formateraVikt(i.vikt_g)} blir ${formateraVikt(sak.vikt_g)}`)
+  const storlek = storlekPa(sak)
+  if (!i.alla && storlek && storlek !== i.storlek) ut.push(i.storlek ? `storlek ${i.storlek} blir ${storlek}` : `får storlek ${storlek}`)
+  return ut
+}
+
+export interface TurAttUppdatera {
+  tur: Turuppgifter
+  andringar: string[]
+}
+
+/** Turerna i ordning: närmast avresa först, sedan de utan datum. */
+const iOrdning = (a: Turuppgifter, b: Turuppgifter) => (a.avresa ?? '9999').localeCompare(b.avresa ?? '9999') || a.namn.localeCompare(b.namn, 'sv')
+
+/**
+ * Turerna att fråga om när en sak har ändrats: de som inte är slut, där jag får ändra raden och där något skiljer.
+ * Ligger saken på flera rader i turen är det en fråga om turen.
+ */
+export function turerAttUppdatera(sak: Pick<Forradssak, 'id' | 'namn' | 'vikt_g' | 'storlek'>, i: readonly SakITur[], idag: string = lokaltDatum()): TurAttUppdatera[] {
+  const turer = new Map<string, TurAttUppdatera>()
+  for (const s of i) {
+    if (s.sakId !== sak.id || !s.farAndra || lage(s.tur, idag) === 'tidigare') continue
+    const nya = skillnader(sak, s)
+    if (nya.length === 0) continue
+    const forut = turer.get(s.tur.id)?.andringar ?? []
+    turer.set(s.tur.id, { tur: s.tur, andringar: [...new Set([...forut, ...nya])] })
+  }
+  return [...turer.values()].sort((a, b) => iOrdning(a.tur, b.tur))
+}
+
+/** Turerna saken ligger i, var och en en gång: först de som inte är slut, sedan de tidigare med den senaste först. */
+export function liggerI(sakId: string, i: readonly SakITur[], idag: string = lokaltDatum()): Turuppgifter[] {
+  const turer = [...new Map(i.filter((s) => s.sakId === sakId).map((s) => [s.tur.id, s.tur])).values()]
+  const tidigare = (t: Turuppgifter) => lage(t, idag) === 'tidigare'
+  return [...turer.filter((t) => !tidigare(t)).sort(iOrdning), ...turer.filter(tidigare).sort((a, b) => iOrdning(b, a))]
+}
+
+/** Texten med Ångra när saker tas bort: "1 sak borttagen. Ligger kvar i 2 turer." */
+export function borttagenText(saker: readonly string[], i: readonly SakITur[]): string {
+  const antal = new Set(i.filter((s) => saker.includes(s.sakId)).map((s) => s.tur.id)).size
+  const text = saker.length === 1 ? '1 sak borttagen' : `${saker.length} saker borttagna`
+  return antal === 0 ? text : `${text}. Ligger kvar i ${antal === 1 ? '1 tur' : `${antal} turer`}.`
+}

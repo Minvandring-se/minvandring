@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { formateraVikt } from '@/moduler/utrustning/logik/forrad'
 import { franTur, type Turkandidat } from '@/moduler/utrustning/logik/forradTillagg'
 import { supabase } from '@/lib/supabase'
+import { sparaKopplingar } from '@/moduler/packning'
 import type { PackradRad, PackstatusRad } from '@/lib/typer'
 
 type Tur = { id: string; namn: string }
@@ -75,9 +76,15 @@ export function FranTur({
     if (nya.length === 0) return
     setSparar(true)
     setFel(false)
-    const { data, error } = await supabase.from('forradssaker').insert(nya.map((k) => k.varden)).select('id, namn')
+    const saker = nya.map((k) => ({ ...k.varden, id: crypto.randomUUID() }))
+    const { data, error } = await supabase.from('forradssaker').insert(saker).select('id, namn')
+    if (error || !data) {
+      setSparar(false)
+      return setFel(true)
+    }
+    // Raderna i turen är de här sakerna, så turen kan följa med när de ändras.
+    if (vald) await sparaKopplingar(nya.map((k, i) => ({ packrad_id: k.id, tur_id: vald.id, sak_id: saker[i].id })))
     setSparar(false)
-    if (error || !data) return setFel(true)
     onTillagda((data as { id: string; namn: string }[]).map((d) => ({ sakId: d.id, namn: d.namn })))
   }
 

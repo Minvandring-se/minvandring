@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { NyPackrad } from '@/moduler/packning/logik/packlista'
+import { sattKoppling, sparaKopplingar } from '@/moduler/packning/hookar/kopplingar'
 import type { NyaRader, Vemandring } from '@/moduler/packning/logik/behov'
 import { RADEN_FINNS_INTE } from '@/moduler/packning/logik/bockar'
 import type { Byte, Modell } from '@/moduler/packning/logik/byt'
@@ -141,11 +142,14 @@ export async function laggTillPackrader(rader: NyPackrad[]): Promise<boolean> {
  * Lägger till raderna och sedan min egen modell på dem alla har var sin av. Går bara modellerna fel ligger raderna kvar
  * i listan, så att ett nytt försök inte lägger dem dubbelt, och svaret är 'utan-modell'.
  */
-export async function laggTillNyaRader({ rader, modeller }: NyaRader): Promise<'ok' | 'fel' | 'utan-modell'> {
+export async function laggTillNyaRader({ rader, modeller, kopplingar }: NyaRader): Promise<'ok' | 'fel' | 'utan-modell'> {
   if (!(await laggTillPackrader(rader))) return 'fel'
-  if (modeller.length === 0) return 'ok'
-  const { error } = (await supabase?.from('packstatus').insert(modeller)) ?? { error: true }
-  return error ? 'utan-modell' : 'ok'
+  if (modeller.length > 0) {
+    const { error } = (await supabase?.from('packstatus').insert(modeller)) ?? { error: true }
+    if (error) return 'utan-modell'
+  }
+  await sparaKopplingar(kopplingar)
+  return 'ok'
 }
 
 /**
@@ -194,6 +198,13 @@ export async function andraPackrad(id: string, andring: Radandring & Partial<Pic
  * ny sak aldrig står som packad, och går bytet sedan inte att spara sätts den tillbaka.
  */
 export async function sparaByte(byte: Byte, deltagareId: string): Promise<boolean> {
+  const ok = await sparaSaken(byte, deltagareId)
+  // Kopplingen sist: databasen tar bort den gamla när raden blir en annan sak.
+  if (ok) await sattKoppling(byte.typ === 'rad' ? byte.rad : { id: byte.modell.packrad_id, tur_id: byte.modell.tur_id }, byte.sakId)
+  return ok
+}
+
+async function sparaSaken(byte: Byte, deltagareId: string): Promise<boolean> {
   if (byte.typ === 'modell') return sparaEgenModell(byte.modell)
   const { rad, andring, packad } = byte
   if (packad.fore && !(await satPackad(rad, deltagareId, false))) return false
@@ -204,11 +215,13 @@ export async function sparaByte(byte: Byte, deltagareId: string): Promise<boolea
   return packad.efter ? satPackad(rad, deltagareId, true) : true
 }
 
-/** Sparar en ny egen sak också i ens förråd (Spara också i Mitt förråd). Förrådet är personligt (RLS). */
-export async function sparaIForradet(varden: SakVarden): Promise<boolean> {
+/** Sparar en ny egen sak också i ens förråd (Spara också i Mitt förråd), och minns att raden är den. Förrådet är personligt (RLS). */
+export async function sparaIForradet(varden: SakVarden, rad: { id: string; tur_id: string }): Promise<boolean> {
   if (!supabase) return false
-  const { error } = await supabase.from('forradssaker').insert({ ...varden, produkt_id: null })
-  return !error
+  const { data, error } = await supabase.from('forradssaker').insert({ ...varden, produkt_id: null }).select('id').single()
+  if (error) return false
+  await sattKoppling(rad, (data as { id: string }).id)
+  return true
 }
 
 /** Tar på sig en gemensam rad som ingen bär, eller släpper en rad man själv bär. Fungerar även för läsare. */

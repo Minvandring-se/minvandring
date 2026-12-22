@@ -9,7 +9,8 @@ import { TomtLage } from '@/components/app/TomtLage'
 import { HelaForradet, Onskelista, StorstaVinsten, ViktPerKategori } from '@/moduler/utrustning/komponenter/Forradsoversikt'
 import { Detaljlista } from '@/moduler/utrustning/komponenter/Detaljlista'
 import { Kryssruta, Ungefar } from '@/moduler/utrustning/komponenter/Kryssruta'
-import { vikterSaknas } from '@/moduler/packning'
+import { borttagenText, hamtaTurfraga, liggerI, UppdateraTurer, useSakernasTurer, vikterSaknas, type SakITur, type Turfraga } from '@/moduler/packning'
+import { datumIntervall, packningsAdress } from '@/moduler/turer'
 import { Granskad } from '@/moduler/utrustning/komponenter/Granskad'
 import { Kategorifilter } from '@/moduler/utrustning/komponenter/Kategorifilter'
 import { LaggIPacklista, type Tillagda } from '@/moduler/utrustning/komponenter/LaggIPacklista'
@@ -137,6 +138,18 @@ export function Forrad() {
     setOmgang((n) => n + 1)
   }
 
+  // Turerna som sakerna ligger i, och frågan om dem när en sak har ändrats.
+  const sakernasTurer = useSakernasTurer(omgang)
+  const [turfraga, setTurfraga] = useState<Turfraga | null>(null)
+  const [uppdaterad, setUppdaterad] = useState<string | null>(null)
+
+  /** Efter en ändring: ska turerna som saken ligger i ändras också? */
+  async function fragaOmTurer(sakId: string) {
+    const fore = saker?.find((s) => s.id === sakId)
+    setUppdaterad(null)
+    if (fore) setTurfraga(await hamtaTurfraga(fore))
+  }
+
   function klar() {
     setOppet(null)
     setTillagd(null)
@@ -172,7 +185,10 @@ export function Forrad() {
     kokLista,
     oppenSak,
     onVisa: detalj.oppna,
-    onKlar: klar,
+    onKlar: () => {
+      if (oppenSak) void fragaOmTurer(oppenSak)
+      klar()
+    },
     onAvbryt: () => setOppet(null),
     valda,
     onVaxla: (ids) => {
@@ -224,7 +240,7 @@ export function Forrad() {
 
   return (
     // Plats längst ner för den fasta raden, så att den sista saken går att se och trycka på.
-    <div className={cn('space-y-5', (visaRad || bort.vantar.length > 0) && 'pb-44 lg:pb-28')}>
+    <div className={cn('space-y-5', (visaRad || bort.vantar.length > 0 || uppdaterad) && 'pb-44 lg:pb-28')}>
       <SidRubrik rubrik="Mitt förråd" />
 
       <div className="space-y-2">
@@ -419,7 +435,12 @@ export function Forrad() {
             detalj.stang()
             setOppet({ sakId: visad.id })
           }}
+          turer={sakernasTurer}
           onAndrad={hamtaOm}
+          onViktAndrad={() => {
+            void fragaOmTurer(visad.id)
+            hamtaOm()
+          }}
           onByt={detalj.byt}
           onStang={detalj.stang}
         />
@@ -472,11 +493,33 @@ export function Forrad() {
             setIPacklista(null)
             setOppet({ packlista: true })
           }}
-          angra={bort.vantar.length > 0 ? { antal: bort.vantar.length, sekunder: bort.sekunder, onAngra: bort.angra } : null}
+          angra={bort.vantar.length > 0 ? { text: borttagenText(bort.vantar, sakernasTurer), sekunder: bort.sekunder, onAngra: bort.angra } : null}
         />
       )}
-      <Jamforlist dold={visaRad || bort.vantar.length > 0} />
-      {!visaRad && bort.vantar.length > 0 && <Angrarad text={bort.vantar.length === 1 ? '1 sak borttagen' : `${bort.vantar.length} saker borttagna`} sekunder={bort.sekunder} onAngra={bort.angra} />}
+      <Jamforlist dold={visaRad || bort.vantar.length > 0 || uppdaterad !== null} />
+      {!visaRad && bort.vantar.length > 0 && <Angrarad text={borttagenText(bort.vantar, sakernasTurer)} sekunder={bort.sekunder} onAngra={bort.angra} />}
+      {/* Längst ner på skärmen, eftersom saken kan ligga långt ner i listan. */}
+      {uppdaterad && !visaRad && !turfraga && bort.vantar.length === 0 && (
+        <div className={fastRad}>
+          <p role="status" className="min-w-0 flex-1 text-sm font-medium break-words">
+            {uppdaterad}
+          </p>
+          <IkonKnapp etikett="Stäng" onClick={() => setUppdaterad(null)}>
+            <X className="size-4" aria-hidden />
+          </IkonKnapp>
+        </div>
+      )}
+      {turfraga && (
+        <UppdateraTurer
+          fraga={turfraga}
+          onStang={() => setTurfraga(null)}
+          onKlar={(text) => {
+            setTurfraga(null)
+            setUppdaterad(text)
+            hamtaOm()
+          }}
+        />
+      )}
       {bort.fel && (
         <p role="alert" className="text-sm text-destructive">
           Det gick inte att ta bort. Sakerna finns kvar. Kontrollera uppkopplingen och försök igen.
@@ -535,7 +578,7 @@ function Atgardsrad({
   onTaBort: () => void
   onPacklista: () => void
   /** En borttagning som går att ångra medan något är markerat. */
-  angra: { antal: number; sekunder: number; onAngra: () => void } | null
+  angra: { text: string; sekunder: number; onAngra: () => void } | null
   /** Någon av de valda har uppskattad vikt, så summan visas med ≈. */
   ungefar: boolean
 }) {
@@ -557,7 +600,7 @@ function Atgardsrad({
       </div>
       {angra && (
         <div role="status" className="flex w-full items-center justify-between gap-2 border-t border-yta-stark-linje pt-1">
-          <p className="text-sm">{angra.antal === 1 ? '1 sak borttagen' : `${angra.antal} saker borttagna`}</p>
+          <p className="min-w-0 text-sm">{angra.text}</p>
           <Button variant="kant-stark" onClick={angra.onAngra}>
             <Undo2 className="size-4" aria-hidden />
             Ångra ({angra.sekunder})
@@ -1042,16 +1085,21 @@ function Sakvy({
   sak,
   kokLista,
   onVisaKok,
+  turer,
   onAndra,
   onAndrad,
+  onViktAndrad,
   onByt,
   onStang,
 }: {
   sak: Forradssak
+  /** Turerna som ens saker ligger i. */
+  turer: readonly SakITur[]
   kokLista: Kok[]
   onVisaKok: (kokId: string) => void
   onAndra: () => void
   onAndrad: () => void
+  onViktAndrad: () => void
   onByt: (id: string) => void
   onStang: () => void
 }) {
@@ -1093,7 +1141,7 @@ function Sakvy({
         </div>
       }
     >
-      <Sakinnehall key={sak.id} sak={sak} kokLista={kokLista} onAndrad={onAndrad} onVisaKok={onVisaKok} />
+      <Sakinnehall key={sak.id} sak={sak} turer={turer} kokLista={kokLista} onAndrad={onAndrad} onViktAndrad={onViktAndrad} onVisaKok={onVisaKok} />
       {produkt && <FinnsHos lankar={finnsHos([{ url: produkt.kalla, typ: produkt.kalla_typ === 'butik' ? 'butik' : 'tillverkare' }])} />}
     </DetaljVy>
   )
@@ -1106,8 +1154,23 @@ const STAR_OVERST = new Set(['Kategori', 'Vikt per styck', 'Antal'])
  * Innehållet i detaljvyn för en sak: katalogens uppgifter, din sak med det som inte står överst, anteckningen, köket och
  * en kort rad om det som kommer. Har saken egen vikt går katalogens vikt att sätta tillbaka här.
  */
-function Sakinnehall({ sak, kokLista, onAndrad, onVisaKok }: { sak: Forradssak; kokLista: Kok[]; onAndrad: () => void; onVisaKok: (kokId: string) => void }) {
+function Sakinnehall({
+  sak,
+  turer,
+  kokLista,
+  onAndrad,
+  onViktAndrad,
+  onVisaKok,
+}: {
+  sak: Forradssak
+  turer: readonly SakITur[]
+  kokLista: Kok[]
+  onAndrad: () => void
+  onViktAndrad: () => void
+  onVisaKok: (kokId: string) => void
+}) {
   const id = useId()
+  const minaTurer = liggerI(sak.id, turer)
   const [visaAlla, setVisaAlla] = useState(false)
   const [aterstaller, setAterstaller] = useState(false)
   const [fel, setFel] = useState('')
@@ -1131,12 +1194,12 @@ function Sakinnehall({ sak, kokLista, onAndrad, onVisaKok }: { sak: Forradssak; 
       setFel('Det gick inte att återställa vikten. Kontrollera uppkopplingen och försök igen.')
       return
     }
-    onAndrad()
+    onViktAndrad()
   }
 
   return (
     <div className="space-y-5">
-      {status !== 'kand' && <VagSjalv sak={sak} saknas={status === 'saknas'} onSparad={onAndrad} />}
+      {status !== 'kand' && <VagSjalv sak={sak} saknas={status === 'saknas'} onSparad={onViktAndrad} />}
       <section aria-labelledby={`${id}-katalog`} className="min-w-0 space-y-2">
         <h3 id={`${id}-katalog`} className="text-lg">
           Från katalogen
@@ -1184,6 +1247,28 @@ function Sakinnehall({ sak, kokLista, onAndrad, onVisaKok }: { sak: Forradssak; 
           <p className="text-sm break-words text-muted-foreground">{sak.notering ?? 'Ingen anteckning. Lägg till en med Ändra.'}</p>
         </div>
       </section>
+
+      {minaTurer.length > 0 && (
+        <section aria-labelledby={`${id}-turer`} className="min-w-0 space-y-1">
+          <h3 id={`${id}-turer`} className="text-lg">
+            Ligger i
+          </h3>
+          <p className="text-sm text-muted-foreground">Bara du ser det här.</p>
+          <ul className="divide-y divide-border">
+            {minaTurer.map((t) => (
+              <li key={t.id}>
+                <Link to={packningsAdress(t.id, 'planera')} className={cn('group flex min-h-12 items-center gap-3 py-2', fokus)}>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-medium break-words group-hover:underline">{t.namn}</span>
+                    {t.avresa && <span className="block text-sm text-muted-foreground">{datumIntervall(t.avresa, t.hemkomst)}</span>}
+                  </span>
+                  <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {sak.kategori === 'kok' && <SakensKok sak={sak} kokLista={kokLista} onAndrad={onAndrad} onVisaKok={onVisaKok} />}
 

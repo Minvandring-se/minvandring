@@ -146,7 +146,8 @@ describe('mallraderFranForrad', () => {
       ['Kajka 85', 8, false, false, 'm1'],
       ['Pannlampa', 9, false, false, 'm1'],
     ])
-    expect(rader[0]).toMatchObject({ produkt_id: 'p1', vikt_g: 3390, antal: 1 })
+    expect(rader[0]).toMatchObject({ produkt_id: 'p1', vikt_g: 3390, antal: 1, sak_id: null })
+    expect(mallraderFranForrad('m1', [{ ...saker[0], id: 's1' }], [], 'alla')[0].sak_id).toBe('s1')
     expect(rader[1]).toMatchObject({ produkt_id: null, vikt_g: null, antal: 2 })
   })
 

@@ -72,7 +72,7 @@ describe('startvikten efter bytet är den man får', () => {
   for (const [namn, r, min] of fall)
     it(namn, () => {
       for (const v of bytesval([enan, nallo, utan], r, min, starta(r, min)).sammaSort) {
-        const ny = efter(byteTill(v.sak, r, min, 'jag').byte, r)
+        const ny = efter(byteTill(v.sak, r, min, 'jag', null).byte, r)
         expect(v.startvikt, v.sak.namn).toEqual({ gram: ny.start, saknas: ny.saknas })
       }
     })
@@ -85,17 +85,17 @@ describe('startvikten efter bytet är den man får', () => {
 describe('bytet och ångra', () => {
   it('byter saken på raden, tar bort bocken och ger tillbaka allt', () => {
     const r = rad({ storlek: 'L', antal: 2 })
-    const { byte, angra } = byteTill({ ...enan, underkategori: 'tarp', storlek: 'M' }, r, status({ packad: true }), 'jag')
-    expect(byte).toEqual({ typ: 'rad', rad: r, andring: { namn: 'Enan', vikt_g: 1200, produkt_id: null, underkategori: 'tarp', storlek: 'M' }, packad: { fore: true, efter: false } })
-    expect(angra).toEqual({ typ: 'rad', rad: r, andring: { namn: 'Anjan 2', vikt_g: 1800, produkt_id: 'anjan', underkategori: 'talt', storlek: 'L' }, packad: { fore: false, efter: true } })
+    const { byte, angra } = byteTill({ ...enan, underkategori: 'tarp', storlek: 'M' }, r, status({ packad: true }), 'jag', 'anjan')
+    expect(byte).toEqual({ sakId: 'enan', typ: 'rad', rad: r, andring: { namn: 'Enan', vikt_g: 1200, produkt_id: null, underkategori: 'tarp', storlek: 'M' }, packad: { fore: true, efter: false } })
+    expect(angra).toEqual({ sakId: 'anjan', typ: 'rad', rad: r, andring: { namn: 'Anjan 2', vikt_g: 1800, produkt_id: 'anjan', underkategori: 'talt', storlek: 'L' }, packad: { fore: false, efter: true } })
   })
 
   it('ändrar bara min modell på det alla har var sin av', () => {
     const r = rad({ alla: true, bars_av: null })
-    const { byte, angra } = byteTill(enan, r, status({ packad: true, namn: 'Min', vikt_g: 900, produkt_id: 'p' }), 'jag')
-    expect(byte).toEqual({ typ: 'modell', modell: status({ namn: 'Enan', vikt_g: 1200 }) })
-    expect(angra).toEqual({ typ: 'modell', modell: status({ packad: true, namn: 'Min', vikt_g: 900, produkt_id: 'p' }) })
-    expect(byteTill(enan, r, undefined, 'jag').angra).toEqual({ typ: 'modell', modell: status() })
+    const { byte, angra } = byteTill(enan, r, status({ packad: true, namn: 'Min', vikt_g: 900, produkt_id: 'p' }), 'jag', null)
+    expect(byte).toEqual({ sakId: 'enan', typ: 'modell', modell: status({ namn: 'Enan', vikt_g: 1200 }) })
+    expect(angra).toEqual({ sakId: null, typ: 'modell', modell: status({ packad: true, namn: 'Min', vikt_g: 900, produkt_id: 'p' }) })
+    expect(byteTill(enan, r, undefined, 'jag', 'min').angra).toEqual({ sakId: 'min', typ: 'modell', modell: status() })
   })
 
   it('får göras av ägare och redigerare för det de bär, och av alla för sin egen modell', () => {

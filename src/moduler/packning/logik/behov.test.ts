@@ -33,7 +33,8 @@ describe('vad raden heter när alla har var sin', () => {
 
 describe('saker som läggs till', () => {
   it('Alla har var sin: raden är behovet utan vikt, och saken är min modell', () => {
-    const { rader, modeller } = nyaRader([sak({ storlek: 'M' })], 't', ALLA, 'vera', () => 'ny')
+    const { rader, modeller, kopplingar } = nyaRader([sak({ storlek: 'M' })], 't', ALLA, 'vera', () => 'ny')
+    expect(kopplingar).toEqual([{ packrad_id: 'ny', tur_id: 't', sak_id: 's' }])
     expect(rader).toEqual([expect.objectContaining({ id: 'ny', namn: 'Sovsäck', underkategori: 'sovsack', produkt_id: null, vikt_g: null, storlek: null, alla: true, bars_av: null })])
     expect(modeller).toEqual([{ packrad_id: 'ny', deltagare_id: 'vera', tur_id: 't', packad: false, namn: 'Fjällräven Abisko', vikt_g: 1300, produkt_id: 'p' }])
   })
@@ -47,7 +48,8 @@ describe('saker som läggs till', () => {
 
   it('Jag och Gemensam: saken ligger på raden som förut, utan modell', () => {
     for (const som of ['jag', 'gemensam'] as const) {
-      const { rader, modeller } = nyaRader([sak()], 't', { som, id: 'vera' }, 'vera')
+      const { rader, modeller, kopplingar } = nyaRader([sak()], 't', { som, id: 'vera' }, 'vera')
+      expect(kopplingar).toEqual([{ packrad_id: rader[0].id, tur_id: 't', sak_id: 's' }])
       expect(rader[0]).toMatchObject({ namn: 'Fjällräven Abisko', vikt_g: 1300, produkt_id: 'p', bars_av: 'vera' })
       expect(modeller).toEqual([])
     }

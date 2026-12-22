@@ -210,6 +210,8 @@ export interface NyMallrad {
   egen_namn?: string
   egen_vikt_g?: number | null
   egen_produkt_id?: string | null
+  /** Min sak i förrådet som raden kommer från. */
+  sak_id?: string | null
 }
 
 /** En sak att lägga i en mall, ur förrådet, från formuläret eller ur en startmall. */
@@ -244,14 +246,14 @@ export function nastaSortering(rader: readonly Pick<Packmallrad, 'sortering'>[])
 /** Saker ur förrådet som rader sist i en mall, i den ordning de valdes, med samma val av vem som tar med dem. */
 export function mallraderFranForrad(
   mallId: string,
-  saker: readonly { namn: string; kategori: string; underkategori: string | null; produkt_id?: string | null; antal: number; vikt_g: number | null; typ: Typ; storlek?: string | null }[],
+  saker: readonly { id?: string; namn: string; kategori: string; underkategori: string | null; produkt_id?: string | null; antal: number; vikt_g: number | null; typ: Typ; storlek?: string | null }[],
   rader: readonly Pick<Packmallrad, 'sortering'>[],
   vem: Mallvem = 'jag',
 ): NyMallrad[] {
   const start = nastaSortering(rader)
   const namn = vem === 'alla' ? behovsnamn(saker) : []
   return saker.map((sak, i) => {
-    const rad = nyMallrad(mallId, sak, vem, start + i)
+    const rad: NyMallrad = { ...nyMallrad(mallId, sak, vem, start + i), sak_id: sak.id ?? null }
     return vem === 'alla' ? medMinModell(rad, namn[i]) : rad
   })
 }

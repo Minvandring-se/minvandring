@@ -10,7 +10,7 @@ Packlistan i turen och vikten, och Packlistor: egna mallar och MinVandrings fär
 
 ## Tabeller och funktioner i databasen
 
-`packrader`, `packstatus`, `packmallar` och `packmallrader`, Alltid med i `alltid_med` och `alltid_med_packad` (personliga, med summan för andra via `privat_vikt_i_tur`), och sakerna i `forradssaker` när de kopieras in. Funktionerna `ta_med_gemensam`, `spara_packmall` och `anvand_packmall`.
+`packrader`, `packstatus`, `packmallar` och `packmallrader`, Alltid med i `alltid_med` och `alltid_med_packad` (personliga, med summan för andra via `privat_vikt_i_tur`), och sakerna i `forradssaker` när de kopieras in. `packrad_sak` minns vilken av ens egna saker en rad kommer från (personlig). Funktionerna `ta_med_gemensam`, `spara_packmall`, `anvand_packmall` och `uppdatera_turer_fran_sak`.
 
 ## Det viktigaste
 
@@ -26,5 +26,6 @@ Packlistan i turen och vikten, och Packlistor: egna mallar och MinVandrings fär
 - `logik/behov.ts`: Alla har var sin. Raden är behovet ("Sovsäck") utan vikt, och min sak sparas som min egen modell, i turen (`nyaRader`), i packlistorna och när en rad byter till eller från Alla har var sin (`medSaken`).
 - `logik/radandring.ts`: texten under namnet i Planera (`radtext`) och ändringarna från radens panel (`tolkaRadfalt`, `komponenter/RadPanel.tsx`).
 - `logik/bockar.ts` och `hookar/useBockar.ts`: bocken syns direkt och sparas i bakgrunden. Kön är en för hela appen. Utan nät väntar bocken på telefonen, och appens ram (`useBockarIBakgrunden`) skickar den när nätet är tillbaka. En hämtning som började innan bocken sparades skriver aldrig över den.
+- Turen minns saken: `logik/sakensTurer.ts` (vilka turer en sak ligger i och vad som skiljer) och `hookar/kopplingar.ts`. Kopplingen sparas när en rad läggs till ur förrådet eller byter sak (`laggTillNyaRader`, `sparaByte`), alltid efter raden. Frågan Uppdatera dina turer? är `komponenter/UppdateraTurer.tsx` och visas i Mitt förråd.
 - Utan nät: `usePacklista` sparar listan på telefonen (`src/lib/utanNat.ts`) och visar kopian när nätet saknas eller är långsamt (`src/lib/hamtaMedReserv.ts`). Turen sparas i `TurRam`. Alltid med sparas aldrig, bara summan av vikten.
 - `hookar/usePacklista.ts` och `hookar/usePackmallar.ts`: hämtar, sparar och lyssnar på Realtime.
