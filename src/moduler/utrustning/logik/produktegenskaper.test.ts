@@ -1012,6 +1012,10 @@ describe('kåsor, muggar och bestick', () => {
   it('kräver typ och material bland de godkända värdena', () => {
     expect(valideraEgenskaper('kasa', { typ: 'kasa', volym_l: 0.25, material: 'tra', lock: false }).fel).toEqual([])
     expect(valideraEgenskaper('kasa', { typ: 'kopp', volym_l: 3, material: 'tra' }).fel).toHaveLength(2)
+    // Små träkåsor rymmer bara några centiliter.
+    expect(valideraEgenskaper('kasa', { typ: 'kasa', volym_l: 0.02, material: 'tra' }).fel).toEqual([])
+    expect(valideraEgenskaper('kasa', { typ: 'kasa', volym_l: 0.01, material: 'tra' }).fel).toHaveLength(1)
+    expect(visaEgenskaper('kasa', { volym_l: 0.045 }).map((r) => r.varde)).toEqual(['0,045 l'])
     expect(valideraEgenskaper('bestick', { typ: 'spork', material: 'titan', langd_cm: 17.5, hopfallbar: true, antal_delar: 1 }).fel).toEqual([])
     expect(valideraEgenskaper('bestick', { typ: 'kniv', material: 'guld' }).fel).toHaveLength(2)
   })
