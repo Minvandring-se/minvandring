@@ -19,6 +19,7 @@ import {
   sakdetaljer,
   saknadeGrundsaker,
   summeraForrad,
+  summeraVikt,
   tolkaSak,
   typEfterVal,
   TYPVAL,
@@ -642,5 +643,17 @@ describe('viktstatus och behoverGranskas', () => {
     expect(viktstatus(sak({ vikt_g: 500 }))).toBe('kand')
     expect(viktstatus(fran(1650))).toBe('kand')
     expect(behoverGranskas(fran(1650))).toBe(false)
+  })
+})
+
+describe('vikten för flera saker', () => {
+  it('räknar med antalet en gång, och säger hur många som saknar vikt', () => {
+    expect(summeraVikt([sak({ vikt_g: 70, antal: 2 }), sak({ vikt_g: 42, antal: 3 }), sak({})])).toEqual({ viktG: 266, utanVikt: 1, uppskattad: false, allaSaknas: false })
+  })
+
+  it('0 g är en vikt, men inget är ingen vikt', () => {
+    expect(summeraVikt([sak({ vikt_g: 0 })])).toMatchObject({ viktG: 0, utanVikt: 0, allaSaknas: false })
+    expect(summeraVikt([sak({}), sak({})])).toMatchObject({ utanVikt: 2, allaSaknas: true })
+    expect(summeraVikt([])).toMatchObject({ viktG: 0, allaSaknas: false })
   })
 })

@@ -20,4 +20,5 @@ Mitt förråd, ens egna saker med vikt, och Utrustningskatalogen med MinVandring
 - `logik/produktegenskaper.ts`: egenskaperna som visas för en produkt.
 - `logik/forradTillTur.ts`: att lägga saker i en tur (`turerAttPackaI`, `packraderTillTur`).
 - `logik/katalogimport.ts` och `logik/granskning.ts`: läser katalogens CSV-filer, och granskningsnivåerna.
+- `komponenter/Kategoridel.tsx`, `Sakrader.tsx` och `Sakrad.tsx`: förrådets lista, med kolumnerna i `radkolumner`. `logik/forradslista.ts` avgör underrubrikerna och minns stängda kategorier, och `logik/forradsrad.ts` namnet och varianten på raden.
 - `komponenter/SakPanel.tsx`: panelen för en sak, som andra moduler också visar.

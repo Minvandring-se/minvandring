@@ -218,3 +218,32 @@ export function underkategorivalIForradet(saker: readonly Forradssak[], kategori
     .filter((u) => antal[u.nyckel] || u.nyckel === vald)
     .map((u) => ({ nyckel: u.nyckel, etikett: u.etikett, antal: antal[u.nyckel] ?? 0 }))
 }
+
+/**
+ * Ska kategorin delas upp med underrubriker? Bara när de delar upp på riktigt: fler än 12 saker och i snitt minst 2,5
+ * per grupp. Räkna på hela kategorin och inte på träffarna, så att listan inte byter form när man söker.
+ */
+export function delasIGrupper(grupper: readonly { saker: readonly unknown[] }[]): boolean {
+  const antal = grupper.reduce((n, g) => n + g.saker.length, 0)
+  return antal > 12 && antal / grupper.length >= 2.5
+}
+
+const STANGDA = 'minvandring-forrad-stangda'
+
+/** Kategorierna man har stängt i förrådet på den här enheten. Går lagringen inte att nå är alla öppna. */
+export function lasStangda(lagring: () => Pick<Storage, 'getItem'>): ReadonlySet<string> {
+  try {
+    const varde: unknown = JSON.parse(lagring().getItem(STANGDA) ?? '[]')
+    return new Set(Array.isArray(varde) ? varde.filter((v) => typeof v === 'string') : [])
+  } catch {
+    return new Set()
+  }
+}
+
+export function sparaStangda(lagring: () => Pick<Storage, 'setItem'>, stangda: ReadonlySet<string>) {
+  try {
+    lagring().setItem(STANGDA, JSON.stringify([...stangda]))
+  } catch {
+    // Privat läge eller full lagring. Då gäller valet tills sidan laddas om.
+  }
+}

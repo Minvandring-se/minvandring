@@ -655,3 +655,25 @@ export function viktstatus(sak: Forradssak): 'saknas' | 'uppskattad' | 'kand' {
 export function behoverGranskas(sak: Forradssak): boolean {
   return viktstatus(sak) !== 'kand'
 }
+
+export interface Viktsummering {
+  /** Vikten som är känd, med antalet inräknat. */
+  viktG: number
+  /** Saker som saknar vikt och inte ingår. */
+  utanVikt: number
+  /** Någon av vikterna är uppskattad. */
+  uppskattad: boolean
+  /** Ingen av sakerna har en vikt. */
+  allaSaknas: boolean
+}
+
+/** Vikten för flera saker, till exempel en kategori eller de markerade. */
+export function summeraVikt(saker: readonly Forradssak[]): Viktsummering {
+  const utanVikt = saker.filter((s) => s.vikt_g === null).length
+  return {
+    viktG: saker.reduce((g, s) => g + s.antal * (s.vikt_g ?? 0), 0),
+    utanVikt,
+    uppskattad: saker.some((s) => viktstatus(s) === 'uppskattad'),
+    allaSaknas: saker.length > 0 && utanVikt === saker.length,
+  }
+}
