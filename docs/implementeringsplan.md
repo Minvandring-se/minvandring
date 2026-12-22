@@ -41,8 +41,8 @@ Filer, funktioner och beteenden som nämns är **[Kod]** (verifierat i koden). M
 
 ## Fas 0: Få in det som är gjort
 
-- [ ] **0.1 Slå ihop rättningarna** (PR #379: sökningen, egen vikt i Jämför och märkeslistan).
-- [ ] **0.2 Slå ihop dokumenten** (PR #380).
+- [x] **0.1 Slå ihop rättningarna** (PR #379: sökningen, egen vikt i Jämför och märkeslistan).
+- [x] **0.2 Slå ihop dokumenten** (PR #380).
 
 ---
 
@@ -50,7 +50,7 @@ Filer, funktioner och beteenden som nämns är **[Kod]** (verifierat i koden). M
 
 ### 1.1 Flytta packlistan överst
 
-- [ ] **Steg 1.1 är klart**
+- [x] **Steg 1.1 är klart**
 - **Vad:** Ordningen blir Startvikt, Packlistan, Det gruppen behöver, Vem bär maten, Gas till köket.
 - **Varför:** Listan börjar i dag 1 460 till 2 120 px ner i mobilen.
 - **Hur:** Flytta `Sektion` med Packlistan direkt efter `Packsummering`. Texten i den tomma listan säger "välj det gruppen behöver ovanför" och ändras till "nedanför". Innehållet i `VemBarMaten` och `Gasbehov` rörs inte.
