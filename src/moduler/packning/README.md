@@ -22,6 +22,7 @@ Packlistan i turen och vikten, och Packlistor: egna mallar och MinVandrings fär
 - `logik/viktfalt.ts`: `tolkaVikt`, att läsa en vikt som skrivs in.
 - `komponenter/Packsummering.tsx` och `komponenter/ViktPanel.tsx`: startvikten överst i Planera, och delarna, det tyngsta (`tyngst` i `logik/vikt.ts`) och basvikten per kategori. Från xl står det bredvid listan.
 - Version och storlek (`versionstext` och `listnamn` från utrustning) visas under namnet i Planera, i väljaren och i panelerna. `iPacklistan` jämför produkten när både saken och raden har en.
+- `logik/byt.ts` och `komponenter/Bytlista.tsx`: byt en sak mot en annan ur förrådet, med skillnaden i vikt och Ångra (`useAngra` i `src/hooks/` och `Angrarad` i `src/components/app/`).
 - `logik/radandring.ts`: texten under namnet i Planera (`radtext`) och ändringarna från radens panel (`tolkaRadfalt`, `komponenter/RadPanel.tsx`).
 - `logik/bockar.ts` och `hookar/useBockar.ts`: bocken syns direkt och sparas i bakgrunden. En hämtning som började innan bocken sparades skriver aldrig över den.
 - `hookar/usePacklista.ts` och `hookar/usePackmallar.ts`: hämtar, sparar och lyssnar på Realtime.

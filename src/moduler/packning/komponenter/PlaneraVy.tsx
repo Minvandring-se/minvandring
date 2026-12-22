@@ -26,7 +26,7 @@ const FILTER: readonly { varde: Packfilter; text: string }[] = [
 ]
 
 /** Det som öppnas ovanpå packlistan. */
-export type Packpanel = { typ: 'lagg-till' } | { typ: 'fran-mall' } | { typ: 'spara-mall' } | { typ: 'egen'; rad: PackradRad }
+export type Packpanel = { typ: 'lagg-till' } | { typ: 'fran-mall' } | { typ: 'spara-mall' }
 
 /** Planera: startvikten, packlistan med vem som tar med vad, Vem bär maten och Gas till köket. */
 export function PlaneraVy({

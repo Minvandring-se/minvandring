@@ -92,6 +92,11 @@ export function medGas(forslag: readonly Forslag[], personer: number, dagar: num
   return forslag.map((f) => (f.underkategori === 'bransle' ? { ...f, namn, hjalp, ...(vikt === null ? {} : { vikt_g: vikt }) } : f))
 }
 
+/** Är två underkategorier samma sort? Brännare och kompletta kök är det. */
+export function sammaSort(a: string, b: string): boolean {
+  return sortFor(a) === sortFor(b)
+}
+
 function sortFor(underkategori: string): string {
   return SORTER[underkategori]?.sort ?? underkategori
 }
@@ -287,19 +292,6 @@ export function packradFranForslag(f: Forslag, turId: string): NyPackrad {
   }
 }
 
-/** Ens egen modell på en rad som alla ska ha, ur förrådet. */
-export function egenModell(sak: Forradssak, rad: PackradRad, deltagareId: string): Pick<PackstatusRad, 'packrad_id' | 'deltagare_id' | 'tur_id' | 'namn' | 'vikt_g' | 'produkt_id'> {
-  return { packrad_id: rad.id, deltagare_id: deltagareId, tur_id: rad.tur_id, namn: sak.namn, vikt_g: sak.vikt_g, produkt_id: sak.produkt_id }
-}
-
-/**
- * Modellen på en gemensam rad, ur förrådet hos den som tar med den. Raden får sakens namn och vikt, så att hela
- * gruppen ser vad som kommer med och vikten räknas.
- */
-export function gemensamModell(sak: Forradssak): Pick<PackradRad, 'namn' | 'vikt_g' | 'produkt_id'> & { storlek: string | null } {
-  return { namn: sak.namn, vikt_g: sak.vikt_g, produkt_id: sak.produkt_id, storlek: sak.storlek?.trim() || null }
-}
-
 /**
  * Förrådets saker som redan finns i turens packlista. Kommer både saken och raden ur katalogen är det samma sak bara när
  * det är samma produkt, så att Regular och Long av en sovsäck hålls isär, och för kläder samma storlek när båda har en.
@@ -324,15 +316,6 @@ export function iPacklistan(
       .map((s) => s.id),
   )
 }
-
-/** Förrådets saker som passar en rad som alla ska ha: samma underkategori först, sedan samma kategori. */
-export function passarRaden(saker: readonly Forradssak[], rad: PackradRad): Forradssak[] {
-  const ordning = (s: Forradssak) => (rad.underkategori && s.underkategori === rad.underkategori ? 0 : 1)
-  return saker
-    .filter((s) => s.kategori === rad.kategori)
-    .sort((a, b) => ordning(a) - ordning(b) || a.namn.localeCompare(b.namn, 'sv'))
-}
-
 
 const ANTALORD = ['noll', 'en', 'två', 'tre', 'fyra', 'fem', 'sex', 'sju', 'åtta', 'nio', 'tio']
 

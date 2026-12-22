@@ -193,7 +193,7 @@ Filer, funktioner och beteenden som nämns är **[Kod]** (verifierat i koden). M
 
 ### 2.2 Byt sak från raden
 
-- [ ] **Steg 2.2 är klart**
+- [x] **Steg 2.2 är klart**
 - **Vad:** Radens panel börjar med mina andra saker av samma sort, med skillnaden i gram och den nya startvikten. Ett tryck byter.
 - **Varför:** Att byta tält tar fem tryck och en sökning, och skillnaden syns inte.
 - **Hur:**

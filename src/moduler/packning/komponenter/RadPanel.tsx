@@ -1,5 +1,5 @@
 import { Minus, Plus } from 'lucide-react'
-import { useId, useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Panel } from '@/components/ui/panel'
@@ -14,7 +14,7 @@ import { hallIhop } from '@/lib/texter'
 const PA_KROPPEN = 'Bärs på kroppen'
 
 /**
- * En sak i turens packlista: antal, vikt, var den bärs, vem som tar med den och Ta bort. Ägare och redigerare ändrar.
+ * En sak i turens packlista: byt mot en annan, antal, vikt, var den bärs, vem som tar med den och Ta bort. Ägare och redigerare ändrar.
  * En läsare ser uppgifterna och gör sina egna val: sin modell, och att ta med eller släppa en gemensam sak.
  */
 export function RadPanel({
@@ -27,7 +27,7 @@ export function RadPanel({
   sparar,
   fel,
   onSpara,
-  onValjModell,
+  byt,
   onTaMed,
   onTaBort,
   onStang,
@@ -42,7 +42,8 @@ export function RadPanel({
   sparar: boolean
   fel: string | null
   onSpara: (andring: Radandring) => void
-  onValjModell: () => void
+  /** Listan med det man kan byta till, när man får byta. */
+  byt: ReactNode
   onTaMed: (ta: boolean) => void
   onTaBort: () => void
   onStang: () => void
@@ -51,12 +52,6 @@ export function RadPanel({
   const [fragar, setFragar] = useState(false)
   const bararJag = rad.bars_av !== null && rad.bars_av === mittId
   const ingen = rad.gemensam && !rad.bars_av
-
-  const valjKnapp = (
-    <Button variant="outline" onClick={onValjModell}>
-      {rad.alla ? (min?.namn ? 'Byt din modell' : 'Välj din modell') : 'Välj ur ditt förråd'}
-    </Button>
-  )
 
   return (
     <Panel
@@ -95,16 +90,14 @@ export function RadPanel({
           </div>
         )}
         {mittId && rad.alla && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted p-3">
-            <p className="min-w-0 flex-1 text-sm">
+          <div className="rounded-lg bg-muted p-3">
+            <p className="text-sm">
               <span className="block text-muted-foreground">Din modell</span>
               <span className="font-medium break-words">{min?.namn ? hallIhop([min.namn, versionstext({ namn: min.namn, produkter: min.produkter }), min.vikt_g === null ? null : formateraVikt(min.vikt_g)].filter(Boolean).join(', ')) : 'Inte vald'}</span>
             </p>
-            {valjKnapp}
           </div>
         )}
-        {/* Raden får sakens namn och vikt, så bara den som får ändra raden väljer. */}
-        {rad.gemensam && bararJag && kanAndra && valjKnapp}
+        {byt}
 
         {kanAndra ? (
           // Nyckeln gör om formuläret när raden har ändrats, till exempel av en annan modell, så att det visar det nya.

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { NyPackrad } from '@/moduler/packning/logik/packlista'
+import type { Byte, Modell } from '@/moduler/packning/logik/byt'
 import type { Radandring } from '@/moduler/packning/logik/radandring'
 import { samla } from '@/lib/samla'
 import { supabase } from '@/lib/supabase'
@@ -125,20 +126,33 @@ export async function satPackad(rad: PackradRad, deltagareId: string, packad: bo
   return !error || error.code === RADEN_FINNS_INTE
 }
 
-/** Ens egen modell på en rad som alla ska ha. Bocken lämnas som den är. */
-export async function sparaEgenModell(
-  modell: Pick<PackstatusRad, 'packrad_id' | 'deltagare_id' | 'tur_id' | 'namn' | 'vikt_g' | 'produkt_id'>,
-): Promise<boolean> {
+/** Ens egen modell på en rad som alla ska ha, med bocken i samma rad. */
+async function sparaEgenModell(modell: Modell): Promise<boolean> {
   if (!supabase) return false
   const { error } = await supabase.from('packstatus').upsert(modell, { onConflict: 'packrad_id,deltagare_id' })
   return !error
 }
 
 /** Ändrar en rad i listan: antal, vikt, vem som tar med den eller modellen. Bara ägare och redigerare (RLS). */
-export async function andraPackrad(id: string, andring: Radandring & Partial<Pick<PackradRad, 'namn' | 'produkt_id'>>): Promise<boolean> {
+export async function andraPackrad(id: string, andring: Radandring & Partial<Pick<PackradRad, 'namn' | 'produkt_id' | 'underkategori'>>): Promise<boolean> {
   if (!supabase) return false
   const { data, error } = await supabase.from('packrader').update(andring).eq('id', id).select('id')
   return !error && (data?.length ?? 0) === 1
+}
+
+/**
+ * Sparar ett byte, eller ger tillbaka läget före. Bocken och raden sparas var för sig. Bocken tas bort först, så att en
+ * ny sak aldrig står som packad, och går bytet sedan inte att spara sätts den tillbaka.
+ */
+export async function sparaByte(byte: Byte, deltagareId: string): Promise<boolean> {
+  if (byte.typ === 'modell') return sparaEgenModell(byte.modell)
+  const { rad, andring, packad } = byte
+  if (packad.fore && !(await satPackad(rad, deltagareId, false))) return false
+  if (!(await andraPackrad(rad.id, andring))) {
+    if (packad.fore) await satPackad(rad, deltagareId, true)
+    return false
+  }
+  return packad.efter ? satPackad(rad, deltagareId, true) : true
 }
 
 /** Sparar en ny egen sak också i ens förråd (Spara också i Mitt förråd). Förrådet är personligt (RLS). */

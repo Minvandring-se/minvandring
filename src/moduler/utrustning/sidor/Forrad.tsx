@@ -75,6 +75,8 @@ import { useEgnaKok } from '@/moduler/utrustning/hookar/useEgnaKok'
 import { EgnaKokDel, KokPanel, KokVy, SakensKok } from '@/moduler/utrustning/komponenter/EgnaKok'
 import { granskning } from '@/moduler/utrustning/logik/granskning'
 import { felrapportLank } from '@/lib/kontakt'
+import { Angrarad } from '@/components/app/Angrarad'
+import { fastRad } from '@/components/app/fastRad'
 import { listnamn, raddelar } from '@/moduler/utrustning/logik/forradsrad'
 import { tolkaVikt, visaTolkning, sakerText } from '@/moduler/packning'
 import { grupperaKategori } from '@/moduler/utrustning/logik/plaggtyp'
@@ -473,7 +475,7 @@ export function Forrad() {
         />
       )}
       <Jamforlist dold={visaRad || bort.vantar.length > 0} />
-      {!visaRad && bort.vantar.length > 0 && <Angrarad antal={bort.vantar.length} sekunder={bort.sekunder} onAngra={bort.angra} />}
+      {!visaRad && bort.vantar.length > 0 && <Angrarad text={bort.vantar.length === 1 ? '1 sak borttagen' : `${bort.vantar.length} saker borttagna`} sekunder={bort.sekunder} onAngra={bort.angra} />}
       {bort.fel && (
         <p role="alert" className="text-sm text-destructive">
           Det gick inte att ta bort. Sakerna finns kvar. Kontrollera uppkopplingen och försök igen.
@@ -507,10 +509,6 @@ function Status({ onStang, children }: { onStang: () => void; children: ReactNod
     </div>
   )
 }
-
-/** Fast längst ner, ovanför bottenmenyn i mobil. På dator mitt i innehållet, till höger om sidomenyn (17,5 rem, 19,5 rem från 3xl). */
-const fastRad =
-  'fixed inset-x-3 bottom-[calc(4rem+1px+env(safe-area-inset-bottom)+0.75rem)] z-30 mx-auto flex max-w-2xl flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-2 pl-4 shadow-soft lg:bottom-4 lg:left-[calc(17.5rem+1.5rem)] lg:right-6 3xl:left-[calc(19.5rem+1.5rem)]'
 
 /** Den mörkgröna raden när något är markerat, så att den syns tydligt mot listan i både ljust och mörkt läge. */
 const valRad = fastRad.replace('border border-border bg-card', 'border border-yta-stark-linje bg-yta-stark text-yta-stark-foreground').replace('shadow-soft', 'shadow-[var(--shadow-lyft)]')
@@ -626,19 +624,6 @@ function Valmeny({ onAvmarkera, onTaBort }: { onAvmarkera: () => void; onTaBort:
           </button>
         </div>
       )}
-    </div>
-  )
-}
-
-/** Raden efter en borttagning: hur många som togs bort och Ångra, som går att trycka på tills tiden har gått. */
-function Angrarad({ antal, sekunder, onAngra }: { antal: number; sekunder: number; onAngra: () => void }) {
-  return (
-    <div role="status" className={fastRad}>
-      <p className="mr-auto text-sm font-medium">{antal === 1 ? '1 sak borttagen' : `${antal} saker borttagna`}</p>
-      <Button variant="outline" onClick={onAngra}>
-        <Undo2 className="size-4" aria-hidden />
-        Ångra ({sekunder})
-      </Button>
     </div>
   )
 }
