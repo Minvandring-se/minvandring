@@ -15,7 +15,7 @@ import {
   sortera,
   underkategorivalIForradet,
   valFranAdress,
-  valjKategori, delasIGrupper, lasStangda, sparaStangda } from './forradslista'
+  valjKategori, visaSummering, lasStangda, sparaStangda } from './forradslista'
 import type { Forradssak } from '@/lib/typer'
 
 function sak(delar: Partial<Forradssak>): Forradssak {
@@ -351,12 +351,10 @@ describe('Granska vikter', () => {
 })
 
 describe('underrubriker i en kategori', () => {
-  const grupper = (...antal: number[]) => antal.map((n) => ({ saker: Array(n).fill(0) }))
-  it('visas bara i en stor kategori där grupperna är stora nog', () => {
-    expect(delasIGrupper(grupper(5, 5, 3))).toBe(true)
-    expect(delasIGrupper(grupper(6, 6))).toBe(false)
-    expect(delasIGrupper(grupper(...Array(7).fill(2)))).toBe(false)
-    expect(delasIGrupper([])).toBe(false)
+  it('visar antal och vikt bara för en grupp med flera saker', () => {
+    expect(visaSummering(2)).toBe(true)
+    expect(visaSummering(12)).toBe(true)
+    expect(visaSummering(1)).toBe(false)
   })
 })
 

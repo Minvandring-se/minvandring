@@ -219,13 +219,9 @@ export function underkategorivalIForradet(saker: readonly Forradssak[], kategori
     .map((u) => ({ nyckel: u.nyckel, etikett: u.etikett, antal: antal[u.nyckel] ?? 0 }))
 }
 
-/**
- * Ska kategorin delas upp med underrubriker? Bara när de delar upp på riktigt: fler än 12 saker och i snitt minst 2,5
- * per grupp. Räkna på hela kategorin och inte på träffarna, så att listan inte byter form när man söker.
- */
-export function delasIGrupper(grupper: readonly { saker: readonly unknown[] }[]): boolean {
-  const antal = grupper.reduce((n, g) => n + g.saker.length, 0)
-  return antal > 12 && antal / grupper.length >= 2.5
+/** En underrubrik visar antal och sammanlagd vikt bara när gruppen har flera saker. Med en sak står det redan på raden. */
+export function visaSummering(antal: number): boolean {
+  return antal >= 2
 }
 
 const STANGDA = 'minvandring-forrad-stangda'
