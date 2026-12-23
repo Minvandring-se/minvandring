@@ -24,8 +24,8 @@ export function Kolumnrubriker() {
 
 /**
  * En kategori i listan: ett kort med ikonen, namnet, antalet och vikten, som fäller ihop och ut sakerna under. Vikten
- * syns också när den är stängd. Stora kategorier delas upp med små rubriker (kläderna efter plaggtyp, annat efter
- * underkategori), andra är en enda lista i vald ordning.
+ * syns också när den är stängd. En kategori med saker av minst två sorter delas upp med rubriker (kläderna efter plaggtyp,
+ * annat efter underkategori) med antal och vikt, annars är det en enda lista i vald ordning.
  */
 export function Kategoridel({
   del,
@@ -71,8 +71,16 @@ export function Kategoridel({
       {delad ? (
         grupperaKategori(kategori.nyckel, lista).map((g) => (
           <div key={g.nyckel}>
-            <h3 id={`${id}-${g.nyckel}`} className="px-3.5 pt-5 font-sans text-sm font-semibold tracking-normal text-muted-foreground in-[div:first-child>&]:pt-3">
-              {g.etikett}
+            <h3
+              id={`${id}-${g.nyckel}`}
+              className="mt-2 flex items-baseline justify-between gap-3 border-t border-border bg-muted/50 px-3.5 py-2.5 font-sans text-[0.9375rem] font-semibold tracking-normal text-foreground in-[div:first-child>&]:mt-0 in-[div:first-child>&]:border-t-0"
+            >
+              <span className="min-w-0">
+                {g.etikett} <span className="text-sm font-normal whitespace-nowrap text-muted-foreground tabular-nums">({g.saker.length})</span>
+              </span>
+              <span className="text-sm font-medium whitespace-nowrap text-muted-foreground tabular-nums">
+                <Viktsumma saker={g.saker} enRad />
+              </span>
             </h3>
             <Sakrader saker={g.saker} etikett={`${id}-${g.nyckel}`} {...radhjalp} />
           </div>

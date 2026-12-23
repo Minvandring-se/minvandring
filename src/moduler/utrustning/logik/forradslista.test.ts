@@ -352,10 +352,12 @@ describe('Granska vikter', () => {
 
 describe('underrubriker i en kategori', () => {
   const grupper = (...antal: number[]) => antal.map((n) => ({ saker: Array(n).fill(0) }))
-  it('visas bara i en stor kategori där grupperna är stora nog', () => {
+  it('visas så fort sakerna hör till minst två grupper', () => {
     expect(delasIGrupper(grupper(5, 5, 3))).toBe(true)
-    expect(delasIGrupper(grupper(6, 6))).toBe(false)
-    expect(delasIGrupper(grupper(...Array(7).fill(2)))).toBe(false)
+    expect(delasIGrupper(grupper(1, 1))).toBe(true)
+    expect(delasIGrupper(grupper(...Array(7).fill(2)))).toBe(true)
+    expect(delasIGrupper(grupper(12))).toBe(false)
+    expect(delasIGrupper(grupper(4, 0))).toBe(false)
     expect(delasIGrupper([])).toBe(false)
   })
 })

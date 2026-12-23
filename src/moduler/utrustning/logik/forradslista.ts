@@ -220,12 +220,11 @@ export function underkategorivalIForradet(saker: readonly Forradssak[], kategori
 }
 
 /**
- * Ska kategorin delas upp med underrubriker? Bara när de delar upp på riktigt: fler än 12 saker och i snitt minst 2,5
- * per grupp. Räkna på hela kategorin och inte på träffarna, så att listan inte byter form när man söker.
+ * Ska kategorin delas upp med underrubriker? Så fort sakerna hör till minst två grupper, så att man ser vad man har av
+ * varje sort. Räkna på hela kategorin och inte på träffarna, så att listan inte byter form när man söker.
  */
 export function delasIGrupper(grupper: readonly { saker: readonly unknown[] }[]): boolean {
-  const antal = grupper.reduce((n, g) => n + g.saker.length, 0)
-  return antal > 12 && antal / grupper.length >= 2.5
+  return grupper.filter((g) => g.saker.length > 0).length >= 2
 }
 
 const STANGDA = 'minvandring-forrad-stangda'
