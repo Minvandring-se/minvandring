@@ -242,3 +242,100 @@ marke;modell;version;underkategori;packvikt_g;minvikt_g;kon;viktstorlek;plagg;ma
 - `huva`: `ja` eller `nej`
 - `tyg`: tillverkarens namn på tyget, fri text. Tomt om det saknas
 - `pris_sek_ca`: tillverkarens ordinarie svenska pris i kronor, heltal. Tomt om det inte finns
+
+### Gemensamt för underkläder, strumpor, mössor, handskar och lägerskor
+
+Platserna i prompten för de fem kategorierna:
+
+- {KATEGORI_BESKRIVNING}: se varje kategori nedan.
+- {UTELAMNA}: se varje kategori nedan.
+- {MINVIKTSREGEL}: "de här kategorierna gäller: tillverkarna anger sällan en minimivikt. Gör de det och ingen annan vikt: ta med produkten utan vikt med minvikten i kommentaren som för tält."
+
+Vikten gäller alltid **ett plagg** för underkläder och mössor och **ett par** för strumpor, handskar och lägerskor:
+
+- Säljs plagget i flerpack (till exempel 2-pack kalsonger eller 3-pack strumpor): dela förpackningens vikt med antalet och skriv "Tillverkaren anger X g för ett N-pack, packvikten är ett plagg." (eller "ett par"). Avrunda till hela gram.
+- Anger tillverkaren vikten för en strumpa, en handske eller en sko: dubbla den och skriv "Tillverkaren anger X g per strumpa, packvikten är ett par." (eller handske, sko).
+- Framgår det inte om vikten gäller ett eller flera plagg, eller en eller två strumpor: skriv vikten som den står och skriv det i kommentaren.
+- Flerpack och enstaka plagg av samma modell är samma produkt: en rad.
+
+Byt punkt 3 och 6 under Uppgift som för kängor ("Samma märke, modell och kön som redan finns ska INTE med", och "Vikten gäller den storlek tillverkaren anger, och den skrivs i `viktstorlek`"), utom för mössor, som inte har kön eller storlek.
+
+Underkläder, strumpor, mössor och handskar går i `klader.csv`. Lägerskor går i `kangor.csv`. Claude Code lägger till kolumnerna som saknas i filen.
+
+### Underkläder
+
+```
+marke;modell;version;underkategori;packvikt_g;minvikt_g;kon;viktstorlek;plagg;material;tygvikt_gm2;tyg;pris_sek_ca;ean;kalla;kontrollerad_datum;kommentar
+```
+
+- {KATEGORI_BESKRIVNING}: kalsonger, trosor, sport-bh och linnen för vandring och friluftsliv för herr och dam
+- {UTELAMNA}: underställ (långärmade tröjor och långkalsonger som säljs som underställ eller baslager, de hör till underställen), badkläder, shapewear, pyjamas, vardagsunderkläder utan friluftsprofil, löpar- och träningsplagg och barnplagg
+- En rad per modell och kön, inte per storlek, färg eller antal i förpackningen.
+- `underkategori`: alltid `underklader`
+- `kon`: `herr`, `dam` eller `unisex`. `viktstorlek`: storleken vikten gäller, som tillverkaren skriver den
+- `plagg`: `kalsonger` (också boxer och briefs), `trosor`, `bh`, `linne` eller `annat`
+- `material`: `ull` (mest ull, till exempel merino), `syntet`, `blandat` (ull eller bomull med syntet) eller `annat` (till exempel ren bomull eller lyocell, skriv materialet i kommentaren)
+- `tygvikt_gm2`: tygets vikt i g/m², till exempel `150`. Tomt om den inte anges
+- `tyg`: tillverkarens namn på tyget, fri text. Tomt om det saknas
+
+### Strumpor
+
+```
+marke;modell;version;underkategori;packvikt_g;minvikt_g;kon;viktstorlek;hojd;tjocklek;material;tyg;pris_sek_ca;ean;kalla;kontrollerad_datum;kommentar
+```
+
+- {KATEGORI_BESKRIVNING}: vandringsstrumpor och friluftsstrumpor för herr och dam
+- {UTELAMNA}: löpar-, cykel-, skid- och kompressionsstrumpor, vardagsstrumpor, sockor av ren bomull, tunna linerstrumpor som säljs bara som innerstrumpa, vattentäta strumpor och barnstrumpor
+- En rad per modell och kön. Anger tillverkaren vikten för flera storlekar: ta den mellersta.
+- `underkategori`: alltid `strumpor`
+- `packvikt_g`: ett par
+- `kon`: `herr`, `dam` eller `unisex`. `viktstorlek`: storleken vikten gäller, till exempel `M` eller `42-44`
+- `hojd`: `lag` (slutar under fotknölen), `mellan` (ovanför fotknölen, crew) eller `kna` (knästrumpa)
+- `tjocklek`: `tunn` (light, ingen eller lite stoppning), `mellan` (medium cushion) eller `tjock` (heavy, full cushion)
+- `material`: `ull` (mest ull), `syntet` eller `blandat`
+- `tyg`: materialinnehållet som tillverkaren skriver det, till exempel `64 % merinoull, 34 % polyamid, 2 % elastan`
+
+### Mössor och kepsar
+
+```
+marke;modell;version;underkategori;packvikt_g;minvikt_g;typ;material;tyg;pris_sek_ca;ean;kalla;kontrollerad_datum;kommentar
+```
+
+- {KATEGORI_BESKRIVNING}: mössor, kepsar, solhattar, buffar (halsdukar i tub) och pannband för vandring och friluftsliv
+- {UTELAMNA}: balaklavor och skidmössor med hjälmfäste, pälsmössor, modemössor utan friluftsprofil, cykel- och löparkepsar, myggnät (de har en egen kategori) och barnmössor
+- En rad per modell. `version`: tomt, om inte modellen finns i flera varianter med olika vikt (till exempel `Lightweight` och `Midweight`)
+- `underkategori`: alltid `huvudbonad`
+- `typ`: `mossa`, `keps`, `hatt` (sol- och regnhattar), `buff` (halsdukar i tub), `pannband` eller `annat`
+- `material`: `ull`, `syntet`, `blandat` eller `annat` (till exempel bomull, skriv det i kommentaren)
+- `tyg`: tillverkarens namn på tyget eller materialinnehållet, fri text
+
+### Handskar och vantar
+
+```
+marke;modell;version;underkategori;packvikt_g;minvikt_g;kon;viktstorlek;typ;material;vattentat;membran;pris_sek_ca;ean;kalla;kontrollerad_datum;kommentar
+```
+
+- {KATEGORI_BESKRIVNING}: handskar, vantar, tunna innerhandskar och skalvantar för vandring och friluftsliv för herr och dam
+- {UTELAMNA}: skid- och skoterhandskar med tjock isolering, arbets-, cykel- och klätterhandskar, värmehandskar med batteri, pekskärmshandskar utan friluftsprofil och barnhandskar
+- En rad per modell och kön
+- `underkategori`: alltid `handskar`
+- `packvikt_g`: ett par
+- `kon`: `herr`, `dam` eller `unisex`. `viktstorlek`: storleken vikten gäller, som tillverkaren skriver den
+- `typ`: `handske`, `vante` (även tumvante), `liner` (tunn innerhandske) eller `overdrag` (skal att ha utanpå)
+- `material`: `ull`, `syntet`, `fleece`, `lader` eller `blandat`
+- `vattentat`: `ja` bara när tillverkaren skriver att den är vattentät (inte vattenavvisande), annars `nej`. Tomt om det inte framgår
+- `membran`: tillverkarens namn på membranet, till exempel `GORE-TEX`. Tomt om det saknas
+
+### Lägerskor och sandaler
+
+```
+marke;modell;version;underkategori;packvikt_g;minvikt_g;kon;viktstorlek;typ;pris_sek_ca;ean;kalla;kontrollerad_datum;kommentar
+```
+
+- {KATEGORI_BESKRIVNING}: sandaler, lägerskor och lätta tofflor att ha i lägret, vid vadning eller som andra par på tur, för herr och dam
+- {UTELAMNA}: vandringsskor och kängor (de har en egen kategori), flip-flops utan friluftsprofil, badtofflor, inomhustofflor, dunbooties för sovsäcken, vattensportskor för dykning och barnskor
+- En rad per modell och kön
+- `underkategori`: alltid `lagerskor`
+- `packvikt_g`: ett par, som för kängor
+- `kon`: `herr`, `dam` eller `unisex`. `viktstorlek`: storleken vikten gäller, till exempel `EU 42`
+- `typ`: `sandal`, `lagersko` (lätt sko att ha i lägret, till exempel en mjuk sneaker eller en sko med öppen häl), `toffel` (öppen bak, till exempel en clog) eller `annat`
