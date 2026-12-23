@@ -465,6 +465,62 @@ const BYXOR: Egenskap[] = [
   { nyckel: 'tyg', etikett: 'Tyg', sort: 'text' },
 ]
 
+/** Kalsonger är också boxer och briefs, annat till exempel långkalsonger som inte säljs som underställ. */
+export const UNDERKLADESPLAGG = ['kalsonger', 'trosor', 'bh', 'linne', 'annat'] as const
+/** Låg slutar under fotknölen, mellan ovanför (crew) och knä vid knät. */
+export const STRUMPHOJDER = ['lag', 'mellan', 'kna'] as const
+/** Hur mycket stoppning strumpan har, som tillverkaren anger den (light, medium, heavy cushion). */
+export const STRUMPTJOCKLEK = ['tunn', 'mellan', 'tjock'] as const
+export const HUVUDBONADER = ['mossa', 'keps', 'hatt', 'buff', 'pannband', 'annat'] as const
+/** Liner är ett tunt innerlager, överdrag ett skal att ha utanpå. */
+export const HANDSKTYPER = ['handske', 'vante', 'liner', 'overdrag'] as const
+export const HANDSKMATERIAL = ['ull', 'syntet', 'fleece', 'lader', 'blandat'] as const
+export const LAGERSKOTYPER = ['sandal', 'lagersko', 'toffel', 'annat'] as const
+
+/** Kalsonger, trosor, bh och linnen för vandring. Vikten gäller ett plagg, även när det säljs i flerpack. */
+const UNDERKLADER: Egenskap[] = [
+  ...PLAGG,
+  { nyckel: 'plagg', etikett: 'Plagg', sort: 'val', val: UNDERKLADESPLAGG, forJamforelse: true, viktig: true },
+  { nyckel: 'material', etikett: 'Material', sort: 'val', val: TROJMATERIAL, forJamforelse: true, viktig: true },
+  { nyckel: 'tygvikt_gm2', etikett: 'Tygvikt', sort: 'heltal', min: 50, max: 500, enhet: 'g/m²', forJamforelse: true },
+  // Fri text, till exempel "Merino 150".
+  { nyckel: 'tyg', etikett: 'Tyg', sort: 'text' },
+]
+
+/** Vandringsstrumpor. Vikten gäller ett par. */
+const STRUMPOR: Egenskap[] = [
+  ...PLAGG,
+  { nyckel: 'hojd', etikett: 'Höjd', sort: 'val', val: STRUMPHOJDER, forJamforelse: true, viktig: true },
+  { nyckel: 'tjocklek', etikett: 'Tjocklek', sort: 'val', val: STRUMPTJOCKLEK, forJamforelse: true, viktig: true },
+  { nyckel: 'material', etikett: 'Material', sort: 'val', val: UNDERSTALLSMATERIAL, forJamforelse: true, viktig: true },
+  // Fri text, till exempel "64 % merinoull, 34 % polyamid, 2 % elastan".
+  { nyckel: 'tyg', etikett: 'Tyg', sort: 'text' },
+]
+
+/** Mössor, kepsar, hattar, buffar och pannband. Storleken spelar sällan roll för vikten, så den anges inte. */
+const HUVUDBONAD: Egenskap[] = [
+  { nyckel: 'typ', etikett: 'Typ', sort: 'val', val: HUVUDBONADER, forJamforelse: true, viktig: true },
+  { nyckel: 'material', etikett: 'Material', sort: 'val', val: TROJMATERIAL, forJamforelse: true, viktig: true },
+  // Fri text, till exempel "Merinoull".
+  { nyckel: 'tyg', etikett: 'Tyg', sort: 'text' },
+]
+
+/** Handskar och vantar. Vikten gäller ett par. */
+const HANDSKAR: Egenskap[] = [
+  ...PLAGG,
+  { nyckel: 'typ', etikett: 'Typ', sort: 'val', val: HANDSKTYPER, forJamforelse: true, viktig: true },
+  { nyckel: 'material', etikett: 'Material', sort: 'val', val: HANDSKMATERIAL, forJamforelse: true, viktig: true },
+  { nyckel: 'vattentat', etikett: 'Vattentät', sort: 'janej', forJamforelse: true, viktig: true },
+  // Fri text, till exempel "GORE-TEX".
+  { nyckel: 'membran', etikett: 'Membran', sort: 'text' },
+]
+
+/** Lägerskor, sandaler och tofflor att ha i lägret eller vid vadning. Vikten gäller ett par. */
+const LAGERSKOR: Egenskap[] = [
+  ...PLAGG,
+  { nyckel: 'typ', etikett: 'Typ', sort: 'val', val: LAGERSKOTYPER, forJamforelse: true, viktig: true },
+]
+
 /** Känga är hög, vandringssko låg, och trailsko är en lätt löparsko för stigar. */
 export const SKOTYPER = ['kanga', 'vandringssko', 'trailsko'] as const
 export const SKOMATERIAL = ['lader', 'syntet', 'blandat'] as const
@@ -486,7 +542,7 @@ const KANGOR: Egenskap[] = [
 ]
 
 /** Underkategorier med kläder, där vikten gäller en viss storlek. */
-const KLADER: readonly string[] = ['understall', 'mellanlager', 'isolering', 'vindklader', 'regnklader', 'byxor', 'trojor', 'kangor']
+const KLADER: readonly string[] = ['understall', 'mellanlager', 'isolering', 'vindklader', 'regnklader', 'byxor', 'trojor', 'underklader', 'strumpor', 'handskar', 'kangor', 'lagerskor']
 
 /** Är underkategorin kläder, där vikten gäller en viss storlek och kön? */
 export function arKlader(underkategori: string | null | undefined): boolean {
@@ -615,7 +671,12 @@ export const EGENSKAPER: Partial<Record<UnderkategoriNyckel, Egenskap[]>> = {
   regnklader: REGNKLADER,
   byxor: BYXOR,
   trojor: TROJOR,
+  underklader: UNDERKLADER,
+  strumpor: STRUMPOR,
+  huvudbonad: HUVUDBONAD,
+  handskar: HANDSKAR,
   kangor: KANGOR,
+  lagerskor: LAGERSKOR,
   powerbank: POWERBANK,
   flaska: FLASKA,
   dricksystem: FLASKA,
@@ -737,6 +798,12 @@ const VALNAMN: Record<string, string> = {
   zipoff: 'Avtagbara ben',
   tshirt: 'T-shirt',
   kasa: 'Kåsa',
+  bh: 'Bh',
+  lag: 'Låg',
+  kna: 'Knähög',
+  mossa: 'Mössa',
+  overdrag: 'Överdrag',
+  lagersko: 'Lägersko',
   hopfallbar: 'Hopfällbar mugg',
   tra: 'Trä',
   uppblasbar: 'Uppblåsbar',
