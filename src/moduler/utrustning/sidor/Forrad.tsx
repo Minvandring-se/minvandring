@@ -448,7 +448,6 @@ export function Forrad() {
                     // En sökning eller ett filter visar alltid träffarna, också i en kategori som annars är stängd.
                     key={heltForrad ? 'allt' : 'filtrerat'}
                     del={del}
-                    helaKategorin={alla.filter((s) => s.kategori === del.kategori.nyckel)}
                     sortering={val.sortering}
                     oppenFranBorjan={!heltForrad || !stangda.has(del.kategori.nyckel)}
                     onOppen={(oppen) => minnsOppen(del.kategori.nyckel, oppen)}

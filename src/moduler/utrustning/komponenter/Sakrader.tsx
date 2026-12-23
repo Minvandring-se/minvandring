@@ -22,12 +22,7 @@ export interface Radhjalp {
 }
 
 /** Sakerna i en kategori eller en grupp i den, som rader, eller formuläret för den sak som ändras. */
-export function Sakrader({ saker, etikett, radetikett, oppenSak, onVisa, onKlar, onAvbryt, markerar, valda, onVaxla, onTaBort }: {
-  saker: Forradssak[]
-  etikett?: string
-  /** Underkategorin som står ovanför namnet, när saken är ensam i sin grupp. */
-  radetikett?: (sak: Forradssak) => string | undefined
-} & Radhjalp) {
+export function Sakrader({ saker, etikett, oppenSak, onVisa, onKlar, onAvbryt, markerar, valda, onVaxla, onTaBort }: { saker: Forradssak[]; etikett?: string } & Radhjalp) {
   return (
     <ul aria-labelledby={etikett}>
       {saker.map((sak) => (
@@ -38,7 +33,7 @@ export function Sakrader({ saker, etikett, radetikett, oppenSak, onVisa, onKlar,
           {oppenSak === sak.id ? (
             <SakFormular sak={sak} onKlar={onKlar} onAvbryt={onAvbryt} onTaBort={() => onTaBort(sak.id)} />
           ) : (
-            <Sakrad sak={sak} etikett={radetikett?.(sak)} markerar={markerar} vald={valda.has(sak.id)} onVaxla={() => onVaxla([sak.id])} onVisa={() => onVisa(sak.id)} />
+            <Sakrad sak={sak} markerar={markerar} vald={valda.has(sak.id)} onVaxla={() => onVaxla([sak.id])} onVisa={() => onVisa(sak.id)} />
           )}
         </li>
       ))}

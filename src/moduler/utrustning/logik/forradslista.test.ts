@@ -15,7 +15,7 @@ import {
   sortera,
   underkategorivalIForradet,
   valFranAdress,
-  valjKategori, listform, harUnderrubrik, lasStangda, sparaStangda } from './forradslista'
+  valjKategori, visaSummering, lasStangda, sparaStangda } from './forradslista'
 import type { Forradssak } from '@/lib/typer'
 
 function sak(delar: Partial<Forradssak>): Forradssak {
@@ -351,26 +351,10 @@ describe('Granska vikter', () => {
 })
 
 describe('underrubriker i en kategori', () => {
-  const grupper = (...antal: number[]) => antal.map((n) => ({ saker: Array(n).fill(0) }))
-  it('en enda lista när sakerna hör till högst en grupp', () => {
-    expect(listform(grupper(12))).toBe('en')
-    expect(listform(grupper(4, 0))).toBe('en')
-    expect(listform(grupper(1))).toBe('en')
-    expect(listform([])).toBe('en')
-  })
-  it('underkategorin på raden när varje grupp har en sak', () => {
-    expect(listform(grupper(1, 1))).toBe('enstaka')
-    expect(listform(grupper(1, 1, 1, 0))).toBe('enstaka')
-  })
-  it('grupper med underrubrik när någon grupp har flera saker', () => {
-    expect(listform(grupper(5, 5, 3))).toBe('delad')
-    expect(listform(grupper(2, 1))).toBe('delad')
-    expect(listform(grupper(...Array(7).fill(2)))).toBe('delad')
-  })
-  it('bara grupper med minst två saker får en underrubrik', () => {
-    expect(harUnderrubrik(2)).toBe(true)
-    expect(harUnderrubrik(1)).toBe(false)
-    expect(harUnderrubrik(0)).toBe(false)
+  it('visar antal och vikt bara för en grupp med flera saker', () => {
+    expect(visaSummering(2)).toBe(true)
+    expect(visaSummering(12)).toBe(true)
+    expect(visaSummering(1)).toBe(false)
   })
 })
 

@@ -219,23 +219,9 @@ export function underkategorivalIForradet(saker: readonly Forradssak[], kategori
     .map((u) => ({ nyckel: u.nyckel, etikett: u.etikett, antal: antal[u.nyckel] ?? 0 }))
 }
 
-/**
- * Hur en kategori visas: `en` är en enda lista (sakerna hör till högst en grupp), `enstaka` en lista där varje sak har
- * sin underkategori ovanför namnet (alla grupper har en sak) och `delad` grupper med underrubrik, där en grupp med en
- * enda sak i stället visas som en sådan rad. Räkna på hela kategorin och inte på träffarna, så att listan inte byter
- * form när man söker.
- */
-export type Listform = 'en' | 'enstaka' | 'delad'
-
-export function listform(grupper: readonly { saker: readonly unknown[] }[]): Listform {
-  const fyllda = grupper.filter((g) => g.saker.length > 0)
-  if (fyllda.length < 2) return 'en'
-  return fyllda.every((g) => g.saker.length === 1) ? 'enstaka' : 'delad'
-}
-
-/** En grupp får en underrubrik när den har minst två saker i hela kategorin. Annars står underkategorin på raden. */
-export function harUnderrubrik(antalIHelaKategorin: number): boolean {
-  return antalIHelaKategorin >= 2
+/** En underrubrik visar antal och sammanlagd vikt bara när gruppen har flera saker. Med en sak står det redan på raden. */
+export function visaSummering(antal: number): boolean {
+  return antal >= 2
 }
 
 const STANGDA = 'minvandring-forrad-stangda'

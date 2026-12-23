@@ -15,7 +15,7 @@ const KORT_VARIANT = 8
 /**
  * En sak i listan. Etiketterna för kolumnerna läses upp på varje rad, eftersom listan inte är en tabell.
  */
-export function Sakrad({ sak, etikett, markerar, vald, onVaxla, onVisa }: { sak: Forradssak; etikett?: string; markerar: boolean; vald: boolean; onVaxla: () => void; onVisa: () => void }) {
+export function Sakrad({ sak, markerar, vald, onVaxla, onVisa }: { sak: Forradssak; markerar: boolean; vald: boolean; onVaxla: () => void; onVisa: () => void }) {
   const variant = radvariant(sak)
   const kort = variant !== null && variant.length <= KORT_VARIANT
   const { borjan, slut } = namnMedSlut(utanDelning(listnamn(sak)))
@@ -23,12 +23,6 @@ export function Sakrad({ sak, etikett, markerar, vald, onVaxla, onVisa }: { sak:
   return (
     <Listrad id={sak.id} markerar={markerar} vald={vald} onVaxla={onVaxla} onVisa={onVisa}>
       <span className="min-w-0 text-[0.96875rem] leading-snug font-medium break-words">
-        {etikett && (
-          <span className="mb-px block text-[0.78125rem] leading-snug font-medium text-foreground/80 @xl:hidden">
-            {etikett}
-            <span className="sr-only">: </span>
-          </span>
-        )}
         {borjan}
         <span className={cn(slut.length <= 16 && '@max-4xl:whitespace-nowrap')}>
           {slut}
