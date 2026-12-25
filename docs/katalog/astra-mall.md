@@ -253,10 +253,10 @@ Platserna i prompten för de fem kategorierna:
 
 Vikten gäller alltid **ett plagg** för underkläder och mössor och **ett par** för strumpor, handskar och lägerskor:
 
-- Säljs plagget i flerpack (till exempel 2-pack kalsonger eller 3-pack strumpor): dela förpackningens vikt med antalet och skriv "Tillverkaren anger X g för ett N-pack, packvikten är ett plagg." (eller "ett par"). Avrunda till hela gram.
+- **Alltid ett par eller ett plagg, aldrig ett flerpack.** Man använder ett i taget. Säljs det i flerpack: dela både vikten och priset med antalet, avrunda till hela gram och kronor och skriv "Vikten är omräknad till ett plagg." och "Priset är omräknat till ett plagg." (eller "ett par") i kommentaren. Antalet i förpackningen står aldrig i modellnamnet.
 - Anger tillverkaren vikten för en strumpa, en handske eller en sko: dubbla den och skriv "Tillverkaren anger X g per strumpa, packvikten är ett par." (eller handske, sko).
 - Framgår det inte om vikten gäller ett eller flera plagg, eller en eller två strumpor: skriv vikten som den står och skriv det i kommentaren.
-- Flerpack och enstaka plagg av samma modell är samma produkt: en rad.
+- Modellen är en rad, också när den säljs i flera förpackningar.
 
 Byt punkt 3 och 6 under Uppgift som för kängor ("Samma märke, modell och kön som redan finns ska INTE med", och "Vikten gäller den storlek tillverkaren anger, och den skrivs i `viktstorlek`"), utom för mössor, som inte har kön eller storlek.
 
