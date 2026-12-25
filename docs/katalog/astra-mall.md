@@ -253,10 +253,10 @@ Platserna i prompten för de fem kategorierna:
 
 Vikten gäller alltid **ett plagg** för underkläder och mössor och **ett par** för strumpor, handskar och lägerskor:
 
-- Säljs plagget i flerpack (till exempel 2-pack kalsonger eller 3-pack strumpor): dela förpackningens vikt med antalet och skriv "Tillverkaren anger X g för ett N-pack, packvikten är ett plagg." (eller "ett par"). Avrunda till hela gram.
+- **Alltid ett par eller ett plagg, aldrig ett flerpack.** Man använder ett i taget. Säljs det i flerpack: dela både vikten och priset med antalet, avrunda till hela gram och kronor och skriv "Vikten är omräknad till ett plagg." och "Priset är omräknat till ett plagg." (eller "ett par") i kommentaren. Antalet i förpackningen står aldrig i modellnamnet.
 - Anger tillverkaren vikten för en strumpa, en handske eller en sko: dubbla den och skriv "Tillverkaren anger X g per strumpa, packvikten är ett par." (eller handske, sko).
 - Framgår det inte om vikten gäller ett eller flera plagg, eller en eller två strumpor: skriv vikten som den står och skriv det i kommentaren.
-- Flerpack och enstaka plagg av samma modell är samma produkt: en rad.
+- Modellen är en rad, också när den säljs i flera förpackningar.
 
 Byt punkt 3 och 6 under Uppgift som för kängor ("Samma märke, modell och kön som redan finns ska INTE med", och "Vikten gäller den storlek tillverkaren anger, och den skrivs i `viktstorlek`"), utom för mössor, som inte har kön eller storlek.
 
@@ -268,13 +268,13 @@ Underkläder, strumpor, mössor och handskar går i `klader.csv`. Lägerskor gå
 marke;modell;version;underkategori;packvikt_g;minvikt_g;kon;viktstorlek;plagg;material;tygvikt_gm2;tyg;pris_sek_ca;ean;kalla;kontrollerad_datum;kommentar
 ```
 
-- {KATEGORI_BESKRIVNING}: kalsonger, trosor, sport-bh och linnen för vandring och friluftsliv för herr och dam
-- {UTELAMNA}: underställ (långärmade tröjor och långkalsonger som säljs som underställ eller baslager, de hör till underställen), badkläder, shapewear, pyjamas, vardagsunderkläder utan friluftsprofil, löpar- och träningsplagg och barnplagg
+- {KATEGORI_BESKRIVNING}: kalsonger, trosor, bh och linnen för herr och dam, både för friluftsliv och träning och de vanligaste vardagsmodellerna, eftersom många vandrar i dem
+- {UTELAMNA}: underställ (långärmade tröjor och långkalsonger som säljs som underställ eller baslager, de hör till underställen), badkläder, shapewear, pyjamas, spets- och finunderkläder, cykelbyxor med pad och barnplagg. Av vardagsmärkena tas bara basmodellerna med, en rad per modell oavsett mönster och antal i förpackningen
 - En rad per modell och kön, inte per storlek, färg eller antal i förpackningen.
 - `underkategori`: alltid `underklader`
 - `kon`: `herr`, `dam` eller `unisex`. `viktstorlek`: storleken vikten gäller, som tillverkaren skriver den
 - `plagg`: `kalsonger` (också boxer och briefs), `trosor`, `bh`, `linne` eller `annat`
-- `material`: `ull` (mest ull, till exempel merino), `syntet`, `blandat` (ull eller bomull med syntet) eller `annat` (till exempel ren bomull eller lyocell, skriv materialet i kommentaren)
+- `material`: det plagget mest består av, mer än hälften: `ull`, `syntet`, `bomull` eller `viskos` (också bambu, modal och lyocell). `blandat` när inget material är mer än hälften, annars `annat`. Några procent elastan räknas inte
 - `tygvikt_gm2`: tygets vikt i g/m², till exempel `150`. Tomt om den inte anges
 - `tyg`: tillverkarens namn på tyget, fri text. Tomt om det saknas
 
