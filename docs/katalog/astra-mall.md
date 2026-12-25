@@ -268,13 +268,13 @@ Underkläder, strumpor, mössor och handskar går i `klader.csv`. Lägerskor gå
 marke;modell;version;underkategori;packvikt_g;minvikt_g;kon;viktstorlek;plagg;material;tygvikt_gm2;tyg;pris_sek_ca;ean;kalla;kontrollerad_datum;kommentar
 ```
 
-- {KATEGORI_BESKRIVNING}: kalsonger, trosor, sport-bh och linnen för vandring och friluftsliv för herr och dam
-- {UTELAMNA}: underställ (långärmade tröjor och långkalsonger som säljs som underställ eller baslager, de hör till underställen), badkläder, shapewear, pyjamas, vardagsunderkläder utan friluftsprofil, löpar- och träningsplagg och barnplagg
+- {KATEGORI_BESKRIVNING}: kalsonger, trosor, bh och linnen för herr och dam, både för friluftsliv och träning och de vanligaste vardagsmodellerna, eftersom många vandrar i dem
+- {UTELAMNA}: underställ (långärmade tröjor och långkalsonger som säljs som underställ eller baslager, de hör till underställen), badkläder, shapewear, pyjamas, spets- och finunderkläder, cykelbyxor med pad och barnplagg. Av vardagsmärkena tas bara basmodellerna med, en rad per modell oavsett mönster och antal i förpackningen
 - En rad per modell och kön, inte per storlek, färg eller antal i förpackningen.
 - `underkategori`: alltid `underklader`
 - `kon`: `herr`, `dam` eller `unisex`. `viktstorlek`: storleken vikten gäller, som tillverkaren skriver den
 - `plagg`: `kalsonger` (också boxer och briefs), `trosor`, `bh`, `linne` eller `annat`
-- `material`: `ull` (mest ull, till exempel merino), `syntet`, `blandat` (ull eller bomull med syntet) eller `annat` (till exempel ren bomull eller lyocell, skriv materialet i kommentaren)
+- `material`: det plagget mest består av, mer än hälften: `ull`, `syntet`, `bomull` eller `viskos` (också bambu, modal och lyocell). `blandat` när inget material är mer än hälften, annars `annat`. Några procent elastan räknas inte
 - `tygvikt_gm2`: tygets vikt i g/m², till exempel `150`. Tomt om den inte anges
 - `tyg`: tillverkarens namn på tyget, fri text. Tomt om det saknas
 

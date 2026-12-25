@@ -477,11 +477,17 @@ export const HANDSKTYPER = ['handske', 'vante', 'liner', 'overdrag'] as const
 export const HANDSKMATERIAL = ['ull', 'syntet', 'fleece', 'lader', 'blandat'] as const
 export const LAGERSKOTYPER = ['sandal', 'lagersko', 'toffel', 'annat'] as const
 
-/** Kalsonger, trosor, bh och linnen för vandring. Vikten gäller ett plagg, även när det säljs i flerpack. */
+/**
+ * Det plagget mest består av. Några procent elastan räknas inte. Viskos är också bambu, modal och lyocell (TENCEL).
+ * Blandat är när inget material är mer än hälften, eller ull och syntet i ungefär lika delar.
+ */
+export const UNDERKLADESMATERIAL = ['ull', 'syntet', 'bomull', 'viskos', 'blandat', 'annat'] as const
+
+/** Kalsonger, trosor, bh och linnen, både för friluftsliv och vanliga. Vikten gäller ett plagg, även när det säljs i flerpack. */
 const UNDERKLADER: Egenskap[] = [
   ...PLAGG,
   { nyckel: 'plagg', etikett: 'Plagg', sort: 'val', val: UNDERKLADESPLAGG, forJamforelse: true, viktig: true },
-  { nyckel: 'material', etikett: 'Material', sort: 'val', val: TROJMATERIAL, forJamforelse: true, viktig: true },
+  { nyckel: 'material', etikett: 'Material', sort: 'val', val: UNDERKLADESMATERIAL, forJamforelse: true, viktig: true },
   { nyckel: 'tygvikt_gm2', etikett: 'Tygvikt', sort: 'heltal', min: 50, max: 500, enhet: 'g/m²', forJamforelse: true },
   // Fri text, till exempel "Merino 150".
   { nyckel: 'tyg', etikett: 'Tyg', sort: 'text' },
@@ -791,6 +797,7 @@ export function valideraEgenskaper(underkategori: string, egenskaper: Record<str
 
 /** Hur värdena i ett val visas. Det som inte står här visas med stor första bokstav. */
 const VALNAMN: Record<string, string> = {
+  viskos: 'Viskos, bambu eller modal',
   troja: 'Tröja',
   langarmad: 'Långärmad',
   kortarmad: 'Kortärmad',
