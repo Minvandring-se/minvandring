@@ -21,7 +21,7 @@ import {
   type Lagertyp,
   type Platssort,
 } from './kartlager'
-import { byggKartlager, delaIRutor, forenklaGrader, kedja, lednamn, unikaStrackor, type Osmled, type Osmplats } from './kartlagerimport'
+import { arEgenLed, byggKartlager, delaIRutor, forenklaGrader, kedja, lednamn, unikaStrackor, type Osmled, type Osmplats } from './kartlagerimport'
 import type { Punkt } from './karta'
 
 const plats = (id: string, sort: Platssort, punkt: Punkt, namn: string | null = null, fakta = {}): Kartplats => ({ id, sort, punkt, namn, fakta })
@@ -139,17 +139,22 @@ describe('importen från OpenStreetMap', () => {
     expect(forenklaGrader([a, [18.2, 68.2], c], 0.002)).toHaveLength(3)
   })
 
-  it('skriver de nationella lederna först och europalederna sist, en gång', () => {
+  it('skriver de nationella lederna först, och huvudleden när etappen saknar namn', () => {
     expect(
       lednamn([
-        led(1, 'European long distance path E1', 'iwn'),
         led(2, 'Nordkalottruta', 'iwn'),
-        led(3, 'European Long distance path E1 - Sweden, Norrbottens län', 'iwn'),
+        { ...led(3, null, 'nwn'), properties: { id: 3, namn: null, huvudled: 'Skåneleden 3: Ås till ås', network: 'nwn' } },
         led(4, 'Dag Hammarskjöldsleden', 'rwn'),
         led(5, 'Kungsleden Etapp 1', 'nwn'),
         led(6, null, 'nwn'),
       ]),
-    ).toEqual(['Kungsleden Etapp 1', 'Dag Hammarskjöldsleden', 'Nordkalottruta', 'Europaled E1'])
+    ).toEqual(['Skåneleden 3: Ås till ås', 'Kungsleden Etapp 1', 'Dag Hammarskjöldsleden', 'Nordkalottruta'])
+  })
+
+  it('tar inte med europalederna, som annars binder ihop allt till en enda led', () => {
+    for (const n of ['European long distance path E1', 'European Long distance path E1 - Norway, Finnmark', 'Europaled 1, Sverige, Dalarnas län', 'E1 hiking section of Vasaloppsleden', 'Connector Vasaloppsleden - Gagnefs fäbodstigar', 'North Sea Trail, Sweden', 'Nordsøstien'])
+      expect(arEgenLed(led(1, n, 'iwn')), n).toBe(false)
+    for (const n of ['Kungsleden Etapp 1', 'Nordkalottruta', 'Vasaloppsleden', 'Nordsjøløypen i Øygarden', 'Etapp 1', null]) expect(arEgenLed(led(1, n, 'nwn')), String(n)).toBe(true)
   })
 
   it('tar bara med eldplatser nära en led, toppar med namn och vatten som går att dricka', () => {

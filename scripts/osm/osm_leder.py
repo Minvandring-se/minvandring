@@ -88,6 +88,36 @@ def ar_led(r):
     return t.get("route") == "hiking" and t.get("network") in NETWORK
 
 
+def lednamn(t):
+    """Ledens namn. Många etapper har bara var de börjar och slutar, och en del leder bara namnet på ett språk."""
+    for k in ("name", "name:sv", "name:nb", "name:no"):
+        if t.get(k):
+            return t[k]
+    return f"{t['from']} – {t['to']}" if t.get("from") and t.get("to") else None
+
+
+def huvudleder(rel):
+    """Namnet på leden som varje etapp hör till. En led i en led i en led får den yttersta som har ett namn."""
+    foralder = {}
+    for pid, p in rel.items():
+        for barn in p["relationer"]:
+            # Europalederna innehåller andra leder som sina delar, så en vanlig led går före.
+            if barn not in foralder or "uropean" in (lednamn(rel[foralder[barn]]["taggar"]) or ""):
+                foralder[barn] = pid
+    ut = {}
+    for rid in rel:
+        namn, sedda, p = None, {rid}, foralder.get(rid)
+        while p is not None and p not in sedda:
+            sedda.add(p)
+            n = lednamn(rel[p]["taggar"])
+            if n and not (namn and "uropean" in n):
+                namn = n
+            p = foralder.get(p)
+        if namn:
+            ut[rid] = namn
+    return ut
+
+
 def alla_vagar(rel, rid, sedda=None):
     """Vägarna i en relation, också genom relationer i relationen (som en superroute)."""
     sedda = sedda if sedda is not None else set()
@@ -308,6 +338,7 @@ def main(filer):
 
     # GeoJSON för lederna, råa och förenklade
     led_set = set(leder_ids)
+    huvudled = huvudleder(alla_rel)
 
     def ledfeatures(forenklad):
         ut = []
@@ -326,7 +357,7 @@ def main(filer):
             ut.append(
                 {
                     "type": "Feature",
-                    "properties": {"id": rid, "namn": t.get("name"), "network": t.get("network"), "land": sorted(land_per_rel[rid])},
+                    "properties": {"id": rid, "namn": lednamn(t), "huvudled": huvudled.get(rid), "network": t.get("network"), "land": sorted(land_per_rel[rid])},
                     "geometry": {"type": "MultiLineString", "coordinates": koord},
                 }
             )

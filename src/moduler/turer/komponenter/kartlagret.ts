@@ -59,7 +59,7 @@ function ledruta(namn: readonly string[]): HTMLElement {
   return ruta
 }
 
-function marke(p: Kartplats): L.Marker {
+function marke(p: Kartplats, onTryck: (e: L.LeafletMouseEvent) => void, onOppna: () => void): L.Marker {
   const lager = PLATSSORTER[p.sort].lager
   const cirkel = document.createElement('span')
   cirkel.className = 'kartmarke-yta'
@@ -67,16 +67,20 @@ function marke(p: Kartplats): L.Marker {
   const namn = PLATSSORTER[p.sort].namn
   return L.marker(latlng(p.punkt), {
     // Tryckytan är 44 px, och cirkeln i mitten är mindre så att kartan syns.
-    icon: L.divIcon({ className: `kartmarke kartmarke-${lager}`, html: cirkel, iconSize: [44, 44], popupAnchor: [0, -12] }),
+    icon: L.divIcon({ className: `kartmarke kartmarke-${lager}`, html: cirkel, iconSize: [44, 44] }),
     title: p.namn ? `${p.namn}, ${namn.toLowerCase()}` : namn,
     alt: p.namn ? `${p.namn}, ${namn.toLowerCase()}` : namn,
-  }).bindPopup(() => platsruta(p), RUTA)
+  })
+    .on('click', onTryck)
+    .on('keypress', (e: L.LeafletKeyboardEvent) => {
+      if (e.originalEvent.key === 'Enter') onOppna()
+    })
 }
 
 export interface Kartlager {
   /** Vilka lager som visas. */
   val: (val: ReadonlySet<Lagertyp>) => void
-  /** Medan man ritar öppnar lederna ingen ruta, så att varje tryck längs leden blir en punkt. */
+  /** Medan man ritar öppnas ingen ruta, så att varje tryck blir en punkt, också på en led eller en stuga. */
   ritar: (ritar: boolean) => void
   stang: () => void
 }
@@ -144,14 +148,22 @@ export function skapaKartlager(karta: L.Map, onFel: (fel: boolean) => void): Kar
     )
     const kvar = new Set(synliga.map((p) => p.id))
     for (const [id, m] of marken) {
-      // Den öppna rutans märke får stå kvar, även om kartan flyttas så att det hamnar utanför.
-      if (kvar.has(id) || m.isPopupOpen()) continue
+      if (kvar.has(id)) continue
       platsgrupp.removeLayer(m)
       marken.delete(id)
     }
     for (const p of synliga) {
       if (marken.has(p.id)) continue
-      const m = marke(p)
+      const oppna = () => L.popup({ ...RUTA, offset: [0, -5] }).setLatLng(latlng(p.punkt)).setContent(platsruta(p)).openOn(karta)
+      const m = marke(
+        p,
+        (e) => {
+          // Punkten hamnar där man trycker, inte på platsen i OpenStreetMap (se licensen i docs/kartlager.md).
+          if (ritar) karta.fire('click', { latlng: karta.mouseEventToLatLng(e.originalEvent) })
+          else oppna()
+        },
+        oppna,
+      )
       marken.set(p.id, m)
       platsgrupp.addLayer(m)
     }

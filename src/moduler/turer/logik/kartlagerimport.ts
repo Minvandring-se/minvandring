@@ -4,7 +4,8 @@ import { avstandKm, type Punkt } from '@/moduler/turer/logik/karta'
 import { packaLinje, rutnyckel, type Filplats, type Lagerfil, type Platsfakta, type Platssort } from '@/moduler/turer/logik/kartlager'
 
 export interface Osmled {
-  properties: { id: number; namn: string | null; network: string }
+  /** huvudled är namnet på leden som etappen hör till, när den finns. */
+  properties: { id: number; namn: string | null; huvudled?: string | null; network: string }
   geometry: { coordinates: Punkt[][] }
 }
 
@@ -211,19 +212,24 @@ export function tillFilplats(f: Osmplats, arNaraLed: (p: Punkt) => boolean): Fil
   return namn ? [sort, lng, lat, namn] : [sort, lng, lat]
 }
 
-const EUROPALED = /^European long[- ]distance path (E\d+)\b/i
-const ORDNING = ['nwn', 'rwn', 'iwn']
+/** Europalederna E1 och E6, Nordsjöleden och sträckorna som bara binder ihop dem. */
+const EUROPALED = /^(europ(ean|aled|aväg)|euroopan)\b|^E\d+\b|^connector\b|^north sea trail|^nordsjöleden|^nordsøstien/i
 
 /**
- * Namnen på lederna som går längs en sträcka, i den ordning man bryr sig om: nationella, regionala och internationella
- * leder, och sist europalederna, som heter olika i varje land i OpenStreetMap och därför skrivs som Europaled E1.
+ * Om leden går att vandra som en egen led. Europalederna gör det inte: de går genom hela landet längs andra leder och
+ * vägar, så att allt ser ut som en enda led. Lederna de följer, som Kungsleden och Bohusleden, finns med som sig själva.
  */
+export function arEgenLed(led: Osmled): boolean {
+  return !EUROPALED.test(led.properties.namn ?? '') && !EUROPALED.test(led.properties.huvudled ?? '')
+}
+
+const ORDNING = ['nwn', 'rwn', 'iwn']
+
+/** Namnen på lederna som går längs en sträcka: nationella först, sedan regionala och sist internationella. */
 export function lednamn(leder: readonly Osmled[]): string[] {
   const rad = leder.flatMap((l) => {
-    const namn = text(l.properties.namn, 120)
-    if (!namn) return []
-    const europa = namn.match(EUROPALED)?.[1]
-    return [{ namn: europa ? `Europaled ${europa.toUpperCase()}` : namn, plats: europa ? ORDNING.length : ORDNING.indexOf(l.properties.network) }]
+    const namn = text(l.properties.namn, 120) ?? text(l.properties.huvudled, 120)
+    return namn ? [{ namn, plats: ORDNING.indexOf(l.properties.network) }] : []
   })
   return [...new Set(rad.toSorted((a, b) => a.plats - b.plats).map((r) => r.namn))]
 }
@@ -246,7 +252,8 @@ function tillFil(strackor: readonly Stracka[], leder: readonly Osmled[], platser
 }
 
 /** Filerna: översikten med de internationella och nationella lederna, och rutorna med alla leder och platser. */
-export function byggKartlager(leder: readonly Osmled[], platser: readonly Osmplats[]): { oversikt: Lagerfil; rutor: Map<string, Lagerfil> } {
+export function byggKartlager(allaLeder: readonly Osmled[], platser: readonly Osmplats[]): { oversikt: Lagerfil; rutor: Map<string, Lagerfil> } {
+  const leder = allaLeder.filter(arEgenLed)
   const strackor = kedja(unikaStrackor(leder))
   const arNaraLed = naraLed(strackor)
 

@@ -22,12 +22,12 @@ Skripten skriver inget om datan ser fel ut, till exempel om någon av de nio sto
 
 ## Vad som är med
 
-- **Leder:** `route=hiking` med `network` iwn, nwn eller rwn. En lokal etapp (lwn) som ingår i en sådan led följer med. Europalederna heter olika i varje land och skrivs som Europaled E1.
+- **Leder:** `route=hiking` med `network` iwn, nwn eller rwn. En lokal etapp (lwn) som ingår i en sådan led följer med. Europalederna E1 och E6, Nordsjöleden och sträckorna som binder ihop dem är borttagna (`arEgenLed`): de går genom hela landet längs andra leder, så att allt såg ut som en enda led. En led utan `name` får namnet på svenska eller norska, eller var den börjar och slutar. En etapp som saknar allt det får namnet på leden den hör till.
 - **Stugor, vindskydd, tältplatser och vatten:** alla. Vatten som är märkt som ej drickbart är borttaget.
 - **Toppar:** bara de med namn.
 - **Eldplatser, rastplatser, utsiktsplatser, vadställen och toaletter:** bara de inom 1 km från en led, eftersom de annars mest ligger vid vägar och i städer.
 
-Hämtat 2026-12-03: 3 379 leder, 2 575 stugor, 4 765 vindskydd och väderskydd, 2 853 tältplatser, 2 386 vatten, 3 700 eldplatser, 1 533 rastplatser, 30 183 toppar, 2 014 utsiktsplatser, 5 991 vadställen och 3 866 toaletter. Tillsammans 6 MB, 2,4 MB komprimerat.
+Hämtat 2026-12-03: 3 355 leder, 2 575 stugor, 4 765 vindskydd och väderskydd, 2 853 tältplatser, 2 386 vatten, 3 697 eldplatser, 1 532 rastplatser, 30 183 toppar, 2 010 utsiktsplatser, 5 866 vadställen och 3 856 toaletter. Tillsammans 6 MB, 2,4 MB komprimerat.
 
 ## Filerna
 
@@ -43,4 +43,4 @@ Datan är © OpenStreetMap-bidragsgivarna och används under ODbL 1.0 (https://w
 
 - Källan anges på kartan, på sidan Källor och i varje fil.
 - ODbL kräver att den som vill kan få utdraget eller sättet att skapa det. Repot är publikt med både filerna och skripten. Görs repot privat måste de publiceras på annat sätt.
-- Utdraget hålls åtskilt från vår egen data. Ingen geometri och inga id kopieras därifrån till `etapper.linje`, katalogerna eller leddatabasen. Därför läggs ingen punkt till när man trycker på en stuga medan man ritar.
+- Utdraget hålls åtskilt från vår egen data. Ingen geometri och inga id kopieras därifrån till `etapper.linje`, katalogerna eller leddatabasen. Trycker man på en stuga medan man ritar hamnar punkten där man trycker, aldrig på stugans plats i utdraget.
