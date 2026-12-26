@@ -1025,6 +1025,7 @@ describe('underkläder, strumpor, mössor, handskar och lägerskor', () => {
   it('kräver de godkända värdena', () => {
     expect(valideraEgenskaper('underklader', { kon: 'herr', viktstorlek: 'M', plagg: 'kalsonger', material: 'ull', tygvikt_gm2: 150 }).fel).toEqual([])
     expect(valideraEgenskaper('underklader', { plagg: 'strumpbyxor', material: 'silke' }).fel).toHaveLength(2)
+    expect(valideraEgenskaper('huvudbonad', { typ: 'keps', material: 'bomull' }).fel).toEqual([])
     for (const material of ['bomull', 'viskos']) expect(valideraEgenskaper('underklader', { plagg: 'kalsonger', material }).fel).toEqual([])
     expect(valideraEgenskaper('strumpor', { kon: 'unisex', viktstorlek: '42-44', hojd: 'mellan', tjocklek: 'tunn', material: 'ull' }).fel).toEqual([])
     expect(valideraEgenskaper('strumpor', { hojd: 'lår', tjocklek: 'extra' }).fel).toHaveLength(2)

@@ -503,10 +503,13 @@ const STRUMPOR: Egenskap[] = [
   { nyckel: 'tyg', etikett: 'Tyg', sort: 'text' },
 ]
 
+/** Det mössan eller kepsen mest består av. Kepsar är ofta av bomull. */
+export const HUVUDBONADSMATERIAL = ['ull', 'syntet', 'bomull', 'blandat', 'annat'] as const
+
 /** Mössor, kepsar, hattar, buffar och pannband. Storleken spelar sällan roll för vikten, så den anges inte. */
 const HUVUDBONAD: Egenskap[] = [
   { nyckel: 'typ', etikett: 'Typ', sort: 'val', val: HUVUDBONADER, forJamforelse: true, viktig: true },
-  { nyckel: 'material', etikett: 'Material', sort: 'val', val: TROJMATERIAL, forJamforelse: true, viktig: true },
+  { nyckel: 'material', etikett: 'Material', sort: 'val', val: HUVUDBONADSMATERIAL, forJamforelse: true, viktig: true },
   // Fri text, till exempel "Merinoull".
   { nyckel: 'tyg', etikett: 'Tyg', sort: 'text' },
 ]
