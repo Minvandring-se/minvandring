@@ -24,6 +24,7 @@
   --color-kartlinje: #b3402a;
   --color-kartlinje-kant: #ffffff;
   --color-kartled: #2c6e58;
+  --color-kartled-vald: #14503a;
   --color-kartdag-1: #b3402a;
   --color-kartdag-2: #7a2418;
   --color-kartdag-3: #d8692e;
@@ -237,6 +238,7 @@ html[data-tema='mork'] {
   --color-kartlinje: #b3402a;
   --color-kartlinje-kant: #ffffff;
   --color-kartled: #2c6e58;
+  --color-kartled-vald: #14503a;
   --color-kartdag-1: #b3402a;
   --color-kartdag-2: #7a2418;
   --color-kartdag-3: #d8692e;
@@ -320,6 +322,7 @@ html[data-tema='mork'] {
     --color-kartlinje: #b3402a;
     --color-kartlinje-kant: #ffffff;
     --color-kartled: #2c6e58;
+    --color-kartled-vald: #14503a;
     --color-kartdag-1: #b3402a;
     --color-kartdag-2: #7a2418;
     --color-kartdag-3: #d8692e;

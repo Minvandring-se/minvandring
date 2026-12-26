@@ -404,6 +404,8 @@ def main(filer):
 
     resultat = {
         "skapad": time.strftime("%Y-%m-%d %H:%M"),
+        # Dagen filerna laddades ner, inte dagen skriptet kördes.
+        "hamtad": time.strftime("%Y-%m-%d", time.localtime(min(os.path.getmtime(f) for f in filer))),
         "filer": [{"fil": os.path.basename(f), "byte": os.path.getsize(f)} for f in filer],
         "sekunder": round(time.time() - start),
         "nio_lederna": nio,

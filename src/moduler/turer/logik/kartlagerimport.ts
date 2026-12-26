@@ -1,11 +1,11 @@
-// Gör om det som scripts/osm/ läser ur OpenStreetMap till filerna i public/osm: en översikt och en ruta per
-// 1° × 0,5°. Används bara av scripts/kartlager.mjs och testerna, aldrig i webbläsaren.
-import { avstandKm, type Punkt } from '@/moduler/turer/logik/karta'
-import { packaLinje, rutnyckel, type Filplats, type Lagerfil, type Platsfakta, type Platssort } from '@/moduler/turer/logik/kartlager'
+// Gör om det som scripts/osm/ läser ur OpenStreetMap till filerna i public/osm: en ruta per 1° × 0,5° och listan
+// över lederna som går att söka på. Används bara av scripts/kartlager.mjs och testerna, aldrig i webbläsaren.
+import { avstandKm, linjeKm, type Punkt } from '@/moduler/turer/logik/karta'
+import { delarAvLed, packaLinje, rutnyckel, type Filplats, type Lagerfil, type Ledpost, type Platsfakta, type Platssort } from '@/moduler/turer/logik/kartlager'
 
 export interface Osmled {
   /** huvudled är namnet på leden som etappen hör till, när den finns. */
-  properties: { id: number; namn: string | null; huvudled?: string | null; network: string }
+  properties: { id: number; namn: string | null; huvudled?: string | null; network: string; land?: string[] }
   geometry: { coordinates: Punkt[][] }
 }
 
@@ -33,9 +33,6 @@ const SORT: Record<string, Platssort> = {
 /** De här ligger ofta vid vägar och i städer, så bara de nära en led kommer med. */
 export const BARA_VID_LED: ReadonlySet<Platssort> = new Set(['eld', 'rast', 'utsikt', 'vad', 'toalett'])
 export const NARA_LED_KM = 1
-
-/** Förenklingen av översikten, ungefär 200 m. Rutorna har redan förenklats till cirka 10 m av osm_leder.py. */
-const OVERSIKT_GRADER = 0.002
 
 interface Stracka {
   leder: number[]
@@ -94,32 +91,6 @@ export function kedja(strackor: readonly Stracka[]): Stracka[] {
     }
   }
   return ut
-}
-
-/** Linjen förenklad med Douglas-Peucker, tolerans i grader latitud. */
-export function forenklaGrader(linje: readonly Punkt[], tolerans: number): Punkt[] {
-  if (linje.length < 3) return [...linje]
-  const kvot = Math.cos((linje[0][1] * Math.PI) / 180)
-  const behall = new Uint8Array(linje.length)
-  behall[0] = behall[linje.length - 1] = 1
-  const stack: [number, number][] = [[0, linje.length - 1]]
-  while (stack.length > 0) {
-    const [a, b] = stack.pop()!
-    let storst = tolerans
-    let index = -1
-    for (let i = a + 1; i < b; i++) {
-      const d = avstandTillStracka(linje[i], linje[a], linje[b], kvot)
-      if (d > storst) {
-        storst = d
-        index = i
-      }
-    }
-    if (index > 0) {
-      behall[index] = 1
-      stack.push([a, index], [index, b])
-    }
-  }
-  return linje.filter((_, i) => behall[i] === 1)
 }
 
 /** Avståndet från p till sträckan a–b i grader latitud. kvot gör om longitud till samma mått. */
@@ -220,49 +191,108 @@ const EUROPALED = /^(europ(ean|aled|aväg)|euroopan)\b|^E\d+\b|^connector\b|^nor
  * vägar, så att allt ser ut som en enda led. Lederna de följer, som Kungsleden och Bohusleden, finns med som sig själva.
  */
 export function arEgenLed(led: Osmled): boolean {
-  return !EUROPALED.test(led.properties.namn ?? '') && !EUROPALED.test(led.properties.huvudled ?? '')
+  const namn = led.properties.namn ?? ''
+  return !EUROPALED.test(namn) && !namn.includes('(vanished)')
+}
+
+/** Namn i OpenStreetMap som vandrare skriver på ett annat sätt. */
+const KANDA_SOM: Record<string, string> = {
+  Nordkalottruta: 'Nordkalottleden',
+  'Jämtland Triangle': 'Jämtlandstriangeln',
+}
+
+/** Namnet före etappen: "Bohusleden - Etapp 12 Vassbovik" ger Bohusleden, och "Etapp 6: Jällabjär" ger inget. */
+function foreEtappen(namn: string): string | null {
+  const m = namn.match(/^(.*?)[\s,:–-]*\b(?:dagsetapp|etapp(?:en)?|section|stage|slinga|del)\b/i)
+  if (!m) return null
+  // En förkortning som SAT eller LLC säger inget. Då är huvudledens namn bättre.
+  return m[1].length > 4 || /[a-zåäö]/.test(m[1]) ? m[1] : null
+}
+
+const stada = (namn: string) =>
+  namn
+    .replace(/\s*\((?:summer|sommar)\)|\s+sommar$|\s*[-,]\s*hela leden.*$/i, '')
+    .trim()
+
+/**
+ * Vilken led en relation i OpenStreetMap hör till, och etappens eget namn. Heter etappen som sin led räknas den dit,
+ * även när OpenStreetMap har lagt den i en annan: S:t Olavsleden ligger i Pilegrimsleden.
+ */
+export function ledOchEtapp(p: Osmled['properties']): { led: string; etapp: string } | null {
+  const namn = text(p.namn, 120)
+  const huvud = p.huvudled && !EUROPALED.test(p.huvudled) ? text(p.huvudled, 120) : undefined
+  const fore = namn ? foreEtappen(namn) : null
+  const led = fore && !huvud?.toLowerCase().startsWith(fore.toLowerCase()) ? fore : (huvud ?? namn)
+  if (!led) return null
+  const rent = stada(led)
+  return { led: KANDA_SOM[rent] ?? rent, etapp: namn && namn !== led ? namn : '' }
 }
 
 const ORDNING = ['nwn', 'rwn', 'iwn']
 
-/** Namnen på lederna som går längs en sträcka: nationella först, sedan regionala och sist internationella. */
-export function lednamn(leder: readonly Osmled[]): string[] {
-  const rad = leder.flatMap((l) => {
-    const namn = text(l.properties.namn, 120) ?? text(l.properties.huvudled, 120)
-    return namn ? [{ namn, plats: ORDNING.indexOf(l.properties.network) }] : []
-  })
-  return [...new Set(rad.toSorted((a, b) => a.plats - b.plats).map((r) => r.namn))]
+/** Lederna som går längs en sträcka: nationella först, sedan regionala och sist internationella. Varje led en gång. */
+export function lederna(leder: readonly Osmled[]): { led: string; etapp: string }[] {
+  const ut = new Map<string, { led: string; etapp: string }>()
+  for (const l of leder.toSorted((a, b) => ORDNING.indexOf(a.properties.network) - ORDNING.indexOf(b.properties.network))) {
+    const le = ledOchEtapp(l.properties)
+    // Hela leden och etappen ligger ofta på samma väg. Då är det etappen som säger mest.
+    if (le && !ut.get(le.led)?.etapp) ut.set(le.led, le)
+  }
+  return [...ut.values()]
 }
 
 /** Samlar sträckorna till en fil: lederna som används, och en rad per grupp av leder. */
 function tillFil(strackor: readonly Stracka[], leder: readonly Osmled[], platser: Filplats[]): Lagerfil {
   const nummer = new Map<string, number>()
+  const namn: Lagerfil['leder'] = []
   const rader = new Map<string, [number[], number[][]]>()
   for (const s of strackor) {
-    const index = lednamn(s.leder.map((i) => leder[i])).map((n) => {
-      if (!nummer.has(n)) nummer.set(n, nummer.size)
-      return nummer.get(n)!
+    const index = lederna(s.leder.map((i) => leder[i])).map(({ led, etapp }) => {
+      const k = JSON.stringify([led, etapp])
+      if (!nummer.has(k)) nummer.set(k, namn.push([led, etapp]) - 1)
+      return nummer.get(k)!
     })
     const k = index.join(',')
     const rad = rader.get(k)
     if (rad) rad[1].push(packaLinje(s.linje))
     else rader.set(k, [index, [packaLinje(s.linje)]])
   }
-  return { leder: [...nummer.keys()], linjer: [...rader.values()], platser }
+  return { leder: namn, linjer: [...rader.values()], platser }
 }
 
-/** Filerna: översikten med de internationella och nationella lederna, och rutorna med alla leder och platser. */
-export function byggKartlager(allaLeder: readonly Osmled[], platser: readonly Osmplats[]): { oversikt: Lagerfil; rutor: Map<string, Lagerfil> } {
+/** En sträcka mellan två platser, som "Finse – Geiterygghytta", är ingen led man söker på om den inte hör till en. */
+const BARA_STRACKA = / [–-] /
+
+/** Lederna som går att söka på, de längsta först. */
+function ledlista(rutor: ReadonlyMap<string, Lagerfil>, leder: readonly Osmled[]): Ledpost[] {
+  const land = new Map<string, Set<'SE' | 'NO'>>()
+  for (const l of leder) {
+    const led = ledOchEtapp(l.properties)?.led
+    if (led) land.set(led, new Set([...(land.get(led) ?? []), ...(l.properties.land ?? []).filter((x) => x === 'SE' || x === 'NO')]))
+  }
+  const poster = new Map<string, { ram: Ledpost['ram']; rutor: string[]; km: number }>()
+  for (const [ruta, fil] of rutor) {
+    for (const [led] of new Map(fil.leder)) {
+      if (led.length < 3 || BARA_STRACKA.test(led)) continue
+      const p = poster.get(led) ?? { ram: [Infinity, Infinity, -Infinity, -Infinity], rutor: [], km: 0 }
+      p.rutor.push(ruta)
+      for (const del of delarAvLed(fil, led)) {
+        p.km += linjeKm(del)
+        for (const [x, y] of del) p.ram = [Math.min(p.ram[0], x), Math.min(p.ram[1], y), Math.max(p.ram[2], x), Math.max(p.ram[3], y)]
+      }
+      poster.set(led, p)
+    }
+  }
+  return [...poster]
+    .toSorted(([, a], [, b]) => b.km - a.km)
+    .map(([namn, { ram, rutor: r }]) => ({ namn, land: (['SE', 'NO'] as const).filter((x) => land.get(namn)?.has(x)), ram, rutor: r }))
+}
+
+/** Rutorna med alla leder och platser, och listan över lederna som går att söka på. */
+export function byggKartlager(allaLeder: readonly Osmled[], platser: readonly Osmplats[]): { leder: Ledpost[]; rutor: Map<string, Lagerfil> } {
   const leder = allaLeder.filter(arEgenLed)
   const strackor = kedja(unikaStrackor(leder))
   const arNaraLed = naraLed(strackor)
-
-  const stora = leder.filter((l) => l.properties.network !== 'rwn')
-  const oversikt = tillFil(
-    kedja(unikaStrackor(stora)).map((s) => ({ ...s, linje: forenklaGrader(s.linje, OVERSIKT_GRADER) })),
-    stora,
-    [],
-  )
 
   const perRuta = new Map<string, { strackor: Stracka[]; platser: Filplats[] }>()
   const ruta = (k: string) => {
@@ -275,5 +305,6 @@ export function byggKartlager(allaLeder: readonly Osmled[], platser: readonly Os
     const p = tillFilplats(f, arNaraLed)
     if (p) ruta(rutnyckel(f.geometry.coordinates)).platser.push(p)
   }
-  return { oversikt, rutor: new Map([...perRuta].sort(([a], [b]) => a.localeCompare(b)).map(([k, r]) => [k, tillFil(r.strackor, leder, r.platser)])) }
+  const rutor = new Map([...perRuta].sort(([a], [b]) => a.localeCompare(b)).map(([k, r]) => [k, tillFil(r.strackor, leder, r.platser)] as const))
+  return { leder: ledlista(rutor, leder), rutor }
 }

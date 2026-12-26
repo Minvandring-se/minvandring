@@ -1,8 +1,9 @@
 import L from 'leaflet'
 import { ikonDom } from '@/components/ikoner/ikonDom'
-import { hamtaLagerfil, hamtaRutor } from '@/moduler/turer/hookar/hamtaKartlager'
+import { hamtaRuta, hamtaRutor } from '@/moduler/turer/hookar/hamtaKartlager'
 import type { Punkt } from '@/moduler/turer/logik/karta'
 import {
+  delarAvLed,
   gallra,
   kartplatser,
   lagerVidZoom,
@@ -16,6 +17,8 @@ import {
   type Kartomrade,
   type Kartplats,
   type Lagertyp,
+  type Ledlinje,
+  type Ledpost,
 } from '@/moduler/turer/logik/kartlager'
 import { LAGERIKONER } from '@/moduler/turer/komponenter/lagerikoner'
 
@@ -51,11 +54,14 @@ function platsruta(p: Kartplats): HTMLElement {
   return ruta
 }
 
-function ledruta(namn: readonly string[]): HTMLElement {
+/** Rutan om en led: den viktigaste leden med sin etapp, och sedan de andra lederna som går samma väg. */
+function ledruta(leder: Ledlinje['leder']): HTMLElement {
   const ruta = document.createElement('div')
-  ruta.append(text('p', 'kartruta-namn', namn[0] ?? 'Vandringsled'))
-  const fler = namn.length > 0 ? namn.slice(1) : ['Namnet saknas i OpenStreetMap.']
-  for (const n of fler) ruta.append(text('p', 'kartruta-rad', n))
+  const [forst, ...fler] = leder
+  ruta.append(text('p', 'kartruta-namn', forst?.led ?? 'Vandringsled'))
+  if (!forst) ruta.append(text('p', 'kartruta-rad', 'Namnet saknas i OpenStreetMap.'))
+  if (forst?.etapp) ruta.append(text('p', 'kartruta-rad', forst.etapp))
+  if (fler.length > 0) ruta.append(text('p', 'kartruta-rad', `Samma väg som ${fler.map((l) => l.led).join(', ')}`))
   return ruta
 }
 
@@ -82,21 +88,30 @@ export interface Kartlager {
   val: (val: ReadonlySet<Lagertyp>) => void
   /** Medan man ritar öppnas ingen ruta, så att varje tryck blir en punkt, också på en led eller en stuga. */
   ritar: (ritar: boolean) => void
+  /** Markerar en led över de andra, i alla zoomlägen. null tar bort markeringen. */
+  markera: (led: Pick<Ledpost, 'namn' | 'rutor'> | null) => void
   stang: () => void
 }
 
 /**
- * Lederna, stugorna och platserna ur OpenStreetMap under turens egna linjer. Utzoomat visas översikten med de större
- * lederna, och närmare hämtas rutorna som syns. Lederna ritas på en canvas, eftersom de är många.
+ * Lederna, stugorna och platserna ur OpenStreetMap under turens egna linjer. Rutorna som syns hämtas när man har
+ * zoomat in. Utzoomat ritas bara den markerade leden. Lederna ritas på en canvas, eftersom de är många.
  */
-export function skapaKartlager(karta: L.Map, onFel: (fel: boolean) => void): Kartlager {
+export function skapaKartlager(karta: L.Map, onFel: (fel: boolean) => void, onLed: (namn: string) => void): Kartlager {
   // Under turens linjer, som ligger i overlayPane (400), men över kartbilden (200).
-  karta.createPane('leder').style.zIndex = '350'
+  const ledpane = karta.createPane('leder')
+  ledpane.style.zIndex = '350'
+  // Tryck går igenom den markerade leden till lederna under, så att man kan trycka på dem som förut.
+  const valdPane = karta.createPane('vald-led')
+  valdPane.style.zIndex = '360'
+  valdPane.style.pointerEvents = 'none'
+  const valdCanvas = L.canvas({ pane: 'vald-led', padding: 0.3 })
   const canvas = L.canvas({ pane: 'leder', tolerance: 8, padding: 0.3 })
   const ledgrupp = L.layerGroup().addTo(karta)
   const platsgrupp = L.layerGroup().addTo(karta)
   const stil = getComputedStyle(karta.getContainer())
   const farg = stil.getPropertyValue('--color-kartled').trim()
+  const valdFarg = stil.getPropertyValue('--color-kartled-vald').trim()
   const kant = stil.getPropertyValue('--color-kartlinje-kant').trim()
 
   const ledlager = new Map<string, L.LayerGroup>()
@@ -106,28 +121,31 @@ export function skapaKartlager(karta: L.Map, onFel: (fel: boolean) => void): Kar
   let ritar = false
   let stangd = false
   let omgang = 0
+  let markerad: string | null = null
+  let markering: L.LayerGroup | null = null
 
   async function lasIn(namn: string): Promise<void> {
     if (ledlager.has(namn)) return
-    const fil = await hamtaLagerfil(namn)
+    const fil = await hamtaRuta(namn)
     if (stangd || ledlager.has(namn)) return
     const linjer = ledlinjer(fil)
     const lager = L.layerGroup([
       L.polyline(
         linjer.flatMap((l) => l.delar.map((d) => d.map(latlng))),
-        { renderer: canvas, pane: 'leder', color: kant, weight: 5, opacity: 0.75, interactive: false },
+        { renderer: canvas, pane: 'leder', color: kant, weight: 4, opacity: 0.6, interactive: false },
       ),
     ])
     for (const l of linjer) {
       const linje = L.polyline(
         l.delar.map((d) => d.map(latlng)),
-        { renderer: canvas, pane: 'leder', color: farg, weight: 2.5 },
+        { renderer: canvas, pane: 'leder', color: farg, weight: 2, opacity: 0.8 },
       )
       linje.on('click', (e: L.LeafletMouseEvent) => {
         if (ritar) return
         // Annars når trycket kartan, som stänger rutan direkt igen.
         L.DomEvent.stop(e.originalEvent)
-        L.popup(RUTA).setLatLng(e.latlng).setContent(ledruta(l.namn)).openOn(karta)
+        L.popup(RUTA).setLatLng(e.latlng).setContent(ledruta(l.leder)).openOn(karta)
+        if (l.leder[0]) onLed(l.leder[0].led)
       })
       lager.addLayer(linje)
     }
@@ -175,7 +193,7 @@ export function skapaKartlager(karta: L.Map, onFel: (fel: boolean) => void): Kar
     const b = karta.getBounds()
     const omrade: Kartomrade = { vast: b.getWest(), syd: b.getSouth(), ost: b.getEast(), nord: b.getNorth() }
     if (val.size === 0) return ritaOm([], omrade, zoom)
-    let namn: string[] = ['oversikt']
+    let namn: string[] = []
     let fel = false
     try {
       if (zoom >= ZOOM_RUTOR) namn = rutorIOmradet(omrade, await hamtaRutor())
@@ -190,6 +208,21 @@ export function skapaKartlager(karta: L.Map, onFel: (fel: boolean) => void): Kar
     ritaOm(namn, omrade, zoom)
   }
 
+  async function markera(led: Pick<Ledpost, 'namn' | 'rutor'> | null) {
+    markerad = led?.namn ?? null
+    markering?.remove()
+    markering = null
+    // De andra lederna tonas ner medan en är markerad.
+    ledpane.style.opacity = led ? '0.45' : ''
+    if (!led) return
+    const filer = await Promise.allSettled(led.rutor.map(hamtaRuta))
+    if (stangd || markerad !== led.namn) return
+    onFel(filer.some((f) => f.status === 'rejected'))
+    const delar = filer.flatMap((f) => (f.status === 'fulfilled' ? delarAvLed(f.value, led.namn) : [])).map((d) => d.map(latlng))
+    const linje = (color: string, weight: number) => L.polyline(delar, { renderer: valdCanvas, pane: 'vald-led', color, weight, interactive: false })
+    markering = L.layerGroup([linje(kant, 9), linje(valdFarg, 5)]).addTo(karta)
+  }
+
   karta.on('moveend', uppdatera)
   karta.on('popupopen', (e: L.PopupEvent) => e.popup.getElement()?.querySelector('.leaflet-popup-close-button')?.setAttribute('aria-label', 'Stäng'))
   return {
@@ -200,6 +233,7 @@ export function skapaKartlager(karta: L.Map, onFel: (fel: boolean) => void): Kar
     ritar: (nytt) => {
       ritar = nytt
     },
+    markera: (led) => void markera(led),
     stang: () => {
       stangd = true
       karta.off('moveend', uppdatera)

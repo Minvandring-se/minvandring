@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest'
 import {
   arLagerfil,
   arLagerindex,
+  arLedlista,
+  delarAvLed,
   FORVALDA_LAGER,
   gallra,
   kartplatser,
   lagerVidZoom,
+  landText,
   LAGERTYPER,
   lasLagerval,
   ledlinjer,
@@ -15,13 +18,14 @@ import {
   rutnyckel,
   rutorIOmradet,
   sakerHemsida,
+  sokLeder,
   sparaLagerval,
   synligaPlatser,
   type Kartplats,
   type Lagertyp,
   type Platssort,
 } from './kartlager'
-import { arEgenLed, byggKartlager, delaIRutor, forenklaGrader, kedja, lednamn, unikaStrackor, type Osmled, type Osmplats } from './kartlagerimport'
+import { arEgenLed, byggKartlager, delaIRutor, kedja, ledOchEtapp, lederna, unikaStrackor, type Osmled, type Osmplats } from './kartlagerimport'
 import type { Punkt } from './karta'
 
 const plats = (id: string, sort: Platssort, punkt: Punkt, namn: string | null = null, fakta = {}): Kartplats => ({ id, sort, punkt, namn, fakta })
@@ -58,9 +62,9 @@ describe('vad som visas', () => {
     expect(rutorIOmradet({ vast: 17.9, syd: 68.4, ost: 18.2, nord: 68.6 }, new Set(['17_136', '18_136', '18_137', '19_136']))).toEqual(['17_136', '18_136', '18_137'])
   })
 
-  it('visar bara lederna utzoomat, sedan stugorna och sist allt', () => {
+  it('visar inget utzoomat, sedan lederna och stugorna och sist allt', () => {
     const val = new Set<Lagertyp>(['leder', 'stugor', 'eld'])
-    expect([...lagerVidZoom(val, 8)]).toEqual(['leder'])
+    expect([...lagerVidZoom(val, 8)]).toEqual([])
     expect([...lagerVidZoom(val, 9)]).toEqual(['leder', 'stugor'])
     expect([...lagerVidZoom(val, 11)]).toEqual(['leder', 'stugor', 'eld'])
   })
@@ -134,21 +138,28 @@ describe('importen från OpenStreetMap', () => {
     expect(delar[0].linje.at(-1)).toEqual(delar[1].linje[0])
   })
 
-  it('förenklar men behåller ändarna', () => {
-    expect(forenklaGrader([a, [18.2, 68.10001], c], 0.002)).toEqual([a, c])
-    expect(forenklaGrader([a, [18.2, 68.2], c], 0.002)).toHaveLength(3)
+  const ledav = (namn: string | null, huvudled: string | null = null) => ledOchEtapp({ id: 1, namn, huvudled, network: 'nwn' })?.led
+
+  it('vet vilken led en etapp hör till', () => {
+    expect(ledav('Kungsleden Etapp 1: Abisko - Abiskojaure', 'Kungsleden')).toBe('Kungsleden')
+    expect(ledav('Bohusleden - Etapp 12 Vassbovik - Glimmingen', 'Nordsøstien')).toBe('Bohusleden')
+    expect(ledav('Bergslagsleden Etapp 9', 'Europaled 1, Sverige, Örebro län')).toBe('Bergslagsleden')
+    expect(ledav('Skåneleden 1, Etapp 22: Vejbystrand-Ängelholm', 'Skåneleden 1: Kust till kust')).toBe('Skåneleden 1: Kust till kust')
+    expect(ledav('Etapp 6: Jällabjär – S Hultarp', 'Skåneleden 3: Ås till ås')).toBe('Skåneleden 3: Ås till ås')
+    expect(ledav('St. Olavsleden dagsetapp Mörsil – Hålland', 'Pilegrimsleden')).toBe('St. Olavsleden')
+    expect(ledav('Ammenäs – Saxenhov', 'Kuststigen')).toBe('Kuststigen')
+    expect(ledav('SAT Etapp Ingmarsö', 'Stockholm Archipelago Trail')).toBe('Stockholm Archipelago Trail')
+    expect(ledav('Jämtlandstriangeln sommar')).toBe('Jämtlandstriangeln')
+    expect(ledav('Nordkalottruta Etapp 2: Čunovuohppi', 'Nordkalottruta')).toBe('Nordkalottleden')
+    expect(ledav(null)).toBeUndefined()
   })
 
-  it('skriver de nationella lederna först, och huvudleden när etappen saknar namn', () => {
-    expect(
-      lednamn([
-        led(2, 'Nordkalottruta', 'iwn'),
-        { ...led(3, null, 'nwn'), properties: { id: 3, namn: null, huvudled: 'Skåneleden 3: Ås till ås', network: 'nwn' } },
-        led(4, 'Dag Hammarskjöldsleden', 'rwn'),
-        led(5, 'Kungsleden Etapp 1', 'nwn'),
-        led(6, null, 'nwn'),
-      ]),
-    ).toEqual(['Skåneleden 3: Ås till ås', 'Kungsleden Etapp 1', 'Dag Hammarskjöldsleden', 'Nordkalottruta'])
+  it('skriver de nationella lederna först, varje led en gång och med sin etapp', () => {
+    expect(lederna([led(1, 'Nordkalottruta', 'iwn'), led(2, 'Dag Hammarskjöldsleden', 'rwn'), led(3, 'Kungsleden', 'nwn'), led(4, 'Kungsleden Etapp 1', 'nwn'), led(5, null, 'nwn')])).toEqual([
+      { led: 'Kungsleden', etapp: 'Kungsleden Etapp 1' },
+      { led: 'Dag Hammarskjöldsleden', etapp: '' },
+      { led: 'Nordkalottleden', etapp: '' },
+    ])
   })
 
   it('tar inte med europalederna, som annars binder ihop allt till en enda led', () => {
@@ -158,7 +169,7 @@ describe('importen från OpenStreetMap', () => {
   })
 
   it('tar bara med eldplatser nära en led, toppar med namn och vatten som går att dricka', () => {
-    const { rutor, oversikt } = byggKartlager(
+    const { rutor } = byggKartlager(
       [led(1, 'Leden', 'nwn', [a, b]), led(2, 'Regional', 'rwn', [b, c])],
       [
         osm('eldplats', [18.15, 68.105]),
@@ -176,7 +187,33 @@ describe('importen från OpenStreetMap', () => {
       ['stuga', 1815000, 6820000, 'Stugan', { agare: 'STF' }],
       ['topp', 1815000, 6820000, 'Toppen', { hojd: '1234' }],
     ])
-    expect(ledlinjer(rutor.get('18_136')!).map((l) => l.namn)).toEqual([['Leden'], ['Regional']])
-    expect(ledlinjer(oversikt).map((l) => l.namn)).toEqual([['Leden']])
+    expect(ledlinjer(rutor.get('18_136')!).map((l) => l.leder.map((x) => x.led))).toEqual([['Leden'], ['Regional']])
   })
+
+  it('listar lederna att söka på med område och rutor, men inte lösa sträckor', () => {
+    const medLand = (l: Osmled, land: string[]) => ({ ...l, properties: { ...l.properties, land } })
+    const { leder, rutor } = byggKartlager(
+      [medLand(led(1, 'Långa leden Etapp 1', 'nwn', [a, b]), ['SE']), medLand(led(2, 'Långa leden Etapp 2', 'nwn', [b, [19.2, 68.1]]), ['NO', 'SE']), led(3, 'Finse – Geiterygghytta', 'rwn', [a, c])],
+      [],
+    )
+    expect(leder).toEqual([{ namn: 'Långa leden', land: ['SE', 'NO'], ram: [18.1, 68.1, 19.2, 68.1], rutor: ['18_136'] }])
+    expect(delarAvLed(rutor.get('18_136')!, 'Långa leden').flat()).toHaveLength(4)
+    expect(arLedlista({ leder })).toBe(true)
+    expect(arLedlista({ leder: [{ namn: 'x' }] })).toBe(false)
+  })
+})
+
+describe('sökningen bland lederna', () => {
+  const lista = ['Skåneleden 1: Kust till kust', 'Södra Kungsleden', 'Kungsleden', 'Höga Kusten-leden'].map((namn) => ({ namn, land: ['SE' as const], ram: [0, 0, 1, 1] as [number, number, number, number], rutor: [] }))
+
+  it('visar leden man skriver först', () => {
+    expect(sokLeder(lista, 'kungsleden').map((l) => l.namn)).toEqual(['Kungsleden', 'Södra Kungsleden'])
+    expect(sokLeder(lista, 'höga kustenleden').map((l) => l.namn)).toEqual(['Höga Kusten-leden'])
+    expect(sokLeder(lista, 'k')).toEqual([])
+  })
+
+  it('skriver landet', () => {
+    expect(landText(['SE', 'NO'])).toBe('Sverige och Norge')
+  })
+
 })

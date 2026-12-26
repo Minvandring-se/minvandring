@@ -15,25 +15,27 @@ En av grundarna gör det ungefär en gång i månaden under säsong. Det tar run
    python scripts/osm/osm_platser.py C:\Users\andre\osm-leder\sweden-latest.osm.pbf C:\Users\andre\osm-leder\norway-latest.osm.pbf
    ```
 
-4. Gör kartfilerna: `npm run kartlager -- C:\Users\andre\osm-leder\resultat`. Jämför antalen som skrivs ut med tabellen nedan.
+4. Gör kartfilerna: `npm run kartlager -- C:\Users\andre\osm-leder\resultat`. Saknar `resultat.json` dagen filerna hämtades skrivs den sist i kommandot, till exempel `2026-12-03`. Jämför antalen som skrivs ut med tabellen nedan.
 5. Titta på kartan i appen och skapa en PR.
 
 Skripten skriver inget om datan ser fel ut, till exempel om någon av de nio stora lederna saknas.
 
 ## Vad som är med
 
-- **Leder:** `route=hiking` med `network` iwn, nwn eller rwn. En lokal etapp (lwn) som ingår i en sådan led följer med. Europalederna E1 och E6, Nordsjöleden och sträckorna som binder ihop dem är borttagna (`arEgenLed`): de går genom hela landet längs andra leder, så att allt såg ut som en enda led. En led utan `name` får namnet på svenska eller norska, eller var den börjar och slutar. En etapp som saknar allt det får namnet på leden den hör till.
+- **Leder:** `route=hiking` med `network` iwn, nwn eller rwn. En lokal etapp (lwn) som ingår i en sådan led följer med. Europalederna E1 och E6, Nordsjöleden och sträckorna som binder ihop dem är borttagna (`arEgenLed`): de går genom hela landet längs andra leder, så att allt såg ut som en enda led. En led utan `name` får namnet på svenska eller norska, eller var den börjar och slutar. Etapperna läggs ihop till sin led (`ledOchEtapp`): "Kungsleden Etapp 1" hör till Kungsleden, och en etapp som bara heter "Ammenäs – Saxenhov" får sin led från OpenStreetMap, här Kuststigen. Lösa sträckor mellan två platser, som är vanliga i Norge, syns på kartan men går inte att söka på.
 - **Stugor, vindskydd, tältplatser och vatten:** alla. Vatten som är märkt som ej drickbart är borttaget.
 - **Toppar:** bara de med namn.
 - **Eldplatser, rastplatser, utsiktsplatser, vadställen och toaletter:** bara de inom 1 km från en led, eftersom de annars mest ligger vid vägar och i städer.
 
-Hämtat 2026-12-03: 3 355 leder, 2 575 stugor, 4 765 vindskydd och väderskydd, 2 853 tältplatser, 2 386 vatten, 3 697 eldplatser, 1 532 rastplatser, 30 183 toppar, 2 010 utsiktsplatser, 5 866 vadställen och 3 856 toaletter. Tillsammans 6 MB, 2,4 MB komprimerat.
+Hämtat 2026-12-03: 3 354 leder och etapper, varav 291 leder att söka på, 2 575 stugor, 4 765 vindskydd och väderskydd, 2 853 tältplatser, 2 386 vatten, 3 697 eldplatser, 1 532 rastplatser, 30 183 toppar, 2 010 utsiktsplatser, 5 866 vadställen och 3 856 toaletter. Tillsammans 6 MB, 2,4 MB komprimerat.
 
 ## Filerna
 
 - `index.json`: dagen datan hämtades och vilka rutor som finns.
-- `oversikt.json`: de nationella och internationella lederna, förenklade till cirka 200 m. Visas utzoomat.
+- `leder.json`: lederna som går att söka på, de längsta först, med land, område och vilka rutor de går i.
 - `rutor/<x>_<y>.json`: alla leder (cirka 10 m) och platser i en ruta på 1° × 0,5°. Hämtas från zoom 9, bara de som syns.
+
+Utzoomat ritas inga leder, eftersom alla på en gång ser ut som ett enda nät. Man söker fram en led i fältet under kartan, eller trycker på en när man har zoomat in, och då markeras hela leden medan de andra tonas ner.
 
 Formatet står i `src/moduler/turer/logik/kartlager.ts` och görs av `kartlagerimport.ts` bredvid. Stugorna visas från zoom 9 och de andra platserna från zoom 11, högst 300 åt gången.
 

@@ -1,4 +1,4 @@
-import { arLagerfil, arLagerindex, type Lagerfil } from '@/moduler/turer/logik/kartlager'
+import { arLagerfil, arLagerindex, arLedlista, type Lagerfil, type Ledpost } from '@/moduler/turer/logik/kartlager'
 
 // Filerna i public/osm. Varje fil hämtas en gång per sidladdning. Ett fel sparas inte, så att filen hämtas igen nästa
 // gång kartan flyttas. En fil som saknas svarar med appens index.html, som inte går att läsa som JSON och blir ett fel.
@@ -23,9 +23,16 @@ export async function hamtaRutor(): Promise<ReadonlySet<string>> {
   return new Set(index.rutor)
 }
 
-/** En ruta, till exempel 18_136, eller översikten. */
-export async function hamtaLagerfil(namn: string): Promise<Lagerfil> {
-  const fil = await hamta(namn === 'oversikt' ? 'oversikt.json' : `rutor/${namn}.json`)
+/** Lederna som går att söka på. */
+export async function hamtaLeder(): Promise<Ledpost[]> {
+  const lista = await hamta('leder.json')
+  if (!arLedlista(lista)) throw new Error('Ledlistan har fel form')
+  return lista.leder
+}
+
+/** En ruta, till exempel 18_136. */
+export async function hamtaRuta(namn: string): Promise<Lagerfil> {
+  const fil = await hamta(`rutor/${namn}.json`)
   if (!arLagerfil(fil)) throw new Error('Kartlagret har fel form')
   return fil
 }

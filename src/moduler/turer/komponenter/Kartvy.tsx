@@ -2,7 +2,7 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { useEffect, useRef, useState } from 'react'
 import { skapaKartlager, type Kartlager } from '@/moduler/turer/komponenter/kartlagret'
-import { lagerVidZoom, type Lagertyp } from '@/moduler/turer/logik/kartlager'
+import { lagerVidZoom, ZOOM_RUTOR, type Lagertyp, type Ledpost } from '@/moduler/turer/logik/kartlager'
 import { avrundaPunkt, dagklass, omrade, type Dagslinje, type Kartkalla, type Punkt } from '@/moduler/turer/logik/karta'
 import { cn } from '@/lib/utils'
 
@@ -31,6 +31,8 @@ export function Kartvy({
   omradeNyckel = '',
   fokus = null,
   lager,
+  led = null,
+  onLed,
   className,
   etikett = 'Karta över etapperna',
 }: {
@@ -49,6 +51,10 @@ export function Kartvy({
   fokus?: readonly Punkt[] | null
   /** Lederna och platserna ur OpenStreetMap som visas. Utan den visas bara turens egna linjer. */
   lager?: ReadonlySet<Lagertyp>
+  /** Leden som är markerad på kartan. */
+  led?: Ledpost | null
+  /** Anropas med ledens namn när man trycker på en led. */
+  onLed?: (namn: string) => void
   className?: string
   etikett?: string
 }) {
@@ -62,10 +68,12 @@ export function Kartvy({
   const anpassadFor = useRef<string | number | null>(null)
   const klick = useRef<((p: Punkt) => void) | undefined>(undefined)
   const taBort = useRef<((index: number) => void) | undefined>(undefined)
+  const valjLed = useRef<((namn: string) => void) | undefined>(undefined)
   useEffect(() => {
     klick.current = onKlick
     taBort.current = onTaBortPunkt
-  }, [onKlick, onTaBortPunkt])
+    valjLed.current = onLed
+  }, [onKlick, onTaBortPunkt, onLed])
 
   useEffect(() => {
     if (!behallare.current) return
@@ -161,10 +169,13 @@ export function Kartvy({
   useEffect(() => {
     const k = karta.current
     if (!k || !lager) return
-    osm.current ??= skapaKartlager(k, setLagerfel)
+    osm.current ??= skapaKartlager(k, setLagerfel, (namn) => valjLed.current?.(namn))
     osm.current.val(lager)
   }, [lager])
-  const visarOsm = !!lager && lager.size > 0
+  useEffect(() => {
+    osm.current?.markera(led)
+  }, [led])
+  const visarOsm = !!lager && (lager.size > 0 || led !== null)
   // Thunderforests karta bygger på OpenStreetMap och anger redan källan.
   const behoverKalla = visarOsm && !kalla.attribution.includes('openstreetmap.org')
   useEffect(() => {
@@ -195,7 +206,9 @@ export function Kartvy({
         <div ref={behallare} className="absolute inset-0" />
       </div>
       {visarOsm && lagerVidZoom(lager, zoom).size < lager.size && (
-        <p className="text-sm text-muted-foreground">Zooma in för att se alla platser du har valt.</p>
+        <p className="text-sm text-muted-foreground">
+          {led || zoom >= ZOOM_RUTOR ? 'Zooma in för att se alla platser du har valt.' : 'Sök en led, eller zooma in för att se leder och platser.'}
+        </p>
       )}
       {lagerfel && visarOsm && (
         <p className="text-sm font-semibold text-accent-strong" role="status">
