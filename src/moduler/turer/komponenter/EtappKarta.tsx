@@ -3,12 +3,14 @@ import { Button } from '@/components/ui/button'
 import { Sektion } from '@/components/ui/sektion'
 import { Select } from '@/components/ui/select'
 import { GpxPanel, type GpxLage } from '@/moduler/turer/komponenter/GpxPanel'
+import { Kartlagerval } from '@/moduler/turer/komponenter/Kartlagerval'
 import { Kartvy } from '@/moduler/turer/komponenter/Kartvy'
 import { etapprubrik, kmFran, kmText, type Etappdag } from '@/moduler/turer/logik/etapper'
 import { dagsslut, flyttbart, forenkla, gpxDagar, lasGpx, MAX_GPX_BYTE, narmasteIndex, slaIhop } from '@/moduler/turer/logik/gpx'
 import { sokPlats, type Plats } from '@/moduler/turer/hookar/sokPlats'
 import { OrtSok } from '@/moduler/turer/komponenter/OrtSok'
 import { dagslinjer, platsfraga, ritfokus, startutkast, forvaldKalla, kartkallor, kmForLinje, linjeKm, MAX_PUNKTER, MIN_PUNKTER, type Kartkalla, type Punkt } from '@/moduler/turer/logik/karta'
+import { lasLagerval, sparaLagerval, type Lagertyp } from '@/moduler/turer/logik/kartlager'
 import { cn } from '@/lib/utils'
 
 function platstext(p: Plats): string {
@@ -38,6 +40,7 @@ export function EtappKarta({
   const kallor = useMemo(() => kartkallor(import.meta.env.VITE_THUNDERFOREST_KEY), [])
   const linjer = useMemo(() => dagslinjer(dagar), [dagar])
   const [kalla, setKalla] = useState<Kartkalla>(() => forvaldKalla(kallor, linjer.map((l) => l.linje)))
+  const [lager, setLager] = useState<ReadonlySet<Lagertyp>>(() => lasLagerval(() => window.localStorage))
   const [ritar, setRitar] = useState<number | null>(null)
   const [utkast, setUtkast] = useState<Punkt[]>([])
   const [valdDag, setValdDag] = useState<number>(dagar[0]?.dag ?? 1)
@@ -203,7 +206,15 @@ export function EtappKarta({
           onTaBortPunkt={ritar !== null ? (i) => setUtkast((u) => u.filter((_, j) => j !== i)) : undefined}
           omradeNyckel={gpx ? `gpx-${gpx.nummer}` : vy.n}
           fokus={gpx ? null : vy.fokus}
+          lager={lager}
           className={ritar !== null || gpx ? 'h-[70vh] max-h-[40rem] min-h-80' : 'h-80 sm:h-[26rem]'}
+        />
+        <Kartlagerval
+          val={lager}
+          onAndra={(v) => {
+            setLager(v)
+            sparaLagerval(() => window.localStorage, v)
+          }}
         />
         {vy.text && <p className="text-sm text-muted-foreground">{vy.text}</p>}
         {!gpx && (

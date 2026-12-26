@@ -12,6 +12,6 @@ Omgångar:
 4. Utrustning (godkänd 26 nov): skor, kniv, termos, pannlampa, stavar, jacka, forsta-hjalpen, laddare. byxor och vattenrening (omritade, godkända).
 5. Natur och folk (godkänd 26 nov): fjall, fjallbjork, back, norrsken, sno, ren, hund, lagereld, deltagare, inbjudan
 
-Extra, inte godkända än: extra/sovsack.svg (kategorin Sova) och extra/hygien.svg (kategorin Hygien).
+Extra, inte godkända än: extra/sovsack.svg (kategorin Sova) och extra/hygien.svg (kategorin Hygien). För platserna på kartan: extra/talt.svg, extra/droppe.svg (vatten), extra/rastplats.svg, extra/utsikt.svg och extra/toalett.svg.
 
 Urtagen görs med <mask>. Varje SVG har ett eget mask-id (m1, m2 ...). När flera ikoner visas på samma sida måste id:t vara unikt per ikon, till exempel med React useId.

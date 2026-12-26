@@ -110,7 +110,7 @@ Idé: visa information om leden och området för turen, hämtad från gratis ö
 Källor:
 - **SMHI, väderprognos:** öppna data, gratis, ingen nyckel. Får användas även kommersiellt, men SMHI ska anges som källa. Prognos för cirka tio dygn framåt vid turens startpunkt. Bra första steg, visas på turens översikt när turen närmar sig. Dokumentation: https://opendata.smhi.se/apidocs/metfcst
 - **Naturvårdsverket, leder och friluftsanordningar:** öppna data med REST-API. Statliga leder i fjällen och anordningar i skyddade områden (stugor, rastskydd, eldplatser). Kvaliteten varierar mellan områden.
-- **OpenStreetMap via Overpass:** märkta leder (route=hiking), till exempel Kungsleden, med GPX via Waymarked Trails. Den publika servern har gränser per IP, så datan ska hämtas en gång och sparas i vår databas, inte anropas för varje användare. OpenStreetMap ska anges som källa (ODbL).
+- **OpenStreetMap:** byggt. Leder, stugor och platser visas på kartan som ett eget utdrag under ODbL, hämtat från Geofabrik och sparat som filer i `public/osm`, se `docs/kartlager.md`.
 - **Naturvårdsverket, lavinprognoser:** dagliga prognoser för sex fjällområden under vintern, som kartlager (WMS). För vinterturer längre fram.
 
 Naturkartan har inget öppet API som vi hittat.
@@ -188,7 +188,7 @@ Per led:
 Etapper: de 20 till 50 mest kända lederna först, sedan de leder användarna planerar. Samma arbetssätt som produktkatalogen: en lista i filer i repot som är huvudlistan, med källa och kontrolldatum per rad.
 
 Villkor och källor:
-- Bygg inte på OpenStreetMaps ruttdata. Licensen (ODbL) kräver att den databas man bygger delas vidare.
+- Bygg inte leddatabasen på OpenStreetMaps ruttdata. Licensen (ODbL) kräver att den databas man bygger delas vidare. Kartlagret med leder är ett eget utdrag och hålls åtskilt: ingen geometri och inga id ur `public/osm` kopieras till `etapper.linje`, katalogerna eller leddatabasen. Ska en ritad linje kunna fästa vid leden är det ett eget licensbeslut.
 - Kontrollera villkoren för Lantmäteriets och länsstyrelsernas data innan något hämtas.
 - Skriv egna formuleringar och ange källa per led.
 

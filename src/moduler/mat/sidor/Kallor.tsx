@@ -15,8 +15,8 @@ function Extern({ href, children }: { href: string; children: ReactNode }) {
 }
 
 /**
- * Källor: Livsmedelsverkets livsmedelsdatabas, som licensen CC BY 4.0 kräver att vi anger, och vikterna för de vanliga
- * ingredienserna. Vyerna för livsmedel visar ingen källa, så den står här. Påsarna visar sin källa i vyn.
+ * Källor: Livsmedelsverkets livsmedelsdatabas, som licensen CC BY 4.0 kräver att vi anger, OpenStreetMap för kartans
+ * leder och platser (ODbL) och vikterna för de vanliga ingredienserna. Vyerna för livsmedel visar ingen källa, så den står här. Påsarna visar sin källa i vyn.
  */
 export function Kallor() {
   useSidtitel('Källor')
@@ -35,6 +35,22 @@ export function Kallor() {
           </li>
           <li>
             <Extern href="https://creativecommons.org/licenses/by/4.0/deed.sv">Licensen CC BY 4.0</Extern>
+          </li>
+        </ul>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-xl">Leder och platser på kartan</h2>
+        <p>
+          Lederna, stugorna, vindskydden och de andra platserna på kartan kommer från OpenStreetMap, © OpenStreetMap-bidragsgivarna, och används under licensen
+          ODbL. Vem som helst kan bidra till OpenStreetMap, så uppgifterna kan vara fel eller gamla.
+        </p>
+        <ul className="space-y-0.5">
+          <li>
+            <Extern href="https://www.openstreetmap.org/copyright">OpenStreetMap och licensen ODbL</Extern>
+          </li>
+          <li>
+            <Extern href="https://github.com/Minvandring-se/minvandring/blob/main/docs/kartlager.md">Så gör vi utdraget</Extern>
           </li>
         </ul>
       </section>
