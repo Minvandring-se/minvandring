@@ -8009,3 +8009,40 @@ describe('kopplingen för rader som redan finns', () => {
     ])
   }, 60_000)
 })
+
+describe('huvudbonaderna som redan finns när de delas i fyra underkategorier', () => {
+  const fil = fs.readdirSync(path.join(import.meta.dirname, 'migrations')).find((f) => /^\d+_huvudbonader\.sql$/.test(f))!
+
+  it('flyttas efter katalogens typ eller namnet, och annars stannar de bland mössorna', async () => {
+    const gammal = await nyDatabas((f) => f < fil)
+    const T = '00000000-0000-0000-0000-0000000000da'
+    await gammal.exec(`
+      insert into auth.users (id, email) values ('${A}', 'anna@exempel.se');
+      insert into public.turer (id, namn, skapad_av) values ('${T}', 'Tur', '${A}');
+      insert into public.forradssaker (user_id, namn, kategori, underkategori, produkt_id)
+        select distinct on (egenskaper ->> 'typ') '${A}', 'Ur katalogen ' || (egenskaper ->> 'typ'), 'klader', 'huvudbonad', id
+          from public.produkter where underkategori = 'huvudbonad' order by egenskaper ->> 'typ', id;
+    `)
+    const namn = ['Gammal keps', 'Solhatt', 'Mössa och keps', 'Halsvärmare', 'Tunt pannband', 'Buff', 'Något annat']
+    for (const n of namn) {
+      await gammal.query(`insert into public.forradssaker (user_id, namn, kategori, underkategori) values ('${A}', $1, 'klader', 'huvudbonad')`, [n])
+      await gammal.query(`insert into public.packrader (tur_id, namn, kategori, underkategori) values ('${T}', $1, 'klader', 'huvudbonad')`, [n])
+    }
+    await gammal.exec(`insert into public.forradssaker (user_id, namn, kategori, underkategori) values ('${A}', 'Ullstrumpor', 'klader', 'strumpor')`)
+    await korMigreringar(gammal, (f) => f >= fil)
+    const lista = async (tabell: string) =>
+      Object.fromEntries((await gammal.query<{ namn: string; underkategori: string }>(`select namn, underkategori from public.${tabell}`)).rows.map((r) => [r.namn, r.underkategori]))
+    const egna = {
+      'Gammal keps': 'keps', Solhatt: 'keps', 'Mössa och keps': 'huvudbonad', Halsvärmare: 'buff', 'Tunt pannband': 'pannband', Buff: 'buff', 'Något annat': 'huvudbonad',
+    }
+    expect(await lista('packrader')).toEqual(egna)
+    expect(await lista('forradssaker')).toEqual({
+      ...egna,
+      Ullstrumpor: 'strumpor',
+      'Ur katalogen mossa': 'huvudbonad', 'Ur katalogen keps': 'keps', 'Ur katalogen hatt': 'keps', 'Ur katalogen buff': 'buff', 'Ur katalogen pannband': 'pannband',
+    })
+    // Katalogen följer med i seeden efter: ingen keps, buff eller inget pannband ligger kvar bland mössorna.
+    const kvar = await gammal.query(`select 1 from public.produkter where underkategori = 'huvudbonad' and egenskaper ->> 'typ' not in ('mossa', 'annat')`)
+    expect(kvar.rows).toHaveLength(0)
+  }, 60_000)
+})

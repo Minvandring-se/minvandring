@@ -30,6 +30,11 @@ describe('plaggtyp', () => {
     expect(plaggtyp(sak('Ullsockor', 'strumpor'))).toBe('strumpor')
   })
 
+  it('delar huvudbonaderna i mössor, kepsar och hattar, buffar och pannband', () => {
+    const saker = [sak('Buff', 'buff'), sak('Solhatt', 'keps'), sak('Mössa', 'huvudbonad'), sak('Pannband', 'pannband')]
+    expect(grupperaKlader(saker).map((g) => g.etikett)).toEqual(['Mössor', 'Kepsar och hattar', 'Buffar och halsvärmare', 'Pannband'])
+  })
+
   it('är null när plaggtypen inte går att avgöra', () => {
     expect(plaggtyp(sak('Regnkläder utan plagg', 'regnklader'))).toBeNull()
     expect(plaggtyp(sak('Egen sak', null))).toBeNull()

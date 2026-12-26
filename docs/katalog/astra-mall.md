@@ -304,7 +304,7 @@ marke;modell;version;underkategori;packvikt_g;minvikt_g;typ;material;tyg;pris_se
 - {KATEGORI_BESKRIVNING}: mössor, kepsar, solhattar, buffar (halsdukar i tub) och pannband för vandring och friluftsliv
 - {UTELAMNA}: balaklavor och skidmössor med hjälmfäste, pälsmössor, modemössor utan friluftsprofil, cykel- och löparkepsar, lag- och supporterkepsar, myggnät (de har en egen kategori) och barnmössor
 - En rad per modell. `version`: tomt, om inte modellen finns i flera varianter med olika vikt (till exempel `Lightweight` och `Midweight`)
-- `underkategori`: alltid `huvudbonad`
+- `underkategori`: `huvudbonad` för mössor, `keps` för kepsar och hattar, `buff` för buffar och halsvärmare och `pannband` för pannband
 - `typ`: `mossa`, `keps`, `hatt` (sol- och regnhattar), `buff` (halsdukar i tub), `pannband` eller `annat`
 - `material`: det den mest består av, mer än hälften: `ull`, `syntet` eller `bomull`. `blandat` när inget material är mer än hälften, annars `annat`. Några procent elastan räknas inte
 - `tyg`: tillverkarens namn på tyget eller materialinnehållet, fri text
