@@ -11,7 +11,10 @@ export const PLAGGTYPER = [
   { nyckel: 'understall', etikett: 'Underställ' },
   { nyckel: 'underklader', etikett: 'Underkläder' },
   { nyckel: 'strumpor', etikett: 'Strumpor' },
-  { nyckel: 'huvudbonad', etikett: 'Mössor och kepsar' },
+  { nyckel: 'huvudbonad', etikett: 'Mössor' },
+  { nyckel: 'keps', etikett: 'Kepsar och hattar' },
+  { nyckel: 'buff', etikett: 'Buffar och halsvärmare' },
+  { nyckel: 'pannband', etikett: 'Pannband' },
   { nyckel: 'handskar', etikett: 'Handskar och vantar' },
 ] as const
 
@@ -46,6 +49,9 @@ const FRAN_UNDERKATEGORI: Record<string, Plaggtyp> = {
   underklader: 'underklader',
   strumpor: 'strumpor',
   huvudbonad: 'huvudbonad',
+  keps: 'keps',
+  buff: 'buff',
+  pannband: 'pannband',
   handskar: 'handskar',
 }
 

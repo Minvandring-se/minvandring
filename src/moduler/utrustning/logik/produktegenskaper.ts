@@ -650,6 +650,12 @@ function sovsacksregler(e: Record<string, unknown>): string[] {
   return fel
 }
 
+/** Typen måste höra till underkategorin, så att en keps inte hamnar bland mössorna i katalogen. */
+function typregel(...typer: (typeof HUVUDBONADER)[number][]) {
+  return ({ typ }: Record<string, unknown>): string[] =>
+    saknas(typ) || (typer as unknown[]).includes(typ) ? [] : [`typ: ska vara ${typer.join(' eller ')} i den här underkategorin`]
+}
+
 /**
  * Underkategorierna som har egna egenskaper. Övriga har inga än.
  * Nyckeln är underkategorin, inte huvudkategorin: en tarp eller en hängmatta har inte tältets egenskaper.
@@ -683,6 +689,9 @@ export const EGENSKAPER: Partial<Record<UnderkategoriNyckel, Egenskap[]>> = {
   underklader: UNDERKLADER,
   strumpor: STRUMPOR,
   huvudbonad: HUVUDBONAD,
+  keps: HUVUDBONAD,
+  buff: HUVUDBONAD,
+  pannband: HUVUDBONAD,
   handskar: HANDSKAR,
   kangor: KANGOR,
   lagerskor: LAGERSKOR,
@@ -706,6 +715,10 @@ const REGLER: Partial<Record<UnderkategoriNyckel, (egenskaper: Record<string, un
   stavar: stavregler,
   pannlampa: lampregler,
   isolering: isoleringsregler,
+  huvudbonad: typregel('mossa', 'annat'),
+  keps: typregel('keps', 'hatt'),
+  buff: typregel('buff'),
+  pannband: typregel('pannband'),
 }
 
 /** Alla nycklar som finns som egenskap i någon underkategori. */

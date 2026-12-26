@@ -128,7 +128,11 @@ export const KATEGORIER = [
       { nyckel: 'trojor', etikett: 'Tröjor och t-shirts' },
       { nyckel: 'underklader', etikett: 'Underkläder' },
       { nyckel: 'strumpor', etikett: 'Strumpor' },
-      { nyckel: 'huvudbonad', etikett: 'Mössa och keps' },
+      // Nyckeln huvudbonad gällde förut alla huvudbonader och är kvar för mössorna.
+      { nyckel: 'huvudbonad', etikett: 'Mössa' },
+      { nyckel: 'keps', etikett: 'Keps och hatt' },
+      { nyckel: 'buff', etikett: 'Buff och halsvärmare' },
+      { nyckel: 'pannband', etikett: 'Pannband' },
       { nyckel: 'handskar', etikett: 'Handskar och vantar' },
       { nyckel: 'myggklader', etikett: 'Myggnät och myggkläder' },
       { nyckel: 'solglasogon', etikett: 'Solglasögon', typ: 'kropp' },
