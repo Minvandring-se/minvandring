@@ -1,27 +1,37 @@
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { TomtLage } from '@/components/app/TomtLage'
+import { Antalsval } from '@/components/ui/antalsval'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Panel } from '@/components/ui/panel'
+import { Segmentval } from '@/components/ui/segmentval'
 import { SokFalt } from '@/components/ui/sokfalt'
 import { Select } from '@/components/ui/select'
 import { useId, useState } from 'react'
-import { faltFran, formateraVikt, KATEGORIER, kategoriFor, medKategori, medUnderkategori, tolkaSak, TYPVAL, typEfterVal, underkategorierFor, type SakVarden, anvandsIText, kokssaker, listnamn, matcharSok, useEgnaKok, versionstext } from '@/moduler/utrustning'
+import { faltFran, KATEGORIER, kategorifarg, kategoriFor, medKategori, medUnderkategori, tolkaSak, TYPVAL, typEfterVal, underkategorierFor, type SakVarden, anvandsIText, kokssaker, listnamn, matcharSok, useEgnaKok, versionstext } from '@/moduler/utrustning'
 import type { Bars } from '@/moduler/packning/logik/packlista'
+import { MAX_PACKANTAL } from '@/moduler/packning/logik/radandring'
+import { laggTillText, medAntal, medKok, sakerPerKategori, sakvikttext, valdaSaker, type Valda } from '@/moduler/packning/logik/valdaSaker'
+import { hallIhop } from '@/lib/texter'
 import type { Forradssak } from '@/lib/typer'
+import { cn } from '@/lib/utils'
 
 type Vem = 'jag' | 'gemensam' | 'alla'
 
-const VEM: readonly { varde: Vem; text: string; forklaring: string }[] = [
-  { varde: 'jag', text: 'Jag', forklaring: 'Din egen sak, som du tar med' },
-  { varde: 'gemensam', text: 'Gemensam, jag tar med den', forklaring: 'Till exempel tält eller kök. Du bär den åt gruppen.' },
-  { varde: 'alla', text: 'Alla har var sin', forklaring: 'Var och en väljer sin egen, till exempel sovsäck' },
+const VEM: readonly { varde: Vem; namn: string; forklaring: string }[] = [
+  { varde: 'jag', namn: 'Jag', forklaring: 'Dina egna saker, som du tar med.' },
+  { varde: 'gemensam', namn: 'Gemensamt', forklaring: 'Till exempel tält eller kök. Du bär det åt gruppen.' },
+  { varde: 'alla', namn: 'Alla var sin', forklaring: 'Var och en väljer sin egen, till exempel sovsäck.' },
 ]
 
+/** Bandet över varje kategori i väljaren går ut till panelens kanter. */
+const BAND = '-mx-5 px-5 py-1.5 font-sans text-sm font-semibold tracking-normal text-primary sm:-mx-6 sm:px-6'
+
 /**
- * Lägg till utrustning i turens packlista: saker ur ens förråd eller en ny egen sak. Man väljer först vem som bär.
- * Saken kopieras in i turen, så att en ändring i förrådet inte ändrar turen.
+ * Lägg till utrustning i turens packlista: saker ur ens förråd eller en ny egen sak. Ett tryck på plus tar med en, och
+ * fler tryck tar med fler. Vem som tar med det väljs längst ner och gäller allt man lägger till på en gång. Saken
+ * kopieras in i turen, så att en ändring i förrådet inte ändrar turen.
  */
 export function LaggTillUtrustning({
   saker,
@@ -37,6 +47,7 @@ export function LaggTillUtrustning({
   /** Sakerna i förrådet som redan finns i turens packlista. De går att välja, men märks. */
   iListan?: ReadonlySet<string>
   onForsokIgen: () => void
+  /** Sakerna med antalet man valde, som kan vara ett annat än i förrådet. */
   onLaggTill: (saker: Forradssak[], bars: Bars) => Promise<boolean>
   /** Sparar en ny egen sak i packlistan, och med sparaIForradet också i Mitt förråd. */
   onNySak: (varden: SakVarden, bars: Bars, sparaIForradet: boolean) => Promise<boolean>
@@ -45,7 +56,7 @@ export function LaggTillUtrustning({
   const [vem, setVem] = useState<Vem>('jag')
   const [lage, setLage] = useState<'forrad' | 'ny'>('forrad')
   const [sok, setSok] = useState('')
-  const [valda, setValda] = useState<Set<string>>(new Set())
+  const [valda, setValda] = useState<Valda>(new Map())
   const [falt, setFalt] = useState(() => faltFran())
   const [sparaIForradet, setSparaIForradet] = useState(false)
   const [fel, setFel] = useState<string | null>(null)
@@ -56,18 +67,10 @@ export function LaggTillUtrustning({
   const allaSaker = Array.isArray(saker) ? saker : []
   const { kok } = useEgnaKok()
   const kokLista = Array.isArray(kok) ? kok : []
-  // Ett kök väljer alla sina delar, och en del går sedan att bocka ur för just den här turen.
+  // Ett kök väljer en av varje del, och en del går sedan att ta bort för just den här turen.
   const kokMedDelar = kokLista.map((k) => ({ kok: k, delar: kokssaker(k, allaSaker) })).filter((k) => k.delar.length > 0)
-  const valj = (ids: string[], ja: boolean) =>
-    setValda((v) => {
-      const ny = new Set(v)
-      for (const sakId of ids) {
-        if (ja) ny.add(sakId)
-        else ny.delete(sakId)
-      }
-      return ny
-    })
-  const lista = Array.isArray(saker) ? saker.filter((s) => matcharSok(s, sok)) : []
+  const lista = allaSaker.filter((s) => matcharSok(s, sok))
+  const attLaggaTill = valdaSaker(allaSaker, valda)
 
   async function spara() {
     setFel(null)
@@ -82,7 +85,7 @@ export function LaggTillUtrustning({
       ok = await onNySak(tolkad.varden, bars, sparaIForradet)
     } else {
       setSparar(true)
-      ok = await onLaggTill(Array.isArray(saker) ? saker.filter((s) => valda.has(s.id)) : [], bars)
+      ok = await onLaggTill(attLaggaTill, bars)
     }
     setSparar(false)
     if (!ok) setFel('Det gick inte att spara. Kontrollera uppkopplingen och försök igen.')
@@ -93,41 +96,33 @@ export function LaggTillUtrustning({
       etikett="Lägg till utrustning"
       onStang={onStang}
       rubrik={<h2 className="text-2xl">{lage === 'ny' ? 'Ny egen sak' : 'Lägg till utrustning'}</h2>}
+      underRubrik={lage === 'forrad' && <SokFalt etikett="Sök i ditt förråd" doldEtikett varde={sok} onAndra={setSok} placeholder="Sök i ditt förråd" className="pt-2" />}
       fot={
-        <div className="space-y-2">
+        <div className="space-y-3">
+          <div className="space-y-1.5">
+            <p id={`${id}-vem`} className="text-sm font-semibold">
+              Vem tar med det?
+            </p>
+            <Segmentval aria-labelledby={`${id}-vem`} segment={VEM} vald={vem} onValj={setVem} />
+            {/* På låga skärmar behövs platsen till listan, men skärmläsare läser alltid förklaringen. */}
+            <p aria-live="polite" className="text-sm text-muted-foreground [@media(max-height:43rem)]:sr-only">
+              {VEM.find((v) => v.varde === vem)!.forklaring}
+            </p>
+          </div>
           {fel && (
             <p role="alert" className="text-sm text-destructive">
               {fel}
             </p>
           )}
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={spara} disabled={sparar || (lage === 'forrad' && valda.size === 0)}>
-              {sparar ? 'Sparar …' : lage === 'ny' ? 'Spara' : valda.size > 1 ? `Lägg till ${valda.size} saker` : 'Lägg till'}
-            </Button>
-            <Button variant="outline" onClick={onStang}>
-              Avbryt
-            </Button>
-          </div>
+          <Button size="lg" className="w-full tabular-nums" onClick={spara} disabled={sparar || (lage === 'forrad' && attLaggaTill.length === 0)}>
+            {sparar ? 'Sparar …' : lage === 'ny' ? 'Spara' : hallIhop(laggTillText(attLaggaTill))}
+          </Button>
         </div>
       }
     >
-      <div className="space-y-5">
-        <fieldset className="space-y-2">
-          <legend className="mb-1 font-semibold">Vem tar med den?</legend>
-          {VEM.map((v) => (
-            <label key={v.varde} className="flex min-h-11 cursor-pointer items-center gap-3">
-              <input type="radio" name={`${id}-vem`} checked={vem === v.varde} onChange={() => setVem(v.varde)} className="size-5 shrink-0 accent-primary" />
-              <span>
-                {v.text}
-                <span className="block text-sm text-muted-foreground">{v.forklaring}</span>
-              </span>
-            </label>
-          ))}
-        </fieldset>
-
+      <div>
         {lage === 'forrad' ? (
-          <div className="space-y-3">
-            <SokFalt etikett="Ur ditt förråd" varde={sok} onAndra={setSok} placeholder="Sök bland dina saker" />
+          <div className="space-y-4">
             {saker === null && (
               <Laddar text="Hämtar ditt förråd" className="space-y-2">
                 <Skelett className="h-11 rounded-lg" />
@@ -138,62 +133,76 @@ export function LaggTillUtrustning({
             {Array.isArray(saker) && lista.length === 0 && (
               <TomtLage kompakt text={saker.length === 0 ? 'Ditt förråd är tomt. Skriv in saken som en ny egen sak.' : 'Inga saker i förrådet matchar.'} />
             )}
-            {kokMedDelar.length > 0 && !sok.trim() && (
-              <fieldset className="space-y-1">
-                <legend className="font-semibold">Egna kök</legend>
-                <p className="text-sm text-muted-foreground">Välj ett kök, så väljs alla delar. Bocka sedan ur det du inte behöver på den här turen.</p>
-                <ul className="divide-y divide-border">
-                  {kokMedDelar.map(({ kok: k, delar }) => {
-                    const antalValda = delar.filter((d) => valda.has(d.id)).length
-                    const alla = antalValda === delar.length
-                    return (
-                      <li key={k.id}>
-                        <label className="flex min-h-11 cursor-pointer items-center gap-3 py-2">
-                          <input
-                            type="checkbox"
-                            checked={alla}
-                            // Några av delarna valda: rutan visar ett streck.
-                            ref={(el) => {
-                              if (el) el.indeterminate = antalValda > 0 && !alla
-                            }}
-                            onChange={() => valj(delar.map((d) => d.id), !alla)}
-                            className="size-5 shrink-0 accent-primary"
-                          />
-                          <span className="min-w-0 flex-1 break-words">
-                            {k.namn}
-                            <span className="block text-sm text-muted-foreground">
-                              {antalValda > 0 && !alla ? `${antalValda} av ${delar.length} delar valda` : delar.length === 1 ? '1 del' : `${delar.length} delar`}
-                            </span>
-                          </span>
-                        </label>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </fieldset>
-            )}
             {lista.length > 0 && (
-              <ul className="divide-y divide-border">
-                {lista.map((s) => (
-                  <li key={s.id}>
-                    <label className="flex min-h-11 cursor-pointer items-center gap-3 py-2">
-                      <input
-                        type="checkbox"
-                        checked={valda.has(s.id)}
-                        onChange={(e) => valj([s.id], e.target.checked)}
-                        className="size-5 shrink-0 accent-primary"
-                      />
-                      <span className="min-w-0 flex-1 break-words">
-                        {listnamn(s)}
-                        {versionstext(s) && <span className="block text-sm text-muted-foreground">{versionstext(s)}</span>}
-                        {iListan.has(s.id) && <span className="block text-sm font-medium text-primary">Finns i listan</span>}
-                        {anvandsIText(s.id, kokLista) && <span className="block text-sm text-muted-foreground">{anvandsIText(s.id, kokLista)}</span>}
-                      </span>
-                      <span className="shrink-0 text-sm tabular-nums">{s.vikt_g === null ? 'Ingen vikt' : formateraVikt(s.vikt_g * s.antal)}</span>
-                    </label>
-                  </li>
+              // Banden går kant i kant, också med strecket under rubriken.
+              <div className="-mt-4">
+                {kokMedDelar.length > 0 && !sok.trim() && (
+                  <section aria-labelledby={`${id}-egna-kok`}>
+                    <h3 id={`${id}-egna-kok`} className={cn(BAND, kategorifarg('kok').ton)}>
+                      Egna kök
+                    </h3>
+                    <p className="pt-2 text-sm text-muted-foreground">Välj ett kök, så väljs en av varje del. Ändra sedan delarna nedanför.</p>
+                    <ul className="divide-y divide-border">
+                      {kokMedDelar.map(({ kok: k, delar }) => {
+                        const antalValda = delar.filter((d) => valda.has(d.id)).length
+                        const alla = antalValda === delar.length
+                        return (
+                          <li key={k.id}>
+                            <label className="flex min-h-14 cursor-pointer items-center gap-3 py-1.5">
+                              <span className="min-w-0 flex-1 break-words">
+                                <span className="block font-medium">{k.namn}</span>
+                                <span className="block text-sm text-muted-foreground">
+                                  {antalValda > 0 && !alla ? `${antalValda} av ${delar.length} delar valda` : delar.length === 1 ? '1 del' : `${delar.length} delar`}
+                                </span>
+                              </span>
+                              <span className="flex size-11 shrink-0 items-center justify-center">
+                                <input
+                                  type="checkbox"
+                                  checked={alla}
+                                  // Några av delarna valda: rutan visar ett streck.
+                                  ref={(el) => {
+                                    if (el) el.indeterminate = antalValda > 0 && !alla
+                                  }}
+                                  onChange={() => setValda((v) => medKok(v, delar, !alla))}
+                                  className="size-5 accent-primary"
+                                />
+                              </span>
+                            </label>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </section>
+                )}
+                {sakerPerKategori(lista).map((g) => (
+                  <section key={g.nyckel} aria-labelledby={`${id}-${g.nyckel}`}>
+                    <h3 id={`${id}-${g.nyckel}`} className={cn(BAND, kategorifarg(g.nyckel).ton)}>
+                      {g.etikett}
+                    </h3>
+                    <ul className="divide-y divide-border">
+                      {g.saker.map((s) => {
+                        const antal = valda.get(s.id) ?? 0
+                        const version = versionstext(s)
+                        const iKok = anvandsIText(s.id, kokLista)
+                        return (
+                          <li key={s.id} className="flex min-h-14 items-center gap-3 py-1.5">
+                            <span className="min-w-0 flex-1 break-words">
+                              <span className="block font-medium">
+                                {listnamn(s)}
+                                {version && <span className="font-normal text-muted-foreground"> {version}</span>}
+                              </span>
+                              <span className="block text-sm text-muted-foreground tabular-nums">{hallIhop(sakvikttext(s, antal))}</span>
+                              {iListan.has(s.id) && <span className="block text-sm font-medium text-primary">Finns i listan</span>}
+                              {iKok && <span className="block text-sm text-muted-foreground">{iKok}</span>}
+                            </span>
+                            <Antalsval namn={[listnamn(s), version].filter(Boolean).join(' ')} antal={antal} max={MAX_PACKANTAL} onAntal={(n) => setValda((v) => medAntal(v, s.id, n))} />
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </section>
                 ))}
-              </ul>
+              </div>
             )}
             <Button variant="outline" onClick={() => setLage('ny')}>
               Ny egen sak
@@ -205,7 +214,7 @@ export function LaggTillUtrustning({
               <label htmlFor={`${id}-namn`} className="block font-semibold">
                 Namn
               </label>
-              <Input id={`${id}-namn`} value={falt.namn} onChange={(e) => setFalt({ ...falt, namn: e.target.value })} />
+              <Input id={`${id}-namn`} autoFocus className="scroll-mt-12" value={falt.namn} onChange={(e) => setFalt({ ...falt, namn: e.target.value })} />
             </div>
             <div className="space-y-1">
               <label htmlFor={`${id}-kategori`} className="block font-semibold">

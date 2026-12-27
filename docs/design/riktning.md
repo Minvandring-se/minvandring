@@ -27,6 +27,7 @@ Läs den här listan innan du bygger en ny sida eller funktion. Skriv inga egna 
 | Siffror | `Nyckeltal` eller `Specrutor`, och `Framsteg` eller `Matare` för en andel |
 | En lista med namn till vänster och vikt eller knapp till höger | `listbredd` (`src/lib/utils.ts`) på listan, så att det som hör ihop inte hamnar långt isär på dator, eller två kolumner (packlistan). Tal och enhet i text hålls ihop med `hallIhop` (`src/lib/texter.ts`) |
 | Välja ett av två eller tre värden (Utseende, Visa i första hand) | `Segmentval`, där det valda är fyllt i primary. Byta innehåll på samma sida: `Delval` |
+| Välja saker ur en lista med antal på raden | `Antalsval`: ett plus tills något är valt, sedan minus, antalet och plus (Lägg till utrustning) |
 | Etiketter | `Bricka` |
 | Bocka av något i en lista (inköpslistan) | `Avbockning`, den runda rutan, i en label med texten så att hela raden är tryckytan |
 | Något som går att ångra en stund | `Angrarad` längst ner. `useAngra` när det redan är sparat (byt sak), `useBortagning` när det sparas först när tiden har gått |
