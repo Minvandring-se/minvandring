@@ -6,6 +6,9 @@ import type { PackradRad, PackstatusRad } from '@/lib/typer'
 describe('gissaKategori', () => {
   it('känner igen vanliga saker, med det mer precisa ordet först', () => {
     expect(gissaKategori('Spork titan')).toEqual({ kategori: 'kok', underkategori: 'bestick' })
+    expect(gissaKategori('Sport-bh i ull')).toEqual({ kategori: 'klader', underkategori: 'bh' })
+    expect(gissaKategori('Trosor')).toEqual({ kategori: 'klader', underkategori: 'trosor' })
+    expect(gissaKategori('Långkalsonger')).toEqual({ kategori: 'klader', underkategori: 'understall' })
     expect(gissaKategori('Sittunderlag')).toEqual({ kategori: 'sova', underkategori: 'sittunderlag' })
     expect(gissaKategori('Liggunderlag Thermarest')).toEqual({ kategori: 'sova', underkategori: 'liggunderlag' })
     expect(gissaKategori('Dagsryggsäck 20 l')).toEqual({ kategori: 'packning', underkategori: 'dagsryggsack' })

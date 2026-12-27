@@ -126,7 +126,10 @@ export const KATEGORIER = [
       { nyckel: 'regnklader', etikett: 'Regnkläder' },
       { nyckel: 'byxor', etikett: 'Byxor och shorts' },
       { nyckel: 'trojor', etikett: 'Tröjor och t-shirts' },
-      { nyckel: 'underklader', etikett: 'Underkläder' },
+      // Nyckeln underklader gällde förut alla underkläder och är kvar för kalsongerna.
+      { nyckel: 'underklader', etikett: 'Kalsonger' },
+      { nyckel: 'trosor', etikett: 'Trosor' },
+      { nyckel: 'bh', etikett: 'Bh och sport-bh' },
       { nyckel: 'strumpor', etikett: 'Strumpor' },
       // Nyckeln huvudbonad gällde förut alla huvudbonader och är kvar för mössorna.
       { nyckel: 'huvudbonad', etikett: 'Mössa' },

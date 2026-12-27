@@ -154,7 +154,7 @@ describe('tolkaEgenskap', () => {
 
 describe('underkategorier utan egna egenskaper', () => {
   it('tält, tarp, vindsäck, sovsäck, quilt, liggunderlag, ryggsäckar, kök och kokkärl har egenskaper än så länge', () => {
-    expect(Object.keys(EGENSKAPER)).toEqual(['talt', 'tarp', 'vindsack', 'sovsack', 'quilt', 'liggunderlag', 'ryggsack', 'dagsryggsack', 'brannare', 'komplett_kok', 'kastrull', 'kasa', 'bestick', 'bransle', 'filter', 'rening', 'stavar', 'pannlampa', 'understall', 'mellanlager', 'isolering', 'vindklader', 'regnklader', 'byxor', 'trojor', 'underklader', 'strumpor', 'huvudbonad', 'keps', 'buff', 'pannband', 'handskar', 'kangor', 'lagerskor', 'powerbank', 'flaska', 'dricksystem', 'kudde', 'sittunderlag'])
+    expect(Object.keys(EGENSKAPER)).toEqual(['talt', 'tarp', 'vindsack', 'sovsack', 'quilt', 'liggunderlag', 'ryggsack', 'dagsryggsack', 'brannare', 'komplett_kok', 'kastrull', 'kasa', 'bestick', 'bransle', 'filter', 'rening', 'stavar', 'pannlampa', 'understall', 'mellanlager', 'isolering', 'vindklader', 'regnklader', 'byxor', 'trojor', 'underklader', 'trosor', 'bh', 'strumpor', 'huvudbonad', 'keps', 'buff', 'pannband', 'handskar', 'kangor', 'lagerskor', 'powerbank', 'flaska', 'dricksystem', 'kudde', 'sittunderlag'])
     expect(ALLA_EGENSKAPSNYCKLAR.has('golvyta_m2')).toBe(true)
     expect(ALLA_EGENSKAPSNYCKLAR.has('kommentar')).toBe(false)
   })
@@ -1024,7 +1024,12 @@ describe('kåsor, muggar och bestick', () => {
 describe('underkläder, strumpor, mössor, handskar och lägerskor', () => {
   it('kräver de godkända värdena', () => {
     expect(valideraEgenskaper('underklader', { kon: 'herr', viktstorlek: 'M', plagg: 'kalsonger', material: 'ull', tygvikt_gm2: 150 }).fel).toEqual([])
-    expect(valideraEgenskaper('underklader', { plagg: 'strumpbyxor', material: 'silke' }).fel).toHaveLength(2)
+    expect(valideraEgenskaper('underklader', { plagg: 'annat', material: 'silke' }).fel).toHaveLength(1)
+    expect(valideraEgenskaper('trosor', { plagg: 'trosor', material: 'bomull' }).fel).toEqual([])
+    expect(valideraEgenskaper('bh', { plagg: 'bh', material: 'viskos' }).fel).toEqual([])
+    expect(valideraEgenskaper('underklader', { plagg: 'bh' }).fel).toHaveLength(1)
+    expect(valideraEgenskaper('trosor', { plagg: 'kalsonger' }).fel).toHaveLength(1)
+    expect(valideraEgenskaper('understall', { plagg: 'linne', material: 'bomull' }).fel).toEqual([])
     expect(valideraEgenskaper('keps', { typ: 'keps', material: 'bomull' }).fel).toEqual([])
     expect(valideraEgenskaper('keps', { typ: 'hatt' }).fel).toEqual([])
     expect(valideraEgenskaper('huvudbonad', { typ: 'keps' }).fel).toHaveLength(1)
@@ -1041,7 +1046,7 @@ describe('underkläder, strumpor, mössor, handskar och lägerskor', () => {
   })
 
   it('räknas som kläder utom mössorna, där storleken inte påverkar vikten', () => {
-    expect(['underklader', 'strumpor', 'handskar', 'lagerskor'].every(arKlader)).toBe(true)
+    expect(['underklader', 'trosor', 'bh', 'strumpor', 'handskar', 'lagerskor'].every(arKlader)).toBe(true)
     expect(arKlader('huvudbonad')).toBe(false)
   })
 })

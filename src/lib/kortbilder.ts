@@ -5,6 +5,7 @@
 export const KORTBILDER: ReadonlySet<string> = new Set<string>([
   'livsmedel-baljvaxter',
   'utrustning-bestick',
+  'utrustning-bh',
   'utrustning-bocker',
   'utrustning-brannare',
   'utrustning-bransle',
@@ -92,6 +93,7 @@ export const KORTBILDER: ReadonlySet<string> = new Set<string>([
   'utrustning-toalett',
   'utrustning-trojor',
   'utrustning-tvatt',
+  'utrustning-trosor',
   'utrustning-underklader',
   'utrustning-understall',
   'varor-brod',
