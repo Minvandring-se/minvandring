@@ -54,7 +54,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Turen minns saken: ändras vikten, namnet eller storleken på en sak i Mitt förråd frågar appen "Uppdatera dina turer?", med de kommande turerna förvalda och vad som ändras i var och en. Tidigare turer ändras aldrig. Saken visar vilka turer den ligger i, och en borttagen sak säger var den ligger kvar. Bara man själv ser kopplingen | Finns |
 | Bocka av utan nät: bockarna ligger kvar på telefonen, också när appen stängs, och sparas när nätet är tillbaka. Raden "3 ändringar sparas när du är uppkopplad igen" syns så länge något väntar. Varje sak räknas en gång, och inte alls när man har bockat i och ur igen. Allt annat i packlistan är stängt utan nät | Finns |
 | Utskrivbar packlista | Senare |
-| Packlistor och mallar | Finns: Spara som packlista och Från packlista i turens packning, och under Packlistor en egen sida per packlista med vikt och rader att ändra, Ny packlista och Gör till min egen för startmallarna |
+| Packlistor och mallar | Finns: Spara som packlista och Från packlista under Packlistor i turens packning, och under Packlistor en egen sida per packlista med vikt och rader att ändra, Ny packlista och Gör till min egen för startmallarna |
 | Färdiga mallar från MinVandring | Finns: tre startmallar (Fjälltur sommar med tält, Stugtur i fjällen, Helg i skogen) under Packlistor och i Från packlista |
 | Delade mallar och import från LighterPack | Senare |
 | Dela packlistan med länk | Senare |
@@ -77,7 +77,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Kostbehov och allergier per deltagare, med samtycke | Finns |
 | Varning när en påse inte passar någon i gruppen | Finns |
 | Fliken Mat: turens smala rad, Matsedel och Inköpslista med personvalet (en rullgardin: Hela gruppen eller en person, de andras rätter nedtonade) på samma rad, statusraden med måltider planerade och högst två saker och "+2 till", rutnät på dator och en dag i taget i mobil, den öppnade måltiden, vilka som äter bara när det avviker ("O, E", "3 av 4", "2 var"), Kostbehov och Summering ihopfällda | Finns |
-| Vem bär maten: ta, släpp och fördela rätterna, med matvikten per person och Hela turen för sig | Finns, på fliken Packning |
+| Vem bär maten: ta, släpp och fördela rätterna, med matvikten per person och Hela turen för sig | Finns, i raden Vem bär maten under packlistan på fliken Packning |
 | Alla delar: var och en som äter bär sin egen del av det som är i portioner (standard för påsar som flera äter och för Snacks och basvaror per person och dag, ett val för egna rätter, aldrig för det som är för hela gruppen). Räknas i inköpslistan, vikten per person och Fördela jämnt | Finns |
 | Hela turen: snacks, fika och basvaror som inte hör till en måltid, med snabbval som chips (ett tryck visar snabbvalet utan märke och butiksvarorna av samma sort), förval och en sammanfattning med Ändra efter ett val, antal med minus och plus, butiksvaror i förpackningar (1 st per person för hela turen), samma sökning som ingredienserna, mängd per person och dag, per person för hela turen eller för hela gruppen, och Alla, Bara jag eller valda personer. I inköpslistan och vikten, och energin för sig i Summering | Finns |
 | Förslag med näringsvärden från Livsmedelsverket när man skriver ingredienser i egna rätter och recept | Finns |
@@ -96,7 +96,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Spara en egen rätt i en tur som recept | Finns |
 | Tips om mat med källor: energi, vatten och bränsle, packning, kcal per 100 g | Finns som artiklar (`/matplanering/tips/<namn>`) med lästid, viktiga siffror och delar som fälls ut. Bilderna är platshållare |
 | MinVandrings recept: 29 recept med ingredienser, steg hemma och på turen och källa, kostfilter, Lägg i turen och Spara som eget recept | Finns (`/matplanering/recept?recept=<id>`, i detaljvyn, och den gamla adressen leder dit), migreringen `receptkatalog` behöver köras. Bilderna är platshållare |
-| Gas till köket: patroner som räcker på sommaren och med snösmältning, enligt Primus veckosiffror | Finns, på fliken Packning och som förslaget Gas i packlistan |
+| Gas till köket: patroner som räcker på sommaren och med snösmältning, enligt Primus veckosiffror | Finns, i raden under packlistan på fliken Packning och som förslaget Gas |
 | Dela recept med andra användare | Senare |
 | Proviantering i STF-stugor | Senare |
 

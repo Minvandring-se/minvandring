@@ -5,6 +5,7 @@ import { Avbockning } from '@/components/ui/avbockning'
 import { Card } from '@/components/ui/card'
 import { Framsteg } from '@/components/ui/framsteg'
 import { textlankStil } from '@/components/ui/knappStil'
+import { Kategoriband } from '@/moduler/packning/komponenter/Kategoriband'
 import type { AlltidMedSak } from '@/moduler/packning/logik/alltidMed'
 import { attPacka, perKategori, statusnyckel } from '@/moduler/packning/logik/packlista'
 import type { PackradRad, PackstatusRad } from '@/lib/typer'
@@ -24,7 +25,6 @@ interface Grupp {
   nyckel: string
   etikett: string
   ikon?: ReactNode
-  hjalp?: string
   saker: Sak[]
 }
 
@@ -70,9 +70,8 @@ export function PackaVy({
   if (egnaSaker.length > 0)
     grupper.push({
       nyckel: 'alltid-med',
-      etikett: 'Alltid med',
-      ikon: <Lock className="size-4 text-muted-foreground" aria-hidden />,
-      hjalp: 'Bara du ser dem.',
+      etikett: 'Alltid med, bara du ser dem',
+      ikon: <Lock className="size-4 shrink-0" aria-hidden />,
       saker: egnaSaker.map((s) => ({ nyckel: `alltid:${s.id}`, namn: s.namn, packad: packadeEgna.has(s.id), onBock: (packad) => onBockEgen(s, packad) })),
     })
 
@@ -114,7 +113,7 @@ export function PackaVy({
       {synliga.length === 0 ? (
         <TomtLage text="Allt är packat." />
       ) : (
-        <Card className="grid gap-x-10 gap-y-5 xl:grid-cols-2 xl:items-start">
+        <Card className="overflow-hidden p-0 xl:columns-2 xl:gap-0 xl:[column-rule:1px_solid_var(--color-border)]">
           {synliga.map((g) => (
             <Packgrupp key={g.nyckel} grupp={g} saker={g.visas} />
           ))}
@@ -128,19 +127,20 @@ function Packgrupp({ grupp, saker }: { grupp: Grupp; saker: readonly Sak[] }) {
   const packade = grupp.saker.filter((s) => s.packad).length
   const klar = packade === grupp.saker.length
   return (
-    <div>
-      <div className="flex items-baseline justify-between gap-3 pb-1">
-        <h3 className="flex min-w-0 items-center gap-2 text-base font-semibold">
-          {grupp.ikon}
-          {grupp.etikett}
-        </h3>
-        <p className={cn('inline-flex shrink-0 items-center gap-1 text-sm tabular-nums', klar ? 'font-medium text-primary' : 'text-muted-foreground')}>
-          {packade} av {grupp.saker.length}
-          {klar && <Check className="size-4" aria-hidden />}
-        </p>
-      </div>
-      {grupp.hjalp && <p className="text-sm text-muted-foreground">{grupp.hjalp}</p>}
-      <ul className="divide-y divide-border">
+    <div className="break-inside-avoid">
+      <Kategoriband
+        kategori={grupp.nyckel}
+        ikon={grupp.ikon}
+        hoger={
+          <span className={cn('inline-flex items-center gap-1', klar && 'font-medium text-primary')}>
+            {packade} av {grupp.saker.length}
+            {klar && <Check className="size-4" aria-hidden />}
+          </span>
+        }
+      >
+        {grupp.etikett}
+      </Kategoriband>
+      <ul className="mx-4 divide-y divide-border sm:mx-6">
         {saker.map((s) => (
           <li key={s.nyckel}>
             <label className="flex min-h-12 cursor-pointer items-center gap-3 py-1.5">

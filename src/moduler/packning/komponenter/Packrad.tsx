@@ -1,7 +1,7 @@
 import { formateraVikt, listnamn, versionstext } from '@/moduler/utrustning'
-import { somPackar, statusnyckel, visadRadvikt } from '@/moduler/packning/logik/packlista'
+import { statusnyckel, visadRadvikt } from '@/moduler/packning/logik/packlista'
 import { radtext } from '@/moduler/packning/logik/radandring'
-import type { DeltagareRad, PackradRad, PackstatusRad } from '@/lib/typer'
+import type { PackradRad, PackstatusRad } from '@/lib/typer'
 import { hallIhop } from '@/lib/texter'
 import { cn } from '@/lib/utils'
 
@@ -13,20 +13,20 @@ export function Packrad({
   rad,
   mittId,
   status,
-  deltagare,
   namn,
+  bararMitt,
   onOppna,
   className,
 }: {
   rad: PackradRad
   mittId: string | null
   status: ReadonlyMap<string, PackstatusRad>
-  deltagare: readonly DeltagareRad[]
   namn: ReadonlyMap<string, string>
+  /** Listan visar bara mitt, så "du" och "Din" behöver inte sägas. */
+  bararMitt: boolean
   onOppna: () => void
   className?: string
 }) {
-  const packare = somPackar(rad, deltagare)
   const min = rad.alla && mittId ? status.get(statusnyckel(rad.id, mittId)) : undefined
   const vikt = visadRadvikt(rad, status, mittId)
   // Alla har var sin, och jag har inte valt min än.
@@ -36,8 +36,7 @@ export function Packrad({
     mittId,
     namn,
     egenModell: min?.namn ? [listnamn({ namn: min.namn, produkter: min.produkter }), versionstext({ namn: min.namn, produkter: min.produkter })].filter(Boolean).join(', ') : null,
-    packadeAv: packare.filter((id) => status.get(statusnyckel(rad.id, id))?.packad).length,
-    packare: packare.length,
+    bararMitt,
   })
 
   return (
@@ -45,7 +44,7 @@ export function Packrad({
       <button
         type="button"
         onClick={onOppna}
-        className="-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        className="-mx-4 flex min-h-12 w-[calc(100%+2rem)] items-center justify-between gap-3 px-4 py-1.5 sm:-mx-6 sm:w-[calc(100%+3rem)] sm:px-6 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
       >
         <span className="min-w-0">
           {/* Ord bryts aldrig mitt i, och bindestreck är hårda (U+2011), som i förrådet. */}

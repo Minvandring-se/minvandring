@@ -29,6 +29,7 @@ export function RadPanel({
   sparar,
   fel,
   onSpara,
+  packat,
   byt,
   onTaMed,
   onTaBort,
@@ -46,6 +47,8 @@ export function RadPanel({
   sparar: boolean
   fel: string | null
   onSpara: (andring: Radandring) => void
+  /** Hur många som har packat sin, till exempel "1 av 3 har packat", på en rad alla har var sin av. */
+  packat: string | null
   /** Listan med det man kan byta till, när man får byta. */
   byt: ReactNode
   onTaMed: (ta: boolean) => void
@@ -105,6 +108,7 @@ export function RadPanel({
               <span className="block text-muted-foreground">Din modell</span>
               <span className="font-medium break-words">{min?.namn ? hallIhop([min.namn, versionstext({ namn: min.namn, produkter: min.produkter }), min.vikt_g === null ? null : formateraVikt(min.vikt_g)].filter(Boolean).join(', ')) : 'Inte vald'}</span>
             </p>
+            {packat && <p className="pt-1 text-sm text-muted-foreground">{packat}</p>}
           </div>
         )}
         {byt}

@@ -1,21 +1,17 @@
-import { ArrowDownUp, ClipboardList, Plus, Save } from 'lucide-react'
+import { ArrowDownUp, ClipboardList, Plus } from 'lucide-react'
 import { useId, useState } from 'react'
-import { Laddar, Skelett } from '@/components/app/Laddar'
-import { Laddfel } from '@/components/app/Laddfel'
 import { TomtLage } from '@/components/app/TomtLage'
-import { FlikAntal } from '@/components/ui/bricka'
 import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
-import { Sektion } from '@/components/ui/sektion'
-import { VemBarMaten, type matdagar, type useMatplan } from '@/moduler/mat'
 import { AlltidMedIPacklistan } from '@/moduler/packning/komponenter/AlltidMedIPacklistan'
-import { Gasbehov } from '@/moduler/packning/komponenter/Gasbehov'
+import { Kategoriband } from '@/moduler/packning/komponenter/Kategoriband'
+import { Merrader, type Merrad } from '@/moduler/packning/komponenter/Merrader'
 import { Packrad } from '@/moduler/packning/komponenter/Packrad'
 import { Packsummering } from '@/moduler/packning/komponenter/Packsummering'
 import { Viktuppgifter, type Matlage, type Personvikt } from '@/moduler/packning/komponenter/ViktPanel'
 import { Saknasrad } from '@/moduler/packning/komponenter/Saknasrad'
 import type { AlltidMedSak } from '@/moduler/packning/logik/alltidMed'
-import { filtrera, perKategori, tolkaPackordning, tyngstForst, type Packfilter, type Packordning, type Saknas } from '@/moduler/packning/logik/packlista'
+import { bandvikt, filtrera, perKategori, tolkaPackordning, tyngstForst, type Packfilter, type Packordning, type Saknas } from '@/moduler/packning/logik/packlista'
 import type { DeltagareRad, PackradRad, PackstatusRad } from '@/lib/typer'
 import { cn } from '@/lib/utils'
 
@@ -25,10 +21,13 @@ const FILTER: readonly { varde: Packfilter; text: string }[] = [
   { varde: 'alla', text: 'Alla' },
 ]
 
-/** Det som öppnas ovanpå packlistan. */
-export type Packpanel = { typ: 'lagg-till' } | { typ: 'fran-mall' } | { typ: 'spara-mall' }
+/** Två kolumner från 48rem, med en tunn linje mellan. */
+const KOLUMNER = 'gap-0 @3xl:columns-2 @3xl:[column-rule:1px_solid_var(--color-border)]'
 
-/** Planera: startvikten, packlistan med vem som tar med vad, Vem bär maten och Gas till köket. */
+/** Det som öppnas ovanpå packlistan. */
+export type Packpanel = { typ: 'lagg-till' } | { typ: 'fran-mall' } | { typ: 'spara-mall' } | { typ: 'packlistor' }
+
+/** Planera: startvikten, packlistan med vem som tar med vad, och raderna som öppnar resten (Merrader). */
 export function PlaneraVy({
   rader,
   status,
@@ -36,12 +35,8 @@ export function PlaneraVy({
   namn,
   mittId,
   kanAndra,
-  utanNat,
   sparar,
   personvikter,
-  mat,
-  dagar,
-  vinter,
   egnaSaker,
   saknas,
   onTaMed,
@@ -50,6 +45,7 @@ export function PlaneraVy({
   onVisaVikt,
   bred,
   matinfo,
+  merrader,
   ordning,
   onOrdning,
   onOppna,
@@ -60,13 +56,8 @@ export function PlaneraVy({
   namn: ReadonlyMap<string, string>
   mittId: string | null
   kanAndra: boolean
-  /** Utan nät går listan att läsa, men inte att ändra. */
-  utanNat: boolean
   sparar: boolean
   personvikter: readonly Personvikt[]
-  mat: ReturnType<typeof useMatplan>
-  dagar: ReturnType<typeof matdagar>
-  vinter: boolean
   egnaSaker: readonly AlltidMedSak[]
   saknas: Saknas | null
   onTaMed: (rad: PackradRad) => void
@@ -76,6 +67,7 @@ export function PlaneraVy({
   /** Så bred skärm att vikterna får plats bredvid listan. */
   bred: boolean
   matinfo: { mat: Matlage; reservmat: boolean }
+  merrader: readonly Merrad[]
   ordning: Packordning
   onOrdning: (ordning: Packordning) => void
   onOppna: (panel: Packpanel) => void
@@ -87,109 +79,108 @@ export function PlaneraVy({
   const synliga = filtrera(rader, filter, mittId)
   const antal = (f: Packfilter) => filtrera(rader, f, mittId).length
 
-  const franPacklista = (variant: 'outline' | 'ghost') => (
-    <Button variant={variant} className={cn(variant === 'ghost' && 'px-3')} onClick={() => onOppna({ typ: 'fran-mall' })}>
-      <ClipboardList className="size-4" aria-hidden />
-      Från packlista
+  const packrad = (r: PackradRad, className?: string) => (
+    <Packrad key={r.id} rad={r} mittId={mittId} status={status} namn={namn} bararMitt={filter === 'min'} onOppna={() => onOppnaRad(r)} className={className} />
+  )
+
+  const laggTill = kanAndra && mittId && (
+    <Button className="shrink-0 max-sm:px-4" onClick={() => onOppna({ typ: 'lagg-till' })}>
+      <Plus className="size-4 text-hjortron-ikon" aria-hidden />
+      <span>
+        Lägg till<span className="max-sm:sr-only"> utrustning</span>
+      </span>
     </Button>
   )
 
-  const packrad = (r: PackradRad, className?: string) => (
-    <Packrad key={r.id} rad={r} mittId={mittId} status={status} deltagare={deltagare} namn={namn} onOppna={() => onOppnaRad(r)} className={className} />
-  )
+  // Bara i ens egen vy: sakerna läses från profilen och kopieras aldrig till packlistan, som alla ser.
+  const alltidMed = mittId && egnaSaker.length > 0 && (filter === 'min' || ensam || rader.length === 0) && <AlltidMedIPacklistan saker={egnaSaker} />
+  const iKolumnerna = synliga.length > 0 && ordning === 'kategori'
 
   return (
     <>
-      {visaVikt && !bred && <Packsummering person={personvikter[0]} ensam={ensam} mat={matinfo.mat} onOppna={onVisaVikt} />}
+      {/* På breda skärmar står vikten bredvid listan, och Lägg till på listans egen rad. */}
+      {rader.length > 0 && !bred && (
+        <div className="flex items-center justify-between gap-3">
+          {visaVikt ? <Packsummering person={personvikter[0]} mat={matinfo.mat} onOppna={onVisaVikt} /> : <span />}
+          {laggTill}
+        </div>
+      )}
 
       <div className={cn('flex items-start gap-5', bred && '3xl:gap-6')}>
-        <Sektion
-          rubrik="Packlistan"
-          className="@container min-w-0 flex-1 gap-3 p-4 sm:gap-4 sm:p-6"
-          atgard={
-            <>
-              {rader.length > 1 && <Ordningsval ordning={ordning} onOrdning={onOrdning} />}
-              {kanAndra && mittId && rader.length === 0 && franPacklista('outline')}
-              {kanAndra && mittId && (
-                <Button className="max-sm:px-4" onClick={() => onOppna({ typ: 'lagg-till' })}>
-                  <Plus className="size-4 text-hjortron-ikon" aria-hidden />
-                  <span>
-                    Lägg till<span className="max-sm:sr-only"> utrustning</span>
-                  </span>
-                </Button>
-              )}
-            </>
-          }
-        >
-          {saknas && <Saknasrad saknas={saknas} kanTaMed={mittId !== null} sparar={sparar} onTaMed={onTaMed} onVisa={onVisaBehov} />}
+        <div className="min-w-0 flex-1 space-y-4 sm:space-y-5">
+          <section aria-label="Packlistan" className="@container overflow-hidden rounded-yta border border-border bg-card">
+            <h2 className="sr-only">Packlistan</h2>
+            {rader.length > 0 && (
+              <div className="flex min-h-15 items-center gap-1 px-2 py-2 sm:gap-2 sm:px-4">
+                {ensam ? (
+                  <p className="min-w-0 flex-1 px-2 text-sm text-muted-foreground">{rader.length === 1 ? '1 sak' : `${rader.length} saker`}</p>
+                ) : (
+                  <div role="tablist" aria-label="Visa" className="flex min-w-0 flex-1 gap-0.5 sm:gap-1">
+                    {FILTER.filter((f) => f.varde !== 'min' || mittId).map((f) => (
+                      <button
+                        key={f.varde}
+                        type="button"
+                        role="tab"
+                        aria-selected={filter === f.varde}
+                        onClick={() => setFilter(f.varde)}
+                        className={cn(
+                          'inline-flex h-11 items-center gap-1 rounded-full px-2.5 text-sm transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring min-[24rem]:px-3 sm:px-4',
+                          filter === f.varde ? 'bg-primary-soft font-semibold text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                        )}
+                      >
+                        {f.text}
+                        <span className="font-normal tabular-nums">{antal(f.varde)}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {rader.length > 1 && <Ordningsval ordning={ordning} onOrdning={onOrdning} />}
+                {bred && laggTill}
+              </div>
+            )}
 
-          {rader.length > 0 && (
-            <p className="text-sm text-muted-foreground">
-              {kanAndra ? 'Tryck på en sak för att byta eller ändra den.' : utanNat ? 'Tryck på en sak för att se uppgifterna om den.' : 'Du är läsare. Tryck på en sak för att välja din egen modell eller ta med den.'}
-            </p>
-          )}
+            {saknas && <Saknasrad saknas={saknas} kanTaMed={mittId !== null} sparar={sparar} onTaMed={onTaMed} onVisa={onVisaBehov} />}
 
-          {rader.length > 0 && !ensam && (
-            <div role="tablist" aria-label="Visa" className="flex flex-wrap gap-1.5 sm:gap-2">
-              {FILTER.filter((f) => f.varde !== 'min' || mittId).map((f) => (
-                <button
-                  key={f.varde}
-                  type="button"
-                  role="tab"
-                  aria-selected={filter === f.varde}
-                  onClick={() => setFilter(f.varde)}
-                  className={cn(
-                    'inline-flex h-11 items-center gap-2 rounded-full border px-3 text-sm sm:px-5 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
-                    filter === f.varde ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card hover:bg-muted',
-                  )}
-                >
-                  {f.text}
-                  <FlikAntal antal={antal(f.varde)} />
-                </button>
-              ))}
-            </div>
-          )}
+            {rader.length === 0 ? (
+              <div className="space-y-4 p-4 sm:p-6">
+                <TomtLage kompakt text={kanAndra && mittId ? 'Packlistan är tom. Lägg till utrustning ur ditt förråd, eller börja från en packlista.' : 'Packlistan är tom än så länge.'} />
+                {laggTill && (
+                  <div className="flex flex-wrap gap-2">
+                    {laggTill}
+                    <Button variant="outline" onClick={() => onOppna({ typ: 'fran-mall' })}>
+                      <ClipboardList className="size-4" aria-hidden />
+                      Från packlista
+                    </Button>
+                  </div>
+                )}
+              </div>
+            ) : synliga.length === 0 ? (
+              <div className="p-4 sm:p-6">
+                <TomtLage kompakt text={filter === 'gemensamt' ? 'Inget gemensamt än.' : 'Du har inget i packlistan än.'} />
+              </div>
+            ) : ordning === 'tyngst' ? (
+              // En enda ordning, så på breda skärmar läser man ner i den första kolumnen och sedan den andra.
+              <ul className={cn('border-t border-border', KOLUMNER)}>{tyngstForst(synliga, status, mittId).map((r) => packrad(r, 'break-inside-avoid border-b border-border px-4 sm:px-6'))}</ul>
+            ) : (
+              // Två kolumner på breda skärmar, så att raderna inte blir för långa. En kategori delas aldrig mellan dem.
+              <div className={KOLUMNER}>
+                {perKategori(synliga).map((k) => (
+                  <div key={k.nyckel} className="break-inside-avoid">
+                    <Kategoriband kategori={k.nyckel} hoger={bandvikt(k.rader, status, mittId)}>
+                      {k.etikett}
+                    </Kategoriband>
+                    <ul className="mx-4 divide-y divide-border sm:mx-6">{k.rader.map((r) => packrad(r))}</ul>
+                  </div>
+                ))}
+                {alltidMed}
+              </div>
+            )}
 
-          {rader.length === 0 ? (
-            <TomtLage
-              kompakt
-              text={kanAndra && mittId ? 'Packlistan är tom. Lägg till utrustning ur ditt förråd, eller börja med det som saknas ovanför.' : 'Packlistan är tom än så länge.'}
-            />
-          ) : synliga.length === 0 ? (
-            <TomtLage kompakt text={filter === 'gemensamt' ? 'Inget gemensamt än.' : 'Du har inget i packlistan än.'} />
-          ) : ordning === 'tyngst' ? (
-            <div className="space-y-1">
-              <h3 className="text-base font-semibold">Tyngst först</h3>
-              {/* En enda ordning, så på breda skärmar läser man ner i den första kolumnen och sedan den andra. */}
-              <ul className="gap-x-10 @3xl:columns-2">{tyngstForst(synliga, status, mittId).map((r) => packrad(r, 'break-inside-avoid border-b border-border'))}</ul>
-            </div>
-          ) : (
-            // Kategorierna står i två kolumner på breda skärmar, så att raderna inte blir för långa.
-            <div className="grid gap-x-10 gap-y-5 @3xl:grid-cols-2 @3xl:items-start">
-              {perKategori(synliga).map((k) => (
-                <div key={k.nyckel} className="space-y-1">
-                  <h3 className="text-base font-semibold">{k.etikett}</h3>
-                  <ul className="divide-y divide-border">
-                    {k.rader.map((r) => packrad(r))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          )}
+            {!iKolumnerna && alltidMed}
+          </section>
 
-          {/* Bara i ens egen vy: sakerna läses från profilen och kopieras aldrig till packlistan, som alla ser. */}
-          {mittId && egnaSaker.length > 0 && (filter === 'min' || ensam || rader.length === 0) && <AlltidMedIPacklistan saker={egnaSaker} />}
-
-          {rader.length > 0 && mittId && !utanNat && (
-            <div className="-mx-3 flex flex-wrap border-t border-border pt-3">
-              {kanAndra && franPacklista('ghost')}
-              <Button variant="ghost" className="px-3" onClick={() => onOppna({ typ: 'spara-mall' })}>
-                <Save className="size-4" aria-hidden />
-                Spara som packlista
-              </Button>
-            </div>
-          )}
-        </Sektion>
+          <Merrader rader={merrader} />
+        </div>
 
         {visaVikt && bred && (
           <aside aria-label="Startvikt" className="sticky top-[4.75rem] max-h-[calc(100dvh-6rem)] w-72 shrink-0 tunn-scroll overflow-y-auto rounded-yta border border-border bg-card p-5">
@@ -198,28 +189,6 @@ export function PlaneraVy({
           </aside>
         )}
       </div>
-
-      {/* Utan vandringsdagar finns ingen matplan att bära. */}
-      {dagar.length > 0 &&
-        (mat.lage.lage === 'klar' ? (
-          <VemBarMaten
-            plan={mat.lage.plan}
-            dagar={dagar}
-            laddaOm={mat.laddaOm}
-            // Utrustningen är basvikten och förbrukningen, med det gemensamma och Alltid med, men utan maten.
-            utrustning={new Map(personvikter.map((p) => [p.id, { gram: p.vikt.bas + p.vikt.forbrukas, saknas: p.vikt.saknas }]))}
-          />
-        ) : mat.lage.lage === 'laddar' ? (
-          <Laddar text="Hämtar matplanen">
-            <Skelett className="h-48 rounded-yta" />
-          </Laddar>
-        ) : utanNat ? (
-          <p className="px-1 text-sm text-muted-foreground">Vem som bär maten visas när du har nät.</p>
-        ) : (
-          <Laddfel vad="matplanen" onForsokIgen={mat.laddaOm} />
-        ))}
-
-      <Gasbehov personer={deltagare.filter((d) => d.typ === 'person').length} dagar={dagar.length} vinter={vinter} />
     </>
   )
 }
@@ -235,7 +204,7 @@ function Ordningsval({ ordning, onOrdning }: { ordning: Packordning; onOrdning: 
       <ArrowDownUp className="pointer-events-none absolute top-1/2 left-1/2 size-4 -translate-1/2 sm:hidden" aria-hidden />
       <Select
         id={id}
-        className="max-sm:w-11 max-sm:appearance-none max-sm:px-0 max-sm:text-transparent sm:w-auto"
+        className="max-sm:w-11 max-sm:border-transparent max-sm:bg-transparent max-sm:appearance-none max-sm:px-0 max-sm:text-transparent sm:w-auto"
         value={ordning}
         onChange={(e) => onOrdning(tolkaPackordning(e.target.value))}
       >

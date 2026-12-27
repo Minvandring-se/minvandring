@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ALLA, INGEN, radfaltFran, radtext, tolkaRadfalt } from './radandring'
+import { ALLA, INGEN, packadtext, radfaltFran, radtext, tolkaRadfalt } from './radandring'
 import type { PackradRad } from '@/lib/typer'
 
 const rad = (r: Partial<PackradRad> = {}): PackradRad => ({
@@ -60,8 +60,8 @@ describe('ändringen från radens panel', () => {
 describe('texten under namnet', () => {
   const tva = new Map([['anna', 'Anna'], ['oscar', 'Oscar']])
   const en = new Map([['anna', 'Anna']])
-  const text = (r: Partial<PackradRad>, namn = tva, ovrigt: { egenModell?: string; packadeAv?: number } = {}) =>
-    radtext(rad(r), { mittId: 'anna', namn, egenModell: ovrigt.egenModell ?? null, packadeAv: ovrigt.packadeAv ?? 0, packare: r.alla ? namn.size : 1 })
+  const text = (r: Partial<PackradRad>, namn = tva, ovrigt: { egenModell?: string; bararMitt?: boolean } = {}) =>
+    radtext(rad(r), { mittId: 'anna', namn, egenModell: ovrigt.egenModell ?? null, bararMitt: ovrigt.bararMitt ?? false })
 
   it('säger inget om det jag själv tar med', () => {
     expect(text({})).toBeNull()
@@ -76,9 +76,19 @@ describe('texten under namnet', () => {
     expect(text({ gemensam: true, bars_av: null })).toBe('Ingen tar med ännu')
   })
 
-  it('visar min modell och hur många som har packat', () => {
-    expect(text({ alla: true, bars_av: null }, tva, { packadeAv: 1 })).toBe('Alla har var sin. 1 av 2 har packat')
-    expect(text({ alla: true, bars_av: null }, tva, { egenModell: 'Dunsäcken' })).toBe('Din: Dunsäcken. 0 av 2 har packat')
-    expect(text({ alla: true, bars_av: null }, en, { egenModell: 'Dunsäcken' })).toBe('Din: Dunsäcken')
+  it('visar min modell, och säger att den är min när listan också har andras saker', () => {
+    expect(text({ alla: true, bars_av: null })).toBe('Alla har var sin')
+    expect(text({ alla: true, bars_av: null }, tva, { egenModell: 'Dunsäcken' })).toBe('Din: Dunsäcken')
+    expect(text({ alla: true, bars_av: null }, tva, { egenModell: 'Dunsäcken', bararMitt: true })).toBe('Dunsäcken')
+    expect(text({ alla: true, bars_av: null }, en, { egenModell: 'Dunsäcken' })).toBe('Dunsäcken')
+  })
+
+  it('säger bara Gemensam under Mitt', () => {
+    expect(text({ gemensam: true }, tva, { bararMitt: true })).toBe('Gemensam')
+  })
+
+  it('säger hur många som har packat när fler än en ska packa saken', () => {
+    expect(packadtext(1, 3)).toBe('1 av 3 har packat')
+    expect(packadtext(0, 1)).toBeNull()
   })
 })

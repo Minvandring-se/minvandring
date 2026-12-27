@@ -9,13 +9,13 @@ import { Segmentval } from '@/components/ui/segmentval'
 import { SokFalt } from '@/components/ui/sokfalt'
 import { Select } from '@/components/ui/select'
 import { useId, useState } from 'react'
-import { faltFran, KATEGORIER, kategorifarg, kategoriFor, medKategori, medUnderkategori, tolkaSak, TYPVAL, typEfterVal, underkategorierFor, type SakVarden, anvandsIText, kokssaker, listnamn, matcharSok, useEgnaKok, versionstext } from '@/moduler/utrustning'
+import { faltFran, KATEGORIER, kategoriFor, medKategori, medUnderkategori, tolkaSak, TYPVAL, typEfterVal, underkategorierFor, type SakVarden, anvandsIText, kokssaker, listnamn, matcharSok, useEgnaKok, versionstext } from '@/moduler/utrustning'
+import { Kategoriband } from '@/moduler/packning/komponenter/Kategoriband'
 import type { Bars } from '@/moduler/packning/logik/packlista'
 import { MAX_PACKANTAL } from '@/moduler/packning/logik/radandring'
 import { laggTillText, medAntal, medKok, sakerPerKategori, sakvikttext, valdaSaker, type Valda } from '@/moduler/packning/logik/valdaSaker'
 import { hallIhop } from '@/lib/texter'
 import type { Forradssak } from '@/lib/typer'
-import { cn } from '@/lib/utils'
 
 type Vem = 'jag' | 'gemensam' | 'alla'
 
@@ -26,7 +26,6 @@ const VEM: readonly { varde: Vem; namn: string; forklaring: string }[] = [
 ]
 
 /** Bandet över varje kategori i väljaren går ut till panelens kanter. */
-const BAND = '-mx-5 px-5 py-1.5 font-sans text-sm font-semibold tracking-normal text-primary sm:-mx-6 sm:px-6'
 
 /**
  * Lägg till utrustning i turens packlista: saker ur ens förråd eller en ny egen sak. Ett tryck på plus tar med en, och
@@ -138,9 +137,9 @@ export function LaggTillUtrustning({
               <div className="-mt-4">
                 {kokMedDelar.length > 0 && !sok.trim() && (
                   <section aria-labelledby={`${id}-egna-kok`}>
-                    <h3 id={`${id}-egna-kok`} className={cn(BAND, kategorifarg('kok').ton)}>
+                    <Kategoriband id={`${id}-egna-kok`} kategori="kok" className="-mx-5 px-5 sm:-mx-6">
                       Egna kök
-                    </h3>
+                    </Kategoriband>
                     <p className="pt-2 text-sm text-muted-foreground">Välj ett kök, så väljs en av varje del. Ändra sedan delarna nedanför.</p>
                     <ul className="divide-y divide-border">
                       {kokMedDelar.map(({ kok: k, delar }) => {
@@ -176,9 +175,9 @@ export function LaggTillUtrustning({
                 )}
                 {sakerPerKategori(lista).map((g) => (
                   <section key={g.nyckel} aria-labelledby={`${id}-${g.nyckel}`}>
-                    <h3 id={`${id}-${g.nyckel}`} className={cn(BAND, kategorifarg(g.nyckel).ton)}>
+                    <Kategoriband id={`${id}-${g.nyckel}`} kategori={g.nyckel} className="-mx-5 px-5 sm:-mx-6">
                       {g.etikett}
-                    </h3>
+                    </Kategoriband>
                     <ul className="divide-y divide-border">
                       {g.saker.map((s) => {
                         const antal = valda.get(s.id) ?? 0

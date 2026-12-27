@@ -6,7 +6,6 @@ import type { Person } from '@/moduler/mat/komponenter/RadPanel'
 import { Button } from '@/components/ui/button'
 import { IkonKnapp } from '@/components/ui/ikonKnapp'
 import { textknappStil } from '@/components/ui/knappStil'
-import { Sektion } from '@/components/ui/sektion'
 import { formateraVikt } from '@/lib/viktformat'
 import { ALLA_DELAR, platserText, type Barrad } from '@/moduler/mat/logik/mat'
 import { SNACKS_OCH_FIKA } from '@/moduler/mat/logik/helaTuren'
@@ -29,7 +28,7 @@ function vikttext(v: Vikt): string {
 }
 
 /**
- * Vem bär maten, per person. Överst Vikt per person med utrustning och mat, som uppdateras direkt. Sedan det som ingen bär, där ägare och
+ * Vem bär maten, per person, i panelen på fliken Packning. Överst Vikt per person med utrustning och mat, som uppdateras direkt. Sedan det som ingen bär, där ägare och
  * redigerare trycker på en persons initial för att göra hen till bärare och läsare tar en rad själva, och Fördela jämnt
  * med ett förslag först. Sist varje person med det hen bär, ihopfällt utom ens eget. Det man gör går att ångra.
  */
@@ -95,7 +94,7 @@ export function VemTarMedVad({
   const valbara = kanAndra ? personer : personer.filter((p) => p.id === mittDeltagareId)
 
   return (
-    <Sektion rubrik="Vem bär maten">
+    <div className="flex min-w-0 flex-col gap-4">
       {rader.length === 0 ? (
         <p className="rounded-ruta border border-dashed border-border p-4 text-sm text-muted-foreground">När ni har lagt rätter i matplanen syns här vem som bär vad.</p>
       ) : (
@@ -232,7 +231,7 @@ export function VemTarMedVad({
           {saknar.length > 0 && ' Det som ingen bär än fördelas på gruppen i startvikten.'}
         </p>
       )}
-    </Sektion>
+    </div>
   )
 }
 

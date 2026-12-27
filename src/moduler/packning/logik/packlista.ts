@@ -1,6 +1,6 @@
 // Packlistan i en tur: det gruppen behöver gemensamt, vem som tar med vad och dubbletter. Rena funktioner utan databas.
 import { formateraPatroner, gasbehov, patronforslag, patronvikt } from '@/moduler/mat'
-import { KATEGORIER, type SakVarden } from '@/moduler/utrustning'
+import { formateraVikt, KATEGORIER, type SakVarden } from '@/moduler/utrustning'
 import type { Forradssak, PackradRad, PackstatusRad } from '@/lib/typer'
 import type { Packrad, Typ } from './vikt'
 import { uppraknade } from '@/lib/texter'
@@ -116,20 +116,33 @@ export type Saknas =
       /** Det som inte får plats på raden, till exempel "Visa 2 till". Tom när inget mer finns att visa. */
       mer: string | null
     }
-  | { typ: 'dubblett' | 'forslag'; text: string }
+  | { typ: 'dubblett'; text: string }
 
 /**
- * Det viktigaste som saknas, eller null när inget gör det: en gemensam sak som ingen tar med, sedan en möjlig dubblett
- * och sist det en grupp brukar behöva.
+ * Det viktigaste som behöver ett svar, eller null när inget gör det: en gemensam sak som ingen tar med, och sedan en
+ * möjlig dubblett. Det en grupp brukar behöva står bara i raden under listan (behovstext).
  */
-export function detSomSaknas(utan: readonly PackradRad[], dubblett: readonly Dubblett[], forslag: readonly Forslag[]): Saknas | null {
+export function detSomSaknas(utan: readonly PackradRad[], dubblett: readonly Dubblett[]): Saknas | null {
   if (utan.length > 0) {
     const till = utan.length - 1 + dubblett.length
-    return { typ: 'barare', text: `Ingen tar med ${utan[0].namn}`, rad: utan[0], mer: till > 0 ? `Visa ${till} till` : forslag.length > 0 ? 'Visa förslag' : null }
+    return { typ: 'barare', text: `Ingen tar med ${utan[0].namn}`, rad: utan[0], mer: till > 0 ? `Visa ${till} till` : null }
   }
   if (dubblett.length > 0) return { typ: 'dubblett', text: dubblettKort(dubblett[0]) }
-  if (forslag.length > 0) return { typ: 'forslag', text: `Saknas i listan: ${forslagKort(forslag)}` }
   return null
+}
+
+/**
+ * Raden Det gruppen behöver under packlistan, eller null när inget saknas. Finns bara förslag räknas de första upp,
+ * annars antalet av varje: "2 saker utan bärare, 1 möjlig dubblett och 4 förslag".
+ */
+export function behovstext(utan: number, dubblett: number, forslag: readonly Forslag[]): string | null {
+  if (utan === 0 && dubblett === 0) return forslag.length > 0 ? `Saknas i listan: ${forslagKort(forslag)}` : null
+  const delar = [
+    utan > 0 && `${utan} ${utan === 1 ? 'sak' : 'saker'} utan bärare`,
+    dubblett > 0 && `${dubblett} ${dubblett === 1 ? 'möjlig dubblett' : 'möjliga dubbletter'}`,
+    forslag.length > 0 && `${forslag.length} förslag`,
+  ]
+  return uppraknade(delar.filter((d): d is string => !!d))
 }
 
 /** De tre första förslagen med små bokstäver, utan gasens patroner och med talet ihop med till: "tält, kök, gas och 4 till". */
@@ -184,6 +197,21 @@ export function visadRadvikt(rad: Pick<PackradRad, 'id' | 'alla' | 'antal' | 'vi
   const egen = rad.alla && mittId ? status.get(statusnyckel(rad.id, mittId))?.vikt_g : null
   const styck = egen ?? rad.vikt_g
   return styck === null ? null : styck * Math.max(1, rad.antal)
+}
+
+/**
+ * Vikten i en kategoris band, med samma vikter som på raderna: "1,46 kg", eller "minst 1,04 kg" när någon saknas. null
+ * för en enda rad, som redan visar sin vikt, och när ingen vikt finns.
+ */
+export function bandvikt(rader: readonly PackradRad[], status: ReadonlyMap<string, PackstatusRad>, mittId: string | null): string | null {
+  return summaMedLuckor(rader.map((r) => visadRadvikt(r, status, mittId)))
+}
+
+/** Summan av flera vikter, med "minst" när någon saknas. null för en enda vikt och när ingen är känd. */
+export function summaMedLuckor(vikter: readonly (number | null)[]): string | null {
+  const kanda = vikter.filter((v): v is number => v !== null)
+  if (vikter.length < 2 || kanda.length === 0) return null
+  return `${kanda.length < vikter.length ? 'minst ' : ''}${formateraVikt(kanda.reduce((a, b) => a + b, 0))}`
 }
 
 /** Raderna med det tyngsta först, efter vikten som visas. Lika tunga står efter namn, och de utan vikt sist. */

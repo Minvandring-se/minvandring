@@ -40,8 +40,9 @@ describe('Planera eller Packa', () => {
   })
 
   it('säger under valet vad som väntar och vad som inte går utan nät', () => {
-    expect(lagesrad('packa', 0, false)).toBe('Bocka av det du lägger i ryggsäcken.')
-    expect(lagesrad('packa', 0, true)).toBe('Bocka av det du lägger i ryggsäcken.')
+    expect(lagesrad('packa', 0, false)).toBeNull()
+    expect(lagesrad('planera', 0, false)).toBeNull()
+    expect(lagesrad('packa', 0, true)).toBe('Utan nät sparas det du bockar av på telefonen.')
     expect(lagesrad('packa', 3, true)).toBe('3 ändringar sparas när du är uppkopplad igen.')
     expect(lagesrad('planera', 3, true)).toBe('Utan nät kan du bocka av i Packa, men inte ändra listan.')
   })

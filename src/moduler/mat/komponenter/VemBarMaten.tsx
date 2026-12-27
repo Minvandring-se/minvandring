@@ -1,18 +1,17 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { useLocation } from 'react-router'
+import { useMemo, useState } from 'react'
 import { VemTarMedVad, type Angring } from '@/moduler/mat/komponenter/VemTarMedVad'
 import { sattBarare, slappRader, taRader, type Matplan } from '@/moduler/mat/hookar/useMatplan'
 import { matviktPerBarare } from '@/moduler/mat/logik/handlingslista'
 import { ALLA_DELAR, harReservmat, inkopsadress, vemBarVad, type Barrad, type Matdag } from '@/moduler/mat/logik/mat'
 import { kortnamn } from '@/moduler/mat/logik/matsedel'
-import { barradVikt, fordelaJamnt, ingenBar, lattast, medBarare, VEM_BAR_MATEN, viktPerPerson, type Fordelning } from '@/moduler/mat/logik/vemBar'
+import { barradVikt, fordelaJamnt, ingenBar, lattast, medBarare, viktPerPerson, type Fordelning } from '@/moduler/mat/logik/vemBar'
 import { kanAndra as rollKanAndra, useTur } from '@/moduler/turer'
 import { personfarger } from '@/lib/personfarg'
 
 /**
  * Vem som bär maten, på fliken Packning. Läser matplanen och sparar bäraren på raderna i den, så att vikten,
  * inköpslistan och matsedeln följer med. Det man trycker på syns direkt, innan planen har hämtats om, och går att
- * ångra. Statusraden i matfliken leder hit med #vem-bar-maten.
+ * ångra. Statusraden i matfliken öppnar den med vemBarMatenAdress.
  */
 export function VemBarMaten({
   plan,
@@ -53,13 +52,6 @@ export function VemBarMaten({
     return ratt ? kortnamn(ratt, plan.pasar) : 'Rätten'
   }
   const personnamn = (id: string) => personer.find((p) => p.id === id)?.namn ?? 'En tidigare deltagare'
-
-  // Statusraden i matfliken leder hit. Listan finns först när matplanen har hämtats, så sidan skrollar hit då.
-  const { hash } = useLocation()
-  const ankare = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (hash === `#${VEM_BAR_MATEN}`) ankare.current?.scrollIntoView({ block: 'start' })
-  }, [hash])
 
   /**
    * Sparar bärarna för raderna (en deltagare, ALLA_DELAR eller null). Som läsare med ta_ratt och slapp_ratt, som bara gäller en själv, annars direkt.
@@ -103,38 +95,36 @@ export function VemBarMaten({
   }
 
   return (
-    <div id={VEM_BAR_MATEN} ref={ankare} className="scroll-mt-6">
-      <VemTarMedVad
-        rader={rader}
-        saknar={saknar}
-        personer={personer}
-        farger={personfarger(personIds)}
-        personvikter={personvikter}
-        lattast={lattast(personvikter, personIds)}
-        viktFor={viktFor}
-        namn={namn}
-        reservmat={harReservmat(plan, dagar)}
-        inkopslista={inkopsadress(tur.id)}
-        mittDeltagareId={mitt}
-        kanAndra={kanAndra}
-        sparar={sparar}
-        fel={fel}
-        forslag={forslag}
-        angring={angring}
-        onGe={(r, p) => void ge(r, p)}
-        onSlapp={(r) => {
-          setAngring(null)
-          void spara(new Map(r.maltidIds.map((id) => [id, null])))
-        }}
-        onForesla={() => {
-          setAngring(null)
-          // Fördela jämnt räknar på totalvikten, med utrustningen.
-          setForslag(fordelaJamnt(saknar, visad, personIds, vandringsdagar, new Map([...personvikter].map(([p, v]) => [p, v.totalt]))))
-        }}
-        onAnvand={() => void anvand()}
-        onAvbryt={() => setForslag(null)}
-        onAngra={() => void angra()}
-      />
-    </div>
+    <VemTarMedVad
+      rader={rader}
+      saknar={saknar}
+      personer={personer}
+      farger={personfarger(personIds)}
+      personvikter={personvikter}
+      lattast={lattast(personvikter, personIds)}
+      viktFor={viktFor}
+      namn={namn}
+      reservmat={harReservmat(plan, dagar)}
+      inkopslista={inkopsadress(tur.id)}
+      mittDeltagareId={mitt}
+      kanAndra={kanAndra}
+      sparar={sparar}
+      fel={fel}
+      forslag={forslag}
+      angring={angring}
+      onGe={(r, p) => void ge(r, p)}
+      onSlapp={(r) => {
+        setAngring(null)
+        void spara(new Map(r.maltidIds.map((id) => [id, null])))
+      }}
+      onForesla={() => {
+        setAngring(null)
+        // Fördela jämnt räknar på totalvikten, med utrustningen.
+        setForslag(fordelaJamnt(saknar, visad, personIds, vandringsdagar, new Map([...personvikter].map(([p, v]) => [p, v.totalt]))))
+      }}
+      onAnvand={() => void anvand()}
+      onAvbryt={() => setForslag(null)}
+      onAngra={() => void angra()}
+    />
   )
 }

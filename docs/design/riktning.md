@@ -12,6 +12,7 @@ Läs den här listan innan du bygger en ny sida eller funktion. Skriv inga egna 
 |---|---|
 | En sida | `SidRubrik` överst, `Sektion` för varje del, `Flikrad` för sidans delar |
 | En lista med saker man kan öppna | Kort (`Bildkort` på översikter) med `data-detalj`, och `DetaljVy` med en adressparameter via `useDetaljParam` |
+| Rubriker för kategorier i en lista med utrustning | `Kategoriband`, det smala bandet i kategorins svaga ton med vikten eller antalet till höger |
 | En länk till en sak utanför dess katalog | `DetaljLank`, som öppnar detaljvyn där man står |
 | En läsvy med mycket innehåll (recept, guide) | `DetaljVy` med `stor`, och `SkrivUt` om den ska gå att skriva ut |
 | Ett formulär eller ett val som öppnas | `Panel` med rubrik och huvudknappen i `fot`, till exempel `SakPanel` |
@@ -158,7 +159,7 @@ Från designinventeringen i november 2026. Utseendet på komponenterna bestäms 
 - **Byta del av en sida:** `Flikrad`. Det gäller turens delar, Matplaneringens delar och förrådets delar. Flikarna är text på en tunn linje, och den aktiva har en rostfärgad linje under sig, i mobil och på dator. I mobil går raden att svepa och skrollas fram till den aktiva. En del som inte finns än står med ”Snart” och går inte att öppna. Turens delar är en segmentrad (`segment`): en ikon per flik på en tonad bana, den aktiva fylld i primary, och en liten prick i rost när något i fliken behöver göras (samma steg som Nästa steg). Den står i turens verktygsrad med Skriv ut, Bjud in och Ändra och följer med när man skrollar. Översikten har det stora turhuvudet med bilden, de andra flikarna en smal mörkgrön turrad med namn, datum och Byt tur.
 - **Filtrera en lista:** runda knappar med `role="tab"`, som Kommande och Tidigare i Mina turer.
 - **Välja ett värde:** `Segmentval`, som Utseende och Visa i första hand. Det valda segmentet är fyllt i primary med vit text (mörk text i mörkt läge).
-- **Antal i en flik:** `FlikAntal`, en liten prick i hjortron. Aldrig ”(2)”.
+- **Antal i en flik:** `FlikAntal`, en liten prick i hjortron. Aldrig ”(2)”. Undantag: Mitt, Gemensamt och Alla i turens packlista har antalet som vanlig text och den valda i `primary-soft`, eftersom det redan står mycket ovanför listan.
 - **Sidomenyn:** en sidas delar står som flikar på sidan och inte i sidomenyn, så att de inte syns två gånger på dator.
 
 ### Knappar
@@ -201,7 +202,7 @@ Det som är öppet och det som är filtrerat står i adressen, så att bakåtkna
 
 - **Detaljvyn:** `?produkt=` (Utrustningskatalogen), `?sak=` (Mitt förråd), `?pase=`, `?vara=`, `?livsmedel=` och `?torka=` (Matkatalogen), `?recept=` (MinVandrings recept). Öppnas och stängs med `useDetaljParam`, och länkas med `DetaljLank`. Påse, vara, livsmedel och recept öppnas där man står (`DetaljerDarManStar`).
 - **Turens flik Mat:** `?del=inkop` (Inköpslista), `?dagen=2` (dagvyn, `r1` för Reservdag 1) och `?dagen=2-lunch` (dagvyn med lunchen markerad, och i mobil bladet för lunchen), båda med `useDetaljParam`, `?dag=` (dagen som visas i mobil, `turen` för Hela turen) och `?visa=` (personen i personfiltret, deltagarens id). De äldre `#inkopslista`, `?min=1` (den inloggade i personfiltret), `?ruta=2-lunch` och `?dag=2&maltid=lunch` skrivs om till dem.
-- **Turens flik Packning:** `?ordning=tyngst` (Planera, annars per kategori), byts med `replace`. `?lage=planera` och `?lage=packa` (utan parametern gäller det man valde senast i turen på enheten, så en länk till något i ett av lägena ska ha den, se `packningsAdress`), byts med `replace`, och `?saknas=1` (Det gruppen behöver, från raden ovanför packlistan) och `?rad=` (saken som är öppen i Planera, `RadPanel`) och `?vikt=1` (startvikten och det tyngsta, `ViktPanel`, i mobil), alla med `useDetaljParam`.
+- **Turens flik Packning:** `?ordning=tyngst` (Planera, annars per kategori), byts med `replace`. `?lage=planera` och `?lage=packa` (utan parametern gäller det man valde senast i turen på enheten, så en länk till något i ett av lägena ska ha den, se `packningsAdress`), byts med `replace`, och `?saknas=1` (Det gruppen behöver), `?barmat=1` (Vem bär maten, också från matfliken med `vemBarMatenAdress`; den äldre `#vem-bar-maten` skrivs om hit), `?gas=1` (Gas till köket) och `?rad=` (saken som är öppen i Planera, `RadPanel`) och `?vikt=1` (startvikten och det tyngsta, `ViktPanel`, i mobil), alla med `useDetaljParam`.
 - **Jämförelsen:** `?jamfor=1`.
 - **Filter och sortering:** `?grupp=` (kommaseparerad), `?bra=`, `?favoriter=1`, `?marke=`, `?ordning=`, i Matkatalogen `?del=`, `?maltid=`, `?flik=`, `?kategori=` och sökordet `?sok=`, och i Utrustningskatalogen `?kategori=` och `?sort=`. Filter byts med `replace`, så att bakåtknappen inte går igenom varje val.
 - **Ny tur:** `?ny=1` öppnar Ny tur där man står (Hem, sidomenyn, Mina turer och Ny tur med gruppen på Vänner, som också lägger till `?grupp=`). Rutan är en `Panel` med `mitten` och `stor` (från lg lika bred som recepten och så hög som innehållet, utan bild), med fälten i innehållet och Skapa tur i foten, och öppnas och stängs med `useNyTur`, som bygger på `useDetaljParam`. Bakåtknappen, Esc och krysset stänger den och man står kvar.

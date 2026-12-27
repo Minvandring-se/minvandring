@@ -61,24 +61,29 @@ export function tolkaRadfalt(falt: Radfalt, rad: PackradRad): { ok: true; andrin
 
 /**
  * Det som står under namnet i Planera, eller null när inget behöver sägas. Att jag själv tar med en sak sägs inte, och
- * är man ensam i turen sägs aldrig vem.
+ * är man ensam i turen sägs aldrig vem. Under Mitt (bararMitt) är allt mitt, så där räcker "Gemensam" och min modells
+ * namn. Hur många som har packat står i sakens panel (packadtext).
  */
 export function radtext(
   rad: Pick<PackradRad, 'alla' | 'bars_av' | 'gemensam' | 'med'>,
-  { mittId, namn, egenModell, packadeAv, packare }: { mittId: string | null; namn: ReadonlyMap<string, string>; egenModell: string | null; packadeAv: number; packare: number },
+  { mittId, namn, egenModell, bararMitt }: { mittId: string | null; namn: ReadonlyMap<string, string>; egenModell: string | null; bararMitt: boolean },
 ): string | null {
   const ensam = namn.size < 2
   const min = rad.bars_av !== null && rad.bars_av === mittId
   const vem = min ? 'du' : rad.bars_av ? (namn.get(rad.bars_av) ?? 'Någon') : null
   const delar: string[] = []
   if (rad.alla) {
-    if (egenModell) delar.push(`Din: ${egenModell}`)
+    if (egenModell) delar.push(bararMitt || ensam ? egenModell : `Din: ${egenModell}`)
     else if (!ensam) delar.push('Alla har var sin')
-    if (packare > 1) delar.push(`${packadeAv} av ${packare} har packat`)
   } else if (rad.gemensam) {
     if (!vem) delar.push('Ingen tar med ännu')
-    else if (!ensam) delar.push(`Gemensam, ${vem} tar med den`)
+    else if (!ensam) delar.push(bararMitt && min ? 'Gemensam' : `Gemensam, ${vem} tar med den`)
   } else if (vem && !min) delar.push(vem)
   if (!rad.med) delar.push('Tas inte med')
   return delar.length > 0 ? delar.join('. ') : null
+}
+
+/** Hur många som har packat sin på en rad alla har var sin av: "1 av 3 har packat". null när bara en ska packa den. */
+export function packadtext(packade: number, packare: number): string | null {
+  return packare > 1 ? `${packade} av ${packare} har packat` : null
 }
