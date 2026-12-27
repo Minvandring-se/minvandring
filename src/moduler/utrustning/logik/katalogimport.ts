@@ -137,6 +137,9 @@ export function tolkaRad(rad: number, falt: Record<string, string>): Radresultat
   if (utanVikt && granskad) fel.push('granskad_datum: en rad utan vikt har ingen vikt att granska')
   if (utanVikt && kallaTyp === 'butik') fel.push('kalla_typ: en rad utan vikt har ingen vikt från butiken, sätt kalla_typ till tillverkare')
 
+  // Appen visar märket före modellen, så ett märke först i modellnamnet syns två gånger.
+  if (marke && modell.toLowerCase().startsWith(`${marke.toLowerCase()} `)) fel.push(`modell: ska inte börja med märket (${marke})`)
+
   const genomgang = v('genomgang') || null
   if (genomgang && !GENOMGANG.test(genomgang)) fel.push('genomgang: ska se ut som 2026-11-22-xxl-talt (datum, butik, kategori)')
 

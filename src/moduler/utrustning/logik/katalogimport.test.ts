@@ -212,6 +212,11 @@ describe('tolkaRad', () => {
     expect(r.fel.map((f) => f.split(':')[0])).toEqual([kolumn])
   })
 
+  it('stoppar ett modellnamn som börjar med märket, men inte ett ord som bara börjar likadant', () => {
+    expect(tolkaRad(2, { ...TALT, modell: 'testmärke Fjälltält 2' }).fel).toEqual(['modell: ska inte börja med märket (Testmärke)'])
+    expect(tolkaRad(2, { ...TALT, marke: 'On', modell: 'Onyx 2' }).fel).toEqual([])
+  })
+
   it('samlar alla fel på raden', () => {
     expect(tolkaRad(2, { ...TALT, marke: '', packvikt_g: 'x', kalla: '' }).fel).toHaveLength(3)
   })
