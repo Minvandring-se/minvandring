@@ -3,6 +3,8 @@
 
 // Används av jamfor, packning.
 export { Kategoriikon } from './komponenter/Kategoriikon'
+// Används av packning.
+export { kategorifarg } from './komponenter/kategorifarg'
 // Används av jamfor.
 export { KOLUMNER } from './komponenter/PassarMed'
 // Används av jamfor.
