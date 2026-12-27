@@ -1,12 +1,16 @@
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { useEffect, useRef, useState } from 'react'
+import { skapaKartlager, type Kartlager } from '@/moduler/turer/komponenter/kartlagret'
+import { lagerVidZoom, ZOOM_RUTOR, type Lagertyp, type Ledpost } from '@/moduler/turer/logik/kartlager'
 import { avrundaPunkt, dagklass, omrade, type Dagslinje, type Kartkalla, type Punkt } from '@/moduler/turer/logik/karta'
 import { cn } from '@/lib/utils'
 
 // Utan linjer visas fjällen från Jämtland till Lappland.
 const START: L.LatLngTuple = [65.5, 15.5]
 const START_ZOOM = 5
+
+const OSM_KALLA = 'Leder och platser © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
 
 function latlng(p: Punkt): L.LatLngTuple {
   return [p[1], p[0]]
@@ -26,6 +30,9 @@ export function Kartvy({
   onTaBortPunkt,
   omradeNyckel = '',
   fokus = null,
+  lager,
+  led = null,
+  onLed,
   className,
   etikett = 'Karta över etapperna',
 }: {
@@ -42,27 +49,39 @@ export function Kartvy({
   omradeNyckel?: string | number
   /** Det kartan visar när omradeNyckel ändras, i stället för alla linjer. En enda punkt visas inzoomad. */
   fokus?: readonly Punkt[] | null
+  /** Lederna och platserna ur OpenStreetMap som visas. Utan den visas bara turens egna linjer. */
+  lager?: ReadonlySet<Lagertyp>
+  /** Leden som är markerad på kartan. */
+  led?: Ledpost | null
+  /** Anropas med ledens namn när man trycker på en led. */
+  onLed?: (namn: string) => void
   className?: string
   etikett?: string
 }) {
   const [kartfel, setKartfel] = useState(false)
+  const [lagerfel, setLagerfel] = useState(false)
+  const [zoom, setZoom] = useState(START_ZOOM)
   const behallare = useRef<HTMLDivElement>(null)
   const karta = useRef<L.Map | null>(null)
-  const lager = useRef<L.LayerGroup | null>(null)
+  const linjelager = useRef<L.LayerGroup | null>(null)
+  const osm = useRef<Kartlager | null>(null)
   const anpassadFor = useRef<string | number | null>(null)
   const klick = useRef<((p: Punkt) => void) | undefined>(undefined)
   const taBort = useRef<((index: number) => void) | undefined>(undefined)
+  const valjLed = useRef<((namn: string) => void) | undefined>(undefined)
   useEffect(() => {
     klick.current = onKlick
     taBort.current = onTaBortPunkt
-  }, [onKlick, onTaBortPunkt])
+    valjLed.current = onLed
+  }, [onKlick, onTaBortPunkt, onLed])
 
   useEffect(() => {
     if (!behallare.current) return
     // Mjukare zoom med scrollhjulet och styrplattan: ett halvt steg i taget.
     const k = L.map(behallare.current, { center: START, zoom: START_ZOOM, zoomSnap: 0.5, zoomDelta: 0.5, wheelPxPerZoomLevel: 90 })
     k.attributionControl.setPrefix('<a href="https://leafletjs.com/">Leaflet</a>')
-    lager.current = L.layerGroup().addTo(k)
+    linjelager.current = L.layerGroup().addTo(k)
+    k.on('zoomend', () => setZoom(k.getZoom()))
     k.on('click', (e: L.LeafletMouseEvent) => {
       klick.current?.(avrundaPunkt(e.latlng.lng, e.latlng.lat))
     })
@@ -72,6 +91,8 @@ export function Kartvy({
     storlek.observe(behallare.current)
     return () => {
       storlek.disconnect()
+      osm.current?.stang()
+      osm.current = null
       k.remove()
       karta.current = null
     }
@@ -99,7 +120,7 @@ export function Kartvy({
 
   useEffect(() => {
     const k = karta.current
-    const g = lager.current
+    const g = linjelager.current
     if (!k || !g) return
     g.clearLayers()
     const synliga = linjer.filter((l) => l.dag.dag !== ritar)
@@ -144,10 +165,33 @@ export function Kartvy({
     }
   }, [linjer, ritar, utkast, omradeNyckel, fokus])
 
+  // Leder och platser hämtas först när de ska visas, och efter att kartan har flyttats till turens linjer.
+  useEffect(() => {
+    const k = karta.current
+    if (!k || !lager) return
+    osm.current ??= skapaKartlager(k, setLagerfel, (namn) => valjLed.current?.(namn))
+    osm.current.val(lager)
+  }, [lager])
+  useEffect(() => {
+    osm.current?.markera(led)
+  }, [led])
+  const visarOsm = !!lager && (lager.size > 0 || led !== null)
+  // Thunderforests karta bygger på OpenStreetMap och anger redan källan.
+  const behoverKalla = visarOsm && !kalla.attribution.includes('openstreetmap.org')
+  useEffect(() => {
+    const k = karta.current
+    if (!k || !behoverKalla) return
+    k.attributionControl.addAttribution(OSM_KALLA)
+    return () => {
+      k.attributionControl.removeAttribution(OSM_KALLA)
+    }
+  }, [behoverKalla])
+
   // Medan man trycker ut punkter zoomar inte ett dubbeltryck, så att två snabba tryck blir två punkter.
   const klickbar = onKlick !== undefined
   useEffect(() => {
     behallare.current?.classList.toggle('karta-ritar', klickbar)
+    osm.current?.ritar(klickbar)
     const k = karta.current
     if (!k) return
     if (klickbar) k.doubleClickZoom.disable()
@@ -161,6 +205,16 @@ export function Kartvy({
       <div role="region" aria-label={etikett} className={cn('relative isolate overflow-hidden rounded-ruta border border-border', className)}>
         <div ref={behallare} className="absolute inset-0" />
       </div>
+      {visarOsm && lagerVidZoom(lager, zoom).size < lager.size && (
+        <p className="text-sm text-muted-foreground">
+          {led || zoom >= ZOOM_RUTOR ? 'Zooma in för att se alla platser du har valt.' : 'Sök en led, eller zooma in för att se leder och platser.'}
+        </p>
+      )}
+      {lagerfel && visarOsm && (
+        <p className="text-sm font-semibold text-accent-strong" role="status">
+          Några leder och platser gick inte att hämta. Flytta kartan för att försöka igen.
+        </p>
+      )}
       {kartfel && (
         <p className="text-sm font-semibold text-accent-strong" role="status">
           Kartbilden går inte att hämta just nu. Linjerna finns kvar, och kartan syns igen när den går att hämta.

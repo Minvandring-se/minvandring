@@ -62,7 +62,7 @@ const ut = [
   '',
   `export const IKONER = ${JSON.stringify(ikoner, null, 2)} as const satisfies Record<string, readonly Ikonelement[]>`,
   '',
-  '/** Omgången varje ikon kom i: 1 meny, 2 tur, 3 mat, 4 utrustning, 5 natur och folk, 0 extra (sovsäck och hygien). */',
+  '/** Omgången varje ikon kom i: 1 meny, 2 tur, 3 mat, 4 utrustning, 5 natur och folk, 0 extra (sovsäck, hygien och platserna på kartan). */',
   `export const IKONOMGANG = ${JSON.stringify(omgangar, null, 2)} as const`,
   '',
 ].join('\n')

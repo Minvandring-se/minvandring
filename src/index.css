@@ -23,6 +23,8 @@
   /* Linjerna på kartan. Samma i ljust och mörkt läge, eftersom kartbilden alltid är ljus. */
   --color-kartlinje: #b3402a;
   --color-kartlinje-kant: #ffffff;
+  --color-kartled: #2c6e58;
+  --color-kartled-vald: #14503a;
   --color-kartdag-1: #b3402a;
   --color-kartdag-2: #7a2418;
   --color-kartdag-3: #d8692e;
@@ -235,6 +237,8 @@ html[data-tema='mork'] {
   --color-accent: #e0a37f;
   --color-kartlinje: #b3402a;
   --color-kartlinje-kant: #ffffff;
+  --color-kartled: #2c6e58;
+  --color-kartled-vald: #14503a;
   --color-kartdag-1: #b3402a;
   --color-kartdag-2: #7a2418;
   --color-kartdag-3: #d8692e;
@@ -317,6 +321,8 @@ html[data-tema='mork'] {
     --color-accent: #e0a37f;
     --color-kartlinje: #b3402a;
     --color-kartlinje-kant: #ffffff;
+    --color-kartled: #2c6e58;
+    --color-kartled-vald: #14503a;
     --color-kartdag-1: #b3402a;
     --color-kartdag-2: #7a2418;
     --color-kartdag-3: #d8692e;
@@ -573,8 +579,86 @@ input::-ms-clear {
 .kartdag-6 {
   --kartdag: var(--color-kartdag-6);
 }
-.leaflet-container.karta-ritar {
+.leaflet-container.karta-ritar,
+.leaflet-container.karta-ritar .leaflet-leder-pane .leaflet-interactive {
   cursor: crosshair;
+}
+/* Stugor och platser ur OpenStreetMap. Tryckytan är 44 px och cirkeln 28 px. Kartbilden är alltid ljus, så märkena
+   har samma färger i mörkt läge. */
+.kartmarke {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.kartmarke-yta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  color: var(--color-kartled);
+  background: var(--color-kartlinje-kant);
+  border: 1.5px solid var(--color-kartled);
+}
+.kartmarke-stugor .kartmarke-yta,
+.kartmarke-vindskydd .kartmarke-yta {
+  color: var(--color-kartlinje-kant);
+  background: var(--color-kartled);
+  border-color: var(--color-kartlinje-kant);
+}
+.kartmarke:hover .kartmarke-yta {
+  transform: scale(1.12);
+}
+.kartmarke:focus-visible {
+  outline: none;
+}
+.kartmarke:focus-visible .kartmarke-yta {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
+}
+.leaflet-container .leaflet-popup-content-wrapper,
+.leaflet-container .leaflet-popup-tip {
+  color: var(--color-foreground);
+  background: var(--color-card);
+}
+.leaflet-container .leaflet-popup-content {
+  margin: 0.75rem 2.75rem 0.75rem 1rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.leaflet-container .leaflet-popup-content p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.leaflet-container .leaflet-popup-content .kartruta-namn {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.leaflet-container .kartruta-rad {
+  color: var(--color-muted-foreground);
+}
+.leaflet-container a.kartruta-lank {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 500;
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.leaflet-container a.kartruta-lank:hover {
+  color: var(--color-primary-hover);
+}
+.leaflet-container a.leaflet-popup-close-button {
+  width: 44px;
+  height: 44px;
+  font-size: 1.25rem;
+  line-height: 44px;
+  color: var(--color-muted-foreground);
+}
+.leaflet-container a.leaflet-popup-close-button:hover {
+  color: var(--color-foreground);
 }
 .leaflet-container.leaflet-container {
   font-family: var(--font-sans);

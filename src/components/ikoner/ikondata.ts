@@ -6,6 +6,60 @@ export type Ikonelement = readonly [tagg: "mask" | "rect" | "path" | "circle" | 
 export const MASK = 'MASK'
 
 export const IKONER = {
+  "droppe": [
+    [
+      "mask",
+      {
+        "id": "MASK",
+        "maskUnits": "userSpaceOnUse",
+        "x": "0",
+        "y": "0",
+        "width": "24",
+        "height": "24"
+      },
+      [
+        [
+          "rect",
+          {
+            "width": "24",
+            "height": "24",
+            "fill": "#000"
+          },
+          []
+        ],
+        [
+          "path",
+          {
+            "d": "M12 2.6c-3.6 4.4-6.4 7.8-6.4 11.8a6.4 6.4 0 0 0 12.8 0c0-4-2.800-7.400-6.400-11.800z",
+            "fill": "#fff"
+          },
+          []
+        ],
+        [
+          "path",
+          {
+            "d": "M8.600 14.600a3.400 3.400 0 0 0 3.200 3.400",
+            "fill": "none",
+            "stroke": "#000",
+            "strokeLinecap": "round",
+            "strokeLinejoin": "round",
+            "strokeWidth": "1.500"
+          },
+          []
+        ]
+      ]
+    ],
+    [
+      "rect",
+      {
+        "width": "24",
+        "height": "24",
+        "fill": "currentColor",
+        "mask": "url(#MASK)"
+      },
+      []
+    ]
+  ],
   "hygien": [
     [
       "mask",
@@ -76,6 +130,76 @@ export const IKONER = {
       []
     ]
   ],
+  "rastplats": [
+    [
+      "mask",
+      {
+        "id": "MASK",
+        "maskUnits": "userSpaceOnUse",
+        "x": "0",
+        "y": "0",
+        "width": "24",
+        "height": "24"
+      },
+      [
+        [
+          "rect",
+          {
+            "width": "24",
+            "height": "24",
+            "fill": "#000"
+          },
+          []
+        ],
+        [
+          "path",
+          {
+            "d": "M5.500 6.200h13",
+            "fill": "none",
+            "stroke": "#fff",
+            "strokeLinecap": "round",
+            "strokeLinejoin": "round",
+            "strokeWidth": "3"
+          },
+          []
+        ],
+        [
+          "path",
+          {
+            "d": "M2.800 13h18.400",
+            "fill": "none",
+            "stroke": "#fff",
+            "strokeLinecap": "round",
+            "strokeLinejoin": "round",
+            "strokeWidth": "2.200"
+          },
+          []
+        ],
+        [
+          "path",
+          {
+            "d": "M8.800 7L5.200 19.600M15.200 7l3.600 12.600",
+            "fill": "none",
+            "stroke": "#fff",
+            "strokeLinecap": "round",
+            "strokeLinejoin": "round",
+            "strokeWidth": "2.200"
+          },
+          []
+        ]
+      ]
+    ],
+    [
+      "rect",
+      {
+        "width": "24",
+        "height": "24",
+        "fill": "currentColor",
+        "mask": "url(#MASK)"
+      },
+      []
+    ]
+  ],
   "sovsack": [
     [
       "mask",
@@ -122,6 +246,188 @@ export const IKONER = {
             "strokeWidth": "1.3",
             "strokeLinecap": "round",
             "strokeLinejoin": "round"
+          },
+          []
+        ]
+      ]
+    ],
+    [
+      "rect",
+      {
+        "width": "24",
+        "height": "24",
+        "fill": "currentColor",
+        "mask": "url(#MASK)"
+      },
+      []
+    ]
+  ],
+  "talt": [
+    [
+      "mask",
+      {
+        "id": "MASK",
+        "maskUnits": "userSpaceOnUse",
+        "x": "0",
+        "y": "0",
+        "width": "24",
+        "height": "24"
+      },
+      [
+        [
+          "rect",
+          {
+            "width": "24",
+            "height": "24",
+            "fill": "#000"
+          },
+          []
+        ],
+        [
+          "path",
+          {
+            "d": "M10.6 3.4L12 5.4l1.4-2",
+            "fill": "none",
+            "stroke": "#fff",
+            "strokeLinecap": "round",
+            "strokeLinejoin": "round",
+            "strokeWidth": "1.6"
+          },
+          []
+        ],
+        [
+          "path",
+          {
+            "d": "M12 5L21.6 20H2.4z",
+            "fill": "#fff"
+          },
+          []
+        ],
+        [
+          "path",
+          {
+            "d": "M12 10.6L16 20H8z",
+            "fill": "#000"
+          },
+          []
+        ],
+        [
+          "path",
+          {
+            "d": "M12 12.8v7.2",
+            "fill": "none",
+            "stroke": "#fff",
+            "strokeLinecap": "round",
+            "strokeLinejoin": "round",
+            "strokeWidth": "1.3"
+          },
+          []
+        ]
+      ]
+    ],
+    [
+      "rect",
+      {
+        "width": "24",
+        "height": "24",
+        "fill": "currentColor",
+        "mask": "url(#MASK)"
+      },
+      []
+    ]
+  ],
+  "toalett": [
+    [
+      "mask",
+      {
+        "id": "MASK",
+        "maskUnits": "userSpaceOnUse",
+        "x": "0",
+        "y": "0",
+        "width": "24",
+        "height": "24"
+      },
+      [
+        [
+          "rect",
+          {
+            "width": "24",
+            "height": "24",
+            "fill": "#000"
+          },
+          []
+        ],
+        [
+          "path",
+          {
+            "d": "M4.400 6.800L12 2.800l7.600 4v1.700H4.400z",
+            "fill": "#fff"
+          },
+          []
+        ],
+        [
+          "path",
+          {
+            "d": "M5.800 9.600h12.400v11.200H5.800z",
+            "fill": "#fff"
+          },
+          []
+        ],
+        [
+          "path",
+          {
+            "d": "M12 12.100c.9-1.300 2.900-.8 2.900 .8 0 1.500-1.700 2.500-2.900 3.500-1.200-1-2.900-2-2.900-3.500 0-1.600 2-2.100 2.900-.8z",
+            "fill": "#000"
+          },
+          []
+        ]
+      ]
+    ],
+    [
+      "rect",
+      {
+        "width": "24",
+        "height": "24",
+        "fill": "currentColor",
+        "mask": "url(#MASK)"
+      },
+      []
+    ]
+  ],
+  "utsikt": [
+    [
+      "mask",
+      {
+        "id": "MASK",
+        "maskUnits": "userSpaceOnUse",
+        "x": "0",
+        "y": "0",
+        "width": "24",
+        "height": "24"
+      },
+      [
+        [
+          "rect",
+          {
+            "width": "24",
+            "height": "24",
+            "fill": "#000"
+          },
+          []
+        ],
+        [
+          "path",
+          {
+            "d": "M4.600 8.200L8 5h2.200v5h3.600V5H16l3.400 3.200 2 8.300a3.700 3.700 0 0 1-7.400 .5V13.600h-4V17a3.700 3.700 0 0 1-7.400-.5z",
+            "fill": "#fff"
+          },
+          []
+        ],
+        [
+          "path",
+          {
+            "d": "M4.500 16.700a1.800 1.800 0 1 0 3.600 0a1.800 1.800 0 1 0 -3.600 0zM15.900 16.700a1.800 1.800 0 1 0 3.600 0a1.800 1.800 0 1 0 -3.600 0z",
+            "fill": "#000"
           },
           []
         ]
@@ -3768,10 +4074,15 @@ export const IKONER = {
   ]
 } as const satisfies Record<string, readonly Ikonelement[]>
 
-/** Omgången varje ikon kom i: 1 meny, 2 tur, 3 mat, 4 utrustning, 5 natur och folk, 0 extra (sovsäck och hygien). */
+/** Omgången varje ikon kom i: 1 meny, 2 tur, 3 mat, 4 utrustning, 5 natur och folk, 0 extra (sovsäck, hygien och platserna på kartan). */
 export const IKONOMGANG = {
+  "droppe": 0,
   "hygien": 0,
+  "rastplats": 0,
   "sovsack": 0,
+  "talt": 0,
+  "toalett": 0,
+  "utsikt": 0,
   "dagbok": 1,
   "hem": 1,
   "matplanering": 1,

@@ -1,14 +1,19 @@
 import { useId, useMemo, useRef, useState, type ChangeEvent } from 'react'
+import { X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { IkonKnapp } from '@/components/ui/ikonKnapp'
 import { Sektion } from '@/components/ui/sektion'
 import { Select } from '@/components/ui/select'
 import { GpxPanel, type GpxLage } from '@/moduler/turer/komponenter/GpxPanel'
+import { Kartlagerval } from '@/moduler/turer/komponenter/Kartlagerval'
 import { Kartvy } from '@/moduler/turer/komponenter/Kartvy'
 import { etapprubrik, kmFran, kmText, type Etappdag } from '@/moduler/turer/logik/etapper'
 import { dagsslut, flyttbart, forenkla, gpxDagar, lasGpx, MAX_GPX_BYTE, narmasteIndex, slaIhop } from '@/moduler/turer/logik/gpx'
 import { sokPlats, type Plats } from '@/moduler/turer/hookar/sokPlats'
 import { OrtSok } from '@/moduler/turer/komponenter/OrtSok'
 import { dagslinjer, platsfraga, ritfokus, startutkast, forvaldKalla, kartkallor, kmForLinje, linjeKm, MAX_PUNKTER, MIN_PUNKTER, type Kartkalla, type Punkt } from '@/moduler/turer/logik/karta'
+import { hamtaLeder } from '@/moduler/turer/hookar/hamtaKartlager'
+import { landText, lasLagerval, sparaLagerval, type Lagertyp, type Ledpost } from '@/moduler/turer/logik/kartlager'
 import { cn } from '@/lib/utils'
 
 function platstext(p: Plats): string {
@@ -38,6 +43,9 @@ export function EtappKarta({
   const kallor = useMemo(() => kartkallor(import.meta.env.VITE_THUNDERFOREST_KEY), [])
   const linjer = useMemo(() => dagslinjer(dagar), [dagar])
   const [kalla, setKalla] = useState<Kartkalla>(() => forvaldKalla(kallor, linjer.map((l) => l.linje)))
+  const [lager, setLager] = useState<ReadonlySet<Lagertyp>>(() => lasLagerval(() => window.localStorage))
+  // Leden som är markerad på kartan, från sökningen eller när man trycker på den.
+  const [led, setLed] = useState<Ledpost | null>(null)
   const [ritar, setRitar] = useState<number | null>(null)
   const [utkast, setUtkast] = useState<Punkt[]>([])
   const [valdDag, setValdDag] = useState<number>(dagar[0]?.dag ?? 1)
@@ -203,11 +211,41 @@ export function EtappKarta({
           onTaBortPunkt={ritar !== null ? (i) => setUtkast((u) => u.filter((_, j) => j !== i)) : undefined}
           omradeNyckel={gpx ? `gpx-${gpx.nummer}` : vy.n}
           fokus={gpx ? null : vy.fokus}
+          lager={lager}
+          led={led}
+          onLed={async (namn) => {
+            const alla = await hamtaLeder().catch(() => [])
+            const traff = alla.find((l) => l.namn === namn)
+            if (traff) setLed(traff)
+          }}
           className={ritar !== null || gpx ? 'h-[70vh] max-h-[40rem] min-h-80' : 'h-80 sm:h-[26rem]'}
+        />
+        {led && (
+          <div className="flex items-center justify-between gap-3 rounded-ruta bg-primary-soft py-1 pr-1 pl-4">
+            <p className="min-w-0 text-sm" role="status">
+              <span className="font-semibold break-words">{led.namn}</span>
+              <span className="text-muted-foreground"> är markerad ({landText(led.land)})</span>
+            </p>
+            <IkonKnapp etikett={`Ta bort markeringen av ${led.namn}`} onClick={() => setLed(null)}>
+              <X className="size-4" aria-hidden />
+            </IkonKnapp>
+          </div>
+        )}
+        <Kartlagerval
+          val={lager}
+          onAndra={(v) => {
+            setLager(v)
+            sparaLagerval(() => window.localStorage, v)
+          }}
         />
         {vy.text && <p className="text-sm text-muted-foreground">{vy.text}</p>}
         {!gpx && (
           <OrtSok
+            onValjLed={(l) => {
+              setLed(l)
+              const [vast, syd, ost, nord] = l.ram
+              visa([[vast, syd], [ost, nord]])
+            }}
             onValj={(p) => {
               setValdPlats(p)
               visa([p.punkt], platstext(p))
