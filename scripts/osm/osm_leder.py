@@ -127,6 +127,25 @@ def huvudleder(rel):
     return ut
 
 
+def alla_huvudleder(rel):
+    """Namnen på alla leder som varje etapp hör till. Padjelantaleden och Nordkalottleden delar till exempel etapper."""
+    foraldrar = {}
+    for pid, p in rel.items():
+        for barn in p["relationer"]:
+            foraldrar.setdefault(barn, []).append(pid)
+
+    def yttersta(rid, sedda):
+        ut = set()
+        for p in foraldrar.get(rid, []):
+            if p in sedda:
+                continue
+            n = lednamn(rel[p]["taggar"])
+            ut |= yttersta(p, sedda | {p}) or ({n} if n and not ar_europaled(n) else set())
+        return ut
+
+    return {rid: sorted(yttersta(rid, {rid})) for rid in rel if rid in foraldrar}
+
+
 def alla_vagar(rel, rid, sedda=None):
     """Vägarna i en relation, också genom relationer i relationen (som en superroute)."""
     sedda = sedda if sedda is not None else set()
@@ -348,6 +367,7 @@ def main(filer):
     # GeoJSON för lederna, råa och förenklade
     led_set = set(leder_ids)
     huvudled = huvudleder(alla_rel)
+    alla_huvud = alla_huvudleder(alla_rel)
 
     def ledfeatures(forenklad):
         ut = []
@@ -366,7 +386,7 @@ def main(filer):
             ut.append(
                 {
                     "type": "Feature",
-                    "properties": {"id": rid, "namn": lednamn(t), "huvudled": huvudled.get(rid), "network": t.get("network"), "land": sorted(land_per_rel[rid])},
+                    "properties": {"id": rid, "namn": lednamn(t), "huvudled": huvudled.get(rid), "huvudleder": alla_huvud.get(rid, []), "network": t.get("network"), "land": sorted(land_per_rel[rid])},
                     "geometry": {"type": "MultiLineString", "coordinates": koord},
                 }
             )
