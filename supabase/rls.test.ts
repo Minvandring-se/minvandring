@@ -8046,3 +8046,46 @@ describe('huvudbonaderna som redan finns när de delas i fyra underkategorier', 
     expect(kvar.rows).toHaveLength(0)
   }, 60_000)
 })
+
+describe('underkläderna som redan finns när de delas i kalsonger, trosor och bh', () => {
+  const fil = fs.readdirSync(path.join(import.meta.dirname, 'migrations')).find((f) => /^\d+_underklader_tre\.sql$/.test(f))!
+
+  it('flyttas efter katalogens plagg eller namnet, och annars stannar de', async () => {
+    const gammal = await nyDatabas((f) => f < fil)
+    const T = '00000000-0000-0000-0000-0000000000db'
+    const M = '00000000-0000-0000-0000-0000000000dc'
+    await gammal.exec(`
+      insert into auth.users (id, email) values ('${A}', 'anna@exempel.se');
+      insert into public.turer (id, namn, skapad_av) values ('${T}', 'Tur', '${A}');
+      insert into public.packmallar (id, user_id, namn) values ('${M}', '${A}', 'Min lista');
+      insert into public.forradssaker (user_id, namn, kategori, underkategori, produkt_id)
+        select distinct on (egenskaper ->> 'plagg') '${A}', 'Ur katalogen ' || (egenskaper ->> 'plagg'), 'klader', 'underklader', id
+          from public.produkter where underkategori = 'underklader' order by egenskaper ->> 'plagg', id;
+    `)
+    const egna = {
+      Underkläder: 'underklader', 'Bra kalsonger': 'underklader', Långkalsonger: 'understall', 'Trosor i ull': 'trosor', 'Sport-bh': 'bh', 'BH i merino': 'bh', 'Soft Bra': 'bh',
+      Ullinne: 'understall', 'Bra boxer': 'underklader', 'Något annat': 'underklader',
+    }
+    for (const n of Object.keys(egna)) {
+      await gammal.query(`insert into public.forradssaker (user_id, namn, kategori, underkategori) values ('${A}', $1, 'klader', 'underklader')`, [n])
+      await gammal.query(`insert into public.packrader (tur_id, namn, kategori, underkategori) values ('${T}', $1, 'klader', 'underklader')`, [n])
+      await gammal.query(`insert into public.packmallrader (mall_id, user_id, namn, kategori, underkategori) values ('${M}', '${A}', $1, 'klader', 'underklader')`, [n])
+    }
+    await gammal.exec(`insert into public.forradssaker (user_id, namn, kategori, underkategori) values ('${A}', 'Sport-bh i fel hög', 'klader', 'strumpor')`)
+    const fore = (await gammal.query<{ n: number }>('select count(*)::int as n from public.produkter')).rows[0].n
+    await korMigreringar(gammal, (f) => f >= fil)
+    const lista = async (tabell: string) =>
+      Object.fromEntries((await gammal.query<{ namn: string; underkategori: string }>(`select namn, underkategori from public.${tabell}`)).rows.map((r) => [r.namn, r.underkategori]))
+    expect(await lista('packrader')).toEqual(egna)
+    expect(await lista('packmallrader')).toEqual(egna)
+    expect(await lista('forradssaker')).toEqual({
+      ...egna,
+      'Sport-bh i fel hög': 'strumpor',
+      'Ur katalogen kalsonger': 'underklader', 'Ur katalogen trosor': 'trosor', 'Ur katalogen bh': 'bh', 'Ur katalogen linne': 'understall',
+    })
+    // Katalogen följer med i seeden efter, utan att någon produkt försvinner eller blir dubbel.
+    const antal = await gammal.query(`select underkategori, egenskaper ->> 'plagg' as plagg from public.produkter where egenskaper ->> 'plagg' in ('trosor', 'bh', 'linne') group by 1, 2 order by 1`)
+    expect(antal.rows).toEqual([{ underkategori: 'bh', plagg: 'bh' }, { underkategori: 'trosor', plagg: 'trosor' }, { underkategori: 'understall', plagg: 'linne' }])
+    expect((await gammal.query<{ n: number }>('select count(*)::int as n from public.produkter')).rows[0].n).toBeGreaterThanOrEqual(fore)
+  }, 60_000)
+})

@@ -30,6 +30,11 @@ describe('plaggtyp', () => {
     expect(plaggtyp(sak('Ullsockor', 'strumpor'))).toBe('strumpor')
   })
 
+  it('delar underkläderna i kalsonger, trosor och bh, och linnena hör till underställen', () => {
+    const saker = [sak('Sport-bh', 'bh'), sak('Trosor', 'trosor'), sak('Boxer', 'underklader'), sak('Ullinne', 'understall')]
+    expect(grupperaKlader(saker).map((g) => g.etikett)).toEqual(['Underställ', 'Kalsonger', 'Trosor', 'Bh och sport-bh'])
+  })
+
   it('delar huvudbonaderna i mössor, kepsar och hattar, buffar och pannband', () => {
     const saker = [sak('Buff', 'buff'), sak('Solhatt', 'keps'), sak('Mössa', 'huvudbonad'), sak('Pannband', 'pannband')]
     expect(grupperaKlader(saker).map((g) => g.etikett)).toEqual(['Mössor', 'Kepsar och hattar', 'Buffar och halsvärmare', 'Pannband'])

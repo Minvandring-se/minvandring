@@ -363,8 +363,9 @@ export const MEMBRANLAGER = ['2', '2,5', '3'] as const
 /** Syntet är vadderade mellanlager som Polartec Alpha och PrimaLoft Active. Fleece räknas för sig. */
 export const MELLANLAGERMATERIAL = ['fleece', 'ull', 'syntet', 'blandat'] as const
 export const MELLANLAGERPLAGG = ['troja', 'jacka', 'vast'] as const
-export const UNDERSTALLSMATERIAL = ['ull', 'syntet', 'blandat'] as const
-export const UNDERSTALLSPLAGG = ['langarmad', 'kortarmad', 'byxor'] as const
+/** Bomull och viskos (också bambu, modal och lyocell) finns bland linnena. */
+export const UNDERSTALLSMATERIAL = ['ull', 'syntet', 'blandat', 'bomull', 'viskos'] as const
+export const UNDERSTALLSPLAGG = ['langarmad', 'kortarmad', 'linne', 'byxor'] as const
 /** T-shirt är kortärmad, långärmad är en tröja utan krage (även med huva), skjorta har krage och knappar. */
 export const TROJPLAGG = ['tshirt', 'langarmad', 'skjorta'] as const
 /** Annat är till exempel ren bomull, lyocell (TENCEL) och hampa. */
@@ -432,7 +433,7 @@ const MELLANLAGER: Egenskap[] = [
   { nyckel: 'tyg', etikett: 'Tyg', sort: 'text' },
 ]
 
-/** Underställ: tröjor och byxor närmast kroppen. Tygvikten (till exempel 150, 200 eller 250 g/m² för merino) säger hur varmt det är. */
+/** Underställ: tröjor, linnen och byxor närmast kroppen. Tygvikten (till exempel 150, 200 eller 250 g/m² för merino) säger hur varmt det är. */
 const UNDERSTALL: Egenskap[] = [
   ...PLAGG,
   { nyckel: 'material', etikett: 'Material', sort: 'val', val: UNDERSTALLSMATERIAL, forJamforelse: true, viktig: true },
@@ -466,7 +467,7 @@ const BYXOR: Egenskap[] = [
 ]
 
 /** Kalsonger är också boxer och briefs, annat till exempel långkalsonger som inte säljs som underställ. */
-export const UNDERKLADESPLAGG = ['kalsonger', 'trosor', 'bh', 'linne', 'annat'] as const
+export const UNDERKLADESPLAGG = ['kalsonger', 'trosor', 'bh', 'annat'] as const
 /** Låg slutar under fotknölen, mellan ovanför (crew) och knä vid knät. */
 export const STRUMPHOJDER = ['lag', 'mellan', 'kna'] as const
 /** Hur mycket stoppning strumpan har, som tillverkaren anger den (light, medium, heavy cushion). */
@@ -483,7 +484,7 @@ export const LAGERSKOTYPER = ['sandal', 'lagersko', 'toffel', 'annat'] as const
  */
 export const UNDERKLADESMATERIAL = ['ull', 'syntet', 'bomull', 'viskos', 'blandat', 'annat'] as const
 
-/** Kalsonger, trosor, bh och linnen, både för friluftsliv och vanliga. Vikten gäller ett plagg, även när det säljs i flerpack. */
+/** Kalsonger, trosor och bh, i var sin underkategori, både för friluftsliv och vanliga. Vikten gäller ett plagg, även när det säljs i flerpack. */
 const UNDERKLADER: Egenskap[] = [
   ...PLAGG,
   { nyckel: 'plagg', etikett: 'Plagg', sort: 'val', val: UNDERKLADESPLAGG, forJamforelse: true, viktig: true },
@@ -551,7 +552,7 @@ const KANGOR: Egenskap[] = [
 ]
 
 /** Underkategorier med kläder, där vikten gäller en viss storlek. */
-const KLADER: readonly string[] = ['understall', 'mellanlager', 'isolering', 'vindklader', 'regnklader', 'byxor', 'trojor', 'underklader', 'strumpor', 'handskar', 'kangor', 'lagerskor']
+const KLADER: readonly string[] = ['understall', 'mellanlager', 'isolering', 'vindklader', 'regnklader', 'byxor', 'trojor', 'underklader', 'trosor', 'bh', 'strumpor', 'handskar', 'kangor', 'lagerskor']
 
 /** Är underkategorin kläder, där vikten gäller en viss storlek och kön? */
 export function arKlader(underkategori: string | null | undefined): boolean {
@@ -650,6 +651,12 @@ function sovsacksregler(e: Record<string, unknown>): string[] {
   return fel
 }
 
+/** Plagget måste höra till underkategorin, så att en bh inte hamnar bland kalsongerna i katalogen. */
+function plaggregel(...tillatna: (typeof UNDERKLADESPLAGG)[number][]) {
+  return ({ plagg }: Record<string, unknown>): string[] =>
+    saknas(plagg) || (tillatna as unknown[]).includes(plagg) ? [] : [`plagg: ska vara ${tillatna.join(' eller ')} i den här underkategorin`]
+}
+
 /** Typen måste höra till underkategorin, så att en keps inte hamnar bland mössorna i katalogen. */
 function typregel(...typer: (typeof HUVUDBONADER)[number][]) {
   return ({ typ }: Record<string, unknown>): string[] =>
@@ -687,6 +694,8 @@ export const EGENSKAPER: Partial<Record<UnderkategoriNyckel, Egenskap[]>> = {
   byxor: BYXOR,
   trojor: TROJOR,
   underklader: UNDERKLADER,
+  trosor: UNDERKLADER,
+  bh: UNDERKLADER,
   strumpor: STRUMPOR,
   huvudbonad: HUVUDBONAD,
   keps: HUVUDBONAD,
@@ -715,6 +724,9 @@ const REGLER: Partial<Record<UnderkategoriNyckel, (egenskaper: Record<string, un
   stavar: stavregler,
   pannlampa: lampregler,
   isolering: isoleringsregler,
+  underklader: plaggregel('kalsonger', 'annat'),
+  trosor: plaggregel('trosor'),
+  bh: plaggregel('bh'),
   huvudbonad: typregel('mossa', 'annat'),
   keps: typregel('keps', 'hatt'),
   buff: typregel('buff'),

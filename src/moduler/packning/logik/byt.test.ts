@@ -22,6 +22,13 @@ const annat = rad({ id: 'annat', namn: 'Annat', produkt_id: null, vikt_g: 5000 }
 const starta = (r: PackradRad, min?: PackstatusRad) => startvikter(viktrader([annat, r], min ? [min] : []), [{ id: 'jag', typ: 'person', matandel: null }], new Map([['jag', 700]])).get('jag')!
 
 describe('alternativen att byta till', () => {
+  it('är både kalsonger och trosor på raden Underkläder ur en startmall', () => {
+    const behov = rad({ namn: 'Underkläder', kategori: 'klader', underkategori: 'underklader', produkt_id: null, vikt_g: null })
+    const klader = (id: string, underkategori: string) => sak({ id, namn: id, kategori: 'klader', underkategori })
+    const v = bytesval([klader('boxer', 'underklader'), klader('trosor', 'trosor'), klader('bh', 'bh')], behov, undefined, null)
+    expect(v.sammaSort.map((x) => x.sak.id)).toEqual(['boxer', 'trosor'])
+  })
+
   it('är samma sort, lättast först och utan vikt sist, utan saken jag har nu', () => {
     const v = bytesval([utan, nallo, anjan, tarp, enan, sak({ id: 'x', kategori: 'sova' })], rad(), undefined, starta(rad()))
     expect(v.sammaSort.map((x) => [x.sak.id, x.skillnad])).toEqual([['enan', -600], ['nallo', 600], ['utan', null]])

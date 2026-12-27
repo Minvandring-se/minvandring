@@ -92,9 +92,12 @@ export function medGas(forslag: readonly Forslag[], personer: number, dagar: num
   return forslag.map((f) => (f.underkategori === 'bransle' ? { ...f, namn, hjalp, ...(vikt === null ? {} : { vikt_g: vikt }) } : f))
 }
 
-/** Är två underkategorier samma sort? Brännare och kompletta kök är det. */
+/** Underkategorier som går att byta mot varandra utan att vara dubbletter: raden Underkläder gäller båda. */
+const BYTS_MOT: Record<string, string> = { trosor: 'underklader' }
+
+/** Är två underkategorier samma sort? Brännare och kompletta kök är det, och kalsonger och trosor. */
 export function sammaSort(a: string, b: string): boolean {
-  return sortFor(a) === sortFor(b)
+  return sortFor(BYTS_MOT[a] ?? a) === sortFor(BYTS_MOT[b] ?? b)
 }
 
 function sortFor(underkategori: string): string {
