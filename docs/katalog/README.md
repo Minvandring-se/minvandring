@@ -35,6 +35,7 @@ Filerna här ligger medvetet utanför `supabase/katalog/`, så att `npm run kata
 | Mössor och kepsar | ✓ 2026-12-26 (delvis) | ✓ 2026-12-26 (delvis) | ✓ 2026-12-26 (delvis) | ✓ 2026-12-26 (delvis) | ✓ 2026-12-26 (delvis) |
 | Handskar och vantar | ✓ 2026-12-27 | ✓ 2026-12-27 (delvis) | ✓ 2026-12-27 | ✓ 2026-12-27 (delvis) | ✓ 2026-12-27 |
 | Kängor (Hanwag hos tillverkaren 2026-11-28, Salomon, Merrell och Meindl 2026-11-29) | ✓ 2026-12-05 | ✓ 2026-12-05, 2026-12-11 (resten) | ✓ 2026-12-05 | ✓ 2026-12-05 | ✓ 2026-12-05 |
+| Lägerskor och sandaler | ✓ 2026-12-27 (delvis) | ✓ 2026-12-27 (delvis) | ✓ 2026-12-27 (delvis) | ✓ 2026-12-27 (delvis) | ✓ 2026-12-27 (delvis) |
 
 Powerbanks och flaskor har gåtts igenom direkt hos tillverkarna 2026-11-27: NITECORE och BioLite (powerbanks) och HydraPak (flaskor och vattensäckar), samt Therm-a-Rest och NEMO (kuddar och sittunderlag). Byxor har gåtts igenom hos Fjällräven, Lundhags, Tierra, Haglöfs och Norrøna 2026-11-28, och kängor hos Hanwag samma dag. LOWA:s kängor hämtades från Outnorth 2026-11-29 och rättades mot LOWA:s egna sidor 2026-12-23, liksom La Sportivas. Salomon, Merrell och Meindl gicks igenom hos tillverkarna samma dag. Tröjor och byxor som lämnades ute i rundorna 2026-12-09 och 2026-12-13–14 för att vikten saknades gicks igenom på nytt 2026-12-22.
 
@@ -118,3 +119,7 @@ Katadyn Gravity BeFree 3,0 l (vattenrening, inte stavar): tillverkarens produktb
 | Framgår inte, räknas som en sko och dubblas | Alfa (utom Munro), adidas, Altra, Crispi, Dolomite, Haglöfs, Halti, HOKA, INOV8, Jack Wolfskin, Joe Nimble, Lundhags, Mammut och Topo Athletic. Lundhags viktguide säger "Vikt per känga" men anger andra tal än produktsidorna, så de modeller där talen skiljer sig är utelämnade. |
 
 **Undantag för LOWA** (beslut av grundarna 2026-12-23): LOWA:s amerikanska sida anger vikten per sko ("Single Shoe") och dubblas. Den brittiska sidan (lowa.co.uk) skriver inte vad vikten gäller, men för de flesta modeller som finns på båda sidorna är den dubbelt så stor som den amerikanska. Den räknas därför som ett par och dubblas inte. Finns bara den brittiska vikten får raden ingen nivå. Säger sidorna olika behålls butikens vikt, och båda talen står i kommentaren.
+
+**Lägerskor och sandaler** följer samma regler (2026-12-27). Lästa på tillverkarnas sidor: Teva ("Half Pair Weight", US 9 och US 7), Arc'teryx och Merrell ("Half pair weight") anger en sko och dubblas. Rab ("Size M, pair") anger ett par. Enligt underlaget, men inte lästa vid granskningen: OOFOS och Baffin anger ett par, och The North Face anger ett par på de europeiska sidorna och en sko på de nordamerikanska.
+
+**Undantag för lätta lägerskor** (beslut av grundarna 2026-12-27): säger sidan inte vad vikten gäller, och en sko knappast kan väga så mycket, räknas vikten som ett par och dubblas inte. Det gäller Exped Camp Booty och Camp Slipper, Fjällräven Expedition Down Booties, Halti Lago 3, Route 2 och Seili, Helsport Pro Camp Slippers, Kamik Nova, Nordisk Mos Down Slippers och Outdoor Research Tundra Trax Booties. Raderna får ingen nivå.
