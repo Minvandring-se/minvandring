@@ -2,8 +2,23 @@
 import { atareFor, barkolumner, fordela, rattPerPortion, turportioner, vemBarVad, type Barrad, type Matdag, type Matdata } from './mat'
 import { formateraVikt } from '@/lib/viktformat'
 
-/** Id:t på Vem bär maten på fliken Packning, som statusraden i matfliken leder till. */
-export const VEM_BAR_MATEN = 'vem-bar-maten'
+/** Parametern som öppnar Vem bär maten på fliken Packning. */
+export const BAR_MATEN_PARAM = 'barmat'
+
+/** Den äldre länken till Vem bär maten, som skrivs om till parametern. */
+export const VEM_BAR_MATEN = '#vem-bar-maten'
+
+/** Adressen till Vem bär maten, från turens flik Packning: "/tur/1/packning?lage=planera&barmat=1". */
+export function vemBarMatenAdress(packning: string): string {
+  return `${packning}?lage=planera&${BAR_MATEN_PARAM}=1`
+}
+
+/** Läget på raden Vem bär maten under packlistan: "3 rätter utan bärare", samma antal som i matfliken. */
+export function barlage(data: Pick<Matdata, 'ratter' | 'ingredienser' | 'maltider' | 'turmat'>, dagar: readonly Matdag[]): { text: string; varning: boolean } {
+  const saknar = ingenBar(data, dagar).length
+  if (saknar > 0) return { text: saknar === 1 ? '1 rätt utan bärare' : `${saknar} rätter utan bärare`, varning: true }
+  return { text: vemBarVad(data, dagar).length > 0 ? 'All mat har en bärare' : 'Inga rätter i matplanen än', varning: false }
+}
 
 /**
  * Det som ingen bär än och som har något att bära: påsar och rätter med ingredienser, i måltiderna på turens dagar

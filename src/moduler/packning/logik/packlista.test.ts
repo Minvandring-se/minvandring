@@ -6,6 +6,8 @@ import {
   tyngstForst,
   visadRadvikt,
   medGas,
+  bandvikt,
+  behovstext,
   detSomSaknas,
   dubbletter,
   dubblettSvar,
@@ -104,27 +106,29 @@ describe('det som saknas, på raden ovanför listan', () => {
   const tvaKok = dubbletter([rad({ underkategori: 'brannare', bars_av: 'anna' }), rad({ underkategori: 'komplett_kok', bars_av: 'oscar' })])
 
   it('är tom när inget saknas', () => {
-    expect(detSomSaknas([], [], [])).toBeNull()
+    expect(detSomSaknas([], [])).toBeNull()
   })
 
-  it('visar först en gemensam sak som ingen tar med, och räknar resten utan förslagen', () => {
-    expect(detSomSaknas([filter, karta], tvaKok, FORSLAG_GEMENSAMT)).toEqual({ typ: 'barare', text: 'Ingen tar med Vattenfilter', rad: filter, mer: 'Visa 2 till' })
+  it('visar först en gemensam sak som ingen tar med, och räknar resten', () => {
+    expect(detSomSaknas([filter, karta], tvaKok)).toEqual({ typ: 'barare', text: 'Ingen tar med Vattenfilter', rad: filter, mer: 'Visa 2 till' })
+    expect(detSomSaknas([filter], [])).toMatchObject({ mer: null })
   })
 
-  it('leder till förslagen när saken är den enda utan bärare, och ingenstans när inget mer finns', () => {
-    expect(detSomSaknas([filter], [], FORSLAG_GEMENSAMT)).toMatchObject({ mer: 'Visa förslag' })
-    expect(detSomSaknas([filter], [], [])).toMatchObject({ mer: null })
+  it('frågar sedan om dubbletten', () => {
+    expect(detSomSaknas([], tvaKok)).toEqual({ typ: 'dubblett', text: 'Kök: 2 i listan. Behövs båda?' })
   })
 
-  it('frågar sedan om dubbletten, och visar sist förslagen', () => {
-    expect(detSomSaknas([], tvaKok, FORSLAG_GEMENSAMT)).toEqual({ typ: 'dubblett', text: 'Kök: 2 i listan. Behövs båda?' })
-    expect(detSomSaknas([], [], FORSLAG_GEMENSAMT)).toEqual({ typ: 'forslag', text: 'Saknas i listan: tält, kök, gas och 4\u00a0till' })
+  it('samlas i en rad under listan', () => {
+    expect(behovstext(0, 0, [])).toBeNull()
+    expect(behovstext(0, 0, FORSLAG_GEMENSAMT)).toBe('Saknas i listan: tält, kök, gas och 4\u00a0till')
+    expect(behovstext(2, 1, FORSLAG_GEMENSAMT)).toBe('2 saker utan bärare, 1 möjlig dubblett och 7 förslag')
+    expect(behovstext(1, 0, [])).toBe('1 sak utan bärare')
   })
 
   it('räknar upp få förslag, utan gasens patroner', () => {
     const tva = medGas(FORSLAG_GEMENSAMT.filter((f) => ['bransle', 'filter'].includes(f.underkategori)), 2, 5)
     expect(tva[0].namn).toMatch(/^Gas, /)
-    expect(detSomSaknas([], [], tva)).toMatchObject({ text: 'Saknas i listan: gas och vattenfilter' })
+    expect(behovstext(0, 0, tva)).toBe('Saknas i listan: gas och vattenfilter')
   })
 })
 
@@ -201,6 +205,13 @@ describe('tyngst först', () => {
     expect(visadRadvikt(tung, status, 'anna')).toBe(500)
     expect(tyngstForst([tung, lika], status, 'anna')).toEqual([lika, tung])
     expect(tyngstForst([tung, lika], status, 'oscar')).toEqual([tung, lika])
+  })
+
+  it('räknar ihop bandets vikt, med minst när en vikt saknas', () => {
+    expect(bandvikt([tung], new Map(), 'anna')).toBeNull()
+    expect(bandvikt([utan, utan], new Map(), 'anna')).toBeNull()
+    expect(bandvikt([tung, utan], new Map(), 'anna')).toMatch(/^minst /)
+    expect(bandvikt([tung, noll], new Map(), 'anna')).not.toMatch(/minst/)
   })
 
   it('läser valet ur adressen, och allt annat är per kategori', () => {

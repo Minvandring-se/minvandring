@@ -4,16 +4,14 @@ import { vantarText } from '@/moduler/packning/logik/bockar'
 
 export type Packningslage = 'planera' | 'packa'
 
-/** Vad läget är till för, under valet. */
-const LAGESTEXT: Record<Packningslage, string> = {
-  planera: 'Välj vad som ska med och se vikten.',
-  packa: 'Bocka av det du lägger i ryggsäcken.',
-}
-
-/** Raden under valet av läge. Väntar bockar på nät säger den det i stället, så att listan inte flyttar sig när man bockar av. */
-export function lagesrad(lage: Packningslage, vantar: number, utanNat: boolean): string {
-  if (lage === 'planera' && utanNat) return 'Utan nät kan du bocka av i Packa, men inte ändra listan.'
-  return vantar > 0 ? vantarText(vantar) : LAGESTEXT[lage]
+/**
+ * Raden under valet av läge, eller null när inget behöver sägas. Den visas så snart nätet saknas, innan något har
+ * bockats av, så att listan inte flyttar sig när man bockar av.
+ */
+export function lagesrad(lage: Packningslage, vantar: number, utanNat: boolean): string | null {
+  if (lage === 'planera') return utanNat ? 'Utan nät kan du bocka av i Packa, men inte ändra listan.' : null
+  if (vantar > 0) return vantarText(vantar)
+  return utanNat ? 'Utan nät sparas det du bockar av på telefonen.' : null
 }
 
 /** Parametern i adressen, till exempel ?lage=packa. */
@@ -22,8 +20,8 @@ export const LAGE_PARAM = 'lage'
 const nyckel = (turId: string) => `minvandring-packlage-${turId}`
 
 /**
- * Läget som visas: det i adressen, annars det man valde senast i turen på den här enheten, annars Planera. En länk till
- * en plats på sidan (#vem-bar-maten) leder till något som bara finns i Planera.
+ * Läget som visas: det i adressen, annars det man valde senast i turen på den här enheten, annars Planera. En äldre
+ * länk till en plats på sidan (#vem-bar-maten) leder till något som bara finns i Planera.
  */
 export function valtLage(param: string | null, hash: string, sparat: Packningslage | null): Packningslage {
   if (param === 'packa' || param === 'planera') return param

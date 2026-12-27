@@ -5,9 +5,12 @@ import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Angrarad } from '@/components/app/Angrarad'
 import { Laddfel } from '@/components/app/Laddfel'
 import { SparatNotis } from '@/components/app/SparatNotis'
+import { Gasbehov } from '@/moduler/packning/komponenter/Gasbehov'
 import { Gruppbehov } from '@/moduler/packning/komponenter/Gruppbehov'
 import { LaggTillFranMall } from '@/moduler/packning/komponenter/LaggTillFranMall'
 import { LaggTillUtrustning } from '@/moduler/packning/komponenter/LaggTillUtrustning'
+import type { Merrad } from '@/moduler/packning/komponenter/Merrader'
+import { Packlistval } from '@/moduler/packning/komponenter/Packlistval'
 import { PackaVy } from '@/moduler/packning/komponenter/PackaVy'
 import { PlaneraVy, type Packpanel } from '@/moduler/packning/komponenter/PlaneraVy'
 import { useProvaIgen, useUppkopplad } from '@/hooks/useUppkopplad'
@@ -16,6 +19,8 @@ import { hamtaKoppling } from '@/moduler/packning/hookar/kopplingar'
 import { useBockar } from '@/moduler/packning/hookar/useBockar'
 import { alltidMedNyckel, antalAndringar, arBockad, bockfelText, medBockar } from '@/moduler/packning/logik/bockar'
 import { LAGE_PARAM, lagesrad, lasPacklage, sparaPacklage, valtLage, type Packningslage } from '@/moduler/packning/logik/packlage'
+import { gaslage } from '@/moduler/packning/logik/gaslage'
+import { packadtext } from '@/moduler/packning/logik/radandring'
 import { privataVikter } from '@/moduler/packning/logik/alltidMed'
 import { ViktPanel, type Matlage } from '@/moduler/packning/komponenter/ViktPanel'
 import { tyngst } from '@/moduler/packning/logik/vikt'
@@ -28,7 +33,8 @@ import { listnamn } from '@/moduler/utrustning'
 import { useTur, viktPerDeltagare, kanAndra as rollKanAndra } from '@/moduler/turer'
 import { Button } from '@/components/ui/button'
 import { Delval, type Del } from '@/components/ui/delval'
-import { harReservmat, matdagar, matviktPerDeltagare, useMatplan } from '@/moduler/mat'
+import { Panel } from '@/components/ui/panel'
+import { BAR_MATEN_PARAM, barlage, harReservmat, matdagar, matviktPerDeltagare, useMatplan, VEM_BAR_MATEN, VemBarMaten } from '@/moduler/mat'
 import {
   dubbletterBehovs,
   laggTillNyaRader,
@@ -43,6 +49,7 @@ import {
   type Packlista,
 } from '@/moduler/packning/hookar/usePacklista'
 import {
+  behovstext,
   detSomSaknas,
   dubbletter,
   iPacklistan,
@@ -50,6 +57,7 @@ import {
   medGas,
   packat,
   packradFranForslag,
+  somPackar,
   statusKarta,
   statusnyckel,
   tolkaPackordning,
@@ -121,12 +129,15 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
   const { rader } = lista
   const status = useMemo(() => medBockar(lista.status, bockar, hamtad, tur.id, rader, mittId), [lista.status, bockar, hamtad, tur.id, rader, mittId])
   const dagar = useMemo(() => matdagar(tur.dagar, tur.reservdagar), [tur.dagar, tur.reservdagar])
-  // Det gruppen behöver öppnas från raden ovanför listan och står i adressen, så att bakåtknappen stänger.
+  // Det gruppen behöver öppnas från packlistan och står i adressen, så att bakåtknappen stänger.
   const behov = useDetaljParam('saknas')
   // Saken som är öppen i Planera. Finns den inte kvar, till exempel när någon tog bort den, visas ingen panel.
   const radParam = useDetaljParam('rad')
   // Vikterna, från startvikten i Planera. Öppnas en sak därifrån går bakåtknappen tillbaka till vikterna.
   const viktParam = useDetaljParam('vikt')
+  // Raderna under listan. Matfliken leder också till Vem bär maten.
+  const barmat = useDetaljParam(BAR_MATEN_PARAM)
+  const gas = useDetaljParam('gas')
   // Läget står i adressen, och valet sparas per tur på enheten. Utan något att packa finns bara Planera.
   const [parametrar, setParametrar] = useSearchParams()
   const { hash, state } = useLocation()
@@ -184,6 +195,19 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
       }))
   }, [rader, status, statusMap, deltagare, matvikt, sparadeVikter, mittId, alltidMedITur.lage, egnaSaker, packadeEgna])
 
+  // En äldre länk till platsen på sidan öppnar panelen.
+  useEffect(() => {
+    if (hash !== VEM_BAR_MATEN) return
+    setParametrar(
+      (p) => {
+        p.set(LAGE_PARAM, 'planera')
+        p.set(BAR_MATEN_PARAM, '1')
+        return p
+      },
+      { replace: true },
+    )
+  }, [hash, setParametrar])
+
   async function gor(atgard: () => Promise<boolean>, feltext = FELTEXT): Promise<boolean> {
     setFel(null)
     setSparar(true)
@@ -197,7 +221,7 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
   const dubblett = dubbletter(rader)
   const ingenTarMed = utanBarare(rader)
   const forslag = medGas(forslagSomSaknas(rader), antalPersoner, dagar.length, vinter)
-  const saknas = utanNat ? null : detSomSaknas(ingenTarMed, dubblett, kanAndra ? forslag : [])
+  const saknas = utanNat ? null : detSomSaknas(ingenTarMed, dubblett)
   const taMed = (r: PackradRad) => gor(() => taMedGemensam(r.id, true), TAMED_FEL)
 
   /** Byter ett val i adressen utan ett nytt steg i historiken, som filter på andra sidor. */
@@ -236,6 +260,20 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
   // Från xl står vikterna bredvid listan och behöver ingen panel.
   const bred = useMinBredd(80)
   const matinfo: { mat: Matlage; reservmat: boolean } = { mat: matlage, reservmat: matplan !== null && harReservmat(matplan, dagar) }
+  const gastext = gaslage(antalPersoner, dagar.length, vinter)
+  const behover = utanNat ? null : behovstext(ingenTarMed.length, dubblett.length, kanAndra ? forslag : [])
+  const barrad = matplan
+    ? barlage(matplan, dagar)
+    : { text: mat.lage.lage === 'laddar' ? 'Matplanen hämtas' : utanNat ? 'Visas när du har nät' : 'Matplanen gick inte att hämta', varning: false }
+  // Utan vandringsdagar finns ingen matplan att bära.
+  const merrader: Merrad[] = [
+    ...(dagar.length > 0 ? [{ nyckel: 'maten', namn: 'Vem bär maten', ...barrad, onOppna: matplan || (mat.lage.lage === 'fel' && !utanNat) ? () => barmat.oppna('1') : undefined }] : []),
+    ...(gastext ? [{ nyckel: 'gas', namn: 'Gas till köket', text: gastext, onOppna: () => gas.oppna('1') }] : []),
+    ...(behover ? [{ nyckel: 'behov', namn: 'Det gruppen behöver', text: behover, varning: ingenTarMed.length > 0 || dubblett.length > 0, onOppna: visaBehov }] : []),
+    ...(rader.length > 0 && mittId && !utanNat
+      ? [{ nyckel: 'packlistor', namn: 'Packlistor', text: kanAndra ? 'Hämta en, eller spara den här' : 'Spara den här till nästa tur', onOppna: () => setPanel({ typ: 'packlistor' }) }]
+      : []),
+  ]
   const feltext = fel ?? (bockfel.length > 0 ? bockfelText(bockfel) : null)
 
   return (
@@ -243,7 +281,7 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
       {kanPacka && (
         <div className="space-y-1.5">
           <Delval etikett="Läge" delar={LAGEN} vald={lage} onValj={bytLage} />
-          <p role="status" className="px-1 text-sm text-muted-foreground">{lagesrad(lage, antalAndringar(vantar), utanNat)}</p>
+          <p role="status" className="px-1 text-sm text-muted-foreground empty:hidden">{lagesrad(lage, antalAndringar(vantar), utanNat)}</p>
         </div>
       )}
       {/* Det kan vara mediciner, så det sparas aldrig på telefonen. */}
@@ -267,18 +305,15 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
           namn={namn}
           mittId={mittId}
           kanAndra={kanAndra}
-          utanNat={utanNat}
           sparar={sparar}
           personvikter={personvikter}
-          mat={mat}
-          dagar={dagar}
-          vinter={vinter}
           egnaSaker={egnaSaker ?? []}
           saknas={saknas}
           onTaMed={taMed}
           onOppnaRad={oppnaRad}
           bred={bred}
           matinfo={matinfo}
+          merrader={merrader}
           ordning={tolkaPackordning(parametrar.get('ordning'))}
           onOrdning={(o) => bytParam('ordning', o === 'tyngst' ? o : null)}
           onVisaBehov={visaBehov}
@@ -331,6 +366,30 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
         <ViktPanel personer={personvikter} {...matinfo} onOppnaRad={oppnaRad} onStang={viktParam.stang} />
       )}
 
+      {barmat.id && lage === 'planera' && dagar.length > 0 && (
+        <Panel etikett="Vem bär maten" onStang={barmat.stang} rubrik={<h2 className="text-2xl">Vem bär maten</h2>}>
+          {matplan ? (
+            <VemBarMaten
+              plan={matplan}
+              dagar={dagar}
+              laddaOm={mat.laddaOm}
+              // Utrustningen är basvikten och förbrukningen, med det gemensamma och Alltid med, men utan maten.
+              utrustning={new Map(personvikter.map((p) => [p.id, { gram: p.vikt.bas + p.vikt.forbrukas, saknas: p.vikt.saknas }]))}
+            />
+          ) : mat.lage.lage === 'laddar' ? (
+            <Laddar text="Hämtar matplanen">
+              <Skelett className="h-48 rounded-yta" />
+            </Laddar>
+          ) : utanNat ? (
+            <p className="text-sm text-muted-foreground">Vem som bär maten visas när du har nät.</p>
+          ) : (
+            <Laddfel vad="matplanen" onForsokIgen={mat.laddaOm} />
+          )}
+        </Panel>
+      )}
+
+      {gas.id && lage === 'planera' && gastext && <Gasbehov personer={antalPersoner} dagar={dagar.length} vinter={vinter} onStang={gas.stang} />}
+
       {oppenRad && (
         <RadPanel
           rad={oppenRad}
@@ -342,6 +401,7 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
           utanNat={utanNat}
           sparar={sparar}
           fel={fel}
+          packat={packadtext(somPackar(oppenRad, deltagare).filter((id) => statusMap.get(statusnyckel(oppenRad.id, id))?.packad).length, somPackar(oppenRad, deltagare).length)}
           onSpara={async (andring) => {
             // Utan ändringar finns inget att spara, och då stängs panelen direkt.
             if (Object.keys(andring).length === 0 || (await gor(() => sparaVemandring(oppenRad.id, medSaken(oppenRad, andring, (id) => statusMap.get(statusnyckel(oppenRad.id, id))))))) radParam.stang()
@@ -400,6 +460,10 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
             return true
           }}
         />
+      )}
+
+      {panel?.typ === 'packlistor' && (
+        <Packlistval onHamta={kanAndra ? () => setPanel({ typ: 'fran-mall' }) : undefined} onSpara={() => setPanel({ typ: 'spara-mall' })} onStang={() => setPanel(null)} />
       )}
 
       {panel?.typ === 'fran-mall' && <LaggTillFranMall turId={tur.id} sist={Math.max(0, ...rader.map((r) => r.sortering))} onTillagd={laddaOm} onStang={() => setPanel(null)} />}

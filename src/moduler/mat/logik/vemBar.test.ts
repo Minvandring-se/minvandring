@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ALLA_DELAR, matdagar, platsText, vemBarVad, type Matdata } from './mat'
 import { matviktPerBarare } from './handlingslista'
-import { barradVikt, fordelaJamnt, ingenBar, lattast, medBarare, personviktText, viktPerPerson } from './vemBar'
+import { barlage, barradVikt, fordelaJamnt, ingenBar, lattast, medBarare, personviktText, vemBarMatenAdress, viktPerPerson } from './vemBar'
 import type { Ingrediens, Maltid, Maltidsrad, Ratt, Turmatrad, Vara } from '@/lib/typer'
 
 const ratt = (id: string, extra: Partial<Ratt> = {}): Ratt => ({ id, namn: id, matprodukt_id: null, ansvarig: null, klart: false, ...extra })
@@ -33,6 +33,22 @@ describe('ingenBar', () => {
 
   it('räknar inte rader på dagar som inte längre finns i turen', () => {
     expect(ingenBar(data({ maltider: [rad('x', 5, 'lunch', 'gryta')], turmat: [] }), dagar)).toEqual([])
+  })
+})
+
+describe('raden Vem bär maten', () => {
+  it('räknar samma rätter som listan Ingen bär än', () => {
+    expect(barlage(data(), dagar)).toEqual({ text: '2 rätter utan bärare', varning: true })
+    expect(barlage(data({ turmat: [] }), dagar)).toEqual({ text: '1 rätt utan bärare', varning: true })
+  })
+
+  it('säger att all mat har en bärare, eller att planen är tom', () => {
+    expect(barlage(data({ maltider: [rad('m5', 2, 'lunch', 'gryta', 'erik')], turmat: [] }), dagar)).toEqual({ text: 'All mat har en bärare', varning: false })
+    expect(barlage(data({ maltider: [], turmat: [] }), dagar)).toEqual({ text: 'Inga rätter i matplanen än', varning: false })
+  })
+
+  it('öppnas från matfliken i Planera', () => {
+    expect(vemBarMatenAdress('/tur/1/packning')).toBe('/tur/1/packning?lage=planera&barmat=1')
   })
 })
 

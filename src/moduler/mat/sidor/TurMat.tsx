@@ -24,7 +24,7 @@ import type { Varuandring } from '@/moduler/mat/komponenter/Varupanel'
 import { HelaTuren } from '@/moduler/mat/komponenter/HelaTuren'
 import { LaggTillHelaTuren } from '@/moduler/mat/komponenter/LaggTillHelaTuren'
 import { helaTurenPaDagen, helaTurensEnergi, LAGETEXT, SNACKS_OCH_FIKA, type Snabbval } from '@/moduler/mat/logik/helaTuren'
-import { ingenBar, VEM_BAR_MATEN } from '@/moduler/mat/logik/vemBar'
+import { ingenBar, vemBarMatenAdress } from '@/moduler/mat/logik/vemBar'
 import { useDetaljParam } from '@/hooks/useDetaljParam'
 import type { Kostinfo } from '@/moduler/mat/logik/kost'
 import { kostinfoForVara } from '@/moduler/mat/logik/varukatalog'
@@ -369,7 +369,7 @@ function Matplanvy({ plan, dagar, laddaOm, planerade }: { plan: Matplan; dagar: 
               },
               (dag) => datum(dag)?.split(' ')[0] ?? null,
             )}
-            packning={`${turdelAdress(tur.id, 'packning')}#${VEM_BAR_MATEN}`}
+            packning={vemBarMatenAdress(turdelAdress(tur.id, 'packning'))}
             planerade={planerade}
             onMal={gaTill}
           />

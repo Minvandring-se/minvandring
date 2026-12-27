@@ -29,6 +29,7 @@ export { Pasvy } from './komponenter/Pasvy'
 export { Receptvy } from './komponenter/Receptvy'
 // Används av packning.
 export { VemBarMaten } from './komponenter/VemBarMaten'
+export { BAR_MATEN_PARAM, barlage, VEM_BAR_MATEN } from './logik/vemBar'
 // Används av packning.
 export { formateraPatroner, gasbehov, patronforslag, patronvikt, PRIMUS_G } from './logik/bransle'
 export type { Arstid } from './logik/bransle'

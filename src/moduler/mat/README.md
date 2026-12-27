@@ -33,7 +33,7 @@ Alla delar (`maltider.alla_delar`, `ALLA_DELAR` och `barandelar` i `logik/mat.ts
 - `logik/kost.ts`: allergener och kostval, och `varningarForRatt`.
 - `logik/recept.ts` och `logik/receptkatalog.ts`: att kopiera ett recept till turen, och allergener och kost från kopplingarna.
 - `logik/skafferi.ts` och `logik/skafferiratter.ts`: vad man har hemma, och en rätt hemma i turen.
-- `logik/bransle.ts`: gasbehovet (`gasbehov`, `patronforslag`). Gas till köket visas på fliken Packning.
+- `logik/bransle.ts`: gasbehovet (`gasbehov`, `patronforslag`). Gas till köket öppnas på fliken Packning.
 - `logik/tips.ts`: tipsen under Matplanering, med källor.
 - `logik/*import.ts`: läser katalogernas CSV-filer och skriver seed-migreringarna.
 - `hookar/useMatplan.ts`: hämtar och sparar matplanen och lyssnar på Realtime.

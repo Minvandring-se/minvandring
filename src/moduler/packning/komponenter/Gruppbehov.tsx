@@ -10,7 +10,7 @@ import { hallIhop } from '@/lib/texter'
 
 /**
  * Det gruppen behöver gemensamt: frågor om dubbletter, gemensamma saker som ingen tar med ännu och förslag på det
- * en grupp brukar behöva. Öppnas från raden ovanför packlistan (Saknasrad) och står kvar medan man svarar.
+ * en grupp brukar behöva. Öppnas från bandet överst i packlistan (Saknasrad) och raden under den (Merrader), och står kvar medan man svarar.
  */
 export function Gruppbehov({
   dubbletter,

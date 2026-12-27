@@ -4,7 +4,7 @@ Packlistan i turen och vikten, och Packlistor: egna mallar och MinVandrings fär
 
 ## Sidor
 
-- `/tur/:id/packning`: packlistan i turen (`TurPackning`) i två lägen (`logik/packlage.ts`). Planera (`PlaneraVy`) har vem som bär vad, det gemensamma och vikten per deltagare, och Vem bär maten (`VemBarMaten` från mat) och Gas till köket (`Gasbehov`). Packa (`PackaVy`) har bockarna för det man själv ska packa.
+- `/tur/:id/packning`: packlistan i turen (`TurPackning`) i två lägen (`logik/packlage.ts`). Planera (`PlaneraVy`) har startvikten och listan med vem som bär vad, i smala kategoriband (`Kategoriband`, också i Packa och Lägg till utrustning). Raderna under listan (`Merrader`) säger läget och öppnar resten i en panel: Vem bär maten (`VemBarMaten` från mat, `?barmat=1`), Gas till köket (`Gasbehov`, `?gas=1`, texten i `logik/gaslage.ts`), Det gruppen behöver (`Gruppbehov`, `?saknas=1`) och Packlistor (`Packlistval`). Packa (`PackaVy`) har bockarna för det man själv ska packa.
 - `/packlistor`: Packlistor (`Packlistor`), ens egna mallar och MinVandrings listor.
 - `/packlistor/:id` och `/packlistor/minvandring/:id`: en lista (`Packlista`).
 
@@ -15,12 +15,12 @@ Packlistan i turen och vikten, och Packlistor: egna mallar och MinVandrings fär
 ## Det viktigaste
 
 - `logik/vikt.ts`: `packvikter`, `startvikter`, `basPerKategori` och `radvikt`, alltså basvikt, förbrukning och total startvikt per deltagare.
-- `logik/packlista.ts`: vem som bär en rad (`viktrader`, `statusKarta`, `packat`), `dubbletter`, `detSomSaknas` (raden ovanför listan, `komponenter/Saknasrad.tsx`, som öppnar `komponenter/Gruppbehov.tsx`) och `packradFranSak`.
+- `logik/packlista.ts`: vem som bär en rad (`viktrader`, `statusKarta`, `packat`), `dubbletter`, `detSomSaknas` (bandet överst i listan, `komponenter/Saknasrad.tsx`), `behovstext` (raden Det gruppen behöver under listan), `bandvikt` (vikten i kategoribandet) och `packradFranSak`.
 - `logik/packmallar.ts`: att spara och använda en mall (`tolkaMallnamn`, `mallraderFranForrad`).
 - `logik/startmallar.ts`: MinVandrings färdiga listor (`STARTMALLAR`, `startmallTillPackrader`).
 - `logik/alltidMed.ts`: Alltid med, `privataVikter` och `medPrivatVikt`. Listan under Inställningar är `komponenter/AlltidMedLista.tsx`, och gruppen i packlistan `komponenter/AlltidMedIPacklistan.tsx`.
 - `logik/viktfalt.ts`: `tolkaVikt`, att läsa en vikt som skrivs in.
-- `komponenter/Packsummering.tsx` och `komponenter/ViktPanel.tsx`: startvikten överst i Planera, och delarna, det tyngsta (`tyngst` i `logik/vikt.ts`) och basvikten per kategori. Från xl står det bredvid listan.
+- `komponenter/Packsummering.tsx` och `komponenter/ViktPanel.tsx`: startvikten överst i Planera, på samma rad som Lägg till, och delarna, det tyngsta (`tyngst` i `logik/vikt.ts`) och basvikten per kategori. Från xl står det bredvid listan.
 - Version och storlek (`versionstext` och `listnamn` från utrustning) visas under namnet i Planera, i väljaren och i panelerna. `iPacklistan` jämför produkten när både saken och raden har en.
 - `logik/byt.ts` och `komponenter/Bytlista.tsx`: byt en sak mot en annan ur förrådet, med skillnaden i vikt och Ångra (`useAngra` i `src/hooks/` och `Angrarad` i `src/components/app/`).
 - `komponenter/LaggTillUtrustning.tsx` och `logik/valdaSaker.ts`: välj ur förrådet med plus och minus på raden (`Antalsval`). Antalet man väljer följer med till raden, inte antalet i förrådet. Vem som tar med det väljs längst ner och gäller allt i samma omgång.
