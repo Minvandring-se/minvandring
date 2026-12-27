@@ -27,7 +27,7 @@ Skripten skriver inget om datan ser fel ut, till exempel om någon av de nio sto
 - **Toppar:** bara de med namn.
 - **Eldplatser, rastplatser, utsiktsplatser, vadställen och toaletter:** bara de inom 1 km från en led, eftersom de annars mest ligger vid vägar och i städer.
 
-Hämtat 2026-12-03: 3 354 leder och etapper, varav 291 leder att söka på, 2 575 stugor, 4 765 vindskydd och väderskydd, 2 853 tältplatser, 2 386 vatten, 3 697 eldplatser, 1 532 rastplatser, 30 183 toppar, 2 010 utsiktsplatser, 5 866 vadställen och 3 856 toaletter. Tillsammans 6 MB, 2,4 MB komprimerat.
+Hämtat 2026-12-03: 3 354 leder och etapper, varav 257 leder att söka på, 2 575 stugor, 4 765 vindskydd och väderskydd, 2 853 tältplatser, 2 386 vatten, 3 697 eldplatser, 1 532 rastplatser, 30 183 toppar, 2 010 utsiktsplatser, 5 864 vadställen och 3 856 toaletter. Tillsammans 6 MB, 2,4 MB komprimerat.
 
 ## Filerna
 

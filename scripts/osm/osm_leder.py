@@ -20,6 +20,7 @@ import gzip
 import json
 import math
 import os
+import re
 import sys
 import time
 
@@ -39,6 +40,10 @@ NIO = {
     "Bohusleden": ["Bohusleden"],
     "Skåneleden": ["Skåneleden"],
 }
+# Europalederna och Nordsjöleden, som har andra leder som sina delar. Samma mönster som EUROPALED i kartlagerimport.ts.
+EUROPALED = re.compile(
+    r"^(europ(ean|aled|aväg)|euroopan)\b|^E\d+\b|^connector\b|^north sea trail|^nordsjöleden|^nordsøstien", re.IGNORECASE
+)
 SKYDD = {"lean_to", "basic_hut", "weather_shelter"}
 STUGTAGGAR = [("tourism", "alpine_hut"), ("tourism", "wilderness_hut"), ("amenity", "shelter")]
 TOLERANS = 0.0001  # grader, ungefär 5-10 m, för förenklingen av lederna
@@ -96,13 +101,17 @@ def lednamn(t):
     return f"{t['from']} – {t['to']}" if t.get("from") and t.get("to") else None
 
 
+def ar_europaled(namn):
+    return bool(EUROPALED.search(namn or ""))
+
+
 def huvudleder(rel):
     """Namnet på leden som varje etapp hör till. En led i en led i en led får den yttersta som har ett namn."""
     foralder = {}
     for pid, p in rel.items():
         for barn in p["relationer"]:
             # Europalederna innehåller andra leder som sina delar, så en vanlig led går före.
-            if barn not in foralder or "uropean" in (lednamn(rel[foralder[barn]]["taggar"]) or ""):
+            if barn not in foralder or ar_europaled(lednamn(rel[foralder[barn]]["taggar"])):
                 foralder[barn] = pid
     ut = {}
     for rid in rel:
@@ -110,7 +119,7 @@ def huvudleder(rel):
         while p is not None and p not in sedda:
             sedda.add(p)
             n = lednamn(rel[p]["taggar"])
-            if n and not (namn and "uropean" in n):
+            if n and not (namn and ar_europaled(n)):
                 namn = n
             p = foralder.get(p)
         if namn:

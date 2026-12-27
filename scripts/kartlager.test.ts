@@ -29,7 +29,7 @@ describe('filerna i public/osm', () => {
     const lista = las('leder.json')
     if (!arLedlista(lista)) throw new Error('leder.json har fel form')
     const namn = lista.leder.map((l) => l.namn)
-    for (const n of ['Kungsleden', 'Södra Kungsleden', 'Padjelantaleden', 'Nordkalottleden', 'Jämtlandstriangeln', 'Höga Kusten-leden', 'Sörmlandsleden', 'Upplandsleden', 'Bohusleden', 'Bergslagsleden', 'Kuststigen', 'St. Olavsleden', 'Skåneleden 1: Kust till kust']) expect(namn).toContain(n)
+    for (const n of ['Kungsleden', 'Södra Kungsleden', 'Padjelantaleden', 'Nordkalottleden', 'Jämtlandstriangeln', 'Höga Kusten-leden', 'Sörmlandsleden', 'Upplandsleden', 'Bohusleden', 'Bergslagsleden', 'Kuststigen', 'St. Olavsleden', 'Skåneleden 1: Kust till kust', 'Skåneleden 5: Öresund', 'Västra Vätterleden', 'Sjuhäradsleden', 'Kyststier langs Oslofjorden']) expect(namn).toContain(n)
     expect(namn.filter((n) => /europ/i.test(n))).toEqual([])
     const index = las('index.json') as { rutor: string[] }
     for (const l of lista.leder) for (const r of l.rutor) expect(index.rutor).toContain(r)
