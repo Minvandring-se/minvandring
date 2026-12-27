@@ -4,8 +4,8 @@ import { avstandKm, linjeKm, type Punkt } from '@/moduler/turer/logik/karta'
 import { delarAvLed, packaLinje, rutnyckel, type Filplats, type Lagerfil, type Ledpost, type Platsfakta, type Platssort } from '@/moduler/turer/logik/kartlager'
 
 export interface Osmled {
-  /** huvudled är namnet på leden som etappen hör till, när den finns. */
-  properties: { id: number; namn: string | null; huvudled?: string | null; network: string; land?: string[] }
+  /** huvudled är namnet på leden som etappen hör till, när den finns. huvudleder är alla, när flera leder delar etappen. */
+  properties: { id: number; namn: string | null; huvudled?: string | null; huvudleder?: string[]; network: string; land?: string[] }
   geometry: { coordinates: Punkt[][] }
 }
 
@@ -214,6 +214,8 @@ const stada = (namn: string) =>
     .replace(/\s*\((?:summer|sommar)\)|\s+sommar$|\s*[-,]\s*hela leden.*$/i, '')
     .trim()
 
+const kantNamn = (led: string) => KANDA_SOM[stada(led)] ?? stada(led)
+
 /**
  * Vilken led en relation i OpenStreetMap hör till, och etappens eget namn. Heter etappen som sin led räknas den dit,
  * även när OpenStreetMap har lagt den i en annan: S:t Olavsleden ligger i Pilegrimsleden.
@@ -224,8 +226,19 @@ export function ledOchEtapp(p: Osmled['properties']): { led: string; etapp: stri
   const fore = namn ? foreEtappen(namn) : null
   const led = fore && !huvud?.toLowerCase().startsWith(fore.toLowerCase()) ? fore : (huvud ?? namn)
   if (!led) return null
-  const rent = stada(led)
-  return { led: KANDA_SOM[rent] ?? rent, etapp: namn && namn !== led ? namn : '' }
+  return { led: kantNamn(led), etapp: namn && namn !== led ? namn : '' }
+}
+
+/**
+ * Alla leder en etapp hör till, den egna först. Leder delar ofta etapper: Padjelantaleden går på Nordkalottledens
+ * mellan Låddejåkkå och Stáloluokta, och utan dem får den en lucka på mitten.
+ */
+export function ledernaForEtapp(p: Osmled['properties']): { led: string; etapp: string }[] {
+  const egen = ledOchEtapp(p)
+  if (!egen) return []
+  const alla = p.huvudleder ?? []
+  const andra = alla.length > 1 ? alla.filter((n) => !EUROPALED.test(n)).map((n) => kantNamn(text(n, 120) ?? '')) : []
+  return [egen, ...[...new Set(andra)].filter((led) => led && led !== egen.led).map((led) => ({ led, etapp: '' }))]
 }
 
 const ORDNING = ['nwn', 'rwn', 'iwn']
@@ -234,9 +247,8 @@ const ORDNING = ['nwn', 'rwn', 'iwn']
 export function lederna(leder: readonly Osmled[]): { led: string; etapp: string }[] {
   const ut = new Map<string, { led: string; etapp: string }>()
   for (const l of leder.toSorted((a, b) => ORDNING.indexOf(a.properties.network) - ORDNING.indexOf(b.properties.network))) {
-    const le = ledOchEtapp(l.properties)
     // Hela leden och etappen ligger ofta på samma väg. Då är det etappen som säger mest.
-    if (le && !ut.get(le.led)?.etapp) ut.set(le.led, le)
+    for (const le of ledernaForEtapp(l.properties)) if (!ut.get(le.led)?.etapp) ut.set(le.led, le)
   }
   return [...ut.values()]
 }
@@ -267,8 +279,7 @@ const BARA_STRACKA = / [–-] /
 function ledlista(rutor: ReadonlyMap<string, Lagerfil>, leder: readonly Osmled[]): Ledpost[] {
   const land = new Map<string, Set<'SE' | 'NO'>>()
   for (const l of leder) {
-    const led = ledOchEtapp(l.properties)?.led
-    if (led) land.set(led, new Set([...(land.get(led) ?? []), ...(l.properties.land ?? []).filter((x) => x === 'SE' || x === 'NO')]))
+    for (const { led } of ledernaForEtapp(l.properties)) land.set(led, new Set([...(land.get(led) ?? []), ...(l.properties.land ?? []).filter((x) => x === 'SE' || x === 'NO')]))
   }
   const poster = new Map<string, { ram: Ledpost['ram']; rutor: string[]; km: number }>()
   for (const [ruta, fil] of rutor) {

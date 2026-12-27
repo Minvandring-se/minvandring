@@ -25,7 +25,7 @@ import {
   type Lagertyp,
   type Platssort,
 } from './kartlager'
-import { arEgenLed, byggKartlager, delaIRutor, kedja, ledOchEtapp, lederna, unikaStrackor, type Osmled, type Osmplats } from './kartlagerimport'
+import { arEgenLed, byggKartlager, delaIRutor, kedja, ledernaForEtapp, ledOchEtapp, lederna, unikaStrackor, type Osmled, type Osmplats } from './kartlagerimport'
 import type { Punkt } from './karta'
 
 const plats = (id: string, sort: Platssort, punkt: Punkt, namn: string | null = null, fakta = {}): Kartplats => ({ id, sort, punkt, namn, fakta })
@@ -152,6 +152,16 @@ describe('importen från OpenStreetMap', () => {
     expect(ledav('Jämtlandstriangeln sommar')).toBe('Jämtlandstriangeln')
     expect(ledav('Nordkalottruta Etapp 2: Čunovuohppi', 'Nordkalottruta')).toBe('Nordkalottleden')
     expect(ledav(null)).toBeUndefined()
+  })
+
+  it('låter en etapp höra till alla leder som delar den', () => {
+    const p = { id: 1, namn: 'Nordkalottruta Etapp 37: Låddejåkkå - Arasluokta', huvudled: 'Padjelantaleden', network: 'rwn' }
+    expect(ledernaForEtapp({ ...p, huvudleder: ['Nordkalottruta', 'Padjelantaleden', 'European long distance path E1'] })).toEqual([
+      { led: 'Nordkalottleden', etapp: p.namn },
+      { led: 'Padjelantaleden', etapp: '' },
+    ])
+    // Med bara en huvudled gäller etappens eget namn, som när S:t Olavsleden ligger i Pilegrimsleden.
+    expect(ledernaForEtapp({ id: 2, namn: 'St. Olavsleden dagsetapp Mörsil – Hålland', huvudled: 'Pilegrimsleden', huvudleder: ['Pilegrimsleden'], network: 'nwn' }).map((l) => l.led)).toEqual(['St. Olavsleden'])
   })
 
   it('skriver de nationella lederna först, varje led en gång och med sin etapp', () => {
