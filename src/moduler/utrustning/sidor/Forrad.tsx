@@ -1,4 +1,4 @@
-import { ChartColumn, ChevronDown, ChevronRight, ListPlus, MoreHorizontal, Scale, Pencil, Plus, ArrowDownUp, RotateCcw, Trash2, Undo2, X } from 'lucide-react'
+import { ChartColumn, ChevronDown, ChevronRight, MoreHorizontal, Scale, Pencil, Plus, ArrowDownUp, RotateCcw, Trash2, Undo2, X } from 'lucide-react'
 import { Kategoriikon } from '@/moduler/utrustning/komponenter/Kategoriikon'
 import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
@@ -113,7 +113,7 @@ const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visi
 /**
  * Mitt förråd: ett kompakt sidhuvud med antal och totalvikt, en verktygsrad med sök, filter, sortering och
  * viktöversikten, och sakerna i kategorigrupper som går att fälla ihop. Varje sak har en kryssruta. När något är
- * markerat visas en fast rad längst ner med antal, känd vikt, Ta bort och Lägg till i packlista. Förslagen för det
+ * markerat visas en fast rad längst ner med antal, känd vikt, Ta bort och Välj packlista. Förslagen för det
  * som saknas står längst ner. Bara man själv ser sitt förråd.
  */
 export function Forrad() {
@@ -231,6 +231,10 @@ export function Forrad() {
     setMarkeringslage(false)
     setValda(new Set())
   }
+  function startaMarkering() {
+    setIPacklista(null)
+    setMarkeringslage(true)
+  }
   function avbrytMarkering() {
     avslutaMarkering()
     // Knappen man startade med är tillbaka först efter omritningen.
@@ -267,14 +271,9 @@ export function Forrad() {
       <div className="space-y-2">
         {alla.length > 0 && <Verktygsrad val={val} onVal={setVal} onSok={setSok} saker={alla} visas={visade.length} onOversikt={() => setOppet({ oversikt: true })} onKategorilage={(lage) => setOppna({ alla: lage === 'utfallda', utom: new Set() })} />}
         <Atgardsknappar
-          visaPacklista={alla.length > 0 && visade.length > 0}
           markerar={visaRad}
           fokus={markeringslage && valt.antal === 0}
           onLaggTill={() => oppnaSok()}
-          onMarkera={() => {
-            setIPacklista(null)
-            setMarkeringslage(true)
-          }}
           onAvbryt={avbrytMarkering}
         />
       </div>
@@ -451,7 +450,7 @@ export function Forrad() {
                     </button>
                   )}
                   {!visaRad && (
-                    <button ref={markera} type="button" onClick={() => setMarkeringslage(true)} className={cn(textlankStil, '-mr-1.5 px-1.5 text-sm')}>
+                    <button ref={markera} type="button" onClick={startaMarkering} className={cn(textlankStil, '-mr-1.5 px-1.5 text-sm')}>
                       Markera<span className="sr-only"> saker i listan</span>
                     </button>
                   )}
@@ -817,27 +816,21 @@ function Sammanfattning({ saker, viktG, utanVikt, kategorier }: { saker: Forrads
 }
 
 /**
- * Raden under verktygen: Lägg till utrustning, som öppnar panelen med katalogsöket och de andra sätten, och Lägg till
- * i packlista, som startar markeringen. I markeringsläget står Avbryt på samma plats och i samma höjd, så att listan inte
- * flyttar sig. Etiketterna får bryta rad på smala skärmar, så att båda knapparna ryms på samma rad och är lika höga.
+ * Raden under verktygen: Lägg till utrustning, som öppnar panelen med katalogsöket och de andra sätten. I
+ * markeringsläget står Avbryt på samma plats och i samma höjd, så att listan inte flyttar sig.
  */
 function Atgardsknappar({
-  visaPacklista,
   markerar,
   fokus,
   onLaggTill,
-  onMarkera,
   onAvbryt,
 }: {
-  visaPacklista: boolean
   markerar: boolean
   /** Fokus till Avbryt, när knappen man startade markeringen med försvann. */
   fokus: boolean
   onLaggTill: () => void
-  onMarkera: () => void
   onAvbryt: () => void
 }) {
-  const knapp = 'h-auto min-h-11 px-3 py-1.5 leading-tight whitespace-normal'
   if (markerar)
     return (
       <div className="flex min-h-11 items-center justify-between gap-3">
@@ -848,18 +841,10 @@ function Atgardsknappar({
       </div>
     )
   return (
-    <div className={cn('grid gap-2', visaPacklista && 'grid-cols-2 sm:flex sm:flex-wrap')}>
-      <Button aria-haspopup="dialog" onClick={onLaggTill} className={knapp}>
-        <Plus className="size-4 shrink-0 text-hjortron-ikon" aria-hidden />
-        Lägg till utrustning
-      </Button>
-      {visaPacklista && (
-        <Button variant="outline" onClick={onMarkera} className={knapp}>
-          <ListPlus className="size-4 shrink-0" aria-hidden />
-          Lägg till i packlista
-        </Button>
-      )}
-    </div>
+    <Button aria-haspopup="dialog" onClick={onLaggTill} className="w-full sm:w-auto">
+      <Plus className="size-4 shrink-0 text-hjortron-ikon" aria-hidden />
+      Lägg till utrustning
+    </Button>
   )
 }
 
