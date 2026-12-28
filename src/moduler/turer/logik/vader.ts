@@ -2,7 +2,7 @@
 // Rena funktioner. Prognosen hämtas av Edge Function vader (supabase/functions/vader), som ger samma tidpunkter.
 import { laggTillDagar } from '@/lib/datum'
 import { etapprubrik, type Etappdag } from '@/moduler/turer/logik/etapper'
-import { tolkaLinje, type Punkt } from '@/moduler/turer/logik/karta'
+import type { Dagslinje, Punkt } from '@/moduler/turer/logik/karta'
 
 /** En tidpunkt i prognosen, som Edge Function vader ger den. n1 och s1 gäller timmen efter, n6 och s6 sex timmar. */
 export interface Prognospunkt {
@@ -107,14 +107,14 @@ export interface Vaderdag {
 }
 
 /** Turens dagar inom prognosen, från idag och PROGNOSDAGAR dagar fram. Tom när turen saknar avresa eller ligger utanför. */
-export function vaderdagar(avresa: string | null, dagar: readonly Etappdag[], idag: string): Vaderdag[] {
+export function vaderdagar(avresa: string | null, dagar: readonly Etappdag[], linjer: readonly Dagslinje[], idag: string): Vaderdag[] {
   if (!avresa) return []
   const sista = laggTillDagar(idag, PROGNOSDAGAR)
   return dagar.flatMap((d) => {
     if (d.efterTuren) return []
     const datum = laggTillDagar(avresa, d.dag - 1)
     if (datum < idag || datum > sista) return []
-    const linje = tolkaLinje(d.etapp?.linje)
+    const linje = linjer.find((l) => l.dag.dag === d.dag)?.linje
     return [{ dag: d.dag, datum, plats: linje ? linje[linje.length - 1] : null, platsnamn: d.etapp?.natt ?? d.etapp?.till ?? etapprubrik(d.etapp) }]
   })
 }

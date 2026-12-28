@@ -1,5 +1,5 @@
 import { useId, useMemo, useRef, useState, type ChangeEvent } from 'react'
-import { X } from 'lucide-react'
+import { Route, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { IkonKnapp } from '@/components/ui/ikonKnapp'
 import { Sektion } from '@/components/ui/sektion'
@@ -11,7 +11,9 @@ import { etapprubrik, kmFran, kmText, type Etappdag } from '@/moduler/turer/logi
 import { dagsslut, flyttbart, forenkla, gpxDagar, lasGpx, MAX_GPX_BYTE, narmasteIndex, slaIhop } from '@/moduler/turer/logik/gpx'
 import { sokPlats, type Plats } from '@/moduler/turer/hookar/sokPlats'
 import { OrtSok } from '@/moduler/turer/komponenter/OrtSok'
-import { dagslinjer, platsfraga, ritfokus, startutkast, forvaldKalla, kartkallor, kmForLinje, linjeKm, MAX_PUNKTER, MIN_PUNKTER, type Kartkalla, type Punkt } from '@/moduler/turer/logik/karta'
+import { allaDagslinjer, dagslinjer, platsfraga, ritfokus, startutkast, forvaldKalla, kartkallor, kmForLinje, linjeKm, MAX_PUNKTER, MIN_PUNKTER, type Dagslinje, type Kartkalla, type Punkt } from '@/moduler/turer/logik/karta'
+import { DELAS_INTE } from '@/moduler/turer/logik/ledplan'
+import { useLedplan } from '@/moduler/turer/hookar/useLedplan'
 import { hamtaLeder } from '@/moduler/turer/hookar/hamtaKartlager'
 import { landText, lasLagerval, sparaLagerval, type Lagertyp, type Ledpost } from '@/moduler/turer/logik/kartlager'
 import { cn } from '@/lib/utils'
@@ -27,12 +29,18 @@ function platstext(p: Plats): string {
  */
 export function EtappKarta({
   dagar,
+  ledlinjer,
   kanAndra,
+  onPlanera,
   startpunkt = null,
   destination = null,
   onSparaLinje,
 }: {
   dagar: readonly Etappdag[]
+  /** Linjerna för dagarna som är planerade efter en led. De visas bara, och får aldrig bli punkter i en ritad linje. */
+  ledlinjer: readonly Dagslinje[]
+  /** Öppnar Planera efter leden för leden som är markerad. */
+  onPlanera: (led: string) => void
   /** Turens startpunkt och destination, för att zooma till orten när man börjar rita utan linjer. */
   startpunkt?: string | null
   destination?: string | null
@@ -42,10 +50,12 @@ export function EtappKarta({
 }) {
   const kallor = useMemo(() => kartkallor(import.meta.env.VITE_THUNDERFOREST_KEY), [])
   const linjer = useMemo(() => dagslinjer(dagar), [dagar])
+  const visade = useMemo(() => allaDagslinjer(linjer, ledlinjer), [linjer, ledlinjer])
   const [kalla, setKalla] = useState<Kartkalla>(() => forvaldKalla(kallor, linjer.map((l) => l.linje)))
   const [lager, setLager] = useState<ReadonlySet<Lagertyp>>(() => lasLagerval(() => window.localStorage))
   // Leden som är markerad på kartan, från sökningen eller när man trycker på den.
   const [led, setLed] = useState<Ledpost | null>(null)
+  const ledplan = useLedplan(kanAndra ? (led?.namn ?? null) : null).lage
   const [ritar, setRitar] = useState<number | null>(null)
   const [utkast, setUtkast] = useState<Punkt[]>([])
   const [valdDag, setValdDag] = useState<number>(dagar[0]?.dag ?? 1)
@@ -149,7 +159,7 @@ export function EtappKarta({
     setUtkast(startutkast(linjer, dag))
     setRitar(dag)
     setSparfel(false)
-    const fokus = ritfokus(linjer, dag)
+    const fokus = ritfokus(visade, dag)
     if (fokus) return visa(fokus)
     // Har dagen inget att visa: orten man sökte fram, annars dagens Från, startpunkten eller destinationen.
     if (valdPlats) return visa([valdPlats.punkt], platstext(valdPlats))
@@ -197,7 +207,7 @@ export function EtappKarta({
     >
       <div className="space-y-3">
         <Kartvy
-          linjer={gpx ? forslagslinjer : linjer}
+          linjer={gpx ? forslagslinjer : visade}
           kalla={kalla}
           ritar={gpx ? null : ritar}
           utkast={utkast}
@@ -209,7 +219,7 @@ export function EtappKarta({
                 : undefined
           }
           onTaBortPunkt={ritar !== null ? (i) => setUtkast((u) => u.filter((_, j) => j !== i)) : undefined}
-          omradeNyckel={gpx ? `gpx-${gpx.nummer}` : vy.n}
+          omradeNyckel={gpx ? `gpx-${gpx.nummer}` : `${vy.n}-${ledlinjer.length > 0 && vy.fokus === null}`}
           fokus={gpx ? null : vy.fokus}
           lager={lager}
           led={led}
@@ -231,6 +241,13 @@ export function EtappKarta({
             </IkonKnapp>
           </div>
         )}
+        {led && ritar === null && !gpx && ledplan?.lage === 'klar' && (
+          <Button className="w-full sm:w-auto" onClick={() => onPlanera(led.namn)}>
+            <Route className="size-4" aria-hidden />
+            Planera efter leden
+          </Button>
+        )}
+        {led && ledplan?.lage === 'delas-inte' && <p className="text-sm text-muted-foreground">{DELAS_INTE}</p>}
         <Kartlagerval
           val={lager}
           onAndra={(v) => {
@@ -253,9 +270,9 @@ export function EtappKarta({
           />
         )}
         {kallor.length === 1 && <p className="text-sm text-muted-foreground">Kartbilden visar bara Norge i detalj. Linjerna går att rita överallt.</p>}
-        {linjer.length === 0 && ritar === null && !gpx && (
+        {visade.length === 0 && ritar === null && !gpx && (
           <p className="text-sm text-muted-foreground">
-            {kanAndra ? 'Ingen dag är ritad än. Välj en dag och tryck ut leden på kartan.' : 'Ingen dag är ritad på kartan än.'}
+            {kanAndra ? 'Sök fram en led för att få ett förslag dag för dag, eller välj en dag och tryck ut den på kartan.' : 'Ingen dag är ritad på kartan än.'}
           </p>
         )}
         {kanAndra && gpx && (

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Sektion } from '@/components/ui/sektion'
 import { platsnyckel, useVader } from '@/moduler/turer/hookar/useVader'
 import type { Etappdag } from '@/moduler/turer/logik/etapper'
+import type { Dagslinje } from '@/moduler/turer/logik/karta'
 import { dagsvader, svenskTid, symbolText, vaderdagar, type Dagsvader } from '@/moduler/turer/logik/vader'
 import { dagensDatum } from '@/lib/datum'
 import { textlankStil } from '@/components/ui/knappStil'
@@ -16,9 +17,9 @@ function vaderText(v: Dagsvader): string {
  * Vädret för turens dagar inom prognosen, för platsen där ni sover (sista punkten på dagens linje). Visas bara när
  * någon dag ligger inom METs prognos, från idag och nio dagar fram.
  */
-export function VaderIEtapper({ avresa, dagar }: { avresa: string | null; dagar: readonly Etappdag[] }) {
+export function VaderIEtapper({ avresa, dagar, linjer }: { avresa: string | null; dagar: readonly Etappdag[]; linjer: readonly Dagslinje[] }) {
   const [idag] = useState(() => svenskTid(new Date().toISOString())[0])
-  const vdagar = vaderdagar(avresa, dagar, idag)
+  const vdagar = vaderdagar(avresa, dagar, linjer, idag)
   const lagen = useVader(vdagar.flatMap((d) => (d.plats ? [d.plats] : [])))
   if (vdagar.length === 0) return null
 

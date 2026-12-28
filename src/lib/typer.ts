@@ -140,6 +140,8 @@ export interface Etapp {
   notering: string | null
   /** Dagens etapp på kartan som [longitud, latitud], i ordning. Sista punkten är där man sover. */
   linje: [number, number][] | null
+  /** Leden dagen är planerad efter, till exempel Padjelantaleden. Linjen räknas då fram ur kartlagret när den visas. */
+  led: string | null
 }
 
 /** En deltagare så som vikterna räknas, i packlistan och i maten. */

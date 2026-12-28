@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Etappvarden } from '@/moduler/turer/logik/etapper'
+import type { Etapprad } from '@/moduler/turer/logik/ledplan'
 import { supabase } from '@/lib/supabase'
-import type { Etapp } from '@/lib/typer'
+import type { Etapp, Tur } from '@/lib/typer'
 
 export type Etapplage = { lage: 'laddar' } | { lage: 'fel' } | { lage: 'klar'; etapper: Etapp[] }
 
-const KOLUMNER = 'id, tur_id, dag, fran, till, km, natt, boende, bokad, notering, linje'
+const KOLUMNER = 'id, tur_id, dag, fran, till, km, natt, boende, bokad, notering, linje, led'
 
 async function hamta(turId: string): Promise<Etapp[] | null> {
   if (!supabase) return null
@@ -59,6 +60,23 @@ export async function sparaLinje(turId: string, dag: number, linje: [number, num
   if (km !== undefined) rad.km = km
   const { error } = await supabase.from('etapper').upsert(rad, { onConflict: 'tur_id,dag' })
   return !error
+}
+
+/** Sparar flera dagar på en gång, när man planerar efter en led. Alla sparas eller ingen. */
+export async function sparaEtapper(turId: string, rader: readonly Etapprad[]): Promise<boolean> {
+  if (!supabase) return false
+  const { error } = await supabase.from('etapper').upsert(
+    rader.map((r) => ({ tur_id: turId, ...r })),
+    { onConflict: 'tur_id,dag' },
+  )
+  return !error
+}
+
+/** Ändrar turens antal dagar, och hemkomsten när den följer med. Ger turen när det gick. */
+export async function sparaTurdagar(turId: string, andringar: { dagar: number; hemkomst?: string }): Promise<Tur | null> {
+  if (!supabase) return null
+  const { data, error } = await supabase.from('turer').update(andringar).eq('id', turId).select().single()
+  return error ? null : (data as Tur)
 }
 
 /** Tar bort en dags etapp. Ger true när det gick. */

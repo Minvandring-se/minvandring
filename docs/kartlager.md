@@ -39,10 +39,21 @@ Utzoomat ritas inga leder, eftersom alla på en gång ser ut som ett enda nät. 
 
 Formatet står i `src/moduler/turer/logik/kartlager.ts` och görs av `kartlagerimport.ts` bredvid. Stugorna visas från zoom 9 och de andra platserna från zoom 11, högst 300 åt gången.
 
+## Planera efter leden
+
+Appen räknar fram en leds väg ur filerna när man trycker på Planera efter leden (`src/moduler/turer/logik/ledvag.ts`). Av 260 leder i listan går 187 från en punkt till en annan och kan delas på dagar. Resten är rundor eller har många grenar.
+
+- Bitarna läggs ihop till den längsta vägen utan omvägar. Glapp under 500 m lagas. Större glapp räknas inte in i avståndet, och dagen får en text om att kartan saknar en bit.
+- Stugor, tältplatser och vindskydd inom 800 m från leden är sovplatser. Raststugor och rastskydd (`shelter_type=basic_hut`, eller med det i namnet) är till för pauser och nödfall och föreslås aldrig.
+- `src/moduler/turer/logik/ledfakta.ts` har det kartan inte vet, med källa: ändarnas namn, båtar och bussar, och områden där man bara får tälta på anvisade platser. En ny led läggs till där när den har jämförts med en officiell källa.
+- Efter `npm run kartlager`: kör `npm test`. `ledvag.test.ts` säger till om en stuga som `ledfakta.ts` pekar på har försvunnit eller bytt namn, eller om avstånden skiljer mer än 3 km från källorna.
+
+Jämfört 2026-12-28: Kungsleden mot STF och Padjelantaleden mot Länsstyrelsen Norrbotten, etapp för etapp. Kartan ger oftast någon kilometer kortare än källorna. Höga Kusten-leden är 136 km på kartan och 129 km enligt Höga Kusten Turism, och Södra Kungsleden 346 km mot ungefär 350 km. För de två är bara hela längden jämförd.
+
 ## Licensen
 
 Datan är © OpenStreetMap-bidragsgivarna och används under ODbL 1.0 (https://www.openstreetmap.org/copyright).
 
 - Källan anges på kartan, på sidan Källor och i varje fil.
 - ODbL kräver att den som vill kan få utdraget eller sättet att skapa det. Repot är publikt med både filerna och skripten. Görs repot privat måste de publiceras på annat sätt.
-- Utdraget hålls åtskilt från vår egen data. Ingen geometri och inga id kopieras därifrån till `etapper.linje`, katalogerna eller leddatabasen. Trycker man på en stuga medan man ritar hamnar punkten där man trycker, aldrig på stugans plats i utdraget.
+- Utdraget hålls åtskilt från vår egen data. Ingen geometri och inga id kopieras därifrån till `etapper.linje`, katalogerna eller leddatabasen. Trycker man på en stuga medan man ritar hamnar punkten där man trycker, aldrig på stugans plats i utdraget. Dagar som är planerade efter en led sparar ledens namn, orternas namn och avstånden, och linjen räknas fram varje gång den visas.

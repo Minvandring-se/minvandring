@@ -110,6 +110,8 @@ export function platsfraga(fran: string | null | undefined, startpunkt: string |
 export interface Dagslinje {
   dag: Etappdag
   linje: Punkt[]
+  /** Linjen är räknad ur kartlagret (OpenStreetMap) och inte ritad i turen. Då ska källan stå på kartan. */
+  efterLed?: true
 }
 
 /** Dagarna som har en ritad linje, i dagarnas ordning. */
@@ -118,6 +120,12 @@ export function dagslinjer(dagar: readonly Etappdag[]): Dagslinje[] {
     const linje = tolkaLinje(d.etapp?.linje)
     return linje ? [{ dag: d, linje }] : []
   })
+}
+
+/** De ritade linjerna och linjerna ur leden, i dagarnas ordning. En ritad linje går före ledens. */
+export function allaDagslinjer(ritade: readonly Dagslinje[], efterLed: readonly Dagslinje[]): Dagslinje[] {
+  const dagar = new Set(ritade.map((l) => l.dag.dag))
+  return [...ritade, ...efterLed.filter((l) => !dagar.has(l.dag.dag))].sort((a, b) => a.dag.dag - b.dag.dag)
 }
 
 /** Området som rymmer alla linjer, som [[sydligast, västligast], [nordligast, östligast]], eller null. */

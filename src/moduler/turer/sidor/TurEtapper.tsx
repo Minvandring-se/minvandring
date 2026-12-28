@@ -1,6 +1,6 @@
 import { Pencil, Plus } from 'lucide-react'
 import { Ikon } from '@/components/ikoner/Ikon'
-import { lazy, Suspense, useId, useRef, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useId, useMemo, useRef, useState, type FormEvent } from 'react'
 import { avbrytMedEscape, useFokusTillbaka } from '@/hooks/useFokusTillbaka'
 import { Link } from 'react-router'
 import { Laddar, Skelett } from '@/components/app/Laddar'
@@ -14,6 +14,10 @@ import { knappStil } from '@/components/ui/knappStil'
 import { Nyckeltal } from '@/components/ui/nyckeltal'
 import { Sektion } from '@/components/ui/sektion'
 import { Select } from '@/components/ui/select'
+import { useDetaljParam } from '@/hooks/useDetaljParam'
+import { useLedlinjer } from '@/moduler/turer/hookar/useLedplan'
+import { Ledplanering } from '@/moduler/turer/komponenter/Ledplanering'
+import { allaDagslinjer, dagslinjer } from '@/moduler/turer/logik/karta'
 import { sparaEtapp, sparaLinje, taBortEtapp, useEtapper } from '@/moduler/turer/hookar/useEtapper'
 import { dagensDatum } from '@/lib/datum'
 import {
@@ -47,10 +51,16 @@ const TOMFEL = 'Det gick inte att tömma dagen. Kontrollera uppkopplingen och f�
 
 /** Dagsetapperna: summeringen och dag för dag var ni går, hur långt och var ni sover. Ägare och redigerare ändrar. */
 export function TurEtapper() {
-  const { tur, minRoll } = useTur()
+  const { tur, minRoll, setTur } = useTur()
   const { lage, laddaOm } = useEtapper(tur.id)
   const kanAndra = rollKanAndra(minRoll)
   const [oppen, setOppen] = useState<number | null>(null)
+  const ledparam = useDetaljParam('led')
+  // Ökar när ett förslag har använts, så att kartan börjar om och visar de nya dagarna.
+  const [forslagNr, setForslagNr] = useState(0)
+  const etapper = lage.lage === 'klar' ? lage.etapper : null
+  const dagar = useMemo(() => (etapper ? etappdagar(tur.dagar, etapper) : []), [tur.dagar, etapper])
+  const ledlinjer = useLedlinjer(dagar)
 
   if (!tur.dagar) {
     return (
@@ -75,7 +85,6 @@ export function TurEtapper() {
   }
   if (lage.lage === 'fel') return <Laddfel vad="etapperna" onForsokIgen={laddaOm} />
 
-  const dagar = etappdagar(tur.dagar, lage.etapper)
   const summa = etappsumma(dagar)
 
   return (
@@ -84,7 +93,10 @@ export function TurEtapper() {
       <Summering summa={summa} dagar={tur.dagar} />
       <Suspense fallback={<Skelett className="h-80 rounded-yta sm:h-[26rem]" />}>
         <EtappKarta
+          key={forslagNr}
           dagar={dagar}
+          ledlinjer={ledlinjer}
+          onPlanera={(led) => ledparam.oppna(led)}
           kanAndra={kanAndra}
           startpunkt={tur.startpunkt}
           destination={tur.destination}
@@ -95,7 +107,20 @@ export function TurEtapper() {
           }}
         />
       </Suspense>
-      <VaderIEtapper avresa={tur.avresa} dagar={dagar} />
+      <VaderIEtapper avresa={tur.avresa} dagar={dagar} linjer={allaDagslinjer(dagslinjer(dagar), ledlinjer)} />
+      {ledparam.id && kanAndra && (
+        <Ledplanering
+          led={ledparam.id}
+          tur={tur}
+          etapper={lage.etapper}
+          onSparad={async (ny) => {
+            if (ny) setTur(ny)
+            await laddaOm()
+            setForslagNr((n) => n + 1)
+          }}
+          onStang={ledparam.stang}
+        />
+      )}
       <Sektion rubrik="Dag för dag">
         <ol>
           {dagar.map((d, i) => (

@@ -1,3 +1,4 @@
+import { dagslinjer } from '@/moduler/turer/logik/karta'
 import { describe, expect, it } from 'vitest'
 import { dagsvader, svenskTid, symbolText, vaderdagar, type Prognospunkt } from './vader'
 
@@ -52,7 +53,7 @@ describe('vaderdagar', () => {
   ]
 
   it('tar dagarna inom prognosen med platsen där ni sover', () => {
-    expect(vaderdagar('2027-08-01', dagar, '2027-07-25')).toEqual([
+    expect(vaderdagar('2027-08-01', dagar, dagslinjer(dagar), '2027-07-25')).toEqual([
       { dag: 1, datum: '2027-08-01', plats: [18.59, 68.29], platsnamn: 'Abiskojaure' },
       { dag: 2, datum: '2027-08-02', plats: null, platsnamn: 'Till' },
       { dag: 3, datum: '2027-08-03', plats: null, platsnamn: null },
@@ -60,8 +61,8 @@ describe('vaderdagar', () => {
   })
 
   it('hoppar över dagar som har varit och dagar bortom prognosen', () => {
-    expect(vaderdagar('2027-08-01', dagar, '2027-08-02').map((d) => d.dag)).toEqual([2, 3])
-    expect(vaderdagar('2027-08-01', dagar, '2027-07-20')).toEqual([])
-    expect(vaderdagar(null, dagar, '2027-07-31')).toEqual([])
+    expect(vaderdagar('2027-08-01', dagar, dagslinjer(dagar), '2027-08-02').map((d) => d.dag)).toEqual([2, 3])
+    expect(vaderdagar('2027-08-01', dagar, dagslinjer(dagar), '2027-07-20')).toEqual([])
+    expect(vaderdagar(null, dagar, [], '2027-07-31')).toEqual([])
   })
 })
