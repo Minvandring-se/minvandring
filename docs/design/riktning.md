@@ -239,7 +239,7 @@ Det som är öppet och det som är filtrerat står i adressen, så att bakåtkna
 - **”Inget datum”** när en tur saknar datum. ”Inte angett” bara i formuläret med turens uppgifter.
 - **”Vandringsdagar”** i raderna med datum, eftersom det är samma tal som i turens huvud.
 - **”Ta bort”** överallt, utom ”Radera turen”, där allt försvinner för alla.
-- **”Ny …” skapar något** (Ny tur, Nytt recept, Ny egen rätt, Ny egen sak). **”Lägg till …” väljer något som finns** (Lägg till utrustning, Lägg till i måltiden).
+- **”Ny …” skapar något** (Ny tur, Nytt recept, Ny egen rätt, Ny egen sak). ”Skapa egen produkt” i Mitt förråd är undantaget, för att den ska synas bredvid katalogen. **”Lägg till …” väljer något som finns** (Lägg till utrustning, Lägg till i måltiden).
 - **”Hämtar …”** när något laddas.
 - **Fel när något inte gick att göra** säger vad och samma råd: ”Det gick inte att spara. Kontrollera uppkopplingen och försök igen.”
 - **”Skafferi” och ”förråd” med ”ditt”** i felmeddelanden och laddtexter, som ”dina turer” och ”dina recept”.

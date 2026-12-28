@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { KATEGORIER, underkategoriFor } from './forrad'
-import { franTur, gissaKategori, snabbSak } from './forradTillagg'
+import { franTur, gissaKategori } from './forradTillagg'
 import type { PackradRad, PackstatusRad } from '@/lib/typer'
 
 describe('gissaKategori', () => {
@@ -26,32 +26,6 @@ describe('gissaKategori', () => {
       const g = gissaKategori(u.etikett)
       if (g?.underkategori) expect(underkategoriFor(g.kategori, g.underkategori), u.etikett).not.toBeNull()
     }
-  })
-})
-
-describe('snabbSak', () => {
-  it('gissar kategori och typ från namnet och tolkar vikten', () => {
-    expect(snabbSak(' Spork ', '18')).toEqual({
-      ok: true,
-      varden: { namn: 'Spork', kategori: 'kok', underkategori: 'bestick', typ: 'ryggsack', antal: 1, vikt_g: 18, notering: null },
-    })
-    expect(snabbSak('Gas 230', '0,4 kg')).toMatchObject({ ok: true, varden: { kategori: 'kok', underkategori: 'bransle', typ: 'forbrukas', vikt_g: 400 } })
-  })
-
-  it('vikten får saknas, och ett okänt namn hamnar i Övrigt', () => {
-    expect(snabbSak('Lyckosten', '')).toMatchObject({ ok: true, varden: { kategori: 'ovrigt', underkategori: null, vikt_g: null } })
-  })
-
-  it('den valda kategorin i sökningen går före gissningen', () => {
-    expect(snabbSak('Spork', '', { kategori: 'ovrigt' })).toMatchObject({ ok: true, varden: { kategori: 'ovrigt', underkategori: null } })
-    expect(snabbSak('Mugg', '', { kategori: 'kok' })).toMatchObject({ ok: true, varden: { kategori: 'kok', underkategori: 'kasa' } })
-    expect(snabbSak('Grej', '', { kategori: 'kok', underkategori: 'disk' })).toMatchObject({ ok: true, varden: { kategori: 'kok', underkategori: 'disk' } })
-  })
-
-  it('stoppar tomt namn, för långt namn och fel vikt', () => {
-    expect(snabbSak('  ', '10')).toEqual({ ok: false, fel: 'Skriv vad saken heter.' })
-    expect(snabbSak('a'.repeat(81), '')).toHaveProperty('ok', false)
-    expect(snabbSak('Spork', '1,5')).toHaveProperty('ok', false)
   })
 })
 

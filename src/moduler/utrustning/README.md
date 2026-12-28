@@ -4,7 +4,7 @@ Mitt förråd, ens egna saker med vikt, och Utrustningskatalogen med MinVandring
 
 ## Sidor
 
-- `/forrad`: Mitt förråd (`Forrad`): lägga till från katalogen eller en egen sak, ändra, se vikten per kategori, egna kök och lägga saker i en tur.
+- `/forrad`: Mitt förråd (`Forrad`): lägga till från katalogen eller skapa en egen produkt, ändra, se vikten per kategori, egna kök och lägga saker i en tur.
 - `/utrustning`: Utrustningskatalogen (`Utrustningskatalog`), med sök och filter.
 
 ## Tabeller i databasen
@@ -17,7 +17,8 @@ Mitt förråd, ens egna saker med vikt, och Utrustningskatalogen med MinVandring
 - `logik/egnaKok.ts` och `hookar/useEgnaKok.ts`: egna kök med namn och delar ur förrådet (`kok` och `kokdelar`). `komponenter/EgnaKokDel.tsx` visar köken i förrådets lista och `komponenter/EgnaKok.tsx` köket i detaljvyn, Bygg ett kök och Dina kök i en saks detaljvy.
 - `logik/produktsok.ts`: sökningen i katalogen och `grupperaModeller` för herr och dam.
 - `logik/kladstorlek.ts`: ens storlek mot produktens viktstorlek.
-- `logik/produktegenskaper.ts`: egenskaperna som visas för en produkt.
+- `logik/produktegenskaper.ts`: egenskaperna som visas för en produkt, per underkategori.
+- `logik/egenProdukt.ts`: Skapa egen produkt: vilka egenskaper man kan fylla i för sorten, hur de tolkas och sorten som föreslås från namnet. `komponenter/SakFormular.tsx` är formuläret, med `Sortval.tsx` och `Egenskapsfalt.tsx`. Egenskaperna sparas i `forradssaker.egenskaper`.
 - `logik/forradTillTur.ts`: att lägga saker i en tur (`turerAttPackaI`, `packraderTillTur`).
 - `logik/katalogimport.ts` och `logik/granskning.ts`: läser katalogens CSV-filer, och granskningsnivåerna.
 - `komponenter/Kategoridel.tsx`, `EgnaKokDel.tsx`, `Sakrader.tsx` och `Sakrad.tsx`: förrådets lista. `Listkort.tsx` och `Listrad.tsx` är kortet och raden de delar, med kolumnerna i `radkolumner`. `logik/forradslista.ts` avgör underrubrikerna och minns stängda kategorier, och `logik/forradsrad.ts` namnet och varianten på raden.

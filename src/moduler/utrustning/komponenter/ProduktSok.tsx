@@ -7,7 +7,6 @@ import { Laddfel } from '@/components/app/Laddfel'
 import { FranTur } from '@/moduler/utrustning/komponenter/FranTur'
 import { Granskad } from '@/moduler/utrustning/komponenter/Granskad'
 import { KokSteg } from '@/moduler/utrustning/komponenter/KokSteg'
-import { SnabbEgenSak } from '@/moduler/utrustning/komponenter/SnabbEgenSak'
 import { StorlekSteg } from '@/moduler/utrustning/komponenter/StorlekSteg'
 import { granskning } from '@/moduler/utrustning/logik/granskning'
 import { arKlader, viktstorlekText } from '@/moduler/utrustning/logik/produktegenskaper'
@@ -86,8 +85,8 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
   const [kokSteg, setKokSteg] = useState<{ sakId: string; namn: string; produktId: string } | null>(null)
   // Ett klädesplagg som ska läggas till. Först väljer man sin storlek.
   const [storlekFor, setStorlekFor] = useState<Produkt | null>(null)
-  // Sökningen, en ny egen sak med bara namn och vikt, eller saker från en tur.
-  const [vy, setVy] = useState<'sok' | 'egen' | 'tur'>('sok')
+  // Sökningen, eller saker från en tur.
+  const [vy, setVy] = useState<'sok' | 'tur'>('sok')
   // Produkterna som har lagts till sedan rutan öppnades, och det senaste som lades till.
   const [nyss, setNyss] = useState<ReadonlySet<string>>(new Set())
   const [senast, setSenast] = useState('')
@@ -299,23 +298,17 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
       <div className="min-w-0 space-y-4">
       {/* Ovanför träffarna, så att det syns utan att man scrollar förbi en lång lista i mobilen. */}
       <div className="space-y-1">
-        {vy === 'egen' ? (
-          <SnabbEgenSak
-            startnamn={text}
-            kategori={kategori || undefined}
-            underkategori={(kategori && underkategori) || undefined}
-            onTillagd={(sakId, namn) => tillagd(sakId, namn)}
-            onFler={(namn) => onEgen(namn, kategori || undefined, (kategori && underkategori) || undefined)}
-          />
-        ) : (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-            <span className="text-muted-foreground">Hittar du den inte?</span>
-            <button type="button" onClick={() => setVy('egen')} className={lank}>
-              <Plus className="size-4" aria-hidden />
-              Ny egen sak
-            </button>
-          </div>
-        )}
+        <button
+          type="button"
+          onClick={() => onEgen(text.trim(), kategori || undefined, (kategori && underkategori) || undefined)}
+          className="mb-2 flex min-h-14 w-full items-center gap-3 rounded-md border border-dashed border-muted-foreground/70 px-4 py-2 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          <Plus className="size-5 shrink-0 text-hjortron-ikon" aria-hidden />
+          <span className="min-w-0">
+            <span className="block font-medium">Skapa egen produkt</span>
+            <span className="block text-sm text-muted-foreground">Finns den inte i katalogen? Lägg in den själv.</span>
+          </span>
+        </button>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
           <span className="text-muted-foreground">Har du redan en packlista?</span>
           <button type="button" onClick={() => setVy('tur')} className={lank}>

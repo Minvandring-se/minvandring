@@ -4,7 +4,7 @@ import { Panel } from '@/components/ui/panel'
 
 /**
  * Formuläret för en sak i förrådet i en panel, i samma skal som de andra panelerna: rubriken överst, fälten i
- * innehållet och Spara i foten. Krysset stänger, så det finns ingen Avbryt. Används för Ny egen sak och Lägg i Mitt
+ * innehållet och Spara i foten. Krysset stänger, så det finns ingen Avbryt. Används för Skapa egen produkt och Lägg i Mitt
  * förråd. Att ändra en sak sker fortfarande i listan.
  */
 export function SakPanel({ rubrik, onStang, ...formular }: { rubrik: string; onStang: () => void } & Omit<ComponentProps<typeof SakFormular>, 'ram'>) {

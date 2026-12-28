@@ -77,6 +77,7 @@ import { anvandsIText, type Kok } from '@/moduler/utrustning/logik/egnaKok'
 import { useEgnaKok } from '@/moduler/utrustning/hookar/useEgnaKok'
 import { EgnaKokDel } from '@/moduler/utrustning/komponenter/EgnaKokDel'
 import { KokPanel, KokVy, SakensKok } from '@/moduler/utrustning/komponenter/EgnaKok'
+import { egenskapsfalt } from '@/moduler/utrustning/logik/egenProdukt'
 import { granskning } from '@/moduler/utrustning/logik/granskning'
 import { felrapportLank } from '@/lib/kontakt'
 import { Angrarad } from '@/components/app/Angrarad'
@@ -346,7 +347,7 @@ export function Forrad() {
 
       {ny && (
         <SakPanel
-          rubrik="Ny egen sak"
+          rubrik="Skapa egen produkt"
           onStang={() => setOppet(null)}
           forval={ny}
           onKlar={(sakId) => {
@@ -579,7 +580,7 @@ function useHamtaForradet(omgang: number, setSaker: (s: Forradssak[]) => void, s
   useEffect(() => {
     supabase
       ?.from('forradssaker')
-      .select('id, produkt_id, namn, kategori, underkategori, antal, vikt_g, typ, notering, skapad, storlek, produkter(id, marke, modell, packvikt_g, kontrollerad, granskad, kalla_typ, version, underkategori, minvikt_g, kalla, egenskaper)')
+      .select('id, produkt_id, namn, kategori, underkategori, antal, vikt_g, typ, notering, skapad, storlek, egenskaper, produkter(id, marke, modell, packvikt_g, kontrollerad, granskad, kalla_typ, version, underkategori, minvikt_g, kalla, egenskaper)')
       .then(({ data, error }) => {
         setLaddfel(!!error)
         if (!error) setSaker((data as unknown as Forradssak[] | null) ?? [])
@@ -1062,6 +1063,7 @@ function Sakinnehall({
   const { egen, katalogG } = viktjamforelse(sak)
   const produkt = sak.produkter
   const rapportera = produkt ? felrapportLank(produkt) : null
+  const harEgenskapsfalt = egenskapsfalt(sak.underkategori ?? '').viktiga.length > 0
   const dinSak = grund.filter((r) => !STAR_OVERST.has(r.etikett))
   // För kläder: ens storlek och om katalogens vikt gäller den, till exempel "Herr, storlek XL · vikt i storlek M".
   const storlekText = produkt && arKlader(produkt.underkategori) && !egen ? forradsStorlekText(konEtikett(produkt.egenskaper), sak.storlek ?? null, viktstorlek(produkt.egenskaper)) : null
@@ -1086,26 +1088,23 @@ function Sakinnehall({
       {status !== 'kand' && <VagSjalv sak={sak} saknas={status === 'saknas'} onSparad={onViktAndrad} />}
       <section aria-labelledby={`${id}-katalog`} className="min-w-0 space-y-2">
         <h3 id={`${id}-katalog`} className="text-lg">
-          Från katalogen
+          {produkt ? 'Från katalogen' : 'Din egen produkt'}
         </h3>
-        {produkt ? (
+        {produkt && !granskning(produkt).marke && <p className="text-sm text-muted-foreground">{granskning(produkt).forklaring}</p>}
+        {!produkt && viktiga.length + ovriga.length === 0 && (
+          <p className="text-sm text-muted-foreground">{harEgenskapsfalt ? 'Inga egenskaper än. Lägg till med Ändra.' : 'Den finns bara i ditt förråd.'}</p>
+        )}
+        {viktiga.length > 0 && <Detaljlista rader={viktiga} />}
+        {ovriga.length > 0 && (
           <>
-            {!granskning(produkt).marke && <p className="text-sm text-muted-foreground">{granskning(produkt).forklaring}</p>}
-            {viktiga.length > 0 && <Detaljlista rader={viktiga} />}
-            {ovriga.length > 0 && (
-              <>
-                <button type="button" aria-expanded={visaAlla} aria-controls={`${id}-alla`} onClick={() => setVisaAlla((v) => !v)} className={cn(lankKlass, 'no-underline')}>
-                  {visaAlla ? 'Dölj specifikationerna' : 'Visa alla specifikationer'}
-                  <ChevronDown className={cn('size-4 transition-transform', visaAlla && 'rotate-180')} aria-hidden />
-                </button>
-                <div id={`${id}-alla`} hidden={!visaAlla}>
-                  <Detaljlista rader={ovriga} />
-                </div>
-              </>
-            )}
+            <button type="button" aria-expanded={visaAlla} aria-controls={`${id}-alla`} onClick={() => setVisaAlla((v) => !v)} className={cn(lankKlass, 'no-underline')}>
+              {visaAlla ? 'Dölj specifikationerna' : 'Visa alla specifikationer'}
+              <ChevronDown className={cn('size-4 transition-transform', visaAlla && 'rotate-180')} aria-hidden />
+            </button>
+            <div id={`${id}-alla`} hidden={!visaAlla}>
+              <Detaljlista rader={ovriga} />
+            </div>
           </>
-        ) : (
-          <p className="text-sm text-muted-foreground">En egen sak, inte från katalogen.</p>
         )}
       </section>
 

@@ -1,8 +1,7 @@
-// Snabbare sätt att fylla förrådet: en egen sak med bara namn och vikt, och saker som man redan har i en turs
+// Snabbare sätt att fylla förrådet: sorten som ett namn pekar på, och saker som man redan har i en turs
 // packlista. Rena funktioner utan databas.
-import { MAX_ANTAL, MAX_NAMN, forvaldTyp, underkategoriFor, type KategoriNyckel, type SakVarden, type UnderkategoriNyckel } from './forrad'
+import { MAX_ANTAL, MAX_NAMN, type KategoriNyckel, type SakVarden, type UnderkategoriNyckel } from './forrad'
 import type { PackradRad, PackstatusRad } from '@/lib/typer'
-import { tolkaVikt } from '@/moduler/packning'
 
 export interface Kategorival {
   kategori: KategoriNyckel
@@ -134,27 +133,6 @@ export function gissaKategori(namn: string): Kategorival | null {
   const t = namn.toLowerCase()
   for (const [ord, kategori, underkategori] of ORD) if (t.includes(ord)) return { kategori, underkategori }
   return null
-}
-
-/**
- * En egen sak med bara namn och vikt. Kategorin är den som är vald i sökningen, annars den som namnet pekar på,
- * annars Övrigt. Underkategorin följer bara med när den hör till kategorin.
- */
-export function snabbSak(
-  namnText: string,
-  viktText: string,
-  vald: { kategori?: KategoriNyckel; underkategori?: UnderkategoriNyckel } = {},
-): { ok: true; varden: SakVarden } | { ok: false; fel: string } {
-  const namn = namnText.trim()
-  if (!namn) return { ok: false, fel: 'Skriv vad saken heter.' }
-  if (namn.length > MAX_NAMN) return { ok: false, fel: `Namnet får vara högst ${MAX_NAMN} tecken.` }
-  const vikt = tolkaVikt(viktText)
-  if (!vikt.ok) return { ok: false, fel: vikt.fel }
-  const gissad = gissaKategori(namn)
-  const kategori: KategoriNyckel = vald.kategori ?? gissad?.kategori ?? 'ovrigt'
-  const kandidat = vald.kategori ? (vald.underkategori ?? (gissad?.kategori === vald.kategori ? gissad.underkategori : null)) : (gissad?.underkategori ?? null)
-  const underkategori = kandidat && underkategoriFor(kategori, kandidat) ? kandidat : null
-  return { ok: true, varden: { namn, kategori, underkategori, typ: forvaldTyp(kategori, underkategori), antal: 1, vikt_g: vikt.g, notering: null } }
 }
 
 export interface Turkandidat {

@@ -651,6 +651,15 @@ function sovsacksregler(e: Record<string, unknown>): string[] {
   return fel
 }
 
+// Sorter som katalogen inte har än, men som man kan lägga in själv i förrådet. Bara det som hjälper när man packar.
+const VOLYM: Egenskap = { nyckel: 'volym_l', etikett: 'Volym', sort: 'decimal', min: 0.05, max: 150, enhet: 'l', viktig: true }
+const LANGD: Egenskap = { nyckel: 'langd_cm', etikett: 'Längd', sort: 'heltal', min: 5, max: 400, enhet: 'cm', viktig: true }
+const MAXLAST: Egenskap = { nyckel: 'max_last_kg', etikett: 'Maxlast', sort: 'heltal', min: 1, max: 300, enhet: 'kg', viktig: true }
+const EFFEKT: Egenskap = { nyckel: 'max_effekt_w', etikett: 'Högsta effekt', sort: 'decimal', min: 1, max: 300, enhet: 'W', viktig: true }
+const BATTERITID: Egenskap = { nyckel: 'batteritid_h', etikett: 'Batteritid', sort: 'heltal', min: 1, max: 10_000, enhet: 'h', viktig: true }
+const PORT: Egenskap = { nyckel: 'laddport', etikett: 'Laddport', sort: 'val', val: LADDPORTAR }
+const VATTENTAT: Egenskap = { nyckel: 'vattentat', etikett: 'Vattentät', sort: 'janej' }
+
 /** Plagget måste höra till underkategorin, så att en bh inte hamnar bland kalsongerna i katalogen. */
 function plaggregel(...tillatna: (typeof UNDERKLADESPLAGG)[number][]) {
   return ({ plagg }: Record<string, unknown>): string[] =>
@@ -709,6 +718,22 @@ export const EGENSKAPER: Partial<Record<UnderkategoriNyckel, Egenskap[]>> = {
   dricksystem: FLASKA,
   kudde: KUDDE,
   sittunderlag: SITTUNDERLAG,
+  packpasar: [VOLYM, VATTENTAT],
+  regnskydd: [{ ...VOLYM, etikett: 'Passar ryggsäck på' }],
+  hangmatta: [LANGD, MAXLAST, { nyckel: 'myggnat', etikett: 'Myggnät ingår', sort: 'janej' }],
+  lakan: [{ nyckel: 'material', etikett: 'Material', sort: 'val', val: ['silke', 'bomull', 'ull', 'syntet', 'annat'], viktig: true }],
+  matforvaring: [VOLYM, VATTENTAT],
+  vattendunk: [VOLYM],
+  laddning: [EFFEKT, PORT],
+  solpanel: [EFFEKT, PORT],
+  kommunikation: [BATTERITID, { nyckel: 'sos', etikett: 'SOS-knapp', sort: 'janej', viktig: true }, PORT],
+  klocka: [BATTERITID, { nyckel: 'gps', etikett: 'GPS', sort: 'janej', viktig: true }],
+  ljud: [BATTERITID, PORT],
+  yxa: [LANGD],
+  skidor: [LANGD],
+  pulka: [LANGD, MAXLAST],
+  snoskor: [LANGD, MAXLAST],
+  snospade: [LANGD],
 }
 
 const REGLER: Partial<Record<UnderkategoriNyckel, (egenskaper: Record<string, unknown>) => string[]>> = {
@@ -898,6 +923,11 @@ function visaTal(varde: number): string {
   return String(varde).replace('.', ',').replace('-', '\u2212')
 }
 
+/** Hur ett värde i ett val visas, till exempel "USB-C" eller "Tunnel". */
+export function valnamn(varde: string): string {
+  return VALNAMN[varde] ?? varde[0].toUpperCase() + varde.slice(1)
+}
+
 /** Värdet som text, till exempel "2,6 m²", "Ja" eller "Tunnel". null om värdet inte går att visa. */
 function visaVarde(e: Egenskap, varde: unknown): string | null {
   switch (e.sort) {
@@ -907,7 +937,7 @@ function visaVarde(e: Egenskap, varde: unknown): string | null {
     case 'janej':
       return typeof varde === 'boolean' ? (varde ? 'Ja' : 'Nej') : null
     case 'val':
-      return typeof varde === 'string' && varde ? (VALNAMN[varde] ?? varde[0].toUpperCase() + varde.slice(1)) : null
+      return typeof varde === 'string' && varde ? valnamn(varde) : null
     case 'text':
       return typeof varde === 'string' && varde.trim() ? varde.trim() : null
   }
