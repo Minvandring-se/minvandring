@@ -6985,6 +6985,15 @@ describe('kopiera en tur', () => {
     await ingetKansligt(ny)
   })
 
+  it('tar med det man själv inte behöver, men inte de andras val', async () => {
+    const stavar = (await som(KA, (tx) => tx.query<{ id: string }>(`insert into public.packrader (tur_id, namn, alla) values ($1, 'Stavar', true) returning id`, [tur]))).rows[0].id
+    await som(KB, (tx) => tx.query('insert into public.packstatus (packrad_id, deltagare_id, tur_id, behovs_inte) values ($1, $2, $3, true)', [stavar, kb, tur]))
+    const val = (ny: string) => rader(`select s.behovs_inte, s.namn, s.packad from public.packstatus s join public.packrader r on r.id = s.packrad_id where s.tur_id = $1 and r.namn = 'Stavar'`, ny)
+    expect(await val(await kopiera(KB, tur, 'Bertil utan stavar'))).toEqual([{ behovs_inte: true, namn: null, packad: false }])
+    expect(await val(await kopiera(KA, tur, 'Anna med stavar'))).toEqual([])
+    await som(KA, (tx) => tx.query('delete from public.packrader where id = $1', [stavar]))
+  })
+
   it('en läsare kan kopiera turen till en egen tur, men inte ändra originalet', async () => {
     const ny = await kopiera(KC, tur, 'Cillas kopia', null)
     expect(await rader('select user_id, roll from public.deltagare where tur_id = $1', ny)).toEqual([{ user_id: KC, roll: 'owner' }])
