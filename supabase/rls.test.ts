@@ -4493,6 +4493,17 @@ describe('dagsetapper', () => {
     await som(EA, (tx) => tx.query(`insert into public.etapper (tur_id, dag, boende, bokad) values ($1, 6, 'annat', true)`, [tur]))
   })
 
+  it('har leden dagen är planerad efter, som redigeraren sätter men inte läsaren', async () => {
+    const satt = (vem: string, led: string | null) => som(vem, (tx) => tx.query('update public.etapper set led = $1 where id = $2', [led, dag1]))
+    expect((await satt(EC, 'Padjelantaleden')).affectedRows).toBe(1)
+    expect((await satt(ED, 'Kungsleden')).affectedRows).toBe(0)
+    expect((await satt(EB, 'Kungsleden')).affectedRows).toBe(0)
+    expect((await som(ED, (tx) => tx.query('select led from public.etapper where id = $1', [dag1]))).rows).toEqual([{ led: 'Padjelantaleden' }])
+    await forvantaFel(satt(EA, '  '))
+    await forvantaFel(satt(EA, 'x'.repeat(121)))
+    await satt(EA, null)
+  })
+
   it('har boendet Ingen övernattning, som aldrig kan vara bokat', async () => {
     await som(EA, (tx) => tx.query(`insert into public.etapper (tur_id, dag, till, boende) values ($1, 8, 'Hemma', 'ingen')`, [tur]))
     await forvantaFel(som(EA, (tx) => tx.query(`insert into public.etapper (tur_id, dag, boende, bokad) values ($1, 9, 'ingen', true)`, [tur])))
@@ -6896,7 +6907,7 @@ describe('kopiera en tur', () => {
     await som(KA, (tx) => tx.query(`update public.deltagare set roll = 'viewer' where id = $1`, [kc]))
 
     await som(KA, async (tx) => {
-      await tx.query(`insert into public.etapper (tur_id, dag, fran, till, km, natt, boende, bokad, linje) values ($1, 1, 'Abisko', 'Abiskojaure', 15, 'Abiskojaure', 'stuga', true, '[[18.79, 68.35], [18.59, 68.29]]')`, [tur])
+      await tx.query(`insert into public.etapper (tur_id, dag, fran, till, km, natt, boende, bokad, linje, led) values ($1, 1, 'Abisko', 'Abiskojaure', 15, 'Abiskojaure', 'stuga', true, '[[18.79, 68.35], [18.59, 68.29]]', 'Kungsleden')`, [tur])
       await tx.query(`insert into public.packrader (tur_id, namn, bars_av) values ($1, 'Annas tält', $2), ($1, 'Bertils kamera', $3)`, [tur, ka, kb])
       await tx.query(`insert into public.packrader (tur_id, namn, gemensam, bars_av) values ($1, 'Kök', true, $2)`, [tur, kb])
       await tx.query(`insert into public.packrader (tur_id, namn) values ($1, 'Karta')`, [tur])
@@ -6937,8 +6948,8 @@ describe('kopiera en tur', () => {
   it('tar med etapperna, packlistan, maten och Att göra men inte det som hör till andra', async () => {
     const ny = await kopiera(KA, tur, 'Andra kopian')
     const jag = (await rader('select id from public.deltagare where tur_id = $1', ny))[0].id
-    expect(await rader('select dag, km, bokad, linje from public.etapper where tur_id = $1', ny)).toEqual([
-      { dag: 1, km: '15.0', bokad: false, linje: [[18.79, 68.35], [18.59, 68.29]] },
+    expect(await rader('select dag, km, bokad, linje, led from public.etapper where tur_id = $1', ny)).toEqual([
+      { dag: 1, km: '15.0', bokad: false, linje: [[18.79, 68.35], [18.59, 68.29]], led: 'Kungsleden' },
     ])
     const pack = await rader('select namn, bars_av, gemensam, alla from public.packrader where tur_id = $1 order by namn', ny)
     expect(pack).toEqual([

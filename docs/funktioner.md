@@ -133,6 +133,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Funktion | Status |
 |---|---|
 | Etapperna på kartan: rita dagens linje, km från linjen | Byggd (Norge i detalj, Sverige med Thunderforest-nyckel) |
+| Planera efter leden: ett förslag dag för dag med var man sover, för leder som går från en punkt till en annan | Byggd (`/tur/:id/etapper?led=`, knappen när en led är markerad): man väljer var man börjar och slutar, stuga, tält eller blandat och antal dagar, byter sovplats per dag och använder förslaget. Båtar, bussar och regler för tältning är inlagda för Kungsleden, Padjelantaleden, Höga Kusten-leden och Södra Kungsleden. Rundor, som Jämtlandstriangeln, går inte att dela upp |
 | GPX-import till etapperna: leden fördelas på dagarna, filen laddas aldrig upp | Byggd |
 | Leder och platser på kartan: sök en led och se den markerad, stugor, vindskydd, tältplatser, vatten, eldplatser och mer ur OpenStreetMap för Sverige och Norge | Byggd på Etapper |
 | Höjdprofil | Senare |

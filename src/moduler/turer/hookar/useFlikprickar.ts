@@ -21,7 +21,7 @@ async function hamta(turId: string) {
   ])
   if (etapper.error || packrader.error || maltider.error || uppgifter.error) return null
   return {
-    etapper: (etapper.data as Omit<Etapp, 'linje'>[]).map((e): Etapp => ({ ...e, linje: null })),
+    etapper: (etapper.data as Omit<Etapp, 'linje' | 'led'>[]).map((e): Etapp => ({ ...e, linje: null, led: null })),
     packrader: packrader.data as { namn: string; gemensam: boolean; med: boolean; bars_av: string | null }[],
     maltider: paDagar(maltider.data as { dag: number | null; reservdag: boolean; maltid: string }[]),
     uppgifter: uppgifter.data as { ansvarig: string | null; klar: boolean }[],

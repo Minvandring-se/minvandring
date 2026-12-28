@@ -95,6 +95,7 @@ export function Kartvy({
       osm.current = null
       k.remove()
       karta.current = null
+      anpassadFor.current = null
     }
   }, [])
 
@@ -177,7 +178,7 @@ export function Kartvy({
   }, [led])
   const visarOsm = !!lager && (lager.size > 0 || led !== null)
   // Thunderforests karta bygger på OpenStreetMap och anger redan källan.
-  const behoverKalla = visarOsm && !kalla.attribution.includes('openstreetmap.org')
+  const behoverKalla = (visarOsm || linjer.some((l) => l.efterLed)) && !kalla.attribution.includes('openstreetmap.org')
   useEffect(() => {
     const k = karta.current
     if (!k || !behoverKalla) return

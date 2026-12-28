@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useMemo } from 'react'
 import { Link } from 'react-router'
 import { Skelett } from '@/components/app/Laddar'
 import { TomtLage } from '@/components/app/TomtLage'
@@ -8,7 +8,8 @@ import { Sektion } from '@/components/ui/sektion'
 import type { useEtapper } from '@/moduler/turer/hookar/useEtapper'
 import { dagensDatum } from '@/lib/datum'
 import { arPlanerad, etappdagar, etapprubrik, etappsumma, kanBokas, kmFran, kmText, nattText } from '@/moduler/turer/logik/etapper'
-import { dagslinjer } from '@/moduler/turer/logik/karta'
+import { useLedlinjer } from '@/moduler/turer/hookar/useLedplan'
+import { allaDagslinjer, dagslinjer } from '@/moduler/turer/logik/karta'
 import { turdelAdress } from '@/moduler/turer/logik/turdelar'
 import type { Tur } from '@/lib/typer'
 import { cn } from '@/lib/utils'
@@ -25,10 +26,11 @@ const LANK = 'inline-flex min-h-11 items-center text-sm font-medium text-primary
 export function EtapperIOversikten({ tur, kanAndra, etapper, className }: { tur: Tur; kanAndra: boolean; etapper: ReturnType<typeof useEtapper>; className?: string }) {
   const { lage, laddaOm } = etapper
   const adress = turdelAdress(tur.id, 'etapper')
-  const dagar = lage.lage === 'klar' ? etappdagar(tur.dagar, lage.etapper).filter((d) => !d.efterTuren) : []
+  const rader = lage.lage === 'klar' ? lage.etapper : null
+  const dagar = useMemo(() => (rader ? etappdagar(tur.dagar, rader).filter((d) => !d.efterTuren) : []), [tur.dagar, rader])
   const planerade = dagar.filter((d) => arPlanerad(d.etapp))
   const summa = etappsumma(dagar)
-  const linjer = dagslinjer(dagar)
+  const linjer = allaDagslinjer(dagslinjer(dagar), useLedlinjer(dagar))
 
   return (
     <Sektion

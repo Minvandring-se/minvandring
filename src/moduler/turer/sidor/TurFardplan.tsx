@@ -1,5 +1,5 @@
 import { ArrowLeft, Printer } from 'lucide-react'
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
@@ -10,7 +10,8 @@ import { useEtapper } from '@/moduler/turer/hookar/useEtapper'
 import { Del, Etapper } from '@/moduler/turer/sidor/TurUtskrift'
 import { etappdagar } from '@/moduler/turer/logik/etapper'
 import { LARMTID, larmdag } from '@/moduler/turer/logik/fardplan'
-import { dagslinjer } from '@/moduler/turer/logik/karta'
+import { useLedlinjer } from '@/moduler/turer/hookar/useLedplan'
+import { allaDagslinjer, dagslinjer } from '@/moduler/turer/logik/karta'
 import { turdelAdress } from '@/moduler/turer/logik/turdelar'
 import { utskriftsdatum } from '@/moduler/turer/logik/utskrift'
 import { datumText } from '@/lib/datum'
@@ -37,7 +38,9 @@ export function TurFardplan() {
   const etapper = useEtapper(tur.id)
   const [nu] = useState(() => new Date())
   const larm = larmdag(tur.hemkomst)
-  const linjer = etapper.lage.lage === 'klar' ? dagslinjer(etappdagar(tur.dagar, etapper.lage.etapper)) : []
+  const rader = etapper.lage.lage === 'klar' ? etapper.lage.etapper : null
+  const etappDagarna = useMemo(() => (rader ? etappdagar(tur.dagar, rader) : []), [tur.dagar, rader])
+  const linjer = allaDagslinjer(dagslinjer(etappDagarna), useLedlinjer(etappDagarna))
 
   return (
     <div className="mx-auto max-w-2xl space-y-8 print:max-w-none print:space-y-6">
