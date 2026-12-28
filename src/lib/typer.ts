@@ -57,6 +57,8 @@ export interface Forradssak {
   produkter?: ForradsProdukt | null
   /** Ens egen storlek på ett klädesplagg, när listan hämtas med den. */
   storlek?: string | null
+  /** Egenskaperna man har fyllt i på en egen produkt, med samma nycklar som i katalogen. Tomt för saker ur katalogen. */
+  egenskaper?: Record<string, unknown> | null
 }
 
 /** Det som förrådet visar om produkten en sak kommer från. */

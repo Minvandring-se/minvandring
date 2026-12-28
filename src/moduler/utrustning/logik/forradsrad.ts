@@ -17,7 +17,8 @@ export interface MedVersion {
 
 /** Versionen (inte One Size, samma som kön eller det namnet redan slutar med), och kön och ens storlek för kläder ur katalogen. */
 function versionsdelar({ namn, storlek, produkter: p }: MedVersion): string[] {
-  if (!p) return []
+  // En egen produkt har bara storleken, om den inte redan står sist i namnet.
+  if (!p) return storlek && !namn.trim().toLowerCase().endsWith(` ${storlek.toLowerCase()}`) ? [storlek] : []
   const klader = arKlader(p.underkategori)
   const kon = klader ? konEtikett(p.egenskaper) : null
   const iNamnet = !!p.version && namn.trim().toLowerCase().endsWith(` ${p.version.trim().toLowerCase()}`)

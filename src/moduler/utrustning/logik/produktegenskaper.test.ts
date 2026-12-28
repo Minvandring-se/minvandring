@@ -153,8 +153,8 @@ describe('tolkaEgenskap', () => {
 })
 
 describe('underkategorier utan egna egenskaper', () => {
-  it('tält, tarp, vindsäck, sovsäck, quilt, liggunderlag, ryggsäckar, kök och kokkärl har egenskaper än så länge', () => {
-    expect(Object.keys(EGENSKAPER)).toEqual(['talt', 'tarp', 'vindsack', 'sovsack', 'quilt', 'liggunderlag', 'ryggsack', 'dagsryggsack', 'brannare', 'komplett_kok', 'kastrull', 'kasa', 'bestick', 'bransle', 'filter', 'rening', 'stavar', 'pannlampa', 'understall', 'mellanlager', 'isolering', 'vindklader', 'regnklader', 'byxor', 'trojor', 'underklader', 'trosor', 'bh', 'strumpor', 'huvudbonad', 'keps', 'buff', 'pannband', 'handskar', 'kangor', 'lagerskor', 'powerbank', 'flaska', 'dricksystem', 'kudde', 'sittunderlag'])
+  it('katalogens sorter har egenskaper, och de sorter man ofta lägger in själv', () => {
+    expect(Object.keys(EGENSKAPER)).toEqual(['talt', 'tarp', 'vindsack', 'sovsack', 'quilt', 'liggunderlag', 'ryggsack', 'dagsryggsack', 'brannare', 'komplett_kok', 'kastrull', 'kasa', 'bestick', 'bransle', 'filter', 'rening', 'stavar', 'pannlampa', 'understall', 'mellanlager', 'isolering', 'vindklader', 'regnklader', 'byxor', 'trojor', 'underklader', 'trosor', 'bh', 'strumpor', 'huvudbonad', 'keps', 'buff', 'pannband', 'handskar', 'kangor', 'lagerskor', 'powerbank', 'flaska', 'dricksystem', 'kudde', 'sittunderlag', 'packpasar', 'regnskydd', 'hangmatta', 'lakan', 'matforvaring', 'vattendunk', 'laddning', 'solpanel', 'kommunikation', 'klocka', 'ljud', 'yxa', 'skidor', 'pulka', 'snoskor', 'snospade'])
     expect(ALLA_EGENSKAPSNYCKLAR.has('golvyta_m2')).toBe(true)
     expect(ALLA_EGENSKAPSNYCKLAR.has('kommentar')).toBe(false)
   })
@@ -162,7 +162,7 @@ describe('underkategorier utan egna egenskaper', () => {
   it('godkänner tomma egenskaper och ger fel om något ändå anges', () => {
     expect(valideraEgenskaper('lakan', {})).toEqual({ fel: [], varningar: [] })
     expect(valideraEgenskaper('lakan', { r_varde: 4 }).fel).toHaveLength(1)
-    // En hängmatta ligger i samma huvudkategori som tält men har inga egna egenskaper.
+    // En hängmatta ligger i samma huvudkategori som tält men har andra egenskaper.
     expect(valideraEgenskaper('hangmatta', { personer: 2 }).fel).toHaveLength(1)
   })
 })

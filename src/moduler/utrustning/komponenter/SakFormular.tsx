@@ -1,19 +1,16 @@
-import { Check } from 'lucide-react'
-import { Kategoriikon } from '@/moduler/utrustning/komponenter/Kategoriikon'
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
+import { Egenskapsfalt } from '@/moduler/utrustning/komponenter/Egenskapsfalt'
+import { Sortval } from '@/moduler/utrustning/komponenter/Sortval'
+import { efterSortbyte, egenskapstexter, medGissadSort, tolkaEgenskaper } from '@/moduler/utrustning/logik/egenProdukt'
 import {
-  KATEGORIER,
   MAX_ANTAL,
   MAX_NAMN,
   MAX_NOTERING,
   TYPVAL,
   faltFran,
-  kategoriFor,
-  medKategori,
-  medUnderkategori,
   tolkaSak,
   typEfterVal,
   type Forval,
@@ -43,20 +40,26 @@ interface Props {
   ram?: (falt: ReactNode, spara: ReactNode) => ReactNode
 }
 
-/** Ett val som ser ut som en knapp men är en radioknapp eller kryssruta, så att det går att nå med tangentbord och skärmläsare. */
-// Valt alternativ syns med mer än färg: en tjockare kant (ring inåt, så att inget flyttar sig).
-// På vald kategori byts ikonen också mot en bock i samma storlek, så att inget ändrar storlek när man väljer.
-const valbarKlass =
-  'group flex cursor-pointer items-center gap-2 rounded-md border border-border bg-card font-medium transition-colors hover:bg-muted has-checked:border-primary has-checked:bg-primary-soft has-checked:text-primary has-checked:ring-1 has-checked:ring-primary has-checked:ring-inset has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring'
-/** Formuläret för en sak i förrådet: lägga till en egen sak, eller ändra och ta bort en som finns. */
+/**
+ * Formuläret för en sak i förrådet: skapa en egen produkt, lägga in en ur katalogen, eller ändra och ta bort en som finns.
+ * En egen produkt har också egenskaperna för sin sort. En ur katalogen har dem där.
+ */
 export function SakFormular({ sak, forval, onKlar, onAvbryt, onTaBort, ram }: Props) {
   const id = useId()
   const namnFalt = useRef<HTMLInputElement>(null)
-  const [falt, setFalt] = useState<SakFalt>(() => faltFran(sak, forval))
+  const sortknapp = useRef<HTMLButtonElement>(null)
+  const egen = sak ? !sak.produkt_id : !forval?.produkt_id
+  // Sorten följer namnet tills man har valt själv, bara för en ny egen produkt.
+  const [valdSort, setValdSort] = useState(!!sak || !egen || !!forval?.underkategori)
+  const [falt, setFalt] = useState<SakFalt>(() => (valdSort ? faltFran(sak, forval) : medGissadSort(faltFran(sak, forval), forval?.kategori)))
+  const [sortOppen, setSortOppen] = useState(false)
+  const [egenskaper, setEgenskaper] = useState<Record<string, string>>(() => egenskapstexter(sak?.egenskaper))
+  const [egenskapsfel, setEgenskapsfel] = useState<Record<string, string>>({})
   const [arbetar, setArbetar] = useState(false)
   const [fel, setFel] = useState('')
-  // Storleken går att välja för kläder ur katalogen, där appen vet vilken storlek vikten gäller.
+  // Storleken går att välja för kläder. För dem ur katalogen vet appen också vilken storlek vikten gäller.
   const plagg = sak?.produkter && arKlader(sak.produkter.underkategori) ? sak.produkter : null
+  const egetPlagg = egen && arKlader(falt.underkategori)
   const [storlek, setStorlek] = useState(sak?.storlek ?? '')
 
   useEffect(() => namnFalt.current?.focus(), [])
@@ -65,13 +68,41 @@ export function SakFormular({ sak, forval, onKlar, onAvbryt, onTaBort, ram }: Pr
     setFalt((f) => ({ ...f, [nyckel]: varde }))
   }
 
+  /** Byter sort. Egenskaperna som hör till den nya sorten står kvar, och resten sparas aldrig. */
+  function bytTill(nytt: SakFalt) {
+    if (nytt.underkategori !== falt.underkategori) {
+      setEgenskaper((t) => efterSortbyte(nytt.underkategori, t))
+      setEgenskapsfel({})
+    }
+    setFalt(nytt)
+  }
+
+  function andraNamn(namn: string) {
+    const nytt = { ...falt, namn }
+    bytTill(valdSort ? nytt : medGissadSort(nytt, forval?.kategori))
+  }
+
   async function spara(e: FormEvent) {
     e.preventDefault()
     if (!supabase) return
     const tolkad = tolkaSak(falt)
     if (!tolkad.ok) {
       setFel(tolkad.fel)
+      if (falt.namn.trim() && !falt.kategori) setSortOppen(true)
       return
+    }
+    const egna = tolkaEgenskaper(falt.underkategori, egenskaper)
+    if (egen && !egna.ok) {
+      setEgenskapsfel(egna.fel)
+      setFel('Rätta de markerade egenskaperna, eller töm dem.')
+      // Fältet kan ligga bland dem som just fälldes ut.
+      window.requestAnimationFrame(() => document.getElementById(`${id}-${Object.keys(egna.fel)[0]}`)?.focus())
+      return
+    }
+    const varden = {
+      ...tolkad.varden,
+      ...(egen && { egenskaper: egna.ok ? egna.varden : null }),
+      ...((plagg || egen) && { storlek: (plagg || egetPlagg) && storlek ? storlek : null }),
     }
     setArbetar(true)
     setFel('')
@@ -79,13 +110,13 @@ export function SakFormular({ sak, forval, onKlar, onAvbryt, onTaBort, ram }: Pr
     const { data, error } = sak
       ? await supabase
           .from('forradssaker')
-          .update(plagg ? { ...tolkad.varden, storlek: storlek || null } : tolkad.varden)
+          .update(varden)
           .eq('id', sak.id)
           .select('id')
       : // En sak från katalogen sparas med sin produkt, som när man väljer produkten i Lägg till utrustning.
         await supabase
           .from('forradssaker')
-          .insert({ ...tolkad.varden, produkt_id: forval?.produkt_id ?? null })
+          .insert({ ...varden, produkt_id: forval?.produkt_id ?? null })
           .select('id')
     setArbetar(false)
     if (error) {
@@ -109,13 +140,12 @@ export function SakFormular({ sak, forval, onKlar, onAvbryt, onTaBort, ram }: Pr
     onKlar()
   }
 
-  const under = falt.kategori ? kategoriFor(falt.kategori).under : []
   const vikt = tolkaVikt(falt.vikt)
   const viktfel = vikt.ok ? null : vikt.fel
 
   const sparaKnapp = (
     <Button type="submit" form={`${id}-formular`} disabled={arbetar} className={cn(ram && 'flex-1 sm:flex-none')}>
-      {arbetar ? 'Sparar …' : sak ? 'Spara' : 'Lägg till'}
+      {arbetar ? 'Sparar …' : sak ? 'Spara' : 'Lägg till i förrådet'}
     </Button>
   )
   const formular = (
@@ -124,7 +154,7 @@ export function SakFormular({ sak, forval, onKlar, onAvbryt, onTaBort, ram }: Pr
 
       <div className="space-y-1">
         <label htmlFor={`${id}-namn`} className="block text-sm font-medium">
-          Vad är det?
+          Namn
         </label>
         <Input
           id={`${id}-namn`}
@@ -132,51 +162,26 @@ export function SakFormular({ sak, forval, onKlar, onAvbryt, onTaBort, ram }: Pr
           maxLength={MAX_NAMN}
           placeholder="T.ex. märke och modell"
           value={falt.namn}
-          onChange={(e) => andra('namn', e.target.value)}
+          onChange={(e) => andraNamn(e.target.value)}
         />
       </div>
 
-      <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">Kategori</legend>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {KATEGORIER.map(({ nyckel, etikett }) => (
-            <label key={nyckel} className={cn(valbarKlass, 'min-h-14 px-3 py-2 text-sm leading-tight')}>
-              <input
-                type="radio"
-                name={`${id}-kategori`}
-                className="sr-only"
-                checked={falt.kategori === nyckel}
-                onChange={() => setFalt((f) => medKategori(f, nyckel))}
-              />
-              <Kategoriikon kategori={nyckel} storlek={24} className="group-has-checked:hidden" />
-              <Check className="hidden size-5 shrink-0 group-has-checked:block" aria-hidden />
-              {etikett}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-
-      {/* Visas först när en huvudkategori är vald. Ett tryck till på den valda tar bort valet. */}
-      {under.length > 1 && (
-        <fieldset className="space-y-2">
-          <legend className="text-sm font-medium">
-            Vilken sorts sak? <span className="font-normal text-muted-foreground">(frivilligt)</span>
-          </legend>
-          <div className="flex flex-wrap gap-2">
-            {under.map((u) => (
-              <label key={u.nyckel} className={cn(valbarKlass, 'min-h-11 rounded-full px-4 text-sm')}>
-                <input
-                  type="checkbox"
-                  className="sr-only"
-                  checked={falt.underkategori === u.nyckel}
-                  onChange={(e) => setFalt((f) => medUnderkategori(f, e.target.checked ? u.nyckel : ''))}
-                />
-                {u.etikett}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      )}
+      <Sortval
+        id={id}
+        falt={falt}
+        oppet={sortOppen}
+        foreslagen={!valdSort && (forval?.kategori ? !!falt.underkategori : !!falt.kategori)}
+        knapp={sortknapp}
+        onOppna={setSortOppen}
+        onValj={(nytt, klar) => {
+          setValdSort(true)
+          setFel('')
+          bytTill(nytt)
+          if (!klar) return
+          setSortOppen(false)
+          window.requestAnimationFrame(() => sortknapp.current?.focus({ preventScroll: true }))
+        }}
+      />
 
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1">
@@ -213,24 +218,40 @@ export function SakFormular({ sak, forval, onKlar, onAvbryt, onTaBort, ram }: Pr
         </div>
       </div>
 
-      {plagg && (
+      {(plagg || egetPlagg) && (
         <div className="space-y-1">
           <label htmlFor={`${id}-storlek`} className="block text-sm font-medium">
             Din storlek <span className="font-normal text-muted-foreground">(frivillig)</span>
           </label>
-          <Select id={`${id}-storlek`} value={storlek} aria-describedby={`${id}-storlekhjalp`} onChange={(e) => setStorlek(e.target.value)}>
+          <Select id={`${id}-storlek`} value={storlek} aria-describedby={plagg ? `${id}-storlekhjalp` : undefined} onChange={(e) => setStorlek(e.target.value)}>
             <option value="">Ingen storlek</option>
             {/* En storlek som sparats men inte finns i listan visas ändå, så att den inte försvinner. */}
-            {[...new Set([...storlekarFor(viktstorlek(plagg.egenskaper), konEtikett(plagg.egenskaper), plagg.underkategori), ...(sak?.storlek ? [sak.storlek] : [])])].map((s) => (
+            {[...new Set([...storlekarFor(viktstorlek(plagg?.egenskaper), konEtikett(plagg?.egenskaper), plagg?.underkategori ?? falt.underkategori), ...(sak?.storlek ? [sak.storlek] : [])])].map((s) => (
               <option key={s} value={s}>
                 {s}
               </option>
             ))}
           </Select>
-          <p id={`${id}-storlekhjalp`} aria-live="polite" className="text-sm text-muted-foreground">
-            {storlekHjalp(viktstorlek(plagg.egenskaper), storlek || null)}
-          </p>
+          {plagg && (
+            <p id={`${id}-storlekhjalp`} aria-live="polite" className="text-sm text-muted-foreground">
+              {storlekHjalp(viktstorlek(plagg.egenskaper), storlek || null)}
+            </p>
+          )}
         </div>
+      )}
+
+      {egen && (
+        <Egenskapsfalt
+          key={falt.underkategori}
+          id={id}
+          underkategori={falt.underkategori}
+          texter={egenskaper}
+          fel={egenskapsfel}
+          onAndra={(nyckel, text) => {
+            setEgenskaper((t) => ({ ...t, [nyckel]: text }))
+            setEgenskapsfel((f) => Object.fromEntries(Object.entries(f).filter(([n]) => n !== nyckel)))
+          }}
+        />
       )}
 
       {/* Två kryssrutor som utesluter varandra. Ingen ikryssad betyder att saken ligger i ryggsäcken. */}

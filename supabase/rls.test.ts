@@ -61,9 +61,16 @@ async function kodFor(turId: string) {
 /**
  * En ny databas i minnet med Supabase-delarna och migreringarna. Med migreringar körs bara de filer som
  * funktionen släpper igenom, till exempel för att lägga in gamla rader innan en senare migrering körs.
+ * En sådan databas stängs när nästa skapas, så att minnet räcker till hela filen.
  */
-async function nyDatabas(migreringar: (fil: string) => boolean = () => true): Promise<PGlite> {
+let forraGamla: PGlite | null = null
+async function nyDatabas(migreringar?: (fil: string) => boolean): Promise<PGlite> {
+  if (migreringar) {
+    await forraGamla?.close()
+    forraGamla = null
+  }
   const ny = new PGlite({ extensions: { pgcrypto } })
+  if (migreringar) forraGamla = ny
   await ny.exec(`
     create role anon nologin;
     create role authenticated nologin;
@@ -106,7 +113,7 @@ async function nyDatabas(migreringar: (fil: string) => boolean = () => true): Pr
     create schema vault;
     create table vault.decrypted_secrets (name text primary key, decrypted_secret text);
   `)
-  await korMigreringar(ny, migreringar)
+  await korMigreringar(ny, migreringar ?? (() => true))
   return ny
 }
 
@@ -1395,6 +1402,18 @@ describe('Mitt förråd', () => {
     await forvantaFel(som(A, (tx) => tx.query(`update public.forradssaker set storlek = '  ' where id = $1`, [annasSak])))
     const r = await db.query<{ storlek: string }>('select storlek from public.forradssaker where id = $1', [annasSak])
     expect(r.rows[0].storlek).toBe('L')
+  })
+
+  it('ägaren sätter egenskaperna på en egen produkt, som måste vara ett objekt i rimlig storlek, och ingen annan ser eller ändrar dem', async () => {
+    const satt = (vem: string, varde: string | null) =>
+      som(vem, (tx) => tx.query('update public.forradssaker set egenskaper = $2::jsonb where id = $1', [annasSak, varde]))
+    expect((await satt(A, '{"personer": 2, "fristaende": true}')).affectedRows).toBe(1)
+    expect((await satt(B, '{"personer": 9}')).affectedRows).toBe(0)
+    expect((await som(B, (tx) => tx.query('select egenskaper from public.forradssaker where id = $1', [annasSak]))).rows).toEqual([])
+    for (const fel of ['[1, 2]', '"text"', '5', 'null', JSON.stringify({ material: 'a'.repeat(4000) })]) await forvantaFel(satt(A, fel))
+    const r = await db.query<{ egenskaper: unknown }>('select egenskaper from public.forradssaker where id = $1', [annasSak])
+    expect(r.rows[0].egenskaper).toEqual({ personer: 2, fristaende: true })
+    expect((await satt(A, null)).affectedRows).toBe(1)
   })
 
   it('man kan inte lägga en sak i någon annans förråd eller ge bort sin egen', async () => {

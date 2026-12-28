@@ -467,14 +467,14 @@ export interface Detaljrad {
 export interface Sakdetaljer {
   /** Det som gäller alla saker: kategori, vikt, antal och hur saken räknas. */
   grund: Detaljrad[]
-  /** De viktigaste egenskaperna för underkategorin. Tomt för saker man har skrivit in själv. */
+  /** De viktigaste egenskaperna för underkategorin, ur katalogen eller det man har fyllt i på en egen produkt. */
   viktiga: Detaljrad[]
   /** Övriga uppgifter från katalogen, som visas under "Visa alla specifikationer". */
   ovriga: Detaljrad[]
 }
 
 /**
- * Det som visas när en sak fälls ut. Egenskaperna kommer från katalogen och beror på underkategorin,
+ * Det som visas när en sak fälls ut. Egenskaperna kommer från katalogen, eller från en själv, och beror på underkategorin,
  * så ett tält och en sovsäck visar olika saker.
  */
 export function sakdetaljer(sak: Forradssak): Sakdetaljer {
@@ -491,7 +491,10 @@ export function sakdetaljer(sak: Forradssak): Sakdetaljer {
   grund.push({ etikett: 'Antal', varde: String(sak.antal) }, { etikett: 'Räknas som', varde: TYPNAMN[sak.typ] })
 
   const p = sak.produkter
-  if (!p) return { grund, viktiga: [], ovriga: [] }
+  if (!p) {
+    if (sak.storlek) grund.push({ etikett: 'Storlek', varde: sak.storlek })
+    return { grund, ...egenskapsdelar({ underkategori: sak.underkategori ?? '', egenskaper: sak.egenskaper }) }
+  }
   const egenskaper = egenskapsdelar(p)
   const ovriga: Detaljrad[] = []
   if (p.version) ovriga.push({ etikett: 'Version', varde: p.version })

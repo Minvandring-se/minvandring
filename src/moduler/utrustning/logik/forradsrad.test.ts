@@ -75,6 +75,12 @@ describe('version och storlek i packlistan', () => {
   it('säger inget om One Size eller en egen sak', () => {
     expect(versionstext({ namn: 'Stavar', produkter: produkt({ version: 'One Size', underkategori: 'stavar' }) })).toBeNull()
     expect(versionstext({ namn: 'Min kåsa M', storlek: 'M', produkter: null })).toBeNull()
+    expect(versionstext({ namn: 'Min jacka', storlek: null, produkter: null })).toBeNull()
+  })
+
+  it('visar storleken på ett eget plagg', () => {
+    expect(versionstext({ namn: 'Min jacka', storlek: 'M', produkter: null })).toBe('M')
+    expect(radvariant({ namn: 'Min jacka', storlek: 'M', produkter: null })).toBe('M')
     expect(listnamn({ namn: 'Min kåsa M', produkter: null })).toBe('Min kåsa M')
   })
 })
