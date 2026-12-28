@@ -1,6 +1,6 @@
 // Packlistor: egna mallar som sparas på kontot och läggs i en tur. Rena funktioner utan databas.
 import { KATEGORIER, granskning, konEtikett, utanKon, arKlader } from '@/moduler/utrustning'
-import { behovsnamn } from '@/moduler/packning/logik/behov'
+import { behovsnamn, type NyaRader } from '@/moduler/packning/logik/behov'
 import type { ForradsProdukt } from '@/lib/typer'
 import type { Typ } from './vikt'
 
@@ -23,6 +23,9 @@ export interface Packmallrad {
   /** Produkten i katalogen raden kom från, och ens storlek på ett klädesplagg, båda kopierade från förrådet. */
   produkt_id?: string | null
   storlek?: string | null
+  /** Det som följer med när mallen blir gruppens lista: produkten på min egen modell och min sak i förrådet. */
+  egen_produkt_id?: string | null
+  sak_id?: string | null
   produkter?: Pick<ForradsProdukt, 'packvikt_g' | 'granskad' | 'kontrollerad' | 'kalla_typ' | 'underkategori' | 'egenskaper'> | null
 }
 
@@ -131,6 +134,51 @@ export function mallPerKategori(rader: readonly Packmallrad[]): Mallkategori[] {
 /** "2 saker", "1 sak". */
 export function sakerText(n: number): string {
   return n === 1 ? '1 sak' : `${n} saker`
+}
+
+/**
+ * En egen mall som gruppens lista i en tur: det man bar själv blir något alla har var sin av ("Sovsäck"), med ens egen
+ * sak redan vald. Det gemensamma bär ingen än, som när mallen läggs in på vanligt sätt.
+ */
+export function mallSomGruppensLista(
+  mallrader: readonly Packmallrad[],
+  turId: string,
+  mittId: string,
+  nyttId: () => string = () => crypto.randomUUID(),
+): Omit<NyaRader, 'rader'> & { rader: (NyaRader['rader'][number] & { sortering: number })[] } {
+  const iOrdning = [...mallrader].sort((a, b) => a.sortering - b.sortering)
+  const egna = iOrdning.filter((r) => mallvem(r) === 'jag')
+  const behov = new Map(behovsnamn(egna).map((namn, i) => [egna[i].id, namn]))
+  const ut = { rader: [], modeller: [], kopplingar: [] } as ReturnType<typeof mallSomGruppensLista>
+  iOrdning.forEach((r, i) => {
+    const id = nyttId()
+    const min = behov.has(r.id)
+      ? { namn: r.namn, vikt_g: r.vikt_g, produkt_id: r.produkt_id ?? null }
+      : r.alla && r.egen_namn
+        ? { namn: r.egen_namn, vikt_g: r.egen_vikt_g, produkt_id: r.egen_produkt_id ?? null }
+        : null
+    const delad = behov.has(r.id)
+    ut.rader.push({
+      id,
+      tur_id: turId,
+      namn: behov.get(r.id) ?? r.namn,
+      kategori: r.kategori,
+      underkategori: r.underkategori,
+      produkt_id: delad ? null : (r.produkt_id ?? null),
+      antal: r.antal,
+      vikt_g: delad ? null : r.vikt_g,
+      typ: r.typ,
+      bars_av: null,
+      alla: delad || r.alla,
+      gemensam: r.gemensam,
+      notering: null,
+      storlek: delad ? null : (r.storlek ?? null),
+      sortering: i + 1,
+    })
+    if (min) ut.modeller.push({ packrad_id: id, deltagare_id: mittId, tur_id: turId, packad: false, ...min })
+    if (r.sak_id) ut.kopplingar.push({ packrad_id: id, tur_id: turId, sak_id: r.sak_id })
+  })
+  return ut
 }
 
 // ─── Mallens egen sida ────────────────────────────────────────────────────────

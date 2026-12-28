@@ -1,24 +1,26 @@
 import { ArrowDownUp, ClipboardList, Plus } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { TomtLage } from '@/components/app/TomtLage'
 import { Button } from '@/components/ui/button'
+import { Segmentval } from '@/components/ui/segmentval'
 import { Select } from '@/components/ui/select'
 import { AlltidMedIPacklistan } from '@/moduler/packning/komponenter/AlltidMedIPacklistan'
 import { Kategoriband } from '@/moduler/packning/komponenter/Kategoriband'
 import { Merrader, type Merrad } from '@/moduler/packning/komponenter/Merrader'
+import { Packlistestart } from '@/moduler/packning/komponenter/Packlistestart'
 import { Packrad } from '@/moduler/packning/komponenter/Packrad'
 import { Packsummering } from '@/moduler/packning/komponenter/Packsummering'
 import { Viktuppgifter, type Matlage, type Personvikt } from '@/moduler/packning/komponenter/ViktPanel'
 import { Saknasrad } from '@/moduler/packning/komponenter/Saknasrad'
 import type { AlltidMedSak } from '@/moduler/packning/logik/alltidMed'
-import { bandvikt, filtrera, perKategori, tolkaPackordning, tyngstForst, type Packfilter, type Packordning, type Saknas } from '@/moduler/packning/logik/packlista'
+import { bandvikt, filtrera, minaVal, perKategori, tolkaPackordning, tyngstForst, type Packfilter, type Packordning, type Saknas } from '@/moduler/packning/logik/packlista'
 import type { DeltagareRad, PackradRad, PackstatusRad } from '@/lib/typer'
 import { cn } from '@/lib/utils'
 
-const FILTER: readonly { varde: Packfilter; text: string }[] = [
-  { varde: 'min', text: 'Mitt' },
-  { varde: 'gemensamt', text: 'Gemensamt' },
-  { varde: 'alla', text: 'Alla' },
+const FILTER: readonly { varde: Packfilter; namn: string; forklaring: string }[] = [
+  { varde: 'min', namn: 'Mitt', forklaring: 'Det du själv bär' },
+  { varde: 'gemensamt', namn: 'Gemensamt', forklaring: 'En person bär det åt gruppen' },
+  { varde: 'alla', namn: 'Hela gruppen', forklaring: 'Allt i turen, och vem som bär det' },
 ]
 
 /** Två kolumner från 48rem, med en tunn linje mellan. */
@@ -35,6 +37,9 @@ export function PlaneraVy({
   namn,
   mittId,
   kanAndra,
+  agare,
+  turId,
+  onBorjat,
   sparar,
   personvikter,
   egnaSaker,
@@ -56,6 +61,10 @@ export function PlaneraVy({
   namn: ReadonlyMap<string, string>
   mittId: string | null
   kanAndra: boolean
+  /** Ägaren väljer packlistan som gruppen utgår från när listan är tom. */
+  agare: boolean
+  turId: string
+  onBorjat: (fel: string | null) => Promise<void>
   sparar: boolean
   personvikter: readonly Personvikt[]
   egnaSaker: readonly AlltidMedSak[]
@@ -77,7 +86,8 @@ export function PlaneraVy({
   const ensam = deltagare.length < 2
   const visaVikt = rader.length > 0 && personvikter.length > 0
   const synliga = filtrera(rader, filter, mittId)
-  const antal = (f: Packfilter) => filtrera(rader, f, mittId).length
+  // Räknaren för gruppens förslag hör till det egna.
+  const val = filter === 'min' || ensam ? minaVal(rader, status, mittId) : null
 
   const packrad = (r: PackradRad, className?: string) => (
     <Packrad key={r.id} rad={r} mittId={mittId} status={status} namn={namn} bararMitt={filter === 'min'} onOppna={() => onOppnaRad(r)} className={className} />
@@ -111,39 +121,34 @@ export function PlaneraVy({
           <section aria-label="Packlistan" className="@container overflow-hidden rounded-yta border border-border bg-card">
             <h2 className="sr-only">Packlistan</h2>
             {rader.length > 0 && (
-              <div className="flex min-h-15 items-center gap-1 px-2 py-2 sm:gap-2 sm:px-4">
-                {ensam ? (
-                  <p className="min-w-0 flex-1 px-2 text-sm text-muted-foreground">{rader.length === 1 ? '1 sak' : `${rader.length} saker`}</p>
-                ) : (
-                  <div role="tablist" aria-label="Visa" className="flex min-w-0 flex-1 gap-0.5 sm:gap-1">
-                    {FILTER.filter((f) => f.varde !== 'min' || mittId).map((f) => (
-                      <button
-                        key={f.varde}
-                        type="button"
-                        role="tab"
-                        aria-selected={filter === f.varde}
-                        onClick={() => setFilter(f.varde)}
-                        className={cn(
-                          'inline-flex h-11 items-center gap-1 rounded-full px-2.5 text-sm transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring min-[24rem]:px-3 sm:px-4',
-                          filter === f.varde ? 'bg-primary-soft font-semibold text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-                        )}
-                      >
-                        {f.text}
-                        <span className="font-normal tabular-nums">{antal(f.varde)}</span>
-                      </button>
-                    ))}
+              <div className="space-y-1 px-3 pt-3 pb-2 sm:px-6 sm:pt-4">
+                {(!ensam || (bred && laggTill)) && (
+                  <div className="flex flex-wrap items-center gap-3">
+                    {!ensam && (
+                      <Segmentval
+                        aria-label="Visa"
+                        className="min-w-72 flex-1"
+                        segment={FILTER.filter((f) => f.varde !== 'min' || mittId)}
+                        vald={filter}
+                        onValj={setFilter}
+                      />
+                    )}
+                    {bred && laggTill}
                   </div>
                 )}
-                {rader.length > 1 && <Ordningsval ordning={ordning} onOrdning={onOrdning} />}
-                {bred && laggTill}
+                <Listinfo text={ensam ? (rader.length === 1 ? '1 sak' : `${rader.length} saker`) : FILTER.find((f) => f.varde === filter)!.forklaring} val={val}>
+                  {rader.length > 1 && <Ordningsval ordning={ordning} onOrdning={onOrdning} />}
+                </Listinfo>
               </div>
             )}
 
             {saknas && <Saknasrad saknas={saknas} kanTaMed={mittId !== null} sparar={sparar} onTaMed={onTaMed} onVisa={onVisaBehov} />}
 
-            {rader.length === 0 ? (
+            {rader.length === 0 && agare && laggTill ? (
+              <Packlistestart turId={turId} mittId={mittId} flera={!ensam} onKlar={onBorjat} onTom={() => onOppna({ typ: 'lagg-till' })} />
+            ) : rader.length === 0 ? (
               <div className="space-y-4 p-4 sm:p-6">
-                <TomtLage kompakt text={kanAndra && mittId ? 'Packlistan är tom. Lägg till utrustning ur ditt förråd, eller börja från en packlista.' : 'Packlistan är tom än så länge.'} />
+                <TomtLage kompakt text={kanAndra && mittId ? 'Packlistan är tom. Lägg till utrustning ur ditt förråd. Den som äger turen kan välja en packlista som hela gruppen utgår från.' : 'Packlistan är tom än så länge.'} />
                 {laggTill && (
                   <div className="flex flex-wrap gap-2">
                     {laggTill}
@@ -190,6 +195,26 @@ export function PlaneraVy({
         )}
       </div>
     </>
+  )
+}
+
+/** Vad man tittar på, i det egna hur många av gruppens förslag man har valt sin sak på, och sorteringen. */
+function Listinfo({ text, val, children }: { text: string; val: { valda: number; totalt: number } | null; children: ReactNode }) {
+  return (
+    <div className="flex min-h-11 items-center gap-2 pl-1">
+      <div className="min-w-0 flex-1 space-y-1.5">
+        <p className="flex flex-wrap justify-between gap-x-3 text-sm">
+          <span className="text-muted-foreground">{text}</span>
+          {val && <span className="font-medium tabular-nums">{val.valda === val.totalt ? 'Allt är valt' : `${val.valda} av ${val.totalt} valda`}</span>}
+        </p>
+        {val && val.valda < val.totalt && (
+          <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-muted">
+            <div className="h-full rounded-full bg-primary" style={{ width: `${(100 * val.valda) / val.totalt}%` }} />
+          </div>
+        )}
+      </div>
+      {children}
+    </div>
   )
 }
 

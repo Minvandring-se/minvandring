@@ -202,6 +202,19 @@ export function visadRadvikt(rad: Pick<PackradRad, 'id' | 'alla' | 'antal' | 'vi
   return styck === null ? null : styck * Math.max(1, rad.antal)
 }
 
+/** En rad alla har var sin av, där jag inte har valt min sak än. Gruppens förslag, som väntar på mig. */
+export function vantarPaMig(rad: Pick<PackradRad, 'id' | 'alla' | 'antal' | 'vikt_g'>, status: ReadonlyMap<string, PackstatusRad>, mittId: string | null): boolean {
+  if (!rad.alla || mittId === null) return false
+  return !status.get(statusnyckel(rad.id, mittId))?.namn && visadRadvikt(rad, status, mittId) === null
+}
+
+/** Hur många av raderna alla har var sin av som jag har valt min sak på. null när det inte finns några sådana rader. */
+export function minaVal(rader: readonly PackradRad[], status: ReadonlyMap<string, PackstatusRad>, mittId: string | null): { valda: number; totalt: number } | null {
+  const delade = mittId === null ? [] : rader.filter((r) => r.alla)
+  if (delade.length === 0) return null
+  return { valda: delade.filter((r) => !vantarPaMig(r, status, mittId)).length, totalt: delade.length }
+}
+
 /**
  * Vikten i en kategoris band, med samma vikter som på raderna: "1,46 kg", eller "minst 1,04 kg" när någon saknas. null
  * för en enda rad, som redan visar sin vikt, och när ingen vikt finns.

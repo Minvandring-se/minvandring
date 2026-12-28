@@ -305,6 +305,12 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
           namn={namn}
           mittId={mittId}
           kanAndra={kanAndra}
+          agare={minRoll === 'owner'}
+          turId={tur.id}
+          onBorjat={async (f) => {
+            setFel(f)
+            await laddaOm()
+          }}
           sparar={sparar}
           personvikter={personvikter}
           egnaSaker={egnaSaker ?? []}

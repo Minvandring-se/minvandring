@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { kladinfo, ledigtMallnamn, mallraderFranForrad, mallradFranVarden, radnamn, uppskattadVikt, mallPerKategori, mallvem, mallvikter, nastaSortering, nyMallrad, sakerText, sammanfatta, tolkaMallnamn, vemKolumner, visatNamn, type Packmallrad } from './packmallar'
+import { kladinfo, ledigtMallnamn, mallraderFranForrad, mallradFranVarden, mallSomGruppensLista, radnamn, uppskattadVikt, mallPerKategori, mallvem, mallvikter, nastaSortering, nyMallrad, sakerText, sammanfatta, tolkaMallnamn, vemKolumner, visatNamn, type Packmallrad } from './packmallar'
 
 const rad = (r: Partial<Packmallrad>): Packmallrad => ({
   id: r.namn ?? 'x',
@@ -199,5 +199,40 @@ describe('förrådets uppgifter i packlistan', () => {
     expect(mallraderFranForrad('m', [{ ...sak, storlek: null }], [])[0].storlek).toBeNull()
     // En rad som alla ska ha delas av alla och har ingen storlek.
     expect(mallraderFranForrad('m', [sak], [], 'alla')[0].storlek).toBeNull()
+  })
+})
+
+describe('mallSomGruppensLista', () => {
+  let n = 0
+  const lista = (rader: Packmallrad[]) => {
+    n = 0
+    return mallSomGruppensLista(rader, 't1', 'jag', () => `id${++n}`)
+  }
+
+  it('det man bar själv blir en rad alla har var sin av, med ens egen sak vald', () => {
+    const r = lista([rad({ id: 'a', namn: 'Marmot Helium', kategori: 'sova', underkategori: 'sovsack', vikt_g: 960, produkt_id: 'p1', sak_id: 's1', storlek: 'L' })])
+    expect(r.rader).toEqual([expect.objectContaining({ id: 'id1', namn: 'Sovsäck', alla: true, bars_av: null, vikt_g: null, produkt_id: null, storlek: null, sortering: 1 })])
+    expect(r.modeller).toEqual([{ packrad_id: 'id1', deltagare_id: 'jag', tur_id: 't1', packad: false, namn: 'Marmot Helium', vikt_g: 960, produkt_id: 'p1' }])
+    expect(r.kopplingar).toEqual([{ packrad_id: 'id1', tur_id: 't1', sak_id: 's1' }])
+  })
+
+  it('det gemensamma bär ingen och behåller sitt namn och sin vikt', () => {
+    const r = lista([rad({ id: 'a', namn: 'Hilleberg Nallo 3', kategori: 'talt', underkategori: 'talt', vikt_g: 2600, gemensam: true })])
+    expect(r.rader[0]).toMatchObject({ namn: 'Hilleberg Nallo 3', gemensam: true, alla: false, bars_av: null, vikt_g: 2600 })
+    expect(r.modeller).toEqual([])
+  })
+
+  it('en rad som redan var för alla behåller namnet och min modell', () => {
+    const r = lista([rad({ id: 'a', namn: 'Regnjacka', alla: true, vikt_g: null, egen_namn: 'Keb Eco-Shell', egen_vikt_g: 530, egen_produkt_id: 'p2' })])
+    expect(r.rader[0]).toMatchObject({ namn: 'Regnjacka', alla: true })
+    expect(r.modeller[0]).toMatchObject({ namn: 'Keb Eco-Shell', vikt_g: 530, produkt_id: 'p2' })
+  })
+
+  it('två saker av samma sort heter som de heter, och ordningen följer mallen', () => {
+    const r = lista([
+      rad({ id: 'b', namn: 'Regnbyxor', kategori: 'klader', underkategori: 'regnklader', sortering: 2 }),
+      rad({ id: 'a', namn: 'Regnjacka', kategori: 'klader', underkategori: 'regnklader', sortering: 1 }),
+    ])
+    expect(r.rader.map((x) => [x.namn, x.sortering])).toEqual([['Regnjacka', 1], ['Regnbyxor', 2]])
   })
 })
