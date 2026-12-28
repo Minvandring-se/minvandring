@@ -4206,6 +4206,20 @@ describe('packlistan', () => {
     expect(r.affectedRows).toBe(0)
   })
 
+  it('en läsare säger att hen själv inte behöver sovsäcken, men inte åt någon annan, och alla i turen ser det', async () => {
+    const inte = (vem: string) => som(vem, (tx) => tx.query<{ behovs_inte: boolean }>('select behovs_inte from public.packstatus where packrad_id = $1 and deltagare_id = $2', [sovsack, david]))
+    const satt = (deltagare: string) =>
+      som(PD, (tx) => tx.query('update public.packstatus set behovs_inte = true, namn = null, vikt_g = null, produkt_id = null, packad = false where packrad_id = $1 and deltagare_id = $2', [sovsack, deltagare]))
+    // Den som inte behöver saken har ingen egen modell på raden.
+    await forvantaFel(som(PD, (tx) => tx.query('update public.packstatus set behovs_inte = true where packrad_id = $1 and deltagare_id = $2', [sovsack, david])))
+    expect((await satt(cilla)).affectedRows).toBe(0)
+    expect((await satt(david)).affectedRows).toBe(1)
+    expect((await inte(PC)).rows).toEqual([{ behovs_inte: true }])
+    expect((await inte(PB)).rows).toEqual([])
+    await som(PD, (tx) => tx.query(`update public.packstatus set behovs_inte = false, namn = 'Mammut Nordic', vikt_g = 980, packad = true where packrad_id = $1 and deltagare_id = $2`, [sovsack, david]))
+    expect((await status(sovsack, david)).rows[0]).toEqual({ packad: true, namn: 'Mammut Nordic', vikt_g: 980 })
+  })
+
   it('en läsare kan inte flytta sin bock till någon annan', async () => {
     await expect(
       som(PD, (tx) => tx.query('update public.packstatus set deltagare_id = $3 where packrad_id = $1 and deltagare_id = $2', [sovsack, david, anna])),
@@ -8025,7 +8039,8 @@ describe('kopplingen för rader som redan finns', () => {
         select r.id, d.id, '${T}', case r.namn when 'Lakan' then 'Lakan' else 'Min säck' end
           from public.packrader r, public.deltagare d where r.alla and d.tur_id = '${T}' and d.user_id = '${A}';
     `)
-    const status = async () => (await gammal.query('select * from public.packstatus order by packrad_id')).rows
+    // Kolumnerna som fanns före migreringen. Senare migreringar lägger till fler.
+    const status = async () => (await gammal.query('select packrad_id, deltagare_id, tur_id, packad, namn, vikt_g, produkt_id from public.packstatus order by packrad_id')).rows
     const fore = (await gammal.query('select * from public.packrader order by id')).rows
     const statusFore = await status()
     expect(statusFore).toHaveLength(2)

@@ -202,6 +202,8 @@ export interface PackstatusRad {
   namn: string | null
   vikt_g: number | null
   produkt_id: string | null
+  /** Personen behöver inte saken, på en rad alla har var sin av. */
+  behovs_inte?: boolean
   /** Den egna modellens version, när listan hämtas med den. */
   produkter?: Versionsprodukt | null
 }

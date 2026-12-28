@@ -17,6 +17,8 @@ export interface Packrad {
   alla: boolean
   /** Bara när alla = true: vikten på var och ens egen modell, per deltagare. Saknas den gäller radens vikt. */
   egenVikt?: ReadonlyMap<string, number | null>
+  /** De som inte behöver raden, när alla annars har var sin. */
+  behovsInteFor?: ReadonlySet<string>
   /** Kategorin i förrådet, till exempel talt eller kok. Behövs bara för vikten per kategori. */
   kategori?: string
 }
@@ -56,7 +58,7 @@ export function saknarVikt(rad: Packrad, deltagareId?: string): boolean {
 /** Bär deltagaren den här raden? */
 export function barRaden(rad: Packrad, d: Deltagare): boolean {
   if (!rad.med) return false
-  if (rad.alla) return d.typ === 'person'
+  if (rad.alla) return d.typ === 'person' && !rad.behovsInteFor?.has(d.id)
   return rad.barsAv === d.id
 }
 

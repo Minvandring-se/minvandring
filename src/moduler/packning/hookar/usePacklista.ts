@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { NyPackrad } from '@/moduler/packning/logik/packlista'
 import { sattKoppling, sparaKopplingar } from '@/moduler/packning/hookar/kopplingar'
+import type { Koppling } from '@/moduler/packning/logik/sakensTurer'
 import type { NyaRader, Vemandring } from '@/moduler/packning/logik/behov'
 import { RADEN_FINNS_INTE } from '@/moduler/packning/logik/bockar'
 import type { Byte, Modell } from '@/moduler/packning/logik/byt'
@@ -33,7 +34,7 @@ export type Packlage =
 /** Det som skiljer två storlekar av samma modell åt. */
 const VERSION = 'produkter(version, underkategori, egenskaper)'
 const RAD = `id, tur_id, namn, kategori, underkategori, produkt_id, antal, vikt_g, typ, bars_av, alla, gemensam, dubblett_ok, med, notering, sortering, storlek, ${VERSION}`
-const STATUS = `packrad_id, deltagare_id, tur_id, packad, namn, vikt_g, produkt_id, ${VERSION}`
+const STATUS = `packrad_id, deltagare_id, tur_id, packad, namn, vikt_g, produkt_id, behovs_inte, ${VERSION}`
 
 async function hamtaPacklista(turId: string): Promise<Packlista | null> {
   if (!supabase) return null
@@ -182,8 +183,32 @@ export async function satPackad(rad: PackradRad, deltagareId: string, packad: bo
 /** Ens egen modell på en rad som alla ska ha, med bocken i samma rad. */
 async function sparaEgenModell(modell: Modell): Promise<boolean> {
   if (!supabase) return false
-  const { error } = await supabase.from('packstatus').upsert(modell, { onConflict: 'packrad_id,deltagare_id' })
+  const { error } = await supabase.from('packstatus').upsert({ ...modell, behovs_inte: false }, { onConflict: 'packrad_id,deltagare_id' })
   return !error
+}
+
+/** Behövs inte för mig, eller ångra det, på en rad alla har var sin av. Min egen modell och bocken försvinner. Fungerar även för läsare. */
+export async function sattBehovsInte(rad: Pick<PackradRad, 'id' | 'tur_id'>, deltagareId: string, behovsInte: boolean): Promise<boolean> {
+  if (!supabase) return false
+  const { error } = await supabase
+    .from('packstatus')
+    .upsert({ packrad_id: rad.id, deltagare_id: deltagareId, tur_id: rad.tur_id, packad: false, namn: null, vikt_g: null, produkt_id: null, behovs_inte: behovsInte }, { onConflict: 'packrad_id,deltagare_id' })
+  return !error
+}
+
+/**
+ * Lägger in det egna från en packlista: mina val på gruppens rader först, sedan raderna som läggs till hos mig. Går bara
+ * det sista fel är svaret 'delvis', och valen ligger kvar.
+ */
+export async function laggInMinLista(modeller: readonly Modell[], valkopplingar: readonly Koppling[], nya: NyaRader): Promise<'ok' | 'fel' | 'delvis'> {
+  if (!supabase) return 'fel'
+  if (modeller.length > 0) {
+    const { error } = await supabase.from('packstatus').upsert(modeller.map((m) => ({ ...m, behovs_inte: false })), { onConflict: 'packrad_id,deltagare_id' })
+    if (error) return 'fel'
+    await sparaKopplingar(valkopplingar)
+  }
+  if (nya.rader.length === 0) return 'ok'
+  return (await laggTillNyaRader(nya)) === 'fel' ? (modeller.length > 0 ? 'delvis' : 'fel') : 'ok'
 }
 
 /** Ändrar en rad i listan: antal, vikt, vem som tar med den eller modellen. Bara ägare och redigerare (RLS). */

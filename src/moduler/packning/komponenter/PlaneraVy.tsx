@@ -1,4 +1,4 @@
-import { ArrowDownUp, ClipboardList, Plus } from 'lucide-react'
+import { ArrowDownUp, ChevronDown, ClipboardList, Plus } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
 import { TomtLage } from '@/components/app/TomtLage'
 import { Button } from '@/components/ui/button'
@@ -6,6 +6,7 @@ import { Segmentval } from '@/components/ui/segmentval'
 import { Select } from '@/components/ui/select'
 import { AlltidMedIPacklistan } from '@/moduler/packning/komponenter/AlltidMedIPacklistan'
 import { Kategoriband } from '@/moduler/packning/komponenter/Kategoriband'
+import { MinListaInbjudan } from '@/moduler/packning/komponenter/MinLista'
 import { Merrader, type Merrad } from '@/moduler/packning/komponenter/Merrader'
 import { Packlistestart } from '@/moduler/packning/komponenter/Packlistestart'
 import { Packrad } from '@/moduler/packning/komponenter/Packrad'
@@ -13,7 +14,7 @@ import { Packsummering } from '@/moduler/packning/komponenter/Packsummering'
 import { Viktuppgifter, type Matlage, type Personvikt } from '@/moduler/packning/komponenter/ViktPanel'
 import { Saknasrad } from '@/moduler/packning/komponenter/Saknasrad'
 import type { AlltidMedSak } from '@/moduler/packning/logik/alltidMed'
-import { bandvikt, filtrera, minaVal, perKategori, tolkaPackordning, tyngstForst, type Packfilter, type Packordning, type Saknas } from '@/moduler/packning/logik/packlista'
+import { bandvikt, behoverInte, filtrera, minaVal, perKategori, tolkaPackordning, tyngstForst, type Packfilter, type Packordning, type Saknas } from '@/moduler/packning/logik/packlista'
 import type { DeltagareRad, PackradRad, PackstatusRad } from '@/lib/typer'
 import { cn } from '@/lib/utils'
 
@@ -27,7 +28,7 @@ const FILTER: readonly { varde: Packfilter; namn: string; forklaring: string }[]
 const KOLUMNER = 'gap-0 @3xl:columns-2 @3xl:[column-rule:1px_solid_var(--color-border)]'
 
 /** Det som öppnas ovanpå packlistan. */
-export type Packpanel = { typ: 'lagg-till' } | { typ: 'fran-mall' } | { typ: 'spara-mall' } | { typ: 'packlistor' }
+export type Packpanel = { typ: 'lagg-till' } | { typ: 'fran-mall' } | { typ: 'spara-mall' } | { typ: 'packlistor' } | { typ: 'min-lista' }
 
 /** Planera: startvikten, packlistan med vem som tar med vad, och raderna som öppnar resten (Merrader). */
 export function PlaneraVy({
@@ -37,6 +38,7 @@ export function PlaneraVy({
   namn,
   mittId,
   kanAndra,
+  utanNat,
   agare,
   turId,
   onBorjat,
@@ -61,6 +63,7 @@ export function PlaneraVy({
   namn: ReadonlyMap<string, string>
   mittId: string | null
   kanAndra: boolean
+  utanNat: boolean
   /** Ägaren väljer packlistan som gruppen utgår från när listan är tom. */
   agare: boolean
   turId: string
@@ -85,9 +88,12 @@ export function PlaneraVy({
   // Ensam finns inget att filtrera på, och vikten är bara ens egen.
   const ensam = deltagare.length < 2
   const visaVikt = rader.length > 0 && personvikter.length > 0
-  const synliga = filtrera(rader, filter, mittId)
   // Räknaren för gruppens förslag hör till det egna.
   const val = filter === 'min' || ensam ? minaVal(rader, status, mittId) : null
+  const synliga = filtrera(rader, filter, mittId, status)
+  const behovsInte = filter === 'min' && mittId ? rader.filter((r) => behoverInte(r, status, mittId)) : []
+  // Den som har gått med och inte har något eget i listan än kan lägga in sin egen packlista.
+  const bjudInLista = !agare && mittId !== null && !utanNat && val?.valda === 0 && behovsInte.length === 0 && !rader.some((r) => r.bars_av === mittId)
 
   const packrad = (r: PackradRad, className?: string) => (
     <Packrad key={r.id} rad={r} mittId={mittId} status={status} namn={namn} bararMitt={filter === 'min'} onOppna={() => onOppnaRad(r)} className={className} />
@@ -142,7 +148,9 @@ export function PlaneraVy({
               </div>
             )}
 
-            {saknas && <Saknasrad saknas={saknas} kanTaMed={mittId !== null} sparar={sparar} onTaMed={onTaMed} onVisa={onVisaBehov} />}
+            {bjudInLista && <MinListaInbjudan onOppna={() => onOppna({ typ: 'min-lista' })} />}
+
+            {saknas && !bjudInLista && <Saknasrad saknas={saknas} kanTaMed={mittId !== null} sparar={sparar} onTaMed={onTaMed} onVisa={onVisaBehov} />}
 
             {rader.length === 0 && agare && laggTill ? (
               <Packlistestart turId={turId} mittId={mittId} flera={!ensam} onKlar={onBorjat} onTom={() => onOppna({ typ: 'lagg-till' })} />
@@ -182,6 +190,16 @@ export function PlaneraVy({
             )}
 
             {!iKolumnerna && alltidMed}
+
+            {behovsInte.length > 0 && (
+              <details className="group border-t border-border">
+                <summary className="flex min-h-13 cursor-pointer list-none items-center justify-between gap-3 px-4 text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-6 [&::-webkit-details-marker]:hidden">
+                  Behövs inte för dig ({behovsInte.length})
+                  <ChevronDown className="size-5 shrink-0 transition-transform group-open:rotate-180" aria-hidden />
+                </summary>
+                <ul className="mx-4 divide-y divide-border sm:mx-6">{behovsInte.map((r) => packrad(r))}</ul>
+              </details>
+            )}
           </section>
 
           <Merrader rader={merrader} />

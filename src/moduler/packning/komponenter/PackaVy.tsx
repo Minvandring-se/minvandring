@@ -52,7 +52,7 @@ export function PackaVy({
   // Det som var packat när man tryckte på Visa kvar. Det man bockar av efter det står kvar tills man trycker igen.
   const [dolda, setDolda] = useState<ReadonlySet<string> | null>(null)
 
-  const grupper: Grupp[] = perKategori(attPacka(rader, mittId)).map((k) => ({
+  const grupper: Grupp[] = perKategori(attPacka(rader, mittId, status)).map((k) => ({
     nyckel: k.nyckel,
     etikett: k.etikett,
     saker: k.rader.map((r) => {

@@ -18,7 +18,7 @@ export interface Hem {
 }
 
 const PACKRAD = 'id, tur_id, namn, kategori, underkategori, produkt_id, antal, vikt_g, typ, bars_av, alla, gemensam, dubblett_ok, med, notering, sortering'
-const PACKSTATUS = 'packrad_id, deltagare_id, tur_id, packad, namn, vikt_g, produkt_id'
+const PACKSTATUS = 'packrad_id, deltagare_id, tur_id, packad, namn, vikt_g, produkt_id, behovs_inte'
 
 /** Det som Att göra räknas ur för en tur: måltiderna, packraderna, bockarna och ens egen rad i deltagarna. */
 async function hamtaAttGora(tur: HemTur, anvandarId: string): Promise<Attgora[] | 'fel'> {

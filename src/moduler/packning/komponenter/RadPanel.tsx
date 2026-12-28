@@ -9,7 +9,7 @@ import { behovsnamn } from '@/moduler/packning/logik/behov'
 import { ALLA, INGEN, MAX_PACKANTAL, radfaltFran, tolkaRadfalt, type Radandring, type Radfalt } from '@/moduler/packning/logik/radandring'
 import { tolkaVikt, visaTolkning } from '@/moduler/packning/logik/viktfalt'
 import type { DeltagareRad, PackradRad, PackstatusRad } from '@/lib/typer'
-import { hallIhop } from '@/lib/texter'
+import { hallIhop, uppraknade } from '@/lib/texter'
 
 /** Etiketten när det inte är jag som tar med saken. */
 const PA_KROPPEN = 'Bärs på kroppen'
@@ -28,6 +28,8 @@ export function RadPanel({
   utanNat: saknarNat,
   sparar,
   fel,
+  behovsInteFor,
+  onBehovsInte,
   onSpara,
   packat,
   byt,
@@ -46,6 +48,9 @@ export function RadPanel({
   utanNat: boolean
   sparar: boolean
   fel: string | null
+  /** De i turen som har sagt att de inte behöver saken. */
+  behovsInteFor: readonly string[]
+  onBehovsInte: (inte: boolean) => void
   onSpara: (andring: Radandring) => void
   /** Hur många som har packat sin, till exempel "1 av 3 har packat", på en rad alla har var sin av. */
   packat: string | null
@@ -63,6 +68,8 @@ export function RadPanel({
   const kanAndra = farAndra && !utanNat
   const bararJag = rad.bars_av !== null && rad.bars_av === mittId
   const ingen = rad.gemensam && !rad.bars_av
+  const behovsInte = mittId !== null && behovsInteFor.includes(mittId)
+  const andraSomInte = behovsInteFor.filter((id) => id !== mittId).map((id) => namn.get(id) ?? 'någon')
 
   return (
     <Panel
@@ -106,12 +113,18 @@ export function RadPanel({
           <div className="rounded-lg bg-muted p-3">
             <p className="text-sm">
               <span className="block text-muted-foreground">Din modell</span>
-              <span className="font-medium break-words">{min?.namn ? hallIhop([min.namn, versionstext({ namn: min.namn, produkter: min.produkter }), min.vikt_g === null ? null : formateraVikt(min.vikt_g)].filter(Boolean).join(', ')) : 'Inte vald'}</span>
+              <span className="font-medium break-words">{behovsInte ? 'Behövs inte för dig' : min?.namn ? hallIhop([min.namn, versionstext({ namn: min.namn, produkter: min.produkter }), min.vikt_g === null ? null : formateraVikt(min.vikt_g)].filter(Boolean).join(', ')) : 'Inte vald'}</span>
             </p>
             {packat && <p className="pt-1 text-sm text-muted-foreground">{packat}</p>}
+            {andraSomInte.length > 0 && <p className="pt-1 text-sm break-words text-muted-foreground">Behövs inte för {uppraknade(andraSomInte)}.</p>}
           </div>
         )}
         {byt}
+        {mittId && rad.alla && !utanNat && (
+          <Button variant="outline" className="w-full sm:w-auto" disabled={sparar} onClick={() => onBehovsInte(!behovsInte)}>
+            {behovsInte ? 'Jag behöver den' : 'Behövs inte för mig'}
+          </Button>
+        )}
 
         {kanAndra ? (
           // Nyckeln gör om formuläret när raden har ändrats, till exempel av en annan modell, så att det visar det nya.

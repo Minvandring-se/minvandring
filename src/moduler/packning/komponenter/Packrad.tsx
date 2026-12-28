@@ -1,5 +1,5 @@
 import { formateraVikt, listnamn, versionstext } from '@/moduler/utrustning'
-import { statusnyckel, vantarPaMig, visadRadvikt } from '@/moduler/packning/logik/packlista'
+import { behoverInte, statusnyckel, vantarPaMig, visadRadvikt } from '@/moduler/packning/logik/packlista'
 import { radtext } from '@/moduler/packning/logik/radandring'
 import type { PackradRad, PackstatusRad } from '@/lib/typer'
 import { hallIhop } from '@/lib/texter'
@@ -30,6 +30,7 @@ export function Packrad({
   const min = rad.alla && mittId ? status.get(statusnyckel(rad.id, mittId)) : undefined
   const vikt = visadRadvikt(rad, status, mittId)
   // Alla har var sin, och jag har inte valt min än.
+  const behovsInte = mittId !== null && behoverInte(rad, status, mittId)
   const valjDin = vantarPaMig(rad, status, mittId)
   const version = versionstext(rad)
   const under = radtext(rad, {
@@ -48,7 +49,7 @@ export function Packrad({
       >
         <span className="min-w-0">
           {/* Ord bryts aldrig mitt i, och bindestreck är hårda (U+2011), som i förrådet. */}
-          <span className={cn('line-clamp-2 [overflow-wrap:normal]', valjDin && 'text-muted-foreground')}>
+          <span className={cn('line-clamp-2 [overflow-wrap:normal]', (valjDin || behovsInte) && 'text-muted-foreground')}>
             {rad.antal > 1 && `${rad.antal} × `}
             {hallIhop(listnamn(rad).replaceAll('-', '‑'))}
           </span>
@@ -57,6 +58,8 @@ export function Packrad({
         </span>
         {valjDin ? (
           <span className="inline-flex min-h-9 shrink-0 items-center rounded-full border border-dashed border-muted-foreground/70 px-3 text-sm font-medium text-primary">Välj din</span>
+        ) : behovsInte ? (
+          <span className="shrink-0 text-sm text-muted-foreground">Behövs inte</span>
         ) : (
           <span className={cn('shrink-0 text-sm tabular-nums', vikt === null && 'text-muted-foreground')}>{vikt === null ? 'Ingen vikt' : formateraVikt(vikt)}</span>
         )}

@@ -7,6 +7,7 @@ import { Laddfel } from '@/components/app/Laddfel'
 import { SparatNotis } from '@/components/app/SparatNotis'
 import { Gasbehov } from '@/moduler/packning/komponenter/Gasbehov'
 import { Gruppbehov } from '@/moduler/packning/komponenter/Gruppbehov'
+import { MinLista } from '@/moduler/packning/komponenter/MinLista'
 import { LaggTillFranMall } from '@/moduler/packning/komponenter/LaggTillFranMall'
 import { LaggTillUtrustning } from '@/moduler/packning/komponenter/LaggTillUtrustning'
 import type { Merrad } from '@/moduler/packning/komponenter/Merrader'
@@ -43,6 +44,7 @@ import {
   sparaByte,
   sparaIForradet,
   taBortPackrad,
+  sattBehovsInte,
   taMedGemensam,
   useMittForrad,
   usePacklista,
@@ -57,6 +59,7 @@ import {
   medGas,
   packat,
   packradFranForslag,
+  behoverInte,
   somPackar,
   statusKarta,
   statusnyckel,
@@ -305,6 +308,7 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
           namn={namn}
           mittId={mittId}
           kanAndra={kanAndra}
+          utanNat={utanNat}
           agare={minRoll === 'owner'}
           turId={tur.id}
           onBorjat={async (f) => {
@@ -407,13 +411,13 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
           utanNat={utanNat}
           sparar={sparar}
           fel={fel}
-          packat={packadtext(somPackar(oppenRad, deltagare).filter((id) => statusMap.get(statusnyckel(oppenRad.id, id))?.packad).length, somPackar(oppenRad, deltagare).length)}
+          packat={packadtext(somPackar(oppenRad, deltagare, statusMap).filter((id) => statusMap.get(statusnyckel(oppenRad.id, id))?.packad).length, somPackar(oppenRad, deltagare, statusMap).length)}
           onSpara={async (andring) => {
             // Utan ändringar finns inget att spara, och då stängs panelen direkt.
             if (Object.keys(andring).length === 0 || (await gor(() => sparaVemandring(oppenRad.id, medSaken(oppenRad, andring, (id) => statusMap.get(statusnyckel(oppenRad.id, id))))))) radParam.stang()
           }}
           byt={
-            mittId && !utanNat && kanByta(oppenRad, mittId, kanAndra) ? (
+            mittId && !utanNat && kanByta(oppenRad, mittId, kanAndra) && !behoverInte(oppenRad, statusMap, mittId) ? (
               <Bytlista
                 rad={oppenRad}
                 min={statusMap.get(statusnyckel(oppenRad.id, mittId))}
@@ -425,6 +429,10 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
               />
             ) : null
           }
+          behovsInteFor={deltagare.filter((d) => d.typ === 'person' && behoverInte(oppenRad, statusMap, d.id)).map((d) => d.id)}
+          onBehovsInte={async (inte) => {
+            if (mittId && (await gor(() => sattBehovsInte(oppenRad, mittId, inte))) && inte) radParam.stang()
+          }}
           onTaMed={async (ta) => {
             if (await gor(() => taMedGemensam(oppenRad.id, ta), ta ? TAMED_FEL : FELTEXT)) radParam.stang()
           }}
@@ -469,7 +477,23 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
       )}
 
       {panel?.typ === 'packlistor' && (
-        <Packlistval onHamta={kanAndra ? () => setPanel({ typ: 'fran-mall' }) : undefined} onSpara={() => setPanel({ typ: 'spara-mall' })} onStang={() => setPanel(null)} />
+        <Packlistval onMin={mittId && rader.some((r) => r.alla) ? () => setPanel({ typ: 'min-lista' }) : undefined} onHamta={kanAndra ? () => setPanel({ typ: 'fran-mall' }) : undefined} onSpara={() => setPanel({ typ: 'spara-mall' })} onStang={() => setPanel(null)} />
+      )}
+
+      {panel?.typ === 'min-lista' && mittId && (
+        <MinLista
+          turId={tur.id}
+          mittId={mittId}
+          rader={rader}
+          status={statusMap}
+          kanAndra={kanAndra}
+          onKlar={async (f) => {
+            setPanel(null)
+            setFel(f)
+            await laddaOm()
+          }}
+          onStang={() => setPanel(null)}
+        />
       )}
 
       {panel?.typ === 'fran-mall' && <LaggTillFranMall turId={tur.id} sist={Math.max(0, ...rader.map((r) => r.sortering))} onTillagd={laddaOm} onStang={() => setPanel(null)} />}

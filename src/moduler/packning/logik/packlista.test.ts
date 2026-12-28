@@ -28,7 +28,7 @@ import {
   viktrader,
 } from './packlista'
 import type { Forradssak, PackradRad, PackstatusRad } from '@/lib/typer'
-import { startvikter } from './vikt'
+import { packvikter, startvikter } from './vikt'
 
 let n = 0
 const rad = (r: Partial<PackradRad>): PackradRad => ({
@@ -395,5 +395,25 @@ describe('gruppens förslag', () => {
   it('utan sådana rader finns inget att räkna', () => {
     expect(minaVal([talt], statusKarta([]), 'anna')).toBeNull()
     expect(minaVal([sovsack], statusKarta([]), null)).toBeNull()
+  })
+})
+
+describe('behövs inte för mig', () => {
+  const stavar = rad({ namn: 'Stavar', alla: true, vikt_g: 400 })
+  const sovsack = rad({ namn: 'Sovsäck', alla: true })
+  const bockar = [bock(stavar, 'anna', { behovs_inte: true, packad: false })]
+  const status = statusKarta(bockar)
+
+  it('räknas inte i mina val, min packning eller min vikt, men för de andra', () => {
+    expect(filtrera([stavar, sovsack], 'min', 'anna', status)).toEqual([sovsack])
+    expect(filtrera([stavar, sovsack], 'min', 'oscar', status)).toEqual([stavar, sovsack])
+    expect(filtrera([stavar, sovsack], 'alla', 'anna', status)).toEqual([stavar, sovsack])
+    expect(minaVal([stavar, sovsack], status, 'anna')).toEqual({ valda: 0, totalt: 1 })
+    expect(attPacka([stavar, sovsack], 'anna', status)).toEqual([sovsack])
+    expect(packat([stavar, sovsack], status, { id: 'anna', typ: 'person' }).totalt).toBe(1)
+    expect(somPackar(stavar, [{ id: 'anna', typ: 'person' }, { id: 'oscar', typ: 'person' }], status)).toEqual(['oscar'])
+    const vikter = packvikter(viktrader([stavar], bockar), [{ id: 'anna', typ: 'person', matandel: null }, { id: 'oscar', typ: 'person', matandel: null }])
+    expect(vikter.get('anna')).toMatchObject({ bas: 0, saknas: 0 })
+    expect(vikter.get('oscar')).toMatchObject({ bas: 400 })
   })
 })
