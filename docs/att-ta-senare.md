@@ -293,3 +293,9 @@ Tankar om hur: en POST till en egen adress (till exempel en Edge Function eller 
 Efter `20261206120000_kostbehov_laktos_och_turdagar.sql` står gluten och laktos under det man inte tål (`kostbehov.utan`, domänen `tal_inte_lista`), och Kost är bara vegetarisk och vegansk. Kolumnerna `kostbehov.glutenfri` och `kostbehov.laktosfri` finns kvar, alltid falska (checken `kostbehov_utan_glutenfri_och_laktosfri`), så att en flik med den gamla appen inte gick sönder under publiceringen.
 
 Förslag: en migrering som tar bort checken och de två kolumnerna, när appen har varit ute en tid.
+
+## Spara som packlista: det man har valt bort
+
+Har man tryckt Behövs inte för mig på en rad och sedan sparar turens packlista som en egen (`spara_packmall`) följer raden med utan egen modell. Använder man listan igen står det Välj din på den raden.
+
+Förslag: hoppa över rader där ens egen `packstatus.behovs_inte` är sann, nästa gång funktionen ändå skrivs om.

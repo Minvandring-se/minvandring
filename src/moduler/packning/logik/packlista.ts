@@ -157,15 +157,22 @@ function forslagKort(forslag: readonly Forslag[]): string {
 
 // ─── Listan ───────────────────────────────────────────────────────────────────
 
+type Statuskarta = ReadonlyMap<string, PackstatusRad>
+
+/** Har personen sagt att hen inte behöver saken? Gäller bara rader alla har var sin av. */
+export function behoverInte(rad: Pick<PackradRad, 'id' | 'alla'>, status: Statuskarta | undefined, deltagareId: string): boolean {
+  return rad.alla && !!status?.get(statusnyckel(rad.id, deltagareId))?.behovs_inte
+}
+
 export type Packfilter = 'min' | 'alla' | 'gemensamt'
 
 /**
  * Raderna i ett filter. Min packning är det jag bär och det alla ska ha. Gemensamt är det som bärs åt gruppen.
- * Utan mitt deltagar-id (den inloggade är inte med i turen) är Min packning tom.
+ * Utan mitt deltagar-id (den inloggade är inte med i turen) är Min packning tom. Det jag inte behöver är inte med där.
  */
-export function filtrera(rader: readonly PackradRad[], filter: Packfilter, mittId: string | null): PackradRad[] {
+export function filtrera(rader: readonly PackradRad[], filter: Packfilter, mittId: string | null, status?: Statuskarta): PackradRad[] {
   if (filter === 'gemensamt') return rader.filter((r) => r.gemensam)
-  if (filter === 'min') return rader.filter((r) => mittId !== null && (r.alla || r.bars_av === mittId))
+  if (filter === 'min') return rader.filter((r) => mittId !== null && (r.alla || r.bars_av === mittId) && !behoverInte(r, status, mittId))
   return [...rader]
 }
 
@@ -204,13 +211,13 @@ export function visadRadvikt(rad: Pick<PackradRad, 'id' | 'alla' | 'antal' | 'vi
 
 /** En rad alla har var sin av, där jag inte har valt min sak än. Gruppens förslag, som väntar på mig. */
 export function vantarPaMig(rad: Pick<PackradRad, 'id' | 'alla' | 'antal' | 'vikt_g'>, status: ReadonlyMap<string, PackstatusRad>, mittId: string | null): boolean {
-  if (!rad.alla || mittId === null) return false
+  if (!rad.alla || mittId === null || behoverInte(rad, status, mittId)) return false
   return !status.get(statusnyckel(rad.id, mittId))?.namn && visadRadvikt(rad, status, mittId) === null
 }
 
 /** Hur många av raderna alla har var sin av som jag har valt min sak på. null när det inte finns några sådana rader. */
 export function minaVal(rader: readonly PackradRad[], status: ReadonlyMap<string, PackstatusRad>, mittId: string | null): { valda: number; totalt: number } | null {
-  const delade = mittId === null ? [] : rader.filter((r) => r.alla)
+  const delade = mittId === null ? [] : rader.filter((r) => r.alla && !behoverInte(r, status, mittId))
   if (delade.length === 0) return null
   return { valda: delade.filter((r) => !vantarPaMig(r, status, mittId)).length, totalt: delade.length }
 }
@@ -220,7 +227,7 @@ export function minaVal(rader: readonly PackradRad[], status: ReadonlyMap<string
  * för en enda rad, som redan visar sin vikt, och när ingen vikt finns.
  */
 export function bandvikt(rader: readonly PackradRad[], status: ReadonlyMap<string, PackstatusRad>, mittId: string | null): string | null {
-  return summaMedLuckor(rader.map((r) => visadRadvikt(r, status, mittId)))
+  return summaMedLuckor(rader.filter((r) => mittId === null || !behoverInte(r, status, mittId)).map((r) => visadRadvikt(r, status, mittId)))
 }
 
 /** Summan av flera vikter, med "minst" när någon saknas. null för en enda vikt och när ingen är känd. */
@@ -245,15 +252,15 @@ export function statusnyckel(packradId: string, deltagareId: string): string {
   return `${packradId}:${deltagareId}`
 }
 
-/** De som ska bocka av raden: alla personer på en rad som alla ska ha, annars den som bär den. */
-export function somPackar(rad: PackradRad, deltagare: readonly { id: string; typ: 'person' | 'hund' }[]): string[] {
-  if (rad.alla) return deltagare.filter((d) => d.typ === 'person').map((d) => d.id)
+/** De som ska bocka av raden: alla personer som behöver den på en rad som alla ska ha, annars den som bär den. */
+export function somPackar(rad: PackradRad, deltagare: readonly { id: string; typ: 'person' | 'hund' }[], status?: Statuskarta): string[] {
+  if (rad.alla) return deltagare.filter((d) => d.typ === 'person' && !behoverInte(rad, status, d.id)).map((d) => d.id)
   return rad.bars_av ? [rad.bars_av] : []
 }
 
-/** Det deltagaren själv ska packa: det hen bär och det alla har var sin av, utom det som inte ska med. */
-export function attPacka(rader: readonly PackradRad[], deltagareId: string): PackradRad[] {
-  return rader.filter((r) => r.med && (r.alla || r.bars_av === deltagareId))
+/** Det deltagaren själv ska packa: det hen bär och det alla har var sin av, utom det som inte ska med och det hen inte behöver. */
+export function attPacka(rader: readonly PackradRad[], deltagareId: string, status?: Statuskarta): PackradRad[] {
+  return rader.filter((r) => r.med && (r.alla || r.bars_av === deltagareId) && !behoverInte(r, status, deltagareId))
 }
 
 /** Hur mycket av det deltagaren ska packa som är packat. */
@@ -262,7 +269,7 @@ export function packat(
   status: ReadonlyMap<string, PackstatusRad>,
   deltagare: { id: string; typ: 'person' | 'hund' },
 ): { packat: number; totalt: number } {
-  const mina = rader.filter((r) => r.med && somPackar(r, [deltagare]).includes(deltagare.id))
+  const mina = rader.filter((r) => r.med && somPackar(r, [deltagare], status).includes(deltagare.id))
   return { packat: mina.filter((r) => status.get(statusnyckel(r.id, deltagare.id))?.packad).length, totalt: mina.length }
 }
 
@@ -276,6 +283,7 @@ export function viktrader(rader: readonly PackradRad[], status: readonly Packsta
     barsAv: r.bars_av,
     alla: r.alla,
     kategori: r.kategori,
+    behovsInteFor: r.alla ? new Set(status.filter((s) => s.packrad_id === r.id && s.behovs_inte).map((s) => s.deltagare_id)) : undefined,
     egenVikt: r.alla
       ? new Map(status.filter((s) => s.packrad_id === r.id && s.vikt_g !== null).map((s) => [s.deltagare_id, s.vikt_g]))
       : undefined,

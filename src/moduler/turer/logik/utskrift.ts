@@ -47,7 +47,7 @@ export function packPerPerson(
   const personer = deltagare
     .map((d): Bararlista => {
       const egna = med
-        .filter((r) => (r.alla ? d.typ === 'person' : r.bars_av === d.id))
+        .filter((r) => (r.alla ? d.typ === 'person' && !statusFor.get(`${r.id}:${d.id}`)?.behovs_inte : r.bars_av === d.id))
         .map((r): Utskriftsrad => {
           const s = statusFor.get(`${r.id}:${d.id}`)
           const egen = r.alla ? s : undefined

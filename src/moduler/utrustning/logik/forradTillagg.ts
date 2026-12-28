@@ -157,8 +157,9 @@ export function franTur(
   const produkter = new Set(forrad.flatMap((s) => (s.produkt_id ? [s.produkt_id] : [])))
   const namn = new Set(forrad.map((s) => s.namn.trim().toLowerCase()))
   const egen = new Map(status.filter((s) => s.deltagare_id === mittId && s.namn).map((s) => [s.packrad_id, s]))
+  const behovsInte = new Set(status.filter((s) => s.deltagare_id === mittId && s.behovs_inte).map((s) => s.packrad_id))
   return rader
-    .filter((r) => r.med && (r.alla || r.bars_av === mittId))
+    .filter((r) => r.med && (r.alla ? !behovsInte.has(r.id) : r.bars_av === mittId))
     .sort((a, b) => a.sortering - b.sortering || a.namn.localeCompare(b.namn, 'sv'))
     .map((r) => {
       const modell = r.alla ? egen.get(r.id) : undefined
