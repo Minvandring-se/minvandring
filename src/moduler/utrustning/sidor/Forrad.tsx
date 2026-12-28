@@ -1,6 +1,6 @@
 import { ChartColumn, ChevronDown, ChevronRight, ListPlus, MoreHorizontal, Scale, Pencil, Plus, ArrowDownUp, RotateCcw, Trash2, Undo2, X } from 'lucide-react'
 import { Kategoriikon } from '@/moduler/utrustning/komponenter/Kategoriikon'
-import { Fragment, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
@@ -18,12 +18,12 @@ import { Viktsumma } from '@/moduler/utrustning/komponenter/Viktsumma'
 import { Kategorifilter } from '@/moduler/utrustning/komponenter/Kategorifilter'
 import { LaggIPacklista, type Tillagda } from '@/moduler/utrustning/komponenter/LaggIPacklista'
 import { ProduktSok } from '@/moduler/utrustning/komponenter/ProduktSok'
+import { Kategorilagesval } from '@/moduler/utrustning/komponenter/Kategorilagesval'
 import { SakPanel } from '@/moduler/utrustning/komponenter/SakPanel'
 import { JamforKnapp, Jamforlist, produktTillSak, type Jamforsak } from '@/moduler/jamfor'
 import { DetaljVy, FinnsHos } from '@/components/ui/detaljvy'
 import { textlankStil } from '@/components/ui/knappStil'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { IkonKnapp } from '@/components/ui/ikonKnapp'
 import { Bricka } from '@/components/ui/bricka'
 import { KommerSnartEtikett } from '@/components/ui/kommerSnart'
@@ -65,12 +65,15 @@ import {
   filtrera,
   harFilter,
   kategorivalIForradet,
-  lasStangda,
-  sparaStangda,
+  arOppen,
+  lasKategorilage,
+  vaxlaKategori,
+  type Oppna,
   underkategorivalIForradet,
   utanFilter,
   valFranAdress,
   valjKategori,
+  type Kategorilage,
   type Listval,
 } from '@/moduler/utrustning/logik/forradslista'
 import { anvandsIText, type Kok } from '@/moduler/utrustning/logik/egnaKok'
@@ -83,7 +86,7 @@ import { felrapportLank } from '@/lib/kontakt'
 import { Angrarad } from '@/components/app/Angrarad'
 import { fastRad } from '@/components/app/fastRad'
 import { listnamn, raddelar } from '@/moduler/utrustning/logik/forradsrad'
-import { tolkaVikt, visaTolkning, sakerText } from '@/moduler/packning'
+import { sakerText } from '@/moduler/packning'
 import { arKlader } from '@/moduler/utrustning/logik/produktegenskaper'
 import { forradsStorlekText, konEtikett, viktstorlek } from '@/moduler/utrustning/logik/kladstorlek'
 import { supabase } from '@/lib/supabase'
@@ -98,7 +101,7 @@ import { utrustningsbild } from '@/lib/kategoribilder'
 type Oppet =
   | { sok: true; kategori?: KategoriNyckel; underkategori?: UnderkategoriNyckel }
   | { ny: Forval }
-  | { sakId: string }
+  | { sakId: string; falt?: 'vikt' }
   | { oversikt: true }
   | { packlista: true }
   /** Bygg ett kök, eller ändra köket med id. */
@@ -130,7 +133,10 @@ export function Forrad() {
   // Markeringsläget: kryssrutorna och raden längst ner. Att markera en sak på annat sätt, som ett helt kök, slår också på det.
   const [markeringslage, setMarkeringslage] = useState(false)
   const markera = useRef<HTMLButtonElement>(null)
-  const [stangda, setStangda] = useState(() => lasStangda(() => window.localStorage))
+  // Kategorierna som är öppna. Standardläget gäller varje gång man går in, och det man öppnar gäller tills man går vidare.
+  const [oppna, setOppna] = useState<Oppna>(() => ({ alla: lasKategorilage(() => window.localStorage) === 'utfallda', utom: new Set() }))
+  // Det man har stängt bland träffarna i en viss sökning eller ett filter. En ny sökning visar alla igen.
+  const [bland, setBland] = useState<{ for: string; oppna: Oppna }>({ for: '', oppna: { alla: true, utom: new Set() } })
 
   // Räknas upp när något har sparats eller tagits bort, så att listan hämtas igen.
   const [omgang, setOmgang] = useState(0)
@@ -178,7 +184,7 @@ export function Forrad() {
   // försvinner när man skriver snabbt.
   const setSok = (sok: string) => setParametrar((forra) => adressFranVal({ ...valFranAdress(forra), sok }), { replace: true })
   const visade = filtrera(alla, val)
-  const oppenSak = oppet !== null && 'sakId' in oppet ? oppet.sakId : null
+  const oppenSak = oppet !== null && 'sakId' in oppet ? alla.find((s) => s.id === oppet.sakId) : undefined
   // Saken som visas i detaljvyn. Den står i adressen (?sak=<id>), så att bakåtknappen stänger vyn.
   const detalj = useDetaljParam('sak')
   const visad = detalj.id ? alla.find((s) => s.id === detalj.id) : undefined
@@ -187,22 +193,12 @@ export function Forrad() {
   const visatKok = detaljKok.id ? kokLista.find((k) => k.id === detaljKok.id) : undefined
   const kokOppet = oppet !== null && 'kok' in oppet ? oppet.kok : null
   const radhjalp: Radhjalp = {
-    oppenSak,
     markerar: markeringslage || valt.antal > 0,
     onVisa: detalj.oppna,
-    onKlar: () => {
-      if (oppenSak) void fragaOmTurer(oppenSak)
-      klar()
-    },
-    onAvbryt: () => setOppet(null),
     valda,
     onVaxla: (ids) => {
       setMarkeringslage(true)
       setValda((v) => vaxlaAlla(v, ids))
-    },
-    onTaBort: (sakId) => {
-      setOppet(null)
-      bort.taBort([sakId])
     },
   }
   const ny = oppet !== null && 'ny' in oppet ? oppet.ny : null
@@ -240,24 +236,18 @@ export function Forrad() {
     // Knappen man startade med är tillbaka först efter omritningen.
     window.requestAnimationFrame(() => markera.current?.focus({ preventScroll: true }))
   }
-  function minnsOppen(kort: string, oppen: boolean) {
-    // Det man öppnar och stänger medan man söker eller filtrerar gäller bara då.
-    if (!heltForrad) return
-    const nya = new Set(stangda)
-    if (oppen) nya.delete(kort)
-    else nya.add(kort)
-    setStangda(nya)
-    sparaStangda(() => window.localStorage, nya)
-  }
+  // En sökning eller ett filter visar alltid träffarna, också i en kategori som annars är stängd.
+  const sokning = JSON.stringify([val.sok, val.kategori, val.underkategori, !!val.granska])
+  const nu: Oppna = heltForrad ? oppna : bland.for === sokning ? bland.oppna : { alla: true, utom: new Set() }
+  const setNu = (o: Oppna) => (heltForrad ? setOppna(o) : setBland({ for: sokning, oppna: o }))
 
   // Egna kök står före kategorin Kök när hela förrådet eller Kök visas och man har köksutrustning eller kök.
   const egnaKok = (heltForrad || val.kategori === 'kok') && (kokLista.length > 0 || alla.some((s) => s.kategori === 'kok')) && (
     <EgnaKokDel
       kok={kokLista}
       saker={alla}
-      key={heltForrad ? 'allt' : 'filtrerat'}
-      oppenFranBorjan={!heltForrad || !stangda.has('egna-kok')}
-      onOppen={(oppen) => minnsOppen('egna-kok', oppen)}
+      oppen={arOppen(nu, 'egna-kok')}
+      onVaxlaOppen={() => setNu(vaxlaKategori(nu, 'egna-kok'))}
       markerar={visaRad}
       valda={valda}
       onVaxla={radhjalp.onVaxla}
@@ -266,13 +256,16 @@ export function Forrad() {
     />
   )
 
+  const korten = [...delar.map((d) => d.kategori.nyckel as string), ...(egnaKok ? ['egna-kok'] : [])]
+  const allaOppna = korten.every((k) => arOppen(nu, k))
+
   return (
     // Plats längst ner för den fasta raden, så att den sista saken går att se och trycka på.
     <div className={cn('space-y-5', (visaRad || bort.vantar.length > 0 || uppdaterad) && 'pb-44 lg:pb-28')}>
       <SidRubrik rubrik="Mitt förråd" />
 
       <div className="space-y-2">
-        {alla.length > 0 && <Verktygsrad val={val} onVal={setVal} onSok={setSok} saker={alla} visas={visade.length} onOversikt={() => setOppet({ oversikt: true })} />}
+        {alla.length > 0 && <Verktygsrad val={val} onVal={setVal} onSok={setSok} saker={alla} visas={visade.length} onOversikt={() => setOppet({ oversikt: true })} onKategorilage={(lage) => setOppna({ alla: lage === 'utfallda', utom: new Set() })} />}
         <Atgardsknappar
           visaPacklista={alla.length > 0 && visade.length > 0}
           markerar={visaRad}
@@ -345,6 +338,23 @@ export function Forrad() {
         />
       )}
 
+      {oppenSak && oppet !== null && 'sakId' in oppet && (
+        <SakPanel
+          rubrik="Ändra saken"
+          sak={oppenSak}
+          borjaMed={oppet.falt}
+          onStang={() => setOppet(null)}
+          onKlar={() => {
+            void fragaOmTurer(oppenSak.id)
+            klar()
+          }}
+          onTaBort={() => {
+            setOppet(null)
+            bort.taBort([oppenSak.id])
+          }}
+        />
+      )}
+
       {ny && (
         <SakPanel
           rubrik="Skapa egen produkt"
@@ -354,7 +364,6 @@ export function Forrad() {
             klar()
             if (sakId) setTillagd({ sakId })
           }}
-          onAvbryt={() => oppnaSok()}
         />
       )}
 
@@ -435,23 +444,28 @@ export function Forrad() {
               <div className="-mt-3.5 -mb-0.5 flex min-h-11 items-center justify-between gap-3 pl-0.5 text-sm text-muted-foreground">
                 {/* Vid sök och filter står antalet redan ovanför. */}
                 <p>{heltForrad && sakerText(visade.length)}</p>
-                {!visaRad && (
-                  <button ref={markera} type="button" onClick={() => setMarkeringslage(true)} className={cn(textlankStil, '-mr-1.5 px-1.5 text-sm')}>
-                    Markera<span className="sr-only"> saker i listan</span>
-                  </button>
-                )}
+                <div className="flex items-center gap-x-3">
+                  {korten.length > 1 && (
+                    <button type="button" onClick={() => setNu({ alla: !allaOppna, utom: new Set() })} className={cn(textlankStil, 'px-1.5 text-sm')}>
+                      {allaOppna ? 'Stäng alla' : 'Öppna alla'}
+                    </button>
+                  )}
+                  {!visaRad && (
+                    <button ref={markera} type="button" onClick={() => setMarkeringslage(true)} className={cn(textlankStil, '-mr-1.5 px-1.5 text-sm')}>
+                      Markera<span className="sr-only"> saker i listan</span>
+                    </button>
+                  )}
+                </div>
               </div>
               <Kolumnrubriker />
               {delar.map((del) => (
                 <Fragment key={del.kategori.nyckel}>
                   {del.kategori.nyckel === 'kok' && egnaKok}
                   <Kategoridel
-                    // En sökning eller ett filter visar alltid träffarna, också i en kategori som annars är stängd.
-                    key={heltForrad ? 'allt' : 'filtrerat'}
                     del={del}
                     sortering={val.sortering}
-                    oppenFranBorjan={!heltForrad || !stangda.has(del.kategori.nyckel)}
-                    onOppen={(oppen) => minnsOppen(del.kategori.nyckel, oppen)}
+                    oppen={arOppen(nu, del.kategori.nyckel)}
+                    onVaxlaOppen={() => setNu(vaxlaKategori(nu, del.kategori.nyckel))}
                     {...radhjalp}
                   />
                 </Fragment>
@@ -478,10 +492,9 @@ export function Forrad() {
             detalj.stang()
             detaljKok.oppna(kokId)
           }}
-          onAndra={() => {
-            // Formuläret öppnas i listan, som förut, när vyn har stängts.
+          onAndra={(falt) => {
             detalj.stang()
-            setOppet({ sakId: visad.id })
+            setOppet({ sakId: visad.id, falt })
           }}
           turer={sakernasTurer}
           onAndrad={hamtaOm}
@@ -855,7 +868,7 @@ function Atgardsknappar({
  * underkategori i en panel), sortering och Viktöversikt. I mobil är de tre bara ikoner, så att allt ryms på en rad.
  * De aktiva filtren står under raden, och när ett filter är på hur mycket som visas.
  */
-function Verktygsrad({ val, onVal, onSok, saker, visas, onOversikt }: { val: Listval; onVal: (val: Listval) => void; onSok: (sok: string) => void; saker: Forradssak[]; visas: number; onOversikt: () => void }) {
+function Verktygsrad({ val, onVal, onSok, saker, visas, onOversikt, onKategorilage }: { val: Listval; onVal: (val: Listval) => void; onSok: (sok: string) => void; saker: Forradssak[]; visas: number; onOversikt: () => void; onKategorilage: (lage: Kategorilage) => void }) {
   const id = useId()
   const [filterOppet, setFilterOppet] = useState(false)
   // Söktexten hålls i fältet medan man skriver, eftersom adressen uppdateras efter fältet. Ändras sökningen
@@ -946,6 +959,9 @@ function Verktygsrad({ val, onVal, onSok, saker, visas, onOversikt }: { val: Lis
               </span>
             </label>
           )}
+          <div className="border-t border-border pt-4">
+            <Kategorilagesval onValt={onKategorilage} />
+          </div>
         </Filterpanel>
       )}
     </section>
@@ -963,8 +979,8 @@ function jamforsak(sak: Forradssak): Jamforsak | null {
 
 /**
  * Detaljvyn för en sak i förrådet: kategorin, storleken och Granskad som brickor, namnet, vikt och antal som nyckeltal,
- * katalogens uppgifter, din anteckning, köket och Finns hos. I foten står bara Ändra, som öppnar formuläret i listan som
- * förut, och Jämför. Ta bort finns längst ner i formuläret.
+ * katalogens uppgifter, din anteckning, köket och Finns hos. I foten står bara Ändra, som öppnar formuläret i en panel,
+ * och Jämför. Ta bort finns längst ner i formuläret.
  */
 function Sakvy({
   sak,
@@ -982,7 +998,8 @@ function Sakvy({
   turer: readonly SakITur[]
   kokLista: Kok[]
   onVisaKok: (kokId: string) => void
-  onAndra: () => void
+  /** Öppnar formuläret, med markören i vikten när det är den som ska fyllas i. */
+  onAndra: (falt?: 'vikt') => void
   onAndrad: () => void
   onViktAndrad: () => void
   onByt: (id: string) => void
@@ -1018,7 +1035,7 @@ function Sakvy({
       nyckeltal={nyckeltal}
       fot={
         <div className="flex flex-wrap items-center gap-2">
-          <Button className="flex-1 sm:flex-none" onClick={onAndra}>
+          <Button className="flex-1 sm:flex-none" onClick={() => onAndra()}>
             <Pencil className="size-4" aria-hidden />
             Ändra
           </Button>
@@ -1026,7 +1043,7 @@ function Sakvy({
         </div>
       }
     >
-      <Sakinnehall key={sak.id} sak={sak} turer={turer} kokLista={kokLista} onAndrad={onAndrad} onViktAndrad={onViktAndrad} onVisaKok={onVisaKok} />
+      <Sakinnehall key={sak.id} sak={sak} turer={turer} kokLista={kokLista} onAndrad={onAndrad} onViktAndrad={onViktAndrad} onVikt={() => onAndra('vikt')} onVisaKok={onVisaKok} />
       {produkt && <FinnsHos lankar={finnsHos([{ url: produkt.kalla, typ: produkt.kalla_typ === 'butik' ? 'butik' : 'tillverkare' }])} />}
     </DetaljVy>
   )
@@ -1045,6 +1062,7 @@ function Sakinnehall({
   kokLista,
   onAndrad,
   onViktAndrad,
+  onVikt,
   onVisaKok,
 }: {
   sak: Forradssak
@@ -1052,6 +1070,7 @@ function Sakinnehall({
   kokLista: Kok[]
   onAndrad: () => void
   onViktAndrad: () => void
+  onVikt: () => void
   onVisaKok: (kokId: string) => void
 }) {
   const id = useId()
@@ -1085,7 +1104,15 @@ function Sakinnehall({
 
   return (
     <div className="space-y-5">
-      {status !== 'kand' && <VagSjalv sak={sak} saknas={status === 'saknas'} onSparad={onViktAndrad} />}
+      {status !== 'kand' && (
+        <div className="flex flex-wrap items-center gap-x-3 rounded-md bg-hjortron-soft px-4 py-1 text-sm text-hjortron-strong">
+          <Scale className="size-4 shrink-0" aria-hidden />
+          <p className="min-w-0 flex-1">{status === 'saknas' ? 'Saken saknar vikt' : 'Vikten är uppskattad'}</p>
+          <button type="button" onClick={onVikt} className={cn('min-h-11 font-medium underline decoration-1 underline-offset-4 transition-all hover:decoration-2', fokus)}>
+            {status === 'saknas' ? 'Lägg till vikt' : 'Skriv din vikt'}
+          </button>
+        </div>
+      )}
       <section aria-labelledby={`${id}-katalog`} className="min-w-0 space-y-2">
         <h3 id={`${id}-katalog`} className="text-lg">
           {produkt ? 'Från katalogen' : 'Din egen produkt'}
@@ -1170,73 +1197,5 @@ function Sakinnehall({
         </p>
       )}
     </div>
-  )
-}
-
-/**
- * Väg själv: ett litet fält i detaljvyn för en sak med uppskattad eller saknad vikt. Vikten per styck sparas direkt,
- * och då försvinner ≈ och saken räknas som känd.
- */
-function VagSjalv({ sak, saknas, onSparad }: { sak: Forradssak; saknas: boolean; onSparad: () => void }) {
-  const id = useId()
-  const [text, setText] = useState('')
-  const [fel, setFel] = useState('')
-  const [sparar, setSparar] = useState(false)
-  const tolkning = visaTolkning(text)
-
-  async function spara(e: FormEvent) {
-    e.preventDefault()
-    const svar = tolkaVikt(text)
-    if (!svar.ok) return setFel(svar.fel)
-    if (svar.g === null || svar.g === 0) return setFel('Skriv vad saken väger, till exempel 540 eller 0,54 kg.')
-    if (!supabase) return
-    setSparar(true)
-    setFel('')
-    const { error } = await supabase.from('forradssaker').update({ vikt_g: svar.g }).eq('id', sak.id)
-    setSparar(false)
-    if (error) return setFel('Det gick inte att spara vikten. Kontrollera uppkopplingen och försök igen.')
-    onSparad()
-  }
-
-  return (
-    <form onSubmit={spara} noValidate className="space-y-2 rounded-md bg-hjortron-soft px-4 py-3">
-      <p className="flex items-start gap-2 text-sm text-hjortron-strong">
-        <Scale className="mt-0.5 size-4 shrink-0" aria-hidden />
-        {saknas ? 'Saken saknar vikt. Väg den, så räknas den med i summan.' : 'Vikten är uppskattad. Väg din egen, så blir summan exakt.'}
-      </p>
-      <label htmlFor={`${id}-vikt`} className="block text-sm font-medium">
-        Din vikt per styck
-      </label>
-      <div className="flex flex-wrap items-start gap-2">
-        <div className="min-w-0 flex-1 basis-40">
-          <Input
-            id={`${id}-vikt`}
-            inputMode="decimal"
-            autoComplete="off"
-            value={text}
-            placeholder={sak.vikt_g === null ? 'Till exempel 540' : `Till exempel ${sak.vikt_g}`}
-            onChange={(e) => {
-              setText(e.target.value)
-              setFel('')
-            }}
-            aria-invalid={fel ? true : undefined}
-            aria-describedby={fel ? `${id}-fel` : tolkning ? `${id}-tolkning` : undefined}
-          />
-          {tolkning && !fel && (
-            <p id={`${id}-tolkning`} className="mt-1 text-sm text-muted-foreground">
-              {tolkning}
-            </p>
-          )}
-        </div>
-        <Button type="submit" disabled={sparar || !text.trim()}>
-          {sparar ? 'Sparar …' : 'Spara vikten'}
-        </Button>
-      </div>
-      {fel && (
-        <p id={`${id}-fel`} role="alert" className="text-sm text-destructive">
-          {fel}
-        </p>
-      )}
-    </form>
   )
 }

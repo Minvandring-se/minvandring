@@ -299,7 +299,6 @@ function Produktjamforelse({ saker, sort, onStang }: { saker: Jamforsak[]; sort:
               setLaggTill(null)
               setOmgang((n) => n + 1)
             }}
-            onAvbryt={() => setLaggTill(null)}
           />
       )}
     </>

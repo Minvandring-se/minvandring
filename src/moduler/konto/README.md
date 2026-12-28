@@ -5,7 +5,7 @@ Kontot: skapa konto, logga in, glömt och nytt lösenord, och Inställningar med
 ## Sidor
 
 - `/logga-in`, `/skapa-konto`, `/glomt-losenord` och `/nytt-losenord`: inloggningen. De ligger i huvudfilen och kräver ingen inloggning.
-- `/installningar`: Inställningar (`Installningar`) i en kolumn: profilkortet (`Profilkort`, med panelen för namn och bild), Följer med i dina turer (`ProfilKostbehov` från mat och `AlltidMedLista` från packning), Om dig (`OmDig`, en sammanfattning med formuläret i en panel, och `Kommunfalt`), Appen (`Mejlval` och `Utseende`), Logga ut och hur man raderar kontot.
+- `/installningar`: Inställningar (`Installningar`) i en kolumn: profilkortet (`Profilkort`, med panelen för namn och bild), Följer med i dina turer (`ProfilKostbehov` från mat och `AlltidMedLista` från packning), Om dig (`OmDig`, en sammanfattning med formuläret i en panel, och `Kommunfalt`), Appen (`Mejlval`, `Utseende` och `Kategorilagesval` från utrustning), Logga ut och hur man raderar kontot.
 - `/profil` finns inte längre och leder till `/installningar`.
 
 ## Tabeller och lagring

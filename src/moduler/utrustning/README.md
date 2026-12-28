@@ -21,6 +21,6 @@ Mitt förråd, ens egna saker med vikt, och Utrustningskatalogen med MinVandring
 - `logik/egenProdukt.ts`: Skapa egen produkt: vilka egenskaper man kan fylla i för sorten, hur de tolkas och sorten som föreslås från namnet. `komponenter/SakFormular.tsx` är formuläret, med `Sortval.tsx` och `Egenskapsfalt.tsx`. Egenskaperna sparas i `forradssaker.egenskaper`.
 - `logik/forradTillTur.ts`: att lägga saker i en tur (`turerAttPackaI`, `packraderTillTur`).
 - `logik/katalogimport.ts` och `logik/granskning.ts`: läser katalogens CSV-filer, och granskningsnivåerna.
-- `komponenter/Kategoridel.tsx`, `EgnaKokDel.tsx`, `Sakrader.tsx` och `Sakrad.tsx`: förrådets lista. `Listkort.tsx` och `Listrad.tsx` är kortet och raden de delar, med kolumnerna i `radkolumner`. `logik/forradslista.ts` avgör underrubrikerna och minns stängda kategorier, och `logik/forradsrad.ts` namnet och varianten på raden.
+- `komponenter/Kategoridel.tsx`, `EgnaKokDel.tsx`, `Sakrader.tsx` och `Sakrad.tsx`: förrådets lista. `Listkort.tsx` och `Listrad.tsx` är kortet och raden de delar, med kolumnerna i `radkolumner`. `logik/forradslista.ts` avgör underrubrikerna, vilka kategorier som är öppna och standardläget (`komponenter/Kategorilagesval.tsx`, i Inställningar och under filtret, sparat på enheten), och `logik/forradsrad.ts` namnet och varianten på raden.
 - `komponenter/kategorifarg.ts`: kategoriernas färger, som står i `src/index.css`.
 - `komponenter/SakPanel.tsx`: panelen för en sak, som andra moduler också visar.

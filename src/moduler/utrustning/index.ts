@@ -7,6 +7,8 @@ export { Kategoriikon } from './komponenter/Kategoriikon'
 export { kategorifarg } from './komponenter/kategorifarg'
 // Används av jamfor.
 export { KOLUMNER } from './komponenter/PassarMed'
+// Används av konto.
+export { Kategorilagesval } from './komponenter/Kategorilagesval'
 // Används av jamfor.
 export { SakPanel } from './komponenter/SakPanel'
 // Används av det gemensamma, jamfor, mat, packning, start, turer.

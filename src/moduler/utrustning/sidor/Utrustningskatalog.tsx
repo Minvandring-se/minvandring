@@ -323,7 +323,6 @@ export function Utrustningskatalog() {
               markeraIForradet([laggTill])
               setLaggTill(null)
             }}
-            onAvbryt={() => setLaggTill(null)}
           />
       )}
 

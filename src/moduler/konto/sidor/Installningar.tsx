@@ -11,6 +11,7 @@ import { KONTAKT_MEJL } from '@/lib/kontakt'
 import { cn } from '@/lib/utils'
 import { loggaUt, loggaUtOverallt } from '@/moduler/konto/hookar/loggaUt'
 import { ProfilKostbehov } from '@/moduler/mat'
+import { Kategorilagesval } from '@/moduler/utrustning'
 import { AlltidMedLista, useVantandeBockar } from '@/moduler/packning'
 import { Mejlval } from '@/moduler/konto/komponenter/Mejlval'
 import { OmDig } from '@/moduler/konto/komponenter/OmDig'
@@ -70,6 +71,9 @@ export function Installningar() {
           </div>
           <div className="border-t border-border pt-4">
             <Utseende anvandarId={anvandarId} />
+          </div>
+          <div className="border-t border-border pt-4">
+            <Kategorilagesval />
           </div>
         </div>
       </Sektion>
