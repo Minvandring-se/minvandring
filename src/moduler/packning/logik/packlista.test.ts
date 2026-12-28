@@ -22,6 +22,8 @@ import {
   perKategori,
   somPackar,
   statusKarta,
+  minaVal,
+  vantarPaMig,
   utanBarare,
   viktrader,
 } from './packlista'
@@ -373,5 +375,25 @@ describe('iPacklistan', () => {
     ]
     expect([...iPacklistan(saker, [{ namn: 'Jacka', produkt_id: 'p', storlek: 'L' }])]).toEqual(['l'])
     expect(iPacklistan(saker, [{ namn: 'Jacka', produkt_id: 'p', storlek: null }]).size).toBe(2)
+  })
+})
+
+describe('gruppens förslag', () => {
+  const sovsack = rad({ namn: 'Sovsäck', alla: true })
+  const kasa = rad({ namn: 'Kåsa', alla: true })
+  const talt = rad({ namn: 'Tält', gemensam: true })
+
+  it('väntar på mig tills jag har valt min sak, oavsett vad andra har valt', () => {
+    const status = statusKarta([bock(sovsack, 'anna', { namn: 'Marmot Helium', vikt_g: null }), bock(kasa, 'oscar', { namn: 'Kupilka', vikt_g: 89 })])
+    expect(vantarPaMig(sovsack, status, 'anna')).toBe(false)
+    expect(vantarPaMig(kasa, status, 'anna')).toBe(true)
+    expect(vantarPaMig(talt, status, 'anna')).toBe(false)
+    expect(vantarPaMig(kasa, status, null)).toBe(false)
+    expect(minaVal([sovsack, kasa, talt], status, 'anna')).toEqual({ valda: 1, totalt: 2 })
+  })
+
+  it('utan sådana rader finns inget att räkna', () => {
+    expect(minaVal([talt], statusKarta([]), 'anna')).toBeNull()
+    expect(minaVal([sovsack], statusKarta([]), null)).toBeNull()
   })
 })

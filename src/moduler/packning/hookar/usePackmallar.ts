@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase'
 
 export type Mallage = { lage: 'laddar' } | { lage: 'fel' } | { lage: 'klar'; mallar: Packmall[] }
 
-const KOLUMNER = 'id, namn, fran_tur_namn, skapad, packmallrader (id, namn, kategori, underkategori, antal, vikt_g, typ, alla, gemensam, egen_namn, egen_vikt_g, sortering, produkt_id, storlek, produkter!packmallrader_produkt_id_fkey (packvikt_g, granskad, kontrollerad, kalla_typ, underkategori, egenskaper))'
+const KOLUMNER = 'id, namn, fran_tur_namn, skapad, packmallrader (id, namn, kategori, underkategori, antal, vikt_g, typ, alla, gemensam, egen_namn, egen_vikt_g, egen_produkt_id, sak_id, sortering, produkt_id, storlek, produkter!packmallrader_produkt_id_fkey (packvikt_g, granskad, kontrollerad, kalla_typ, underkategori, egenskaper))'
 
 async function hamta(): Promise<Packmall[] | null> {
   if (!supabase) return null
