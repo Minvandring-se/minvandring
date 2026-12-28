@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { textlankStil } from '@/components/ui/knappStil'
 import { cn } from '@/lib/utils'
+import { sparaMejlval } from '../hookar/sparaMejlval'
 import { MEJLVAL, MEJL_STANDARD, type Mejlinstallningar, type Mejlval as Val } from '../logik/mejl'
 import { supabase } from '@/lib/supabase'
 
@@ -36,12 +37,12 @@ export function Mejlval({ anvandarId, epost }: { anvandarId: string | null; epos
   }, [anvandarId, omgang])
 
   async function andra(nyckel: Val, pa: boolean) {
-    if (!supabase || !anvandarId || val === null || val === 'fel') return
+    if (!anvandarId || val === null || val === 'fel') return
     setSparar(true)
     setFel('')
-    const { error } = await supabase.from('notisinstallningar').upsert({ user_id: anvandarId, [nyckel]: pa })
+    const gick = await sparaMejlval(anvandarId, nyckel, pa)
     setSparar(false)
-    if (error) return setFel('Det gick inte att spara. Försök igen.')
+    if (!gick) return setFel('Det gick inte att spara. Försök igen.')
     setVal({ ...val, [nyckel]: pa })
   }
 

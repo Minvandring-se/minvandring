@@ -1,7 +1,7 @@
 import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
 import { VitePWA } from 'vite-plugin-pwa'
 
 /** Service workerns sparade svar (CacheStorage). Konfigurationen byggs utan webbläsarens typer. */
@@ -71,6 +71,10 @@ export default defineConfig({
   ],
   resolve: {
     alias: { '@': path.resolve(import.meta.dirname, './src') },
+  },
+  test: {
+    // Databastesterna kör alla migreringar i minnet före testerna. Det tar längre än standardgränsen 10 s på en långsam dator.
+    hookTimeout: 120_000,
   },
   build: {
     rolldownOptions: {

@@ -6583,6 +6583,20 @@ describe('mejl', () => {
     expect((await notis(ADA, 'gick_med')).mejl).toBeNull()
   })
 
+  it('sparar ett val som appen gör: ändrar raden utan user_id, och skapar den när den saknas', async () => {
+    const andra = (pa: boolean) => som(OBEKRAFTAD, (tx) => tx.query(`update public.notisinstallningar set mejl_vanforfragan = ${pa} where user_id = '${OBEKRAFTAD}' returning user_id`))
+    expect((await andra(false)).rows).toEqual([])
+    await som(OBEKRAFTAD, (tx) => tx.query(`insert into public.notisinstallningar (user_id, mejl_vanforfragan) values ('${OBEKRAFTAD}', false)`))
+    expect((await andra(true)).rows).toEqual([{ user_id: OBEKRAFTAD }])
+    // upsert från appen skriver också user_id, och det nekar databasen. Därför används den inte.
+    await forvantaFel(
+      som(OBEKRAFTAD, (tx) =>
+        tx.query(`insert into public.notisinstallningar (user_id, mejl_vanforfragan) values ('${OBEKRAFTAD}', false) on conflict (user_id) do update set user_id = excluded.user_id, mejl_vanforfragan = excluded.mejl_vanforfragan`),
+      ),
+    )
+    await db.query(`delete from public.notisinstallningar where user_id = '${OBEKRAFTAD}'`)
+  })
+
   it('följer inställningen per sort, och bara ägaren läser och ändrar sina inställningar', async () => {
     await som(BO, (tx) => tx.query(`insert into public.notisinstallningar (user_id, mejl_tillagd_i_tur) values ('${BO}', false)`))
     expect((await notis(BO)).mejl).toBe('hoppas_over')
