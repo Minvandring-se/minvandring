@@ -1,12 +1,15 @@
 import { LogOut } from 'lucide-react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { SidRubrik } from '@/components/app/SidRubrik'
 import { Button } from '@/components/ui/button'
+import { textlankStil } from '@/components/ui/knappStil'
 import { Sektion } from '@/components/ui/sektion'
 import { useApp } from '@/hooks/useApp'
 import { useSidtitel } from '@/hooks/useSidtitel'
 import { KONTAKT_MEJL } from '@/lib/kontakt'
-import { loggaUt } from '@/moduler/konto/hookar/loggaUt'
+import { cn } from '@/lib/utils'
+import { loggaUt, loggaUtOverallt } from '@/moduler/konto/hookar/loggaUt'
 import { ProfilKostbehov } from '@/moduler/mat'
 import { AlltidMedLista, useVantandeBockar } from '@/moduler/packning'
 import { Mejlval } from '@/moduler/konto/komponenter/Mejlval'
@@ -27,6 +30,20 @@ export function Installningar() {
 
   async function loggaUtOchGaHem() {
     await loggaUt()
+    navigate('/', { replace: true })
+  }
+
+  const [loggarUt, setLoggarUt] = useState(false)
+  const [fel, setFel] = useState('')
+
+  async function loggaUtAlla() {
+    const fraga = 'Vill du logga ut på alla telefoner och datorer, även den här? Det som är sparat på dem försvinner, också ändringar i packlistan som inte är sparade än.'
+    if (!window.confirm(fraga)) return
+    setFel('')
+    setLoggarUt(true)
+    const gick = await loggaUtOverallt()
+    setLoggarUt(false)
+    if (!gick) return setFel('Det gick inte att logga ut överallt. Kontrollera att du har nät och försök igen.')
     navigate('/', { replace: true })
   }
 
@@ -67,6 +84,17 @@ export function Installningar() {
             <LogOut className="size-4" aria-hidden />
             Logga ut
           </Button>
+          <p className="text-sm text-muted-foreground">
+            Gäller bara den här enheten. Har du tappat bort en telefon eller använt någon annans dator kan du logga ut överallt. Det kan ta upp till en timme innan de andra enheterna är utloggade.
+          </p>
+          <button type="button" onClick={() => void loggaUtAlla()} disabled={loggarUt} className={cn(textlankStil, 'text-sm')}>
+            {loggarUt ? 'Loggar ut …' : 'Logga ut överallt'}
+          </button>
+          {fel && (
+            <p role="alert" className="text-sm text-destructive">
+              {fel}
+            </p>
+          )}
         </div>
         <div className="space-y-1">
           <h2 className="font-sans text-base font-semibold">Radera kontot</h2>
