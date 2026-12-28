@@ -15,6 +15,7 @@ Kontot: skapa konto, logga in, glömt och nytt lösenord, och Inställningar med
 ## Det viktigaste
 
 - `hookar/useSession.ts`: `useSession`, den inloggade sessionen för hela appen.
+- `hookar/loggaUt.ts`: loggar bara ut den här enheten, så att det som är sparat på andra enheter finns kvar.
 - `hookar/useProfilbilder.ts`: profilbilderna för deltagare och vänner.
 - `logik/konto.ts`: kontrollerna av mejl, lösenord och namn (`kontrolleraEpost`, `kontrolleraLosenord`, `kontrolleraNamn`) och felen från inloggningen (`authFel`).
 - `logik/profilbild.ts`: filtyperna och att göra bilden 256 × 256 px (`forminskaBild`).
