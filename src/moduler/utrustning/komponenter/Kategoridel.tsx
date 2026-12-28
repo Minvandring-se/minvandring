@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId } from 'react'
 import { kategorifarg } from '@/moduler/utrustning/komponenter/kategorifarg'
 import { Listkort } from '@/moduler/utrustning/komponenter/Listkort'
 import { radkolumner } from '@/moduler/utrustning/komponenter/Listrad'
@@ -31,22 +31,18 @@ export function Kolumnrubriker() {
 export function Kategoridel({
   del,
   sortering,
-  oppenFranBorjan,
-  onOppen,
+  oppen,
+  onVaxlaOppen,
   ...radhjalp
 }: {
   del: Listdel
   sortering: Listval['sortering']
-  oppenFranBorjan: boolean
-  onOppen: (oppen: boolean) => void
+  oppen: boolean
+  onVaxlaOppen: () => void
 } & Radhjalp) {
   const id = useId()
-  const [utfalld, setUtfalld] = useState(oppenFranBorjan)
   const { kategori, grupp } = del
   if (!grupp) return null
-  // Formuläret för en sak som ändras står i listan, så dess kategori är alltid öppen.
-  const andras = grupp.saker.some((s) => s.id === radhjalp.oppenSak)
-  const oppen = utfalld || andras
   const lista = sortera(grupp.saker, sortering)
   const grupper = grupperaKategori(kategori.nyckel, lista)
   const ton = kategorifarg(kategori.nyckel).ton
@@ -61,11 +57,7 @@ export function Kategoridel({
       antal={antal}
       vikt={<Viktsumma saker={grupp.saker} />}
       oppen={oppen}
-      onVaxla={() => {
-        if (andras) return
-        setUtfalld(!oppen)
-        onOppen(!oppen)
-      }}
+      onVaxla={onVaxlaOppen}
     >
       {grupper.map((g) => {
         const summering = visaSummering(g.saker.length)

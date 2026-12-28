@@ -44,6 +44,7 @@ export function EgenRattFormular({
   onSpara,
   onAvbryt,
   onTaBort,
+  receptval,
   ram,
   portioner = null,
 }: {
@@ -61,6 +62,8 @@ export function EgenRattFormular({
   onAvbryt: () => void
   /** Finns när en befintlig rätt eller ett befintligt recept ändras. */
   onTaBort?: () => Promise<boolean>
+  /** Kryssrutan Spara också som recept, för en rätt i en tur. Har man redan ett recept med namnet uppdateras det. */
+  receptval?: { finns: (namn: string) => boolean; spara: (namn: string, rader: TolkadIngrediens[]) => Promise<boolean> }
 }) {
   const id = useId()
   const t = TEXTER[typ]
@@ -68,6 +71,8 @@ export function EgenRattFormular({
   const [falt, setFalt] = useState<Ingrediensfalt[]>(() => (forsta?.rader.length ? raderTillFalt(forsta.rader, portioner ?? 1) : []))
   const [fel, setFel] = useState<string | null>(null)
   const [sparar, setSparar] = useState(false)
+  const [somRecept, setSomRecept] = useState(false)
+  const receptFinns = !!receptval?.finns(namn.trim())
   // Borttagningen kräver två tryck: först frågar knappen, sedan tar den bort.
   const [sakerPa, setSakerPa] = useState(false)
   const fraga = useRef<HTMLDivElement>(null)
@@ -92,6 +97,11 @@ export function EgenRattFormular({
     if (!svar.ok) return setFel(svar.fel)
     setFel(null)
     setSparar(true)
+    // Receptet först: formuläret stängs när rätten är sparad, och då syns inget fel.
+    if (receptval && somRecept && svar.rader.length > 0 && !(await receptval.spara(svar.namn, svar.rader))) {
+      setSparar(false)
+      return setFel('Det gick inte att spara receptet, så rätten är inte heller ändrad. Kontrollera uppkopplingen och försök igen.')
+    }
     const ok = await onSpara(svar.namn, svar.rader)
     setSparar(false)
     if (!ok) setFel(t.sparaFel)
@@ -137,6 +147,24 @@ export function EgenRattFormular({
         </div>
       ) : (
         <Ingredienslista id={id} falt={falt} onAndra={setFalt} varor={varor} varuetikett={typ === 'recept' ? 'I dina recept' : 'I turen'} portioner={portioner} />
+      )}
+
+      {receptval && falt.length > 0 && (
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 border-t border-border pt-4">
+          <input
+            type="checkbox"
+            className="size-5 shrink-0 accent-primary"
+            checked={somRecept}
+            aria-describedby={`${id}-recepthjalp`}
+            onChange={(e) => setSomRecept(e.target.checked)}
+          />
+          <span>
+            <span className="block text-sm font-medium">{receptFinns ? 'Uppdatera också mitt recept' : 'Spara också som recept'}</span>
+            <span id={`${id}-recepthjalp`} className="block text-sm text-muted-foreground">
+              {receptFinns ? 'Du har redan ett recept som heter så. Det får de här ingredienserna.' : 'Då kan du lägga in rätten i andra turer.'}
+            </span>
+          </span>
+        </label>
       )}
 
       {fel && (

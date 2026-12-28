@@ -224,22 +224,43 @@ export function visaSummering(antal: number): boolean {
   return antal >= 2
 }
 
-const STANGDA = 'minvandring-forrad-stangda'
+/** Hur kategorierna i förrådet visas när man går in: med sakerna dolda under rubriken, eller öppna. */
+export type Kategorilage = 'infallda' | 'utfallda'
 
-/** Kategorierna man har stängt i förrådet på den här enheten. Går lagringen inte att nå är alla öppna. */
-export function lasStangda(lagring: () => Pick<Storage, 'getItem'>): ReadonlySet<string> {
+const KATEGORILAGE = 'minvandring-forrad-kategorier'
+
+/** Standardläget på den här enheten. Utan ett val, eller när lagringen inte går att nå, är kategorierna infällda. */
+export function lasKategorilage(lagring: () => Pick<Storage, 'getItem'>): Kategorilage {
   try {
-    const varde: unknown = JSON.parse(lagring().getItem(STANGDA) ?? '[]')
-    return new Set(Array.isArray(varde) ? varde.filter((v) => typeof v === 'string') : [])
+    return lagring().getItem(KATEGORILAGE) === 'utfallda' ? 'utfallda' : 'infallda'
   } catch {
-    return new Set()
+    return 'infallda'
   }
 }
 
-export function sparaStangda(lagring: () => Pick<Storage, 'setItem'>, stangda: ReadonlySet<string>) {
+/** Sparar standardläget. false när det inte gick, till exempel i privat läge. */
+export function sparaKategorilage(lagring: () => Pick<Storage, 'setItem'>, lage: Kategorilage): boolean {
   try {
-    lagring().setItem(STANGDA, JSON.stringify([...stangda]))
+    lagring().setItem(KATEGORILAGE, lage)
+    return true
   } catch {
-    // Privat läge eller full lagring. Då gäller valet tills sidan laddas om.
+    return false
   }
+}
+
+/** Vilka kategorier som är öppna just nu: alla eller inga, utom de som man har öppnat eller stängt själv. */
+export interface Oppna {
+  alla: boolean
+  utom: ReadonlySet<string>
+}
+
+export function arOppen(o: Oppna, kort: string): boolean {
+  return o.alla !== o.utom.has(kort)
+}
+
+/** Öppnar en stängd kategori eller stänger en öppen. */
+export function vaxlaKategori(o: Oppna, kort: string): Oppna {
+  const utom = new Set(o.utom)
+  if (!utom.delete(kort)) utom.add(kort)
+  return { alla: o.alla, utom }
 }

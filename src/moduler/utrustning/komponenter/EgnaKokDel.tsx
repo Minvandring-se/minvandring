@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useId } from 'react'
 import { Listkort } from '@/moduler/utrustning/komponenter/Listkort'
 import { dampad, Listrad, radlinje } from '@/moduler/utrustning/komponenter/Listrad'
 import type { Radhjalp } from '@/moduler/utrustning/komponenter/Sakrader'
@@ -16,8 +16,8 @@ import { cn } from '@/lib/utils'
 export function EgnaKokDel({
   kok,
   saker,
-  oppenFranBorjan,
-  onOppen,
+  oppen,
+  onVaxlaOppen,
   onVisa,
   onBygg,
   markerar,
@@ -26,13 +26,12 @@ export function EgnaKokDel({
 }: {
   kok: readonly Kok[]
   saker: readonly Forradssak[]
-  oppenFranBorjan: boolean
-  onOppen: (oppen: boolean) => void
+  oppen: boolean
+  onVaxlaOppen: () => void
   onVisa: (kokId: string) => void
   onBygg: () => void
 } & Pick<Radhjalp, 'markerar' | 'valda' | 'onVaxla'>) {
   const id = useId()
-  const [oppen, setOppen] = useState(oppenFranBorjan)
   return (
     <Listkort
       id={id}
@@ -40,10 +39,7 @@ export function EgnaKokDel({
       etikett="Egna kök"
       antal={`(${kok.length})`}
       oppen={oppen}
-      onVaxla={() => {
-        setOppen(!oppen)
-        onOppen(!oppen)
-      }}
+      onVaxla={onVaxlaOppen}
     >
       {kok.length === 0 ? (
         <p className="px-3.5 pt-3 text-sm text-muted-foreground">

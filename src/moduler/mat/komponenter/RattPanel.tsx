@@ -1,6 +1,3 @@
-import { BookmarkPlus } from 'lucide-react'
-import { useState } from 'react'
-import { Button } from '@/components/ui/button'
 import { Panel } from '@/components/ui/panel'
 import { EgenRattFormular } from '@/moduler/mat/komponenter/EgenRattFormular'
 import type { Varuforslag } from '@/moduler/mat/komponenter/Ingredienslista'
@@ -10,7 +7,7 @@ import { receptMedNamn } from '@/moduler/mat/logik/recept'
 
 /**
  * Panelen där en egen rätt i turen ändras: från höger på dator och nerifrån i mobil, med sammanhanget överst (till
- * exempel "Lunch, lördag 5 dec, äts av 4"), namnet och ingredienserna, Spara som recept och Ta bort rätten.
+ * exempel "Lunch, lördag 5 dec, äts av 4"), namnet och ingredienserna, Spara också som recept och Ta bort rätten.
  */
 export function RattPanel({
   namn,
@@ -54,9 +51,6 @@ export function RattPanel({
           }
           fot={knappar}
         >
-          {rader.length > 0 && onSparaSomRecept && (
-            <SparaSomRecept namn={namn} finns={Array.isArray(recept) && !!receptMedNamn(recept, namn)} onSpara={() => onSparaSomRecept(namn, [...rader])} />
-          )}
           {falt}
         </Panel>
       )}
@@ -67,30 +61,7 @@ export function RattPanel({
       onAvbryt={onStang}
       onTaBort={onTaBort}
       onSpara={onSpara}
+      receptval={onSparaSomRecept && { finns: (n) => Array.isArray(recept) && !!receptMedNamn(recept, n), spara: onSparaSomRecept }}
     />
-  )
-}
-
-/** Knappen som sparar en egen rätt i turen som recept på kontot. Det som är sparat i turen blir receptet. */
-function SparaSomRecept({ namn, finns, onSpara }: { namn: string; finns: boolean; onSpara: () => Promise<boolean> }) {
-  const [lage, setLage] = useState<'vilar' | 'sparar' | 'sparat' | 'fel'>('vilar')
-  async function spara() {
-    setLage('sparar')
-    setLage((await onSpara()) ? 'sparat' : 'fel')
-  }
-  return (
-    <div className="mb-5 space-y-2 rounded-md bg-muted p-3">
-      <p className="text-sm">
-        {finns ? `Du har redan ett recept som heter ${namn}. Det uppdateras med den här rättens ingredienser.` : 'Spara rätten som recept, så kan du lägga in den i andra turer.'}
-      </p>
-      <Button variant="outline" disabled={lage === 'sparar'} onClick={spara}>
-        <BookmarkPlus className="size-4" aria-hidden />
-        {finns ? 'Uppdatera receptet' : 'Spara som recept'}
-      </Button>
-      <p aria-live="polite" className="text-sm">
-        {lage === 'sparat' && <span className="font-medium text-primary">Sparat i dina recept.</span>}
-        {lage === 'fel' && <span className="text-destructive">Det gick inte att spara receptet. Kontrollera uppkopplingen och försök igen.</span>}
-      </p>
-    </div>
   )
 }

@@ -30,21 +30,19 @@ interface Props {
   forval?: Forval
   /** Efter att saken sparats eller tagits bort. En ny sak skickar med sitt id. */
   onKlar: (nySakId?: string) => void
-  onAvbryt: () => void
+  /** Fältet man vill fylla i, till exempel vikten på en sak som saknar den. Annars börjar man med namnet. */
+  borjaMed?: 'vikt'
   /** Tar bort saken med Ångra i stället för att fråga först. Utan den frågar formuläret och tar bort direkt. */
   onTaBort?: () => void
-  /**
-   * Lägger formuläret i en ram, till exempel en panel: fälten blir innehållet och Spara blir knappen i foten. Utan ram
-   * är formuläret ett eget kort med rubrik, Spara och Avbryt, som i listan.
-   */
-  ram?: (falt: ReactNode, spara: ReactNode) => ReactNode
+  /** Lägger formuläret i en panel: fälten blir innehållet och Spara knappen i foten. */
+  ram: (falt: ReactNode, spara: ReactNode) => ReactNode
 }
 
 /**
  * Formuläret för en sak i förrådet: skapa en egen produkt, lägga in en ur katalogen, eller ändra och ta bort en som finns.
  * En egen produkt har också egenskaperna för sin sort. En ur katalogen har dem där.
  */
-export function SakFormular({ sak, forval, onKlar, onAvbryt, onTaBort, ram }: Props) {
+export function SakFormular({ sak, forval, borjaMed, onKlar, onTaBort, ram }: Props) {
   const id = useId()
   const namnFalt = useRef<HTMLInputElement>(null)
   const sortknapp = useRef<HTMLButtonElement>(null)
@@ -62,7 +60,8 @@ export function SakFormular({ sak, forval, onKlar, onAvbryt, onTaBort, ram }: Pr
   const egetPlagg = egen && arKlader(falt.underkategori)
   const [storlek, setStorlek] = useState(sak?.storlek ?? '')
 
-  useEffect(() => namnFalt.current?.focus(), [])
+  const viktFalt = useRef<HTMLInputElement>(null)
+  useEffect(() => (borjaMed === 'vikt' ? viktFalt : namnFalt).current?.focus(), [borjaMed])
 
   function andra(nyckel: keyof SakFalt, varde: string) {
     setFalt((f) => ({ ...f, [nyckel]: varde }))
@@ -144,14 +143,12 @@ export function SakFormular({ sak, forval, onKlar, onAvbryt, onTaBort, ram }: Pr
   const viktfel = vikt.ok ? null : vikt.fel
 
   const sparaKnapp = (
-    <Button type="submit" form={`${id}-formular`} disabled={arbetar} className={cn(ram && 'flex-1 sm:flex-none')}>
+    <Button type="submit" form={`${id}-formular`} disabled={arbetar} className="flex-1 sm:flex-none">
       {arbetar ? 'Sparar …' : sak ? 'Spara' : 'Lägg till i förrådet'}
     </Button>
   )
   const formular = (
-    <form id={`${id}-formular`} onSubmit={spara} noValidate className={cn('space-y-5', !ram && 'rounded-lg border border-border bg-card p-5 shadow-soft sm:p-6')}>
-      {!ram && <h2 className="text-xl">{sak ? 'Ändra saken' : 'Lägg till en sak'}</h2>}
-
+    <form id={`${id}-formular`} onSubmit={spara} noValidate className="space-y-5">
       <div className="space-y-1">
         <label htmlFor={`${id}-namn`} className="block text-sm font-medium">
           Namn
@@ -191,6 +188,7 @@ export function SakFormular({ sak, forval, onKlar, onAvbryt, onTaBort, ram }: Pr
           {/* Vanligt tangentbord, så att det går att skriva kg. Siffror utan enhet är gram. */}
           <Input
             id={`${id}-vikt`}
+            ref={viktFalt}
             autoComplete="off"
             placeholder="1250 eller 1,25 kg"
             maxLength={14}
@@ -288,16 +286,6 @@ export function SakFormular({ sak, forval, onKlar, onAvbryt, onTaBort, ram }: Pr
         </p>
       )}
 
-      {/* I en ram står Spara i foten och krysset stänger, så då behövs ingen knapprad här. */}
-      {!ram && (
-        <div className="flex flex-wrap gap-2">
-          {sparaKnapp}
-          <Button type="button" variant="outline" disabled={arbetar} onClick={onAvbryt}>
-            Avbryt
-          </Button>
-        </div>
-      )}
-
       {/* Ta bort står för sig längst ner, i röd text, så att den inte förväxlas med Spara. */}
       {sak && (
         <div className="border-t border-border pt-2">
@@ -313,5 +301,5 @@ export function SakFormular({ sak, forval, onKlar, onAvbryt, onTaBort, ram }: Pr
       )}
     </form>
   )
-  return ram ? ram(formular, sparaKnapp) : formular
+  return ram(formular, sparaKnapp)
 }

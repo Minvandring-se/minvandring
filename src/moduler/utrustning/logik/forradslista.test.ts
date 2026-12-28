@@ -15,7 +15,7 @@ import {
   sortera,
   underkategorivalIForradet,
   valFranAdress,
-  valjKategori, visaSummering, lasStangda, sparaStangda } from './forradslista'
+  valjKategori, visaSummering, arOppen, lasKategorilage, sparaKategorilage, vaxlaKategori } from './forradslista'
 import type { Forradssak } from '@/lib/typer'
 
 function sak(delar: Partial<Forradssak>): Forradssak {
@@ -358,19 +358,30 @@ describe('underrubriker i en kategori', () => {
   })
 })
 
-describe('stängda kategorier', () => {
-  it('sparas på enheten, och utan lagring är alla öppna', () => {
+describe('kategorierna i förrådet', () => {
+  it('är infällda från start, och valet sparas på enheten', () => {
     let sparat: string | null = null
     const l = { getItem: () => sparat, setItem: (_: string, v: string) => void (sparat = v) }
-    expect(lasStangda(() => l).size).toBe(0)
-    sparaStangda(() => l, new Set(['kok', 'sova']))
-    expect([...lasStangda(() => l)]).toEqual(['kok', 'sova'])
-    sparat = '{trasigt'
-    expect(lasStangda(() => l).size).toBe(0)
+    expect(lasKategorilage(() => l)).toBe('infallda')
+    expect(sparaKategorilage(() => l, 'utfallda')).toBe(true)
+    expect(lasKategorilage(() => l)).toBe('utfallda')
+    sparat = 'trasigt'
+    expect(lasKategorilage(() => l)).toBe('infallda')
     const sparrad = () => {
       throw new Error('blockerad')
     }
-    expect(lasStangda(sparrad).size).toBe(0)
-    expect(() => sparaStangda(sparrad, new Set())).not.toThrow()
+    expect(lasKategorilage(sparrad)).toBe('infallda')
+    expect(sparaKategorilage(sparrad, 'utfallda')).toBe(false)
+  })
+
+  it('en kategori går att öppna och stänga oavsett standardläget', () => {
+    for (const alla of [true, false]) {
+      const fore = { alla, utom: new Set<string>() }
+      const efter = vaxlaKategori(fore, 'kok')
+      expect(arOppen(fore, 'kok')).toBe(alla)
+      expect(arOppen(efter, 'kok')).toBe(!alla)
+      expect(arOppen(efter, 'sova')).toBe(alla)
+      expect(arOppen(vaxlaKategori(efter, 'kok'), 'kok')).toBe(alla)
+    }
   })
 })
