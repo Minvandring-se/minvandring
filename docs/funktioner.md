@@ -128,6 +128,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Kontaktperson och hemkomst | Senare |
 | Nödinformation, 112 och täckning | Senare |
 | Lavinprognos för vinterturer | Idé |
+| Fellista till oss | Byggd, väntar på migreringen `20261229160000_appfel.sql`, hemligheten `FELLISTA_TILL` och att `skicka-mejl` publiceras om. Fel hos inloggade samlas utan vem det gällde och mejlas högst en gång om dagen |
 
 ## Karta och leder
 

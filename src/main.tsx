@@ -7,6 +7,7 @@ import '@fontsource-variable/inter/wght-italic.css'
 import '@fontsource-variable/montserrat/wght.css'
 import './index.css'
 import App from './app/App.tsx'
+import { kopplaFelrapport, lyssnaPaFel } from './lib/felrapport'
 import { startaUppdateringar, webblasaren } from './lib/uppdatering'
 import { supabase } from './lib/supabase'
 import { glomAllt, telefonen } from './lib/utanNat'
@@ -15,6 +16,18 @@ import { glomAllt, telefonen } from './lib/utanNat'
 supabase?.auth.onAuthStateChange((handelse) => {
   if (handelse === 'SIGNED_OUT') glomAllt(telefonen())
 })
+
+// Fel rapporteras bara från den riktiga sajten och bara för inloggade, som databasen kräver. Går rapporten inte fram händer inget.
+if (supabase && window.location.hostname.endsWith('minvandring.se')) {
+  const klient = supabase
+  kopplaFelrapport((rapport) => {
+    void klient.auth
+      .getSession()
+      .then(({ data }) => data.session && klient.rpc('rapportera_fel', rapport))
+      .catch(() => {})
+  })
+  lyssnaPaFel()
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
