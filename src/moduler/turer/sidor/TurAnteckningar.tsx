@@ -1,3 +1,4 @@
+import { utkastnyckel } from '@/lib/utkast'
 import { TomtLage } from '@/components/app/TomtLage'
 import { AnteckningFormular } from '@/moduler/turer/komponenter/AnteckningFormular'
 import { Anteckningskort } from '@/moduler/turer/komponenter/Anteckningskort'
@@ -22,7 +23,7 @@ export function TurAnteckningar() {
     <div className="space-y-5">
       <Sektion rubrik="Anteckningar">
         <div className="space-y-4">
-          <AnteckningFormular knapptext="Spara anteckningen" onSpara={async (text, privat) => {
+          <AnteckningFormular key={tur.id} utkast={utkastnyckel(mittUserId, `anteckning:ny:${tur.id}`)} knapptext="Spara anteckningen" onSpara={async (text, privat) => {
             const ok = await laggTillAnteckning(tur.id, text, privat)
             if (ok) await anteckningar.laddaOm()
             return ok
@@ -42,6 +43,7 @@ export function TurAnteckningar() {
                   <Anteckningskort
                     key={a.id}
                     anteckning={a}
+                    utkast={utkastnyckel(mittUserId, `anteckning:${a.id}`)}
                     vem={skribent(a, deltagare, mittUserId)}
                     kanAndra={kanAndraAnteckning(a, mittUserId)}
                     kanTaBort={kanTaBortAnteckning(a, mittUserId, minRoll)}
@@ -56,7 +58,7 @@ export function TurAnteckningar() {
       <Sektion rubrik="Kom ihåg till nästa tur">
         <div className="space-y-4">
           <p className="max-w-prose text-muted-foreground">Bara du ser dina lärdomar. De samlas under Kom ihåg till nästa tur i menyn och visas i dina nästa turer.</p>
-          <LardomFormular turId={tur.id} onSparad={lardomar.laddaOm} />
+          <LardomFormular key={tur.id} anvandarId={mittUserId} turId={tur.id} onSparad={lardomar.laddaOm} />
           {lardomar.lage.lage === 'fel' && <Laddfel vad="lärdomarna" onForsokIgen={lardomar.laddaOm} />}
           {lardomar.lage.lage === 'klar' && <Harifran turId={tur.id} lardomar={lardomar.lage.lardomar} onAndrad={lardomar.laddaOm} />}
         </div>

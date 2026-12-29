@@ -1,5 +1,5 @@
 import { Minus, Plus } from 'lucide-react'
-import { useId, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
 import { useFoljMed } from '@/hooks/useFoljMed'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -9,6 +9,7 @@ import { formateraVikt, listnamn, versionstext, TYPVAL, typEfterVal } from '@/mo
 import { behovsnamn } from '@/moduler/packning/logik/behov'
 import { ALLA, INGEN, MAX_PACKANTAL, radfaltFran, tolkaRadfalt, type Radandring, type Radfalt } from '@/moduler/packning/logik/radandring'
 import { tolkaVikt, visaTolkning } from '@/moduler/packning/logik/viktfalt'
+import { sammaFalt } from '@/lib/foljMed'
 import type { DeltagareRad, PackradRad, PackstatusRad } from '@/lib/typer'
 import { hallIhop, uppraknade } from '@/lib/texter'
 
@@ -63,6 +64,7 @@ export function RadPanel({
 }) {
   const id = useId()
   const [fragar, setFragar] = useState(false)
+  const [andrat, setAndrat] = useState(false)
   // Försvinner nätet medan panelen är öppen står formuläret kvar, så att det man har skrivit inte går förlorat.
   const [oppnadUtanNat] = useState(saknarNat)
   const utanNat = saknarNat && oppnadUtanNat
@@ -75,6 +77,7 @@ export function RadPanel({
   return (
     <Panel
       etikett={rad.namn}
+      andrat={andrat}
       onStang={onStang}
       rubrik={
         <div>
@@ -137,6 +140,7 @@ export function RadPanel({
             mittId={mittId}
             deltagare={deltagare}
             onSpara={onSpara}
+            onAndrat={setAndrat}
           />
         ) : (
           <Uppgifter rad={rad} namn={namn} mittId={mittId} />
@@ -172,8 +176,13 @@ export function RadPanel({
   )
 }
 
-function Formular({ id, rad, mittId, deltagare, onSpara }: { id: string; rad: PackradRad; mittId: string | null; deltagare: readonly DeltagareRad[]; onSpara: (andring: Radandring) => void }) {
+function Formular({ id, rad, mittId, deltagare, onSpara, onAndrat }: { id: string; rad: PackradRad; mittId: string | null; deltagare: readonly DeltagareRad[]; onSpara: (andring: Radandring) => void; onAndrat: (andrat: boolean) => void }) {
   const [falt, setFalt] = useFoljMed<Radfalt>(radfaltFran(rad))
+  const andrat = !sammaFalt(falt, radfaltFran(rad))
+  useEffect(() => {
+    onAndrat(andrat)
+    return () => onAndrat(false)
+  }, [andrat, onAndrat])
   const andra = (nytt: Partial<Radfalt>) => setFalt((f) => ({ ...f, ...nytt }))
   const vikt = tolkaVikt(falt.vikt)
   // Hela gram behöver ingen tolkning, men kilo gör det: "1,2 kg" visar "= 1 200 g".

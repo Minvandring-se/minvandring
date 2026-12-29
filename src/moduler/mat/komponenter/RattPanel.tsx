@@ -38,8 +38,9 @@ export function RattPanel({
 }) {
   return (
     <EgenRattFormular
-      ram={(falt, knappar) => (
+      ram={(falt, knappar, vakt) => (
         <Panel
+          {...vakt}
           etikett={`Ändra ${namn}`}
           aterfokus={aterfokus}
           onStang={onStang}

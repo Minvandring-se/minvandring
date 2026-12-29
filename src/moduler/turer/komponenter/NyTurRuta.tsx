@@ -9,7 +9,9 @@ import { Select } from '@/components/ui/select'
 import { VanVal, useGrupper, laggTillVannerITur, useMinaVanner, valjGrupp, sammaSom, turerMedVanner } from '@/moduler/vanner'
 import { MAX_DAGAR, MAX_TURNAMN, tolkaNyTur, type Nar, type Narfel } from '@/moduler/turer/logik/nytur'
 import { NarFalt } from '@/moduler/turer/komponenter/NarFalt'
+import { usePanelvakt, type Panelvakt } from '@/hooks/useUtkast'
 import { supabase } from '@/lib/supabase'
+import { lasMinne } from '@/lib/utkast'
 import { cn } from '@/lib/utils'
 
 /** Ens turer med deltagare, för Fyll i vännerna från. Den sparade listan används direkt om den finns. */
@@ -43,13 +45,23 @@ export function NyTurRuta({ anvandarId, grupp, onStang }: { anvandarId: string |
     <NyTurInnehall
       anvandarId={anvandarId}
       grupp={grupp}
-      ram={(falt, fot) => (
-        <Panel etikett="Ny tur" rubrik={<h2 className="text-2xl">Ny tur</h2>} mitten stor onStang={onStang} fot={fot}>
+      ram={(falt, fot, vakt) => (
+        <Panel {...vakt} etikett="Ny tur" rubrik={<h2 className="text-2xl">Ny tur</h2>} mitten stor onStang={onStang} fot={fot}>
           {falt}
         </Panel>
       )}
     />
   )
+}
+
+/** Det ifyllda i Ny tur, som ligger i minnet för bakåtknappen. */
+interface Ifyllt {
+  namn: string
+  nar: Nar
+  reservdagar: string
+  valda: string[]
+  fran: string
+  valdeVanner: boolean
 }
 
 /** Formuläret i rutan: namnet, När och vännerna, och Skapa tur i foten. */
@@ -66,23 +78,27 @@ export function NyTurInnehall({
   anvandarId: string | null
   grupp?: string | null
   /** Lägger formuläret i en ram, till exempel en panel: fälten blir innehållet och Skapa tur blir foten. */
-  ram?: (falt: ReactNode, fot: ReactNode) => ReactNode
+  ram?: (falt: ReactNode, fot: ReactNode, vakt: Panelvakt) => ReactNode
 }) {
   const navigate = useNavigate()
   const id = useId()
-  const [namn, setNamn] = useState('')
-  const [nar, setNar] = useState<Nar>({ avresa: '', hemkomst: '', dagar: '' })
-  const [reservdagar, setReservdagar] = useState('0')
+  const minnesnyckel = `ny-tur:${grupp ?? ''}`
+  const [forut] = useState(() => lasMinne<Ifyllt>(minnesnyckel))
+  const [namn, setNamn] = useState(forut?.namn ?? '')
+  const [nar, setNar] = useState<Nar>(forut?.nar ?? { avresa: '', hemkomst: '', dagar: '' })
+  const [reservdagar, setReservdagar] = useState(forut?.reservdagar ?? '0')
   const [falt, setFalt] = useState<{ falt: 'namn' | Narfel['falt']; fel: string } | null>(null)
   const [fel, setFel] = useState('')
   const [skapar, setSkapar] = useState(false)
   const vanner = useMinaVanner(true)
   const { grupper } = useGrupper()
   const turer = useTurerMedDeltagare(anvandarId)
-  const [valda, setValda] = useState<Set<string>>(new Set())
+  const [valda, setValda] = useState<Set<string>>(() => new Set(forut?.valda))
+  // Sant när man själv har valt vänner. Gruppen från adressen räknas inte.
+  const [valdeVanner, setValdeVanner] = useState(forut?.valdeVanner ?? false)
   // Det valda i Fyll i vännerna från: g:<grupp> eller t:<tur>.
-  const [fran, setFran] = useState(grupp ? `g:${grupp}` : '')
-  const [forifyllt, setForifyllt] = useState(!grupp)
+  const [fran, setFran] = useState(forut?.fran ?? (grupp ? `g:${grupp}` : ''))
+  const [forifyllt, setForifyllt] = useState(!grupp || forut !== null)
   const harVanner = Array.isArray(vanner) && vanner.length > 0
   const tidigare = Array.isArray(vanner) ? turerMedVanner(turer, vanner).slice(0, 10) : []
   const minaGrupper = Array.isArray(grupper) ? grupper.filter((g) => g.medlemmar.length > 0) : []
@@ -93,6 +109,9 @@ export function NyTurInnehall({
     if (g) setValda(valjGrupp(g, vanner))
     else setFran('')
   }
+
+  const ifyllt: Ifyllt = { namn, nar, reservdagar, valda: [...valda], fran, valdeVanner }
+  const vakt = usePanelvakt(minnesnyckel, !!namn.trim() || !!nar.avresa || !!nar.hemkomst || !!nar.dagar || reservdagar !== '0' || valdeVanner, ifyllt)
 
   async function skapa(e: FormEvent) {
     e.preventDefault()
@@ -115,11 +134,13 @@ export function NyTurInnehall({
     const tillagda = valda.size > 0 ? await laggTillVannerITur(turId, [...valda]) : null
     setSkapar(false)
     glomTurlistan()
+    vakt.onSlang()
     navigate(tillagda?.fel ? `/tur/${turId}#bjud-in` : `/tur/${turId}`, { replace: true })
   }
 
   function fyllI(varde: string) {
     setFran(varde)
+    setValdeVanner(true)
     if (!Array.isArray(vanner)) return
     const [sort, nyckel] = [varde.slice(0, 2), varde.slice(2)]
     const g = sort === 'g:' && Array.isArray(grupper) ? grupper.find((x) => x.id === nyckel) : undefined
@@ -210,7 +231,10 @@ export function NyTurInnehall({
                 </Select>
               </div>
             )}
-            <VanVal rubrik="Vänner som ska med" vanner={vanner} valda={valda} onAndra={setValda} />
+            <VanVal rubrik="Vänner som ska med" vanner={vanner} valda={valda} onAndra={(v) => {
+                setValda(v)
+                setValdeVanner(true)
+              }} />
           </div>
         )}
       </div>
@@ -230,5 +254,6 @@ export function NyTurInnehall({
         </p>
       )}
     </div>,
+    vakt,
   )
 }

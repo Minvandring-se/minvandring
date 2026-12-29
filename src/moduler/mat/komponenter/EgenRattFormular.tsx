@@ -3,6 +3,8 @@ import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } fr
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Ingredienslista, type Varuforslag } from '@/moduler/mat/komponenter/Ingredienslista'
+import { usePanelvakt, type Panelvakt } from '@/hooks/useUtkast'
+import { lasMinne } from '@/lib/utkast'
 import { MAX_RATTNAMN, TOM_INGREDIENS, tolkaRattformular, type Ingrediensfalt, type TolkadIngrediens } from '@/moduler/mat/logik/mat'
 import { raderTillFalt } from '@/moduler/mat/logik/recept'
 
@@ -30,6 +32,9 @@ const TEXTER = {
   },
 } as const
 
+/** Det ifyllda som text, för att se om något är ändrat. En tom rad är samma som ingen. */
+const somText = (namn: string, rader: readonly Ingrediensfalt[]) => JSON.stringify([namn.trim(), rader.filter((r) => r.vara.trim() || r.mangd || r.gram || r.kcal || r.protein)])
+
 /**
  * Formuläret för en egen rätt eller ett eget recept: namnet, och ingredienserna som är frivilliga och fälls ut med
  * "Lägg till ingredienser för inköpslistan" när det inte finns några. Mängderna skrivs för portioner portioner (null:
@@ -51,7 +56,7 @@ export function EgenRattFormular({
   /** Hur många portioner mängderna skrivs för: antalet som äter raden. null: per portion. */
   portioner?: number | null
   /** Lägger fälten i en panel och knapparna Spara och Avbryt i dess fot. */
-  ram: (falt: ReactNode, knappar: ReactNode) => ReactNode
+  ram: (falt: ReactNode, knappar: ReactNode, vakt: Panelvakt) => ReactNode
   typ?: 'ratt' | 'recept'
   /** En ny rätt läggs i måltiden när den sparas. Ett nytt recept sparas bara. */
   ny: boolean
@@ -67,8 +72,13 @@ export function EgenRattFormular({
 }) {
   const id = useId()
   const t = TEXTER[typ]
-  const [namn, setNamn] = useState(forsta?.namn ?? '')
-  const [falt, setFalt] = useState<Ingrediensfalt[]>(() => (forsta?.rader.length ? raderTillFalt(forsta.rader, portioner ?? 1) : []))
+  // Ett nytt recept ligger i minnet, så att det finns kvar efter bakåtknappen.
+  const minnesnyckel = ny && typ === 'recept' ? 'nytt-recept' : null
+  const [forut] = useState(() => lasMinne<{ namn: string; falt: Ingrediensfalt[] }>(minnesnyckel))
+  const [start] = useState(() => ({ namn: forsta?.namn ?? '', falt: forsta?.rader.length ? raderTillFalt(forsta.rader, portioner ?? 1) : [] }))
+  const [namn, setNamn] = useState(forut?.namn ?? start.namn)
+  const [falt, setFalt] = useState<Ingrediensfalt[]>(forut?.falt ?? start.falt)
+  const vakt = usePanelvakt(minnesnyckel, somText(namn, falt) !== somText(start.namn, start.falt), { namn, falt })
   const [fel, setFel] = useState<string | null>(null)
   const [sparar, setSparar] = useState(false)
   const [somRecept, setSomRecept] = useState(false)
@@ -104,7 +114,8 @@ export function EgenRattFormular({
     }
     const ok = await onSpara(svar.namn, svar.rader)
     setSparar(false)
-    if (!ok) setFel(t.sparaFel)
+    if (ok) vakt.onSlang()
+    else setFel(t.sparaFel)
   }
 
   // Knapparna står i panelens fot, utanför formuläret, och hör till det med form-attributet.
@@ -113,7 +124,10 @@ export function EgenRattFormular({
       <Button type="submit" form={`${id}-formular`} disabled={sparar}>
         {sparar ? 'Sparar …' : ny ? t.nySpara : 'Spara ändringarna'}
       </Button>
-      <Button type="button" variant="outline" onClick={onAvbryt}>
+      <Button type="button" variant="outline" onClick={() => {
+        vakt.onSlang()
+        onAvbryt()
+      }}>
         Avbryt
       </Button>
     </div>
@@ -192,5 +206,6 @@ export function EgenRattFormular({
       )}
     </form>,
     knappar,
+    vakt,
   )
 }

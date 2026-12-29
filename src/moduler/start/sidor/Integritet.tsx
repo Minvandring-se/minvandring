@@ -78,7 +78,8 @@ export function Integritet() {
           <li>Ditt val av ljust eller mörkt läge, så att det gäller på alla dina enheter.</li>
           <li>
             På din telefon eller dator: dina kommande turer med packlistan, deltagarnas namn och vikterna, så att du kan öppna
-            packlistan utan nät, och det du bockar av tills det är sparat hos oss. Namnen på det du har i Alltid med sparas inte
+            packlistan utan nät, det du bockar av tills det är sparat hos oss och det du har börjat skriva i en anteckning
+            eller lärdom. Namnen på det du har i Alltid med sparas inte
             där, bara antalet och den sammanlagda vikten.
           </li>
         </ul>
@@ -173,8 +174,8 @@ export function Integritet() {
       <Avsnitt rubrik="Kakor">
         <p>
           Vi använder inga kakor för spårning eller statistik. I din webbläsare sparar vi det som behövs för att du ska vara
-          inloggad, dina val för hur appen ser ut och de kommande turerna som går att öppna utan nät. Inloggningen och turerna
-          försvinner när du loggar ut. En tur försvinner också när den är slut eller när du inte längre är med i den.
+          inloggad, dina val för hur appen ser ut, de kommande turerna som går att öppna utan nät och dina påbörjade anteckningar.
+          Inloggningen, turerna och det påbörjade försvinner när du loggar ut. En tur försvinner också när den är slut eller när du inte längre är med i den.
         </p>
       </Avsnitt>
 

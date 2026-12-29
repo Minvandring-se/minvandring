@@ -3,6 +3,7 @@
 // när man inte längre är med och när turen är slut. Alltid med sparas aldrig, bara antalet och summan av vikten.
 //
 // Bockarna som väntar på nät ligger för sig (…:bockar), så att de inte försvinner när turen är slut innan de är sparade.
+import { glomMinnet, UTKAST_PREFIX } from '@/lib/utkast'
 import type { DeltagareRad, PackradRad, PackstatusRad, Tur } from '@/lib/typer'
 
 const PREFIX = 'minvandring-utan-nat:'
@@ -55,7 +56,7 @@ function nycklar(l: Lagring): string[] {
   const ut: string[] = []
   for (let i = 0; i < l.length; i++) {
     const k = l.key(i)
-    if (k?.startsWith(PREFIX)) ut.push(k)
+    if (k?.startsWith(PREFIX) || k?.startsWith(UTKAST_PREFIX)) ut.push(k)
   }
   return ut
 }
@@ -121,14 +122,15 @@ function taBort(l: Lagring | null, k: string) {
   }
 }
 
-/** Raderar allt sparat, för alla konton. Vid utloggning. */
+/** Raderar allt sparat och alla utkast (utkast.ts), för alla konton. Vid utloggning. */
 export function glomAllt(l: Lagring | null) {
+  glomMinnet()
   glomDar(l, () => true)
 }
 
 /** Raderar det som andra konton har sparat på samma telefon. */
 export function glomAndras(l: Lagring | null, anvandarId: string) {
-  glomDar(l, (k) => !k.startsWith(`${PREFIX}${anvandarId}:`))
+  glomDar(l, (k) => !k.startsWith(`${PREFIX}${anvandarId}:`) && !k.startsWith(`${UTKAST_PREFIX}${anvandarId}:`))
 }
 
 /**

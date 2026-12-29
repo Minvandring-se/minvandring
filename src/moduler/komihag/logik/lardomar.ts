@@ -62,3 +62,14 @@ export function delaUpp(lardomar: readonly Lardom[], turId: string): { harifran:
 export function franText(l: Pick<Lardom, 'tur_namn'>): string | null {
   return l.tur_namn ? `Från ${l.tur_namn}` : null
 }
+
+/** En påbörjad lärdom, som ligger på telefonen tills den är sparad. */
+export interface Lardomsutkast {
+  text: string
+  amne: Amne
+}
+
+export function arLardomsutkast(x: unknown): x is Lardomsutkast {
+  const u = x as { text?: unknown; amne?: unknown } | null
+  return typeof u?.text === 'string' && typeof u.amne === 'string' && arAmne(u.amne)
+}
