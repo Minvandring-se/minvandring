@@ -30,6 +30,7 @@ import {
   valdaSummor,
   viktstatus,
   behoverGranskas,
+  arPar,
 } from './forrad'
 import type { ForradsProdukt, Forradssak } from '@/lib/typer'
 
@@ -655,5 +656,14 @@ describe('vikten för flera saker', () => {
     expect(summeraVikt([sak({ vikt_g: 0 })])).toMatchObject({ viktG: 0, utanVikt: 0, allaSaknas: false })
     expect(summeraVikt([sak({}), sak({})])).toMatchObject({ utanVikt: 2, allaSaknas: true })
     expect(summeraVikt([])).toMatchObject({ viktG: 0, allaSaknas: false })
+  })
+})
+
+describe('arPar', () => {
+  it('gäller sorterna där katalogens vikt är ett par', () => {
+    expect(['stavar', 'kangor', 'lagerskor', 'handskar'].every(arPar)).toBe(true)
+    expect(arPar('talt')).toBe(false)
+    expect(arPar(null)).toBe(false)
+    expect(produktdetaljer({ packvikt_g: 308, minvikt_g: null, pris_sek_ca: null, underkategori: 'stavar', egenskaper: null }).grund[0]).toEqual({ etikett: 'Vikt per par', varde: '308 g' })
   })
 })

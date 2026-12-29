@@ -63,7 +63,7 @@ export function tolkaEtapp(falt: Etappfalt): { ok: true; varden: Etappvarden } |
   const kmFalt = falt.km.trim().replace(',', '.')
   if (kmFalt !== '') {
     const n = Number(kmFalt)
-    if (!Number.isFinite(n) || n <= 0) return { ok: false, fel: 'Skriv sträckan som ett tal större än noll, till exempel 12,5.' }
+    if (!/^\d+(\.\d+)?$/.test(kmFalt) || n <= 0) return { ok: false, fel: 'Skriv sträckan som ett tal större än noll, till exempel 12,5.' }
     km = Math.round(n * 10) / 10
     if (km > MAX_KM) return { ok: false, fel: `Sträckan får vara högst ${MAX_KM.toLocaleString('sv-SE')} km.` }
     if (km === 0) return { ok: false, fel: 'Skriv sträckan som ett tal större än noll, till exempel 12,5.' }

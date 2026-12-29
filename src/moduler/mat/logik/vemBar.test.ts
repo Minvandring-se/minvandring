@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { ALLA_DELAR, matdagar, platsText, vemBarVad, type Matdata } from './mat'
-import { matviktPerBarare } from './handlingslista'
+import { matviktPerBarare, matviktPerDeltagare } from './handlingslista'
 import { barlage, barradVikt, fordelaJamnt, ingenBar, lattast, medBarare, personviktText, vemBarMatenAdress, viktPerPerson } from './vemBar'
-import type { Ingrediens, Maltid, Maltidsrad, Ratt, Turmatrad, Vara } from '@/lib/typer'
+import type { Ingrediens, Maltid, Maltidsrad, Ratt, Turmatrad, Vara, PackradRad } from '@/lib/typer'
+import { viktPerDeltagare } from '@/moduler/turer'
 
 const ratt = (id: string, extra: Partial<Ratt> = {}): Ratt => ({ id, namn: id, matprodukt_id: null, ansvarig: null, klart: false, ...extra })
 const ing = (ratt_id: string, gram: number | null): Ingrediens => ({ id: `${ratt_id}-i`, ratt_id, vara_id: 'v', mangd: gram, enhet: gram === null ? null : 'g', gram_per_portion: gram })
@@ -11,6 +12,9 @@ const tur = (id: string, ratt_id: string, delas: boolean, bars_av: string | null
 
 const dagar = matdagar(2, 1)
 const personer = ['anna', 'erik']
+const deltagare = personer.map((id) => ({ id, typ: 'person' as const, matandel: null }))
+// Inköpslistan räknar bara varor som finns i turen.
+const vara = { id: 'v', namn: 'v', kcal_per_100g: null, protein_per_100g: null, extra_g: 0, varifran: 'kopa', ansvarig: null, klart: false } as Vara
 const data = (extra: Partial<Matdata> = {}): Matdata => ({
   ratter: [ratt('gryta'), ratt('fritext'), ratt('choklad'), ratt('pase', { matprodukt_id: 'mp' })],
   ingredienser: [ing('gryta', 200), ing('choklad', 50)],
@@ -92,31 +96,67 @@ describe('fordelaJamnt', () => {
 })
 
 describe('vikt per person', () => {
-  const d = data({ maltider: [rad('m1', 1, 'middag', 'gryta', 'anna'), rad('m2', 1, 'lunch', 'fritext', 'erik')], ingredienser: [ing('gryta', 200), ing('fritext', null)] })
-  const barrader = [
-    { nyckel: 'a', rattId: 'gryta', namn: 'gryta', typ: 'egen' as const, barsAv: 'anna', maltidIds: ['m1'], platser: [], helaTuren: false },
-    { nyckel: 'b', rattId: 'fritext', namn: 'fritext', typ: 'egen' as const, barsAv: 'erik', maltidIds: ['m2'], platser: [], helaTuren: false },
-  ]
+  const d = data({ maltider: [rad('m1', 1, 'middag', 'gryta', 'anna'), rad('m2', 1, 'lunch', 'fritext', 'erik')], ingredienser: [ing('gryta', 200), ing('fritext', null)], turmat: [], varor: [vara] })
   const utrustning = new Map([
     ['anna', { gram: 6000, saknas: 1 }],
     ['erik', { gram: 4000, saknas: 0 }],
   ])
 
   it('lägger ihop utrustning och mat, och räknar saknade vikter i båda', () => {
-    const v = viktPerPerson(personer, new Map([['anna', 400]]), utrustning, barrader, (r) => barradVikt(r, d, personer, 2))
-    expect(v.get('anna')).toEqual({ utrustning: 6000, mat: 400, totalt: 6400, saknas: 1 })
-    expect(v.get('erik')).toEqual({ utrustning: 4000, mat: 0, totalt: 4000, saknas: 1 })
+    const v = viktPerPerson(personer, matviktPerDeltagare(d, deltagare, dagar), utrustning)
+    expect(v.get('anna')).toEqual({ utrustning: 6000, mat: 400, andel: 0, totalt: 6400, start: 6400, saknas: 1, andelSaknas: 0 })
+    expect(v.get('erik')).toEqual({ utrustning: 4000, mat: 0, andel: 0, totalt: 4000, start: 4000, saknas: 1, andelSaknas: 0 })
   })
 
   it('säger vem som är lättast på totalvikten, men inte med en person', () => {
-    const v = viktPerPerson(personer, new Map([['erik', 3000]]), utrustning, [], () => ({ saknas: false }))
+    const v = viktPerPerson(personer, new Map([['erik', { gram: 3000, andel: 0, saknas: 0, andelSaknas: 0 }]]), utrustning)
     expect(lattast(v, personer)).toBe('anna')
     expect(lattast(v, ['anna'])).toBeNull()
   })
 
-  it('skriver mat + utrustning = totalt, och minst när vikter saknas', () => {
-    expect(personviktText({ utrustning: 6000, mat: 1500, totalt: 7500, saknas: 0 })).toBe('1,5 kg mat + 6 kg utrustning = 7,5 kg')
-    expect(personviktText({ utrustning: 6000, mat: 1500, totalt: 7500, saknas: 2 })).toBe('1,5 kg mat + 6 kg utrustning = minst 7,5 kg, 2 vikter saknas')
+  it('skriver mat + utrustning = startvikten, och minst när vikter saknas', () => {
+    expect(personviktText({ utrustning: 6000, mat: 1500, andel: 0, start: 7500, saknas: 0 })).toBe('1,5 kg mat + 6 kg utrustning = 7,5 kg')
+    expect(personviktText({ utrustning: 6000, mat: 1500, andel: 0, start: 7500, saknas: 2 })).toBe('1,5 kg mat + 6 kg utrustning = minst 7,5 kg, 2 vikter saknas')
+    expect(personviktText({ utrustning: 6000, mat: 1500, andel: 500, start: 8000, saknas: 0 })).toBe('1,5 kg mat + 6 kg utrustning + 500 g av maten ingen bär än = 8 kg')
+  })
+})
+
+describe('samma startvikt överallt', () => {
+  // Annas rätt har vikt, Eriks saknar vikt, chokladen bär ingen och en rätt utan bärare saknar vikt.
+  const d = data({
+    ratter: [ratt('gryta'), ratt('okand'), ratt('okand2'), ratt('choklad')],
+    ingredienser: [ing('gryta', 200), ing('okand', null), ing('okand2', null), ing('choklad', 50)],
+    maltider: [rad('m1', 1, 'middag', 'gryta', 'anna'), rad('m2', 1, 'lunch', 'okand', 'erik'), rad('m3', 2, 'lunch', 'okand2')],
+    varor: [vara],
+  })
+  const packrad = (id: string, over: Partial<PackradRad>): PackradRad => ({
+    id, tur_id: 't', namn: id, kategori: 'ovrigt', underkategori: null, produkt_id: null, antal: 1, vikt_g: 1000, typ: 'ryggsack', bars_av: null,
+    alla: false, gemensam: false, dubblett_ok: false, med: true, notering: null, sortering: 0, ...over,
+  })
+  const rader = [packrad('talt', { gemensam: true, bars_av: 'anna', vikt_g: 2400 }), packrad('sovsack', { alla: true }), packrad('kniv', { bars_av: 'erik', vikt_g: null })]
+
+  it('ger samma vikt och samma antal saknade vikter i packlistan, översikten, utskriften och Vem bär maten', () => {
+    const mat = matviktPerDeltagare(d, deltagare, dagar)
+    // Packlistan, översikten och utskriften räknar med viktPerDeltagare.
+    const packning = viktPerDeltagare(rader, [], deltagare, mat, new Map([['anna', { gram: 120, saknas: 1 }]]))
+    const utrustning = new Map(personer.map((p) => {
+      const v = packning.get(p)!.vikt
+      return [p, { gram: v.bas + v.forbrukas, saknas: v.saknas - v.matSaknas }]
+    }))
+    const vemBar = viktPerPerson(personer, mat, utrustning)
+    for (const p of personer) {
+      expect(vemBar.get(p)!.start).toBe(packning.get(p)!.vikt.start)
+      expect(vemBar.get(p)!.saknas).toBe(packning.get(p)!.vikt.saknas)
+    }
+    // Anna: tält, sovsäck, 120 g privat, gryta till två och halva chokladen (50 g, två personer, två dagar).
+    expect(packning.get('anna')!.vikt).toMatchObject({ start: 2400 + 1000 + 120 + 400 + 100, saknas: 2, matAndel: 100, matSaknas: 1 })
+    // Erik: sovsäck och halva chokladen. Kniven, hans rätt och rätten utan bärare saknar vikt.
+    expect(packning.get('erik')!.vikt).toMatchObject({ start: 1000 + 100, saknas: 3, matSaknas: 2 })
+  })
+
+  it('fördelar jämnt på det man bär, utan delen av det som ingen bär än', () => {
+    const v = viktPerPerson(personer, matviktPerDeltagare(d, deltagare, dagar), new Map())
+    expect(v.get('anna')).toMatchObject({ totalt: 400, start: 500 })
   })
 })
 
@@ -162,6 +202,10 @@ describe('Alla delar', () => {
     expect(vikt.perBarare).toEqual(new Map([['anna', 500], ['erik', 300]]))
     expect(vikt.inteFordelat).toBe(0)
     expect(fordelaJamnt(ingenBar(d, dagar), d, personer, 2, new Map())).toEqual([])
+  })
+
+  it('står som var och en bär sin del på raden Vem bär maten', () => {
+    expect(barlage(d, dagar)).toEqual({ text: 'Var och en bär sin del', varning: false })
   })
 
   it('byts direkt till och från en bärare för hela raden', () => {

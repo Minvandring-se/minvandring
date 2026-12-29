@@ -378,6 +378,13 @@ export function katalogvikt(g: number | null): string {
   return g === null ? 'Vikt saknas' : formateraVikt(g)
 }
 
+/** Sorterna där katalogen anger vikten för ett par (docs/katalog/README.md), så att två stavar inte räknas som två par. */
+const PER_PAR = new Set(['stavar', 'kangor', 'lagerskor', 'handskar'])
+
+export function arPar(underkategori: string | null | undefined): boolean {
+  return PER_PAR.has(underkategori ?? '')
+}
+
 const HELTAL = /^\d+$/
 
 /** Kontrollerar formuläret och gör om det till det som sparas. Underkategorin och vikten får vara tomma. Ett ogiltigt värde sparas aldrig. */
@@ -485,7 +492,7 @@ export function sakdetaljer(sak: Forradssak): Sakdetaljer {
 
   const grund: Detaljrad[] = [
     { etikett: 'Kategori', varde: under && under.etikett !== kategori.etikett ? `${kategori.etikett}, ${under.etikett}` : kategori.etikett },
-    { etikett: 'Vikt per styck', varde: egen && sak.vikt_g !== null ? `${vikt} (egen vikt)` : vikt },
+    { etikett: arPar(sak.underkategori) ? 'Vikt per par' : 'Vikt per styck', varde: egen && sak.vikt_g !== null ? `${vikt} (egen vikt)` : vikt },
   ]
   if (egen && katalogG !== null) grund.push({ etikett: 'Katalogens vikt', varde: formateraVikt(katalogG) })
   grund.push({ etikett: 'Antal', varde: String(sak.antal) }, { etikett: 'Räknas som', varde: TYPNAMN[sak.typ] })
@@ -535,7 +542,7 @@ export function produktdetaljer(p: {
   underkategori: string
   egenskaper: Record<string, unknown> | null | undefined
 }): Produktdetaljer {
-  const grund: Detaljrad[] = [{ etikett: 'Vikt', varde: katalogvikt(p.packvikt_g) }]
+  const grund: Detaljrad[] = [{ etikett: arPar(p.underkategori) ? 'Vikt per par' : 'Vikt', varde: katalogvikt(p.packvikt_g) }]
   if (p.minvikt_g) grund.push({ etikett: 'Minsta vikt', varde: formateraVikt(p.minvikt_g) })
   if (p.pris_sek_ca) grund.push({ etikett: 'Ungefärligt pris', varde: formateraPris(p.pris_sek_ca) })
   return { grund, ...egenskapsdelar(p) }

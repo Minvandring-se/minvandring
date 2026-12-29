@@ -1,6 +1,8 @@
 // Viktberäkningar för packlistan och maten. Rena funktioner utan databas, så att de går att testa.
 // Logiken kommer från kalkylarket "Äventyrsresor vandring sommar – Pro".
 
+import { uppraknade } from '@/lib/texter'
+import { formateraVikt } from '@/lib/viktformat'
 import type { Deltagare, Typ } from '@/lib/typer'
 
 // Typerna ligger i typer.ts, eftersom raderna där och maten använder dem.
@@ -81,20 +83,31 @@ export function packvikter(rader: Packrad[], deltagare: Deltagare[]): Map<string
 }
 
 export interface Startvikt extends Vikter {
-  /** Maten deltagaren bär vid start (gram). */
+  /** Maten deltagaren bär vid start (gram), också hens del av det som ingen bär än. */
   mat: number
+  /** Hens del av maten som ingen bär än (gram). Ingår i mat. */
+  matAndel: number
+  /** Rader i matplanen utan vikt. Ingår i saknas. */
+  matSaknas: number
   /** Det som bärs i ryggsäcken vid start: basvikt, förbrukning och mat (gram). Det man har på sig räknas inte. */
   start: number
 }
 
-/** Startvikten per deltagare: packlistans vikter plus maten. */
-export function startvikter(rader: Packrad[], deltagare: Deltagare[], mat: ReadonlyMap<string, number>): Map<string, Startvikt> {
+/** Maten en deltagare bär, från matplanen (matviktPerDeltagare i mat). */
+export interface Matbord {
+  gram: number
+  andel: number
+  saknas: number
+}
+
+/** Startvikten per deltagare: packlistans vikter plus maten. Mat utan vikt räknas som saknad, aldrig som noll. */
+export function startvikter(rader: Packrad[], deltagare: Deltagare[], mat: ReadonlyMap<string, Matbord>): Map<string, Startvikt> {
   const pack = packvikter(rader, deltagare)
   const ut = new Map<string, Startvikt>()
   for (const d of deltagare) {
     const v = pack.get(d.id)!
-    const m = mat.get(d.id) ?? 0
-    ut.set(d.id, { ...v, mat: m, start: v.bas + v.forbrukas + m })
+    const m = mat.get(d.id) ?? { gram: 0, andel: 0, saknas: 0 }
+    ut.set(d.id, { ...v, saknas: v.saknas + m.saknas, mat: m.gram, matAndel: m.andel, matSaknas: m.saknas, start: v.bas + v.forbrukas + m.gram })
   }
   return ut
 }
@@ -142,6 +155,20 @@ export function tyngst(rader: readonly Packrad[], d: Deltagare, antal: number): 
 export function viktMedLuckor(gram: number, saknas: number, formatera: (g: number) => string): string {
   if (saknas <= 0) return formatera(gram)
   return `minst ${formatera(gram)} · ${vikterSaknas(saknas)}`
+}
+
+/**
+ * Det som inte räknas i någons startvikt: "Inte med: vatten, matens förpackning och 5 kg utrustning som ingen bär."
+ * utanBarare är de gemensamma raderna som ingen tar med än.
+ */
+export function inteMed(harMat: boolean, utanBarare: readonly { antal: number; vikt_g: number | null }[]): string {
+  const gram = utanBarare.reduce((s, r) => s + r.antal * (r.vikt_g ?? 0), 0)
+  const luckor = utanBarare.some((r) => r.vikt_g === null)
+  const delar = ['vatten']
+  if (harMat) delar.push('matens förpackning')
+  if (gram > 0) delar.push(`${luckor ? 'minst ' : ''}${formateraVikt(gram)} utrustning som ingen bär`)
+  else if (luckor) delar.push('utrustning som ingen bär')
+  return `Inte med: ${uppraknade(delar)}.`
 }
 
 /** "1 vikt saknas" eller "3 vikter saknas". */

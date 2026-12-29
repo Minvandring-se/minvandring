@@ -1,5 +1,7 @@
 // Turen som utskrift eller PDF: en daterad kopia av etapperna, maten per dag, vem som bär vad och packlistan.
 import { kostrad, MALTIDER, svensktNamn, type Kostrad } from '@/moduler/mat'
+import { vikterSaknas, type Startvikt } from '@/moduler/packning'
+import { formateraVikt } from '@/lib/viktformat'
 import { dagensDatum, MANADER } from '@/lib/datum'
 import type { DeltagareRad, Kostbehov, Maltidsrad, Matatare, Matprodukt, PackradRad, PackstatusRad, Ratt, Turmatrad, Typ } from '@/lib/typer'
 
@@ -27,20 +29,18 @@ export interface Bararlista {
   id: string
   namn: string
   rader: Utskriftsrad[]
-  /** Summan av vikterna som finns, och hur många rader som saknar vikt. */
-  gram: number
-  saknas: number
 }
 
 /**
  * Det varje deltagare tar med: det egna, det gemensamma hen bär och det alla ska ha (med ens egen modell när den
  * finns), med bocken som den står i packlistan. Rader som inte är med i turen hoppas över. Deltagare utan något kommer
- * inte med. ingenBar är gemensamma saker som ingen tar med än.
+ * inte med, utom de som bär mat (barMat). ingenBar är gemensamma saker som ingen tar med än.
  */
 export function packPerPerson(
   rader: readonly PackradRad[],
   status: readonly PackstatusRad[],
   deltagare: readonly Pick<DeltagareRad, 'id' | 'namn' | 'typ'>[],
+  barMat: ReadonlySet<string> = new Set(),
 ): { personer: Bararlista[]; ingenBar: string[] } {
   const statusFor = new Map(status.map((s) => [`${s.packrad_id}:${s.deltagare_id}`, s]))
   const med = [...rader].filter((r) => r.med).sort((a, b) => a.sortering - b.sortering)
@@ -66,13 +66,17 @@ export function packPerPerson(
         id: d.id,
         namn: d.namn,
         rader: egna,
-        gram: egna.reduce((s, r) => s + (r.vikt ?? 0), 0),
-        saknas: egna.filter((r) => r.vikt === null).length,
       }
     })
-    .filter((p) => p.rader.length > 0)
+    .filter((p) => p.rader.length > 0 || barMat.has(p.id))
   const ingenBar = med.filter((r) => r.gemensam && !r.bars_av).map((r) => r.namn)
   return { personer, ingenBar }
+}
+
+/** "Startvikt minst 22,1 kg, 1 vikt saknas, varav mat 8,9 kg. På kroppen 1,6 kg.", samma startvikt som i Packning. */
+export function startviktstext(v: Pick<Startvikt, 'start' | 'saknas' | 'mat' | 'matSaknas' | 'kropp'>): string {
+  const start = v.saknas > 0 ? `minst ${formateraVikt(v.start)}, ${vikterSaknas(v.saknas)}` : formateraVikt(v.start)
+  return `Startvikt ${start}${v.mat > 0 ? `, varav mat ${v.matSaknas > 0 ? 'minst ' : ''}${formateraVikt(v.mat)}` : ''}.${v.kropp > 0 ? ` På kroppen ${formateraVikt(v.kropp)}.` : ''}`
 }
 
 // ─── Maten per dag ────────────────────────────────────────────────────────────
@@ -83,6 +87,8 @@ export interface Matrad {
   antal: number
   /** Namnet på den som bär, eller null när ingen gör det. */
   barsAv: string | null
+  /** Alla delar: var och en som äter bär sin egen del. Då är barsAv null. */
+  allaDelar: boolean
   /** Namnen på dem som äter, eller null när alla äter. */
   atare: string[] | null
 }
@@ -98,13 +104,13 @@ export interface Matutskrift {
   ratter: readonly Pick<Ratt, 'id' | 'namn' | 'matprodukt_id'>[]
   maltider: readonly Maltidsrad[]
   /** Hela turen, som inte hör till någon dag. */
-  turmat?: readonly Pick<Turmatrad, 'id' | 'ratt_id' | 'sortering' | 'bars_av'>[]
+  turmat?: readonly Pick<Turmatrad, 'id' | 'ratt_id' | 'sortering' | 'bars_av' | 'alla_delar'>[]
   atare: readonly Matatare[]
   pasar: ReadonlyMap<string, Pick<Matprodukt, 'marke' | 'namn'>>
 }
 
 /** Raderna med namn, bärare och ätare, där samma rätt med samma bärare och ätare slås ihop med antal. */
-function matrader(plan: Matutskrift, rader: readonly Pick<Maltidsrad, 'id' | 'ratt_id' | 'sortering' | 'bars_av'>[], namn: ReadonlyMap<string, string>): Matrad[] {
+function matrader(plan: Matutskrift, rader: readonly Pick<Maltidsrad, 'id' | 'ratt_id' | 'sortering' | 'bars_av' | 'alla_delar'>[], namn: ReadonlyMap<string, string>): Matrad[] {
   const ratter = new Map(plan.ratter.map((r) => [r.id, r]))
   const atare = new Map<string, string[]>()
   for (const a of plan.atare) atare.set(a.maltid_id, [...(atare.get(a.maltid_id) ?? []), a.deltagare_id])
@@ -115,10 +121,10 @@ function matrader(plan: Matutskrift, rader: readonly Pick<Maltidsrad, 'id' | 'ra
     const pase = ratt.matprodukt_id ? plan.pasar.get(ratt.matprodukt_id) : undefined
     const vilka = atare.get(r.id)?.map((id) => namn.get(id) ?? 'Inte längre med i turen').sort((a, b) => a.localeCompare(b, 'sv')) ?? null
     const barsAv = r.bars_av ? (namn.get(r.bars_av) ?? 'Inte längre med i turen') : null
-    const nyckel = `${r.ratt_id}:${r.bars_av ?? ''}:${vilka?.join(',') ?? ''}`
+    const nyckel = `${r.ratt_id}:${r.alla_delar ? 'alla' : (r.bars_av ?? '')}:${vilka?.join(',') ?? ''}`
     const finns = ut.find((x) => x.nyckel === nyckel)
     if (finns) finns.antal++
-    else ut.push({ nyckel, namn: pase ? svensktNamn(pase) : ratt.namn, antal: 1, barsAv, atare: vilka })
+    else ut.push({ nyckel, namn: pase ? svensktNamn(pase) : ratt.namn, antal: 1, barsAv, allaDelar: !!r.alla_delar, atare: vilka })
   }
   return ut.map(({ nyckel: _n, ...rad }) => rad)
 }
@@ -148,9 +154,9 @@ export function matPerDag(
   }))
 }
 
-/** "Bär: Anna · Äter: Anna, Bo", eller "Ingen bär än". Ätarna står bara med när inte alla äter. */
+/** "Bär: Anna · Äter: Anna, Bo", "Var och en bär sin del" eller "Ingen bär än". Ätarna står bara med när inte alla äter. */
 export function matradText(r: Matrad): string {
-  const delar = [r.barsAv ? `Bär: ${r.barsAv}` : 'Ingen bär än']
+  const delar = [r.allaDelar ? 'Var och en bär sin del' : r.barsAv ? `Bär: ${r.barsAv}` : 'Ingen bär än']
   if (r.atare) delar.push(`Äter: ${r.atare.join(', ')}`)
   return delar.join(' · ')
 }

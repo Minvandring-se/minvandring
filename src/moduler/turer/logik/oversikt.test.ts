@@ -46,7 +46,7 @@ describe('viktPerDeltagare', () => {
       rad({ id: 'sovsack', kategori: 'sova', alla: true, vikt_g: 1000 }),
       rad({ id: 'gas', typ: 'forbrukas', vikt_g: 300, bars_av: 'erik' }),
     ]
-    const vikter = viktPerDeltagare(rader, [], [{ id: 'anna', typ: 'person' }, { id: 'erik', typ: 'person' }], new Map([['anna', 500]]))
+    const vikter = viktPerDeltagare(rader, [], [{ id: 'anna', typ: 'person' }, { id: 'erik', typ: 'person' }], new Map([['anna', { gram: 500, andel: 0, saknas: 0 }]]))
     expect(vikter.get('anna')!.vikt).toMatchObject({ bas: 3000, forbrukas: 0, mat: 500, start: 3500 })
     expect(vikter.get('anna')!.kategorier).toEqual([
       { kategori: 'talt', vikt: 2000 },

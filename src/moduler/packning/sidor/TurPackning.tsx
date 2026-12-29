@@ -177,11 +177,11 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
     if (forrad.saker === 'fel') forrad.forsokIgen()
   })
   const matplan = mat.lage.lage === 'klar' ? mat.lage.plan : null
-  const matvikt = useMemo(() => (matplan ? matviktPerDeltagare(matplan, matplan.matdeltagare, dagar) : new Map(sparadeVikter?.mat ?? [])), [matplan, dagar, sparadeVikter])
+  const matvikt = useMemo(() => (matplan ? matviktPerDeltagare(matplan, matplan.matdeltagare, dagar) : new Map((sparadeVikter?.mat ?? []).map(([id, gram, andel = 0, saknas = 0]) => [id, { gram, andel, saknas }]))), [matplan, dagar, sparadeVikter])
   const matlage = matplan || sparadeVikter?.mat ? 'klar' : mat.lage.lage
   const privatsummor = alltidMedITur.lage.lage === 'klar' ? alltidMedITur.lage.data.summor : null
   useEffect(() => {
-    if (matplan && privatsummor) sparaDel(telefonen(), mittUserId, tur.id, { vikter: { mat: [...matvikt], privat: [...privatsummor] } })
+    if (matplan && privatsummor) sparaDel(telefonen(), mittUserId, tur.id, { vikter: { mat: [...matvikt].map(([id, m]) => [id, m.gram, m.andel, m.saknas]), privat: [...privatsummor] } })
   }, [matplan, matvikt, privatsummor, mittUserId, tur.id])
 
   const personvikter = useMemo(() => {
@@ -277,7 +277,7 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
   const valjer = oppenRad !== undefined && valjParam.id === oppenRad.id && !utanNat && kanByta(oppenRad, mittId, kanAndra) && Array.isArray(forrad.saker)
   // Från xl står vikterna bredvid listan och behöver ingen panel.
   const bred = useMinBredd(80)
-  const matinfo: { mat: Matlage; reservmat: boolean } = { mat: matlage, reservmat: matplan !== null && harReservmat(matplan, dagar) }
+  const matinfo: { mat: Matlage; reservmat: boolean; utanBarare: readonly PackradRad[] } = { mat: matlage, reservmat: matplan !== null && harReservmat(matplan, dagar), utanBarare: ingenTarMed }
   const gastext = gaslage(antalPersoner, dagar.length, vinter)
   const behover = utanNat ? null : behovstext(ingenTarMed.length, dubblett.length, kanAndra ? forslag : [])
   const barrad = matplan
@@ -399,7 +399,7 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
               dagar={dagar}
               laddaOm={mat.laddaOm}
               // Utrustningen är basvikten och förbrukningen, med det gemensamma och Alltid med, men utan maten.
-              utrustning={new Map(personvikter.map((p) => [p.id, { gram: p.vikt.bas + p.vikt.forbrukas, saknas: p.vikt.saknas }]))}
+              utrustning={new Map(personvikter.map((p) => [p.id, { gram: p.vikt.bas + p.vikt.forbrukas, saknas: p.vikt.saknas - p.vikt.matSaknas }]))}
             />
           ) : mat.lage.lage === 'laddar' ? (
             <Laddar text="Hämtar matplanen">

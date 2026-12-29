@@ -228,7 +228,7 @@ export function VemTarMedVad({
       {rader.length > 0 && (
         <p className="text-sm text-muted-foreground">
           Vikten räknas i hela påsar, som i inköpslistan{reservmat && ', inklusive reservmat'}.
-          {saknar.length > 0 && ' Det som ingen bär än fördelas på gruppen i startvikten.'}
+          {saknar.length > 0 && ' Det som ingen bär än är delat på gruppen i vikten per person.'}
         </p>
       )}
     </div>
@@ -268,7 +268,7 @@ function Forslag({
           const summa = { gram: vikter.reduce((s, v) => s + v.gram, 0), saknas: vikter.some((v) => v.saknas) }
           const fore = personvikter.get(f.person)
           // Totalvikten efter fördelningen: utrustning, maten hen redan bär och det nya.
-          const efter = { gram: (fore?.totalt ?? 0) + summa.gram, saknas: summa.saknas || (fore?.saknas ?? 0) > 0 }
+          const efter = { gram: (fore?.totalt ?? 0) + summa.gram, saknas: summa.saknas || (fore?.saknas ?? 0) > (fore?.andelSaknas ?? 0) }
           return (
             <li key={f.person} className="space-y-1">
               <p className="flex items-center gap-2 text-sm font-semibold">

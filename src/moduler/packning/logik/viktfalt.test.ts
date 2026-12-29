@@ -37,6 +37,12 @@ describe('tolkaVikt', () => {
     expect(gram('1,2345 kg')).toBe(1235)
   })
 
+  it('godtar inte lösa siffror som ett tal', () => {
+    expect(gram('1 2 3')).toBe('fel')
+    expect(gram('12 50')).toBe('fel')
+    expect(gram('1.200')).toBe('fel')
+  })
+
   it('läser mellanslag mellan siffror som tusentalsavgränsare', () => {
     expect(gram('1 200')).toBe(1200)
     expect(gram('1 200 g')).toBe(1200)

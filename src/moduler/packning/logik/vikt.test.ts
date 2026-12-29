@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { barRaden, basPerKategori, packvikter, radvikt, startvikter, type Deltagare, type Packrad, viktMedLuckor, tyngst } from './vikt'
+import { inteMed, barRaden, basPerKategori, packvikter, radvikt, startvikter, type Deltagare, type Packrad, viktMedLuckor, tyngst } from './vikt'
 
 const oscar: Deltagare = { id: 'o', typ: 'person', matandel: null }
 const andreas: Deltagare = { id: 'a', typ: 'person', matandel: null }
@@ -122,9 +122,9 @@ describe('startvikter', () => {
       rad({ barsAv: 'o', viktG: 390, typ: 'forbrukas' }),
       rad({ alla: true, viktG: 400, typ: 'kropp' }),
     ]
-    const v = startvikter(rader, [oscar, andreas], new Map([['o', 2500], ['a', 2500]]))
-    expect(v.get('o')).toEqual({ bas: 1800, forbrukas: 390, kropp: 400, saknas: 0, mat: 2500, start: 4690 })
-    expect(v.get('a')).toEqual({ bas: 0, forbrukas: 0, kropp: 400, saknas: 0, mat: 2500, start: 2500 })
+    const v = startvikter(rader, [oscar, andreas], new Map([['o', { gram: 2500, andel: 0, saknas: 0 }], ['a', { gram: 2500, andel: 400, saknas: 1 }]]))
+    expect(v.get('o')).toEqual({ bas: 1800, forbrukas: 390, kropp: 400, saknas: 0, mat: 2500, matAndel: 0, matSaknas: 0, start: 4690 })
+    expect(v.get('a')).toEqual({ bas: 0, forbrukas: 0, kropp: 400, saknas: 1, mat: 2500, matAndel: 400, matSaknas: 1, start: 2500 })
   })
 
   it('räknar 0 g mat för den som inte finns i matvikterna', () => {
@@ -195,5 +195,18 @@ describe('viktMedLuckor', () => {
     expect(viktMedLuckor(950, 0, g)).toBe('950 g')
     expect(viktMedLuckor(950, 1, g)).toBe('minst 950 g · 1 vikt saknas')
     expect(viktMedLuckor(2600, 3, g)).toBe('minst 2600 g · 3 vikter saknas')
+  })
+})
+
+describe('inteMed', () => {
+  it('säger vad som inte räknas, och bara det som gäller', () => {
+    expect(inteMed(false, [])).toBe('Inte med: vatten.')
+    expect(inteMed(true, [])).toBe('Inte med: vatten och matens förpackning.')
+    expect(inteMed(true, [{ antal: 2, vikt_g: 2500 }])).toBe('Inte med: vatten, matens förpackning och 5 kg utrustning som ingen bär.')
+  })
+
+  it('räknar aldrig en saknad vikt som noll', () => {
+    expect(inteMed(false, [{ antal: 1, vikt_g: 2000 }, { antal: 1, vikt_g: null }])).toBe('Inte med: vatten och minst 2 kg utrustning som ingen bär.')
+    expect(inteMed(false, [{ antal: 1, vikt_g: null }])).toBe('Inte med: vatten och utrustning som ingen bär.')
   })
 })

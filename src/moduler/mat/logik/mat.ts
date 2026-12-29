@@ -797,9 +797,15 @@ export function pasdetaljer(p: Matprodukt): string[] {
   return ut
 }
 
+/** "1.200" kan vara både tusentvåhundra och 1,2, så man får skriva det på ett annat sätt. */
+export function arTvetydigt(text: string): boolean {
+  return /^[1-9]\d{0,2}(\.\d{3})+$/.test(text.trim())
+}
+
 /** Ett tal från ett formulärfält. Komma och punkt går båda. Tomt blir null, och det som inte är ett tal NaN. */
 export function tolkaTal(text: string): number | null {
-  const t = text.trim().replace(/\s/g, '').replace(',', '.')
+  if (arTvetydigt(text)) return NaN
+  const t = text.trim().replace(/(\d)\s(?=\d{3}(?!\d))/g, '$1').replace(',', '.')
   if (t === '') return null
   return /^\d+(\.\d+)?$/.test(t) ? Number(t) : NaN
 }
@@ -869,6 +875,8 @@ export function tolkaRattformular(namn: string, falt: readonly Ingrediensfalt[],
     if (vara.length > MAX_VARUNAMN) return { ok: false, fel: `${rad}: namnet får vara högst ${MAX_VARUNAMN} tecken.` }
     if (varor.has(vara.toLowerCase())) return { ok: false, fel: `${vara} står två gånger. Lägg ihop mängden på en rad.` }
     varor.add(vara.toLowerCase())
+    const tvetydigt = [f.mangd, f.gram, f.kcal, f.protein].find(arTvetydigt)
+    if (tvetydigt) return { ok: false, fel: `${rad}: skriv ${tvetydigt.trim()} utan punkt, till exempel ${tvetydigt.trim().replaceAll('.', '')} eller ${tvetydigt.trim().replace('.', ',')}.` }
     const skrivenMangd = tolkaTal(f.mangd)
     const tal = skrivenMangd === null ? null : skrivenMangd / antalPortioner
     if (tal !== null && !(tal > 0 && tal <= 10000))

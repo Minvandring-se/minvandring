@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { KATEGORIER } from '@/moduler/utrustning'
-import {
+import { antalstext,
   attPacka,
   tolkaPackordning,
   tyngstForst,
@@ -415,5 +415,14 @@ describe('behövs inte för mig', () => {
     const vikter = packvikter(viktrader([stavar], bockar), [{ id: 'anna', typ: 'person', matandel: null }, { id: 'oscar', typ: 'person', matandel: null }])
     expect(vikter.get('anna')).toMatchObject({ bas: 0, saknas: 0 })
     expect(vikter.get('oscar')).toMatchObject({ bas: 400 })
+  })
+})
+
+describe('antalstext', () => {
+  it('går ihop med Packa, som också räknar Alltid med', () => {
+    expect(antalstext(42, 42, 0)).toBe('42 saker')
+    expect(antalstext(1, 1, 0)).toBe('1 sak')
+    expect(antalstext(42, 42, 3)).toBe('42 saker och 3 i Alltid med')
+    expect(antalstext(42, 40, 3)).toBe('42 saker, varav 2 du inte packar, och 3 i Alltid med')
   })
 })

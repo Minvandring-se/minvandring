@@ -23,7 +23,7 @@ export function Mallvikt({ vikter, saker, utanVikt }: { vikter: Mallvikter; sake
         {vikter.gemensamt_g > 0 && (
           <Viktrad etikett="Gemensamt" forklaring="En person bär det åt gruppen, räknas inte i din basvikt" vikt={vikter.gemensamt_g} ungefar={vikter.gemensamt_ungefar} />
         )}
-        {vikter.forbrukas_g > 0 && <Viktrad etikett="Förbrukning" forklaring="Mat, vatten och bränsle" vikt={vikter.forbrukas_g} />}
+        {vikter.forbrukas_g > 0 && <Viktrad etikett="Förbrukning" forklaring="Till exempel bränsle och solkräm" vikt={vikter.forbrukas_g} />}
         {vikter.kropp_g > 0 && <Viktrad etikett="På kroppen" forklaring="Det du har på dig" vikt={vikter.kropp_g} />}
       </dl>
       <p className="text-sm text-muted-foreground">

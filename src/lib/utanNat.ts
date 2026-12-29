@@ -19,8 +19,11 @@ export interface SparadTur {
   /** När turen senast hämtades från databasen (ISO). */
   hamtad: string
   lista?: { rader: PackradRad[]; status: PackstatusRad[]; hamtad: string }
-  /** Vikterna som inte går att räkna ur packlistan, i gram per deltagare. */
-  vikter?: { mat: [string, number][] | null; privat: [string, number][] }
+  /**
+   * Vikterna som inte går att räkna ur packlistan, i gram per deltagare. Maten har också delen av det som ingen bär än
+   * och antalet vikter som saknas, som fattas i kopior från äldre versioner av appen.
+   */
+  vikter?: { mat: [string, number, number?, number?][] | null; privat: [string, number][] }
   /** Hur många saker man har i Alltid med, så att appen bara säger att de saknas när det finns några. */
   alltidMed?: number
 }
