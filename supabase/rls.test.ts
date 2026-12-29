@@ -202,6 +202,9 @@ describe('funktionerna i public', () => {
     'public.packrad_sak_foljer_modellen()',
     'public.packrad_flyttas_inte()',
     'public.packmallrad_byter_sak()',
+    'public.fellista()',
+    'public.fellista_mejlad(bigint, integer)',
+    'public.kor_fellista()',
     'public.koppling_minns_saken()',
   ]
   const forInloggade = [
@@ -246,6 +249,7 @@ describe('funktionerna i public', () => {
     'public.kostbehov_i_tur(uuid)',
     'public.visa_profilkost_i_tur(uuid)',
     'public.privat_vikt_i_tur(uuid)',
+    'public.rapportera_fel(text, text, text, text, text)',
   ]
 
   it('anon kan bara anropa förhandsvyn av en inbjudan och avregistreringen från mejl', async () => {
@@ -8312,4 +8316,69 @@ describe('underkläderna som redan finns när de delas i kalsonger, trosor och b
     expect(antal.rows).toEqual([{ underkategori: 'bh', plagg: 'bh' }, { underkategori: 'trosor', plagg: 'trosor' }, { underkategori: 'understall', plagg: 'linne' }])
     expect((await gammal.query<{ n: number }>('select count(*)::int as n from public.produkter')).rows[0].n).toBeGreaterThanOrEqual(fore)
   }, 60_000)
+})
+
+describe('fellistan', () => {
+  const rapportera = (vem: string, f: Partial<Record<'typ' | 'kod' | 'plats' | 'sida' | 'version', string | null>> = {}) => {
+    const r = { typ: 'databas', kod: '42501', plats: 'POST kok', sida: '/tur/:id/packning', version: 'abc1234', ...f }
+    return som(vem, (tx) => tx.query('select public.rapportera_fel($1, $2, $3, $4, $5)', [r.typ, r.kod, r.plats, r.sida, r.version]))
+  }
+  const rader = async () => (await db.query<{ id: number; kod: string; antal: number; mejlat: number }>('select id, kod, antal, mejlat from public.appfel order by id')).rows
+
+  it('räknar samma fel på en rad och sparar aldrig vem det gällde', async () => {
+    await rapportera(A)
+    await rapportera(B)
+    expect(await rader()).toMatchObject([{ kod: '42501', antal: 2, mejlat: 0 }])
+    const kolumner = await db.query<{ n: string }>(`select column_name as n from information_schema.columns where table_schema = 'public' and table_name = 'appfel' order by 1`)
+    expect(kolumner.rows.map((r) => r.n)).toEqual(['antal', 'dag', 'forst', 'id', 'kod', 'mejlat', 'plats', 'senast', 'sida', 'typ', 'version'])
+  })
+
+  it('sparar inte värden med fel form, och svarar som vanligt', async () => {
+    await rapportera(A, { kod: 'Maja är allergisk' })
+    await rapportera(A, { sida: '/tur/3f2b8c1e' })
+    await rapportera(A, { typ: 'annat' })
+    await rapportera(A, { plats: null })
+    expect(await rader()).toHaveLength(1)
+  })
+
+  it('ingen når tabellen eller mejlfunktionerna från appen', async () => {
+    await forvantaFel(som(A, (tx) => tx.query('select * from public.appfel')))
+    await forvantaFel(som(A, (tx) => tx.query('delete from public.appfel')))
+    await forvantaFel(som(A, (tx) => tx.query(`insert into public.appfel (typ, kod, plats, sida, version) values ('sida', 'x', 'x', '/', 'x')`)))
+    await forvantaFel(som(A, (tx) => tx.query('select * from public.fellista()')))
+    await forvantaFel(somAnon((tx) => tx.query(`select public.rapportera_fel('sida', 'x', 'x', '/', 'x')`)))
+    for (const f of ['public.fellista()', 'public.fellista_mejlad(bigint, integer)']) {
+      const r = await db.query<{ ok: boolean }>("select has_function_privilege('service_role', $1, 'execute') as ok", [f])
+      expect(r.rows[0].ok, f).toBe(true)
+    }
+  })
+
+  it('jobbet ropar bara när något är nytt, och nya fel samma dag kommer med nästa gång', async () => {
+    expect((await db.query(`select schedule, command from cron.job where jobname = 'fellista'`)).rows).toEqual([{ schedule: '30 5 * * *', command: 'select public.kor_fellista()' }])
+    await db.exec(`insert into vault.decrypted_secrets values ('skicka_mejl_url', 'https://x/skicka-mejl'), ('cron_hemlighet', 'hemlig') on conflict (name) do nothing`)
+    const anrop = async () => {
+      await db.exec('delete from net.anrop')
+      await db.query('select public.kor_fellista()')
+      return (await db.query<{ body: unknown }>('select body from net.anrop')).rows.map((r) => r.body)
+    }
+    expect(await anrop()).toEqual([{ fellista: true }])
+    const [rad] = await rader()
+    // Ett fel till hinner komma medan mejlet skickas.
+    await rapportera(A)
+    await db.query('select public.fellista_mejlad($1, $2)', [rad.id, 2])
+    expect((await db.query<{ nya: number }>('select nya from public.fellista()')).rows).toEqual([{ nya: 1 }])
+    await db.query('select public.fellista_mejlad($1, $2)', [rad.id, 3])
+    expect(await anrop()).toEqual([])
+  })
+
+  it('tar högst 200 olika fel per dag och raderar efter 30 dagar', async () => {
+    await db.exec(`insert into public.appfel (typ, kod, plats, sida, version) select 'skript', 'fel' || n, 'x', '/', 'x' from generate_series(1, 199) n`)
+    await rapportera(A, { kod: 'ny' })
+    expect(await rader()).toHaveLength(200)
+    await rapportera(A)
+    expect((await rader())[0].antal).toBe(4)
+    await db.exec(`update public.appfel set dag = current_date - 31 where kod like 'fel%'; update public.appfel set dag = current_date - 30 where kod = '42501'`)
+    await db.query('select public.kor_fellista()')
+    expect((await rader()).map((r) => r.kod)).toEqual(['42501'])
+  })
 })

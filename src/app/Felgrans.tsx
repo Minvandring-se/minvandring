@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
+import { rapporteraKodfel } from '@/lib/felrapport'
 import { KONTAKT_MEJL } from '@/lib/kontakt'
 
 interface Props {
@@ -25,6 +26,7 @@ export class Felgrans extends Component<Props, { fel: boolean; aterstall: string
 
   componentDidCatch(fel: Error, info: ErrorInfo) {
     console.error('Fel i sidan:', fel, info.componentStack)
+    rapporteraKodfel('sida', fel)
   }
 
   render() {
