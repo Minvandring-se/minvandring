@@ -4,12 +4,13 @@ import { Button } from '@/components/ui/button'
 import { IkonKnapp } from '@/components/ui/ikonKnapp'
 import { Atare, Barare } from '@/moduler/mat/komponenter/AtareOchBarare'
 import { Angra } from '@/moduler/mat/komponenter/Dagvy'
+import { Kostkort, Kostvarningar } from '@/moduler/mat/komponenter/Kostvarningar'
 import type { Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
 import { HELA_TUREN_IKON } from '@/moduler/mat/komponenter/maltidsikon'
 import { Rattnamn } from '@/moduler/mat/komponenter/Rattnamn'
 import { SNABBVAL, SNACKS_OCH_FIKA, SNACKS_TEXT, turmangd, type Snabbval } from '@/moduler/mat/logik/helaTuren'
 import { ALLA_DELAR, atareFor, bararText, turlage } from '@/moduler/mat/logik/mat'
-import { atarvisning, atesAv, kortnamn } from '@/moduler/mat/logik/matsedel'
+import { atarvisning, atesAv, kortnamn, turkost } from '@/moduler/mat/logik/matsedel'
 import type { Ingrediens, Turmatrad } from '@/lib/typer'
 import { cn } from '@/lib/utils'
 
@@ -17,7 +18,8 @@ import { cn } from '@/lib/utils'
  * Hela turen i matsedeln: snacks, fika och basvaror som inte hör till en måltid. Tom visar rutan snabbvalen, och ett
  * tryck öppnar formuläret med saken ifylld. Ifylld står sakerna som rader i samma stil som rutnätets: vilka som äter,
  * namnet med mängden under och bärarens initial. En rad öppnar vem som bär och äter, och därifrån ändrar man och tar
- * bort. Det runda gula plusset lägger till. Hela turen räknas inte på någon dag, så den varnar aldrig för att något saknas.
+ * bort. Det runda gula plusset lägger till. Hela turen räknas inte på någon dag, så den varnar aldrig för att något saknas,
+ * men det som inte passar någon som äter det står under saken.
  */
 export function HelaTuren({
   turmat,
@@ -50,6 +52,7 @@ export function HelaTuren({
 
   return (
     <section
+      data-snacks
       aria-labelledby={utanRubrik ? undefined : 'hela-turen'}
       aria-label={utanRubrik ? SNACKS_OCH_FIKA : undefined}
       className="relative rounded-ruta border border-border bg-card"
@@ -85,6 +88,7 @@ export function HelaTuren({
             const namn = kortnamn(data.uppslag.ratter.get(rad.ratt_id)!, data.uppslag.pasar)
             const atareIds = atareFor(rad.id, data.atare, personIds)
             const mangd = turmangd(rad.ratt_id, turlage(rad), { ingredienser })
+            const kost = turkost(rad, data, data.visa)
             const barare = rad.alla_delar ? [ALLA_DELAR] : rad.bars_av ? [rad.bars_av] : []
             const innehall = (
               <>
@@ -96,6 +100,7 @@ export function HelaTuren({
                 <span className="min-w-0 flex-1">
                   <Rattnamn namn={namn} className="block font-medium line-clamp-2" />
                   {mangd && <span className="block text-xs text-muted-foreground">{mangd}</span>}
+                  {data.kanAndra && kost.kort && <Kostkort {...kost.kort} />}
                 </span>
                 <span className="flex min-h-[18px] shrink-0 items-center">
                   <Barare barare={barare} utanBarare={barare.length === 0} namnFor={namnFor} farger={farger} />
@@ -119,7 +124,11 @@ export function HelaTuren({
                     {innehall}
                   </button>
                 ) : (
-                  <div className={stil}>{innehall}</div>
+                  <>
+                    <div className={stil}>{innehall}</div>
+                    {/* En läsare kan inte öppna saken, så hela varningen står här i stället för den korta. */}
+                    <Kostvarningar varningar={kost.varningar} className="pb-2 text-xs" />
+                  </>
                 )}
               </li>
             )

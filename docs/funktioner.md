@@ -79,7 +79,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Inköpslista med ansvarig | Finns |
 | Turen som utskrift och PDF | Finns (`/tur/:id/utskrift`, länk på översikten och i turens huvud från sm): en daterad kopia med etapper och nätter, maten per dag med vem som bär och äter, kostbehoven som personerna har samtyckt till att visa, och vad var och en tar med med bockrutor och rader där vikt saknas |
 | Kcal, protein och matvikt per person och dag | Finns |
-| Kostbehov och allergier per deltagare, med samtycke | Finns. Okänt innehåll och okända spår står alltid i matsedeln för den som inte tål allergenen, med (uppgift saknas) |
+| Kostbehov och allergier per deltagare, med samtycke | Finns. Okänt innehåll och okända spår står alltid i matsedeln för den som inte tål allergenen, med (uppgift saknas). Varningarna gäller också Snacks och basvaror |
 | Varning när en påse inte passar någon i gruppen | Finns |
 | Fliken Mat: turens smala rad, Matsedel och Inköpslista med personvalet (en rullgardin: Hela gruppen eller en person, de andras rätter nedtonade) på samma rad, statusraden med måltider planerade och högst två saker och "+2 till", rutnät på dator och en dag i taget i mobil, den öppnade måltiden, vilka som äter bara när det avviker ("O, E", "3 av 4", "2 var"), Kostbehov och Summering ihopfällda | Finns |
 | Vem bär maten: ta, släpp och fördela rätterna, med matvikten per person och Hela turen för sig | Finns, i raden Vem bär maten under packlistan på fliken Packning |
