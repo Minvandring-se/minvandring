@@ -10,7 +10,7 @@ Packlistan i turen och vikten, och Packlistor: egna mallar och MinVandrings fär
 
 ## Tabeller och funktioner i databasen
 
-`packrader`, `packstatus`, `packmallar` och `packmallrader`, Alltid med i `alltid_med` och `alltid_med_packad` (personliga, med summan för andra via `privat_vikt_i_tur`), och sakerna i `forradssaker` när de kopieras in. `packrad_sak` minns vilken av ens egna saker en rad kommer från (personlig). Funktionerna `ta_med_gemensam`, `spara_packmall`, `anvand_packmall` och `uppdatera_turer_fran_sak`.
+`packrader`, `packstatus`, `packmallar` och `packmallrader`, Alltid med i `alltid_med` och `alltid_med_packad` (personliga, med summan för andra via `privat_vikt_i_tur`), och sakerna i `forradssaker` när de kopieras in. `packrad_sak` minns vilken av ens egna saker en rad kommer från (personlig). Funktionerna `ta_med_gemensam`, `spara_packmall`, `anvand_packmall`, `uppdatera_turer_fran_sak` och `folj_forradet` (nya kopior får förrådets uppgifter, utom det man har ändrat själv, `packrad_sak.kopierad`).
 
 ## Det viktigaste
 

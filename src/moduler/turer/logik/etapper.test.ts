@@ -68,6 +68,13 @@ describe('etappfalt', () => {
     expect(etappfalt(null, etapp(1, { till: 'Alesjaure' })).fran).toBe('Alesjaure')
     expect(etappfalt(etapp(2, { fran: 'Eget', km: '20.5' }), etapp(1, { till: 'Alesjaure' }))).toMatchObject({ fran: 'Eget', km: '20,5' })
   })
+
+  it('föreslår turens startpunkt på en dag som inte är planerad, men ändrar aldrig en etapp som finns', () => {
+    expect(etappfalt(null, null, ' Abisko ').fran).toBe('Abisko')
+    expect(etappfalt(null, null, null).fran).toBe('')
+    expect(etappfalt(etapp(1, { fran: null, till: 'Alesjaure' }), null, 'Abisko').fran).toBe('')
+    expect(etappfalt(etapp(1, { fran: 'Nikkaluokta' }), null, 'Abisko').fran).toBe('Nikkaluokta')
+  })
 })
 
 describe('etappdagar och etappsumma', () => {

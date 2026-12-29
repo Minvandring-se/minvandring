@@ -680,3 +680,17 @@ input::-ms-clear {
   outline: 2px solid var(--color-ring);
   outline-offset: 2px;
 }
+
+/*
+ * Det som får fokus med tangentbordet rullas fram förbi turens flikrad överst och bottenmenyn i mobil, så att det
+ * aldrig hamnar helt bakom dem (WCAG 2.4.11).
+ */
+html {
+  scroll-padding-top: 5rem;
+  scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 64rem) {
+  html {
+    scroll-padding-bottom: 1rem;
+  }
+}

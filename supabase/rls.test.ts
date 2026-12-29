@@ -205,6 +205,7 @@ describe('funktionerna i public', () => {
     'public.fellista()',
     'public.fellista_mejlad(bigint, integer)',
     'public.kor_fellista()',
+    'public.koppling_minns_saken()',
   ]
   const forInloggade = [
     'public.ar_medlem(uuid)',
@@ -242,6 +243,7 @@ describe('funktionerna i public', () => {
     'public.spara_packmall(uuid, text)',
     'public.anvand_packmall(uuid, uuid)',
     'public.uppdatera_turer_fran_sak(uuid, uuid[])',
+    'public.folj_forradet(uuid[])',
     'public.mejl_pa_igen()',
     'public.stang_av_mejl()',
     'public.kostbehov_i_tur(uuid)',
@@ -8035,6 +8037,153 @@ describe('turen minns saken', () => {
   })
 })
 
+describe('nya kopior följer förrådet, men inte det man har ändrat själv', () => {
+  const EVA = '00000000-0000-0000-0000-0000000002d1'
+  const IDA = '00000000-0000-0000-0000-0000000002d2'
+  let tur: string
+  let jag: string
+  let mall: string
+
+  type Rad = { namn: string; vikt_g: number | null; storlek: string | null }
+  const sak = (vem: string, namn: string, vikt: number | null, storlek: string | null = null) =>
+    som(vem, (tx) => tx.query<{ id: string }>(`insert into public.forradssaker (namn, kategori, vikt_g, storlek) values ($1, 'sova', $2, $3) returning id`, [namn, vikt, storlek])).then((r) => r.rows[0].id)
+  /** En rad jag bär, som den läggs till ur förrådet: raden först och kopplingen sedan. */
+  const rad = async (namn: string, vikt: number | null, storlek: string | null, sakId: string) => {
+    const id = (await som(EVA, (tx) => tx.query<{ id: string }>('insert into public.packrader (tur_id, namn, vikt_g, storlek, bars_av) values ($1, $2, $3, $4, $5) returning id', [tur, namn, vikt, storlek, jag]))).rows[0].id
+    await som(EVA, (tx) => tx.query('insert into public.packrad_sak (packrad_id, tur_id, sak_id) values ($1, $2, $3)', [id, tur, sakId]))
+    return id
+  }
+  const rader = async (t: string) =>
+    Object.fromEntries((await db.query<Rad>('select namn, vikt_g, storlek from public.packrader where tur_id = $1', [t])).rows.map((r) => [r.namn, r]))
+  const modell = async (t: string) => (await db.query('select namn, vikt_g from public.packstatus where tur_id = $1 and namn is not null', [t])).rows
+  const kopiera = (vem = EVA, t = tur) => som(vem, (tx) => tx.query<{ id: string }>(`select public.kopiera_tur($1, 'Kopia') as id`, [t])).then((r) => r.rows[0].id)
+  const andraSak = (id: string, set: string) => som(EVA, (tx) => tx.query(`update public.forradssaker set ${set} where id = $1`, [id]))
+  const saker: Record<string, string> = {}
+  const id: Record<string, string> = {}
+
+  beforeAll(async () => {
+    await db.exec(`insert into auth.users (id, email) values ('${EVA}', 'eva@exempel.se'), ('${IDA}', 'ida@exempel.se');`)
+    tur = await skapaTur(EVA, 'Abisko')
+    const kod = await kodFor(tur)
+    await som(IDA, (tx) => tx.query('select public.ga_med($1)', [kod]))
+    jag = (await db.query<{ id: string }>('select id from public.deltagare where tur_id = $1 and user_id = $2', [tur, EVA])).rows[0].id
+    for (const [namn, vikt, storlek] of [['Orörd', 2000, 'M'], ['Egen vikt', 2000, 'M'], ['Utan vikt', null, null], ['Tömd', 700, null], ['Borttagen', 500, null], ['Döpt om', 300, null]] as const) {
+      saker[namn] = await sak(EVA, namn, vikt, storlek)
+      id[namn] = await rad(namn, vikt, storlek, saker[namn])
+    }
+    saker['Min säck'] = await sak(EVA, 'Min säck', 900)
+    const alla = (await som(EVA, (tx) => tx.query<{ id: string }>(`insert into public.packrader (tur_id, namn, alla) values ($1, 'Sovsäck', true) returning id`, [tur]))).rows[0].id
+    await som(EVA, (tx) => tx.query(`insert into public.packstatus (packrad_id, deltagare_id, tur_id, namn, vikt_g) values ($1, $2, $3, 'Min säck', 900)`, [alla, jag, tur]))
+    await som(EVA, (tx) => tx.query('insert into public.packrad_sak (packrad_id, tur_id, sak_id) values ($1, $2, $3)', [alla, tur, saker['Min säck']]))
+    // Jag skriver egna värden i turen.
+    await som(EVA, (tx) => tx.query(`update public.packrader set vikt_g = 1800, storlek = 'S' where id = $1`, [id['Egen vikt']]))
+    await som(EVA, (tx) => tx.query('update public.packrader set vikt_g = 42 where id = $1', [id['Utan vikt']]))
+    await som(EVA, (tx) => tx.query('update public.packrader set vikt_g = null where id = $1', [id['Tömd']]))
+    mall = (await som(EVA, (tx) => tx.query<{ id: string }>(`select public.spara_packmall($1, 'Evas lista') as id`, [tur]))).rows[0].id
+    // Sedan ändras förrådet.
+    await andraSak(saker['Orörd'], `vikt_g = 1500, storlek = 'L'`)
+    await andraSak(saker['Egen vikt'], `vikt_g = 1500, storlek = 'L'`)
+    await andraSak(saker['Döpt om'], `namn = 'Nytt namn'`)
+    await andraSak(saker['Min säck'], 'vikt_g = 850')
+    await som(EVA, (tx) => tx.query('delete from public.forradssaker where id = $1', [saker['Borttagen']]))
+  })
+
+  const vantat = {
+    Orörd: { namn: 'Orörd', vikt_g: 1500, storlek: 'L' },
+    'Egen vikt': { namn: 'Egen vikt', vikt_g: 1800, storlek: 'S' },
+    'Utan vikt': { namn: 'Utan vikt', vikt_g: 42, storlek: null },
+    Tömd: { namn: 'Tömd', vikt_g: 700, storlek: null },
+    Borttagen: { namn: 'Borttagen', vikt_g: 500, storlek: null },
+    'Nytt namn': { namn: 'Nytt namn', vikt_g: 300, storlek: null },
+    Sovsäck: { namn: 'Sovsäck', vikt_g: null, storlek: null },
+  }
+
+  it('i en kopierad tur och en tur från en sparad lista, och källorna ändras inte', async () => {
+    const foreTur = await rader(tur)
+    const foreMall = (await db.query('select * from public.packmallrader where mall_id = $1 order by id', [mall])).rows
+    const fran = await skapaTur(EVA, 'Från listan')
+    await som(EVA, (tx) => tx.query('select public.anvand_packmall($1, $2)', [mall, fran]))
+    for (const t of [await kopiera(), fran]) {
+      expect(await rader(t)).toEqual(vantat)
+      expect(await modell(t)).toEqual([{ namn: 'Min säck', vikt_g: 850 }])
+    }
+    expect(await rader(tur)).toEqual(foreTur)
+    expect(await modell(tur)).toEqual([{ namn: 'Min säck', vikt_g: 900 }])
+    expect((await db.query('select * from public.packmallrader where mall_id = $1 order by id', [mall])).rows).toEqual(foreMall)
+  })
+
+  it('sparar vad som ändrades, bara för mig, och en ny kopia av kopian ändrar inget mer', async () => {
+    const kopia = await kopiera()
+    const andrat = (vem: string) => som(vem, (tx) => tx.query<{ uppdaterad: { fore: Rad; efter: Rad } }>('select uppdaterad from public.packrad_sak where tur_id = $1 and uppdaterad is not null', [kopia])).then((r) => r.rows.map((x) => x.uppdaterad))
+    const mina = await andrat(EVA)
+    expect(mina.map((x) => x.efter.namn).sort()).toEqual(['Min säck', 'Nytt namn', 'Orörd', 'Tömd'])
+    expect(mina.find((x) => x.efter.namn === 'Orörd')).toEqual({ fore: { namn: 'Orörd', vikt_g: 2000, storlek: 'M' }, efter: { namn: 'Orörd', vikt_g: 1500, storlek: 'L' } })
+    const kod = await kodFor(kopia)
+    await som(IDA, (tx) => tx.query('select public.ga_med($1)', [kod]))
+    expect(await andrat(IDA)).toEqual([])
+    const igen = await kopiera(EVA, kopia)
+    expect(await rader(igen)).toEqual(vantat)
+    expect((await db.query('select 1 from public.packrad_sak where tur_id = $1 and uppdaterad is not null', [igen])).rows).toEqual([])
+  })
+
+  it('en egen vikt gäller också i kopian av kopian, och en orörd fortsätter att följa förrådet', async () => {
+    const kopia = await kopiera()
+    await andraSak(saker['Orörd'], 'vikt_g = 1400')
+    await andraSak(saker['Egen vikt'], 'vikt_g = 1300')
+    const r = await rader(await kopiera(EVA, kopia))
+    expect([r['Orörd'].vikt_g, r['Egen vikt'].vikt_g]).toEqual([1400, 1800])
+    await andraSak(saker['Orörd'], 'vikt_g = 1500')
+    await andraSak(saker['Egen vikt'], 'vikt_g = 1500')
+  })
+
+  it('efter ett ja till Uppdatera dina turer räknas raden som orörd igen', async () => {
+    const s = await sak(EVA, 'Pump', 100)
+    const r = await rad('Pump', 100, null, s)
+    await som(EVA, (tx) => tx.query('update public.packrader set vikt_g = 120 where id = $1', [r]))
+    await andraSak(s, 'vikt_g = 90')
+    await som(EVA, (tx) => tx.query('select public.uppdatera_turer_fran_sak($1, $2)', [s, [tur]]))
+    expect((await rader(tur)).Pump.vikt_g).toBe(90)
+    await andraSak(s, 'vikt_g = 80')
+    expect((await rader(await kopiera())).Pump.vikt_g).toBe(80)
+    await som(EVA, (tx) => tx.query('delete from public.packrader where id = $1', [r]))
+  })
+
+  it('en vikt man ändrar i den sparade listan gäller', async () => {
+    await som(EVA, (tx) => tx.query(`update public.packmallrader set vikt_g = 1650 where mall_id = $1 and namn = 'Orörd'`, [mall]))
+    const t = await skapaTur(EVA, 'Från listan igen')
+    await som(EVA, (tx) => tx.query('select public.anvand_packmall($1, $2)', [mall, t]))
+    expect((await rader(t))['Orörd'].vikt_g).toBe(1650)
+  })
+
+  it('byter raden sak minns den den nya sakens uppgifter', async () => {
+    const [a, b] = [await sak(EVA, 'Kudde', 100), await sak(EVA, 'Kudde', 200)]
+    const r = await rad('Kudde', 100, null, a)
+    await som(EVA, (tx) => tx.query('update public.packrad_sak set sak_id = $1 where packrad_id = $2', [b, r]))
+    expect((await db.query<{ kopierad: unknown }>('select kopierad from public.packrad_sak where packrad_id = $1', [r])).rows[0].kopierad).toEqual({ vikt_g: 200, storlek: null })
+    await som(EVA, (tx) => tx.query('delete from public.packrader where id = $1', [r]))
+  })
+
+  it('den som är med kopierar utan mina saker, och ändrar aldrig mina rader', async () => {
+    const idas = await kopiera(IDA)
+    expect((await db.query('select 1 from public.packrad_sak where tur_id = $1', [idas])).rows).toEqual([])
+    const fore = await rader(tur)
+    expect((await som(IDA, (tx) => tx.query<{ n: number }>('select public.folj_forradet($1) as n', [Object.values(id)]))).rows[0].n).toBe(0)
+    expect(await rader(tur)).toEqual(fore)
+    await forvantaFel(somAnon((tx) => tx.query('select public.folj_forradet($1)', [Object.values(id)])))
+  })
+
+  it('en läsare ändrar bara sin egen modell, inte gruppens rader', async () => {
+    const s = await sak(IDA, 'Idas tält', 1000)
+    const ida = (await db.query<{ id: string }>('select id from public.deltagare where tur_id = $1 and user_id = $2', [tur, IDA])).rows[0].id
+    const r = (await som(IDA, (tx) => tx.query<{ id: string }>(`insert into public.packrader (tur_id, namn, vikt_g, bars_av) values ($1, 'Idas tält', 1000, $2) returning id`, [tur, ida]))).rows[0].id
+    await som(IDA, (tx) => tx.query('insert into public.packrad_sak (packrad_id, tur_id, sak_id) values ($1, $2, $3)', [r, tur, s]))
+    await som(IDA, (tx) => tx.query('update public.forradssaker set vikt_g = 900 where id = $1', [s]))
+    await som(EVA, (tx) => tx.query(`update public.deltagare set roll = 'viewer' where id = $1`, [ida]))
+    expect((await som(IDA, (tx) => tx.query<{ n: number }>('select public.folj_forradet($1) as n', [[r]]))).rows[0].n).toBe(0)
+    expect((await rader(tur))['Idas tält'].vikt_g).toBe(1000)
+  })
+})
+
 describe('kopplingen för rader som redan finns', () => {
   const fil = fs.readdirSync(path.join(import.meta.dirname, 'migrations')).find((f) => f.endsWith('_packrad_sak.sql'))!
 
@@ -8078,6 +8227,13 @@ describe('kopplingen för rader som redan finns', () => {
       { rad: 'Jacka', sak: 'Jacka', vikt_g: 320, user_id: A },
       { rad: 'Sovsäck', sak: 'Min säck', vikt_g: 900, user_id: A },
       { rad: 'Tält', sak: 'Tält', vikt_g: 1400, user_id: A },
+    ])
+    // Kopplingen minns förrådets vikt i dag. Skiljer sig radens vikt räknas den som ens egen.
+    const minns = await gammal.query(`select s.namn, k.kopierad, k.uppdaterad from public.packrad_sak k join public.forradssaker s on s.id = k.sak_id order by s.namn`)
+    expect(minns.rows).toEqual([
+      { namn: 'Jacka', kopierad: { vikt_g: 320, storlek: 'L' }, uppdaterad: null },
+      { namn: 'Min säck', kopierad: { vikt_g: 900, storlek: null }, uppdaterad: null },
+      { namn: 'Tält', kopierad: { vikt_g: 1400, storlek: null }, uppdaterad: null },
     ])
   }, 60_000)
 })

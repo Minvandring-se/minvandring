@@ -1,6 +1,7 @@
 // Packlistor: egna mallar som sparas på kontot och läggs i en tur. Rena funktioner utan databas.
 import { KATEGORIER, granskning, konEtikett, utanKon, arKlader } from '@/moduler/utrustning'
 import { behovsnamn, type NyaRader } from '@/moduler/packning/logik/behov'
+import type { Kopierad } from '@/moduler/packning/logik/sakensTurer'
 import type { ForradsProdukt } from '@/lib/typer'
 import type { Typ } from './vikt'
 
@@ -26,6 +27,8 @@ export interface Packmallrad {
   /** Det som följer med när mallen blir gruppens lista: produkten på min egen modell och min sak i förrådet. */
   egen_produkt_id?: string | null
   sak_id?: string | null
+  /** Vikten och storleken raden fick från saken, så att en ändrad vikt räknas som ens egen. */
+  kopierad?: Kopierad | null
   produkter?: Pick<ForradsProdukt, 'packvikt_g' | 'granskad' | 'kontrollerad' | 'kalla_typ' | 'underkategori' | 'egenskaper'> | null
 }
 
@@ -176,7 +179,7 @@ export function mallSomGruppensLista(
       sortering: i + 1,
     })
     if (min) ut.modeller.push({ packrad_id: id, deltagare_id: mittId, tur_id: turId, packad: false, ...min })
-    if (r.sak_id) ut.kopplingar.push({ packrad_id: id, tur_id: turId, sak_id: r.sak_id })
+    if (r.sak_id) ut.kopplingar.push({ packrad_id: id, tur_id: turId, sak_id: r.sak_id, ...(r.kopierad && { kopierad: r.kopierad }) })
   })
   return ut
 }

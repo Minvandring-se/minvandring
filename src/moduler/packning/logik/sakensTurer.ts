@@ -8,6 +8,14 @@ export interface Koppling {
   packrad_id: string
   tur_id: string
   sak_id: string
+  /** Vad saken hade när den sparade listans rad gjordes. Utan det minns databasen vad saken har nu. */
+  kopierad?: Kopierad
+}
+
+/** Vikten och storleken raden fick från saken. Har raden kvar dem är den orörd, annars är värdet ens eget. */
+export interface Kopierad {
+  vikt_g: number | null
+  storlek: string | null
 }
 
 interface Turuppgifter {
@@ -105,4 +113,26 @@ export function borttagenText(saker: readonly string[], i: readonly SakITur[]): 
   const antal = new Set(i.filter((s) => saker.includes(s.sakId)).map((s) => s.tur.id)).size
   const text = saker.length === 1 ? '1 sak borttagen' : `${saker.length} saker borttagna`
   return antal === 0 ? text : `${text}. Ligger kvar i ${antal === 1 ? '1 tur' : `${antal} turer`}.`
+}
+
+/** En av mina saker som fick förrådets uppgifter när turen kopierades eller listan lades in (packrad_sak.uppdaterad). */
+export interface Uppdaterad {
+  /** Packraden. */
+  id: string
+  fore: Uppgifter
+  efter: Uppgifter
+}
+
+/** "1 sak uppdaterades från ditt förråd". */
+export function uppdateratRubrik(antal: number): string {
+  return antal === 1 ? '1 sak uppdaterades från ditt förråd' : `${antal} saker uppdaterades från ditt förråd`
+}
+
+/** Vad som ändrades på saken, till exempel "Tält: 2 kg blev 1,5 kg". */
+export function andringstext({ fore, efter }: Pick<Uppdaterad, 'fore' | 'efter'>): string {
+  const delar: string[] = []
+  if (fore.namn !== efter.namn) delar.push(`hette ${fore.namn}`)
+  if (efter.vikt_g !== null && fore.vikt_g !== efter.vikt_g) delar.push(fore.vikt_g === null ? `fick vikten ${formateraVikt(efter.vikt_g)}` : `${formateraVikt(fore.vikt_g)} blev ${formateraVikt(efter.vikt_g)}`)
+  if (efter.storlek && fore.storlek !== efter.storlek) delar.push(fore.storlek ? `storlek ${fore.storlek} blev ${efter.storlek}` : `fick storlek ${efter.storlek}`)
+  return `${efter.namn}: ${delar.join(', ')}`
 }
