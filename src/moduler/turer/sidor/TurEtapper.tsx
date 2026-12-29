@@ -131,6 +131,7 @@ export function TurEtapper() {
               key={d.dag}
               dag={d}
               igar={i > 0 ? dagar[i - 1].etapp : null}
+              start={d.dag === 1 ? tur.startpunkt : null}
               sista={i === dagar.length - 1}
               datum={d.efterTuren ? null : dagensDatum(tur.avresa, d.dag)}
               kanAndra={kanAndra}
@@ -193,6 +194,7 @@ function lista(tal: readonly number[]): string {
 function Dag({
   dag,
   igar,
+  start,
   sista,
   datum,
   kanAndra,
@@ -204,6 +206,8 @@ function Dag({
 }: {
   dag: Etappdag
   igar: Etapp | null
+  /** Turens startpunkt, på dag 1. */
+  start: string | null
   sista: boolean
   datum: string | null
   kanAndra: boolean
@@ -263,7 +267,7 @@ function Dag({
           </p>
         )}
         {oppen ? (
-          <EtappFormular dag={dag} igar={igar} onSpara={onSpara} onTaBort={onTaBort} onAvbryt={onStang} />
+          <EtappFormular dag={dag} igar={igar} start={start} onSpara={onSpara} onTaBort={onTaBort} onAvbryt={onStang} />
         ) : (
           kanAndra && (
             <Button ref={knapp} variant="outline" onClick={onOppna} aria-label={etapp ? `Ändra dag ${dag.dag}` : `Planera dag ${dag.dag}`}>
@@ -280,19 +284,22 @@ function Dag({
 function EtappFormular({
   dag,
   igar,
+  start,
   onSpara,
   onTaBort,
   onAvbryt,
 }: {
   dag: Etappdag
   igar: Etapp | null
+  /** Turens startpunkt, på dag 1. */
+  start: string | null
   onSpara: (varden: Parameters<typeof sparaEtapp>[2]) => Promise<boolean>
   onTaBort: (id: string) => Promise<boolean>
   onAvbryt: () => void
 }) {
   const id = useId()
   // Ändrar någon annan samma dag medan formuläret är öppet står det man har skrivit kvar, och resten följer med.
-  const [falt, setFalt] = useFoljMed<Etappfalt>(etappfalt(dag.etapp, igar))
+  const [falt, setFalt] = useFoljMed<Etappfalt>(etappfalt(dag.etapp, igar, start))
   const [sparar, setSparar] = useState(false)
   const [fel, setFel] = useState('')
   const [tomFraga, setTomFraga] = useState(false)

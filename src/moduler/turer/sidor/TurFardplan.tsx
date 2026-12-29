@@ -43,7 +43,7 @@ export function TurFardplan() {
   const linjer = allaDagslinjer(dagslinjer(etappDagarna), useLedlinjer(etappDagarna))
 
   return (
-    <div className="mx-auto max-w-2xl space-y-8 print:max-w-none print:space-y-6">
+    <div className="mx-auto max-w-2xl space-y-8 wrap-anywhere print:max-w-none print:space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
         <Link to={turdelAdress(tur.id, 'oversikt')} className={knappStil({ variant: 'ghost' })}>
           <ArrowLeft className="size-4" aria-hidden />

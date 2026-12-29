@@ -54,12 +54,21 @@ export function HemVy({
     <div className="space-y-6">
       <Valkomstband namn={namn} idag={idag} nasta={nasta} />
 
-      {turer === null && <Skelett className="h-64 rounded-[1.375rem]" />}
+      {/* I samma form som korten som kommer, så att det längre ner inte knuffas ner när turerna är hämtade. */}
+      {turer === null && (
+        <>
+          <Skelett className="h-64 rounded-[1.375rem]" />
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <Skelett className="h-72 rounded-[1.375rem]" />
+            <Skelett className="h-72 rounded-[1.375rem]" />
+          </div>
+        </>
+      )}
       {turer === 'fel' && <Laddfel vad="dina turer" onForsokIgen={() => window.location.reload()} />}
       {utanTurer && <KomIgang />}
       {nasta && <NastaTurKort tur={nasta} idag={idag} />}
 
-      {(nasta || harInspiration(inspiration)) && (
+      {turer !== null && (nasta || harInspiration(inspiration)) && (
         // Bredvid varandra på dator när båda finns, annars får den som finns hela bredden.
         // items-start: korten får sin egen höjd, så att ett kort med en rad inte får en stor tom yta.
         <div className={cn('grid items-start gap-6', nasta && harInspiration(inspiration) && 'lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]')}>
@@ -113,8 +122,8 @@ function Valkomstband({ namn, idag, nasta }: { namn: string; idag: string; nasta
           <div className="min-w-0 @3xl:max-w-sm @3xl:text-right">
             <p className="text-sm text-yta-stark-muted">Nästa tur</p>
             <p className="font-heading text-xl leading-snug font-semibold break-words text-yta-stark-foreground lg:text-2xl">{nasta.namn}</p>
-            <p className="mt-1 font-heading text-[3rem] leading-none font-semibold text-hjortron tabular-nums lg:text-[4.5rem]">{nedrakning.varde}</p>
-            <p className="text-sm text-yta-stark-muted">{nedrakning.text}</p>
+            <p className="mt-1 font-heading text-[3rem] leading-[1.2] font-semibold text-hjortron tabular-nums lg:text-[4.5rem]">{nedrakning.varde}</p>
+            <p className="mt-1 text-sm text-yta-stark-muted">{nedrakning.text}</p>
           </div>
         )}
       </div>
