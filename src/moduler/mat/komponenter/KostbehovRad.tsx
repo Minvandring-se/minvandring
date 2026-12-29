@@ -14,7 +14,7 @@ export function KostbehovRad({ namn, farg, kost, under, knapp }: { namn: string;
       <Initial namn={namn} farg={farg} className="size-8 text-sm" />
       <div className="min-w-0 flex-1 space-y-1.5">
         <div className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1.5">
-          <p className="font-medium break-words">{namn}</p>
+          <p className="min-w-0 font-medium break-words">{namn}</p>
           {kost.etiketter.length > 0 ? (
             <ul className="flex flex-wrap gap-1.5" aria-label={`Kostbehov för ${namn}`}>
               {kost.etiketter.map((e) => (
