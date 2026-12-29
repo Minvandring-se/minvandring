@@ -5,6 +5,7 @@ import { Rattnamn } from '@/moduler/mat/komponenter/Rattnamn'
 import { Initial } from '@/moduler/mat/komponenter/Initial'
 import type { Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
 import { knappStil } from '@/components/ui/knappStil'
+import { LAS_FORPACKNINGEN } from '@/moduler/mat/logik/kost'
 import { ALLA_DELAR, atareFor, formateraKcal, kcalPer100g, orimligPortion, type Naring } from '@/moduler/mat/logik/mat'
 import { atarvisning, atesAv, kortnamn, radkost, varningarForRad } from '@/moduler/mat/logik/matsedel'
 import type { Maltidsrad } from '@/lib/typer'
@@ -135,9 +136,9 @@ export function Rattrad({
       {visaMarke && pase && <span className="block text-xs text-muted-foreground">{pase.marke}</span>}
       {kost && (
         // En reservdag visar inget i rost, så kosten står dämpad där.
-        <span className={cn('mt-0.5 flex items-start gap-1 text-xs font-medium', rad.dag < 0 ? 'text-muted-foreground' : 'text-accent-strong')}>
+        <span className={cn('mt-0.5 flex items-start gap-1 text-xs font-medium', rad.dag < 0 || kost.dampad ? 'text-muted-foreground' : 'text-accent-strong')}>
           <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden />
-          <span className="min-w-0 wrap-anywhere">{kost}</span>
+          <span className="min-w-0 wrap-anywhere">{kost.text}</span>
         </span>
       )}
     </span>
@@ -195,6 +196,7 @@ export function Rattrad({
                   {v.text}
                 </li>
               ))}
+              {varningar.some((v) => v.okand) && <li className="text-muted-foreground">{LAS_FORPACKNINGEN}</li>}
             </ul>
           )}
           {portion && orimligPortion(portion) && <p className="text-sm font-medium text-accent-strong">Ovanligt stor portion. Kontrollera mängderna.</p>}

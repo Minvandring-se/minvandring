@@ -39,7 +39,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Önskelista, utlånat och pensionerat i förrådet | Senare |
 | Köpt, skick, turer och pris per natt för en sak | Senare |
 | Utrustningskatalog: sök och kategorifilter (`/utrustning`) | Finns |
-| Filter för Livsmedel och Butiksvaror: flera grupper eller kategorier, Mycket energi (minst 400 kcal per 100 g), Mycket protein (minst 15 g), Torrt (högst 15 g vatten, bara livsmedel), Passar gruppen, Utan allergener, märke (varor), Bara favoriter och sortering | Finns (`?grupp=`, `?bra=`, `?favoriter=1`, `?ordning=`). Gränserna står i `src/moduler/mat/logik/naringsfilter.ts` |
+| Filter för Livsmedel och Butiksvaror: flera grupper eller kategorier, Mycket energi (minst 400 kcal per 100 g), Mycket protein (minst 15 g), Torrt (högst 15 g vatten, bara livsmedel), Kost och allergener, märke (varor), Bara favoriter och sortering | Finns (`?grupp=`, `?bra=`, `?favoriter=1`, `?ordning=`). Gränserna står i `src/moduler/mat/logik/naringsfilter.ts` |
 | Källor: Livsmedelsverket (CC BY 4.0) på en egen sida, eftersom vyerna för livsmedel inte visar källan. Påsarna visar sin källa i vyn | Finns (`/kallor`, länkad från sidfoten) |
 | Detaljvyn: en produkt, en sak i förrådet, en påse och ett av MinVandrings recept öppnas i samma vy, ett ark i mobil och en panel från höger på dator, där man kan bläddra mellan korten | Finns (`?produkt=`, `?sak=`, `?pase=`, `?recept=`). Produkter och påsar har inga bilder än, så de visar kategorins ikon |
 | Jämför två saker sida vid sida: två produkter av samma sort (från Utrustningskatalogen eller förrådets saker från katalogen) eller två påsar | Finns. Valet sparas i `sessionStorage` och visas i en list i Utrustningskatalogen, Mitt förråd och Matkatalogen. Jämförelsen öppnas med `?jamfor=1`. Logiken står i `src/moduler/jamfor/logik/jamfor.ts` |
@@ -79,7 +79,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Inköpslista med ansvarig | Finns |
 | Turen som utskrift och PDF | Finns (`/tur/:id/utskrift`, länk på översikten och i turens huvud från sm): en daterad kopia med etapper och nätter, maten per dag med vem som bär och äter, kostbehoven som personerna har samtyckt till att visa, och vad var och en tar med med bockrutor och rader där vikt saknas |
 | Kcal, protein och matvikt per person och dag | Finns |
-| Kostbehov och allergier per deltagare, med samtycke | Finns |
+| Kostbehov och allergier per deltagare, med samtycke | Finns. Okänt innehåll och okända spår står alltid i matsedeln för den som inte tål allergenen, med (uppgift saknas) |
 | Varning när en påse inte passar någon i gruppen | Finns |
 | Fliken Mat: turens smala rad, Matsedel och Inköpslista med personvalet (en rullgardin: Hela gruppen eller en person, de andras rätter nedtonade) på samma rad, statusraden med måltider planerade och högst två saker och "+2 till", rutnät på dator och en dag i taget i mobil, den öppnade måltiden, vilka som äter bara när det avviker ("O, E", "3 av 4", "2 var"), Kostbehov och Summering ihopfällda | Finns |
 | Vem bär maten: ta, släpp och fördela rätterna, med matvikten per person och Hela turen för sig | Finns, i raden Vem bär maten under packlistan på fliken Packning |

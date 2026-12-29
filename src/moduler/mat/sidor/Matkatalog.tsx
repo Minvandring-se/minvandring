@@ -166,17 +166,17 @@ export function Matkatalog() {
   )
 }
 
-/** Innehållet i filterpanelen: märke för påsarna och "Passar gruppen". */
+/** Innehållet i filterpanelen: märke för påsarna, och kost och allergener. */
 function Filterinnehall({ kost, onKost, marke }: { kost: Kostfilter; onKost: (f: Kostfilter) => void; marke?: ReactNode }) {
   return (
     <>
       {marke}
-      <section aria-labelledby="passar-gruppen" className="space-y-3">
-        <h3 id="passar-gruppen" className="text-lg">
-          Passar gruppen
+      <section aria-labelledby="kost-och-allergener" className="space-y-3">
+        <h3 id="kost-och-allergener" className="text-lg">
+          Kost och allergener
         </h3>
         <Kostfilterval filter={kost} onAndra={onKost} />
-        <p className="text-sm text-muted-foreground">Det som saknar uppgiften visas inte när du filtrerar.</p>
+        <p className="text-sm text-muted-foreground">Det som saknar uppgiften visas inte när du filtrerar. Filtret ser inte till spår, så läs alltid på förpackningen.</p>
       </section>
     </>
   )

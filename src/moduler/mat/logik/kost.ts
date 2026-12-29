@@ -5,7 +5,7 @@ import { ALLERGENER, type Allergen, type TalInte } from '@/lib/typer'
 // kontrollerar att de stämmer överens.
 //
 // Okänt räknas aldrig som att en påse passar. Spår ("kan innehålla spår av") räknas inte som att påsen
-// innehåller allergenen, men visas i detaljerna.
+// innehåller allergenen, men visas i detaljerna och i varningarna, även när de är okända.
 
 // EU:s 14 allergener ligger i typer.ts, eftersom raderna där använder dem.
 export { ALLERGENER, type Allergen }
@@ -59,8 +59,10 @@ export interface Kostinfo {
   glutenfri: boolean | null
   laktosfri: boolean | null
   allergener: readonly Allergen[] | null
-  /** Kan innehålla spår av. Påverkar inte filtret, men ger en dämpad rad i varningarna. null: okänt. */
+  /** Kan innehålla spår av. Påverkar inte filtret, men ger en dämpad rad i varningarna. null eller utelämnat: okänt. */
   spar?: readonly Allergen[] | null
+  /** Spåren i spar är kända, men det kan finnas fler (en rätt där spåren är okända för någon ingrediens). */
+  sparOfullstandiga?: boolean
   /**
    * Bara det som ingrediensen innehåller är känt, till exempel ett livsmedel som en egen rätts vara heter likadant som.
    * Det ger varningar (innehåller gluten), men ingrediensen räknas aldrig som känd åt andra hållet (glutenfri).
@@ -124,6 +126,7 @@ export type Skal =
   | { typ: 'okand_allergen'; allergen: TalInte }
   | { typ: 'okant_val'; val: Kostval }
   | { typ: 'spar'; allergen: Allergen }
+  | { typ: 'okant_spar'; allergen: Allergen }
 
 /** Varför påsen inte passar en person. Tom lista när den passar. */
 export function skalForPerson(p: Kostinfo, b: Behov): Skal[] {
@@ -139,7 +142,9 @@ export function skalForPerson(p: Kostinfo, b: Behov): Skal[] {
     else if (finns) skal.push({ typ: 'innehaller', allergen })
     // Spår räknas inte som att påsen innehåller allergenen, men den som inte tål den ska se det. Spår av mjölk
     // gäller inte den som bara inte tål laktos.
-    else if (allergen !== 'laktos' && p.spar?.includes(allergen)) skal.push({ typ: 'spar', allergen })
+    else if (allergen === 'laktos') continue
+    else if (p.spar?.includes(allergen)) skal.push({ typ: 'spar', allergen })
+    else if (!p.spar || p.sparOfullstandiga) skal.push({ typ: 'okant_spar', allergen })
   }
   return skal
 }
@@ -148,9 +153,11 @@ export interface Varning {
   text: string
   /** true när det bara är okänt om påsen passar. Visas dämpat i stället för som en varning. */
   okand: boolean
+  /** Raden handlar bara om spår: de finns, eller så är de okända. */
+  spar?: 'finns' | 'okant'
 }
 
-function skaltext(s: Skal): string {
+function skaltext(s: Exclude<Skal, { typ: 'okant_spar' }>): string {
   switch (s.typ) {
     case 'innehaller':
       return `Innehåller ${allergenetikett(s.allergen).toLowerCase()}`
@@ -167,24 +174,52 @@ function skaltext(s: Skal): string {
 
 /**
  * Varningarna för en påse i gruppen, en per skäl, till exempel "Innehåller gluten, passar inte Lisa".
- * Kända skäl kommer först. Ett okänt skäl blir till exempel "Okänt om den är glutenfri, gäller Lisa".
+ * Kända skäl kommer först. Ett okänt skäl blir till exempel "Okänt om den är glutenfri, gäller Lisa". Okända spår
+ * kommer sist, med allergenerna för samma personer på en rad.
  */
 export function varningar(p: Kostinfo, behov: readonly Behov[]): Varning[] {
-  const perSkal = new Map<string, { okand: boolean; namn: string[] }>()
+  const perSkal = new Map<string, { okand: boolean; spar: boolean; namn: string[] }>()
+  const okandaSpar = new Map<Allergen, string[]>()
   for (const b of behov) {
     for (const s of skalForPerson(p, b)) {
+      if (s.typ === 'okant_spar') {
+        okandaSpar.set(s.allergen, [...(okandaSpar.get(s.allergen) ?? []), b.namn])
+        continue
+      }
       const text = skaltext(s)
       // Okänt och spår visas dämpat, efter det som säkert inte passar.
-      const rad = perSkal.get(text) ?? { okand: s.typ === 'okand_allergen' || s.typ === 'okant_val' || s.typ === 'spar', namn: [] }
+      const rad = perSkal.get(text) ?? { okand: s.typ === 'okand_allergen' || s.typ === 'okant_val' || s.typ === 'spar', spar: s.typ === 'spar', namn: [] }
       if (!rad.namn.includes(b.namn)) rad.namn.push(b.namn)
       perSkal.set(text, rad)
     }
   }
-  const ut = [...perSkal].map(([text, { okand, namn }]) => ({
+  const ut = [...perSkal].map(([text, { okand, spar, namn }]): Varning => ({
     text: `${text}, ${okand ? 'gäller' : 'passar inte'} ${uppraknade(namn)}`,
     okand,
+    ...(spar ? { spar: 'finns' } : {}),
   }))
-  return [...ut.filter((v) => !v.okand), ...ut.filter((v) => v.okand)]
+  return [...ut.filter((v) => !v.okand), ...ut.filter((v) => v.okand), ...sparvarningar(okandaSpar)]
+}
+
+/** Står en gång under varningarna när något är okänt eller kan ha spår. */
+export const LAS_FORPACKNINGEN = 'Läs alltid på förpackningen.'
+
+/** "Kan innehålla spår av jordnötter och nötter (uppgift saknas), gäller Maja". Utan parentesen har tillverkaren angett spåren. */
+function sparvarningar(okanda: ReadonlyMap<Allergen, string[]>): Varning[] {
+  const perPersoner = new Map<string, { namn: string[]; allergener: string[] }>()
+  for (const a of ALLERGENER) {
+    const namn = okanda.get(a.nyckel)
+    if (!namn) continue
+    const nyckel = JSON.stringify(namn)
+    const rad = perPersoner.get(nyckel) ?? { namn, allergener: [] }
+    rad.allergener.push(a.etikett.toLowerCase())
+    perPersoner.set(nyckel, rad)
+  }
+  return [...perPersoner.values()].map(({ namn, allergener }) => ({
+    text: `Kan innehålla spår av ${uppraknade(allergener)} (uppgift saknas), gäller ${uppraknade([...new Set(namn)])}`,
+    okand: true,
+    spar: 'okant',
+  }))
 }
 
 /**
@@ -194,6 +229,7 @@ export function varningar(p: Kostinfo, behov: readonly Behov[]): Varning[] {
  * - Det de kända ingredienserna innehåller ger samma varningar som för en påse.
  * - Ett kostval är känt bara när alla ingredienser är kända: nej om någon säger nej, ja om alla säger ja.
  * - En ingrediens som bara är delvis känd (delvis) ger varningar för det den innehåller, men räknas som okänd.
+ * - Är spåren okända för någon ingrediens är de okända för rätten, utöver dem som är kända.
  * - Är någon ingrediens okänd får den som inte tål något en dämpad rad: "Okänt om alla ingredienser är utan nötter".
  * En rätt utan ingredienser ger inga varningar, eftersom det inte finns något att kontrollera.
  */
@@ -215,6 +251,8 @@ export function varningarForRatt(delar: readonly (Kostinfo | null)[], behov: rea
     laktos: innehallande.some((d) => laktos(d) === true),
     allergener: [...new Set(innehallande.flatMap((d) => d.allergener!))],
     spar: [...new Set(innehallande.flatMap((d) => d.spar ?? []))],
+    // Med en okänd ingrediens säger raderna nedan redan att innehållet är okänt, så spåren får ingen egen rad.
+    sparOfullstandiga: okanda === 0 && innehallande.some((d) => !d.spar || d.sparOfullstandiga),
   }
   const ut = varningar(samlad, behov)
   if (okanda === 0) return ut
