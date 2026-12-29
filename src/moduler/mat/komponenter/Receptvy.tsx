@@ -14,7 +14,7 @@ import { SkrivUt } from '@/components/ui/skrivUt'
 import { sparaEgenRatt } from '@/moduler/mat/hookar/useMatplan'
 import { hamtaTurlage, useRedigerbaraTurer, type Turlage } from '@/moduler/mat/hookar/useReceptkatalog'
 import { sparaRecept, useRecept } from '@/moduler/mat/hookar/useRecept'
-import { allergenetikett, varningarForRatt } from '@/moduler/mat/logik/kost'
+import { allergenetikett, LAS_FORPACKNINGEN, varningarForRatt } from '@/moduler/mat/logik/kost'
 import { ledigtNamn, valForRecept } from '@/moduler/mat/logik/recept'
 import {
   allergenrad,
@@ -262,9 +262,10 @@ function Receptfot({ recept, startTur, onTurPersoner }: { recept: Katalogrecept;
                   {v.text}
                 </li>
               ))}
+              {varningar.some((v) => v.okand) && <li className="text-muted-foreground">{LAS_FORPACKNINGEN}</li>}
             </ul>
           )}
-          {aktuellt && varningar.length === 0 && aktuellt.behov.length > 0 && <p className="text-sm text-muted-foreground">Vi hittar inget som krockar med gruppens kostbehov. Läs alltid på förpackningen.</p>}
+          {aktuellt && varningar.length === 0 && aktuellt.behov.length > 0 && <p className="text-sm text-muted-foreground">Vi hittar inget som krockar med gruppens kostbehov. {LAS_FORPACKNINGEN}</p>}
         </div>
       )}
 

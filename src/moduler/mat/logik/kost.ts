@@ -201,7 +201,10 @@ export function varningar(p: Kostinfo, behov: readonly Behov[]): Varning[] {
   return [...ut.filter((v) => !v.okand), ...ut.filter((v) => v.okand), ...sparvarningar(okandaSpar)]
 }
 
-/** "Okänt om den kan innehålla spår av nötter och jordnötter, gäller Maja. Läs på förpackningen." */
+/** Står en gång under varningarna när något är okänt eller kan ha spår. */
+export const LAS_FORPACKNINGEN = 'Läs alltid på förpackningen.'
+
+/** "Kan innehålla spår av jordnötter och nötter (uppgift saknas), gäller Maja". Utan parentesen har tillverkaren angett spåren. */
 function sparvarningar(okanda: ReadonlyMap<Allergen, string[]>): Varning[] {
   const perPersoner = new Map<string, { namn: string[]; allergener: string[] }>()
   for (const a of ALLERGENER) {
@@ -213,7 +216,7 @@ function sparvarningar(okanda: ReadonlyMap<Allergen, string[]>): Varning[] {
     perPersoner.set(nyckel, rad)
   }
   return [...perPersoner.values()].map(({ namn, allergener }) => ({
-    text: `Okänt om den kan innehålla spår av ${uppraknade(allergener)}, gäller ${uppraknade([...new Set(namn)])}. Läs på förpackningen.`,
+    text: `Kan innehålla spår av ${uppraknade(allergener)} (uppgift saknas), gäller ${uppraknade([...new Set(namn)])}`,
     okand: true,
     spar: 'okant',
   }))

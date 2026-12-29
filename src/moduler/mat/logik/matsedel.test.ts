@@ -167,7 +167,7 @@ describe('kostvarningen', () => {
   it('skiljer på okänt, spår och det som inte passar', () => {
     expect(kostlage([{ text: 'Okänt om den är glutenfri, gäller Oscar', okand: true }])).toBe('gluten')
     expect(kostlage([{ text: 'Kan innehålla spår av gluten, gäller Oscar', okand: true, spar: 'finns' }])).toBe('spar')
-    expect(kostlage([{ text: 'Okänt om den kan innehålla spår av gluten, gäller Oscar. Läs på förpackningen.', okand: true, spar: 'okant' }])).toBe('okant-spar')
+    expect(kostlage([{ text: 'Kan innehålla spår av gluten (uppgift saknas), gäller Oscar', okand: true, spar: 'okant' }])).toBe('okant-spar')
     expect(kostlage([{ text: 'Okänt om den är vegansk, gäller Ebba', okand: true }])).toBe('okand')
     expect(kostlage([])).toBeNull()
   })

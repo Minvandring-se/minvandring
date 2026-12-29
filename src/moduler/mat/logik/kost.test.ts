@@ -53,7 +53,7 @@ describe('spår i varningarna', () => {
   })
 
   it('säger att spåren är okända, både när uppgiften är tom och när den saknas', () => {
-    const vantat = [{ text: 'Okänt om den kan innehålla spår av nötter, gäller Maja. Läs på förpackningen.', okand: true, spar: 'okant' }]
+    const vantat = [{ text: 'Kan innehålla spår av nötter (uppgift saknas), gäller Maja', okand: true, spar: 'okant' }]
     expect(varningar({ ...kand, allergener: [], spar: null }, [behov('Maja', { utan: ['notter'] })])).toEqual(vantat)
     expect(varningar({ ...kand, allergener: [], spar: undefined }, [behov('Maja', { utan: ['notter'] })])).toEqual(vantat)
   })
@@ -62,8 +62,8 @@ describe('spår i varningarna', () => {
     const p: Kostinfo = { ...kand, allergener: ['gluten'], spar: null }
     expect(varningar(p, [behov('Maja', { utan: ['notter', 'jordnotter'] }), behov('Erik', { utan: ['gluten', 'agg'] })]).map((v) => v.text)).toEqual([
       'Innehåller gluten, passar inte Erik',
-      'Okänt om den kan innehålla spår av ägg, gäller Erik. Läs på förpackningen.',
-      'Okänt om den kan innehålla spår av jordnötter och nötter, gäller Maja. Läs på förpackningen.',
+      'Kan innehålla spår av ägg (uppgift saknas), gäller Erik',
+      'Kan innehålla spår av jordnötter och nötter (uppgift saknas), gäller Maja',
     ])
   })
 
@@ -240,7 +240,7 @@ describe('varningarForRatt', () => {
 
   it('räknar inte okända spår i en ingrediens som inga spår', () => {
     const v = varningarForRatt([{ ...ost, spar: ['notter'] }, { ...brod, spar: null }], [behov('Anna', { utan: ['notter', 'agg'] })])
-    expect(v.map((x) => x.text)).toEqual(['Kan innehålla spår av nötter, gäller Anna', 'Okänt om den kan innehålla spår av ägg, gäller Anna. Läs på förpackningen.'])
+    expect(v.map((x) => x.text)).toEqual(['Kan innehålla spår av nötter, gäller Anna', 'Kan innehålla spår av ägg (uppgift saknas), gäller Anna'])
     expect(varningarForRatt([ost, brod], [behov('Anna', { utan: ['notter'] })])).toEqual([])
   })
 

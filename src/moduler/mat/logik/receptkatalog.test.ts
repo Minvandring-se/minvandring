@@ -45,7 +45,7 @@ describe('kost och allergener i ett recept', () => {
     expect(varningarForRatt(kostdelar({ ingredienser: [kand] }), maja)).toEqual([])
     for (const okand of [ing(2, 'Bars', { varukatalog: { ...vara, spar: null } }), mjolk]) {
       expect(kostForRecept(kostdelar({ ingredienser: [kand, okand] })).spar).toBeNull()
-      expect(varningarForRatt(kostdelar({ ingredienser: [kand, okand] }), maja).map((v) => v.text)).toEqual(['Okänt om den kan innehålla spår av nötter, gäller Maja. Läs på förpackningen.'])
+      expect(varningarForRatt(kostdelar({ ingredienser: [kand, okand] }), maja).map((v) => v.text)).toEqual(['Kan innehålla spår av nötter (uppgift saknas), gäller Maja'])
     }
   })
 
