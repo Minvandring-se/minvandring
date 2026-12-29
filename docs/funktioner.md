@@ -38,7 +38,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Egna kök i förrådet: kök med eget namn av saker ur förrådet (samma sak i flera kök), vikten för hela köket, och köket i packlistan där delar går att bocka ur för turen | Finns |
 | Önskelista, utlånat och pensionerat i förrådet | Senare |
 | Köpt, skick, turer och pris per natt för en sak | Senare |
-| Utrustningskatalog: sök och kategorifilter (`/utrustning`) | Finns |
+| Utrustningskatalog: sök (även på vardagsord som regnjacka), kategorifilter och sortering med lättast först (`/utrustning`) | Finns |
 | Filter för Livsmedel och Butiksvaror: flera grupper eller kategorier, Mycket energi (minst 400 kcal per 100 g), Mycket protein (minst 15 g), Torrt (högst 15 g vatten, bara livsmedel), Kost och allergener, märke (varor), Bara favoriter och sortering | Finns (`?grupp=`, `?bra=`, `?favoriter=1`, `?ordning=`). Gränserna står i `src/moduler/mat/logik/naringsfilter.ts` |
 | Källor: Livsmedelsverket (CC BY 4.0) på en egen sida, eftersom vyerna för livsmedel inte visar källan. Påsarna visar sin källa i vyn | Finns (`/kallor`, länkad från sidfoten) |
 | Detaljvyn: en produkt, en sak i förrådet, en påse och ett av MinVandrings recept öppnas i samma vy, ett ark i mobil och en panel från höger på dator, där man kan bläddra mellan korten | Finns (`?produkt=`, `?sak=`, `?pase=`, `?recept=`). Produkter och påsar har inga bilder än, så de visar kategorins ikon |

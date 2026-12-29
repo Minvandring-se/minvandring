@@ -1,47 +1,11 @@
-// Sökningen i produktkatalogen: vilka ord som söks, filtret till databasen, ordningen på träffarna
+// Träfflistan i produktkatalogen: ordningen på träffarna, modellerna de slås ihop till
 // och hur en träff blir en sak i förrådet. Rena funktioner utan databas.
-import { KATEGORIER, MAX_NAMN, arKategori, forvaldTyp, kategoriForUnder, type Forval, type SakVarden, type UnderkategoriNyckel } from './forrad'
+import { MAX_NAMN, arKategori, forvaldTyp, kategoriForUnder, type Forval, type SakVarden, type UnderkategoriNyckel } from './forrad'
 import { arKlader } from './produktegenskaper'
 import { konEtikett, utanKon } from './kladstorlek'
 import type { Modellval, Produkt } from '@/lib/typer'
 import { uppraknade } from '@/lib/texter'
-import { ord } from '@/lib/sok'
-
-/** Kortaste söktexten som ger en sökning. */
-export const MIN_SOKLANGD = 2
-const MAX_ORD = 5
-
-/**
- * Orden i söktexten, med små bokstäver. Allt som inte är bokstäver eller siffror delar upp texten,
- * så "X-Mid 1" blir x, mid och 1. Då kan inget i texten ändra filtret till databasen.
- */
-export function sokord(text: string): string[] {
-  return ord(text).slice(0, MAX_ORD)
-}
-
-/** Räcker texten för att söka? */
-export function gArAttSoka(text: string): boolean {
-  return sokord(text).join('').length >= MIN_SOKLANGD
-}
-
-/** Underkategorier vars namn, eller huvudkategorins namn, innehåller ordet. "tält" ger tält, och "sova" ger sovsäck och liggunderlag. */
-function underkategorierFor(ord: string): string[] {
-  if (ord.length < 3) return []
-  return KATEGORIER.flatMap((k) =>
-    k.etikett.toLowerCase().includes(ord) ? k.under.map((u) => u.nyckel) : k.under.filter((u) => u.etikett.toLowerCase().includes(ord)).map((u) => u.nyckel),
-  )
-}
-
-/**
- * Filtret för ett sökord, i PostgREST:s or-format: ordet ska finnas i märket, modellen eller versionen,
- * eller vara namnet på produktens kategori. Varje ord i söktexten ger ett eget filter, och alla ska stämma.
- */
-export function sokfilter(ord: string): string {
-  const delar = [`marke.ilike.%${ord}%`, `modell.ilike.%${ord}%`, `version.ilike.%${ord}%`]
-  const under = underkategorierFor(ord)
-  if (under.length) delar.push(`underkategori.in.(${under.join(',')})`)
-  return delar.join(',')
-}
+import { sokord } from './katalogsokning'
 
 /** "Hilleberg Akto". Versionen visas för sig i träfflistan. */
 export function produktnamn(p: Pick<Produkt, 'marke' | 'modell'>): string {
@@ -169,14 +133,21 @@ export function markenMedAntal(modeller: Modell[]): Marke[] {
 }
 
 /**
- * Texten när katalogen inte har några träffar. Med söktext är det sökningen som inte matchar, annars är
- * kategorin eller underkategorin tom.
+ * Texten när en vald kategori eller underkategori är tom i katalogen. En sökning utan träffar har IngaTraffar.
  */
-export function ingaTraffarText(val: { harText: boolean; kategori: string; underkategori: string }): string {
-  if (val.harText) return 'Inga produkter matchar din sökning.'
+export function ingaTraffarText(val: { kategori: string; underkategori: string }): string {
   if (val.underkategori) return 'Inga produkter i katalogen i den här underkategorin än.'
   if (val.kategori) return 'Inga produkter i katalogen i den här kategorin än.'
   return 'Inga produkter matchar din sökning.'
+}
+
+export type Sortering = 'traff' | 'lattast'
+
+/** Modellerna i vald ordning. Lättast först går efter den lättaste storleken, och modeller utan vikt står sist. */
+export function sorteraModeller<P extends Produkt>(modeller: readonly Modell<P>[], sortering: Sortering): Modell<P>[] {
+  if (sortering === 'traff') return [...modeller]
+  const vikt = (m: Modell<P>) => m.varianter[0].packvikt_g ?? Number.MAX_VALUE
+  return [...modeller].sort((a, b) => vikt(a) - vikt(b))
 }
 
 /** En version som inte är en storlek att välja mellan, till exempel "One Size". */

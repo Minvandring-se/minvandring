@@ -2,6 +2,7 @@ import { Check, ChevronDown, History, Plus } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { TomtLage } from '@/components/app/TomtLage'
+import { IngaTraffar } from '@/moduler/utrustning/komponenter/IngaTraffar'
 import { Kategoriikon } from '@/moduler/utrustning/komponenter/Kategoriikon'
 import { Laddfel } from '@/components/app/Laddfel'
 import { FranTur } from '@/moduler/utrustning/komponenter/FranTur'
@@ -15,13 +16,10 @@ import { Select } from '@/components/ui/select'
 import { KATEGORIER, arKategori, arUnderkategori, katalogvikt, kategoriFor, underkategoriFor, underkategorierFor, type KategoriNyckel, type SaknadGrundsak, type UnderkategoriNyckel } from '@/moduler/utrustning/logik/forrad'
 import {
   antalText,
-  gArAttSoka,
   grupperaModeller,
   markenMedAntal,
   produktnamn,
   sakFranProdukt,
-  sokfilter,
-  sokord,
   sorteraTraffar,
   variantnamn,
   varianterEfterModellval,
@@ -29,6 +27,7 @@ import {
   type Marke,
   type Modell,
 } from '@/moduler/utrustning/logik/produktsok'
+import { gArAttSoka, sokfilter, type Sokforslag } from '@/moduler/utrustning/logik/katalogsokning'
 import { KOKVARMARE } from '@/moduler/utrustning/logik/kokkarl'
 import { allaSidor } from '@/lib/allaSidor'
 import { supabase } from '@/lib/supabase'
@@ -138,7 +137,7 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
       if (kategori) fraga = fraga.eq('kategori', kategori)
       if (kategori && underkategori) fraga = fraga.eq('underkategori', underkategori)
       if (marke) fraga = fraga.eq('marke', marke)
-      if (harText) for (const ord of sokord(text)) fraga = fraga.or(sokfilter(ord))
+      if (harText) for (const filter of sokfilter(text)) fraga = fraga.or(filter)
       const { data, error } = await fraga.order('marke').order('modell')
       if (avbruten) return
       const produkter = (data as Produkt[] | null) ?? []
@@ -345,7 +344,18 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
         sokbar={sokbar}
         aktuellt={aktuellt}
         modeller={modeller}
-        tomText={harText ? 'Inga produkter matchar din sökning.' : `Katalogen har inga produkter i ${valdEtikett} än.`}
+        sok={harText ? text : null}
+        kategoriVald={kategori !== ''}
+        // Den valda kategorin är låst när man väljer en sak till något annat, och då finns inget annat att söka i.
+        onForslag={
+          onValjBefintlig
+            ? undefined
+            : (f) => {
+                setText(f.text)
+                bytKategori('')
+              }
+        }
+        tomText={`Katalogen har inga produkter i ${valdEtikett} än.`}
         utfalld={utfalld}
         setUtfalld={setUtfalld}
         finnsRedan={finnsRedan}
@@ -376,6 +386,9 @@ function Traffar({
   sokbar,
   aktuellt,
   modeller,
+  sok,
+  kategoriVald,
+  onForslag,
   tomText,
   utfalld,
   setUtfalld,
@@ -388,6 +401,10 @@ function Traffar({
   sokbar: boolean
   aktuellt: Lage
   modeller: Modell[] | null
+  /** Söktexten, eller null när man bara har valt en kategori. */
+  sok: string | null
+  kategoriVald: boolean
+  onForslag?: (f: Sokforslag) => void
   tomText: string
   utfalld: string | null
   setUtfalld: (f: (u: string | null) => string | null) => void
@@ -407,7 +424,7 @@ function Traffar({
         )}
         {aktuellt && 'fel' in aktuellt && <Laddfel vad="produkterna" />}
         {/* "Inga produkter matchar" sägs bara när man har sökt. En kategori utan produkter är något annat. */}
-        {modeller?.length === 0 && <TomtLage kompakt text={tomText} />}
+        {modeller?.length === 0 && (sok ? <IngaTraffar sok={sok} kategoriVald={kategoriVald} onForslag={onForslag} /> : <TomtLage kompakt text={tomText} />)}
         {modeller && modeller.length > 0 && (
           <p id={`${id}-antal`} className="font-medium text-foreground">
             {antalText(modeller.length)}
