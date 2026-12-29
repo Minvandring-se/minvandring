@@ -16,6 +16,7 @@ Packlistan i turen och vikten, och Packlistor: egna mallar och MinVandrings fär
 
 - `logik/vikt.ts`: `packvikter`, `startvikter`, `basPerKategori` och `radvikt`, alltså basvikt, förbrukning och total startvikt per deltagare.
 - `logik/packlista.ts`: vem som bär en rad (`viktrader`, `statusKarta`, `packat`), `dubbletter`, `detSomSaknas` (bandet överst i listan, `komponenter/Saknasrad.tsx`), `behovstext` (raden Det gruppen behöver under listan), `bandvikt` (vikten i kategoribandet) och `packradFranSak`.
+- `komponenter/BorjaMedTyngsta.tsx` och `borjaMed` i `logik/packlista.ts`: ryggsäck, sovsäck och liggunderlag att välja överst i Planera tills något man bär har en vikt, i stället för "minst 0 g".
 - `logik/packmallar.ts`: att spara och använda en mall (`tolkaMallnamn`, `mallraderFranForrad`).
 - `logik/startmallar.ts`: MinVandrings färdiga listor (`STARTMALLAR`, `startmallTillPackrader`).
 - `logik/alltidMed.ts`: Alltid med, `privataVikter` och `medPrivatVikt`. Listan under Inställningar är `komponenter/AlltidMedLista.tsx`, och gruppen i packlistan `komponenter/AlltidMedIPacklistan.tsx`.

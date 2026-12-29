@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Segmentval } from '@/components/ui/segmentval'
 import { Select } from '@/components/ui/select'
 import { AlltidMedIPacklistan } from '@/moduler/packning/komponenter/AlltidMedIPacklistan'
+import { BorjaMedTyngsta } from '@/moduler/packning/komponenter/BorjaMedTyngsta'
 import { Kategoriband } from '@/moduler/packning/komponenter/Kategoriband'
 import { MinListaInbjudan } from '@/moduler/packning/komponenter/MinLista'
 import { Merrader, type Merrad } from '@/moduler/packning/komponenter/Merrader'
@@ -14,7 +15,7 @@ import { Packsummering } from '@/moduler/packning/komponenter/Packsummering'
 import { Viktuppgifter, type Matlage, type Personvikt } from '@/moduler/packning/komponenter/ViktPanel'
 import { Saknasrad } from '@/moduler/packning/komponenter/Saknasrad'
 import type { AlltidMedSak } from '@/moduler/packning/logik/alltidMed'
-import { antalstext, attPacka, bandvikt, behoverInte, filtrera, minaVal, perKategori, tolkaPackordning, tyngstForst, type Packfilter, type Packordning, type Saknas } from '@/moduler/packning/logik/packlista'
+import { antalstext, attPacka, bandvikt, behoverInte, borjaMed, filtrera, minaVal, perKategori, tolkaPackordning, tyngstForst, type Packfilter, type Packordning, type Saknas } from '@/moduler/packning/logik/packlista'
 import type { DeltagareRad, PackradRad, PackstatusRad } from '@/lib/typer'
 import { cn } from '@/lib/utils'
 
@@ -95,6 +96,11 @@ export function PlaneraVy({
   // Den som har gått med och inte har något eget i listan än kan lägga in sin egen packlista.
   const bjudInLista = !agare && mittId !== null && !utanNat && val?.valda === 0 && behovsInte.length === 0 && !rader.some((r) => r.bars_av === mittId)
 
+  // Innan jag har valt något säger startvikten inget, så då står det vad man kan börja med. Finns någon vikt att visa, till
+  // exempel de andras eller matens, står den kvar.
+  const borja = utanNat || bjudInLista ? [] : borjaMed(rader, status, mittId)
+  const baraBorja = borja.length > 0 && personvikter.every((p) => p.vikt.start === 0)
+
   const packrad = (r: PackradRad, className?: string) => (
     <Packrad key={r.id} rad={r} mittId={mittId} status={status} namn={namn} bararMitt={filter === 'min'} onOppna={() => onOppnaRad(r)} className={className} />
   )
@@ -115,9 +121,14 @@ export function PlaneraVy({
   return (
     <>
       {/* På breda skärmar står vikten bredvid listan, och Lägg till på listans egen rad. */}
+      {borja.length > 0 && !bred && (
+        <section aria-label="Börja med det tyngsta" className="rounded-yta border border-border bg-card p-4 sm:px-6">
+          <BorjaMedTyngsta rader={borja} onOppna={onOppnaRad} />
+        </section>
+      )}
       {rader.length > 0 && !bred && (
         <div className="flex items-center justify-between gap-3">
-          {visaVikt ? <Packsummering person={personvikter[0]} mat={matinfo.mat} onOppna={onVisaVikt} /> : <span />}
+          {visaVikt && !baraBorja ? <Packsummering person={personvikter[0]} mat={matinfo.mat} onOppna={onVisaVikt} /> : <span />}
           {laggTill}
         </div>
       )}
@@ -207,8 +218,11 @@ export function PlaneraVy({
 
         {visaVikt && bred && (
           <aside aria-label="Startvikt" className="sticky top-[4.75rem] max-h-[calc(100dvh-6rem)] w-72 shrink-0 tunn-scroll overflow-y-auto rounded-yta border border-border bg-card p-5">
-            <h2 className="pb-3 text-xl">Startvikt</h2>
-            <Viktuppgifter personer={personvikter} {...matinfo} onOppnaRad={onOppnaRad} />
+            <h2 className={baraBorja ? 'sr-only' : 'pb-3 text-xl'}>Startvikt</h2>
+            <div className="space-y-5">
+              {borja.length > 0 && <BorjaMedTyngsta rader={borja} onOppna={onOppnaRad} />}
+              {!baraBorja && <Viktuppgifter personer={personvikter} {...matinfo} onOppnaRad={onOppnaRad} />}
+            </div>
           </aside>
         )}
       </div>

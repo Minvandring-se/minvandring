@@ -48,6 +48,8 @@ export function DinVikt({ turId, lage, matnot, className }: Props & { turId: str
       {lage.lage === 'fel' && <Laddfel vad="packlistan" onForsokIgen={lage.laddaOm} />}
       {lage.lage === 'klar' && (lage.data === null || (lage.data.vikt.start === 0 && lage.data.vikt.saknas === 0) ? (
         <TomtLage kompakt text="Du bär inget i packlistan än. Lägg till det du tar med, så räknas din vikt här." />
+      ) : lage.data.vikt.start === 0 && !matnot ? (
+        <TomtLage kompakt text="Din vikt räknas när du har valt dina egna saker. Börja med det som brukar väga mest." />
       ) : (
         <DinViktInnehall vikt={lage.data} matnot={matnot} />
       ))}
@@ -132,7 +134,7 @@ function PersonStaplar({ personer, matnot }: { personer: readonly Personstapel[]
         <div key={p.id} className="space-y-1.5">
           <div className="flex justify-between gap-3 text-sm">
             <span className="min-w-0 break-words">{p.namn}</span>
-            <span className="shrink-0 text-right font-semibold tabular-nums">{viktMedLuckor(p.startG, p.saknas, formateraVikt)}</span>
+            <span className="shrink-0 text-right font-semibold tabular-nums">{p.startG === 0 && p.saknas > 0 ? vikterSaknas(p.saknas) : viktMedLuckor(p.startG, p.saknas, formateraVikt)}</span>
           </div>
           <Framsteg varde={tyngst > 0 ? p.startG / tyngst : 0} etikett={`Startvikt för ${p.namn}`} fargKlass={['bg-primary', 'bg-illustration', 'bg-illustration/50'][Math.min(i, 2)]} />
         </div>

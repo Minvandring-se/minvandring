@@ -22,6 +22,7 @@ import { antalstext,
   perKategori,
   somPackar,
   statusKarta,
+  borjaMed,
   minaVal,
   vantarPaMig,
   utanBarare,
@@ -395,6 +396,36 @@ describe('gruppens förslag', () => {
   it('utan sådana rader finns inget att räkna', () => {
     expect(minaVal([talt], statusKarta([]), 'anna')).toBeNull()
     expect(minaVal([sovsack], statusKarta([]), null)).toBeNull()
+  })
+})
+
+describe('borjaMed', () => {
+  const alla = (namn: string, underkategori: string) => rad({ namn, underkategori, alla: true })
+  const under = alla('Liggunderlag', 'liggunderlag')
+  const sack = alla('Sovsäck', 'sovsack')
+  const rygg = alla('Ryggsäck', 'ryggsack')
+  const mossa = alla('Mössa', 'huvudbonad')
+  const talt = rad({ namn: 'Tält', underkategori: 'talt', gemensam: true, vikt_g: 2400, bars_av: 'oscar' })
+  const lista = [mossa, under, sack, rygg, talt]
+
+  it('ger ryggsäcken, sovsäcken och liggunderlaget innan jag har valt något, också när någon annan har en vikt', () => {
+    expect(borjaMed(lista, statusKarta([]), 'anna')).toEqual([rygg, sack, under])
+    expect(borjaMed(lista, statusKarta([bock(sack, 'oscar', { namn: 'Helags', vikt_g: 980 })]), 'anna')).toEqual([rygg, sack, under])
+  })
+
+  it('är tom så fort något jag bär har en vikt, också 0 g', () => {
+    expect(borjaMed(lista, statusKarta([bock(mossa, 'anna', { namn: 'Min mössa', vikt_g: 0 })]), 'anna')).toEqual([])
+    expect(borjaMed(lista, statusKarta([]), 'oscar')).toEqual([])
+  })
+
+  it('tar inte med det jag inte behöver eller har valt utan vikt', () => {
+    const status = statusKarta([bock(rygg, 'anna', { behovs_inte: true }), bock(sack, 'anna', { namn: 'Gammal sovsäck' })])
+    expect(borjaMed(lista, status, 'anna')).toEqual([under])
+  })
+
+  it('är tom för den som inte är med i turen och när listan saknar de sakerna', () => {
+    expect(borjaMed(lista, statusKarta([]), null)).toEqual([])
+    expect(borjaMed([mossa], statusKarta([]), 'anna')).toEqual([])
   })
 })
 
