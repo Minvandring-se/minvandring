@@ -30,7 +30,7 @@ import type { Kostinfo } from '@/moduler/mat/logik/kost'
 import { kostinfoForVara } from '@/moduler/mat/logik/varukatalog'
 import { kostForNamngivetLivsmedel } from '@/moduler/mat/logik/livsmedelsgrupper'
 import { atareFor, bararval, dagarUtanforTuren, dagssummor, MALTIDER, maltidsrutaId, matdagar, matstatus, matsummering, platsText, rattPerPortion, ratterSomSaknar, saknadeMaltider, saknasPerPerson, turlage, type Matdag as Dag, type Matstatus } from '@/moduler/mat/logik/mat'
-import { barradUtanBarare, kortaNamn, kortnamn, kortDatum, tolkaVisa, rutnyckel, statusdelar, utfallningsnyckel, type Personbehov, type Statusmal } from '@/moduler/mat/logik/matsedel'
+import { barradUtanBarare, kortaNamn, kortnamn, kortDatum, tolkaVisa, rutnyckel, statusdelar, turkost, utfallningsnyckel, type Personbehov, type Statusmal } from '@/moduler/mat/logik/matsedel'
 import { dagensDatum } from '@/lib/datum'
 import { handlingslista, inkopsraknare, matviktPerBarare, onodigaKop, type Handlarad } from '@/moduler/mat/logik/handlingslista'
 import { personfarger } from '@/lib/personfarg'
@@ -268,8 +268,24 @@ function Matplanvy({ plan, dagar, laddaOm, planerade }: { plan: Matplan; dagar: 
     setSok(p, { replace: true, state })
   }
 
+  /** Till Snacks och basvaror: under dagarna på datorn, och den egna knappen bland dagarna i mobilen. */
+  function visaSnacks() {
+    const p = new URLSearchParams(sok)
+    p.set('dag', 'turen')
+    setSok(p, { replace: true, state })
+    // Två bildrutor senare, när mobilen har bytt till Snacks.
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        const el = document.querySelector<HTMLElement>('[data-snacks]')
+        el?.scrollIntoView({ block: 'center' })
+        el?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true })
+      }),
+    )
+  }
+
   function gaTill(mal: Statusmal) {
     if (mal.typ === 'inkop') bytDel('inkop')
+    else if (mal.typ === 'turen') visaSnacks()
     else if (mal.typ === 'kostbehov') setVisaKost((n) => n + 1)
     else if (mal.typ === 'maltid') {
       setMarkerad(mal.rattId ? (m) => ({ nyckel: utfallningsnyckel(mal.dag, mal.maltid, mal.rattId!), n: (m?.n ?? 0) + 1 }) : null)
@@ -363,6 +379,7 @@ function Matplanvy({ plan, dagar, laddaOm, planerade }: { plan: Matplan; dagar: 
               data,
               {
                 attKopa,
+                turmat: plan.turmat,
                 // Samma rader som Ingen bär än i Vem bär maten, med reservdagarna och Hela turen.
                 utanBarare: ingenBar(plan, dagar).length,
                 egnaKostbehovSaknas: !!jag && kanAndraKostbehov({ typ: jag.typ, userId: jag.user_id }, mittUserId) && !plan.kostbehov.some((k) => k.deltagare_id === jag.id),
@@ -509,6 +526,7 @@ function Matplanvy({ plan, dagar, laddaOm, planerade }: { plan: Matplan; dagar: 
           barsAv={bararval(vemTur)}
           atare={plan.atare.filter((a) => a.maltid_id === vemTur.id).map((a) => a.deltagare_id)}
           lage={turlage(vemTur)}
+          varningar={turkost(vemTur, data, data.visa).varningar}
           onStang={() => setVemTur(null)}
           onAndra={() => {
             setVemTur(null)

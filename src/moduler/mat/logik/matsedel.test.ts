@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { Kostinfo } from './kost'
 import { handlingslista, matviktPerBarare } from './handlingslista'
 import { matdagar, type Matdata } from './mat'
 import {
@@ -24,12 +25,13 @@ import {
   saknarMat,
   statusdelar,
   tolkaRutnyckel,
+  turkost,
   varningarForRad,
   type Personbehov,
   type Rattuppslag,
   type Underlag,
 } from './matsedel'
-import type { Maltid, Maltidsrad, Matatare, Matprodukt, Ratt } from '@/lib/typer'
+import type { Maltid, Maltidsrad, Matatare, Matprodukt, Ratt, Turmatrad } from '@/lib/typer'
 
 // Exempelturen: Oscar (glutenfri), Adde, Ebba och Mammuri.
 const personer = [
@@ -352,5 +354,44 @@ describe('personfiltret', () => {
     expect(tolkaVisa(null, '1', personer, null)).toBeNull()
     expect(tolkaVisa('borta', null, personer, 'o')).toBeNull()
     expect(tolkaVisa(null, null, personer, 'o')).toBeNull()
+  })
+})
+
+describe('kosten i Snacks och basvaror', () => {
+  const ebba: Personbehov = { deltagare_id: 'e', namn: 'Ebba', vegetarisk: false, vegansk: false, utan: ['notter'] }
+  const info = (allergener: Kostinfo['allergener'], o: Partial<Kostinfo> = {}): Kostinfo => ({ vegetarisk: true, vegansk: true, glutenfri: true, laktosfri: true, allergener, spar: [], ...o })
+  const saker = [ratt('notter', 'Nötter'), ratt('choklad', 'Choklad'), ratt('bar', 'Bar'), ratt('russin', 'Russin')]
+  const u: Underlag = {
+    maltider: [],
+    atare: [],
+    // Nötter utan märke är bara delvis kända, chokladen är okänd, baren har spår och russinen är helt kända.
+    uppslag: { ratter: new Map(saker.map((r) => [r.id, r])), pasar, kost: new Map([['notter', [info(['notter'], { delvis: true })]], ['choklad', [null]], ['bar', [info([], { spar: ['notter'] })]], ['russin', [info([])]]]) },
+    behov: [ebba],
+    personer,
+  }
+  const sak = (ratt_id: string): Turmatrad => ({ id: `t-${ratt_id}`, ratt_id, sortering: 0, delas: true })
+  const barA: Matatare[] = [{ maltid_id: 't-notter', deltagare_id: 'a' }]
+  const status = (und: Underlag, ...turmat: Turmatrad[]) =>
+    statusdelar([], und, { attKopa: 0, utanBarare: 0, egnaKostbehovSaknas: false, turmat }, () => null)
+
+  it('varnar i rost bara för det som säkert inte passar', () => {
+    const notter = turkost(sak('notter'), u, null)
+    expect(notter.varningar[0]).toEqual({ text: 'Innehåller nötter, passar inte Ebba', okand: false })
+    expect(notter.kort?.dampad).toBe(false)
+    expect(turkost(sak('choklad'), u, null).kort).toEqual({ text: 'Kost okänd', dampad: true })
+    expect(turkost(sak('bar'), u, null).kort).toEqual({ text: 'Kan ha spår', dampad: true })
+    expect(turkost(sak('russin'), u, null)).toEqual({ kort: null, varningar: [] })
+  })
+
+  it('gäller bara dem som äter saken och den valda i personfiltret', () => {
+    expect(turkost(sak('notter'), { ...u, atare: barA }, null).varningar).toEqual([])
+    expect(turkost(sak('notter'), u, 'a').varningar).toEqual([])
+    expect(turkost(sak('notter'), u, 'e').varningar).not.toEqual([])
+  })
+
+  it('står i statusraden bara när något säkert inte passar', () => {
+    expect(status(u, sak('notter'), sak('choklad'), sak('bar'))).toEqual([{ nyckel: 'snacks', text: '1 sak i Snacks och basvaror passar inte Ebba', mal: { typ: 'turen' } }])
+    expect(status(u, sak('choklad'), sak('bar'))).toEqual([])
+    expect(status({ ...u, atare: barA }, sak('notter'))).toEqual([])
   })
 })
