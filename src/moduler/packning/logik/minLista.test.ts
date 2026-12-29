@@ -73,10 +73,10 @@ describe('forslagFranMinLista', () => {
 
 it('minListaAttSpara ändrar bara mina val och lägger till rader som jag bär', () => {
   const s = statusKarta([status('a', { packad: true })])
-  const f = forslagFranMinLista([min('1', 'Marmot Helium', 'sova', 'sovsack', { sak_id: 's1', vikt_g: 960 }), min('2', 'Kudde', 'sova', 'kudde', { sak_id: 's2' })], [grupp('a', 'Sovsäck', 'sova', 'sovsack')], s, 'jag')
+  const f = forslagFranMinLista([min('1', 'Marmot Helium', 'sova', 'sovsack', { sak_id: 's1', vikt_g: 960, kopierad: { vikt_g: 960, storlek: null } }), min('2', 'Kudde', 'sova', 'kudde', { sak_id: 's2' })], [grupp('a', 'Sovsäck', 'sova', 'sovsack')], s, 'jag')
   const ut = minListaAttSpara(f, 't', 'jag', s, 7, () => 'ny')
   expect(ut.modeller).toEqual([{ packrad_id: 'a', deltagare_id: 'jag', tur_id: 't', packad: true, namn: 'Marmot Helium', vikt_g: 960, produkt_id: null }])
-  expect(ut.kopplingar).toEqual([{ packrad_id: 'a', tur_id: 't', sak_id: 's1' }])
+  expect(ut.kopplingar).toEqual([{ packrad_id: 'a', tur_id: 't', sak_id: 's1', kopierad: { vikt_g: 960, storlek: null } }])
   expect(ut.nya.rader).toEqual([expect.objectContaining({ id: 'ny', namn: 'Kudde', bars_av: 'jag', alla: false, sortering: 8 })])
   expect(ut.nya.kopplingar).toEqual([{ packrad_id: 'ny', tur_id: 't', sak_id: 's2' }])
 })
