@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lagesrad, lasPacklage, sparaPacklage, valtLage } from './packlage'
+import { dagsAttPacka, lagesrad, lasPacklage, sparaPacklage, valtLage } from './packlage'
 
 function minne() {
   const m = new Map<string, string>()
@@ -32,6 +32,21 @@ describe('Planera eller Packa', () => {
     sparaPacklage(lagring, 'a', 'planera')
     expect(lasPacklage(lagring, 'a')).toBeNull()
     expect(storlek()).toBe(0)
+  })
+
+  it('öppnar Packa när det är dags att packa, om man inte har valt något annat', () => {
+    expect(valtLage(null, '', null, true)).toBe('packa')
+    expect(valtLage(null, '', 'planera', true)).toBe('planera')
+    expect(valtLage('planera', '', null, true)).toBe('planera')
+    expect(valtLage(null, '#vem-bar-maten', null, true)).toBe('planera')
+    const { lagring } = minne()
+    sparaPacklage(lagring, 'a', 'planera', true)
+    expect(valtLage(null, '', lasPacklage(lagring, 'a'), true)).toBe('planera')
+  })
+
+  it('är dags att packa från två dagar före till och med avresedagen', () => {
+    expect(['2027-07-02', '2027-07-03', '2027-07-04', '2027-07-05', '2027-07-06'].map((idag) => dagsAttPacka('2027-07-05', idag))).toEqual([false, true, true, true, false])
+    expect(dagsAttPacka(null, '2027-07-05')).toBe(false)
   })
 
   it('klarar sig utan lagring', () => {

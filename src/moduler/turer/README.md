@@ -26,7 +26,7 @@ Turen själv: Mina turer, att skapa en tur, turens ram med flikarna, översikten
 - `logik/ledvag.ts`, `logik/ledplan.ts`, `logik/ledfakta.ts`, `hookar/useLedplan.ts` och `komponenter/Ledplanering.tsx`: Planera efter leden. `ledvag` lägger ihop ledens bitar ur kartlagret till en väg från ena änden till den andra, med stugorna och tältplatserna efter hur långt de ligger. `ledplan` delar en sträcka på dagar och gör raderna som sparas. `ledfakta` är det som är skrivet för hand med källa: ändarnas namn, båtar och bussar, och områden med egna regler för tältning. Turen sparar bara namn, km, boende och ledens namn (`etapper.led`), och `useLedlinjer` räknar fram dagarnas linjer när kartan visas (Etapper, översikten, färdplanen och vädret).
 - `logik/inbjudan.ts` och `logik/nytur.ts`: inbjudningslänken och att skapa en tur.
 - `logik/oversikt.ts`: `viktPerDeltagare` för översikten.
-- `logik/nastaSteg.ts`: `nastaSteg`, turens nästa steg överst på översikten.
+- `logik/nastaSteg.ts`: `nastaSteg`, turens nästa steg överst på översikten. Packningen står först sista veckan före avresan (`arPackvecka`).
 - `logik/nytur.ts`: `tolkaNar` och `tolkaNyTur`, datum och vandringsdagar som kan stå samtidigt (Ny tur och `komponenter/AndraTurPanel.tsx`: Ändra i turens huvud med `?andra=1` och Välj datum i Nästa steg med `?datum=1`, båda visas av `TurRam`). Fälten är `komponenter/NarFalt.tsx`.
 - `logik/turdelar.ts`: turens delar, `BYGGDA_TURDELAR` för flikraden och `KOMMANDE` för Det här kommer längst ner på översikten.
 - `komponenter/turKontext.ts`: `useTur`, turen och deltagarna för flikarna i ramen, också i packning och mat.

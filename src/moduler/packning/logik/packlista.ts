@@ -157,7 +157,7 @@ function forslagKort(forslag: readonly Forslag[]): string {
 
 // ─── Listan ───────────────────────────────────────────────────────────────────
 
-type Statuskarta = ReadonlyMap<string, PackstatusRad>
+type Statuskarta = ReadonlyMap<string, Pick<PackstatusRad, 'packad' | 'behovs_inte'>>
 
 /** Har personen sagt att hen inte behöver saken? Gäller bara rader alla har var sin av. */
 export function behoverInte(rad: Pick<PackradRad, 'id' | 'alla'>, status: Statuskarta | undefined, deltagareId: string): boolean {
@@ -244,7 +244,7 @@ export function tyngstForst(rader: readonly PackradRad[], status: ReadonlyMap<st
 }
 
 /** Bockarna med packrad och deltagare som nyckel. */
-export function statusKarta(status: readonly PackstatusRad[]): Map<string, PackstatusRad> {
+export function statusKarta<T extends Pick<PackstatusRad, 'packrad_id' | 'deltagare_id'>>(status: readonly T[]): Map<string, T> {
   return new Map(status.map((s) => [statusnyckel(s.packrad_id, s.deltagare_id), s]))
 }
 
@@ -253,7 +253,7 @@ export function statusnyckel(packradId: string, deltagareId: string): string {
 }
 
 /** De som ska bocka av raden: alla personer som behöver den på en rad som alla ska ha, annars den som bär den. */
-export function somPackar(rad: PackradRad, deltagare: readonly { id: string; typ: 'person' | 'hund' }[], status?: Statuskarta): string[] {
+export function somPackar(rad: Pick<PackradRad, 'id' | 'alla' | 'bars_av'>, deltagare: readonly { id: string; typ: 'person' | 'hund' }[], status?: Statuskarta): string[] {
   if (rad.alla) return deltagare.filter((d) => d.typ === 'person' && !behoverInte(rad, status, d.id)).map((d) => d.id)
   return rad.bars_av ? [rad.bars_av] : []
 }
@@ -265,8 +265,8 @@ export function attPacka(rader: readonly PackradRad[], deltagareId: string, stat
 
 /** Hur mycket av det deltagaren ska packa som är packat. */
 export function packat(
-  rader: readonly PackradRad[],
-  status: ReadonlyMap<string, PackstatusRad>,
+  rader: readonly Pick<PackradRad, 'id' | 'med' | 'alla' | 'bars_av'>[],
+  status: Statuskarta,
   deltagare: { id: string; typ: 'person' | 'hund' },
 ): { packat: number; totalt: number } {
   const mina = rader.filter((r) => r.med && somPackar(r, [deltagare], status).includes(deltagare.id))
