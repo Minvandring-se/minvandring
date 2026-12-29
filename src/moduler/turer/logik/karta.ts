@@ -107,11 +107,24 @@ export function platsfraga(fran: string | null | undefined, startpunkt: string |
   return null
 }
 
+/** Var på leden en dag ligger, för höjderna och texterna. Km räknas i kartdatans ordning, som i public/osm/hojd. */
+export interface Dagslage {
+  led: string
+  /** Ledens hela längd i km. */
+  langd: number
+  fran: number
+  till: number
+  /** Hur långt från dagens början varje punkt i linjen ligger, i km. */
+  km: number[]
+  texter: { fran: string; till: string; text: string }[]
+}
+
 export interface Dagslinje {
   dag: Etappdag
   linje: Punkt[]
   /** Linjen är räknad ur kartlagret (OpenStreetMap) och inte ritad i turen. Då ska källan stå på kartan. */
   efterLed?: true
+  lage?: Dagslage
 }
 
 /** Dagarna som har en ritad linje, i dagarnas ordning. */

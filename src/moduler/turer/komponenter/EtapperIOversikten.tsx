@@ -7,7 +7,7 @@ import { knappStil } from '@/components/ui/knappStil'
 import { Sektion } from '@/components/ui/sektion'
 import type { useEtapper } from '@/moduler/turer/hookar/useEtapper'
 import { dagensDatum } from '@/lib/datum'
-import { arPlanerad, etappdagar, etapprubrik, etappsumma, kanBokas, kmFran, kmText, nattText } from '@/moduler/turer/logik/etapper'
+import { arPlanerad, bokningslage, BOKNINGSTEXT, etappdagar, etapprubrik, etappsumma, kmFran, kmText, nattText } from '@/moduler/turer/logik/etapper'
 import { useLedlinjer } from '@/moduler/turer/hookar/useLedplan'
 import { allaDagslinjer, dagslinjer } from '@/moduler/turer/logik/karta'
 import { turdelAdress } from '@/moduler/turer/logik/turdelar'
@@ -73,6 +73,7 @@ export function EtapperIOversikten({ tur, kanAndra, etapper, className }: { tur:
             {dagar.map((d, i) => {
               const km = kmFran(d.etapp?.km)
               const natt = nattText(d.etapp)
+              const bokning = bokningslage(d.etapp)
               const datum = dagensDatum(tur.avresa, d.dag)
               return (
                 <li key={d.dag} className="grid grid-cols-[2.75rem_minmax(0,1fr)_auto] gap-3 py-2.5">
@@ -91,7 +92,7 @@ export function EtapperIOversikten({ tur, kanAndra, etapper, className }: { tur:
                     <p className="font-semibold break-words">{etapprubrik(d.etapp) ?? (arPlanerad(d.etapp) ? 'Utan plats' : 'Inte planerad')}</p>
                     <p className="mt-0.5 text-sm break-words text-muted-foreground">
                       {[datum, natt].filter(Boolean).join('. ')}
-                      {d.etapp && kanBokas(d.etapp.boende) && (d.etapp.bokad ? '. Bokad' : <span className="font-semibold text-accent-strong">. Inte bokad</span>)}
+                      {bokning && <span className={cn(bokning === 'inte-bokad' && 'font-semibold text-accent-strong')}>. {BOKNINGSTEXT[bokning]}</span>}
                     </p>
                   </div>
                   {km !== null ? <span className="shrink-0 text-sm font-semibold whitespace-nowrap tabular-nums">{kmText(km)}</span> : <span />}

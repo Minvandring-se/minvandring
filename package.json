@@ -20,7 +20,8 @@
     "receptbilder": "node scripts/receptbilder.mjs",
     "katalogbilder": "node scripts/katalogbilder.mjs",
     "ikoner": "node scripts/ikoner.mjs",
-    "kartlager": "node scripts/kartlager.mjs"
+    "kartlager": "node scripts/kartlager.mjs",
+    "ledhojder": "node scripts/ledhojder.mjs"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.3.0",

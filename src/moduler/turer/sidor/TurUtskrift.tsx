@@ -10,7 +10,7 @@ import { inteMed, privataVikter, useAlltidMed, useAlltidMedITur, usePacklista, u
 import { useTur } from '@/moduler/turer/komponenter/turKontext'
 import { useEtapper } from '@/moduler/turer/hookar/useEtapper'
 import { viktPerDeltagare } from '@/moduler/turer/logik/oversikt'
-import { etappdagar, etapprubrik, kanBokas, kmFran, kmText, nattText } from '@/moduler/turer/logik/etapper'
+import { bokningslage, BOKNINGSTEXT, etappdagar, etapprubrik, kmFran, kmText, nattText } from '@/moduler/turer/logik/etapper'
 import { turdelAdress } from '@/moduler/turer/logik/turdelar'
 import { datumIntervall } from '@/moduler/turer/logik/turlista'
 import { kostbehovPerPerson, matIHelaTuren, matPerDag, matradText, packPerPerson, startviktstext, utskriftsdatum, type Utskriftsrad } from '@/moduler/turer/logik/utskrift'
@@ -119,6 +119,7 @@ export function Etapper({ tur, etapper }: { tur: Tur; etapper: Etapp[] }) {
             const datum = efterTuren ? null : dagensDatum(tur.avresa, dag)
             const rubrik = etapprubrik(etapp)
             const natt = nattText(etapp)
+            const bokning = bokningslage(etapp)
             const km = kmFran(etapp?.km)
             return (
               <li key={dag} className="break-inside-avoid">
@@ -135,7 +136,7 @@ export function Etapper({ tur, etapper }: { tur: Tur; etapper: Etapp[] }) {
                     {natt && (
                       <p>
                         {natt}
-                        {etapp && kanBokas(etapp.boende) && !etapp.bokad && <span className="font-semibold"> · Inte bokad</span>}
+                        {bokning && bokning !== 'bokad' && <span className="font-semibold"> · {BOKNINGSTEXT[bokning]}</span>}
                       </p>
                     )}
                   </>

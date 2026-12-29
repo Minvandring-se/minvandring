@@ -254,3 +254,27 @@ describe('ortnamn', () => {
     ['Rogenstugan', 'Rogenstugan'],
   ])('%s blir %s', (namn, ort) => expect(ortnamn(namn)).toBe(ort))
 })
+
+describe('texterna och höjderna för en dag', () => {
+  const dag = (dag: number, fran: string, till: string, km: number) => ({ dag, efterTuren: false, etapp: { dag, fran, till, km, natt: null, led: 'Padjelantaleden', linje: null } as unknown as Etapp })
+
+  it('ger dagens läge på leden och texterna i den riktning man går', () => {
+    const plan = planFor('Padjelantaleden')
+    const [soder] = ledlinjerForDagar(plan, [dag(1, 'Stáloluokta', 'Låddejåhkå', 23)])
+    expect(soder.lage?.texter.map((t) => `${t.fran}-${t.till}`)).toEqual(['Stáloluokta-Árasluokta', 'Árasluokta-Låddejåhkå'])
+    const [norr] = ledlinjerForDagar(plan, [dag(1, 'Låddejåhkå', 'Stáloluokta', 23)])
+    expect(norr.lage?.texter.map((t) => `${t.fran}-${t.till}`)).toEqual(['Låddejåhkå-Árasluokta', 'Árasluokta-Stáloluokta'])
+    // Lägena räknas i kartdatans ordning, som höjderna, åt vilket håll man än går.
+    expect(soder.lage!.fran).toBeCloseTo(norr.lage!.till, 5)
+    expect(soder.lage!.km).toHaveLength(soder.linje.length)
+    expect(soder.lage!.km.at(-1)).toBeCloseTo(23, 0)
+  })
+
+  it('har en text för varje sträcka mellan två stugor på Kungsleden och Padjelantaleden', () => {
+    for (const namn of ['Kungsleden', 'Padjelantaleden']) {
+      const { texter, slut } = planFor(namn)
+      expect(texter, namn).toHaveLength(LEDFAKTA[namn].texter!.length)
+      expect(texter.every((t) => t.tillPos > t.franPos && t.fran !== t.till && t.tillPos <= slut)).toBe(true)
+    }
+  })
+})

@@ -50,7 +50,29 @@ Appen räknar fram en leds väg ur filerna när man trycker på Planera efter le
 
 Jämfört 2026-12-28: Kungsleden mot STF och Padjelantaleden mot Länsstyrelsen Norrbotten, etapp för etapp. Kartan ger oftast någon kilometer kortare än källorna. Höga Kusten-leden är 136 km på kartan och 129 km enligt Höga Kusten Turism, och Södra Kungsleden 346 km mot ungefär 350 km. För de två är bara hela längden jämförd.
 
+## Höjderna och terrängkartan
+
+Höjdkurvorna i etappvyn ligger i `public/osm/hojd`, en fil per led som går att dela på dagar, med höjden var 100:e meter. Terrängkartan ligger i `public/terrang`: gråskala i 512 px, hela Sverige och Norge till zoom 8 och runt lederna på zoom 9, tillsammans ungefär 15 MB. Appen färgar den med `--color-terrang-*` i `src/index.css`, så nya färger kräver inga nya filer. Allt är uträknat ur Copernicus DEM GLO-30, och appen hämtar aldrig något därifrån.
+
+Gör om dem efter `npm run kartlager`. Annars visas ingen höjdkurva för en led vars längd har ändrats:
+
+```
+pip install numpy scipy pillow tifffile imagecodecs
+npm run ledhojder -- punkter <mapp>
+python scripts/terrang/terrang.py <mapp>
+npm run ledhojder -- skriv <mapp>
+```
+
+Mappen ska ligga utanför repot och behöver ungefär 8 GB. Det tar runt tio minuter. Ska bara bilderna göras om: lägg till `rita` sist på tredje raden.
+
+Höjderna jämnas ut över 250 m, och skillnader under 5 m räknas inte som upp eller ner. Antalet höjdmeter beror mycket på hur man räknar, så appen kallar dem ungefärliga. Kontrollerat 2026-12-29: högsta punkten på Padjelantaleden blir 953 m, och STF anger 960 m.
+
+Texterna om ledernas delar står i `ledfakta.ts`. De är skrivna av oss efter STF:s sidor, aldrig kopierade, och går att läsa åt båda hållen.
+
 ## Licensen
+
+Höjderna och terrängkartan bygger på Copernicus WorldDEM-30. De är gratis att använda, men källtexten och friskrivningen på sidan Källor måste stå kvar, liksom Copernicus på kartan.
+
 
 Datan är © OpenStreetMap-bidragsgivarna och används under ODbL 1.0 (https://www.openstreetmap.org/copyright).
 

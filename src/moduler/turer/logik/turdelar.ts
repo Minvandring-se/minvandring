@@ -1,7 +1,7 @@
 // Delsidorna i en tur och deras adresser: /tur/:id (Översikt) och /tur/:id/<del> för de andra flikarna.
 // Alla flikar visas. De som inte är byggda än visar en sida med etiketten "Kommer snart" och vad delen blir.
 
-export type Turdel = 'oversikt' | 'etapper' | 'karta' | 'packning' | 'mat' | 'gruppen' | 'kostnader' | 'sakerhet' | 'anteckningar'
+export type Turdel = 'oversikt' | 'etapper' | 'packning' | 'mat' | 'gruppen' | 'kostnader' | 'sakerhet' | 'anteckningar'
 
 export interface TurdelInfo {
   del: Turdel
@@ -17,8 +17,6 @@ export interface TurdelInfo {
 export const TURDELAR: readonly TurdelInfo[] = [
   { del: 'oversikt', namn: 'Översikt', sokvag: '', byggd: true, blir: '' },
   { del: 'etapper', namn: 'Etapper', sokvag: 'etapper', byggd: true, blir: 'Dagsetapperna längs leden med sträcka och var ni sover varje natt.' },
-  // Leden, stugorna och GPX-filen finns redan på Etapper. Kvar är höjdprofilen.
-  { del: 'karta', namn: 'Höjdprofil', sokvag: 'karta', byggd: false, blir: 'Höjdprofil för varje dagsetapp.' },
   {
     del: 'packning',
     namn: 'Packning',

@@ -1,5 +1,6 @@
 // Dagsetapperna i en tur: tolkning av formuläret, dagarna i ordning och summeringen. Rena funktioner utan databas.
 import type { Boende, Etapp } from '@/lib/typer'
+import { utanBokning } from '@/moduler/turer/logik/ledfakta'
 
 export const BOENDEN: readonly { nyckel: Boende; etikett: string }[] = [
   { nyckel: 'stuga', etikett: 'Stuga' },
@@ -28,6 +29,21 @@ export function kmText(km: number): string {
 /** Bara stugor och annat boende bokas. */
 export function kanBokas(boende: Boende | null): boolean {
   return boende === 'stuga' || boende === 'annat'
+}
+
+/** Hur det ligger till med natten: bokad, inte bokad, eller en stuga som inte går att boka i förväg. null när den inte bokas. */
+export type Bokningslage = 'bokad' | 'inte-bokad' | 'gar-inte'
+
+export function bokningslage(e: Pick<Etapp, 'boende' | 'bokad' | 'natt' | 'till'> | null): Bokningslage | null {
+  if (!e || !kanBokas(e.boende)) return null
+  if (e.bokad) return 'bokad'
+  return e.boende === 'stuga' && utanBokning(e.natt ?? e.till) ? 'gar-inte' : 'inte-bokad'
+}
+
+export const BOKNINGSTEXT: Record<Bokningslage, string> = {
+  bokad: 'Bokad',
+  'inte-bokad': 'Inte bokad',
+  'gar-inte': 'Går inte att boka i förväg',
 }
 
 export interface Etappfalt {
@@ -134,7 +150,7 @@ export interface Etappsumma {
   planerade: number
   /** Vandringsdagar utan sträcka. */
   utanKm: number
-  /** Dagar med stuga eller annat boende som inte är bokat. */
+  /** Dagar med stuga eller annat boende som går att boka men inte är bokat. */
   obokade: number[]
 }
 
@@ -154,7 +170,7 @@ export function etappsumma(dagar: readonly Etappdag[]): Etappsumma {
     langsta,
     planerade: iTuren.filter((d) => arPlanerad(d.etapp)).length,
     utanKm: iTuren.filter((d) => kmFran(d.etapp?.km) === null).length,
-    obokade: iTuren.filter((d) => d.etapp && kanBokas(d.etapp.boende) && !d.etapp.bokad).map((d) => d.dag),
+    obokade: iTuren.filter((d) => bokningslage(d.etapp) === 'inte-bokad').map((d) => d.dag),
   }
 }
 

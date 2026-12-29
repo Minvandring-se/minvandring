@@ -49,20 +49,25 @@ export function useLedplan(namn: string | null): { lage: Ledplanlage | null; for
 
 /**
  * Linjerna för dagarna som är planerade efter en led, räknade ur kartlagret. De visas bara och får aldrig sparas i
- * turen (docs/kartlager.md). Går en led inte att hämta visas dagarna utan linje.
+ * turen (docs/kartlager.md). Går en led inte att hämta visas dagarna utan linje. laddar är sant tills alla är hämtade.
  */
-export function useLedlinjer(dagar: readonly Etappdag[]): Dagslinje[] {
+export function useLedlinjerLage(dagar: readonly Etappdag[]): { linjer: Dagslinje[]; laddar: boolean } {
   const namn = [...new Set(dagar.flatMap((d) => (d.etapp?.led && !d.etapp.linje ? [d.etapp.led] : [])))].sort().join('\n')
-  const [planer, setPlaner] = useState<Ledplan[]>([])
+  const [svar, setSvar] = useState<{ namn: string; planer: Ledplan[] }>({ namn: '', planer: [] })
   useEffect(() => {
     if (!namn) return
     let aktuell = true
-    Promise.all(namn.split('\n').map((n) => hamtaLedplan(n).catch((): Ledplanlage => ({ lage: 'fel' })))).then((svar) => {
-      if (aktuell) setPlaner(svar.flatMap((s) => (s.lage === 'klar' ? [s.plan] : [])))
+    Promise.all(namn.split('\n').map((n) => hamtaLedplan(n).catch((): Ledplanlage => ({ lage: 'fel' })))).then((lagen) => {
+      if (aktuell) setSvar({ namn, planer: lagen.flatMap((s) => (s.lage === 'klar' ? [s.plan] : [])) })
     })
     return () => {
       aktuell = false
     }
   }, [namn])
-  return useMemo(() => planer.flatMap((plan) => ledlinjerForDagar(plan, dagar)), [planer, dagar])
+  const linjer = useMemo(() => svar.planer.flatMap((plan) => ledlinjerForDagar(plan, dagar)), [svar, dagar])
+  return { linjer, laddar: namn !== '' && svar.namn !== namn }
+}
+
+export function useLedlinjer(dagar: readonly Etappdag[]): Dagslinje[] {
+  return useLedlinjerLage(dagar).linjer
 }
