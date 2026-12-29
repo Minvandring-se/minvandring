@@ -6,9 +6,10 @@ import type { NyaRader, Vemandring } from '@/moduler/packning/logik/behov'
 import { RADEN_FINNS_INTE } from '@/moduler/packning/logik/bockar'
 import type { Byte, Modell } from '@/moduler/packning/logik/byt'
 import type { Radandring } from '@/moduler/packning/logik/radandring'
-import { useProvaIgen } from '@/hooks/useUppkopplad'
+import { useHamtaIgen, useProvaIgen } from '@/hooks/useUppkopplad'
 import { RESERV_MS } from '@/lib/hamtaMedReserv'
 import { samla } from '@/lib/samla'
+import { lyssnaPaTuren } from '@/lib/turkanal'
 import { lasTur, sparaDel, telefonen } from '@/lib/utanNat'
 import { supabase } from '@/lib/supabase'
 import type { Forradssak, PackradRad, PackstatusRad } from '@/lib/typer'
@@ -53,7 +54,8 @@ function sparat(anvandarId: string, turId: string): Packlage | null {
 }
 
 /**
- * Turens packlista. Hämtas igen när någon i turen ändrar en rad eller en bock, så att alla ser samma lista. Många
+ * Turens packlista. Hämtas igen när någon i turen ändrar eller tar bort en rad eller en bock och när man kommer
+ * tillbaka till appen, så att alla ser samma lista. Många
  * ändringar i följd ger en hämtning. laddaOm hämtar allt igen efter en egen ändring.
  *
  * Listan sparas på telefonen när turen är sparad där (TurRam). Utan nät visas den kopian, och appen provar igen tills
@@ -87,6 +89,11 @@ export function usePacklista(turId: string, anvandarId: string, turenSparad = fa
     [turId, anvandarId],
   )
   const laddaOm = useCallback(() => hamta(false), [hamta])
+  const iBakgrunden = useCallback(() => void hamta(true), [hamta])
+  const visade = useRef<readonly PackradRad[]>([])
+  useEffect(() => {
+    visade.current = lage.lage === 'klar' ? lage.lista.rader : []
+  }, [lage])
 
   useEffect(() => {
     const n = nummer.current
@@ -94,21 +101,28 @@ export function usePacklista(turId: string, anvandarId: string, turenSparad = fa
     // På ett långsamt nät visas det sparade tills svaret kommer.
     const reserv = window.setTimeout(() => setLage((forut) => (forut.lage === 'laddar' ? (sparat(anvandarId, turId) ?? forut) : forut)), navigator.onLine && !kopiaDirekt.current ? RESERV_MS : 0)
     const andring = samla(() => void hamta(true))
-    const kanal = supabase
-      ?.channel(`packlista-${turId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'packrader', filter: `tur_id=eq.${turId}` }, andring.anropa)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'packstatus', filter: `tur_id=eq.${turId}` }, andring.anropa)
-      .subscribe()
+    const visas = (id: unknown) => visade.current.some((r) => r.id === id)
+    const sluta = lyssnaPaTuren(
+      'packlista',
+      turId,
+      [
+        { tabell: 'packrader', visas: (n) => visas(n.id) },
+        { tabell: 'packstatus', visas: (n) => visas(n.packrad_id) },
+      ],
+      andring.anropa,
+    )
     return () => {
       // En hämtning som är på väg hör till turen man lämnade.
       n.visad = n.senaste
       window.clearTimeout(reserv)
       andring.avbryt()
-      if (kanal) supabase?.removeChannel(kanal)
+      sluta()
     }
   }, [turId, anvandarId, hamta])
 
-  useProvaIgen(lage.lage === 'klar' && lage.sparad !== null, () => void hamta(true))
+  const visarKopia = lage.lage === 'klar' && lage.sparad !== null
+  useProvaIgen(visarKopia, iBakgrunden)
+  useHamtaIgen(iBakgrunden, !visarKopia)
 
   return { lage, laddaOm }
 }

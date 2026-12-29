@@ -72,6 +72,21 @@ export function tolkaEtapp(falt: Etappfalt): { ok: true; varden: Etappvarden } |
   return { ok: true, varden: { fran, till, km, natt, boende, bokad: kanBokas(boende) && falt.bokad, notering } }
 }
 
+/**
+ * Det som ska sparas på en dag: bara det som skiljer sig från etappen, så att man inte skriver över det någon annan i
+ * turen har ändrat. Bokad och boende följs åt, eftersom bara vissa boenden går att boka (check i databasen).
+ */
+export function etappandring(varden: Etappvarden, etapp: Etapp | null): Partial<Etappvarden> {
+  const ut: Partial<Etappvarden> = {}
+  if (varden.km !== kmFran(etapp?.km)) ut.km = varden.km
+  for (const k of ['fran', 'till', 'natt', 'notering'] as const) if (varden[k] !== (etapp?.[k] ?? null)) ut[k] = varden[k]
+  if (varden.boende !== (etapp?.boende ?? null) || varden.bokad !== (etapp?.bokad ?? false)) {
+    ut.boende = varden.boende
+    ut.bokad = varden.bokad
+  }
+  return ut
+}
+
 /** Fälten i formuläret för en dag, från etappen om den finns. Från-fältet fylls med gårdagens mål. */
 export function etappfalt(etapp: Etapp | null, igar: Etapp | null): Etappfalt {
   const km = kmFran(etapp?.km)

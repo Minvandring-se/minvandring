@@ -42,3 +42,19 @@ export function useProvaIgen(aktiv: boolean, prova: () => void) {
     }
   }, [aktiv])
 }
+
+/** Hämtar igen när man kommer tillbaka till appen eller får nät. Telefonen tar inte emot andras ändringar medan den vilar. */
+export function useHamtaIgen(hamta: () => void, aktiv = true) {
+  useEffect(() => {
+    if (!aktiv) return
+    const kor = () => {
+      if (navigator.onLine && document.visibilityState === 'visible') hamta()
+    }
+    window.addEventListener('online', kor)
+    document.addEventListener('visibilitychange', kor)
+    return () => {
+      window.removeEventListener('online', kor)
+      document.removeEventListener('visibilitychange', kor)
+    }
+  }, [hamta, aktiv])
+}

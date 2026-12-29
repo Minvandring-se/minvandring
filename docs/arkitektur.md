@@ -104,7 +104,7 @@ graph LR
 ```
 
 1. **Sidan** (`sidor/`) visar data och skickar det användaren gör vidare. Den räknar inget själv.
-2. **Hooken** (`hookar/`) hämtar raderna med `supabase.from(...)` eller anropar en funktion i databasen med `supabase.rpc(...)`, och lyssnar på ändringar via Realtime där flera ändrar samtidigt.
+2. **Hooken** (`hookar/`) hämtar raderna med `supabase.from(...)` eller anropar en funktion i databasen med `supabase.rpc(...)`, och lyssnar på ändringar via Realtime där flera ändrar samtidigt (`lyssnaPaTuren` i `src/lib/turkanal.ts`). Det flera kan ändra hämtas också igen när man kommer tillbaka till appen (`useHamtad` och `useHamtaIgen` i `src/hooks/`). Ett formulär sparar bara det som är ändrat, och det man skriver står kvar när nya uppgifter kommer (`useFoljMed`).
 3. **Logiken** (`logik/`) är rena funktioner: vikter, matmängder, inköpslistan, validering. De har tester bredvid sig och vet inget om React eller Supabase.
 4. **Supabase** tar emot anropet med den inloggades token. Klienten har bara den publika nyckeln, aldrig en secret- eller service_role-nyckel.
 5. **RLS** avgör i databasen vad den inloggade får läsa och ändra. Allt som hör till en tur läses med `public.ar_medlem(tur_id)`, ändras med `public.kan_andra(tur_id)` (ägare och redigerare) och det som bara ägaren får göra skyddas med `public.ar_agare(tur_id)`. Det som ska ske i flera steg på en gång, eller som en läsare får göra trots att hen inte får ändra tabellen, är funktioner i databasen (till exempel `spara_egen_ratt`, `ta_med_gemensam` och `bocka_uppgift`).

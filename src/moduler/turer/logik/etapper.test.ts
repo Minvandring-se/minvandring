@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { arPlanerad, etappdagar, etappfalt, etapprubrik, etappsumma, kmFran, kmText, nattText, tolkaEtapp, type Etappfalt } from './etapper'
+import { arPlanerad, etappandring, etappdagar, etappfalt, etapprubrik, etappsumma, kmFran, kmText, nattText, tolkaEtapp, type Etappfalt } from './etapper'
 import type { Etapp } from '@/lib/typer'
 
 function etapp(dag: number, ovrigt: Partial<Etapp> = {}): Etapp {
@@ -28,6 +28,38 @@ describe('tolkaEtapp', () => {
     expect(tolkaEtapp({ ...tomt, km: '99,9' }).ok).toBe(true)
     expect(tolkaEtapp({ ...tomt, natt: 'x'.repeat(81) }).ok).toBe(false)
     expect(tolkaEtapp({ ...tomt, notering: 'x'.repeat(301) }).ok).toBe(false)
+  })
+})
+
+describe('etappandring', () => {
+  const varden = (falt: Partial<Etappfalt>, e: Etapp | null) => {
+    const r = tolkaEtapp({ ...etappfalt(e, null), ...falt })
+    if (!r.ok) throw new Error(r.fel)
+    return r.varden
+  }
+
+  it('sparar bara det som är ändrat, så att två kan ändra olika saker på samma dag', () => {
+    const start = etapp(1, { fran: 'Abisko', till: 'Abiskojaure', km: '15.0' })
+    const bokar = etappandring(varden({ natt: 'Abiskojaure', boende: 'stuga', bokad: true, notering: 'Kod vid dörren' }, start), start)
+    const mater = etappandring(varden({ km: '14,5' }, start), start)
+    expect(mater).toEqual({ km: 14.5 })
+    expect({ ...start, ...bokar, ...mater }).toMatchObject({ fran: 'Abisko', km: 14.5, natt: 'Abiskojaure', boende: 'stuga', bokad: true, notering: 'Kod vid dörren' })
+  })
+
+  it('är tom när inget är ändrat, och sparar det man tömmer', () => {
+    const e = etapp(1, { fran: 'Abisko', km: '15.0', boende: 'stuga', bokad: true })
+    expect(etappandring(varden({}, e), e)).toEqual({})
+    expect(etappandring(varden({ fran: '', km: '' }, e), e)).toEqual({ fran: null, km: null })
+  })
+
+  it('sparar boende och bokad ihop, så att ett tält aldrig blir bokat', () => {
+    const e = etapp(1, { boende: 'stuga', bokad: true })
+    expect(etappandring(varden({ boende: 'talt' }, e), e)).toEqual({ boende: 'talt', bokad: false })
+    expect(etappandring(varden({ bokad: false }, e), e)).toEqual({ boende: 'stuga', bokad: false })
+  })
+
+  it('sparar allt som är ifyllt på en ny dag', () => {
+    expect(etappandring(varden({ fran: 'Abisko', km: '12' }, null), null)).toEqual({ fran: 'Abisko', km: 12 })
   })
 })
 

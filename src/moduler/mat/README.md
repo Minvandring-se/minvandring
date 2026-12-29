@@ -36,7 +36,7 @@ Alla delar (`maltider.alla_delar`, `ALLA_DELAR` och `barandelar` i `logik/mat.ts
 - `logik/bransle.ts`: gasbehovet (`gasbehov`, `patronforslag`). Gas till köket öppnas på fliken Packning.
 - `logik/tips.ts`: tipsen under Matplanering, med källor.
 - `logik/*import.ts`: läser katalogernas CSV-filer och skriver seed-migreringarna.
-- `hookar/useMatplan.ts`: hämtar och sparar matplanen och lyssnar på Realtime.
+- `hookar/useMatplan.ts`: hämtar och sparar matplanen. Den hämtas igen när man kommer tillbaka till appen (`useHamtad`), men lyssnar inte på Realtime.
 
 ## Vanliga ingredienser
 
