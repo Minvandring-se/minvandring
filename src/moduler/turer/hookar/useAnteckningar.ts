@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useHamtad } from '@/hooks/useHamtad'
+import { lyssnaPaTuren } from '@/lib/turkanal'
 import type { Anteckning } from '@/moduler/turer/logik/anteckningar'
 import { supabase } from '@/lib/supabase'
 
@@ -12,36 +14,19 @@ async function hamta(turId: string): Promise<Anteckning[] | null> {
   return error ? null : (data as Anteckning[])
 }
 
-/** Turens anteckningar som den inloggade får se. Hämtas igen när någon i turen ändrar en anteckning. */
+/**
+ * Turens anteckningar som den inloggade får se. Hämtas igen när någon i turen ändrar en anteckning och när man kommer
+ * tillbaka till appen.
+ */
 export function useAnteckningar(turId: string): { lage: Anteckningslage; laddaOm: () => Promise<void> } {
-  const [lage, setLage] = useState<Anteckningslage>({ lage: 'laddar' })
-
-  const laddaOm = useCallback(async () => {
-    const anteckningar = await hamta(turId)
-    setLage(anteckningar ? { lage: 'klar', anteckningar } : { lage: 'fel' })
-  }, [turId])
-
+  const { lage, laddaOm, iBakgrunden } = useHamtad(useCallback(() => hamta(turId), [turId]))
+  const visade = useRef<readonly Anteckning[]>([])
   useEffect(() => {
-    let aktuell = true
-    const hamtaNu = () =>
-      hamta(turId).then((anteckningar) => {
-        if (aktuell) setLage(anteckningar ? { lage: 'klar', anteckningar } : { lage: 'fel' })
-      })
-    hamtaNu()
-    const kanal = supabase
-      ?.channel(`anteckningar-${turId}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'anteckningar', filter: `tur_id=eq.${turId}` }, hamtaNu)
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'anteckningar', filter: `tur_id=eq.${turId}` }, hamtaNu)
-      // En borttagning skickar bara id och går inte att filtrera på turen, så listan hämtas om vid varje borttagning.
-      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'anteckningar' }, hamtaNu)
-      .subscribe()
-    return () => {
-      aktuell = false
-      if (kanal) supabase?.removeChannel(kanal)
-    }
-  }, [turId])
+    visade.current = lage.lage === 'klar' ? lage.data : []
+  }, [lage])
+  useEffect(() => lyssnaPaTuren('anteckningar', turId, [{ tabell: 'anteckningar', visas: (n) => visade.current.some((a) => a.id === n.id) }], iBakgrunden), [turId, iBakgrunden])
 
-  return { lage, laddaOm }
+  return { lage: useMemo(() => (lage.lage === 'klar' ? { lage: 'klar', anteckningar: lage.data } : lage), [lage]), laddaOm }
 }
 
 /** Sparar en ny anteckning. Ger true när det gick. */

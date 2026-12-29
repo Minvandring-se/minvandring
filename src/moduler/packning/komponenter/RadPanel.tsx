@@ -1,5 +1,6 @@
 import { Minus, Plus } from 'lucide-react'
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
+import { useFoljMed } from '@/hooks/useFoljMed'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Panel } from '@/components/ui/panel'
@@ -127,9 +128,10 @@ export function RadPanel({
         )}
 
         {kanAndra ? (
-          // Nyckeln gör om formuläret när raden har ändrats, till exempel av en annan modell, så att det visar det nya.
+          // Nyckeln gör om formuläret när raden har blivit en annan sak. Ändrar någon annan i turen raden står det man har
+          // skrivit kvar (useFoljMed).
           <Formular
-            key={[rad.antal, rad.vikt_g, rad.typ, rad.bars_av, rad.alla, rad.gemensam].join()}
+            key={`${rad.namn}|${rad.produkt_id}`}
             id={id}
             rad={rad}
             mittId={mittId}
@@ -171,7 +173,7 @@ export function RadPanel({
 }
 
 function Formular({ id, rad, mittId, deltagare, onSpara }: { id: string; rad: PackradRad; mittId: string | null; deltagare: readonly DeltagareRad[]; onSpara: (andring: Radandring) => void }) {
-  const [falt, setFalt] = useState<Radfalt>(() => radfaltFran(rad))
+  const [falt, setFalt] = useFoljMed<Radfalt>(radfaltFran(rad))
   const andra = (nytt: Partial<Radfalt>) => setFalt((f) => ({ ...f, ...nytt }))
   const vikt = tolkaVikt(falt.vikt)
   // Hela gram behöver ingen tolkning, men kilo gör det: "1,2 kg" visar "= 1 200 g".

@@ -14,6 +14,7 @@ import { knappStil } from '@/components/ui/knappStil'
 import { Nyckeltal } from '@/components/ui/nyckeltal'
 import { Sektion } from '@/components/ui/sektion'
 import { Select } from '@/components/ui/select'
+import { useFoljMed } from '@/hooks/useFoljMed'
 import { useDetaljParam } from '@/hooks/useDetaljParam'
 import { useLedlinjer } from '@/moduler/turer/hookar/useLedplan'
 import { Ledplanering } from '@/moduler/turer/komponenter/Ledplanering'
@@ -22,6 +23,7 @@ import { sparaEtapp, sparaLinje, taBortEtapp, useEtapper } from '@/moduler/turer
 import { dagensDatum } from '@/lib/datum'
 import {
   BOENDEN,
+  etappandring,
   etappdagar,
   etappfalt,
   etapprubrik,
@@ -118,6 +120,7 @@ export function TurEtapper() {
             await laddaOm()
             setForslagNr((n) => n + 1)
           }}
+          onAndrad={laddaOm}
           onStang={ledparam.stang}
         />
       )}
@@ -288,7 +291,8 @@ function EtappFormular({
   onAvbryt: () => void
 }) {
   const id = useId()
-  const [falt, setFalt] = useState<Etappfalt>(() => etappfalt(dag.etapp, igar))
+  // Ändrar någon annan samma dag medan formuläret är öppet står det man har skrivit kvar, och resten följer med.
+  const [falt, setFalt] = useFoljMed<Etappfalt>(etappfalt(dag.etapp, igar))
   const [sparar, setSparar] = useState(false)
   const [fel, setFel] = useState('')
   const [tomFraga, setTomFraga] = useState(false)
@@ -303,7 +307,7 @@ function EtappFormular({
     }
     setSparar(true)
     setFel('')
-    const ok = await onSpara(tolkat.varden)
+    const ok = await onSpara(etappandring(tolkat.varden, dag.etapp))
     setSparar(false)
     if (!ok) setFel(FELTEXT)
   }

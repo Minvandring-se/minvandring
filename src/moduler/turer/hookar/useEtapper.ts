@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useHamtad } from '@/hooks/useHamtad'
+import { lyssnaPaTuren } from '@/lib/turkanal'
 import type { Etappvarden } from '@/moduler/turer/logik/etapper'
 import type { Etapprad } from '@/moduler/turer/logik/ledplan'
 import { supabase } from '@/lib/supabase'
@@ -8,43 +10,33 @@ export type Etapplage = { lage: 'laddar' } | { lage: 'fel' } | { lage: 'klar'; e
 
 const KOLUMNER = 'id, tur_id, dag, fran, till, km, natt, boende, bokad, notering, linje, led'
 
-async function hamta(turId: string): Promise<Etapp[] | null> {
+/** Turens etapper som de är just nu. null när det inte gick. */
+export async function hamtaEtapper(turId: string): Promise<Etapp[] | null> {
   if (!supabase) return null
   const { data, error } = await supabase.from('etapper').select(KOLUMNER).eq('tur_id', turId).order('dag')
   return error ? null : (data as Etapp[])
 }
 
-/** Turens etapper. Hämtas igen när någon i turen ändrar en etapp. laddaOm hämtar igen efter en egen ändring. */
+/**
+ * Turens etapper. Hämtas igen när någon i turen ändrar eller tömmer en dag och när man kommer tillbaka till appen.
+ * laddaOm hämtar igen efter en egen ändring.
+ */
 export function useEtapper(turId: string): { lage: Etapplage; laddaOm: () => Promise<void> } {
-  const [lage, setLage] = useState<Etapplage>({ lage: 'laddar' })
-
-  const laddaOm = useCallback(async () => {
-    const etapper = await hamta(turId)
-    setLage(etapper ? { lage: 'klar', etapper } : { lage: 'fel' })
-  }, [turId])
-
+  const { lage, laddaOm, iBakgrunden } = useHamtad(useCallback(() => hamtaEtapper(turId), [turId]))
+  const visade = useRef<readonly Etapp[]>([])
   useEffect(() => {
-    let aktuell = true
-    const hamtaNu = () =>
-      hamta(turId).then((etapper) => {
-        if (aktuell) setLage(etapper ? { lage: 'klar', etapper } : { lage: 'fel' })
-      })
-    hamtaNu()
-    const kanal = supabase
-      ?.channel(`etapper-${turId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'etapper', filter: `tur_id=eq.${turId}` }, hamtaNu)
-      .subscribe()
-    return () => {
-      aktuell = false
-      if (kanal) supabase?.removeChannel(kanal)
-    }
-  }, [turId])
+    visade.current = lage.lage === 'klar' ? lage.data : []
+  }, [lage])
+  useEffect(() => lyssnaPaTuren('etapper', turId, [{ tabell: 'etapper', visas: (n) => visade.current.some((e) => e.id === n.id) }], iBakgrunden), [turId, iBakgrunden])
 
-  return { lage, laddaOm }
+  return { lage: useMemo(() => (lage.lage === 'klar' ? { lage: 'klar', etapper: lage.data } : lage), [lage]), laddaOm }
 }
 
-/** Sparar dagens etapp, ny eller ändrad. Ger true när det gick. */
-export async function sparaEtapp(turId: string, dag: number, varden: Etappvarden): Promise<boolean> {
+/**
+ * Sparar dagens etapp, ny eller ändrad. Bara fälten i varden sparas (etappandring), så att det någon annan har ändrat på
+ * samma dag står kvar. Ger true när det gick.
+ */
+export async function sparaEtapp(turId: string, dag: number, varden: Partial<Etappvarden>): Promise<boolean> {
   if (!supabase) return false
   const { error } = await supabase.from('etapper').upsert({ tur_id: turId, dag, ...varden }, { onConflict: 'tur_id,dag' })
   return !error

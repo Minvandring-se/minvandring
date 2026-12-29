@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useHamtad } from '@/hooks/useHamtad'
 import { barkolumner, bararval, dagIDatabasen, iHelaTuren, ingredienserTillDatabasen, paDagar, pasnamn, turkolumner, turlage, type TolkadIngrediens, type Turlage } from '@/moduler/mat/logik/mat'
 import { supabase } from '@/lib/supabase'
 import { laddaVanligaIngredienser } from '@/moduler/mat/hookar/useVanligaIngredienser'
@@ -106,26 +107,10 @@ async function hamtaMatplan(turId: string): Promise<Matplan | null> {
   }
 }
 
-/** Turens matplan. laddaOm hämtar allt igen efter en ändring. */
+/** Turens matplan. Hämtas igen när man kommer tillbaka till appen. laddaOm hämtar allt igen efter en egen ändring. */
 export function useMatplan(turId: string): { lage: Matlage; laddaOm: () => Promise<void> } {
-  const [lage, setLage] = useState<Matlage>({ lage: 'laddar' })
-
-  const laddaOm = useCallback(async () => {
-    const plan = await hamtaMatplan(turId)
-    setLage(plan ? { lage: 'klar', plan } : { lage: 'fel' })
-  }, [turId])
-
-  useEffect(() => {
-    let aktuell = true
-    hamtaMatplan(turId).then((plan) => {
-      if (aktuell) setLage(plan ? { lage: 'klar', plan } : { lage: 'fel' })
-    })
-    return () => {
-      aktuell = false
-    }
-  }, [turId])
-
-  return { lage, laddaOm }
+  const { lage, laddaOm } = useHamtad(useCallback(() => hamtaMatplan(turId), [turId]))
+  return { lage: useMemo(() => (lage.lage === 'klar' ? { lage: 'klar', plan: lage.data } : lage), [lage]), laddaOm }
 }
 
 /** Hela matkatalogen, hämtad när man väljer en rätt. null medan den hämtas, 'fel' om det inte gick. */

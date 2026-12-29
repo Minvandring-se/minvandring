@@ -16,7 +16,7 @@ import { uppraknade } from '@/lib/texter'
 import type { Etapp, Tur } from '@/lib/typer'
 import { cn } from '@/lib/utils'
 import { useDagvarning } from '@/moduler/turer/hookar/useDagarIPlanen'
-import { sparaEtapper, sparaTurdagar } from '@/moduler/turer/hookar/useEtapper'
+import { hamtaEtapper, sparaEtapper, sparaTurdagar } from '@/moduler/turer/hookar/useEtapper'
 import { useLedplan } from '@/moduler/turer/hookar/useLedplan'
 import { kmText } from '@/moduler/turer/logik/etapper'
 import type { Omrade } from '@/moduler/turer/logik/ledfakta'
@@ -51,6 +51,8 @@ interface Props {
   tur: Tur
   etapper: readonly Etapp[]
   onSparad: (tur: Tur | null) => Promise<void>
+  /** Hämtar etapperna igen när någon annan har ändrat dem medan förslaget var öppet. */
+  onAndrad: () => Promise<void>
 }
 
 /**
@@ -81,7 +83,7 @@ function useForslag(plan: Ledplan, start: Ledstalle, slut: Ledstalle, antal: num
   return useMemo(() => foreslaNatter(plan, { start, slut }, antal, sovval), [plan, start, slut, antal, sovval])
 }
 
-function Planen({ plan, tur, etapper, onSparad, onStang }: Props & { plan: Ledplan; onStang: () => void }) {
+function Planen({ plan, tur, etapper, onSparad, onAndrad, onStang }: Props & { plan: Ledplan; onStang: () => void }) {
   const stallen = useMemo(() => startstallen(plan), [plan])
   const [start, setStart] = useState(stallen[0])
   const [slut, setSlut] = useState(stallen[stallen.length - 1])
@@ -130,9 +132,23 @@ function Planen({ plan, tur, etapper, onSparad, onStang }: Props & { plan: Ledpl
     )
   }
 
+  const byts = bytsUt(dagar.length, etapper)
+
   async function spara(andraDagar: boolean) {
     setSparar(true)
     setFel(false)
+    // Någon annan kan ha bokat eller planerat en dag medan förslaget var öppet. Bokningen ska följa med, och dagar som
+    // inte stod i frågan ska man få veta om innan de byts ut.
+    const nu = await hamtaEtapper(tur.id)
+    if (!nu) {
+      setSparar(false)
+      return setFel(true)
+    }
+    if (bytsUt(dagar.length, nu).some((d) => !byts.includes(d))) {
+      await onAndrad()
+      setSparar(false)
+      return setFragar(true)
+    }
     let ny: Tur | null = null
     if (andraDagar) {
       ny = await sparaTurdagar(tur.id, nyaTurdagar(tur, dagar.length))
@@ -141,14 +157,13 @@ function Planen({ plan, tur, etapper, onSparad, onStang }: Props & { plan: Ledpl
         return setFel(true)
       }
     }
-    const ok = await sparaEtapper(tur.id, etapprader(plan, dagar, etapper))
+    const ok = await sparaEtapper(tur.id, etapprader(plan, dagar, nu))
     setSparar(false)
     if (!ok) return setFel(true)
     await onSparad(ny)
     onStang()
   }
 
-  const byts = bytsUt(dagar.length, etapper)
   const andraAntal = dagar.length !== tur.dagar
   return (
     <Panel
