@@ -145,8 +145,8 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 
 | Funktion | Status |
 |---|---|
-| Anteckningar | Finns (`/tur/:id/anteckningar`): egna anteckningar per tur, delade med gruppen eller bara för en själv |
-| Kom ihåg till nästa vandring | Finns (`/kom-ihag` och under Anteckningar i turen): personliga lärdomar per ämne, som visas i nästa tur |
+| Anteckningar | Finns (`/tur/:id/anteckningar`): egna anteckningar per tur, delade med gruppen eller bara för en själv. En påbörjad anteckning ligger som utkast på telefonen tills den är sparad |
+| Kom ihåg till nästa vandring | Finns (`/kom-ihag` och under Anteckningar i turen): personliga lärdomar per ämne, som visas i nästa tur. En påbörjad lärdom ligger som utkast på telefonen |
 | Vad användes och vad inte | Senare |
 | Dagbok och bilder | Idé |
 | Statistik över åren | Idé |

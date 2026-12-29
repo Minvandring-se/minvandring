@@ -111,9 +111,10 @@ export function Recept() {
       {vy && Array.isArray(recept) && (
           <EgenRattFormular
             key={vy.typ === 'ny' ? 'ny' : vy.recept.id}
-            ram={(falt, knappar) => (
+            ram={(falt, knappar, vakt) => (
               // En ruta mitt på skärmen, så att fälten inte blir för breda.
               <Panel
+                {...vakt}
                 mitten
                 etikett={vy.typ === 'ny' ? 'Nytt recept' : `Ändra ${vy.recept.namn}`}
                 onStang={() => setVy(null)}

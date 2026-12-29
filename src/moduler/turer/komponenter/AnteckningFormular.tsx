@@ -1,26 +1,35 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useId, useRef, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
-import { MAX_ANTECKNING, tolkaAnteckning } from '@/moduler/turer/logik/anteckningar'
+import { Utkastrad } from '@/components/app/Utkastrad'
+import { useUtkast } from '@/hooks/useUtkast'
+import { arAnteckningsutkast, MAX_ANTECKNING, tolkaAnteckning } from '@/moduler/turer/logik/anteckningar'
 
-/** Skriver en ny anteckning eller ändrar en egen. onSpara ger true när det gick att spara. */
+/**
+ * Skriver en ny anteckning eller ändrar en egen. Det man skriver ligger som utkast på telefonen tills det är sparat.
+ * onSpara ger true när det gick att spara.
+ */
 export function AnteckningFormular({
   start = { text: '', privat: false },
   knapptext,
+  utkast,
   onSpara,
   onAvbryt,
   autoFocus = false,
 }: {
   start?: { text: string; privat: boolean }
   knapptext: string
+  /** Nyckeln för utkastet (utkastnyckel). null sparar inget utkast. */
+  utkast: string | null
   onSpara: (text: string, privat: boolean) => Promise<boolean>
   onAvbryt?: () => void
   /** Flyttar fokus till textfältet, när man börjar ändra en anteckning. */
   autoFocus?: boolean
 }) {
   const id = useId()
-  const [text, setText] = useState(start.text)
-  const [privat, setPrivat] = useState(start.privat)
+  const ruta = useRef<HTMLTextAreaElement>(null)
+  const { varde, sparat, andra, glom } = useUtkast(utkast, { text: start.text, privat: start.privat }, arAnteckningsutkast)
+  const { text, privat } = varde
   const [fel, setFel] = useState<string | null>(null)
   const [sparar, setSparar] = useState(false)
 
@@ -33,10 +42,7 @@ export function AnteckningFormular({
     setSparar(false)
     if (!ok) return setFel('Det gick inte att spara. Kontrollera uppkopplingen och försök igen.')
     setFel(null)
-    if (!onAvbryt) {
-      setText('')
-      setPrivat(false)
-    }
+    glom()
   }
 
   return (
@@ -47,17 +53,27 @@ export function AnteckningFormular({
         </label>
         <Textarea
           id={`${id}-text`}
+          ref={ruta}
           value={text}
           rows={3}
           autoFocus={autoFocus}
           maxLength={MAX_ANTECKNING}
           aria-invalid={fel ? true : undefined}
           aria-describedby={fel ? `${id}-fel` : undefined}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => andra({ text: e.target.value, privat })}
         />
+        {sparat && (
+          <Utkastrad
+            onTom={onAvbryt ? undefined : () => {
+              glom()
+              setFel(null)
+              ruta.current?.focus()
+            }}
+          />
+        )}
       </div>
       <label className="flex min-h-11 cursor-pointer items-center gap-3">
-        <input type="checkbox" className="size-5 shrink-0 accent-primary" checked={privat} onChange={(e) => setPrivat(e.target.checked)} />
+        <input type="checkbox" className="size-5 shrink-0 accent-primary" checked={privat} onChange={(e) => andra({ text, privat: e.target.checked })} />
         <span>Bara jag ser den</span>
       </label>
       {fel && (
@@ -70,7 +86,10 @@ export function AnteckningFormular({
           {knapptext}
         </Button>
         {onAvbryt && (
-          <Button type="button" variant="outline" onClick={onAvbryt}>
+          <Button type="button" variant="outline" onClick={() => {
+            glom()
+            onAvbryt()
+          }}>
             Avbryt
           </Button>
         )}

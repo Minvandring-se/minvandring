@@ -50,3 +50,9 @@ export function skribent(a: Pick<Anteckning, 'user_id'>, deltagare: readonly { u
   if (a.user_id === mittUserId) return 'Du'
   return deltagare.find((d) => d.user_id === a.user_id)?.namn || 'En tidigare deltagare'
 }
+
+/** Om det som ligger på telefonen är ett utkast till en anteckning. */
+export function arAnteckningsutkast(x: unknown): x is { text: string; privat: boolean } {
+  const u = x as { text?: unknown; privat?: unknown } | null
+  return typeof u?.text === 'string' && typeof u.privat === 'boolean'
+}

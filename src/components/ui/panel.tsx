@@ -1,6 +1,7 @@
 import { X } from 'lucide-react'
-import { useRef, useState, useSyncExternalStore, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent, type ReactNode } from 'react'
 import { Dialog } from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
 import { skaStangas } from '@/lib/detaljvy'
 import { ikonKnappStil } from '@/components/ui/knappStil'
 import { cn } from '@/lib/utils'
@@ -25,6 +26,9 @@ import { cn } from '@/lib/utils'
  * högst 90 % av höjden, för ett formulär med mycket innehåll, till exempel Ny tur. Mindre skärmar får samma ark och ruta i mitten som med bara mitten.
  * Med mitten och liten blir rutan från md smal (30 rem) och så hög som innehållet, för ett par fält (Välj datum i turen).
  * Med hog dessutom är rutan nästan hela skärmen, 85 % av höjden och 95 % av bredden, oavsett innehåll (matens dagvy).
+ *
+ * Med andrat (usePanelvakt) frågar panelen "Slänga det du har skrivit?" i foten i stället för att stängas av krysset, Esc,
+ * slöjan eller ett drag. Används i formulär. Bakåtknappen går inte att fråga.
  */
 export function Panel({
   etikett,
@@ -40,12 +44,18 @@ export function Panel({
   bild,
   onSlojklick,
   aterfokus,
+  andrat = false,
+  onSlang,
   onStang,
   children,
 }: {
   etikett: string
   rubrik: ReactNode
   fot?: ReactNode
+  /** Något är ifyllt som inte är sparat, så panelen frågar innan den stängs. */
+  andrat?: boolean
+  /** Man har valt att slänga det ifyllda. Panelen stängs efteråt. */
+  onSlang?: () => void
   /** Mitt på skärmen från md i stället för från höger, för val där man inte behöver se sidan bakom. */
   mitten?: boolean
   /** Bred, för jämförelsen. */
@@ -74,7 +84,7 @@ export function Panel({
       </Bildpanel>
     )
   return (
-    <Formpanel etikett={etikett} rubrik={rubrik} fot={fot} mitten={mitten} stor={stor} hog={hog} liten={liten} bred={bred} underRubrik={underRubrik} onSlojklick={onSlojklick} aterfokus={aterfokus} onStang={onStang}>
+    <Formpanel etikett={etikett} rubrik={rubrik} fot={fot} mitten={mitten} stor={stor} hog={hog} liten={liten} bred={bred} underRubrik={underRubrik} onSlojklick={onSlojklick} aterfokus={aterfokus} andrat={andrat} onSlang={onSlang} onStang={onStang}>
       {children}
     </Formpanel>
   )
@@ -98,7 +108,9 @@ function Formpanel({
   underRubrik,
   onSlojklick,
   aterfokus,
-  onStang,
+  andrat,
+  onSlang,
+  onStang: stangDirekt,
   children,
 }: {
   etikett: string
@@ -110,12 +122,23 @@ function Formpanel({
   liten?: boolean
   bred: boolean
   underRubrik?: ReactNode
+  andrat: boolean
+  onSlang?: () => void
   onSlojklick?: (x: number, y: number) => boolean
   aterfokus?: () => HTMLElement | null
   onStang: () => void
   children: ReactNode
 }) {
-  const { ark, dra } = useDragStang(onStang)
+  const [villStanga, setVillStanga] = useState(false)
+  const fragar = andrat && villStanga
+  const fortsatt = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (fragar) fortsatt.current?.focus()
+  }, [fragar])
+  // Skrivs allt tillbaka som det var finns inget att fråga om, och då ska frågan inte dyka upp igen vid nästa ändring.
+  if (villStanga && !andrat) setVillStanga(false)
+  const onStang = () => (andrat ? setVillStanga(true) : stangDirekt())
+  const { ark, dra } = useDragStang(onStang, undefined, () => !andrat)
   return (
     <Dialog
       etikett={etikett}
@@ -124,6 +147,7 @@ function Formpanel({
       aterfokus={aterfokus}
       utgang={() => (dator() ? (mitten ? 'tona' : 'hoger') : 'ner')}
       fokusPaDialogen
+      hallOppen={andrat}
       className={cn(
         'mx-0 mt-auto mb-0 max-h-[90dvh] w-full overflow-visible rounded-none bg-transparent',
         bred
@@ -162,7 +186,31 @@ function Formpanel({
           {underRubrik}
         </div>
         <div className="tunn-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6">{children}</div>
-        {fot && <div className="border-t border-border bg-card px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-4">{fot}</div>}
+        {(fot || fragar) && (
+          <div className="border-t border-border bg-card px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-4">
+            {fragar && (
+              <div role="group" aria-label="Slänga det du har skrivit?" className="space-y-3">
+                <p className="font-semibold">Slänga det du har skrivit?</p>
+                <div className="flex flex-wrap gap-2">
+                  <Button ref={fortsatt} onClick={() => setVillStanga(false)}>
+                    Fortsätt skriva
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      onSlang?.()
+                      stangDirekt()
+                    }}
+                  >
+                    Släng
+                  </Button>
+                </div>
+              </div>
+            )}
+            {/* Foten står kvar dold, så att det som är ifyllt eller visas i den inte försvinner medan frågan är framme. */}
+            <div hidden={fragar}>{fot}</div>
+          </div>
+        )}
       </div>
     </Dialog>
   )
@@ -174,9 +222,10 @@ const minskaRorelse = () => window.matchMedia('(prefers-reduced-motion: reduce)'
 /**
  * Drag nedåt för att stänga ett ark i mobil. Arket följer fingret, och släpps det förbi gränsen (skaStangas) stängs
  * det, annars glider det tillbaka. Utgången spelas av Dialog och börjar där arket släpptes. kanBorja säger om ett drag
- * får börja just nu, till exempel bara när innehållet står högst upp.
+ * får börja just nu, till exempel bara när innehållet står högst upp. stanger är falskt när panelen frågar i stället, och då glider
+ * arket tillbaka.
  */
-function useDragStang(onStang: () => void, kanBorja: () => boolean = () => true) {
+function useDragStang(onStang: () => void, kanBorja: () => boolean = () => true, stanger: () => boolean = () => true) {
   const ark = useRef<HTMLDivElement>(null)
   const drag = useRef<{ id: number; y: number; t: number; dy: number } | null>(null)
 
@@ -204,8 +253,9 @@ function useDragStang(onStang: () => void, kanBorja: () => boolean = () => true)
       if (!d || d.id !== e.pointerId) return
       drag.current = null
       const fart = d.dy / Math.max(1, e.timeStamp - d.t)
-      if (skaStangas(d.dy, ark.current?.offsetHeight ?? 0, fart)) onStang()
-      else flytta(0, true)
+      const forbi = skaStangas(d.dy, ark.current?.offsetHeight ?? 0, fart)
+      if (forbi) onStang()
+      if (!forbi || !stanger()) flytta(0, true)
     },
     onPointerCancel() {
       drag.current = null

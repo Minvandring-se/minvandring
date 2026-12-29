@@ -11,8 +11,8 @@ export function SakPanel({ rubrik, onStang, ...formular }: { rubrik: string; onS
   return (
     <SakFormular
       {...formular}
-      ram={(falt, spara) => (
-        <Panel etikett={rubrik} rubrik={<h2 className="text-2xl">{rubrik}</h2>} onStang={onStang} fot={spara}>
+      ram={(falt, spara, vakt) => (
+        <Panel {...vakt} etikett={rubrik} rubrik={<h2 className="text-2xl">{rubrik}</h2>} onStang={onStang} fot={spara}>
           {falt}
         </Panel>
       )}

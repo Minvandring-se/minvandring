@@ -19,6 +19,7 @@ export function Dialog({
   aterfokus,
   utgang,
   fokusPaDialogen = false,
+  hallOppen = false,
   children,
   className,
 }: {
@@ -35,6 +36,8 @@ export function Dialog({
    * krysset ingen fokusring när man öppnar med fingret. Med tangentbordet når man det med Tab.
    */
   fokusPaDialogen?: boolean
+  /** Webbläsaren får inte stänga dialogen själv, eftersom onStang frågar först. Esc två gånger i rad stänger annars i Chrome. */
+  hallOppen?: boolean
   children: ReactNode
   className?: string
 }) {
@@ -112,6 +115,11 @@ export function Dialog({
       // Webbläsaren kan stänga dialogen själv. Då ska föräldern också veta det, om inte Esc redan har stängt den.
       onClose={(e) => {
         e.stopPropagation()
+        if (hallOppen && e.target === e.currentTarget && !ref.current?.open) {
+          ref.current?.showModal()
+          stang.current()
+          return
+        }
         if (ref.current?.open || performance.now() - avbruten.current < 1000) return
         stang.current()
       }}

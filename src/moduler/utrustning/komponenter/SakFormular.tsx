@@ -18,6 +18,8 @@ import {
 } from '@/moduler/utrustning/logik/forrad'
 import { konEtikett, storlekarFor, storlekHjalp, viktstorlek } from '@/moduler/utrustning/logik/kladstorlek'
 import { arKlader } from '@/moduler/utrustning/logik/produktegenskaper'
+import { usePanelvakt, type Panelvakt } from '@/hooks/useUtkast'
+import { lasMinne } from '@/lib/utkast'
 import { supabase } from '@/lib/supabase'
 import type { Forradssak } from '@/lib/typer'
 import { tolkaVikt, visaTolkning } from '@/moduler/packning'
@@ -35,8 +37,21 @@ interface Props {
   /** Tar bort saken med Ångra i stället för att fråga först. Utan den frågar formuläret och tar bort direkt. */
   onTaBort?: () => void
   /** Lägger formuläret i en panel: fälten blir innehållet och Spara knappen i foten. */
-  ram: (falt: ReactNode, spara: ReactNode) => ReactNode
+  ram: (falt: ReactNode, spara: ReactNode, vakt: Panelvakt) => ReactNode
 }
+
+/** Det ifyllda för en ny sak, som ligger i minnet för bakåtknappen. */
+interface Ifyllt {
+  falt: SakFalt
+  egenskaper: Record<string, string>
+  storlek: string
+  valdSort: boolean
+}
+
+/** Det ifyllda som text, för att se om något är ändrat. En tömd egenskap är samma som ingen, och en sort som
+ * appen har gissat efter namnet räknas inte. */
+const somText = ({ falt, egenskaper, storlek }: Omit<Ifyllt, 'valdSort'>, valdSort: boolean) =>
+  JSON.stringify([valdSort ? falt : { ...falt, kategori: '', underkategori: '' }, Object.entries(egenskaper).filter(([, v]) => v.trim()).sort(([a], [b]) => a.localeCompare(b)), storlek])
 
 /**
  * Formuläret för en sak i förrådet: skapa en egen produkt, lägga in en ur katalogen, eller ändra och ta bort en som finns.
@@ -47,18 +62,25 @@ export function SakFormular({ sak, forval, borjaMed, onKlar, onTaBort, ram }: Pr
   const namnFalt = useRef<HTMLInputElement>(null)
   const sortknapp = useRef<HTMLButtonElement>(null)
   const egen = sak ? !sak.produkt_id : !forval?.produkt_id
+  const minnesnyckel = sak ? null : `ny-sak:${JSON.stringify(forval ?? null)}`
+  const [forut] = useState(() => lasMinne<Ifyllt>(minnesnyckel))
   // Sorten följer namnet tills man har valt själv, bara för en ny egen produkt.
-  const [valdSort, setValdSort] = useState(!!sak || !egen || !!forval?.underkategori)
-  const [falt, setFalt] = useState<SakFalt>(() => (valdSort ? faltFran(sak, forval) : medGissadSort(faltFran(sak, forval), forval?.kategori)))
+  const [valdSort, setValdSort] = useState(forut?.valdSort ?? (!!sak || !egen || !!forval?.underkategori))
+  const [start] = useState(() => {
+    const nytt = faltFran(sak, forval)
+    return { falt: !!sak || !egen || !!forval?.underkategori ? nytt : medGissadSort(nytt, forval?.kategori), egenskaper: egenskapstexter(sak?.egenskaper), storlek: sak?.storlek ?? '' }
+  })
+  const [falt, setFalt] = useState<SakFalt>(forut?.falt ?? start.falt)
   const [sortOppen, setSortOppen] = useState(false)
-  const [egenskaper, setEgenskaper] = useState<Record<string, string>>(() => egenskapstexter(sak?.egenskaper))
+  const [egenskaper, setEgenskaper] = useState<Record<string, string>>(forut?.egenskaper ?? start.egenskaper)
   const [egenskapsfel, setEgenskapsfel] = useState<Record<string, string>>({})
   const [arbetar, setArbetar] = useState(false)
   const [fel, setFel] = useState('')
   // Storleken går att välja för kläder. För dem ur katalogen vet appen också vilken storlek vikten gäller.
   const plagg = sak?.produkter && arKlader(sak.produkter.underkategori) ? sak.produkter : null
   const egetPlagg = egen && arKlader(falt.underkategori)
-  const [storlek, setStorlek] = useState(sak?.storlek ?? '')
+  const [storlek, setStorlek] = useState(forut?.storlek ?? start.storlek)
+  const vakt = usePanelvakt(minnesnyckel, somText({ falt, egenskaper, storlek }, valdSort) !== somText(start, valdSort), { falt, egenskaper, storlek, valdSort } satisfies Ifyllt)
 
   const viktFalt = useRef<HTMLInputElement>(null)
   useEffect(() => (borjaMed === 'vikt' ? viktFalt : namnFalt).current?.focus(), [borjaMed])
@@ -122,6 +144,7 @@ export function SakFormular({ sak, forval, borjaMed, onKlar, onTaBort, ram }: Pr
       setFel('Det gick inte att spara. Kontrollera uppkopplingen och försök igen.')
       return
     }
+    vakt.onSlang()
     onKlar(sak ? undefined : (data?.[0]?.id as string | undefined))
   }
 
@@ -301,5 +324,5 @@ export function SakFormular({ sak, forval, borjaMed, onKlar, onTaBort, ram }: Pr
       )}
     </form>
   )
-  return ram(formular, sparaKnapp)
+  return ram(formular, sparaKnapp, vakt)
 }
