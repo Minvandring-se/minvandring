@@ -17,7 +17,8 @@ export interface TurdelInfo {
 export const TURDELAR: readonly TurdelInfo[] = [
   { del: 'oversikt', namn: 'Översikt', sokvag: '', byggd: true, blir: '' },
   { del: 'etapper', namn: 'Etapper', sokvag: 'etapper', byggd: true, blir: 'Dagsetapperna längs leden med sträcka och var ni sover varje natt.' },
-  { del: 'karta', namn: 'Karta', sokvag: 'karta', byggd: false, blir: 'Leden på en karta med höjdprofil, stugor och vatten, från en GPX-fil.' },
+  // Leden, stugorna och GPX-filen finns redan på Etapper. Kvar är höjdprofilen.
+  { del: 'karta', namn: 'Höjdprofil', sokvag: 'karta', byggd: false, blir: 'Höjdprofil för varje dagsetapp.' },
   {
     del: 'packning',
     namn: 'Packning',
@@ -28,7 +29,7 @@ export const TURDELAR: readonly TurdelInfo[] = [
   { del: 'mat', namn: 'Mat', sokvag: 'mat', byggd: true, blir: 'Matplanen dag för dag och en inköpslista som går att bocka av.' },
   { del: 'gruppen', namn: 'Gruppen', sokvag: 'gruppen', byggd: false, blir: 'Att göra i gruppen, omröstningar och det senaste som hänt i turen.' },
   { del: 'kostnader', namn: 'Kostnader', sokvag: 'kostnader', byggd: false, blir: 'Delade kostnader och vem som ska betala vem när turen är slut.' },
-  { del: 'sakerhet', namn: 'Säkerhet', sokvag: 'sakerhet', byggd: false, blir: 'En färdplan till någon hemma med kontaktperson, hemkomst och nödinformation.' },
+  { del: 'sakerhet', namn: 'Säkerhet', sokvag: 'sakerhet', byggd: false, blir: 'Sparad kontaktperson och nödinformation till färdplanen.' },
   { del: 'anteckningar', namn: 'Anteckningar', sokvag: 'anteckningar', byggd: true, blir: 'Anteckningar under och efter turen, och det ni vill komma ihåg till nästa tur.' },
 ]
 
@@ -70,7 +71,7 @@ export const KOMMANDE: readonly { namn: string; text: string }[] = [
   { namn: 'Resan dit och hem', text: 'Tåg, bussar och biljetter till och från leden.' },
   { namn: 'Omröstning', text: 'Rösta om datum, led eller om ni ska sova i stuga eller tält.' },
   { namn: 'Senaste i gruppen', text: 'Det senaste som hänt i turen, till exempel vem som bockat av något.' },
-  { namn: 'Dela och kopiera', text: 'Dela packlistan med en länk, importera från andra listor och kopiera hela turen.' },
+  { namn: 'Dela packlistan', text: 'Dela packlistan med en länk och importera från andra listor.' },
   { namn: 'Efter turen', text: 'Dagbok, bilder och vad ni använde.' },
 ]
 
