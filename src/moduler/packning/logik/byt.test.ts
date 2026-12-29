@@ -97,6 +97,11 @@ describe('bytet och ångra', () => {
     expect(angra).toEqual({ sakId: 'anjan', typ: 'rad', rad: r, andring: { namn: 'Anjan 2', vikt_g: 1800, produkt_id: 'anjan', underkategori: 'talt', storlek: 'L' }, packad: { fore: false, efter: true } })
   })
 
+  it('behåller radens sort när saken hör till en annan kategori, så att sorten alltid hör till radens kategori', () => {
+    const { byte } = byteTill({ ...enan, kategori: 'ovrigt', underkategori: 'annat' }, rad(), undefined, 'jag', null)
+    expect(byte).toMatchObject({ andring: { namn: 'Enan', underkategori: 'talt' } })
+  })
+
   it('ändrar bara min modell på det alla har var sin av', () => {
     const r = rad({ alla: true, bars_av: null })
     const { byte, angra } = byteTill(enan, r, status({ packad: true, namn: 'Min', vikt_g: 900, produkt_id: 'p' }), 'jag', null)

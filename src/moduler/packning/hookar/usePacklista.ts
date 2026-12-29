@@ -113,6 +113,15 @@ export function usePacklista(turId: string, anvandarId: string, turenSparad = fa
   return { lage, laddaOm }
 }
 
+const SAK = `id, produkt_id, namn, kategori, underkategori, antal, vikt_g, typ, notering, storlek, ${VERSION}`
+
+/** En av ens egna saker i förrådet, eller null när den inte gick att hämta. */
+export async function hamtaSak(id: string): Promise<Forradssak | null> {
+  if (!supabase) return null
+  const { data } = await supabase.from('forradssaker').select(SAK).eq('id', id).maybeSingle()
+  return data as unknown as Forradssak | null
+}
+
 /** Ens eget förråd, för att lägga till saker i packlistan. null medan det hämtas, 'fel' om det inte gick. */
 export function useMittForrad(): { saker: Forradssak[] | null | 'fel'; forsokIgen: () => void } {
   const [saker, setSaker] = useState<Forradssak[] | null | 'fel'>(null)
@@ -121,7 +130,7 @@ export function useMittForrad(): { saker: Forradssak[] | null | 'fel'; forsokIge
     let aktuell = true
     supabase
       ?.from('forradssaker')
-      .select(`id, produkt_id, namn, kategori, underkategori, antal, vikt_g, typ, notering, storlek, ${VERSION}`)
+      .select(SAK)
       .order('namn')
       .then(({ data, error }) => {
         if (aktuell) setSaker(error ? 'fel' : ((data as unknown as Forradssak[] | null) ?? []))
