@@ -1,5 +1,6 @@
 // De två lägena på turens flik Packning: Planera (välj, fördela och väg) och Packa (bocka av). Rena funktioner.
 
+import { dagarFran } from '@/lib/datum'
 import { vantarText } from '@/moduler/packning/logik/bockar'
 
 export type Packningslage = 'planera' | 'packa'
@@ -19,29 +20,44 @@ export const LAGE_PARAM = 'lage'
 
 const nyckel = (turId: string) => `minvandring-packlage-${turId}`
 
+/** Så många dagar före avresan öppnas Packa av sig självt. */
+const PACKA_DAGAR = 2
+
+/** Är det dags att packa? Från två dagar före till och med avresedagen. */
+export function dagsAttPacka(avresa: string | null, idag: string): boolean {
+  if (!avresa) return false
+  const kvar = dagarFran(idag, avresa)
+  return kvar >= 0 && kvar <= PACKA_DAGAR
+}
+
 /**
- * Läget som visas: det i adressen, annars det man valde senast i turen på den här enheten, annars Planera. En äldre
+ * Läget som visas: det i adressen, annars det man valde senast i turen på den här enheten, annars Packa när det är dags
+ * att packa (dagsAttPacka och något att packa) och Planera resten av tiden. En äldre
  * länk till en plats på sidan (#vem-bar-maten) leder till något som bara finns i Planera.
  */
-export function valtLage(param: string | null, hash: string, sparat: Packningslage | null): Packningslage {
+export function valtLage(param: string | null, hash: string, sparat: Packningslage | null, dags = false): Packningslage {
   if (param === 'packa' || param === 'planera') return param
   if (hash) return 'planera'
-  return sparat ?? 'planera'
+  return sparat ?? (dags ? 'packa' : 'planera')
 }
 
 /** Läser valet för turen. Går lagringen inte att nå finns inget sparat val. */
 export function lasPacklage(lagring: () => Pick<Storage, 'getItem'>, turId: string): Packningslage | null {
   try {
-    return lagring().getItem(nyckel(turId)) === 'packa' ? 'packa' : null
+    const lage = lagring().getItem(nyckel(turId))
+    return lage === 'packa' || lage === 'planera' ? lage : null
   } catch {
     return null
   }
 }
 
-/** Sparar valet för turen. Planera är standard och sparas som att inget val finns. */
-export function sparaPacklage(lagring: () => Pick<Storage, 'setItem' | 'removeItem'>, turId: string, lage: Packningslage): void {
+/**
+ * Sparar valet för turen. Planera sparas bara när det är dags att packa, så att valet gäller i stället för Packa. Annars
+ * är Planera standard och sparas som att inget val finns.
+ */
+export function sparaPacklage(lagring: () => Pick<Storage, 'setItem' | 'removeItem'>, turId: string, lage: Packningslage, dags = false): void {
   try {
-    if (lage === 'packa') lagring().setItem(nyckel(turId), lage)
+    if (lage === 'packa' || dags) lagring().setItem(nyckel(turId), lage)
     else lagring().removeItem(nyckel(turId))
   } catch {
     // Privat läge eller full lagring. Då gäller valet bara i adressen.

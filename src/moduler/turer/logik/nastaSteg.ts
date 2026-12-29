@@ -1,10 +1,11 @@
 // Nästa steg överst på turens översikt: det gruppen faktiskt behöver göra härnäst i just den här turen.
 import { maltidsAdress, maltidsord, type Matstatus } from '@/moduler/mat'
+import { dagarFran } from '@/lib/datum'
 import { hallIhop, uppraknade } from '@/lib/texter'
 import { packningsAdress, turdelAdress, type Turdel } from './turdelar'
 
 export interface Steg {
-  nyckel: 'datum' | 'bjud-in' | 'etapper' | 'natter' | 'gemensamt' | 'mat' | 'uppgifter'
+  nyckel: 'packa' | 'datum' | 'bjud-in' | 'etapper' | 'natter' | 'gemensamt' | 'mat' | 'uppgifter'
   text: string
   under?: string
   /** Adressen steget leder till. En adress med # leder till en del av översikten. */
@@ -27,14 +28,27 @@ export interface Stegdata {
   utanBarare: readonly string[] | null
   mat: Matstatus | null
   minaUppgifter: number
+  /** Dagarna kvar till avresan, 0 på avresedagen. null utan datum. */
+  dagarKvar: number | null
+  /** Det man själv ska packa, räknat som i Packa. null när det inte har hämtats eller inte är packvecka. */
+  packning: { packat: number; totalt: number } | null
+}
+
+/** Så många dagar före avresan står packningen först i Nästa steg. */
+const PACKVECKA = 7
+
+/** Ska packningen stå först? Från en vecka före till och med avresedagen. */
+export function arPackvecka(avresa: string | null, idag: string): boolean {
+  const kvar = avresa ? dagarFran(idag, avresa) : -1
+  return kvar >= 0 && kvar <= PACKVECKA
 }
 
 /** Högst så här många steg visas, så att listan går att läsa i en blick. */
 export const MAX_STEG = 4
 
 /**
- * Stegen i ordning: datum, bjud in, etapper, gemensamt som ingen bär, nästa måltid och ens egna uppgifter. Bjud in
- * visas bara i början, när man är ensam med konto, inte har lagt till någon utan konto och turen saknar både etapper
+ * Stegen i ordning: packa (sista veckan före avresan, tills allt är packat), datum, bjud in, etapper, gemensamt som
+ * ingen bär, nästa måltid och ens egna uppgifter. Bjud in visas bara i början, när man är ensam med konto, inte har lagt till någon utan konto och turen saknar både etapper
  * och packrader. Tom lista när inget är kvar eller turen har varit.
  */
 export function nastaSteg(d: Stegdata): Steg[] {
@@ -43,6 +57,7 @@ export function nastaSteg(d: Stegdata): Steg[] {
 
 /** Fliken där ett steg görs, för pricken på turens flikar. Datum, Bjud in och ens uppgifter görs på översikten. */
 const STEGFLIK: Record<Steg['nyckel'], Turdel> = {
+  packa: 'packning',
   datum: 'oversikt',
   'bjud-in': 'oversikt',
   uppgifter: 'oversikt',
@@ -61,6 +76,16 @@ function allaSteg(d: Stegdata): Steg[] {
   if (d.avslutad) return []
   const ut: Steg[] = []
   const oversikt = turdelAdress(d.turId, 'oversikt')
+
+  if (d.packning && d.packrader && d.packning.packat < d.packning.totalt && d.dagarKvar !== null && d.dagarKvar >= 0 && d.dagarKvar <= PACKVECKA) {
+    const nar = d.dagarKvar === 0 ? 'i dag' : d.dagarKvar === 1 ? 'i morgon' : `om ${d.dagarKvar} dagar`
+    ut.push({
+      nyckel: 'packa',
+      text: 'Packa ryggsäcken',
+      under: `${d.packning.packat} av ${d.packning.totalt === 1 ? '1 sak klar' : `${d.packning.totalt} saker klara`}, avresa ${nar}`,
+      till: packningsAdress(d.turId, 'packa'),
+    })
+  }
 
   if (!d.harDatum && d.kanAndra) ut.push({ nyckel: 'datum', text: 'Välj datum för turen', till: `${oversikt}?datum=1` })
 

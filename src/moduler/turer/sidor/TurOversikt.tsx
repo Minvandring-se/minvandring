@@ -15,17 +15,18 @@ import { useUppgifter } from '@/moduler/turer/hookar/useUppgifter'
 import { etappdagar, etappsumma } from '@/moduler/turer/logik/etapper'
 import { lage as turlage, lokaltDatum } from '@/moduler/turer/logik/turlista'
 import { minaKvar } from '@/moduler/turer/logik/uppgifter'
-import { nastaSteg } from '@/moduler/turer/logik/nastaSteg'
+import { arPackvecka, nastaSteg } from '@/moduler/turer/logik/nastaSteg'
 import { DinVikt, GemensamUtrustning, MatPerDag, ViktPerPerson } from '@/moduler/turer/komponenter/OversiktSiffror'
 import { KomIhagIOversikten } from '@/moduler/turer/komponenter/KomIhagIOversikten'
 import { useTur } from '@/moduler/turer/komponenter/turKontext'
 import { KopieraTur } from '@/moduler/turer/komponenter/KopieraTur'
 import { Button } from '@/components/ui/button'
 import { useMatplan, matviktPerDeltagare, dagssummor, matdagar, matstatus } from '@/moduler/mat'
-import { privataVikter, useAlltidMed, useAlltidMedITur, usePacklista, utanBarare } from '@/moduler/packning'
+import { packat, privataVikter, statusKarta, useAlltidMed, useAlltidMedITur, usePacklista, utanBarare } from '@/moduler/packning'
 import { useProfilbilder } from '@/moduler/konto'
 import { gemensamUtrustning, viktPerDeltagare } from '@/moduler/turer/logik/oversikt'
 import { arAgare, kanAndra } from '@/moduler/turer/logik/roller'
+import { dagarFran } from '@/lib/datum'
 import { supabase } from '@/lib/supabase'
 
 // Från xl två staplar: de breda delarna över två kolumner och de smala i den tredje. Under xl är staplarna bara
@@ -175,12 +176,22 @@ function useSiffror() {
     const mittDeltagarId = deltagare.find((d) => d.user_id === mittUserId)?.id ?? null
     const personer = deltagare.filter((d) => d.typ === 'person')
     // Nästa steg väntar tills allt är hämtat, så att inget steg blinkar förbi. Det som inte gick att hämta hoppas över.
-    const laddar = [pack.lage, mat.lage, etapper.lage, uppgifter.lage].some((l) => l.lage === 'laddar')
+    // Alltid med behövs bara i packveckan, när packningen står bland stegen.
+    const idag = lokaltDatum()
+    const packvecka = arPackvecka(tur.avresa, idag) && mittDeltagarId !== null
+    const laddar = [pack.lage, mat.lage, etapper.lage, uppgifter.lage, ...(packvecka ? [alltidMed.lage, alltidMedITur.lage] : [])].some((l) => l.lage === 'laddar')
+    const minPackning = () => {
+      if (!packvecka || pack.lage.lage !== 'klar') return null
+      const lista = packat(pack.lage.lista.rader, statusKarta(pack.lage.lista.status), { id: mittDeltagarId, typ: 'person' })
+      // Som i Packa räknas ens egna saker i Alltid med. Gick de inte att hämta räknas bara packlistan.
+      if (alltidMed.lage.lage !== 'klar' || alltidMedITur.lage.lage !== 'klar') return lista
+      return { packat: lista.packat + alltidMedITur.lage.data.packade.size, totalt: lista.totalt + alltidMed.lage.data.length }
+    }
     const steg = laddar
       ? null
       : nastaSteg({
           turId: tur.id,
-          avslutad: turlage(tur, lokaltDatum()) === 'tidigare',
+          avslutad: turlage(tur, idag) === 'tidigare',
           harDatum: !!tur.avresa,
           kanAndra: kanAndra(minRoll),
           personerMedKonto: personer.filter((d) => d.user_id).length,
@@ -196,6 +207,8 @@ function useSiffror() {
           utanBarare: pack.lage.lage === 'klar' ? utanBarare(pack.lage.lista.rader).map((r) => r.namn) : null,
           mat: mat.lage.lage === 'klar' && dagar.length > 0 ? matstatus(dagar, mat.lage.plan.maltider.filter((m) => mat.lage.lage === 'klar' && mat.lage.plan.ratter.some((r) => r.id === m.ratt_id))) : null,
           minaUppgifter: uppgifter.lage.lage === 'klar' ? minaKvar(uppgifter.lage.uppgifter, mittDeltagarId) : 0,
+          dagarKvar: tur.avresa ? dagarFran(idag, tur.avresa) : null,
+          packning: minPackning(),
         })
     const namn = new Map(deltagare.map((d) => [d.id, d.namn]))
     const namnFor = (id: string) => namn.get(id)

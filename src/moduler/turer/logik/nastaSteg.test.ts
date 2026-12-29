@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { matdagar } from '@/moduler/mat'
-import { flikarAttGora, nastaSteg, type Stegdata } from './nastaSteg'
+import { arPackvecka, flikarAttGora, nastaSteg, type Stegdata } from './nastaSteg'
 
 const ny: Stegdata = {
   turId: 't',
@@ -14,6 +14,8 @@ const ny: Stegdata = {
   utanBarare: [],
   mat: null,
   minaUppgifter: 0,
+  dagarKvar: null,
+  packning: null,
 }
 const text = (d: Stegdata) => nastaSteg(d).map((s) => s.text)
 
@@ -55,6 +57,28 @@ describe('nastaSteg', () => {
 
   it('visar Välj datum bara för den som får ändra turen', () => {
     expect(text({ ...ny, harDatum: false, kanAndra: false })).not.toContain('Välj datum för turen')
+  })
+
+  describe('packningen före avresan', () => {
+    const packdags: Stegdata = { ...ny, packrader: 45, dagarKvar: 1, packning: { packat: 0, totalt: 45 } }
+
+    it('står först sista veckan, med vad som är klart och när ni åker', () => {
+      expect(nastaSteg(packdags)[0]).toEqual({ nyckel: 'packa', text: 'Packa ryggsäcken', under: '0 av 45 saker klara, avresa i morgon', till: '/tur/t/packning?lage=packa' })
+      expect(text(packdags)[1]).toBe('Planera första etappen')
+      expect(nastaSteg({ ...packdags, dagarKvar: 7 })[0].under).toBe('0 av 45 saker klara, avresa om 7 dagar')
+      expect(nastaSteg({ ...packdags, dagarKvar: 0, packning: { packat: 0, totalt: 1 } })[0].under).toBe('0 av 1 sak klar, avresa i dag')
+      expect([...flikarAttGora(packdags)]).toContain('packning')
+    })
+
+    it('visas inte tidigare, efter avresedagen, när allt är packat eller när listan är tom', () => {
+      for (const d of [{ dagarKvar: 8 }, { dagarKvar: -1 }, { dagarKvar: null }, { packning: { packat: 45, totalt: 45 } }, { packrader: 0, packning: { packat: 0, totalt: 2 } }, { packning: { packat: 0, totalt: 0 } }, { packning: null }, { avslutad: true }])
+        expect(text({ ...packdags, ...d }), JSON.stringify(d)).not.toContain('Packa ryggsäcken')
+    })
+
+    it('räknar veckan från sju dagar före till och med avresedagen', () => {
+      expect(['2027-06-27', '2027-06-28', '2027-07-05', '2027-07-06'].map((idag) => arPackvecka('2027-07-05', idag))).toEqual([false, true, true, false])
+      expect(arPackvecka(null, '2027-07-05')).toBe(false)
+    })
   })
 
   it('visar inga steg för en tur som har varit', () => {
