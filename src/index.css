@@ -772,6 +772,15 @@ input::-ms-clear {
   background: var(--color-etapp-kant);
   box-shadow: 0 0 0 5px var(--color-primary);
 }
+.etappkarta .etappmarke.stuga i {
+  width: 30px;
+  height: 30px;
+  color: var(--color-primary);
+  background: var(--color-card);
+}
+.etappkarta .etappmarke.stuga:hover i {
+  background: var(--color-primary-soft);
+}
 .etappkarta .etappmarke.inne i {
   transform: none;
 }

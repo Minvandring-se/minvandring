@@ -86,7 +86,8 @@ export function uppOchNer(hojder: readonly number[]): { upp: number; ner: number
   return { upp, ner }
 }
 
-function profil(hojder: number[], langd: number): Hojdprofil {
+/** Höjdkurvan ur höjderna längs en sträcka, i den riktning man går. */
+export function profilAv(hojder: number[], langd: number): Hojdprofil {
   return { langd, hojder, ...uppOchNer(hojder), hogst: Math.max(...hojder), lagst: Math.min(...hojder) }
 }
 
@@ -96,7 +97,7 @@ export function profilMellan(hojder: readonly number[], fran: number, till: numb
   const [a, b] = [index(Math.min(fran, till)), index(Math.max(fran, till))]
   if (b - a < 1) return null
   const bit = hojder.slice(a, b + 1)
-  return profil(fran <= till ? bit : bit.reverse(), Math.abs(till - fran))
+  return profilAv(fran <= till ? bit : bit.reverse(), Math.abs(till - fran))
 }
 
 /** Hela turens höjdkurva: dagarna efter varandra. upp och ner är summan av dagarna, så att siffrorna går ihop. */

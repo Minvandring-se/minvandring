@@ -1,17 +1,24 @@
-import { ArrowLeft, ArrowRight, ExternalLink, Pencil, Plus, Route } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowUpDown, ExternalLink, House, Pencil, Plus, Route } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Skelett } from '@/components/app/Laddar'
 import { Button } from '@/components/ui/button'
+import { Dialog } from '@/components/ui/dialog'
 import { textlankStil } from '@/components/ui/knappStil'
 import { useDetaljParam } from '@/hooks/useDetaljParam'
 import { useFokusTillbaka } from '@/hooks/useFokusTillbaka'
+import { BytStugaPanel } from '@/moduler/turer/komponenter/BytStugaPanel'
 import { EtappFormular } from '@/moduler/turer/komponenter/EtappFormular'
+import { TAL } from '@/moduler/turer/komponenter/etappstil'
 import { Hojdkurva, Minikurva } from '@/moduler/turer/komponenter/Hojdkurva'
+import { Hojdmeter } from '@/moduler/turer/komponenter/Hojdmeter'
+import { useBytStuga } from '@/moduler/turer/hookar/useBytStuga'
 import type { sparaEtapp } from '@/moduler/turer/hookar/useEtapper'
 import { useHojdprofiler } from '@/moduler/turer/hookar/useHojdprofiler'
+import { garAttByta, nastaDag, vandTuren, type Bytesrad } from '@/moduler/turer/logik/bytstuga'
 import { arPlanerad, bokningslage, BOKNINGSTEXT, etapprubrik, kmFran, kmText, nattText, type Etappdag, type Etappsumma } from '@/moduler/turer/logik/etapper'
 import { kurvskala, lasMerOm, punktPaDagen, turrubrik, turstracka, turtext } from '@/moduler/turer/logik/etappvy'
 import type { Dagslinje, Punkt } from '@/moduler/turer/logik/karta'
+import { stugtext } from '@/moduler/turer/logik/ledfakta'
 import { helaProfilen, hojdText, type Hojdprofil } from '@/moduler/turer/logik/ledhojd'
 import { dagensDatum } from '@/lib/datum'
 import { uppraknade } from '@/lib/texter'
@@ -23,8 +30,6 @@ const Etappkartvy = lazy(() => import('@/moduler/turer/komponenter/Etappkartvy')
 
 /** Så länge glider den förra dagen ut innan nästa kommer in, i ms. */
 const UT_MS = 130
-
-const TAL = 'font-heading font-semibold tracking-tight whitespace-nowrap tabular-nums'
 
 /**
  * Etapperna på kartan: leden ritas upp när vyn öppnas, och man bläddrar mellan dagarna på kartan, med pilarna eller i
@@ -40,6 +45,7 @@ export function Etappvy({
   onAndraRutten,
   onSpara,
   onTaBort,
+  onSparaRader,
 }: {
   tur: Tur
   dagar: readonly Etappdag[]
@@ -49,6 +55,8 @@ export function Etappvy({
   onAndraRutten: () => void
   onSpara: (dag: number, varden: Parameters<typeof sparaEtapp>[2]) => Promise<boolean>
   onTaBort: (id: string) => Promise<boolean>
+  /** Sparar flera dagar på en gång. text är det som går att ångra. Svarar med ett fel att visa, eller null när det gick. */
+  onSparaRader: (rader: Bytesrad[], text: string, vander?: boolean) => Promise<string | null>
 }) {
   const param = useDetaljParam('dag')
   const vald = dagar.find((d) => String(d.dag) === param.id)?.dag ?? null
@@ -56,6 +64,9 @@ export function Etappvy({
   const [andel, setAndel] = useState<number | null>(null)
   // Dagen i formuläret. Byter man dag stängs det.
   const [andrar, setAndrar] = useState<number | null>(null)
+  // Dagen där man byter stuga.
+  const [byter, setByter] = useState<number | null>(null)
+  const byt = useBytStuga(dagar, linjer, byter)
   const topp = useRef<HTMLDivElement>(null)
 
   // Panelen visar förra dagen tills den har glidit ut.
@@ -71,6 +82,7 @@ export function Etappvy({
     if (dag === vald) return
     setAndel(null)
     setAndrar(null)
+    setByter(null)
     if (dag === null) param.stang()
     else if (vald === null) param.oppna(String(dag))
     else param.byt(String(dag))
@@ -80,7 +92,10 @@ export function Etappvy({
   const tangent = useEffectEvent((e: KeyboardEvent) => {
     const i = e.target instanceof HTMLElement ? e.target : null
     if (vald === null || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || i?.closest('input, textarea, select, dialog, [role=slider]')) return
-    if (e.key === 'Escape') valj(null)
+    if (e.key === 'Escape' && byt) {
+      if (byt.vald) byt.valj(null)
+      else setByter(null)
+    } else if (e.key === 'Escape') valj(null)
     else if (e.key === 'ArrowRight' && steg(1)) valj(steg(1).dag)
     else if (e.key === 'ArrowLeft' && steg(-1)) valj(steg(-1).dag)
   })
@@ -89,6 +104,16 @@ export function Etappvy({
     window.addEventListener('keydown', lyssna)
     return () => window.removeEventListener('keydown', lyssna)
   }, [])
+
+  const synliga = byt?.synliga
+  const forslag = useMemo(() => synliga?.map((v) => ({ id: v.id, ort: v.plats.ort, punkt: v.plats.punkt })) ?? null, [synliga])
+  const forhand = byt?.vald ? { id: byt.vald.id, dag: byt.vald.vag.linje, nasta: byt.vald.nasta?.linje ?? null } : null
+  function tillKartan() {
+    const lugn = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    // Syns kartan redan står sidan still.
+    const y = topp.current?.getBoundingClientRect().top ?? 0
+    if (y < 0 || y > window.innerHeight / 3) topp.current?.scrollIntoView({ behavior: lugn ? 'instant' : 'smooth' })
+  }
 
   const namn = useCallback((dag: number) => dagar.find((d) => d.dag === dag)?.etapp?.till ?? null, [dagar])
   const medProfil = useMemo(() => linjer.filter((l) => profiler.has(l.dag.dag)), [linjer, profiler])
@@ -104,6 +129,7 @@ export function Etappvy({
   /** Punkten på kartan för en plats i höjdkurvan. */
   const prick = ((): Punkt | null => {
     if (andel === null) return null
+    if (byt?.vald) return punktPaDagen({ linje: byt.vald.vag.linje, vag: byt.vald.vag }, andel)
     if (vald !== null) {
       const l = linjer.find((l) => l.dag.dag === vald)
       return l ? punktPaDagen(l, andel) : null
@@ -118,9 +144,10 @@ export function Etappvy({
   })()
 
   const lasMer = lasMerOm(dagar)
+  const turensLeder = new Set(dagar.flatMap((d) => d.etapp?.led ?? []))
   const lank = lasMer && (
     <a href={lasMer.adress} target="_blank" rel="noopener noreferrer" className={textlankStil}>
-      Läs mer om leden hos {lasMer.namn}
+      Läs mer om {turensLeder.size > 1 ? lasMer.led : 'leden'} hos {lasMer.namn}
       <ExternalLink className="size-4 shrink-0" aria-hidden />
       <span className="sr-only">(öppnas i ny flik)</span>
     </a>
@@ -129,7 +156,7 @@ export function Etappvy({
   const visadLinje = linjer.find((l) => l.dag.dag === visad.dag)
 
   return (
-    <div ref={topp} className="scroll-mt-4 space-y-8 lg:space-y-10">
+    <div ref={topp} className="scroll-mt-20 space-y-8 lg:space-y-10">
       <div className="lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-7">
         <Suspense fallback={<Skelett className="-mx-4 h-110 sm:mx-0 sm:rounded-yta lg:h-160" />}>
           <Etappkartvy
@@ -137,6 +164,12 @@ export function Etappvy({
             vald={vald}
             onVald={valj}
             prick={prick}
+            forslag={forslag}
+            forhand={forhand}
+            onForslag={(id) => {
+              setAndel(null)
+              byt?.valj(byt.synliga.find((v) => v.id === id) ?? null)
+            }}
             namn={namn}
             start={linjer[0]?.dag.etapp?.fran ?? null}
             className="-mx-4 h-110 sm:mx-0 sm:rounded-yta lg:h-160"
@@ -174,6 +207,39 @@ export function Etappvy({
                 return ok
               }}
               onAndel={setAndel}
+              onByt={garAttByta(dagar, linjer, visadDag.dag) ? () => {
+                setByter(visadDag.dag)
+                tillKartan()
+              } : null}
+              sista={nastaDag(dagar, visadDag.dag) === null}
+              byter={
+                byt &&
+                byter === visadDag.dag && (
+                  <BytStugaPanel
+                    byt={{
+                      ...byt,
+                      valj: (v) => {
+                        setAndel(null)
+                        byt.valj(v)
+                        tillKartan()
+                      },
+                    }}
+                    dag={visadDag}
+                    nasta={nastaDag(dagar, visadDag.dag)}
+                    onAndel={setAndel}
+                    onAvbryt={() => setByter(null)}
+                    onByt={async (val) => {
+                      const fel = await onSparaRader(byt.rader(val), `Dag ${visadDag.dag} slutar nu i ${val.plats.ort}.`)
+                      if (fel === null) {
+                        setAndel(null)
+                        setByter(null)
+                        tillKartan()
+                      }
+                      return fel
+                    }}
+                  />
+                )
+              }
               pilar={
                 <div className="flex shrink-0 gap-2">
                   <Button variant="outline" size="ikon" aria-label="Förra dagen" disabled={!steg(-1)} onClick={() => steg(-1) && valj(steg(-1).dag)}>
@@ -215,6 +281,11 @@ export function Etappvy({
                     Ändra rutten
                   </Button>
                 )}
+                {kanAndra && <Vand key={String(linjer[0]?.linje[0])} dagar={dagar} onSpara={async (...varden) => {
+                  const fel = await onSparaRader(...varden)
+                  if (fel === null) tillKartan()
+                  return fel
+                }} />}
               </div>
             </>
           )}
@@ -235,8 +306,7 @@ export function Etappvy({
               skala={skala}
               onVald={() => {
                 valj(d.dag)
-                const lugn = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-                topp.current?.scrollIntoView({ behavior: lugn ? 'instant' : 'smooth' })
+                tillKartan()
               }}
             />
           ))}
@@ -251,15 +321,6 @@ export function Etappvy({
   )
 }
 
-function Hojdmeter({ profil }: { profil: Hojdprofil }) {
-  return (['upp', 'ner'] as const).map((k) => (
-    <p key={k} className="whitespace-nowrap">
-      <span className="sr-only">ungefär </span>
-      <span className={cn(TAL, 'text-2xl')}>{hojdText(profil[k])}</span> <span className="text-muted-foreground">{k}</span>
-    </p>
-  ))
-}
-
 /** Vilka nätter som inte är bokade, och vilka som inte går att boka. Bara när det finns något att säga. */
 function Bokningar({ summa, dagar }: { summa: Etappsumma; dagar: readonly Etappdag[] }) {
   const garInte = dagar.filter((d) => !d.efterTuren && bokningslage(d.etapp) === 'gar-inte').map((d) => d.dag)
@@ -270,6 +331,53 @@ function Bokningar({ summa, dagar }: { summa: Etappsumma; dagar: readonly Etappd
       {summa.obokade.length > 0 && <p className="font-semibold">Inte bokat: {lista(summa.obokade)}</p>}
       {garInte.length > 0 && <p className="text-pretty">Går inte att boka i förväg: {lista(garInte)}</p>}
     </div>
+  )
+}
+
+/** Vänd turen: samma väg åt andra hållet. Frågar först när bokningar måste göras om, annars går det att ångra. */
+function Vand({ dagar, onSpara }: { dagar: readonly Etappdag[]; onSpara: (rader: Bytesrad[], text: string, vander: boolean) => Promise<string | null> }) {
+  const [fragar, setFragar] = useState(false)
+  const [sparar, setSparar] = useState(false)
+  const [fel, setFel] = useState<string | null>(null)
+  const { rader, bokningar } = vandTuren(dagar)
+  async function vand() {
+    setSparar(true)
+    setFel(null)
+    const till = rader.at(-1)?.till
+    setFel(await onSpara(rader, till ? `Nu går turen till ${till}.` : 'Turen är vänd.', true))
+    setSparar(false)
+    setFragar(false)
+  }
+  return (
+    <>
+      <Button variant="outline" disabled={sparar} onClick={() => (bokningar.length > 0 ? setFragar(true) : void vand())}>
+        <ArrowUpDown className="size-4" aria-hidden />
+        {sparar ? 'Vänder …' : 'Vänd turen'}
+      </Button>
+      {fel && (
+        <p role="alert" className="w-full font-semibold text-accent-strong">
+          {fel}
+        </p>
+      )}
+      {fragar && (
+        <Dialog etikett="Vända turen?" onStang={() => setFragar(false)} className="w-[min(100%-2rem,28rem)]">
+          <div className="space-y-4 rounded-yta bg-card p-5">
+            <h2 className="text-xl">Vända turen?</h2>
+            <p className="text-pretty">
+              Ni har bokat {bokningar.length === 1 ? 'natten efter dag' : 'nätterna efter dagarna'} {uppraknade(bokningar.map(String))}. Stugorna får andra datum när ni går åt andra hållet, så ni måste boka om själva.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button disabled={sparar} onClick={vand}>
+                Vänd turen
+              </Button>
+              <Button variant="outline" disabled={sparar} onClick={() => setFragar(false)}>
+                Avbryt
+              </Button>
+            </div>
+          </div>
+        </Dialog>
+      )}
+    </>
   )
 }
 
@@ -287,6 +395,9 @@ function Dagpanel({
   onSpara,
   onTaBort,
   onAndel,
+  onByt,
+  sista,
+  byter,
 }: {
   dag: Etappdag
   igar: Etappdag['etapp']
@@ -301,14 +412,24 @@ function Dagpanel({
   onSpara: (varden: Parameters<typeof sparaEtapp>[2]) => Promise<boolean>
   onTaBort: (id: string) => Promise<boolean>
   onAndel: (andel: number | null) => void
+  /** Öppnar byte av stuga, eller null när det inte går den här dagen. */
+  onByt: (() => void) | null
+  /** Ingen planerad dag kommer efter. */
+  sista: boolean
+  /** Bytet av stuga, när det är öppet. */
+  byter: ReactNode
 }) {
   const { etapp } = dag
   const knapp = useRef<HTMLButtonElement>(null)
+  const bytknapp = useRef<HTMLButtonElement>(null)
   useFokusTillbaka(andrar, () => knapp.current)
+  useFokusTillbaka(!!byter, () => bytknapp.current)
   const km = kmFran(etapp?.km)
   const datum = dag.efterTuren ? null : dagensDatum(tur.avresa, dag.dag)
-  const texter = linje?.lage?.texter ?? []
+  const egen = stugtext(etapp?.fran, etapp?.till)
+  const texter = linje?.lage?.texter.length ? linje.lage.texter : linje && egen ? [egen] : []
   const planerad = arPlanerad(etapp)
+  if (byter) return byter
 
   return (
     <>
@@ -357,14 +478,28 @@ function Dagpanel({
           )}
           <Natt etapp={etapp} />
           {etapp?.notering && <p className="mt-3 border-l-2 border-border pl-3 break-words whitespace-pre-line text-muted-foreground">{etapp.notering}</p>}
-          <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1">
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            {kanAndra && onByt && (
+              <Button ref={bytknapp} variant="outline" onClick={onByt}>
+                <House className="size-4" aria-hidden />
+                {sista ? 'Byt slutmål' : 'Byt stuga'}
+              </Button>
+            )}
             {kanAndra && (
               <Button ref={knapp} variant="outline" onClick={() => onAndra(true)}>
                 {etapp ? <Pencil className="size-4" aria-hidden /> : <Plus className="size-4" aria-hidden />}
                 {etapp ? 'Ändra dagen' : 'Planera dagen'}
               </Button>
             )}
-            {lank}
+            {linje && egen ? (
+              <a href={egen.lasMer.adress} target="_blank" rel="noopener noreferrer" className={textlankStil}>
+                Läs mer om sträckan hos {egen.lasMer.namn}
+                <ExternalLink className="size-4 shrink-0" aria-hidden />
+                <span className="sr-only">(öppnas i ny flik)</span>
+              </a>
+            ) : (
+              lank
+            )}
           </div>
         </>
       )}

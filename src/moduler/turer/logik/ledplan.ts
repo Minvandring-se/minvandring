@@ -78,10 +78,10 @@ function svensktNamn(namn: string | null): string | null {
 }
 
 /** Uppställningsplatser för husbilar är inga tältplatser. */
-const HUSBIL = /ställplats|husbil/i
+export const HUSBIL = /ställplats|husbil/i
 
 /** Raststugor och rastskydd är till för pauser och nödfall, och föreslås aldrig som sovplats. */
-const RASTSTUGA = /rastskydd|raststug|rasthytt|spårtorg/i
+export const RASTSTUGA = /rastskydd|raststug|rasthytt|spårtorg/i
 
 function helKm(km: number): string {
   return km < 10 ? kmText(Math.max(0.5, Math.round(km * 2) / 2)) : kmText(Math.round(km))
@@ -429,7 +429,8 @@ function lageEfter(plan: Ledplan, fran: number, km: number, riktning: 1 | -1): n
   return (a + b) / 2
 }
 
-function bit(plan: Ledplan, fran: number, till: number): { linje: Punkt[]; km: number[] } {
+/** Linjen mellan två lägen, i den riktning man går, med hur långt från början varje punkt ligger. */
+export function bitAvPlan(plan: Ledplan, fran: number, till: number): { linje: Punkt[]; km: number[] } {
   const [a, b] = [Math.min(fran, till), Math.max(fran, till)]
   const index = plan.pos.flatMap((p, i) => (p >= a - 0.05 && p <= b + 0.05 ? [i] : []))
   if (fran > till) index.reverse()
@@ -483,10 +484,10 @@ export function ledlinjerForDagar(plan: Ledplan, dagar: readonly Etappdag[]): Da
         continue
       }
       if (stammer) traffar++
-      const { linje, km: punktKm } = bit(plan, start, slut)
+      const { linje, km: punktKm } = bitAvPlan(plan, start, slut)
       const vagKm = (pos: number) => (plan.vand ? plan.slut - pos : pos)
       const lage: Dagslage = { led: plan.led, langd: plan.slut, fran: vagKm(start), till: vagKm(slut), km: punktKm, texter: texterMellan(plan, start, slut) }
-      if (linje.length >= 2) linjer.push({ dag: d, linje, efterLed: true, lage })
+      if (linje.length >= 2) linjer.push({ dag: d, linje, efterLed: true, lage, ...(!stammer && { gissad: true as const }) })
       forra = { till: e.till, pos: slut }
     }
     return { linjer, traffar }

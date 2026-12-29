@@ -8,6 +8,7 @@
 Hämtar höjdrutorna (ungefär 5 GB, men högst fyra åt gången på disken), skriver <mapp>/hojder.json och gör om
 public/terrang. Terrängkartan är gråskala: vatten är 0 och land 100 till 255, och appen sätter färgerna.
 Arbetsgången och licensen står i docs/kartlager.md. Med rita sist görs bara kartrutorna om, ur det som redan är hämtat.
+Med nat sist görs bara höjderna för alla leder i rutorna (<mapp>/nathojder.json), utan terrängkartan.
 """
 import json, math, os, shutil, sys, tempfile, urllib.error, urllib.request
 from collections import defaultdict
@@ -36,7 +37,7 @@ FORM = ((NORR - SYD) * N, (OST - VAST) * N)
 
 def hojdruta(arg):
     """Hämtar en ruta på en grad, lägger den i mosaiken och läser höjden för ledernas punkter i den."""
-    lat, lng, punkter = arg
+    lat, lng, punkter, med_mosaik = arg
     n = f'Copernicus_DSM_COG_10_N{lat:02d}_00_E{lng:03d}_00_DEM'
     fd, fil = tempfile.mkstemp(suffix='.tif', dir=MAPP)
     os.close(fd)
@@ -48,7 +49,7 @@ def hojdruta(arg):
                 break
             except urllib.error.HTTPError as e:
                 if e.code == 404:  # bara hav
-                    return False, [(i, 0.0) for i, _, _ in punkter]
+                    return False, [(i, 0.0, 1.0) for i, _, _ in punkter]
                 if forsok == 3:
                     raise
             except OSError:
@@ -58,11 +59,6 @@ def hojdruta(arg):
     finally:
         os.remove(fil)
     h, b = z.shape
-    svar = []
-    if punkter:
-        i, x, y = zip(*punkter)
-        varden = map_coordinates(z, [(lat + 1 - np.array(y)) * h - .5, (np.array(x) - lng) * b - .5], order=1, mode='nearest')
-        svar = list(zip(i, varden.tolist()))
     # Sjöar och hav är helt plana i höjdmodellen.
     ojamn = uniform_filter(np.abs(z - np.roll(z, 1, 1)) + np.abs(z - np.roll(z, 1, 0)), 5)
     vatten = binary_opening(ojamn < .02, iterations=2)
@@ -70,6 +66,13 @@ def hojdruta(arg):
     antal = np.bincount(nr.ravel())
     antal[0] = 0
     vatten = (antal > 80)[nr].astype(np.float32)
+    svar = []
+    if punkter:
+        i, x, y = zip(*punkter)
+        lagen = [(lat + 1 - np.array(y)) * h - .5, (np.array(x) - lng) * b - .5]
+        svar = list(zip(i, map_coordinates(z, lagen, order=1, mode='nearest').tolist(), map_coordinates(vatten, lagen, order=1, mode='nearest').tolist()))
+    if not med_mosaik:
+        return True, svar
     if b != N:  # söder om 60 grader är rutorna 2400 breda
         x = (np.arange(N) + .5) * b / N - .5
         a = np.clip(np.floor(x).astype(int), 0, b - 2)
@@ -161,36 +164,61 @@ def ruta(z, lng, lat):
     return int((lng + 180) / 360 * 2 ** z), int((.5 - math.log((1 + s) / (1 - s)) / 4 / math.pi) * 2 ** z)
 
 
+def jamna(h):
+    """Ett glidande medel över 250 meter tar bort brus och träd, och sedan sparas var 100:e meter."""
+    j = np.convolve(np.pad(h, 2, mode='edge'), np.ones(5) / 5, 'valid')
+    return [round(float(x), 1) for x in j[::2]]
+
+
+def over_vatten(v):
+    """Bitarna över vatten som är minst 300 meter, som [från, till] i steg om 100 meter. Där går en båt och ingen stig."""
+    ut, start = [], None
+    for i, a in enumerate([*(v > .5), False]):
+        if a and start is None:
+            start = i
+        elif not a and start is not None:
+            if i - start >= 6:
+                ut.append([start // 2, i // 2])
+            start = None
+    return ut
+
+
 if __name__ == '__main__':
     data = json.load(open(os.path.join(MAPP, 'punkter.json'), encoding='utf8'))
     leder = data['leder']
     if 'rita' not in sys.argv:
-        for namn, typ in (('hojd', np.int16), ('vatten', np.uint8)):
+        bara_nat = 'nat' in sys.argv
+        for namn, typ in () if bara_nat else (('hojd', np.int16), ('vatten', np.uint8)):
             m = mosaik(f'{namn}.dat', typ, FORM, 'w+')
             if namn == 'vatten':
                 m[:] = 255
             m.flush()
+        # Lederna som går att dela på dagar, och sedan alla bitar i kartans rutor.
+        linjer = [l['punkter'] for l in leder] + data['nat']
         i_ruta = defaultdict(list)
-        for i, l in enumerate(leder):
-            for j, (x, y) in enumerate(l['punkter']):
+        for i, punkter in enumerate(linjer):
+            for j, (x, y) in enumerate(punkter):
                 i_ruta[math.floor(y), math.floor(x)].append(((i, j), x, y))
-        svar = [np.zeros(len(l['punkter'])) for l in leder]
-        jobb = [(a, b, i_ruta.get((a, b), [])) for a in range(SYD, NORR) for b in range(VAST, OST)]
+        hojder = [np.zeros(len(p)) for p in linjer]
+        vatten = [np.zeros(len(p)) for p in linjer]
+        jobb = [(a, b, i_ruta.get((a, b), []), not bara_nat) for a in range(SYD, NORR) for b in range(VAST, OST) if not bara_nat or (a, b) in i_ruta]
         antal = 0
         with Pool(os.cpu_count()) as p:
             for n, (fanns, varden) in enumerate(p.imap_unordered(hojdruta, jobb)):
                 antal += fanns
-                for (i, j), h in varden:
-                    svar[i][j] = h
+                for (i, j), h, v in varden:
+                    hojder[i][j] = h
+                    vatten[i][j] = v
                 if n % 50 == 0:
                     print(n, 'av', len(jobb), flush=True)
-        # Ett glidande medel över 250 meter tar bort brus och träd, och sedan sparas var 100:e meter.
-        ut = []
-        for l, h in zip(leder, svar):
-            j = np.convolve(np.pad(h, 2, mode='edge'), np.ones(5) / 5, 'valid')
-            ut.append({'led': l['led'], 'langd': l['langd'], 'hojder': [round(float(x), 1) for x in j[::2]]})
-        json.dump(ut, open(os.path.join(MAPP, 'hojder.json'), 'w', encoding='utf8'), ensure_ascii=False)
-        print(antal, 'höjdrutor,', len(ut), 'leder', flush=True)
+        if not bara_nat:
+            ut = [{'led': l['led'], 'langd': l['langd'], 'hojder': jamna(h)} for l, h in zip(leder, hojder)]
+            json.dump(ut, open(os.path.join(MAPP, 'hojder.json'), 'w', encoding='utf8'), ensure_ascii=False)
+        nat = [{'hojder': jamna(h), 'vatten': over_vatten(v)} for h, v in zip(hojder[len(leder):], vatten[len(leder):])]
+        json.dump(nat, open(os.path.join(MAPP, 'nathojder.json'), 'w', encoding='utf8'))
+        print(antal, 'höjdrutor,', len(leder), 'leder,', len(nat), 'bitar', flush=True)
+        if bara_nat:
+            sys.exit()
     for s in range(1, HOGST - LAGST + 1):
         halvera(s)
     shutil.rmtree(UT, ignore_errors=True)

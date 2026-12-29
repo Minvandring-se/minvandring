@@ -89,8 +89,8 @@ function laga(graf: Graf) {
   }
 }
 
-/** Kortaste vägen från en punkt till alla andra (Dijkstra med en binär hög). */
-function vagarFran(graf: Graf, start: string) {
+/** Kortaste vägen från en punkt till alla andra inom max km (Dijkstra med en binär hög). */
+export function vagarFran(grannar: (k: string) => Iterable<[string, number]>, start: string, max = Infinity) {
   const km = new Map([[start, 0]])
   const fore = new Map<string, string>()
   const hog: [number, string][] = [[0, start]]
@@ -110,9 +110,9 @@ function vagarFran(graf: Graf, start: string) {
       hog[i] = sist
     }
     if (d > km.get(k)!) continue
-    for (const [g, w] of graf.get(k)!.till) {
+    for (const [g, w] of grannar(k)) {
       const ny = d + w
-      if (ny >= (km.get(g) ?? Infinity)) continue
+      if (ny > max || ny >= (km.get(g) ?? Infinity)) continue
       km.set(g, ny)
       fore.set(g, k)
       let i = hog.length
@@ -133,8 +133,9 @@ function vagarFran(graf: Graf, start: string) {
 
 /** Bitens längsta väg: från den ena änden till den andra utan omvägar och återvändsgränder. */
 function langstaVag(graf: Graf, bit: readonly string[]): Punkt[] {
-  const forsta = vagarFran(graf, bit[0]).langst
-  const { fore, langst } = vagarFran(graf, forsta)
+  const grannar = (k: string) => graf.get(k)!.till
+  const forsta = vagarFran(grannar, bit[0]).langst
+  const { fore, langst } = vagarFran(grannar, forsta)
   const vag = [langst]
   while (vag[vag.length - 1] !== forsta) vag.push(fore.get(vag[vag.length - 1])!)
   return vag.map((k) => graf.get(k)!.punkt)

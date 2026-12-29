@@ -6,7 +6,9 @@ import { Button } from '@/components/ui/button'
 import { IkonKnapp } from '@/components/ui/ikonKnapp'
 import { visaTerrang } from '@/moduler/turer/komponenter/terranglager'
 import { namnsidor } from '@/moduler/turer/logik/etappvy'
-import { forvaldKalla, kartkallor, omrade, type Dagslinje, type Punkt } from '@/moduler/turer/logik/karta'
+import { avstandKm, forvaldKalla, kartkallor, omrade, type Dagslinje, type Punkt } from '@/moduler/turer/logik/karta'
+import { ikonDom } from '@/components/ikoner/ikonDom'
+import { LAGERIKONER } from '@/moduler/turer/komponenter/lagerikoner'
 import { cn } from '@/lib/utils'
 
 const OSM = 'Leden © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
@@ -41,9 +43,17 @@ interface Bild {
   linjer: readonly Dagslinje[]
   vald: number | null
   prick: Punkt | null
+  forhand: Forhand | null
   /** Hur mycket av leden och av den valda dagen som är ritad, 0 till 1. */
   ritat: number
   dag: number
+}
+
+/** Ett byte av stuga som visas innan det sparas: dagen och nästa dag som de blir. */
+interface Forhand {
+  id: string
+  dag: readonly Punkt[]
+  nasta: readonly Punkt[] | null
 }
 
 /**
@@ -58,6 +68,9 @@ export function Etappkartvy({
   prick = null,
   namn,
   start,
+  forslag = null,
+  forhand = null,
+  onForslag,
   className,
 }: {
   linjer: readonly Dagslinje[]
@@ -70,13 +83,18 @@ export function Etappkartvy({
   namn: (dag: number) => string | null
   /** Platsen där turen börjar. */
   start: string | null
+  /** Stugorna man kan byta till, medan man byter. null annars. */
+  forslag?: readonly { id: string; ort: string; punkt: Punkt }[] | null
+  forhand?: Forhand | null
+  onForslag?: (id: string) => void
   className?: string
 }) {
   const behallare = useRef<HTMLDivElement>(null)
   const duk = useRef<HTMLCanvasElement | null>(null)
   const karta = useRef<L.Map | null>(null)
   const markor = useRef<{ dag: number; el: HTMLElement; punkt: Punkt }[]>([])
-  const bild = useRef<Bild>({ linjer, vald: null, prick: null, ritat: 0, dag: 1 })
+  const stugor = useRef<{ id: string; el: HTMLElement; punkt: Punkt }[]>([])
+  const bild = useRef<Bild>({ linjer, vald: null, prick: null, forhand: null, ritat: 0, dag: 1 })
   /** En pågående zoom i Leaflet: vyn den går till och hur långt den har kommit. */
   const zoomar = useRef<{ mitt: L.LatLng; zoom: number; t: number } | null>(null)
   const kor = useRef(0)
@@ -113,7 +131,7 @@ export function Etappkartvy({
     g.lineJoin = g.lineCap = 'round'
     const stil = getComputedStyle(c)
     const [led, kant, dagfarg, bla] = ['--color-etapp-led', '--color-etapp-kant', '--color-hjortron', '--color-etapp-prick'].map((n) => stil.getPropertyValue(n))
-    const { linjer, vald, prick, ritat, dag } = bild.current
+    const { linjer, vald, prick, forhand, ritat, dag } = bild.current
     const antal = linjer.reduce((s, l) => s + l.linje.length, 0)
     const drag = (linje: readonly Punkt[], andel: number, bredd: number, farg: string, styrka = 1, streck: number[] = []) => {
       const slut = andel * (linje.length - 1)
@@ -148,10 +166,17 @@ export function Etappkartvy({
         fore += linje.length
       }
     }
-    allt(9, kant, 0.85)
-    allt(4.5, led, vald === null ? 1 : 0.55, [10, 8])
+    allt(9, kant, forhand ? 0.5 : 0.85)
+    allt(4.5, led, vald === null ? 1 : forhand ? 0.35 : 0.55, [10, 8])
     const valdLinje = linjer.find((l) => l.dag.dag === vald)
-    if (valdLinje) {
+    if (forhand) {
+      if (forhand.nasta) {
+        drag(forhand.nasta, 1, 10, kant)
+        drag(forhand.nasta, dag, 5, dagfarg, 1, [2, 9])
+      }
+      drag(forhand.dag, 1, 13, kant)
+      drag(forhand.dag, dag, 8, dagfarg)
+    } else if (valdLinje) {
       drag(valdLinje.linje, 1, 13, kant)
       drag(valdLinje.linje, dag, 8, dagfarg)
     }
@@ -179,7 +204,11 @@ export function Etappkartvy({
     for (const { dag, el } of markor.current) {
       el.classList.toggle('inne', ritat >= (dag === 0 ? 0 : (slutAndel.get(dag) ?? 0)) - 0.001)
       el.classList.toggle('vald', dag !== 0 && dag === vald)
-      el.classList.toggle('dov', valdLinje !== undefined && dag !== vald && dag !== forraDag)
+      el.classList.toggle('dov', valdLinje !== undefined && (dag !== vald || !!forhand) && dag !== forraDag)
+    }
+    for (const { id, el } of stugor.current) {
+      el.classList.toggle('vald', id === forhand?.id)
+      el.classList.toggle('dov', !!forhand && id !== forhand.id)
     }
   }
 
@@ -188,11 +217,13 @@ export function Etappkartvy({
     const k = karta.current
     if (!k) return
     const px = (p: Punkt) => k.latLngToContainerPoint(latlng(p))
-    const namnen = markor.current.map(({ el }) => el.querySelector('b'))
+    const alla = [...markor.current, ...stugor.current]
+    const namnen = alla.map(({ el }) => el.querySelector('b'))
     const { x: b } = k.getSize()
     const sidor = namnsidor(
       [
-        ...markor.current.map(({ punkt }, i) => ({ ...xy(px(punkt)), bredd: namnen[i]?.offsetWidth ?? 0 })),
+        // Slutar en dag vid en stuga man kan byta till står namnet bara en gång.
+        ...alla.map(({ punkt }, i) => ({ ...xy(px(punkt)), bredd: i < markor.current.length && stugor.current.some((s) => avstandKm(s.punkt, punkt) < 1) ? 0 : (namnen[i]?.offsetWidth ?? 0) })),
         // Knapparna uppe till höger är också upptagna.
         ...[25, 60, 95, 130].map((y) => ({ x: b - 34, y, bredd: 0 })),
       ],
@@ -220,6 +251,8 @@ export function Etappkartvy({
 
   function ram(dag: number | null): L.LatLngBoundsExpression | null {
     const egen = bild.current.linjer.find((l) => l.dag.dag === dag)
+    if (forhand) return omrade([forhand.dag, forhand.nasta ?? []])
+    if (forslag && egen) return omrade([egen.linje, forslag.map((f) => f.punkt)])
     return omrade(egen ? [egen.linje] : bild.current.linjer.map((l) => l.linje))
   }
 
@@ -232,7 +265,11 @@ export function Etappkartvy({
   }
 
   const valj = useEffectEvent((dag: number | null) => onVald(dag))
+  const valjStuga = useEffectEvent((id: string) => onForslag?.(id))
+  const foreslar = useEffectEvent(() => forslag !== null)
   const bladdra = useEffectEvent((steg: 1 | -1) => {
+    // Ett svep mitt i ett byte av stuga skulle stänga det.
+    if (forslag) return
     const i = linjer.findIndex((l) => l.dag.dag === vald)
     const nasta = i >= 0 ? linjer[i + steg] : undefined
     if (nasta) onVald(nasta.dag.dag)
@@ -316,7 +353,7 @@ export function Etappkartvy({
       return bast
     }
     k.on('click', (e: L.LeafletMouseEvent) => {
-      const dag = narmast(e.containerPoint)
+      const dag = foreslar() ? null : narmast(e.containerPoint)
       if (dag !== null) valj(dag)
     })
     k.on('mousemove', (e: L.LeafletMouseEvent) => el.classList.toggle('over-led', narmast(e.containerPoint) !== null))
@@ -428,20 +465,56 @@ export function Etappkartvy({
     }
   }, [linjer, namn, start])
 
-  // En ny dag är vald: kartan flyger dit och dagen ritas.
+  // Stugorna man kan byta till.
+  useEffect(() => {
+    const k = karta.current
+    if (!k || !forslag) return
+    const grupp = L.layerGroup().addTo(k)
+    stugor.current = forslag.map(({ id, ort, punkt }) => {
+      const siffra = document.createElement('i')
+      siffra.append(ikonDom(LAGERIKONER.stugor, 18))
+      const b = document.createElement('b')
+      b.textContent = ort
+      const innehall = document.createElement('div')
+      innehall.append(siffra, b)
+      const m = L.marker(latlng(punkt), { icon: L.divIcon({ className: 'etappmarke stuga inne', html: innehall, iconSize: [44, 44] }), keyboard: true, riseOnHover: true, zIndexOffset: 1000 })
+        .on('click', () => valjStuga(id))
+        .addTo(grupp)
+      const el = m.getElement()!
+      el.setAttribute('aria-label', `Visa vägen till ${ort}`)
+      return { id, el, punkt }
+    })
+    placeraOm()
+    ritaOm()
+    return () => {
+      grupp.remove()
+      stugor.current = []
+    }
+  }, [forslag])
+
+  // En ny dag eller stuga är vald, eller så har etapperna ändrats: kartan flyger dit och dagen ritas.
   const flyg = useEffectEvent(() => {
     const k = karta.current
-    if (!k || bild.current.vald === vald) return
-    bild.current = { ...bild.current, vald, prick: null, ritat: 1, dag: 0 }
+    if (!k) return
+    // Har hela turen fått en ny väg, till exempel åt andra hållet, ritas den upp från början.
+    const ritaUpp = vald === null && bild.current.vald === null
+    bild.current = { ...bild.current, vald, forhand, prick: null, ritat: ritaUpp ? 0 : 1, dag: 0 }
     const r = ram(vald)
     if (r) {
       const val = luft(k, vald)
       if (arLugn()) k.fitBounds(r, { ...val, animate: false })
       else k.flyToBounds(r, { ...val, duration: FLYG_MS / 1000, easeLinearity: 0.35 })
     }
-    animera(DAG_MS, (t) => (bild.current.dag = mjuk(t)), FLYG_MS * 0.55)
+    if (ritaUpp) animera(OPPNA_MS, (t) => (bild.current.ritat = mjuk(t)))
+    else animera(DAG_MS, (t) => (bild.current.dag = mjuk(t)), FLYG_MS * 0.55)
   })
-  useEffect(() => flyg(), [vald])
+  const mal = [vald, forslag?.map((f) => f.id).join(), forhand?.id, ...linjer.map((l) => `${l.linje.length} ${l.linje[0]}`)].join('|')
+  const forraMal = useRef(mal)
+  useEffect(() => {
+    if (forraMal.current === mal) return
+    forraMal.current = mal
+    flyg()
+  }, [mal])
 
   useEffect(() => {
     bild.current.prick = prick

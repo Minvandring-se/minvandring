@@ -1,8 +1,10 @@
 import { ArrowLeft, Pencil, Plus } from 'lucide-react'
 import { Ikon } from '@/components/ikoner/Ikon'
 import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react'
+import { useAngra } from '@/hooks/useAngra'
 import { useFokusTillbaka } from '@/hooks/useFokusTillbaka'
 import { Link } from 'react-router'
+import { Angrarad } from '@/components/app/Angrarad'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { TomtLage } from '@/components/app/TomtLage'
@@ -18,7 +20,7 @@ import { EtappFormular } from '@/moduler/turer/komponenter/EtappFormular'
 import { Etappvy } from '@/moduler/turer/komponenter/Etappvy'
 import { Ledplanering } from '@/moduler/turer/komponenter/Ledplanering'
 import { allaDagslinjer, dagslinjer } from '@/moduler/turer/logik/karta'
-import { sparaEtapp, sparaLinje, taBortEtapp, useEtapper } from '@/moduler/turer/hookar/useEtapper'
+import { hamtaEtapper, sparaEtapp, sparaEtapper, sparaLinje, sparaTurplatser, taBortEtapp, useEtapper } from '@/moduler/turer/hookar/useEtapper'
 import { dagensDatum } from '@/lib/datum'
 import {
   bokningslage,
@@ -32,6 +34,7 @@ import {
   type Etappdag,
   type Etappsumma,
 } from '@/moduler/turer/logik/etapper'
+import { raderNu, vandaPlatser, type Bytesrad } from '@/moduler/turer/logik/bytstuga'
 import { kanAndra as rollKanAndra } from '@/moduler/turer/logik/roller'
 import { turdelAdress } from '@/moduler/turer/logik/turdelar'
 import type { Etapp } from '@/lib/typer'
@@ -40,6 +43,8 @@ import { uppraknade } from '@/lib/texter'
 
 // Leaflet är stort, så kartan laddas först när etappsidan visas.
 const EtappKarta = lazy(() => import('@/moduler/turer/komponenter/EtappKarta').then((m) => ({ default: m.EtappKarta })))
+
+const EJ_SPARAT = 'Det gick inte att spara. Kontrollera uppkopplingen och försök igen.'
 
 /** Dagsetapperna: summeringen och dag för dag var ni går, hur långt och var ni sover. Ägare och redigerare ändrar. */
 export function TurEtapper() {
@@ -72,6 +77,35 @@ export function TurEtapper() {
     },
     [laddaOm],
   )
+
+  const angra = useAngra()
+  /** Sparar ett byte av stuga eller en vänd tur, som sedan går att ångra. */
+  const sparaRader = async (rader: Bytesrad[], text: string, vander = false): Promise<string | null> => {
+    const fore = raderNu(dagar, rader)
+    // Någon annan kan ha ändrat dagarna medan bytet var öppet, och det ska inte skrivas över.
+    const senaste = await hamtaEtapper(tur.id)
+    if (!senaste) return EJ_SPARAT
+    if (JSON.stringify(raderNu(etappdagar(tur.dagar, senaste), rader)) !== JSON.stringify(fore)) {
+      await laddaOm()
+      return 'Någon annan har ändrat etapperna. Titta på dem igen innan ni byter.'
+    }
+    if (!(await sparaEtapper(tur.id, rader))) return EJ_SPARAT
+    const platser = vander ? vandaPlatser(tur, rader) : {}
+    if (Object.keys(platser).length > 0) {
+      const ny = await sparaTurplatser(tur.id, platser)
+      if (ny) setTur(ny)
+    }
+    await laddaOm()
+    angra.visa(text, async () => {
+      await sparaEtapper(tur.id, fore)
+      if (Object.keys(platser).length > 0) {
+        const ny = await sparaTurplatser(tur.id, { startpunkt: tur.startpunkt, destination: tur.destination })
+        if (ny) setTur(ny)
+      }
+      await laddaOm()
+    })
+    return null
+  }
 
   if (!tur.dagar) {
     return (
@@ -115,8 +149,10 @@ export function TurEtapper() {
           }}
           onSpara={spara}
           onTaBort={taBort}
+          onSparaRader={sparaRader}
         />
         {vader}
+        {angra.text && <Angrarad text={angra.text} sekunder={angra.sekunder} onAngra={angra.angra} />}
       </div>
     )
   }

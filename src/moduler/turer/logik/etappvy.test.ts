@@ -15,14 +15,16 @@ describe('etappvyn', () => {
     expect(lasMerOm(etappdagar(2, pad))?.namn).toBe('STF')
     const blandat = [pad[0], etapp(2, { till: 'Hem' })]
     expect(turrubrik(etappdagar(2, blandat))).toBe('Två dagar')
+    const tvaLeder = [pad[0], etapp(2, { fran: 'Låddejåhkå', till: 'Kutjaure', led: 'Nordkalottleden' })]
+    expect(turrubrik(etappdagar(2, tvaLeder))).toBe('Två dagar på Padjelantaleden och Nordkalottleden')
+    expect(lasMerOm(etappdagar(2, tvaLeder))).toMatchObject({ led: 'Padjelantaleden', namn: 'STF' })
     expect(turrubrik(etappdagar(14, []))).toBe('14 dagar')
     expect(lasMerOm(etappdagar(1, [etapp(1, { led: 'Okänd led' })]))).toBeNull()
   })
 
   it('hittar punkten en bit in på dagen', () => {
-    const dag = etappdagar(1, [])[0]
-    expect(punktPaDagen({ dag, linje: [[0, 0], [1, 0], [2, 0]], lage: { led: 'x', langd: 4, fran: 0, till: 4, km: [0, 1, 4], texter: [] } }, 0.625)).toEqual([1.5, 0])
-    expect(punktPaDagen({ dag, linje: [[0, 0], [2, 0]] }, 1)).toEqual([2, 0])
+    expect(punktPaDagen({ linje: [[0, 0], [1, 0], [2, 0]], lage: { led: 'x', langd: 4, fran: 0, till: 4, km: [0, 1, 4], texter: [] } }, 0.625)).toEqual([1.5, 0])
+    expect(punktPaDagen({ linje: [[0, 0], [2, 0]] }, 1)).toEqual([2, 0])
   })
 
   it('ritar kurvan från kant till kant, och en flack dag som flack', () => {

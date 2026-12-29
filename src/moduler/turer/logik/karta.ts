@@ -1,6 +1,7 @@
 // Kartan över etapperna: linjernas längd, kontroll av det som kommer från databasen och kartkällorna. Rena
 // funktioner utan karta och databas.
 import { MAX_KM, type Etappdag } from '@/moduler/turer/logik/etapper'
+import type { Hojdprofil } from '@/moduler/turer/logik/ledhojd'
 
 /** En punkt som [longitud, latitud], samma ordning som GeoJSON och databasen. */
 export type Punkt = [number, number]
@@ -28,6 +29,12 @@ export function linjeKm(linje: readonly Punkt[]): number {
   let km = 0
   for (let i = 1; i < linje.length; i++) km += avstandKm(linje[i - 1], linje[i])
   return km
+}
+
+/** Hur långt från linjens början varje punkt ligger, i km. */
+export function kmLangs(linje: readonly Punkt[]): number[] {
+  let km = 0
+  return linje.map((p, i) => (km += i ? avstandKm(linje[i - 1], p) : 0))
 }
 
 /**
@@ -125,6 +132,10 @@ export interface Dagslinje {
   /** Linjen är räknad ur kartlagret (OpenStreetMap) och inte ritad i turen. Då ska källan stå på kartan. */
   efterLed?: true
   lage?: Dagslage
+  /** Platsen finns inte på leden, så slutet är räknat ur kilometrarna. */
+  gissad?: true
+  /** Dagen går längs lederna i nätet (lednat.ts) och har sin egen höjdkurva. */
+  vag?: { profil: Hojdprofil | null; km: number[] }
 }
 
 /** Dagarna som har en ritad linje, i dagarnas ordning. */

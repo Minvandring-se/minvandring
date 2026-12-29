@@ -1,19 +1,13 @@
 // Etappvyn: kartan där leden ritas upp och dagarna går att trycka på, höjdkurvan och texterna runt den. Rena
 // funktioner utan karta och nät.
 import { arPlanerad, kmText, type Etappdag, type Etappsumma } from '@/moduler/turer/logik/etapper'
-import { avstandKm, type Dagslinje, type Punkt } from '@/moduler/turer/logik/karta'
+import { kmLangs, type Dagslinje, type Punkt } from '@/moduler/turer/logik/karta'
 import { LEDFAKTA } from '@/moduler/turer/logik/ledfakta'
 import type { Hojdprofil } from '@/moduler/turer/logik/ledhojd'
 
-/** Hur långt från linjens början varje punkt ligger, i km. */
-export function kmLangs(linje: readonly Punkt[]): number[] {
-  let km = 0
-  return linje.map((p, i) => (km += i ? avstandKm(linje[i - 1], p) : 0))
-}
-
 /** Punkten en bit in på dagens linje, där andel går från 0 till 1. */
-export function punktPaDagen({ linje, lage }: Dagslinje, andel: number): Punkt {
-  const km = lage?.km ?? kmLangs(linje)
+export function punktPaDagen({ linje, lage, vag }: Pick<Dagslinje, 'linje' | 'lage' | 'vag'>, andel: number): Punkt {
+  const km = lage?.km ?? vag?.km ?? kmLangs(linje)
   const mal = Math.min(1, Math.max(0, andel)) * km[km.length - 1]
   const i = Math.max(1, km.findIndex((k) => k >= mal))
   const [a, b] = [linje[i - 1], linje[i]]
@@ -80,9 +74,8 @@ const TALORD = ['Noll', 'En', 'Två', 'Tre', 'Fyra', 'Fem', 'Sex', 'Sju', 'Åtta
 export function turrubrik(dagar: readonly Etappdag[]): string {
   const iTuren = dagar.filter((d) => !d.efterTuren)
   const antal = `${TALORD[iTuren.length] ?? iTuren.length} ${iTuren.length === 1 ? 'dag' : 'dagar'}`
-  const leder = new Set(iTuren.filter((d) => arPlanerad(d.etapp)).map((d) => d.etapp?.led ?? null))
-  const [led] = leder
-  return leder.size === 1 && led ? `${antal} på ${led}` : antal
+  const leder = [...new Set(iTuren.filter((d) => arPlanerad(d.etapp)).map((d) => d.etapp?.led ?? null))]
+  return leder.length > 0 && leder.length <= 2 && !leder.includes(null) ? `${antal} på ${leder.join(' och ')}` : antal
 }
 
 /** "Kvikkjokk till Änonjálmme", eller null när början eller slutet saknas. */
@@ -108,10 +101,12 @@ export function turtext(linjer: readonly Dagslinje[], profiler: ReadonlyMap<numb
   return meningar.join(' ')
 }
 
-/** Länken att läsa mer om leden som dagarna går längs, eller null när den saknas eller de går längs flera. */
-export function lasMerOm(dagar: readonly Etappdag[]): { namn: string; adress: string } | null {
-  const leder = [...new Set(dagar.flatMap((d) => (d.etapp?.led ? [d.etapp.led] : [])))]
-  return leder.length === 1 && Object.hasOwn(LEDFAKTA, leder[0]) ? (LEDFAKTA[leder[0]].lasMer ?? null) : null
+/** Länken att läsa mer om leden som flest av dagarna går längs, eller null när ingen av lederna har en. */
+export function lasMerOm(dagar: readonly Etappdag[]): { led: string; namn: string; adress: string } | null {
+  const leder = dagar.flatMap((d) => (d.etapp?.led ? [d.etapp.led] : []))
+  const antal = (led: string) => leder.filter((l) => l === led).length
+  const med = [...new Set(leder)].filter((l) => Object.hasOwn(LEDFAKTA, l) && LEDFAKTA[l].lasMer).sort((a, b) => antal(b) - antal(a))
+  return med.length > 0 ? { led: med[0], ...LEDFAKTA[med[0]].lasMer! } : null
 }
 
 /** Ljusstyrkan i terrängkartan (0 till 255) som en färg mellan de fyra. Vatten är 0, land 100 till 255. */

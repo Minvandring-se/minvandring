@@ -7,7 +7,7 @@ import { packaUppHojder, profilMellan, type Hojdprofil } from '@/moduler/turer/l
 const MAX_SKILLNAD_KM = 0.2
 
 /**
- * Höjdkurvan för varje dag som är planerad efter en led med höjder, efter dagens nummer. Dagar som är ritade eller
+ * Höjdkurvan för varje dag som är planerad efter en led, efter dagens nummer. Dagar som är ritade eller
  * kommer från en GPX-fil saknas, och går höjderna inte att hämta visas etapperna utan dem.
  */
 export function useHojdprofiler(linjer: readonly Dagslinje[]): ReadonlyMap<number, Hojdprofil> {
@@ -25,7 +25,8 @@ export function useHojdprofiler(linjer: readonly Dagslinje[]): ReadonlyMap<numbe
   }, [leder])
   return useMemo(() => {
     const ut = new Map<number, Hojdprofil>()
-    for (const { dag, lage } of linjer) {
+    for (const { dag, lage, vag } of linjer) {
+      if (vag?.profil) ut.set(dag.dag, vag.profil)
       const h = lage && hojder.get(lage.led)
       if (!lage || !h || Math.abs(h.langd - lage.langd) > MAX_SKILLNAD_KM) continue
       const p = profilMellan(h.hojder, lage.fran, lage.till)

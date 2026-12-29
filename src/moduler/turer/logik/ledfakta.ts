@@ -84,6 +84,31 @@ export function utanBokning(plats: string | null | undefined): boolean {
   return !!plats && UTAN_BOKNING.test(plats.trim())
 }
 
+/**
+ * Texter om sträckor som inte följer någon av lederna i LEDFAKTA hela vägen, mellan platsernas korta namn. Skrivna av
+ * oss efter Länsstyrelsen Norrbottens beskrivningar på Naturkartan, kontrollerade 2026-12-29.
+ */
+export const STUGTEXTER: readonly { fran: string; till: string; text: string; lasMer: { namn: string; adress: string } }[] = [
+  {
+    fran: 'Låddejåhkå',
+    till: 'Kutjaure',
+    text: 'Följer Padjelantaleden i ungefär 11 km och sedan Nordkalottleden över platån Skäjdda. Brant närmast Låddejåhkå, fyra hängbroar och några lätta vad.',
+    lasMer: { namn: 'Naturkartan', adress: 'https://naturkartan.se/en/norrbottens-lan/vandringsled-bd57-mellan-kutjaure-och-laddejakkstugorna' },
+  },
+  {
+    fran: 'Kutjaure',
+    till: 'Vaisaluokta',
+    text: 'Mest lättgånget över hedar och gräsmarker, med steniga bitar och spång vid sjöarna Gårssåjávrre och Guossjájávrre. Högst är ni på drygt 800 meter, där snön kan ligga kvar in på sommaren. På sommaren går det båt mellan Vaisaluokta och Ritsem.',
+    lasMer: { namn: 'Naturkartan', adress: 'https://naturkartan.se/sv/norrbottenslan/vandringsled-bd55-mellan-vaisaluokta-och-kutjaurestugan' },
+  },
+]
+
+/** Texten om sträckan mellan två platser, åt vilket håll man än går. */
+export function stugtext(fran: string | null | undefined, till: string | null | undefined): (typeof STUGTEXTER)[number] | null {
+  const heter = (a: string, b: string | null | undefined) => a.toLowerCase() === b?.trim().toLowerCase()
+  return STUGTEXTER.find((t) => (heter(t.fran, fran) && heter(t.till, till)) || (heter(t.fran, till) && heter(t.till, fran))) ?? null
+}
+
 export const LEDFAKTA: Record<string, Ledfakta> = {
   Kungsleden: {
     borjan: 'Abisko',
