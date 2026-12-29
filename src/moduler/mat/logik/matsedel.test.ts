@@ -155,18 +155,19 @@ describe('kostvarningen', () => {
     expect(kostlage(varningarForRad(egen.maltider[0], uppslag, [oscar], egen.atare, ids))).toBe('passar-inte')
   })
 
-  it('varnar inte för okänt innehåll när den enda som äter är den med kostbehovet', () => {
+  it('ger samma varningar när en äter som när alla äter', () => {
     const okand = new Map([...pasar, ['p-okand', pase('p-okand', 'Okänd', null)]])
     const u: Rattuppslag = { ratter: new Map([['okand', ratt('okand', 'Okänd', 'p-okand')]]), pasar: okand }
     const ensam = rader(1, 'lunch', ['okand', ['o']])
-    expect(varningarForRad(ensam.maltider[0], u, [oscar], ensam.atare, ids)).toEqual([])
     const alla = rader(1, 'lunch', ['okand', []])
     expect(kostlage(varningarForRad(alla.maltider[0], u, [oscar], alla.atare, ids))).toBe('gluten')
+    expect(varningarForRad(ensam.maltider[0], u, [oscar], ensam.atare, ids)).toEqual(varningarForRad(alla.maltider[0], u, [oscar], alla.atare, ids))
   })
 
   it('skiljer på okänt, spår och det som inte passar', () => {
     expect(kostlage([{ text: 'Okänt om den är glutenfri, gäller Oscar', okand: true }])).toBe('gluten')
-    expect(kostlage([{ text: 'Kan innehålla spår av gluten, gäller Oscar', okand: true }])).toBe('spar')
+    expect(kostlage([{ text: 'Kan innehålla spår av gluten, gäller Oscar', okand: true, spar: 'finns' }])).toBe('spar')
+    expect(kostlage([{ text: 'Okänt om den kan innehålla spår av gluten, gäller Oscar. Läs på förpackningen.', okand: true, spar: 'okant' }])).toBe('okant-spar')
     expect(kostlage([{ text: 'Okänt om den är vegansk, gäller Ebba', okand: true }])).toBe('okand')
     expect(kostlage([])).toBeNull()
   })
@@ -284,9 +285,19 @@ describe('dagvyn', () => {
   })
 
   it('ger en kort kostrad per rätt', () => {
-    expect(radkost(rader(1, 'lunch', ['curry', []]).maltider, underlag(rader(1, 'lunch', ['curry', []])))).toBe('Passar inte Oscar')
+    expect(radkost(rader(1, 'lunch', ['curry', []]).maltider, underlag(rader(1, 'lunch', ['curry', []])))).toEqual({ text: 'Passar inte Oscar', dampad: false })
     const r = rader(1, 'lunch', ['risotto', []])
     expect(radkost(r.maltider, underlag(r))).toBeNull()
+  })
+
+  it('visar okända spår dämpat i raden, i statusraden men inte vid dagen', () => {
+    const okantSpar = { ...pase('p-risotto', 'Creamy risotto', true), spar: null }
+    const r = rader(1, 'lunch', ['risotto', ['o']])
+    const u = { ...underlag(r, rader(1, 'frukost', ['risotto', []]), rader(1, 'middag', ['risotto', []])), uppslag: { ...uppslag, pasar: new Map([['p-risotto', okantSpar]]) } }
+    expect(radkost(r.maltider, u)).toEqual({ text: 'Spår okända', dampad: true })
+    const dagen = matdagar(1, 0)[0]
+    expect(statusdelar([dagen], u, { attKopa: 0, utanBarare: 0, egnaKostbehovSaknas: false }, () => null).map((d) => d.text)).toContain('1 rätt med okända spår')
+    expect(dagsstatus(dagen, u).text).not.toContain('pår')
   })
 })
 

@@ -30,7 +30,7 @@ Alla delar (`maltider.alla_delar`, `ALLA_DELAR` och `barandelar` i `logik/mat.ts
 - `logik/handlingslista.ts`: inköpslistan efter vem som bär och vem som äter, och `matviktPerDeltagare`. På fliken visas den efter butiksavdelning (`avdelningsgrupper`) med mängden nära namnet (`kopradtext`: "Köp 15 påsar Krispig granola" och "16 behövs till turen, 1 finns hemma" på ens egna rader) och vem som köper till höger, med den runda `Avbockning` ur `src/components/ui/`. Ägare och redigerare lägger till varor för hand överst (`inkopsvaror`, typen `hand`, ingen vikt). Ett tryck på vem som köper öppnar `Varupanel`, där man väljer Tas med hemifrån och vem (`inkop_klart.hemifran`, och `inkopsvaror.hemifran` för varor för hand). Det som tas med hemifrån räknas som klart (`arAvklarad`), och det köpta och det som tas med hemifrån ligger ihopfällt längst ner (`delaKlara`).
 - `logik/matvikt.ts`: hur matens vikt delas mellan deltagarna (`matandelar`, `matvikter`). Packning läser från mat, och mat använder aldrig packning (`src/moduler.test.ts`).
 - `logik/handla.ts`: enheterna (`ENHETER`) och butiksavdelningarna (`AVDELNINGAR`).
-- `logik/kost.ts`: allergener och kostval, och `varningarForRatt`.
+- `logik/kost.ts`: allergener och kostval, `varningar` för en påse och `varningarForRatt`. Okända spår räknas aldrig som inga spår: den som inte tål allergenen får en rad om det.
 - `logik/recept.ts` och `logik/receptkatalog.ts`: att kopiera ett recept till turen, och allergener och kost från kopplingarna.
 - `logik/skafferi.ts` och `logik/skafferiratter.ts`: vad man har hemma, och en rätt hemma i turen.
 - `logik/bransle.ts`: gasbehovet (`gasbehov`, `patronforslag`). Gas till köket öppnas på fliken Packning.

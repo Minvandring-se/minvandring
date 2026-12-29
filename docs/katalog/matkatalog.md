@@ -91,7 +91,7 @@ EU:s 14 allergener. Samma nycklar finns i `src/moduler/mat/logik/kost.ts` och i 
 ## Så används uppgifterna i appen
 
 - Okänt räknas aldrig som att en påse passar. En påse med tom `glutenfri` visas inte när man filtrerar på Glutenfri, och en påse med tom `allergener` visas inte när man filtrerar bort en allergen.
-- Spår räknas inte som att påsen innehåller allergenen när man filtrerar, men visas i detaljerna om påsen.
+- Spår räknas inte som att påsen innehåller allergenen när man filtrerar, men visas i detaljerna om påsen. Är spåren okända står det i varningarna för den som inte tål allergenen.
 - Matplanen varnar när en påse inte passar någon i gruppen, till exempel "Innehåller gluten, passar inte Lisa".
 
 ## Varningar från skriptet

@@ -102,13 +102,14 @@ export function Receptvy({ recept, startTur, onByt, onStang }: { recept: Katalog
           ))}
         </ul>
         <p className="text-sm">
-          {allergener.innehaller.length > 0 ? `Innehåller ${uppraknade(allergener.innehaller.map((a) => allergenetikett(a).toLowerCase()))}.` : allergener.okanda === 0 ? 'Ingen av de 14 allergenerna.' : ''}
+          {allergener.innehaller.length > 0 ? `Innehåller ${uppraknade(allergener.innehaller.map((a) => allergenetikett(a).toLowerCase()))}.` : allergener.okanda === 0 ? 'Ingen av de 14 allergenerna i ingredienserna.' : ''}
           {allergener.okanda > 0 && (
             <span className="text-muted-foreground">
               {' '}
-              Allergenerna är okända för {allergener.okanda === 1 ? 'en ingrediens' : `${allergener.okanda} ingredienser`}, så kontrollera förpackningarna.
+              Allergenerna är okända för {allergener.okanda === 1 ? 'en ingrediens' : `${allergener.okanda} ingredienser`}.
             </span>
-          )}
+          )}{' '}
+          <span className="text-muted-foreground">Läs alltid på förpackningen, också om spår.</span>
         </p>
       </section>
 
@@ -263,7 +264,7 @@ function Receptfot({ recept, startTur, onTurPersoner }: { recept: Katalogrecept;
               ))}
             </ul>
           )}
-          {aktuellt && varningar.length === 0 && aktuellt.behov.length > 0 && <p className="text-sm text-muted-foreground">Receptet passar gruppens kostbehov.</p>}
+          {aktuellt && varningar.length === 0 && aktuellt.behov.length > 0 && <p className="text-sm text-muted-foreground">Vi hittar inget som krockar med gruppens kostbehov. Läs alltid på förpackningen.</p>}
         </div>
       )}
 

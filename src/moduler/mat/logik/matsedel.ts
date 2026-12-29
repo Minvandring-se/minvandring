@@ -274,8 +274,8 @@ export function saknarMat(maltid: Maltid, rader: readonly Maltidsrad[], atare: r
 // ─── Kosten ──────────────────────────────────────────────────────────────────
 
 /**
- * Kostvarningarna för en rad, bara för dem som äter den. Vem som bär spelar ingen roll. Äter bara en person raden vet hen
- * själv vad den innehåller, så då står bara det som säkert inte passar och spår.
+ * Kostvarningarna för en rad, bara för dem som äter den. Vem som bär spelar ingen roll, och varningarna är desamma när
+ * bara en person äter raden.
  */
 export function varningarForRad(rad: Maltidsrad, uppslag: Rattuppslag, behov: readonly Personbehov[], atare: readonly Matatare[], personer: readonly string[]): Varning[] {
   const ratt = uppslag.ratter.get(rad.ratt_id)
@@ -283,19 +283,18 @@ export function varningarForRad(rad: Maltidsrad, uppslag: Rattuppslag, behov: re
   const vilka = atareFor(rad.id, atare, personer)
   const deras = behov.filter((b) => vilka.includes(b.deltagare_id))
   const pase = ratt.matprodukt_id ? uppslag.pasar.get(ratt.matprodukt_id) : undefined
-  const lista = pase ? varningar(pase, deras) : varningarForRatt(uppslag.kost?.get(ratt.id) ?? [], deras)
-  return vilka.length === 1 ? lista.filter((v) => !v.okand || v.text.startsWith('Kan innehålla spår')) : lista
+  return pase ? varningar(pase, deras) : varningarForRatt(uppslag.kost?.get(ratt.id) ?? [], deras)
 }
 
-/** Det viktigaste i varningarna: rätten passar inte någon som äter, det är okänt, eller den kan innehålla spår. */
-export type Kostlage = 'passar-inte' | 'gluten' | 'okand' | 'spar' | null
+/** Det viktigaste i varningarna: rätten passar inte någon som äter, det är okänt, den kan innehålla spår, eller spåren är okända. */
+export type Kostlage = 'passar-inte' | 'gluten' | 'okand' | 'spar' | 'okant-spar' | null
 
 /** Det allvarligaste först. */
-const KOSTORDNING = ['passar-inte', 'gluten', 'okand', 'spar'] as const
+const KOSTORDNING = ['passar-inte', 'gluten', 'okand', 'spar', 'okant-spar'] as const
 
 export function kostlage(lista: readonly Varning[]): Kostlage {
   return samstaKost(
-    lista.map((v) => (!v.okand ? 'passar-inte' : v.text.startsWith('Kan innehålla spår') ? 'spar' : /gluten/i.test(v.text) ? 'gluten' : 'okand')),
+    lista.map((v) => (!v.okand ? 'passar-inte' : v.spar ? (v.spar === 'finns' ? 'spar' : 'okant-spar') : /gluten/i.test(v.text) ? 'gluten' : 'okand')),
   )
 }
 
@@ -304,6 +303,7 @@ const STATUSKOST: Record<Exclude<Kostlage, null | 'passar-inte'>, (ratter: strin
   gluten: (r) => `${r} med okänt gluten`,
   okand: (r) => `${r} med okänd kost`,
   spar: (r) => `${r} kan ha spår`,
+  'okant-spar': (r) => `${r} med okända spår`,
 }
 
 /** "Oscar" när det gäller en person, annars "2 personer". */
@@ -330,12 +330,16 @@ export function korttext(rader: readonly Maltidsrad[], u: Pick<Underlag, 'uppsla
   return lage === 'passar-inte' ? `Passar inte ${vilkaText(passarInte(rader, u))}` : null
 }
 
-/** Den korta kostraden för en rätt i dagvyn: "Passar inte Oscar", "Gluten okänt", "Kost okänd", "Kan ha spår" eller null. */
-export function radkost(rader: readonly Maltidsrad[], u: Pick<Underlag, 'uppslag' | 'behov' | 'atare' | 'personer'>): string | null {
+/**
+ * Den korta kostraden för en rätt i dagvyn: "Passar inte Oscar", "Gluten okänt", "Kost okänd", "Kan ha spår",
+ * "Spår okända" eller null. Okända spår är vanliga, så de står dämpat och tävlar inte med det som säkert inte passar.
+ */
+export function radkost(rader: readonly Maltidsrad[], u: Pick<Underlag, 'uppslag' | 'behov' | 'atare' | 'personer'>): { text: string; dampad: boolean } | null {
   const ids = u.personer.map((p) => p.id)
   const lage = kostlage(rader.flatMap((r) => varningarForRad(r, u.uppslag, u.behov, u.atare, ids)))
   if (lage === null) return null
-  return lage === 'passar-inte' ? `Passar inte ${vilkaText(passarInte(rader, u))}` : { gluten: 'Gluten okänt', okand: 'Kost okänd', spar: 'Kan ha spår' }[lage]
+  const text = lage === 'passar-inte' ? `Passar inte ${vilkaText(passarInte(rader, u))}` : { gluten: 'Gluten okänt', okand: 'Kost okänd', spar: 'Kan ha spår', 'okant-spar': 'Spår okända' }[lage]
+  return { text, dampad: lage === 'okant-spar' }
 }
 
 /**

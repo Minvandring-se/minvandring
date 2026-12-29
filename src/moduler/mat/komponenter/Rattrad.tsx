@@ -135,9 +135,9 @@ export function Rattrad({
       {visaMarke && pase && <span className="block text-xs text-muted-foreground">{pase.marke}</span>}
       {kost && (
         // En reservdag visar inget i rost, så kosten står dämpad där.
-        <span className={cn('mt-0.5 flex items-start gap-1 text-xs font-medium', rad.dag < 0 ? 'text-muted-foreground' : 'text-accent-strong')}>
+        <span className={cn('mt-0.5 flex items-start gap-1 text-xs font-medium', rad.dag < 0 || kost.dampad ? 'text-muted-foreground' : 'text-accent-strong')}>
           <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden />
-          <span className="min-w-0 wrap-anywhere">{kost}</span>
+          <span className="min-w-0 wrap-anywhere">{kost.text}</span>
         </span>
       )}
     </span>

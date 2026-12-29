@@ -51,7 +51,7 @@ export function MinvandringsRecept() {
   return (
     <div className="space-y-4">
       <Kostfilterval filter={filter} onAndra={setFilter} />
-      {filtrerar && <p className="text-sm text-muted-foreground">Recept där någon ingrediens är okänd visas inte när du filtrerar.</p>}
+      {filtrerar && <p className="text-sm text-muted-foreground">Recept där någon ingrediens är okänd visas inte när du filtrerar. Filtret ser inte till spår, så läs alltid på förpackningen.</p>}
       {detalj.id && !oppet && (
         <p role="status" className="text-sm text-muted-foreground">
           Receptet finns inte. Adressen kan vara fel, eller så har receptet tagits bort.
