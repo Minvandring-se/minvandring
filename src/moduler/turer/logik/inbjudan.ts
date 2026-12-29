@@ -69,3 +69,13 @@ export function tolkaForhandsvy(svar: unknown): Forhandsvy | null {
 export function inbjudanRubrik(v: Pick<Forhandsvy, 'bjuderIn'>): string {
   return v.bjuderIn ? `${v.bjuderIn} bjuder in dig till` : 'Du är inbjuden till'
 }
+
+/**
+ * Frågan innan någon lämnar turen eller tas bort. När ägaren tar bort någon med konto byter databasen länken
+ * (byt_lank_vid_borttagning), så då står det också.
+ */
+export function borttagningsfraga(d: { namn: string; user_id: string | null }, mittUserId: string): string {
+  if (d.user_id === mittUserId) return 'Vill du lämna turen? Du behöver en ny inbjudan för att komma tillbaka.'
+  const fraga = `Ta bort ${d.namn} från turen?`
+  return d.user_id === null ? fraga : `${fraga} Inbjudningslänken byts, så att ${d.namn} inte kan gå med igen. Har du skickat länken till fler behöver de den nya.`
+}

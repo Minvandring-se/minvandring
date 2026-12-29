@@ -9,9 +9,10 @@ import { laddfelText } from '@/lib/texter'
 
 /**
  * Inbjudningslänken. Visas bara för ägare och redigerare, och databasen släpper bara fram koden till dem.
- * Ägaren kan skapa en ny länk, och då slutar den gamla fungera.
+ * Ägaren kan skapa en ny länk, och då slutar den gamla fungera. Länken byts också när ägaren tar bort någon med konto,
+ * så den hämtas igen när kontona i turen ändras.
  */
-export function Inbjudan({ turId, minRoll }: { turId: string; minRoll: Roll }) {
+export function Inbjudan({ turId, minRoll, konton }: { turId: string; minRoll: Roll; konton: string }) {
   const [kod, setKod] = useState<string | null | undefined>(undefined)
   const [kopierad, setKopierad] = useState(false)
   const [skapar, setSkapar] = useState(false)
@@ -20,13 +21,19 @@ export function Inbjudan({ turId, minRoll }: { turId: string; minRoll: Roll }) {
 
   useEffect(() => {
     if (!supabase) return
-    supabase
+    let aktuell = true
+    void supabase
       .from('inbjudningar')
       .select('kod')
       .eq('tur_id', turId)
       .maybeSingle()
-      .then(({ data, error }) => setKod(error ? null : (data?.kod ?? null)))
-  }, [turId])
+      .then(({ data, error }) => {
+        if (aktuell) setKod(error ? null : (data?.kod ?? null))
+      })
+    return () => {
+      aktuell = false
+    }
+  }, [turId, konton])
 
   const lank = kod ? `${window.location.origin}/ga-med/${kod}` : ''
 

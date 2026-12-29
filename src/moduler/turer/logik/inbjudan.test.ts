@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { inbjudanRubrik, nastaSteg, tolkaForhandsvy, tolkaInbjudan } from './inbjudan'
+import { borttagningsfraga, inbjudanRubrik, nastaSteg, tolkaForhandsvy, tolkaInbjudan } from './inbjudan'
 
 const svar = { tur_id: 't1', namn: 'Sarek 2027', redan_med: false, personer: [{ id: 'd1', namn: 'Pichi' }] }
 
@@ -54,5 +54,15 @@ describe('tolkaForhandsvy', () => {
   it('skriver vem som bjuder in', () => {
     expect(inbjudanRubrik({ bjuderIn: 'Oscar' })).toBe('Oscar bjuder in dig till')
     expect(inbjudanRubrik({ bjuderIn: null })).toBe('Du är inbjuden till')
+  })
+})
+
+describe('borttagningsfraga', () => {
+  it('säger att länken byts bara när någon med konto tas bort', () => {
+    expect(borttagningsfraga({ namn: 'Maja', user_id: 'm' }, 'jag')).toBe(
+      'Ta bort Maja från turen? Inbjudningslänken byts, så att Maja inte kan gå med igen. Har du skickat länken till fler behöver de den nya.',
+    )
+    expect(borttagningsfraga({ namn: 'Fido', user_id: null }, 'jag')).toBe('Ta bort Fido från turen?')
+    expect(borttagningsfraga({ namn: 'Jag', user_id: 'jag' }, 'jag')).toContain('Vill du lämna turen?')
   })
 })
