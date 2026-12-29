@@ -1,11 +1,12 @@
 import { Check, ChevronDown, ChevronLeft, Plus } from 'lucide-react'
 import { Kategoriikon } from '@/moduler/utrustning/komponenter/Kategoriikon'
 import { Katalogbild } from '@/components/app/Katalogbild'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { TomtLage } from '@/components/app/TomtLage'
+import { IngaTraffar } from '@/moduler/utrustning/komponenter/IngaTraffar'
 import { Granskad } from '@/moduler/utrustning/komponenter/Granskad'
 import { KOLUMNER, PassarMed, type Kokval } from '@/moduler/utrustning/komponenter/PassarMed'
 import { SakPanel } from '@/moduler/utrustning/komponenter/SakPanel'
@@ -22,14 +23,14 @@ import { useDetaljParam } from '@/hooks/useDetaljParam'
 import { useApp } from '@/hooks/useApp'
 import { useSidtitel } from '@/hooks/useSidtitel'
 import { finnsHos } from '@/lib/detaljvy'
-import { arKategori, katalogvikt, KATEGORIER, kategoriFor, produktdetaljer, underkategoriFor, underkategorierFor, type KategoriNyckel } from '@/moduler/utrustning/logik/forrad'
+import { arKategori, arUnderkategori, katalogvikt, KATEGORIER, kategoriFor, MAX_NAMN, produktdetaljer, underkategoriFor, underkategorierFor, type Forval, type KategoriNyckel } from '@/moduler/utrustning/logik/forrad'
 import { forradsadress } from '@/moduler/utrustning/logik/forradslista'
 import { versionOchViktstorlek } from '@/moduler/utrustning/logik/produktegenskaper'
+import { gArAttSoka, sokfilter } from '@/moduler/utrustning/logik/katalogsokning'
 import { katalogvalFranAdress, katalogvalTillAdress } from '@/moduler/utrustning/logik/katalogval'
 import {
   forvaldVariant,
   forvalFranProdukt,
-  gArAttSoka,
   grupperaModeller,
   variantnamn,
   varianterEfterModellval,
@@ -39,11 +40,11 @@ import {
   ingaTraffarText,
   modellMedProdukt,
   produktnamn,
-  sokfilter,
-  sokord,
+  sorteraModeller,
   sorteraTraffar,
   visasText,
   type Modell,
+  type Sortering,
 } from '@/moduler/utrustning/logik/produktsok'
 import { supabase } from '@/lib/supabase'
 import type { Katalogprodukt } from '@/lib/typer'
@@ -92,6 +93,7 @@ export function Utrustningskatalog() {
   const [parametrar, setParametrar] = useSearchParams()
   const { kategori, underkategori } = katalogvalFranAdress(parametrar)
   const [marke, setMarke] = useState('')
+  const [sortering, setSortering] = useState<Sortering>('traff')
   const [antal, setAntal] = useState<number | null>(null)
   const [lage, setLage] = useState<Lage>(null)
   // Hur många kort som visas, för sökningen i nyckel. En ny sökning börjar om från en sida.
@@ -102,6 +104,10 @@ export function Utrustningskatalog() {
   const [iForradet, setIForradet] = useState<IForradetKarta>(new Map())
   // Produkten som läggs i förrådet just nu, i formuläret.
   const [laggTill, setLaggTill] = useState<Katalogprodukt | null>(null)
+  // En egen produkt som skapas från en sökning utan träffar, med det man skrev som namn.
+  const [egen, setEgen] = useState<Forval | null>(null)
+  // Söktexten som en egen produkt sparades från, så att bekräftelsen försvinner vid nästa sökning.
+  const [egenSparad, setEgenSparad] = useState<string | null>(null)
   // Kokkärlen man har lagt till i "Ditt kök" för en brännare. Ligger kvar när man öppnar ett kokkärl och går tillbaka.
   const [kok, setKok] = useState<Kokval | null>(null)
   // En produkt som öppnas från en länk och inte finns i träfflistan hämtas för sig, med sin modells alla storlekar.
@@ -141,7 +147,7 @@ export function Utrustningskatalog() {
         let fraga = klient.from('produkter').select(KOLUMNER)
         if (kategori) fraga = fraga.eq('kategori', kategori)
         if (underkategori) fraga = fraga.eq('underkategori', underkategori)
-        if (harText) for (const ord of sokord(text)) fraga = fraga.or(sokfilter(ord))
+        if (harText) for (const filter of sokfilter(text)) fraga = fraga.or(filter)
         const { data, error } = await fraga.order('id').range(i * OMGANG, (i + 1) * OMGANG - 1)
         if (avbruten) return
         if (error) {
@@ -169,9 +175,10 @@ export function Utrustningskatalog() {
   // Märkena i träffarna, för märkesvalet. Visas när en kategori är vald, som i Lägg till i förrådet.
   const markeslista = kategori && allaModeller ? markenMedAntal(allaModeller) : []
   const valtMarke = markeslista.some((m) => m.marke === marke) ? marke : ''
-  const modeller = allaModeller && valtMarke ? allaModeller.filter((m) => m.marke === valtMarke) : allaModeller
+  const avMarket = allaModeller && valtMarke ? allaModeller.filter((m) => m.marke === valtMarke) : allaModeller
+  const modeller = useMemo(() => avMarket && sorteraModeller(avMarket, sortering), [avMarket, sortering])
   const gammal = !aktuellt
-  const visningsnyckel = `${nyckel}|${valtMarke}`
+  const visningsnyckel = `${nyckel}|${valtMarke}|${sortering}`
   const antalVisas = visas.nyckel === visningsnyckel ? visas.antal : SIDA
   const synliga = modeller?.slice(0, antalVisas) ?? null
 
@@ -260,26 +267,66 @@ export function Utrustningskatalog() {
         </Laddar>
       )}
       {aktuellt && 'fel' in aktuellt && <Laddfel vad="produkterna" onForsokIgen={() => setForsok((n) => n + 1)} />}
-      {!gammal && modeller?.length === 0 && <TomtLage kompakt text={ingaTraffarText({ harText, kategori, underkategori })} />}
+      {!gammal &&
+        modeller?.length === 0 &&
+        (harText ? (
+          <IngaTraffar
+            sok={text}
+            kategoriVald={kategori !== ''}
+            onForslag={(f) => {
+              setText(f.text)
+              if (f.allaKategorier && kategori) valjKategori('', '')
+            }}
+            onEgen={() => setEgen({ namn: text.trim().slice(0, MAX_NAMN), kategori: kategori || undefined, underkategori: arUnderkategori(kategori, underkategori) ? underkategori : undefined })}
+          />
+        ) : (
+          <TomtLage kompakt text={ingaTraffarText({ kategori, underkategori })} />
+        ))}
+      <div role="status">
+        {egenSparad !== null && egenSparad === text && (
+          <p className="flex flex-wrap items-center gap-x-3 rounded-md bg-hjortron-soft px-3 text-sm font-medium text-hjortron-strong">
+            <span className="flex items-center gap-2 py-2">
+              <Check className="size-4 shrink-0" aria-hidden />
+              Din egna produkt ligger nu i ditt förråd.
+            </span>
+            <Link to="/forrad" className={cn('inline-flex min-h-11 items-center underline underline-offset-4 transition-colors hover:text-foreground', fokus)}>
+              Visa i Mitt förråd
+            </Link>
+          </p>
+        )}
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div aria-live="polite" className="text-sm">
           {!gammal && modeller && modeller.length > 0 && <p className="font-medium">{visasText(Math.min(antalVisas, modeller.length), modeller.length)}</p>}
         </div>
-        {markeslista.length > 1 && (
-          <div className="flex items-center gap-2">
-            <label htmlFor={`${id}-marke`} className="text-sm text-muted-foreground">
-              Märke
-            </label>
-            <Select id={`${id}-marke`} className="w-auto" value={valtMarke} onChange={(e) => setMarke(e.target.value)}>
-              <option value="">Alla märken</option>
-              {markeslista.map((m) => (
-                <option key={m.marke} value={m.marke}>
-                  {m.marke} ({m.antal})
-                </option>
-              ))}
-            </Select>
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          {markeslista.length > 1 && (
+            <div className="flex items-center gap-2">
+              <label htmlFor={`${id}-marke`} className="text-sm text-muted-foreground">
+                Märke
+              </label>
+              <Select id={`${id}-marke`} className="w-auto" value={valtMarke} onChange={(e) => setMarke(e.target.value)}>
+                <option value="">Alla märken</option>
+                {markeslista.map((m) => (
+                  <option key={m.marke} value={m.marke}>
+                    {m.marke} ({m.antal})
+                  </option>
+                ))}
+              </Select>
+            </div>
+          )}
+          {modeller && modeller.length > 1 && (
+            <div className="flex items-center gap-2">
+              <label htmlFor={`${id}-sortera`} className="text-sm text-muted-foreground">
+                Sortera
+              </label>
+              <Select id={`${id}-sortera`} className="w-auto" value={sortering} onChange={(e) => setSortering(e.target.value as Sortering)}>
+                <option value="traff">{harText ? 'Bäst träff' : 'Namn'}</option>
+                <option value="lattast">Lättast först</option>
+              </Select>
+            </div>
+          )}
+        </div>
       </div>
 
       {synliga && synliga.length > 0 && (
@@ -324,6 +371,18 @@ export function Utrustningskatalog() {
               setLaggTill(null)
             }}
           />
+      )}
+
+      {egen && (
+        <SakPanel
+          rubrik="Skapa egen produkt"
+          onStang={() => setEgen(null)}
+          forval={egen}
+          onKlar={() => {
+            setEgenSparad(text)
+            setEgen(null)
+          }}
+        />
       )}
 
       <Jamforlist />

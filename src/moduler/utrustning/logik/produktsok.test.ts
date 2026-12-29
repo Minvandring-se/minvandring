@@ -3,7 +3,6 @@ import { faltFran } from './forrad'
 import {
   antalText,
   forvalFranProdukt,
-  gArAttSoka,
   iForradetText,
   ingaTraffarText,
   forvaldVariant,
@@ -13,8 +12,7 @@ import {
   modellMedProdukt,
   produktnamn,
   sakFranProdukt,
-  sokfilter,
-  sokord,
+  sorteraModeller,
   sorteraTraffar,
   variantnamn,
   varianterText,
@@ -25,53 +23,6 @@ import type { Produkt } from '@/lib/typer'
 function produkt(marke: string, modell: string, delar: Partial<Produkt> = {}): Produkt {
   return { id: `${marke}-${modell}`, marke, modell, version: null, kategori: 'talt', underkategori: 'talt', packvikt_g: 1000, kontrollerad: null, granskad: null, kalla_typ: 'tillverkare', ...delar }
 }
-
-describe('sokord', () => {
-  it('delar upp texten i ord med små bokstäver', () => {
-    expect(sokord('  Hilleberg   AKTO ')).toEqual(['hilleberg', 'akto'])
-    expect(sokord('Fjällräven')).toEqual(['fjällräven'])
-  })
-
-  it('delar på allt som inte är bokstäver eller siffror, så att inget kan ändra filtret', () => {
-    expect(sokord('X-Mid 1')).toEqual(['x', 'mid', '1'])
-    expect(sokord('a,b)or(c.eq%_"')).toEqual(['a', 'b', 'or', 'c', 'eq'])
-    expect(sokord('%%% ,,, ()')).toEqual([])
-  })
-
-  it('tar högst fem ord', () => {
-    expect(sokord('a b c d e f g')).toHaveLength(5)
-  })
-})
-
-describe('gArAttSoka', () => {
-  it('kräver minst två tecken som går att söka på', () => {
-    expect(gArAttSoka('')).toBe(false)
-    expect(gArAttSoka(' a ')).toBe(false)
-    expect(gArAttSoka('--')).toBe(false)
-    expect(gArAttSoka('ak')).toBe(true)
-    expect(gArAttSoka('x 1')).toBe(true)
-  })
-})
-
-describe('sokfilter', () => {
-  it('söker i märke, modell och version', () => {
-    expect(sokfilter('akto')).toBe('marke.ilike.%akto%,modell.ilike.%akto%,version.ilike.%akto%')
-  })
-
-  it('tar med underkategorin när ordet är ett kategorinamn', () => {
-    expect(sokfilter('tarp')).toBe('marke.ilike.%tarp%,modell.ilike.%tarp%,version.ilike.%tarp%,underkategori.in.(tarp)')
-    expect(sokfilter('sovsäck')).toContain('underkategori.in.(sovsack)')
-  })
-
-  it('tar med hela huvudkategorin när ordet finns i dess namn', () => {
-    expect(sokfilter('tält')).toContain('underkategori.in.(talt,tarp,vindsack,hangmatta,talttillbehor)')
-    expect(sokfilter('sova')).toContain('underkategori.in.(sovsack,quilt,liggunderlag,kudde,lakan,sittunderlag,pump)')
-  })
-
-  it('gissar inte kategori på ett eller två tecken', () => {
-    expect(sokfilter('tä')).toBe('marke.ilike.%tä%,modell.ilike.%tä%,version.ilike.%tä%')
-  })
-})
 
 describe('sorteraTraffar', () => {
   const nallo3 = produkt('Hilleberg', 'Nallo 3')
@@ -258,17 +209,31 @@ describe('markenMedAntal', () => {
 })
 
 describe('ingaTraffarText', () => {
-  it('säger att sökningen inte matchar när det finns söktext, oavsett kategori', () => {
-    expect(ingaTraffarText({ harText: true, kategori: '', underkategori: '' })).toBe('Inga produkter matchar din sökning.')
-    expect(ingaTraffarText({ harText: true, kategori: 'sova', underkategori: 'kudde' })).toBe('Inga produkter matchar din sökning.')
-  })
-
   it('säger att underkategorin är tom när en underkategori är vald utan söktext', () => {
-    expect(ingaTraffarText({ harText: false, kategori: 'sova', underkategori: 'kudde' })).toBe('Inga produkter i katalogen i den här underkategorin än.')
+    expect(ingaTraffarText({ kategori: 'sova', underkategori: 'kudde' })).toBe('Inga produkter i katalogen i den här underkategorin än.')
   })
 
   it('säger att kategorin är tom när bara en kategori är vald utan söktext', () => {
-    expect(ingaTraffarText({ harText: false, kategori: 'vatten', underkategori: '' })).toBe('Inga produkter i katalogen i den här kategorin än.')
+    expect(ingaTraffarText({ kategori: 'vatten', underkategori: '' })).toBe('Inga produkter i katalogen i den här kategorin än.')
+  })
+})
+
+describe('sorteraModeller', () => {
+  const modeller = grupperaModeller([
+    produkt('A', 'Tung', { packvikt_g: 2000 }),
+    produkt('B', 'Utan vikt', { packvikt_g: null }),
+    produkt('C', 'Två storlekar', { id: 'c1', version: 'L', packvikt_g: 1500 }),
+    produkt('C', 'Två storlekar', { id: 'c2', version: 'S', packvikt_g: 900 }),
+    produkt('D', 'Mitt emellan', { packvikt_g: 1000 }),
+    produkt('E', 'Noll', { packvikt_g: 0 }),
+  ])
+
+  it('sätter lättast först efter den lättaste storleken, och saknad vikt sist', () => {
+    expect(sorteraModeller(modeller, 'lattast').map((m) => m.modell)).toEqual(['Noll', 'Två storlekar', 'Mitt emellan', 'Tung', 'Utan vikt'])
+  })
+
+  it('behåller ordningen annars', () => {
+    expect(sorteraModeller(modeller, 'traff')).toEqual(modeller)
   })
 })
 

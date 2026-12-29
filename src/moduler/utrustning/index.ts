@@ -31,4 +31,5 @@ export { konEtikett, utanKon } from './logik/kladstorlek'
 // Används av jamfor, packning.
 export { arKlader, egenskaperFor, visaEgenskaper } from './logik/produktegenskaper'
 // Används av jamfor.
-export { forvalFranProdukt, gArAttSoka, sokfilter, sokord } from './logik/produktsok'
+export { gArAttSoka, sokfilter } from './logik/katalogsokning'
+export { forvalFranProdukt } from './logik/produktsok'

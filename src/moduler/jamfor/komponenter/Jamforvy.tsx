@@ -2,7 +2,7 @@ import { Check, Plus, X } from 'lucide-react'
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import { TomtLage } from '@/components/app/TomtLage'
 import { Laddar, Skelett } from '@/components/app/Laddar'
-import { KOLUMNER, SakPanel, formateraVikt, katalogvikt, forvalFranProdukt, gArAttSoka, sokfilter, sokord } from '@/moduler/utrustning'
+import { KOLUMNER, SakPanel, formateraVikt, katalogvikt, forvalFranProdukt, gArAttSoka, sokfilter } from '@/moduler/utrustning'
 import { Sortikon } from '@/moduler/jamfor/komponenter/Sortikon'
 import { LaggISkafferi, useMatkatalog, useNaringsrader, type Naringsrad, useVarufavoriter, laggISkafferi, useSkafferi, monsterForDatabasen, naringForLivsmedel, naringForVara, varumonster, pasnamn } from '@/moduler/mat'
 import { Bricka } from '@/components/ui/bricka'
@@ -316,7 +316,7 @@ function Produktsok({ sort, utan, onValj, onAvbryt }: { sort: Extract<Jamforsort
     let avbruten = false
     const timer = window.setTimeout(async () => {
       let fraga = klient.from('produkter').select(KOLUMNER).eq('kategori', sort.kategori).eq('underkategori', sort.underkategori)
-      if (gArAttSoka(text)) for (const ord of sokord(text)) fraga = fraga.or(sokfilter(ord))
+      if (gArAttSoka(text)) for (const filter of sokfilter(text)) fraga = fraga.or(filter)
       const { data, error } = await fraga.order('marke').order('modell').limit(60)
       if (avbruten) return
       setTraffar(error ? 'fel' : { text, lista: (data as Katalogprodukt[] | null) ?? [] })

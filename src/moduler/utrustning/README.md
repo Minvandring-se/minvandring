@@ -15,7 +15,8 @@ Mitt förråd, ens egna saker med vikt, och Utrustningskatalogen med MinVandring
 
 - `logik/forrad.ts`: kategorierna (`KATEGORIER`, samma nycklar som i databasen), `tolkaSak` och `formateraVikt`.
 - `logik/egnaKok.ts` och `hookar/useEgnaKok.ts`: egna kök med namn och delar ur förrådet (`kok` och `kokdelar`). `komponenter/EgnaKokDel.tsx` visar köken i förrådets lista och `komponenter/EgnaKok.tsx` köket i detaljvyn, Bygg ett kök och Dina kök i en saks detaljvy.
-- `logik/produktsok.ts`: sökningen i katalogen och `grupperaModeller` för herr och dam.
+- `logik/katalogsokning.ts`: vad en söktext betyder i katalogen (vardagsord, stavning utan prickar, antal personer) och filtret till databasen. Ett nytt vardagsord läggs i `VARDAGSORD`, och testet kör sökningarna mot CSV-filerna.
+- `logik/produktsok.ts`: ordningen på träffarna och `grupperaModeller` för herr och dam.
 - `logik/kladstorlek.ts`: ens storlek mot produktens viktstorlek.
 - `logik/produktegenskaper.ts`: egenskaperna som visas för en produkt, per underkategori.
 - `logik/egenProdukt.ts`: Skapa egen produkt: vilka egenskaper man kan fylla i för sorten, hur de tolkas och sorten som föreslås från namnet. `komponenter/SakFormular.tsx` är formuläret, med `Sortval.tsx` och `Egenskapsfalt.tsx`. Egenskaperna sparas i `forradssaker.egenskaper`.
