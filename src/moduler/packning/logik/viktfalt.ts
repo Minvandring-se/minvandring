@@ -7,6 +7,9 @@ export const VIKTFEL = 'Skriv vikten i gram eller kilo, till exempel 1250 eller 
 
 export type Viktsvar = { ok: true; g: number | null } | { ok: false; fel: string }
 
+/** Mellanslag före tre siffror, som i "1 200". "1 2 3" är inget tal. */
+const TUSENTAL = /(\d)\s(?=\d{3}(?!\d))/g
+
 /**
  * Gör om text till gram. "1200", "1200 g", "1,2 kg", "1.2 kg", "1,2kg" och "0,85 kg" går bra.
  * Siffror utan enhet är gram. Tomt fält ger null, eftersom vikten får saknas.
@@ -14,7 +17,7 @@ export type Viktsvar = { ok: true; g: number | null } | { ok: false; fel: string
  */
 export function tolkaVikt(text: string): Viktsvar {
   // Mellanslag mellan siffror är tusentalsavgränsare: "1 200 g".
-  const t = text.trim().toLowerCase().replace(/(\d)\s+(?=\d)/g, '$1')
+  const t = text.trim().toLowerCase().replace(TUSENTAL, '$1')
   if (!t) return { ok: true, g: null }
   const m = /^(\d+)(?:[.,](\d+))?\s*(kg|g|gram|kilo)?$/.exec(t)
   if (!m) return { ok: false, fel: VIKTFEL }

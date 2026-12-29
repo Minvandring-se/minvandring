@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { kostbehovPerPerson, matIHelaTuren, matPerDag, matradText, packPerPerson, utskriftsdatum } from './utskrift'
+import { kostbehovPerPerson, matIHelaTuren, matPerDag, matradText, packPerPerson, startviktstext, utskriftsdatum } from './utskrift'
 import type { Kostbehov, PackradRad, PackstatusRad } from '@/lib/typer'
 
 const deltagare = [
@@ -57,18 +57,27 @@ describe('packPerPerson', () => {
       ['Annas sovsäck', 700, true, false],
       ['Tält', 1500, true, true],
     ])
-    expect(anna).toMatchObject({ gram: 2200, saknas: 0 })
     expect(bo.rader.map((r) => [r.namn, r.vikt])).toEqual([
       ['Sovsäck', 900],
       ['Kniv', null],
     ])
-    expect(bo).toMatchObject({ gram: 900, saknas: 1 })
     expect(ingenBar).toEqual(['Kastrull'])
   })
 
   it('räknar antal gånger vikten och 0 g som en vikt', () => {
     const { personer } = packPerPerson([rad('Batteri', { bars_av: 'a', antal: 3, vikt_g: 20 }), rad('Lapp', { bars_av: 'a', vikt_g: 0 })], [], deltagare)
-    expect(personer[0]).toMatchObject({ gram: 60, saknas: 0 })
+    expect(personer[0].rader.map((r) => r.vikt)).toEqual([60, 0])
+  })
+})
+
+describe('startviktstext', () => {
+  it('skriver startvikten med maten och det på kroppen, och minst när vikter saknas', () => {
+    expect(startviktstext({ start: 12000, saknas: 0, mat: 0, matSaknas: 0, kropp: 0 })).toBe('Startvikt 12 kg.')
+    expect(startviktstext({ start: 12000, saknas: 2, mat: 3000, matSaknas: 1, kropp: 1600 })).toBe('Startvikt minst 12 kg, 2 vikter saknas, varav mat minst 3 kg. På kroppen 1,6 kg.')
+  })
+
+  it('tar med den som bara bär mat', () => {
+    expect(packPerPerson([], [], deltagare, new Set(['b'])).personer.map((p) => [p.namn, p.rader])).toEqual([['Bo', []]])
   })
 })
 
@@ -102,8 +111,8 @@ describe('matPerDag', () => {
       ['Reservdag 1', null],
     ])
     expect(ut[0].maltider).toEqual([
-      { etikett: 'Frukost', ratter: [{ namn: 'Gröt', antal: 2, barsAv: 'Anna', atare: null }] },
-      { etikett: 'Middag', ratter: [{ namn: 'Pasta med köttfärssås', antal: 1, barsAv: null, atare: ['Bo'] }] },
+      { etikett: 'Frukost', ratter: [{ namn: 'Gröt', antal: 2, barsAv: 'Anna', allaDelar: false, atare: null }] },
+      { etikett: 'Middag', ratter: [{ namn: 'Pasta med köttfärssås', antal: 1, barsAv: null, allaDelar: false, atare: ['Bo'] }] },
     ])
     expect(ut[1].maltider).toEqual([])
     expect(ut[2].maltider[0].ratter[0]).toMatchObject({ barsAv: 'Bo', atare: null })
@@ -120,16 +129,23 @@ describe('matPerDag', () => {
       atare: [...plan.atare, { maltid_id: 't2', deltagare_id: 'a' }],
     }
     expect(matIHelaTuren(medTuren, namn)).toEqual([
-      { namn: 'Choklad', antal: 1, barsAv: 'Bo', atare: null },
-      { namn: 'Gröt', antal: 1, barsAv: null, atare: ['Anna'] },
+      { namn: 'Choklad', antal: 1, barsAv: 'Bo', allaDelar: false, atare: null },
+      { namn: 'Gröt', antal: 1, barsAv: null, allaDelar: false, atare: ['Anna'] },
     ])
     expect(matPerDag(medTuren, dagar, '2026-12-04', namn)).toEqual(matPerDag(plan, dagar, '2026-12-04', namn))
     expect(matIHelaTuren(plan, namn)).toEqual([])
   })
 
   it('skriver bärare och ätare', () => {
-    expect(matradText({ namn: 'x', antal: 1, barsAv: 'Anna', atare: null })).toBe('Bär: Anna')
-    expect(matradText({ namn: 'x', antal: 1, barsAv: null, atare: ['Bo'] })).toBe('Ingen bär än · Äter: Bo')
+    expect(matradText({ namn: 'x', antal: 1, barsAv: 'Anna', allaDelar: false, atare: null })).toBe('Bär: Anna')
+    expect(matradText({ namn: 'x', antal: 1, barsAv: null, allaDelar: false, atare: ['Bo'] })).toBe('Ingen bär än · Äter: Bo')
+  })
+
+  it('säger att var och en bär sin del med Alla delar', () => {
+    const delad = { ...plan, maltider: [plan.maltider[0], { ...plan.maltider[1], bars_av: null, alla_delar: true }] }
+    const [gjord, egen] = matPerDag(delad, dagar, null, namn)[0].maltider[0].ratter
+    expect(matradText(gjord)).toBe('Bär: Anna')
+    expect(matradText(egen)).toBe('Var och en bär sin del')
   })
 })
 

@@ -1,5 +1,6 @@
 // Vem bär maten, på fliken Packning: det som ingen bär, vikten per rad och Fördela jämnt. Rena funktioner utan databas.
 import { atareFor, barkolumner, fordela, rattPerPortion, turportioner, vemBarVad, type Barrad, type Matdag, type Matdata } from './mat'
+import type { Deltagarmat } from './handlingslista'
 import { formateraVikt } from '@/lib/viktformat'
 
 /** Parametern som öppnar Vem bär maten på fliken Packning. */
@@ -17,7 +18,11 @@ export function vemBarMatenAdress(packning: string): string {
 export function barlage(data: Pick<Matdata, 'ratter' | 'ingredienser' | 'maltider' | 'turmat'>, dagar: readonly Matdag[]): { text: string; varning: boolean } {
   const saknar = ingenBar(data, dagar).length
   if (saknar > 0) return { text: saknar === 1 ? '1 rätt utan bärare' : `${saknar} rätter utan bärare`, varning: true }
-  return { text: vemBarVad(data, dagar).length > 0 ? 'All mat har en bärare' : 'Inga rätter i matplanen än', varning: false }
+  const dagnycklar = new Set(dagar.map((d) => d.dag))
+  const rader = [...data.maltider.filter((m) => dagnycklar.has(m.dag)), ...(data.turmat ?? [])]
+  if (rader.length === 0) return { text: 'Inga rätter i matplanen än', varning: false }
+  // Med Alla delar har raden ingen enskild bärare.
+  return { text: rader.every((m) => m.alla_delar) ? 'Var och en bär sin del' : 'All mat har en bärare', varning: false }
 }
 
 /**
@@ -109,29 +114,35 @@ export function fordelaJamnt(
 /** Vikten en person bär: utrustningen enligt packlistan och maten, i gram, och hur många vikter som saknas. */
 export interface Personvikt {
   utrustning: number
+  /** Maten hen bär, utan delen av det som ingen bär än. */
   mat: number
+  /** Hens del av maten som ingen bär än. */
+  andel: number
+  /** Utrustningen och maten hen bär. Den gäller när maten fördelas. */
   totalt: number
-  /** Saknade vikter: packrader och Alltid med utan vikt, och rader i matplanen utan vikt som personen bär. */
+  /** Startvikten, samma som i packlistan: totalt och andel. */
+  start: number
+  /** Saknade vikter: packrader och Alltid med utan vikt, och rader i matplanen utan vikt. */
   saknas: number
+  /** Hur många av dem som är mat som ingen bär än. */
+  andelSaknas: number
 }
 
 /**
- * Vikt per person: utrustningen (det personen bär enligt packlistan, gemensamt och Alltid med inräknat) och maten hen
- * bär (matviktPerBarare). En rad i matplanen utan vikt räknas som saknad, aldrig som noll.
+ * Vikt per person: utrustningen (det personen bär enligt packlistan, gemensamt och Alltid med inräknat) och maten
+ * (matviktPerDeltagare).
  */
 export function viktPerPerson(
   personer: readonly string[],
-  mat: ReadonlyMap<string, number>,
+  mat: ReadonlyMap<string, Deltagarmat>,
   utrustning: ReadonlyMap<string, { gram: number; saknas: number }>,
-  rader: readonly Barrad[],
-  viktFor: (rad: Barrad) => { saknas: boolean },
 ): Map<string, Personvikt> {
   return new Map(
     personer.map((p) => {
       const u = utrustning.get(p) ?? { gram: 0, saknas: 0 }
-      const m = mat.get(p) ?? 0
-      const matSaknas = rader.filter((r) => r.barsAv === p && viktFor(r).saknas).length
-      return [p, { utrustning: u.gram, mat: m, totalt: u.gram + m, saknas: u.saknas + matSaknas }]
+      const m = mat.get(p) ?? { gram: 0, andel: 0, saknas: 0, andelSaknas: 0 }
+      const egen = m.gram - m.andel
+      return [p, { utrustning: u.gram, mat: egen, andel: m.andel, totalt: u.gram + egen, start: u.gram + m.gram, saknas: u.saknas + m.saknas, andelSaknas: m.andelSaknas }]
     }),
   )
 }
@@ -142,8 +153,12 @@ export function lattast(vikter: ReadonlyMap<string, Personvikt>, personer: reado
   return personer.reduce((a, b) => ((vikter.get(b)?.totalt ?? 0) < (vikter.get(a)?.totalt ?? 0) ? b : a))
 }
 
-/** "1,5 kg mat + 6 kg utrustning = 7,5 kg", eller "= minst 7,5 kg, 2 vikter saknas" när vikter saknas. */
-export function personviktText(v: Personvikt): string {
-  const summa = v.saknas > 0 ? `minst ${formateraVikt(v.totalt)}, ${v.saknas} ${v.saknas === 1 ? 'vikt saknas' : 'vikter saknas'}` : formateraVikt(v.totalt)
-  return `${formateraVikt(v.mat)} mat + ${formateraVikt(v.utrustning)} utrustning = ${summa}`
+/**
+ * "1,5 kg mat + 6 kg utrustning = 7,5 kg", eller "= minst 7,5 kg, 2 vikter saknas" när vikter saknas. Finns det mat som
+ * ingen bär än står hens del av den med, så att summan är startvikten i packlistan.
+ */
+export function personviktText(v: Pick<Personvikt, 'utrustning' | 'mat' | 'andel' | 'start' | 'saknas'>): string {
+  const summa = v.saknas > 0 ? `minst ${formateraVikt(v.start)}, ${v.saknas} ${v.saknas === 1 ? 'vikt saknas' : 'vikter saknas'}` : formateraVikt(v.start)
+  const andel = v.andel > 0 ? ` + ${formateraVikt(v.andel)} av maten ingen bär än` : ''
+  return `${formateraVikt(v.mat)} mat + ${formateraVikt(v.utrustning)} utrustning${andel} = ${summa}`
 }

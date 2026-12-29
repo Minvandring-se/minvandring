@@ -24,6 +24,7 @@ describe('tolkaEtapp', () => {
     expect(tolkaEtapp({ ...tomt, km: 'tolv' }).ok).toBe(false)
     expect(tolkaEtapp({ ...tomt, km: '0' }).ok).toBe(false)
     expect(tolkaEtapp({ ...tomt, km: '0,01' }).ok).toBe(false)
+    for (const km of ['1e1', '0x10', '1 2', '-3']) expect(tolkaEtapp({ ...tomt, km }).ok).toBe(false)
     expect(tolkaEtapp({ ...tomt, km: '100' }).ok).toBe(false)
     expect(tolkaEtapp({ ...tomt, km: '99,9' }).ok).toBe(true)
     expect(tolkaEtapp({ ...tomt, natt: 'x'.repeat(81) }).ok).toBe(false)

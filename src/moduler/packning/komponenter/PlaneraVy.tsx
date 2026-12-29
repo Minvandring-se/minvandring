@@ -14,7 +14,7 @@ import { Packsummering } from '@/moduler/packning/komponenter/Packsummering'
 import { Viktuppgifter, type Matlage, type Personvikt } from '@/moduler/packning/komponenter/ViktPanel'
 import { Saknasrad } from '@/moduler/packning/komponenter/Saknasrad'
 import type { AlltidMedSak } from '@/moduler/packning/logik/alltidMed'
-import { bandvikt, behoverInte, filtrera, minaVal, perKategori, tolkaPackordning, tyngstForst, type Packfilter, type Packordning, type Saknas } from '@/moduler/packning/logik/packlista'
+import { antalstext, attPacka, bandvikt, behoverInte, filtrera, minaVal, perKategori, tolkaPackordning, tyngstForst, type Packfilter, type Packordning, type Saknas } from '@/moduler/packning/logik/packlista'
 import type { DeltagareRad, PackradRad, PackstatusRad } from '@/lib/typer'
 import { cn } from '@/lib/utils'
 
@@ -78,7 +78,7 @@ export function PlaneraVy({
   onVisaVikt: () => void
   /** Så bred skärm att vikterna får plats bredvid listan. */
   bred: boolean
-  matinfo: { mat: Matlage; reservmat: boolean }
+  matinfo: { mat: Matlage; reservmat: boolean; utanBarare: readonly PackradRad[] }
   merrader: readonly Merrad[]
   ordning: Packordning
   onOrdning: (ordning: Packordning) => void
@@ -142,7 +142,7 @@ export function PlaneraVy({
                     {bred && laggTill}
                   </div>
                 )}
-                <Listinfo text={ensam ? (rader.length === 1 ? '1 sak' : `${rader.length} saker`) : FILTER.find((f) => f.varde === filter)!.forklaring} val={val}>
+                <Listinfo text={ensam ? antalstext(rader.length, mittId ? attPacka(rader, mittId, status).length : rader.length, egnaSaker.length) : FILTER.find((f) => f.varde === filter)!.forklaring} val={val}>
                   {rader.length > 1 && <Ordningsval ordning={ordning} onOrdning={onOrdning} />}
                 </Listinfo>
               </div>

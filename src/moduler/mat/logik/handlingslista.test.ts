@@ -318,13 +318,13 @@ describe('matvikten per bärare', () => {
 
     it('räknar det var och en bär och delar det som ingen bär ännu efter matandelarna', () => {
       const vikt = matviktPerDeltagare(data([rad('m1', 1, 'Gröt', 'anna'), rad('m2', 2, 'Gryta', null)]), [anna, erik], dagar)
-      expect(vikt).toEqual(new Map([['anna', 200 + 150], ['erik', 150]]))
+      expect(vikt).toEqual(new Map([['anna', { gram: 200 + 150, andel: 150, saknas: 0, andelSaknas: 0 }], ['erik', { gram: 150, andel: 150, saknas: 0, andelSaknas: 0 }]]))
     })
 
     it('lägger till hundens egen mat', () => {
       const vikt = matviktPerDeltagare(data([rad('m1', 1, 'Gröt', 'anna')]), [anna, erik, hund], dagar)
-      expect(vikt.get('hund')).toBe(300 * 2)
-      expect(vikt.get('anna')).toBe(200)
+      expect(vikt.get('hund')).toEqual({ gram: 300 * 2, andel: 0, saknas: 0, andelSaknas: 0 })
+      expect(vikt.get('anna')?.gram).toBe(200)
     })
   })
 })

@@ -41,7 +41,7 @@ function stapeldelar(kategorier: readonly { kategori: string; vikt: number }[]) 
 }
 
 /** Din startvikt överst, basvikten per kategori som en stapel och basvikt, förbrukning och mat som nyckeltal. */
-export function DinVikt({ turId, lage, className }: Props & { turId: string; lage: Lage<Deltagarvikt | null> }) {
+export function DinVikt({ turId, lage, matnot, className }: Props & { turId: string; lage: Lage<Deltagarvikt | null>; matnot: string | null }) {
   return (
     <Sektion rubrik="Din vikt" atgard={<Link to={packningsAdress(turId, 'planera')} className={lankKlass}>Packlistan</Link>} className={className}>
       {lage.lage === 'laddar' && <Hamtar text="Hämtar din vikt" />}
@@ -49,21 +49,23 @@ export function DinVikt({ turId, lage, className }: Props & { turId: string; lag
       {lage.lage === 'klar' && (lage.data === null || (lage.data.vikt.start === 0 && lage.data.vikt.saknas === 0) ? (
         <TomtLage kompakt text="Du bär inget i packlistan än. Lägg till det du tar med, så räknas din vikt här." />
       ) : (
-        <DinViktInnehall vikt={lage.data} />
+        <DinViktInnehall vikt={lage.data} matnot={matnot} />
       ))}
     </Sektion>
   )
 }
 
-function DinViktInnehall({ vikt }: { vikt: Deltagarvikt }) {
+function DinViktInnehall({ vikt, matnot }: { vikt: Deltagarvikt; matnot: string | null }) {
   const delar = stapeldelar(vikt.kategorier)
   const bas = delar.reduce((s, d) => s + d.vikt, 0)
   return (
     <div className="space-y-4">
       <div>
-        <p className="text-sm text-muted-foreground">{vikt.vikt.saknas > 0 ? 'Total startvikt (minst)' : 'Total startvikt'}</p>
+        <p className="text-sm text-muted-foreground">{vikt.vikt.saknas > 0 || matnot ? 'Total startvikt (minst)' : 'Total startvikt'}</p>
         <p className="font-heading text-4xl font-bold tracking-tight tabular-nums">{formateraVikt(vikt.vikt.start)}</p>
-        {vikt.vikt.saknas > 0 && <p className="text-sm font-medium text-accent-strong">{vikterSaknas(vikt.vikt.saknas)} i packlistan</p>}
+        {vikt.vikt.saknas > 0 && <p className="text-sm font-medium text-accent-strong">{vikterSaknas(vikt.vikt.saknas)}</p>}
+        {matnot && <p className="text-sm font-medium text-accent-strong">{matnot}</p>}
+        {vikt.vikt.matAndel > 0 && <p className="text-sm text-muted-foreground">Varav din del av maten som ingen bär än, {formateraVikt(vikt.vikt.matAndel)}</p>}
       </div>
       {bas > 0 && (
         <>
@@ -97,8 +99,17 @@ function DinViktInnehall({ vikt }: { vikt: Deltagarvikt }) {
   )
 }
 
+interface Personstapel {
+  id: string
+  namn: string
+  startG: number
+  saknas: number
+  /** Delen av maten som ingen bär än. */
+  andelG: number
+}
+
 /** Startvikten för var och en, med en stapel mot den som bär mest. */
-export function ViktPerPerson({ lage, className }: Props & { lage: Lage<readonly { id: string; namn: string; startG: number; saknas: number }[]> }) {
+export function ViktPerPerson({ lage, matnot, className }: Props & { lage: Lage<readonly Personstapel[]>; matnot: string | null }) {
   return (
     <Sektion rubrik="Vikt per person" className={className}>
       {lage.lage === 'laddar' && <Hamtar text="Hämtar vikten per person" />}
@@ -107,13 +118,13 @@ export function ViktPerPerson({ lage, className }: Props & { lage: Lage<readonly
         (lage.data.every((p) => p.startG === 0 && p.saknas === 0) ? (
           <TomtLage kompakt text="Ingen bär något i packlistan än." />
         ) : (
-          <PersonStaplar personer={lage.data} />
+          <PersonStaplar personer={lage.data} matnot={matnot} />
         ))}
     </Sektion>
   )
 }
 
-function PersonStaplar({ personer }: { personer: readonly { id: string; namn: string; startG: number; saknas: number }[] }) {
+function PersonStaplar({ personer, matnot }: { personer: readonly Personstapel[]; matnot: string | null }) {
   const tyngst = Math.max(...personer.map((p) => p.startG))
   return (
     <div className="space-y-3.5">
@@ -126,7 +137,7 @@ function PersonStaplar({ personer }: { personer: readonly { id: string; namn: st
           <Framsteg varde={tyngst > 0 ? p.startG / tyngst : 0} etikett={`Startvikt för ${p.namn}`} fargKlass={['bg-primary', 'bg-illustration', 'bg-illustration/50'][Math.min(i, 2)]} />
         </div>
       ))}
-      <p className="text-sm text-muted-foreground">Startvikten med den gemensamma utrustningen och maten man bär.</p>
+      <p className="text-sm text-muted-foreground">{matnot ?? `Startvikten med den gemensamma utrustningen och maten man bär${personer.some((p) => p.andelG > 0) ? ', och en del av maten som ingen bär än' : ''}.`}</p>
     </div>
   )
 }

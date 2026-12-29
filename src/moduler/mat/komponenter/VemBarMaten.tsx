@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { VemTarMedVad, type Angring } from '@/moduler/mat/komponenter/VemTarMedVad'
 import { sattBarare, slappRader, taRader, type Matplan } from '@/moduler/mat/hookar/useMatplan'
-import { matviktPerBarare } from '@/moduler/mat/logik/handlingslista'
+import { matviktPerDeltagare } from '@/moduler/mat/logik/handlingslista'
 import { ALLA_DELAR, harReservmat, inkopsadress, vemBarVad, type Barrad, type Matdag } from '@/moduler/mat/logik/mat'
 import { kortnamn } from '@/moduler/mat/logik/matsedel'
 import { barradVikt, fordelaJamnt, ingenBar, lattast, medBarare, viktPerPerson, type Fordelning } from '@/moduler/mat/logik/vemBar'
@@ -39,9 +39,8 @@ export function VemBarMaten({
   // Med Alla delar står varje persons del hos personen.
   const rader = vemBarVad(visad, dagar, personIds)
   const saknar = ingenBar(visad, dagar)
-  const vikter = matviktPerBarare(visad, dagar, personIds).perBarare
   const viktFor = (r: Barrad) => barradVikt(r, visad, personIds, vandringsdagar)
-  const personvikter = viktPerPerson(personIds, vikter, utrustning, rader, viktFor)
+  const personvikter = viktPerPerson(personIds, matviktPerDeltagare(visad, visad.matdeltagare, dagar), utrustning)
   const [forslag, setForslag] = useState<Fordelning[] | null>(null)
   const [angring, setAngring] = useState<Angring | null>(null)
   const [sparar, setSparar] = useState(false)

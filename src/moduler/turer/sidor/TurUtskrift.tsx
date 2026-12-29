@@ -5,17 +5,19 @@ import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { Button } from '@/components/ui/button'
 import { knappStil } from '@/components/ui/knappStil'
-import { KostbehovRad, matdagar, SNACKS_OCH_FIKA, useMatplan, type Matplan } from '@/moduler/mat'
-import { usePacklista, viktMedLuckor, type Packlista } from '@/moduler/packning'
+import { KostbehovRad, matdagar, matviktPerDeltagare, SNACKS_OCH_FIKA, useMatplan, type Matplan } from '@/moduler/mat'
+import { inteMed, privataVikter, useAlltidMed, useAlltidMedITur, usePacklista, utanBarare, type Packlista, type Startvikt } from '@/moduler/packning'
 import { useTur } from '@/moduler/turer/komponenter/turKontext'
 import { useEtapper } from '@/moduler/turer/hookar/useEtapper'
+import { viktPerDeltagare } from '@/moduler/turer/logik/oversikt'
 import { etappdagar, etapprubrik, kanBokas, kmFran, kmText, nattText } from '@/moduler/turer/logik/etapper'
 import { turdelAdress } from '@/moduler/turer/logik/turdelar'
 import { datumIntervall } from '@/moduler/turer/logik/turlista'
-import { kostbehovPerPerson, matIHelaTuren, matPerDag, matradText, packPerPerson, utskriftsdatum, type Utskriftsrad } from '@/moduler/turer/logik/utskrift'
+import { kostbehovPerPerson, matIHelaTuren, matPerDag, matradText, packPerPerson, startviktstext, utskriftsdatum, type Utskriftsrad } from '@/moduler/turer/logik/utskrift'
 import { formateraVikt } from '@/moduler/utrustning'
 import { dagensDatum } from '@/lib/datum'
 import { personfarger } from '@/lib/personfarg'
+import { hallIhop } from '@/lib/texter'
 import { cn } from '@/lib/utils'
 import type { DeltagareRad, Etapp, Tur } from '@/lib/typer'
 
@@ -29,10 +31,20 @@ export function TurUtskrift() {
   const etapper = useEtapper(tur.id)
   const pack = usePacklista(tur.id, mittUserId)
   const mat = useMatplan(tur.id)
+  const mittId = deltagare.find((d) => d.user_id === mittUserId)?.id ?? null
+  const alltidMed = useAlltidMed()
+  const alltidMedITur = useAlltidMedITur(tur.id, mittId)
   // Tiden när sidan öppnades. Kopian visar inget som ändras efter det, så den räknas inte om.
   const [nu] = useState(() => new Date())
-  const klar = etapper.lage.lage === 'klar' && pack.lage.lage === 'klar' && mat.lage.lage === 'klar'
+  const klar = etapper.lage.lage === 'klar' && pack.lage.lage === 'klar' && mat.lage.lage === 'klar' && alltidMed.lage.lage !== 'laddar' && alltidMedITur.lage.lage !== 'laddar'
   const fel = etapper.lage.lage === 'fel' || pack.lage.lage === 'fel' || mat.lage.lage === 'fel'
+
+  /** Samma startvikt som i Packning, med maten, det gemensamma och Alltid med. */
+  function startvikter(lista: Packlista, plan: Matplan): Map<string, Startvikt> {
+    const privat = privataVikter(alltidMedITur.lage.lage === 'klar' ? alltidMedITur.lage.data.summor : new Map(), mittId, alltidMed.lage.lage === 'klar' ? alltidMed.lage.data : null)
+    const matvikt = matviktPerDeltagare(plan, plan.matdeltagare, matdagar(tur.dagar, tur.reservdagar))
+    return new Map([...viktPerDeltagare(lista.rader, lista.status, deltagare, matvikt, privat)].map(([id, v]) => [id, v.vikt]))
+  }
 
   return (
     <div className="mx-auto max-w-2xl space-y-8 wrap-anywhere print:max-w-none print:space-y-6">
@@ -65,7 +77,7 @@ export function TurUtskrift() {
             mat.laddaOm()
           }}
         />
-      ) : etapper.lage.lage !== 'klar' || pack.lage.lage !== 'klar' || mat.lage.lage !== 'klar' ? (
+      ) : !klar || etapper.lage.lage !== 'klar' || pack.lage.lage !== 'klar' || mat.lage.lage !== 'klar' ? (
         <Laddar text="Hämtar turen" className="space-y-3">
           <Skelett className="h-6 w-40" />
           <Skelett className="h-40 rounded-ruta" />
@@ -74,7 +86,12 @@ export function TurUtskrift() {
         <>
           <Etapper tur={tur} etapper={etapper.lage.etapper} />
           <Mat tur={tur} deltagare={deltagare} plan={mat.lage.plan} />
-          <Packning deltagare={deltagare} lista={pack.lage.lista} />
+          <Packning
+            deltagare={deltagare}
+            lista={pack.lage.lista}
+            vikter={startvikter(pack.lage.lista, mat.lage.plan)}
+            utanAlltidMed={alltidMed.lage.lage === 'fel' || alltidMedITur.lage.lage === 'fel'}
+          />
         </>
       )}
     </div>
@@ -207,8 +224,21 @@ function Mat({ tur, deltagare, plan }: { tur: Tur; deltagare: DeltagareRad[]; pl
 
 const TYPTEXT: Partial<Record<Utskriftsrad['typ'], string>> = { forbrukas: 'förbrukning', kropp: 'på kroppen' }
 
-function Packning({ deltagare, lista }: { deltagare: DeltagareRad[]; lista: Packlista }) {
-  const { personer, ingenBar } = packPerPerson(lista.rader, lista.status, deltagare)
+export function Packning({
+  deltagare,
+  lista,
+  vikter,
+  utanAlltidMed,
+}: {
+  deltagare: DeltagareRad[]
+  lista: Packlista
+  vikter: ReadonlyMap<string, Startvikt>
+  /** Alltid med gick inte att hämta och är inte med i vikterna. */
+  utanAlltidMed: boolean
+}) {
+  const barMat = new Set([...vikter].filter(([, v]) => v.mat > 0).map(([id]) => id))
+  const { personer, ingenBar } = packPerPerson(lista.rader, lista.status, deltagare, barMat)
+  const deladMat = [...vikter.values()].some((v) => v.matAndel > 0)
   const utanVikt = personer.flatMap((p) => p.rader.filter((r) => r.vikt === null).map((r) => `${r.namn} (${p.namn})`))
   return (
     <Del rubrik="Vem bär vad">
@@ -220,10 +250,8 @@ function Packning({ deltagare, lista }: { deltagare: DeltagareRad[]; lista: Pack
       )}
       {personer.map((p) => (
         <div key={p.id} className="space-y-1 break-inside-avoid-page">
-          <h3 className="break-after-avoid flex flex-wrap items-baseline justify-between gap-x-3 font-sans text-base font-semibold">
-            {p.namn}
-            <span className="text-sm font-normal text-muted-foreground">{viktMedLuckor(p.gram, p.saknas, formateraVikt)}</span>
-          </h3>
+          <h3 className="break-after-avoid font-sans text-base font-semibold">{p.namn}</h3>
+          {vikter.has(p.id) && <p className="break-after-avoid text-sm text-muted-foreground">{hallIhop(startviktstext(vikter.get(p.id)!))}</p>}
           <ul>
             {p.rader.map((r) => (
               <li key={r.id} className="flex items-baseline gap-3 py-0.5">
@@ -247,6 +275,13 @@ function Packning({ deltagare, lista }: { deltagare: DeltagareRad[]; lista: Pack
           </ul>
         </div>
       ))}
+      {personer.length > 0 && (
+        <p className="text-sm text-muted-foreground">
+          {deladMat && 'Maten som ingen bär än är delad på gruppen i startvikten. '}
+          {utanAlltidMed && 'Alltid med gick inte att hämta och är inte med i vikten. '}
+          {inteMed(barMat.size > 0, utanBarare(lista.rader))}
+        </p>
+      )}
       {ingenBar.length > 0 && (
         <div className="space-y-1 break-inside-avoid">
           <h3 className="break-after-avoid font-sans text-base font-semibold">Ingen tar med ännu</h3>

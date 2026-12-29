@@ -1,5 +1,6 @@
 // Att lägga saker ur förrådet direkt i en turs packlista. Rena funktioner utan databas.
 import { nyaRader, type Bars, type Mallvem } from '@/moduler/packning'
+import { datumIntervall, lage } from '@/moduler/turer'
 import type { Forradssak } from '@/lib/typer'
 
 /** En tur man är med i, från ens rad i deltagare. */
@@ -7,6 +8,8 @@ export interface MinTur {
   turId: string
   namn: string
   avresa: string | null
+  hemkomst: string | null
+  dagar: number | null
   /** Ens egen rad i turen, som bär det man lägger till. */
   deltagareId: string
   roll: string
@@ -27,6 +30,12 @@ export function turerAttPackaI(turer: readonly MinTur[], idag: string): MinTur[]
       if (a.avresa === null || b.avresa === null) return a.namn.localeCompare(b.namn, 'sv')
       return grupp(a) === 0 ? a.avresa.localeCompare(b.avresa) : b.avresa.localeCompare(a.avresa)
     })
+}
+
+/** När turen är, så att förra årets tur inte förväxlas med årets: "12–16 augusti 2027" eller "Tidigare, 12–16 augusti 2025". */
+export function turdatum(t: Pick<MinTur, 'avresa' | 'hemkomst' | 'dagar'>, idag: string): string {
+  const datum = datumIntervall(t.avresa, t.hemkomst)
+  return lage(t, idag) === 'tidigare' ? `Tidigare, ${datum.charAt(0).toLowerCase()}${datum.slice(1)}` : datum
 }
 
 /**

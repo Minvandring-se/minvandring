@@ -15,6 +15,7 @@ import {
   typEfterVal,
   type Forval,
   type SakFalt,
+  arPar,
 } from '@/moduler/utrustning/logik/forrad'
 import { konEtikett, storlekarFor, storlekHjalp, viktstorlek } from '@/moduler/utrustning/logik/kladstorlek'
 import { arKlader } from '@/moduler/utrustning/logik/produktegenskaper'
@@ -206,7 +207,7 @@ export function SakFormular({ sak, forval, borjaMed, onKlar, onTaBort, ram }: Pr
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1">
           <label htmlFor={`${id}-vikt`} className="block text-sm font-medium">
-            Vikt per styck
+            {arPar(plagg?.underkategori ?? falt.underkategori) ? 'Vikt per par' : 'Vikt per styck'}
           </label>
           {/* Vanligt tangentbord, så att det går att skriva kg. Siffror utan enhet är gram. */}
           <Input

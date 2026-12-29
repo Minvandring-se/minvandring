@@ -57,6 +57,7 @@ import {
   type KategoriNyckel,
   type SaknadGrundsak,
   type UnderkategoriNyckel,
+  arPar,
 } from '@/moduler/utrustning/logik/forrad'
 import {
   SORTERINGAR,
@@ -993,9 +994,9 @@ function Sakvy({
   const produkt = sak.produkter
   const bild = utrustningsbild(sak.underkategori)
   const nyckeltal = [
-    { etikett: 'Vikt', varde: sak.vikt_g === null ? 'Ingen vikt' : formateraVikt(sak.antal * sak.vikt_g) },
+    { etikett: sak.antal === 1 && arPar(sak.underkategori) ? 'Vikt per par' : 'Vikt', varde: sak.vikt_g === null ? 'Ingen vikt' : formateraVikt(sak.antal * sak.vikt_g) },
     { etikett: 'Antal', varde: String(sak.antal) },
-    ...(sak.antal > 1 && sak.vikt_g !== null ? [{ etikett: 'Per styck', varde: formateraVikt(sak.vikt_g) }] : []),
+    ...(sak.antal > 1 && sak.vikt_g !== null ? [{ etikett: arPar(sak.underkategori) ? 'Per par' : 'Per styck', varde: formateraVikt(sak.vikt_g) }] : []),
   ]
   return (
     <DetaljVy

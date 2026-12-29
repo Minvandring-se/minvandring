@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { packraderTillTur, turerAttPackaI, type MinTur } from './forradTillTur'
+import { turdatum, packraderTillTur, turerAttPackaI, type MinTur } from './forradTillTur'
 import type { Forradssak } from '@/lib/typer'
 
-const tur = (namn: string, avresa: string | null, roll = 'owner'): MinTur => ({ turId: namn, namn, avresa, deltagareId: `d-${namn}`, roll })
+const tur = (namn: string, avresa: string | null, roll = 'owner'): MinTur => ({ turId: namn, namn, avresa, hemkomst: null, dagar: 3, deltagareId: `d-${namn}`, roll })
 
 describe('turerAttPackaI', () => {
   it('visar bara turer där man får ändra packlistan', () => {
@@ -35,5 +35,15 @@ describe('packraderTillTur', () => {
     const { rader, modeller } = packraderTillTur([sak], mal, 'alla')
     expect(rader[0]).toMatchObject({ namn: 'Ryggsäck', vikt_g: null, bars_av: null, alla: true, gemensam: false })
     expect(modeller[0]).toMatchObject({ packrad_id: rader[0].id, deltagare_id: 'd1', namn: 'Kajka 85', vikt_g: 3390 })
+  })
+})
+
+describe('turdatum', () => {
+  it('visar datumet, och att en tur har varit', () => {
+    const t = { avresa: '2026-08-12', hemkomst: '2026-08-16', dagar: 5 }
+    expect(turdatum(t, '2026-08-01')).toBe('12–16 augusti 2026')
+    expect(turdatum(t, '2026-08-14')).toBe('12–16 augusti 2026')
+    expect(turdatum(t, '2026-12-29')).toBe('Tidigare, 12–16 augusti 2026')
+    expect(turdatum({ avresa: null, hemkomst: null, dagar: null }, '2026-12-29')).toBe('Inget datum')
   })
 })

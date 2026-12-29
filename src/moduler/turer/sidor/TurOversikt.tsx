@@ -22,7 +22,7 @@ import { useTur } from '@/moduler/turer/komponenter/turKontext'
 import { KopieraTur } from '@/moduler/turer/komponenter/KopieraTur'
 import { Button } from '@/components/ui/button'
 import { useMatplan, matviktPerDeltagare, dagssummor, matdagar, matstatus } from '@/moduler/mat'
-import { packat, privataVikter, statusKarta, useAlltidMed, useAlltidMedITur, usePacklista, utanBarare } from '@/moduler/packning'
+import { packat, privataVikter, statusKarta, useAlltidMed, useAlltidMedITur, usePacklista, utanBarare, type Matbord } from '@/moduler/packning'
 import { useProfilbilder } from '@/moduler/konto'
 import { gemensamUtrustning, viktPerDeltagare } from '@/moduler/turer/logik/oversikt'
 import { arAgare, kanAndra } from '@/moduler/turer/logik/roller'
@@ -120,10 +120,10 @@ export function TurOversikt() {
             <KomIhagIOversikten turId={tur.id} />
           </Del>
           <Del ordning="order-6">
-            <DinVikt turId={tur.id} lage={siffror.dinVikt} />
+            <DinVikt turId={tur.id} lage={siffror.dinVikt} matnot={siffror.matnot} />
           </Del>
           <Del ordning="order-8">
-            <ViktPerPerson lage={siffror.perPerson} />
+            <ViktPerPerson lage={siffror.perPerson} matnot={siffror.matnot} />
           </Del>
         </div>
         <DetHarKommer className="order-10 xl:order-none xl:col-span-3" />
@@ -221,16 +221,17 @@ function useSiffror() {
           : { lage: 'laddar' as const }
     if (pack.lage.lage !== 'klar') {
       const lage = pack.lage.lage === 'fel' ? packfel : { lage: 'laddar' as const }
-      return { dinVikt: lage, perPerson: lage, gemensam: lage, mat: matlage, namnFor, steg, etapper }
+      return { matnot: null, dinVikt: lage, perPerson: lage, gemensam: lage, mat: matlage, namnFor, steg, etapper }
     }
-    const matvikt = mat.lage.lage === 'klar' ? matviktPerDeltagare(mat.lage.plan, mat.lage.plan.matdeltagare, dagar) : new Map<string, number>()
+    const matvikt = mat.lage.lage === 'klar' ? matviktPerDeltagare(mat.lage.plan, mat.lage.plan.matdeltagare, dagar) : new Map<string, Matbord>()
     const mittId = deltagare.find((d) => d.user_id === mittUserId)?.id
     const privat = privataVikter(alltidMedITur.lage.lage === 'klar' ? alltidMedITur.lage.data.summor : new Map(), mittId ?? null, alltidMed.lage.lage === 'klar' ? alltidMed.lage.data : null)
     const vikter = viktPerDeltagare(pack.lage.lista.rader, pack.lage.lista.status, deltagare, matvikt, privat)
     const perPerson = deltagare
       .filter((d) => d.typ === 'person' || (vikter.get(d.id)?.vikt.start ?? 0) > 0)
-      .map((d) => ({ id: d.id, namn: d.id === mittId ? `${d.namn} (du)` : d.namn, startG: vikter.get(d.id)?.vikt.start ?? 0, saknas: vikter.get(d.id)?.vikt.saknas ?? 0 }))
+      .map((d) => ({ id: d.id, namn: d.id === mittId ? `${d.namn} (du)` : d.namn, startG: vikter.get(d.id)?.vikt.start ?? 0, saknas: vikter.get(d.id)?.vikt.saknas ?? 0, andelG: vikter.get(d.id)?.vikt.matAndel ?? 0 }))
     return {
+      matnot: mat.lage.lage === 'klar' ? null : mat.lage.lage === 'fel' ? 'Maten är inte med, den gick inte att hämta.' : 'Maten är inte med än, den hämtas.',
       dinVikt: { lage: 'klar' as const, data: mittId ? (vikter.get(mittId) ?? null) : null },
       perPerson: { lage: 'klar' as const, data: perPerson },
       gemensam: { lage: 'klar' as const, data: gemensamUtrustning(pack.lage.lista.rader) },

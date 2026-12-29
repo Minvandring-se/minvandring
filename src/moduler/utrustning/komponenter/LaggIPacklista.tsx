@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Panel } from '@/components/ui/panel'
 import { laggTillMallrader, skapaMall, usePackmallar, laggTillNyaRader, MALLNAMN_MAX, mallraderFranForrad, sakerText, tolkaMallnamn, type Mallvem } from '@/moduler/packning'
 import { lokaltDatum } from '@/moduler/turer'
-import { packraderTillTur, turerAttPackaI, type MinTur } from '@/moduler/utrustning/logik/forradTillTur'
+import { packraderTillTur, turdatum, turerAttPackaI, type MinTur } from '@/moduler/utrustning/logik/forradTillTur'
 import { supabase } from '@/lib/supabase'
 import type { Forradssak } from '@/lib/typer'
 import { cn } from '@/lib/utils'
@@ -26,10 +26,10 @@ async function hamtaMinaTurer(): Promise<MinTur[] | null> {
   if (!supabase) return null
   const { data: anv } = await supabase.auth.getUser()
   if (!anv.user) return null
-  const { data, error } = await supabase.from('deltagare').select('id, roll, turer(id, namn, avresa)').eq('user_id', anv.user.id)
+  const { data, error } = await supabase.from('deltagare').select('id, roll, turer(id, namn, avresa, hemkomst, dagar)').eq('user_id', anv.user.id)
   if (error) return null
-  const rader = (data ?? []) as unknown as { id: string; roll: string; turer: { id: string; namn: string; avresa: string | null } | null }[]
-  return rader.flatMap((r) => (r.turer ? [{ turId: r.turer.id, namn: r.turer.namn, avresa: r.turer.avresa, deltagareId: r.id, roll: r.roll }] : []))
+  const rader = (data ?? []) as unknown as { id: string; roll: string; turer: { id: string; namn: string; avresa: string | null; hemkomst: string | null; dagar: number | null } | null }[]
+  return rader.flatMap((r) => (r.turer ? [{ turId: r.turer.id, namn: r.turer.namn, avresa: r.turer.avresa, hemkomst: r.turer.hemkomst, dagar: r.turer.dagar, deltagareId: r.id, roll: r.roll }] : []))
 }
 
 const TUR = 'tur:'
@@ -141,8 +141,10 @@ export function LaggIPacklista({ saker, onKlar, onStang }: { saker: Forradssak[]
               {minaTurer.map((t) => (
                 <label key={t.turId} className={radKlass}>
                   <input type="radio" name={`${id}-mall`} value={TUR + t.turId} checked={vald === TUR + t.turId} onChange={() => setVald(TUR + t.turId)} className="size-5 shrink-0 accent-primary" />
-                  <span className="min-w-0 flex-1 font-medium break-words">{t.namn}</span>
-                  <span className="shrink-0 text-sm text-muted-foreground">Packningen</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-medium break-words">{t.namn}</span>
+                    <span className="block text-sm text-muted-foreground">{turdatum(t, lokaltDatum())}</span>
+                  </span>
                 </label>
               ))}
             </fieldset>

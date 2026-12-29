@@ -15,8 +15,8 @@ export type { Bars } from './logik/packlista'
 export { MALLNAMN_MAX, mallraderFranForrad, sakerText, tolkaMallnamn } from './logik/packmallar'
 export type { Mallvem } from './logik/packmallar'
 // Används av start, turer, utrustning.
-export { basPerKategori, packvikter, radvikt, startvikter, vikterSaknas, viktMedLuckor } from './logik/vikt'
-export type { Deltagare, Kategorivikt, Packrad, Startvikt, Typ } from './logik/vikt'
+export { basPerKategori, inteMed, packvikter, radvikt, startvikter, vikterSaknas, viktMedLuckor } from './logik/vikt'
+export type { Deltagare, Kategorivikt, Matbord, Packrad, Startvikt, Typ } from './logik/vikt'
 // Används av konto (Inställningar).
 export { useVantandeBockar } from './hookar/useBockar'
 export { AlltidMedLista } from './komponenter/AlltidMedLista'

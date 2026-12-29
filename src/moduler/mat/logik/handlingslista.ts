@@ -2,8 +2,9 @@
 // Alla delar (maltider.alla_delar) sin egen del.
 // Rena funktioner utan databas.
 import { arAvdelning, AVDELNINGAR, avdelningFor, type Avdelning, type Enhet } from './handla'
-import { antalPasar, atareFor, barandelar, turportioner, type Matdag, type Matdata } from './mat'
-import { matvikter } from './matvikt'
+import { antalPasar, atareFor, barandelar, turportioner, vemBarVad, type Barrad, type Matdag, type Matdata } from './mat'
+import { matandelar, matvikter } from './matvikt'
+import { barradVikt, ingenBar } from './vemBar'
 import type { Deltagare, InkopKlart, Inkopsvara } from '@/lib/typer'
 import { hallIhop, uppraknade } from '@/lib/texter'
 
@@ -382,15 +383,47 @@ export function matviktPerBarare(data: Matdata, dagar: readonly Matdag[], person
   return { perBarare, inteFordelat, totalt: buret + inteFordelat }
 }
 
+/** Maten en deltagare bär vid start, för startvikten. */
+export interface Deltagarmat {
+  /** All mat i gram, också den egna delen av det som ingen bär än. */
+  gram: number
+  /** Den egna delen av det som ingen bär än, i gram. Ingår i gram. */
+  andel: number
+  /** Rader i matplanen utan vikt: de man bär, och de som ingen bär än. */
+  saknas: number
+  /** Hur många av dem som ingen bär än. */
+  andelSaknas: number
+}
+
 /**
- * Matvikten varje deltagare bär vid start, för startvikten i packlistan: det hen bär enligt matplanen, plus en andel
- * av det som ingen bär ännu, efter deltagarnas matandelar. Hundarnas egen mat räknas som i matvikter.
+ * Maten varje deltagare bär vid start: det hen bär enligt matplanen, plus en andel av det som ingen bär ännu, efter
+ * deltagarnas matandelar. Hundarnas egen mat räknas som i matvikter. Packning, Översikt, Vem bär maten och utskriften
+ * använder alla den här, så att startvikten är samma tal överallt.
  */
-export function matviktPerDeltagare(data: Matdata, matdeltagare: Deltagare[], dagar: readonly Matdag[]): Map<string, number> {
+export function matviktPerDeltagare(data: Matdata, matdeltagare: Deltagare[], dagar: readonly Matdag[]): Map<string, Deltagarmat> {
   const personIds = matdeltagare.filter((d) => d.typ === 'person').map((d) => d.id)
   const { perBarare, inteFordelat } = matviktPerBarare(data, dagar, personIds)
   const rest = matvikter(inteFordelat, matdeltagare, dagar.length)
-  return new Map(matdeltagare.map((d) => [d.id, (perBarare.get(d.id) ?? 0) + (rest.get(d.id) ?? 0)]))
+  const andelar = matandelar(matdeltagare)
+  const vandringsdagar = dagar.filter((d) => !d.reserv).length
+  const utanVikt = (r: Barrad) => barradVikt(r, data, personIds, vandringsdagar).saknas
+  const luckor = vemBarVad(data, dagar, personIds).filter((r) => r.barsAv !== null && utanVikt(r))
+  const luckorUtanBarare = ingenBar(data, dagar).filter(utanVikt).length
+  return new Map(
+    matdeltagare.map((d) => {
+      const del = andelar.get(d.id) ?? 0
+      const andelSaknas = del > 0 ? luckorUtanBarare : 0
+      return [
+        d.id,
+        {
+          gram: (perBarare.get(d.id) ?? 0) + (rest.get(d.id) ?? 0),
+          andel: inteFordelat * del,
+          saknas: luckor.filter((r) => r.barsAv === d.id).length + andelSaknas,
+          andelSaknas,
+        },
+      ]
+    }),
+  )
 }
 
 /** Något som har bockats av som köpt men som inte längre finns i listan, för att rätten är borta eller bäraren bytt. */

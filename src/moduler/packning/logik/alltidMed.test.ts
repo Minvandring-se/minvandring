@@ -17,7 +17,7 @@ describe('privataVikter', () => {
 })
 
 describe('medPrivatVikt', () => {
-  const vikt = { bas: 1000, forbrukas: 200, kropp: 300, saknas: 1, mat: 500, start: 1700 }
+  const vikt = { bas: 1000, forbrukas: 200, kropp: 300, saknas: 1, mat: 500, matAndel: 0, matSaknas: 0, start: 1700 }
   it('lägger summan i basvikten och startvikten och de saknade vikterna till de andra', () => {
     expect(medPrivatVikt(vikt, { gram: 120, saknas: 2 })).toEqual({ ...vikt, bas: 1120, start: 1820, saknas: 3 })
     expect(medPrivatVikt(vikt, undefined)).toBe(vikt)

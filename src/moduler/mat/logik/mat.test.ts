@@ -352,6 +352,15 @@ describe('tolkaTal', () => {
     expect(tolkaTal('3.0')).toBe(3)
   })
 
+  it('gissar inte vad 1.200 betyder', () => {
+    expect(tolkaTal('1.200')).toBeNaN()
+    expect(tolkaTal('0.125')).toBe(0.125)
+    expect(tolkaTal('1.25')).toBe(1.25)
+    expect(tolkaTal('1 2 3')).toBeNaN()
+    const falt = { vara: 'Ris', mangd: '1.200', enhet: 'g', gram: '', kcal: '', protein: '' }
+    expect(tolkaRattformular('Gryta', [falt])).toEqual({ ok: false, fel: 'Ingrediens 1: skriv 1.200 utan punkt, till exempel 1200 eller 1,200.' })
+  })
+
   it('ger null för tomt och NaN för annat', () => {
     expect(tolkaTal('  ')).toBeNull()
     expect(tolkaTal('-5')).toBeNaN()

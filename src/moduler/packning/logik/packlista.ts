@@ -263,6 +263,16 @@ export function attPacka(rader: readonly PackradRad[], deltagareId: string, stat
   return rader.filter((r) => r.med && (r.alla || r.bars_av === deltagareId) && !behoverInte(r, status, deltagareId))
 }
 
+/**
+ * Antalet i Planera när man går själv, så att det går ihop med Packa, som också räknar Alltid med: "42 saker och 3 i
+ * Alltid med", eller "42 saker, varav 2 du inte packar".
+ */
+export function antalstext(alla: number, packas: number, alltidMed: number): string {
+  const inte = alla - packas
+  const saker = `${alla} ${alla === 1 ? 'sak' : 'saker'}${inte > 0 ? `, varav ${inte} du inte packar` : ''}`
+  return alltidMed > 0 ? `${saker}${inte > 0 ? ',' : ''} och ${alltidMed} i Alltid med` : saker
+}
+
 /** Hur mycket av det deltagaren ska packa som är packat. */
 export function packat(
   rader: readonly Pick<PackradRad, 'id' | 'med' | 'alla' | 'bars_av'>[],

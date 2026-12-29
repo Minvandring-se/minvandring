@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Panel } from '@/components/ui/panel'
 import { Valchips } from '@/components/ui/valchips'
 import { formateraVikt, kategoriFor, listnamn, versionstext } from '@/moduler/utrustning'
-import { vikterSaknas, type Kategorivikt, type Startvikt } from '@/moduler/packning/logik/vikt'
+import { inteMed, vikterSaknas, type Kategorivikt, type Startvikt } from '@/moduler/packning/logik/vikt'
 import type { PackradRad } from '@/lib/typer'
 import { hallIhop } from '@/lib/texter'
 
@@ -27,6 +27,8 @@ interface Props {
   personer: readonly Personvikt[]
   mat: Matlage
   reservmat: boolean
+  /** Det gemensamma som ingen tar med än, som inte räknas i någons vikt. */
+  utanBarare: readonly PackradRad[]
   onOppnaRad: (rad: PackradRad) => void
 }
 
@@ -40,16 +42,22 @@ export function ViktPanel({ onStang, ...props }: Props & { onStang: () => void }
 }
 
 /** Startvikten och vad den består av för en person i taget: delarna, det tyngsta i ryggsäcken och basvikten per kategori. */
-export function Viktuppgifter({ personer, mat, reservmat, onOppnaRad }: Props) {
+export function Viktuppgifter({ personer, mat, reservmat, utanBarare, onOppnaRad }: Props) {
   const [vald, setVald] = useState(personer[0]?.id ?? '')
   const p = personer.find((x) => x.id === vald) ?? personer[0]
   if (!p) return null
   const { vikt } = p
 
+  const matnot = [
+    vikt.matAndel > 0 && `Varav ${p.jag ? 'din' : 'en'} del av det ingen bär än, ${hallIhop(formateraVikt(vikt.matAndel))}`,
+    vikt.matSaknas > 0 && (vikt.matSaknas === 1 ? '1 rätt saknar vikt' : `${vikt.matSaknas} rätter saknar vikt`),
+  ]
+    .filter(Boolean)
+    .join('. ')
   const delar: { etikett: string; varde: string; under?: string; varning?: boolean }[] = [
     { etikett: 'Bas', varde: formateraVikt(vikt.bas), under: p.privat ? `${p.jag ? 'Varav Alltid med' : 'Varav privat'} ${formateraVikt(p.privat)}` : undefined },
     { etikett: 'Förbrukning', varde: formateraVikt(vikt.forbrukas) },
-    { etikett: 'Mat', varde: mat === 'klar' ? formateraVikt(vikt.mat) : mat === 'laddar' ? 'Hämtas' : 'Saknas' },
+    { etikett: 'Mat', varde: mat === 'klar' ? formateraVikt(vikt.mat) : mat === 'laddar' ? 'Hämtas' : 'Saknas', under: matnot || undefined },
     ...(vikt.kropp > 0 ? [{ etikett: 'På kroppen', varde: formateraVikt(vikt.kropp), under: 'Räknas inte i startvikten' }] : []),
     ...(p.packat.totalt > 0 ? [{ etikett: 'Packat', varde: `${p.packat.packat} av ${p.packat.totalt}` }] : []),
   ]
@@ -78,6 +86,7 @@ export function Viktuppgifter({ personer, mat, reservmat, onOppnaRad }: Props) {
             </div>
           ))}
         </dl>
+        <p className="pt-2 text-sm text-muted-foreground">{hallIhop(inteMed(vikt.mat > 0, utanBarare))}</p>
       </div>
 
       {p.tyngst.length > 0 && (

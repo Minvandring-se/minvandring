@@ -19,7 +19,7 @@ const anjan = sak({ id: 'anjan', namn: 'Anjan 2', produkt_id: 'anjan', vikt_g: 1
 const tarp = sak({ id: 'tarp', namn: 'Tarpen', underkategori: 'tarp', vikt_g: 300 })
 
 const annat = rad({ id: 'annat', namn: 'Annat', produkt_id: null, vikt_g: 5000 })
-const starta = (r: PackradRad, min?: PackstatusRad) => startvikter(viktrader([annat, r], min ? [min] : []), [{ id: 'jag', typ: 'person', matandel: null }], new Map([['jag', 700]])).get('jag')!
+const starta = (r: PackradRad, min?: PackstatusRad) => startvikter(viktrader([annat, r], min ? [min] : []), [{ id: 'jag', typ: 'person', matandel: null }], new Map([['jag', { gram: 700, andel: 0, saknas: 0 }]])).get('jag')!
 
 describe('alternativen att byta till', () => {
   it('är både kalsonger och trosor på raden Underkläder ur en startmall', () => {
