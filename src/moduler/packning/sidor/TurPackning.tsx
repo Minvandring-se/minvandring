@@ -29,8 +29,8 @@ import { RadPanel } from '@/moduler/packning/komponenter/RadPanel'
 import { SparaSomMall } from '@/moduler/packning/komponenter/SparaSomMall'
 import { Bytlista } from '@/moduler/packning/komponenter/Bytlista'
 import { medSaken, nyaRader, nyRadFranVarden } from '@/moduler/packning/logik/behov'
-import { byteTill, kanByta, skillnadstext, type Bytesval } from '@/moduler/packning/logik/byt'
-import { listnamn } from '@/moduler/utrustning'
+import { harSak, byteTill, kanByta, skillnadstext, type Bytesval } from '@/moduler/packning/logik/byt'
+import { listnamn, ValjSak } from '@/moduler/utrustning'
 import { useTur, viktPerDeltagare, kanAndra as rollKanAndra } from '@/moduler/turer'
 import { Button } from '@/components/ui/button'
 import { Delval, type Del } from '@/components/ui/delval'
@@ -41,6 +41,7 @@ import {
   laggTillNyaRader,
   laggTillPackrader,
   sparaVemandring,
+  hamtaSak,
   sparaByte,
   sparaIForradet,
   taBortPackrad,
@@ -136,6 +137,8 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
   const behov = useDetaljParam('saknas')
   // Saken som är öppen i Planera. Finns den inte kvar, till exempel när någon tog bort den, visas ingen panel.
   const radParam = useDetaljParam('rad')
+  // Katalogen för raden som är öppen, med radens id, när man inte har saken i förrådet.
+  const valjParam = useDetaljParam('valj')
   // Vikterna, från startvikten i Planera. Öppnas en sak därifrån går bakåtknappen tillbaka till vikterna.
   const viktParam = useDetaljParam('vikt')
   // Raderna under listan. Matfliken leder också till Vem bär maten.
@@ -245,13 +248,21 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
     radParam.oppna(r.id)
   }
 
-  async function byt(rad: PackradRad, { sak, skillnad }: Bytesval) {
-    if (!mittId) return
+  async function byt(rad: PackradRad, { sak, skillnad }: Pick<Bytesval, 'sak' | 'skillnad'>): Promise<boolean> {
+    if (!mittId) return false
     const { byte, angra } = byteTill(sak, rad, statusMap.get(statusnyckel(rad.id, mittId)), mittId, await hamtaKoppling(rad.id))
-    if (!(await gor(() => sparaByte(byte, mittId)))) return
+    if (!(await gor(() => sparaByte(byte, mittId)))) return false
     radParam.stang()
     const text = `Bytte till ${listnamn(sak)}${skillnad === null || skillnad === 0 ? '' : `, ${skillnadstext(skillnad)}`}`
     angraByte.visa(text, () => void gor(() => sparaByte(angra, mittId), 'Det gick inte att ångra bytet. Kontrollera uppkopplingen och försök igen.'))
+    return true
+  }
+
+  /** Saken som nyss lades i förrådet blir min på raden. */
+  async function valjSak(rad: PackradRad, sakId: string): Promise<boolean> {
+    const sak = await hamtaSak(sakId)
+    forrad.forsokIgen()
+    return sak !== null && (await byt(rad, { sak, skillnad: null }))
   }
 
   function visaBehov() {
@@ -260,6 +271,7 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
   }
 
   const oppenRad = lage === 'planera' ? rader.find((r) => r.id === radParam.id) : undefined
+  const valjer = oppenRad !== undefined && valjParam.id === oppenRad.id && !utanNat && kanByta(oppenRad, mittId, kanAndra) && Array.isArray(forrad.saker)
   // Från xl står vikterna bredvid listan och behöver ingen panel.
   const bred = useMinBredd(80)
   const matinfo: { mat: Matlage; reservmat: boolean } = { mat: matlage, reservmat: matplan !== null && harReservmat(matplan, dagar) }
@@ -400,7 +412,21 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
 
       {gas.id && lage === 'planera' && gastext && <Gasbehov personer={antalPersoner} dagar={dagar.length} vinter={vinter} onStang={gas.stang} />}
 
-      {oppenRad && (
+      {oppenRad && valjer && Array.isArray(forrad.saker) && (
+        <ValjSak
+          rubrik={`Välj ${oppenRad.namn.toLowerCase()}`}
+          kategori={oppenRad.kategori}
+          underkategori={oppenRad.underkategori}
+          forrad={forrad.saker}
+          onVald={(sakId) => valjSak(oppenRad, sakId)}
+          onStang={() => {
+            setFel(null)
+            valjParam.stang()
+          }}
+        />
+      )}
+
+      {oppenRad && !valjer && (
         <RadPanel
           rad={oppenRad}
           min={mittId ? statusMap.get(statusnyckel(oppenRad.id, mittId)) : undefined}
@@ -425,7 +451,8 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
                 start={personvikter.find((p) => p.jag)?.vikt ?? null}
                 sparar={sparar}
                 onForsokIgen={forrad.forsokIgen}
-                onByt={(val) => byt(oppenRad, val)}
+                onByt={(val) => void byt(oppenRad, val)}
+                onKatalog={() => valjParam.oppna(oppenRad.id)}
               />
             ) : null
           }
@@ -434,7 +461,10 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
             if (mittId && (await gor(() => sattBehovsInte(oppenRad, mittId, inte))) && inte) radParam.stang()
           }}
           onTaMed={async (ta) => {
-            if (await gor(() => taMedGemensam(oppenRad.id, ta), ta ? TAMED_FEL : FELTEXT)) radParam.stang()
+            if (await gor(() => taMedGemensam(oppenRad.id, ta), ta ? TAMED_FEL : FELTEXT)) {
+              // Ett behov utan sak står kvar, så att man kan välja sin sak direkt.
+              if (!ta || !kanAndra || harSak(oppenRad, undefined)) radParam.stang()
+            }
           }}
           onTaBort={async () => {
             if (await gor(() => taBortPackrad(oppenRad.id), 'Det gick inte att ta bort. Kontrollera uppkopplingen och försök igen.')) radParam.stang()

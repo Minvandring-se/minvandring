@@ -79,12 +79,13 @@ export function byteTill(sak: Forradssak, rad: PackradRad, min: PackstatusRad | 
     }
   }
   const packad = min?.packad ?? false
+  // Raden stannar i sin kategori, så en sak ur en annan kategori lämnar inte sin sort.
   return {
     byte: {
       sakId: sak.id,
       typ: 'rad',
       rad,
-      andring: { namn: sak.namn, vikt_g: sak.vikt_g, produkt_id: sak.produkt_id, underkategori: sak.underkategori, storlek: sak.storlek?.trim() || null },
+      andring: { namn: sak.namn, vikt_g: sak.vikt_g, produkt_id: sak.produkt_id, underkategori: sak.kategori === rad.kategori ? sak.underkategori : rad.underkategori, storlek: sak.storlek?.trim() || null },
       packad: { fore: packad, efter: false },
     },
     angra: {

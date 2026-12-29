@@ -52,6 +52,11 @@ interface Props {
   startUnderkategori?: UnderkategoriNyckel
   /** Användaren vill skriva in saken själv med alla uppgifter. Namnet följer med, och den valda kategorin som förval. */
   onEgen: (soktext: string, kategori?: KategoriNyckel, underkategori?: UnderkategoriNyckel) => void
+  /**
+   * Man väljer en enda sak till något annat, till exempel en rad i turens packlista. Kategorin är då låst, och en produkt
+   * som redan ligger i förrådet väljs i stället för att läggas dit en gång till.
+   */
+  onValjBefintlig?: (produktId: string) => void
 }
 
 /** Flest produkter som hämtas åt gången. Listan scrollar, så alla i en kategori ska få plats. */
@@ -69,7 +74,7 @@ const radKlass =
  * Första steget i Lägg till: välj kategori och märke och sök i produktkatalogen.
  * Varje modell är en rad. Har den flera storlekar väljer man en av dem, annars läggs saken till direkt.
  */
-export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, startUnderkategori, onTillagd, onEgen }: Props) {
+export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, startUnderkategori, onTillagd, onEgen, onValjBefintlig }: Props) {
   const id = useId()
   const [text, setText] = useState('')
   const [kategori, setKategori] = useState<KategoriNyckel | ''>(startKategori ?? '')
@@ -158,7 +163,8 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
   }
 
   function valj(p: Produkt) {
-    if (arKlader(p.underkategori)) {
+    if (onValjBefintlig && finnsRedan.has(p.id)) onValjBefintlig(p.id)
+    else if (arKlader(p.underkategori)) {
       setFel('')
       setStorlekFor(p)
     } else void laggTill(p, null)
@@ -180,7 +186,7 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
     const sakId = (data as { id: string }).id
     setStorlekFor(null)
     tillagd(sakId, sak.namn, p.id)
-    if ((KOKVARMARE as readonly string[]).includes(p.underkategori)) setKokSteg({ sakId, namn: sak.namn, produktId: p.id })
+    if (!onValjBefintlig && (KOKVARMARE as readonly string[]).includes(p.underkategori)) setKokSteg({ sakId, namn: sak.namn, produktId: p.id })
   }
 
   // Resultatet gäller bara om det hör till det som är valt just nu.
@@ -231,6 +237,7 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
       */}
       <div className="grid gap-4 @2xl:grid-cols-[220px_minmax(0,1fr)] @2xl:gap-6">
       <div className="grid content-start gap-4 @md:grid-cols-2 @2xl:grid-cols-1">
+        {!onValjBefintlig && (
         <div className="space-y-1">
           <label htmlFor={`${id}-kategori`} className="block text-sm font-medium">
             Kategori
@@ -244,6 +251,7 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
             ))}
           </Select>
         </div>
+        )}
 
         {underkategorier.length > 1 && (
           <div className="space-y-1">
@@ -309,6 +317,7 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
             <span className="block text-sm text-muted-foreground">Finns den inte i katalogen? Lägg in den själv.</span>
           </span>
         </button>
+        {!onValjBefintlig && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
           <span className="text-muted-foreground">Har du redan en packlista?</span>
           <button type="button" onClick={() => setVy('tur')} className={lank}>
@@ -316,6 +325,7 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
             Hämta från en tur
           </button>
         </div>
+        )}
       </div>
 
       {/* Innan man har sökt: det som saknas och kategorierna som snabbval, i stället för en tom lista. */}

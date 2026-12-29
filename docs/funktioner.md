@@ -53,6 +53,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Gemensam utrustning och vem som bär | Finns: gemensamma rader, Jag tar med den (även läsare), förslag på det gruppen behöver och frågor om dubbletter. Det viktigaste som saknas står på en rad ovanför listan |
 | Viktmål för turen | Senare |
 | Buren vikt | Senare |
+| Välj din ur katalogen: en rad utan sak öppnar katalogen i radens kategori, och valet sparas i Mitt förråd och på raden utan att man lämnar turen | Finns (`?valj=`) |
 | Planera och Packa: två lägen i turens packning. Packa visar bara det man själv ska packa, med stora rader, hur långt man har kommit och Visa kvar. Senaste läget sparas per tur på enheten | Finns (`?lage=packa`) |
 | Öppna packlistan utan nät: kommande turer man har öppnat sparas på telefonen med packlistan, deltagarna och vikterna. Hem och Mina turer visar vägen dit. Raderas vid utloggning, när turen är slut och när man inte längre är med. Alltid med sparas aldrig, bara antalet och summan | Finns |
 | Turen minns saken: ändras vikten, namnet eller storleken på en sak i Mitt förråd frågar appen "Uppdatera dina turer?", med de kommande turerna förvalda och vad som ändras i var och en. Tidigare turer ändras aldrig. Saken visar vilka turer den ligger i, och en borttagen sak säger var den ligger kvar. Bara man själv ser kopplingen | Finns |

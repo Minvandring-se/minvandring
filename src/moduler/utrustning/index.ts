@@ -11,6 +11,8 @@ export { KOLUMNER } from './komponenter/PassarMed'
 export { Kategorilagesval } from './komponenter/Kategorilagesval'
 // Används av jamfor.
 export { SakPanel } from './komponenter/SakPanel'
+// Används av packning.
+export { ValjSak } from './komponenter/ValjSak'
 // Används av det gemensamma, jamfor, mat, packning, start, turer.
 export { faltFran, formateraVikt, katalogvikt, forvaldTyp, KATEGORIER, kategoriFor, medKategori, medUnderkategori, tolkaSak, TYPVAL, typEfterVal, underkategorierFor, underkategoriFor } from './logik/forrad'
 export type { KategoriNyckel, SakVarden, UnderkategoriNyckel } from './logik/forrad'

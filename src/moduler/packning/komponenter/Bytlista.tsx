@@ -1,10 +1,8 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { TomtLage } from '@/components/app/TomtLage'
 import { Button } from '@/components/ui/button'
-import { textlankStil } from '@/components/ui/knappStil'
 import { formateraVikt, kategoriFor, listnamn, versionstext } from '@/moduler/utrustning'
 import { bytesval, harSak, skillnadstext, type Bytesval } from '@/moduler/packning/logik/byt'
 import { vikterSaknas, type Startvikt } from '@/moduler/packning/logik/vikt'
@@ -17,7 +15,7 @@ const FORST = 4
 
 /**
  * Mina andra saker av samma sort, lättast först, med skillnaden i gram och startvikten efter bytet. Ett tryck byter
- * direkt. Resten av kategorin ligger bakom en knapp.
+ * direkt. Resten av kategorin ligger bakom en knapp, och en rad utan sak har också en väg till katalogen.
  */
 export function Bytlista({
   rad,
@@ -27,6 +25,7 @@ export function Bytlista({
   sparar,
   onForsokIgen,
   onByt,
+  onKatalog,
 }: {
   rad: PackradRad
   min: PackstatusRad | undefined
@@ -36,6 +35,8 @@ export function Bytlista({
   sparar: boolean
   onForsokIgen: () => void
   onByt: (val: Bytesval) => void
+  /** Öppnar katalogen i radens kategori, för den som inte har saken i förrådet. */
+  onKatalog: () => void
 }) {
   const [visaAlla, setVisaAlla] = useState(false)
   const [visaOvriga, setVisaOvriga] = useState(false)
@@ -57,11 +58,11 @@ export function Bytlista({
     return (
       <TomtLage
         kompakt
-        text="Ditt förråd har inget i den här kategorin."
+        text="Ditt förråd har inget i den här kategorin. Hitta saken i katalogen eller skriv in den själv."
         knapp={
-          <Link to="/forrad" className={textlankStil}>
-            Till Mitt förråd
-          </Link>
+          <Button type="button" disabled={sparar} onClick={onKatalog}>
+            Lägg till en ny
+          </Button>
         }
       />
     )
@@ -88,6 +89,11 @@ export function Bytlista({
         {ovriga.length > 0 && !visaOvriga && synliga.length === sammaSort.length && (
           <Button type="button" variant="ghost" className="px-3 text-primary" onClick={() => setVisaOvriga(true)}>
             Visa allt i {kategori}
+          </Button>
+        )}
+        {!har && (
+          <Button type="button" variant="ghost" className="px-3 text-primary" disabled={sparar} onClick={onKatalog}>
+            Lägg till en ny
           </Button>
         )}
       </div>
