@@ -19,7 +19,7 @@ import { useAlltidMed, useAlltidMedITur } from '@/moduler/packning/hookar/useAll
 import { hamtaKoppling } from '@/moduler/packning/hookar/kopplingar'
 import { useBockar } from '@/moduler/packning/hookar/useBockar'
 import { alltidMedNyckel, antalAndringar, arBockad, bockfelText, medBockar } from '@/moduler/packning/logik/bockar'
-import { LAGE_PARAM, lagesrad, lasPacklage, sparaPacklage, valtLage, type Packningslage } from '@/moduler/packning/logik/packlage'
+import { dagsAttPacka, LAGE_PARAM, lagesrad, lasPacklage, sparaPacklage, valtLage, type Packningslage } from '@/moduler/packning/logik/packlage'
 import { gaslage } from '@/moduler/packning/logik/gaslage'
 import { packadtext } from '@/moduler/packning/logik/radandring'
 import { privataVikter } from '@/moduler/packning/logik/alltidMed'
@@ -31,7 +31,7 @@ import { Bytlista } from '@/moduler/packning/komponenter/Bytlista'
 import { medSaken, nyaRader, nyRadFranVarden } from '@/moduler/packning/logik/behov'
 import { harSak, byteTill, kanByta, skillnadstext, type Bytesval } from '@/moduler/packning/logik/byt'
 import { listnamn, ValjSak } from '@/moduler/utrustning'
-import { useTur, viktPerDeltagare, kanAndra as rollKanAndra } from '@/moduler/turer'
+import { lokaltDatum, useTur, viktPerDeltagare, kanAndra as rollKanAndra } from '@/moduler/turer'
 import { Button } from '@/components/ui/button'
 import { Delval, type Del } from '@/components/ui/delval'
 import { Panel } from '@/components/ui/panel'
@@ -52,6 +52,7 @@ import {
   type Packlista,
 } from '@/moduler/packning/hookar/usePacklista'
 import {
+  attPacka,
   behovstext,
   detSomSaknas,
   dubbletter,
@@ -148,11 +149,13 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
   const [parametrar, setParametrar] = useSearchParams()
   const { hash, state } = useLocation()
   const [sparatLage] = useState(() => lasPacklage(() => window.localStorage, tur.id))
+  const statusMap = useMemo(() => statusKarta(status), [status])
   const kanPacka = mittId !== null && (rader.length > 0 || (egnaSaker?.length ?? 0) > 0)
-  const lage = kanPacka ? valtLage(parametrar.get(LAGE_PARAM), hash, sparatLage) : 'planera'
+  const dags = dagsAttPacka(tur.avresa, lokaltDatum())
+  const harAttPacka = mittId !== null && (attPacka(rader, mittId, statusMap).length > 0 || (egnaSaker?.length ?? 0) > 0)
+  const lage = kanPacka ? valtLage(parametrar.get(LAGE_PARAM), hash, sparatLage, dags && harAttPacka) : 'planera'
   const antalPersoner = deltagare.filter((d) => d.typ === 'person').length
   const vinter = arstidFor(tur.avresa) === 'vinter'
-  const statusMap = useMemo(() => statusKarta(status), [status])
   const namn = useMemo(() => new Map(deltagare.map((d) => [d.id, d.namn])), [deltagare])
 
   const packadeEgna = useMemo(() => {
@@ -239,7 +242,7 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
   }
 
   function bytLage(nytt: Packningslage) {
-    sparaPacklage(() => window.localStorage, tur.id, nytt)
+    sparaPacklage(() => window.localStorage, tur.id, nytt, dags)
     bytParam(LAGE_PARAM, nytt)
   }
 
