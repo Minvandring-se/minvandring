@@ -202,6 +202,7 @@ describe('funktionerna i public', () => {
     'public.packrad_sak_foljer_modellen()',
     'public.packrad_flyttas_inte()',
     'public.packmallrad_byter_sak()',
+    'public.byt_lank_vid_borttagning()',
     'public.fellista()',
     'public.fellista_mejlad(bigint, integer)',
     'public.kor_fellista()',
@@ -838,6 +839,68 @@ describe('inbjudningar', () => {
     expect(medGammal.rows[0].t).toBeNull()
     const medNy = await som(B, (tx) => tx.query<{ t: string | null }>('select public.ga_med($1) as t', [ny]))
     expect(medNy.rows[0].t).toBe(tur)
+  })
+
+  describe('när någon tas bort ur turen', () => {
+    const gaMed = async (vem: string, kod: string) => (await som(vem, (tx) => tx.query<{ t: string | null }>('select public.ga_med($1) as t', [kod]))).rows[0].t
+    const taBort = (vem: string, turId: string, konto: string) => som(vem, (tx) => tx.query('delete from public.deltagare where tur_id = $1 and user_id = $2', [turId, konto]))
+    const arMed = async (turId: string, konto: string) => (await db.query('select 1 from public.deltagare where tur_id = $1 and user_id = $2', [turId, konto])).rows.length === 1
+
+    it('byts länken, så att den som ägaren tog bort inte kan gå med igen med den gamla', async () => {
+      const t = await skapaTur(A, 'Länken byts')
+      const annan = await skapaTur(A, 'En annan tur')
+      const annanKod = await kodFor(annan)
+      const gammal = await kodFor(t)
+      expect(await gaMed(D, gammal)).toBe(t)
+      await taBort(A, t, D)
+      expect(await arMed(t, D)).toBe(false)
+      const ny = await kodFor(t)
+      expect(ny).not.toBe(gammal)
+      expect(ny).toMatch(/^[A-Za-z0-9_-]{24}$/)
+      expect(await gaMed(D, gammal)).toBeNull()
+      expect(await arMed(t, D)).toBe(false)
+      // Försöket räknas annars med i testet av spärren nedan.
+      await db.query('delete from public.inbjudningsforsok where user_id = $1', [D])
+      // Den nya länken gäller för dem som ska med, och andra turers länkar är orörda.
+      expect(await gaMed(C, ny)).toBe(t)
+      expect(await kodFor(annan)).toBe(annanKod)
+    })
+
+    it('är länken kvar när någon lämnar själv, och när en hund eller någon utan konto tas bort', async () => {
+      const t = await skapaTur(A, 'Länken är kvar')
+      const kod = await kodFor(t)
+      await gaMed(D, kod)
+      await taBort(D, t, D)
+      expect(await arMed(t, D)).toBe(false)
+      expect(await kodFor(t)).toBe(kod)
+      await som(A, (tx) => tx.query(`insert into public.deltagare (tur_id, namn, typ, sortering) values ($1, 'Fido', 'hund', 1), ($1, 'Morfar', 'person', 2)`, [t]))
+      await som(A, (tx) => tx.query('delete from public.deltagare where tur_id = $1 and user_id is null', [t]))
+      expect((await db.query('select 1 from public.deltagare where tur_id = $1', [t])).rows).toHaveLength(1)
+      expect(await kodFor(t)).toBe(kod)
+    })
+
+    it('kan en redigerare varken ta bort någon med konto eller byta länken', async () => {
+      const t = await skapaTur(A, 'Redigeraren byter inte')
+      const kod = await kodFor(t)
+      await gaMed(C, kod)
+      await gaMed(D, kod)
+      await taBort(C, t, D)
+      expect(await arMed(t, D)).toBe(true)
+      expect(await kodFor(t)).toBe(kod)
+    })
+
+    it('är länken kvar när ett konto raderas, och hela turen går att radera med andra i den', async () => {
+      const LEO = '00000000-0000-0000-0000-0000000001e0'
+      await db.query(`insert into auth.users (id, email, raw_user_meta_data) values ($1, 'leo@exempel.se', '{"namn":"Leo"}')`, [LEO])
+      const t = await skapaTur(A, 'Leo raderar kontot')
+      const kod = await kodFor(t)
+      await gaMed(LEO, kod)
+      await gaMed(D, kod)
+      await db.query('delete from auth.users where id = $1', [LEO])
+      expect(await kodFor(t)).toBe(kod)
+      await som(A, (tx) => tx.query('delete from public.turer where id = $1', [t]))
+      expect((await db.query('select 1 from public.inbjudningar where tur_id = $1', [t])).rows).toHaveLength(0)
+    })
   })
 
   it('redigerare, läsare och andra kan inte skapa en ny länk', async () => {
