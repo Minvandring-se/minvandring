@@ -41,7 +41,8 @@ export function kostdelar(recept: Pick<Katalogrecept, 'ingredienser'>): (Kostinf
 
 /**
  * Kost och allergener för hela receptet. Allergenerna är kända bara när alla ingredienser är kända. Ett kostval är
- * nej när någon ingrediens säger nej, ja när alla säger ja, och annars okänt. Okänt räknas aldrig som att receptet passar.
+ * nej när någon ingrediens säger nej, ja när alla säger ja, och annars okänt. Spåren är kända bara när de är kända för
+ * alla ingredienser. Okänt räknas aldrig som att receptet passar.
  */
 export function kostForRecept(delar: readonly (Kostinfo | null)[]): Kostinfo {
   const val = (k: Kostval): boolean | null => (delar.some((d) => d?.[k] === false) ? false : delar.length > 0 && delar.every((d) => d?.[k] === true) ? true : null)
@@ -53,7 +54,7 @@ export function kostForRecept(delar: readonly (Kostinfo | null)[]): Kostinfo {
     glutenfri: val('glutenfri'),
     laktosfri: val('laktosfri'),
     allergener: kanda ? ALLERGENER.map((a) => a.nyckel).filter((a) => alla.has(a)) : null,
-    spar: kanda ? [...new Set(delar.flatMap((d) => d?.spar ?? []))] : null,
+    spar: kanda && delar.every((d) => d?.spar) ? [...new Set(delar.flatMap((d) => d?.spar ?? []))] : null,
   }
 }
 

@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { fetchMedRapport } from '@/lib/felrapport'
 import { sessionsnyckel } from '@/lib/session'
 import { supabaseAdress } from '@/lib/supabaseAdress'
 
@@ -9,4 +10,4 @@ const nyckel = import.meta.env.VITE_SUPABASE_ANON_KEY
 export const sessionsplats: string | null = url ? sessionsnyckel(url) : null
 
 /** null när nycklarna saknas i .env.local. Då visar appen en ruta om hur man kommer igång. */
-export const supabase: SupabaseClient | null = url && nyckel ? createClient(url, nyckel, { auth: { storageKey: sessionsplats ?? undefined } }) : null
+export const supabase: SupabaseClient | null = url && nyckel ? createClient(url, nyckel, { auth: { storageKey: sessionsplats ?? undefined }, global: { fetch: fetchMedRapport } }) : null

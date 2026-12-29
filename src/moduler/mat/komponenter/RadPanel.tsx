@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button'
 import { IkonKnapp } from '@/components/ui/ikonKnapp'
 import { Panel } from '@/components/ui/panel'
 import { Segmentval } from '@/components/ui/segmentval'
+import { Kostvarningar } from '@/moduler/mat/komponenter/Kostvarningar'
+import type { Varning } from '@/moduler/mat/logik/kost'
 import { MANGDVAL } from '@/moduler/mat/logik/helaTuren'
 import { ALLA_DELAR, type Turlage } from '@/moduler/mat/logik/mat'
 
@@ -24,6 +26,7 @@ export function RadPanel({
   barsAv,
   atare,
   lage,
+  varningar = [],
   onSpara,
   onStang,
   onAndra,
@@ -41,6 +44,8 @@ export function RadPanel({
   atare: readonly string[]
   /** Bara för Hela turen: vad mängden gäller. Utan den visas inget val. */
   lage?: Turlage
+  /** Bara för Hela turen: kostvarningarna för dem som äter saken i dag. En rätt har sina i dagvyn. */
+  varningar?: readonly Varning[]
   onSpara: (barsAv: string | null, atare: string[], lage: Turlage | undefined) => Promise<boolean>
   onStang: () => void
   /** Bara för Hela turen, som inte har någon dagvy: Ändra saken och Ta bort, som ikonknappar i huvudet. */
@@ -125,6 +130,7 @@ export function RadPanel({
         </div>
       }
     >
+      <Kostvarningar varningar={varningar} className="mb-5" />
       {valtLage !== undefined && (
         <div className="mb-5 space-y-2">
           <h3 id={mangdId} className="font-sans text-base font-semibold">

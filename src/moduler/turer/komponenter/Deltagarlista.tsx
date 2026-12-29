@@ -13,6 +13,7 @@ import { Select } from '@/components/ui/select'
 import { textlankStil } from '@/components/ui/knappStil'
 import { cn } from '@/lib/utils'
 import { ROLLBESKRIVNING, ROLLNAMN, arAgare, kanAndra, kanTaBort, type Roll } from '@/moduler/turer/logik/roller'
+import { borttagningsfraga } from '@/moduler/turer/logik/inbjudan'
 import { ensamAtareText } from '@/moduler/mat'
 import { supabase } from '@/lib/supabase'
 import type { DeltagareRad, Tur } from '@/lib/typer'
@@ -71,7 +72,7 @@ export function Deltagarlista({ tur, deltagare, bilder, minRoll, mittUserId, onA
     // Är personen ensam ätare på några rader i matplanen äter alla dem efteråt, så det står i frågan.
     const atare = await supabase.from('maltid_atare').select('maltid_id, deltagare_id').eq('tur_id', tur.id)
     const varning = atare.error ? null : ensamAtareText(atare.data, d.id, d.namn)
-    const fraga = lamnar ? 'Vill du lämna turen? Du behöver en ny inbjudan för att komma tillbaka.' : `Ta bort ${d.namn} från turen?`
+    const fraga = borttagningsfraga(d, mittUserId)
     if (!window.confirm(varning ? `${varning} ${fraga}` : fraga)) return
     setFel('')
     const { error } = await supabase.from('deltagare').delete().eq('id', d.id)
@@ -118,7 +119,7 @@ export function Deltagarlista({ tur, deltagare, bilder, minRoll, mittUserId, onA
         <div id={`${faltId}-inbjudan`} hidden={!bjuderIn} tabIndex={-1} role="group" aria-label="Inbjudan" className="space-y-3 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
           {/* Vännerna och länken hämtas först när rutan öppnas. Vänner läggs till direkt, länken är för alla andra. */}
           {bjuderIn && <LaggTillVannerITur turId={tur.id} medIturen={deltagare.map((d) => d.user_id)} onAndrad={onAndrad} />}
-          {bjuderIn && <Inbjudan turId={tur.id} minRoll={minRoll} />}
+          {bjuderIn && <Inbjudan turId={tur.id} minRoll={minRoll} konton={deltagare.flatMap((d) => d.user_id ?? []).join()} />}
         </div>
       )}
 

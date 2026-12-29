@@ -87,11 +87,14 @@ export function etappandring(varden: Etappvarden, etapp: Etapp | null): Partial<
   return ut
 }
 
-/** Fälten i formuläret för en dag, från etappen om den finns. Från-fältet fylls med gårdagens mål. */
-export function etappfalt(etapp: Etapp | null, igar: Etapp | null): Etappfalt {
+/**
+ * Fälten i formuläret för en dag, från etappen om den finns. Från-fältet fylls med gårdagens mål, och på en dag som inte
+ * är planerad med start, turens startpunkt på dag 1.
+ */
+export function etappfalt(etapp: Etapp | null, igar: Etapp | null, start: string | null = null): Etappfalt {
   const km = kmFran(etapp?.km)
   return {
-    fran: etapp?.fran ?? igar?.till ?? '',
+    fran: etapp?.fran ?? igar?.till ?? (etapp ? '' : (start ?? '').trim().slice(0, MAX_TEXT)),
     till: etapp?.till ?? '',
     km: km === null ? '' : km.toLocaleString('sv-SE', { maximumFractionDigits: 1 }),
     natt: etapp?.natt ?? '',

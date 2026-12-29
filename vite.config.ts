@@ -69,6 +69,8 @@ export default defineConfig({
       },
     }),
   ],
+  // Versionen i felrapporterna (src/lib/felrapport.ts). Vercel sätter commitens id när appen byggs.
+  define: { __APPVERSION__: JSON.stringify((process.env.VERCEL_GIT_COMMIT_SHA ?? 'lokal').slice(0, 7)) },
   resolve: {
     alias: { '@': path.resolve(import.meta.dirname, './src') },
   },

@@ -49,7 +49,7 @@ export function Statusrad({
             const innehall = (
               <>
                 <span aria-hidden className={cn('size-2 shrink-0 rounded-full', neutral ? 'bg-muted-foreground' : 'bg-accent')} />
-                <span className="min-w-0 wrap-anywhere">{text}</span>
+                <span className="min-w-0 text-left wrap-anywhere">{text}</span>
                 <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
               </>
             )

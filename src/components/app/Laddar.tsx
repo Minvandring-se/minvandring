@@ -18,5 +18,5 @@ export function Laddar({ text, children, className }: { text: string; children: 
 
 /** En lugn grå yta i platshållarens form. Pulserar svagt, utom när "minska rörelse" är på. */
 export function Skelett({ className }: { className?: string }) {
-  return <span aria-hidden className={cn('block rounded-md bg-muted motion-safe:animate-pulse', className)} />
+  return <span aria-hidden data-skelett className={cn('block rounded-md bg-muted motion-safe:animate-pulse', className)} />
 }

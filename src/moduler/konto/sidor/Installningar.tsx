@@ -111,7 +111,7 @@ export function Installningar() {
             ) : (
               'adressen på startsidan'
             )}
-            , så raderar vi det och allt som hör till det.
+            , så raderar vi det och allt som bara är ditt. Turer du delar med andra finns kvar för dem.
           </p>
         </div>
       </div>

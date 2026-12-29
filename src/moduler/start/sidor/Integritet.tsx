@@ -59,7 +59,15 @@ export function Integritet() {
             samma adress. Profilbilden hos Google använder vi inte. Vi får aldrig ditt lösenord till Google och kan inte se något
             annat i ditt Google-konto.
           </li>
-          <li>Dina turer och det ni lägger in i dem: deltagare, packning och mat.</li>
+          <li>
+            Dina turer och det ni lägger in i dem: deltagare, etapper och rutt, packning, mat och inköp, uppgifter att göra och
+            anteckningar.
+          </li>
+          <li>
+            Det du sparar åt dig själv: Mitt förråd, dina kök, packlistor, recept, skafferi, favoriter, lärdomar, påminnelser och
+            grupper av vänner. Det du själv lägger i Alltid med, till exempel mediciner, sparar vi också.
+          </li>
+          <li>Dina notiser och vilka mejl du vill ha.</li>
           <li>Namn på deltagare utan konto, som någon annan i turen har lagt till, till exempel en kompis eller en hund.</li>
           <li>
             Dina vänner och vänförfrågningar. Skickar du en förfrågan till en mejladress sparar vi adressen, även om den inte har något
@@ -77,10 +85,13 @@ export function Integritet() {
           </li>
           <li>Ditt val av ljust eller mörkt läge, så att det gäller på alla dina enheter.</li>
           <li>
+            Om något går fel i appen när du är inloggad: vilket slags fel det var, var i appen det hände, vilken version du hade och
+            när. Vi sparar inte att det var du, vilken tur det gällde eller vad du hade skrivit.
+          </li>
+          <li>
             På din telefon eller dator: dina kommande turer med packlistan, deltagarnas namn och vikterna, så att du kan öppna
             packlistan utan nät, det du bockar av tills det är sparat hos oss och det du har börjat skriva i en anteckning
-            eller lärdom. Namnen på det du har i Alltid med sparas inte
-            där, bara antalet och den sammanlagda vikten.
+            eller lärdom. Namnen på det du har i Alltid med sparas inte där, bara antalet och den sammanlagda vikten.
           </li>
         </ul>
       </Avsnitt>
@@ -90,6 +101,9 @@ export function Integritet() {
           Vi sparar uppgifterna för att tjänsten ska fungera: så att du kan logga in och planera vandringar tillsammans med andra. Det
           är den rättsliga grunden, ett avtal mellan dig och oss när du skapar ett konto. Vi använder inte uppgifterna till reklam och
           säljer dem inte vidare.
+        </p>
+        <p>
+          Uppgifterna om fel använder vi bara för att hitta och rätta dem. Det är vårt berättigade intresse att appen fungerar.
         </p>
         <p>
           Kostbehov och allergier är uppgifter om hälsa. Dem sparar vi bara med ditt samtycke, som du ger med en kryssruta när du
@@ -134,7 +148,7 @@ export function Integritet() {
       <Avsnitt rubrik="Tjänster som hanterar uppgifterna åt oss">
         <ul className="list-disc space-y-1 pl-5">
           <li>Supabase sköter databasen och inloggningen. Uppgifterna ligger i deras datacenter i Stockholm.</li>
-          <li>Resend skickar mejlen, till exempel när du skapar konto eller väljer nytt lösenord, och mejl om notiser som du har valt under Inställningar. Mejlen skickas från Irland.</li>
+          <li>Resend skickar mejlen, till exempel när du skapar konto eller väljer nytt lösenord, mejl om notiser som du har valt under Inställningar och mejl till oss själva om fel i appen. Mejlen skickas från Irland.</li>
           <li>
             Google sköter inloggningen om du väljer Fortsätt med Google. Då får Google veta att du loggar in på MinVandring.
           </li>
@@ -166,8 +180,16 @@ export function Integritet() {
           ) : (
             'Hör av dig till oss om du vill att vi raderar ditt konto.'
           )}{' '}
-          Då raderar vi kontot och alla turer som du äger. Den som äger en tur kan också själv radera den, och då försvinner allt i
-          turen för alla.
+          Då raderar vi kontot och allt som bara är ditt, till exempel Mitt förråd, dina recept och dina kostbehov.
+        </p>
+        <p>
+          Turer där ingen annan har ett konto raderas också. Är någon annan med konto med i turen finns den kvar för gruppen, men du
+          och dina anteckningar tas bort ur den. Var du ensam ägare blir en av de andra ägare. Det du har lagt in i gruppens
+          packlista och matplan finns kvar, men inte att det var du.
+        </p>
+        <p>
+          Den som äger en tur kan också själv radera den, och då försvinner allt i turen för alla. Uppgifterna om fel i appen raderas
+          efter 30 dagar.
         </p>
       </Avsnitt>
 

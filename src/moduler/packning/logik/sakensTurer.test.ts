@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { andradForTurer, borttagenText, liggerI, tolkaKopplingar, turerAttUppdatera, type HamtadKoppling, type SakITur } from './sakensTurer'
+import { andringstext, uppdateratRubrik, andradForTurer, borttagenText, liggerI, tolkaKopplingar, turerAttUppdatera, type HamtadKoppling, type SakITur } from './sakensTurer'
 
 const idag = '2026-12-22'
 const tur = (id: string, t: Partial<SakITur['tur']> = {}) => ({ id, namn: id, avresa: '2027-07-01', hemkomst: '2027-07-05', dagar: 5, ...t })
@@ -69,5 +69,18 @@ describe('Ligger i', () => {
     expect(borttagenText(['x'], rader)).toBe('1 sak borttagen')
     expect(borttagenText(['s'], rader)).toBe('1 sak borttagen. Ligger kvar i 4 turer.')
     expect(borttagenText(['x', 's'], rader.slice(3))).toBe('2 saker borttagna. Ligger kvar i 1 tur.')
+  })
+})
+
+describe('raden om det som uppdaterades från förrådet', () => {
+  const sak = (namn: string, vikt_g: number | null, storlek: string | null = null) => ({ namn, vikt_g, storlek })
+  it('säger vad som ändrades', () => {
+    expect(andringstext({ fore: sak('Tält', 2000), efter: sak('Tält', 1500) })).toBe('Tält: 2 kg blev 1,5 kg')
+    expect(andringstext({ fore: sak('Kåsa', null), efter: sak('Kåsa', 0) })).toBe('Kåsa: fick vikten 0 g')
+    expect(andringstext({ fore: sak('Jacka', 300, 'M'), efter: sak('Ny jacka', 300, 'L') })).toBe('Ny jacka: hette Jacka, storlek M blev L')
+    expect(andringstext({ fore: sak('Byxa', 300), efter: sak('Byxa', 310, 'S') })).toBe('Byxa: 300 g blev 310 g, fick storlek S')
+  })
+  it('räknar sakerna', () => {
+    expect([uppdateratRubrik(1), uppdateratRubrik(3)]).toEqual(['1 sak uppdaterades från ditt förråd', '3 saker uppdaterades från ditt förråd'])
   })
 })
