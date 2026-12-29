@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Panel } from '@/components/ui/panel'
 import { Select } from '@/components/ui/select'
 import { VanVal, useGrupper, laggTillVannerITur, useMinaVanner, valjGrupp, sammaSom, turerMedVanner } from '@/moduler/vanner'
-import { MAX_DAGAR, MAX_TURNAMN, tolkaNyTur, type Nar } from '@/moduler/turer/logik/nytur'
+import { MAX_DAGAR, MAX_TURNAMN, tolkaNyTur, type Nar, type Narfel } from '@/moduler/turer/logik/nytur'
 import { NarFalt } from '@/moduler/turer/komponenter/NarFalt'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
@@ -72,7 +72,8 @@ export function NyTurInnehall({
   const id = useId()
   const [namn, setNamn] = useState('')
   const [nar, setNar] = useState<Nar>({ avresa: '', hemkomst: '', dagar: '' })
-  const [falt, setFalt] = useState<{ falt: 'namn' | 'datum' | 'dagar'; fel: string } | null>(null)
+  const [reservdagar, setReservdagar] = useState('0')
+  const [falt, setFalt] = useState<{ falt: 'namn' | Narfel['falt']; fel: string } | null>(null)
   const [fel, setFel] = useState('')
   const [skapar, setSkapar] = useState(false)
   const vanner = useMinaVanner(true)
@@ -95,7 +96,7 @@ export function NyTurInnehall({
 
   async function skapa(e: FormEvent) {
     e.preventDefault()
-    const tolkad = tolkaNyTur(namn, nar)
+    const tolkad = tolkaNyTur(namn, nar, reservdagar)
     if (!tolkad.ok) return setFalt({ falt: tolkad.falt, fel: tolkad.fel })
     setFalt(null)
     if (!supabase) return
@@ -127,7 +128,7 @@ export function NyTurInnehall({
     if (t) setValda(sammaSom(vanner, t.deltagare))
   }
 
-  const narFel = falt?.falt === 'datum' || falt?.falt === 'dagar' ? { falt: falt.falt, fel: falt.fel } : null
+  const narFel = falt && falt.falt !== 'namn' ? { falt: falt.falt, fel: falt.fel } : null
 
   return ram(
     <form id={`${id}-formular`} onSubmit={skapa} noValidate>
@@ -167,6 +168,13 @@ export function NyTurInnehall({
               onAndra={(n) => {
                 setNar(n)
                 if (narFel) setFalt(null)
+              }}
+              reserv={{
+                varde: reservdagar,
+                onAndra: (v) => {
+                  setReservdagar(v)
+                  if (narFel) setFalt(null)
+                },
               }}
             />
           </fieldset>
