@@ -23,6 +23,7 @@ import { dagsAttPacka, LAGE_PARAM, lagesrad, lasPacklage, sparaPacklage, valtLag
 import { gaslage } from '@/moduler/packning/logik/gaslage'
 import { packadtext } from '@/moduler/packning/logik/radandring'
 import { privataVikter } from '@/moduler/packning/logik/alltidMed'
+import { UppdateratFranForrad } from '@/moduler/packning/komponenter/UppdateratFranForrad'
 import { ViktPanel, type Matlage } from '@/moduler/packning/komponenter/ViktPanel'
 import { tyngst } from '@/moduler/packning/logik/vikt'
 import { RadPanel } from '@/moduler/packning/komponenter/RadPanel'
@@ -121,6 +122,8 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
   const egnaSaker = alltidMed.lage.lage === 'klar' ? alltidMed.lage.data : null
   const [panel, setPanel] = useState<Packpanel | null>(null)
   const [fel, setFel] = useState<string | null>(null)
+  /** Räknas upp när en packlista har lagts in, så att raden om uppdaterade saker hämtas. */
+  const [inlagda, setInlagda] = useState(0)
   const [sparar, setSparar] = useState(false)
   // Bockarna syns direkt och sparas i bakgrunden, så de låser inget och väntar inte på varandra. Utan nät väntar de.
   const { bockar, bocka, vantar, fel: bockfel, stangFel: stangBockfel } = useBockar(mittUserId, tur.id)
@@ -292,6 +295,10 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
       ? [{ nyckel: 'packlistor', namn: 'Packlistor', text: kanAndra ? 'Hämta en, eller spara den här' : 'Spara den här till nästa tur', onOppna: () => setPanel({ typ: 'packlistor' }) }]
       : []),
   ]
+  async function listaInlagd() {
+    setInlagda((n) => n + 1)
+    await laddaOm()
+  }
   const feltext = fel ?? (bockfel.length > 0 ? bockfelText(bockfel) : null)
 
   return (
@@ -304,6 +311,8 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
       )}
       {/* Det kan vara mediciner, så det sparas aldrig på telefonen. */}
       {mittId && kopia?.alltidMed !== 0 && (alltidMed.lage.lage === 'fel' || (sparad && egnaSaker === null)) && <p className="px-1 text-sm text-muted-foreground">Det du har i Alltid med visas när du har nät.</p>}
+
+      {lage === 'planera' && mittId && !utanNat && <UppdateratFranForrad turId={tur.id} omgang={inlagda} />}
 
       {lage === 'packa' && mittId ? (
         <PackaVy
@@ -328,7 +337,7 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
           turId={tur.id}
           onBorjat={async (f) => {
             setFel(f)
-            await laddaOm()
+            await listaInlagd()
           }}
           sparar={sparar}
           personvikter={personvikter}
@@ -523,13 +532,13 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
           onKlar={async (f) => {
             setPanel(null)
             setFel(f)
-            await laddaOm()
+            await listaInlagd()
           }}
           onStang={() => setPanel(null)}
         />
       )}
 
-      {panel?.typ === 'fran-mall' && <LaggTillFranMall turId={tur.id} sist={Math.max(0, ...rader.map((r) => r.sortering))} onTillagd={laddaOm} onStang={() => setPanel(null)} />}
+      {panel?.typ === 'fran-mall' && <LaggTillFranMall turId={tur.id} sist={Math.max(0, ...rader.map((r) => r.sortering))} onTillagd={listaInlagd} onStang={() => setPanel(null)} />}
 
       {panel?.typ === 'spara-mall' && <SparaSomMall turId={tur.id} forslag={tur.namn} onStang={() => setPanel(null)} />}
 

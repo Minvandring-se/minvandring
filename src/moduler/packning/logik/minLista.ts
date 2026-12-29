@@ -95,6 +95,8 @@ export function forslagFranMinLista(mallrader: readonly Packmallrad[], rader: re
   }
 }
 
+const minns = (s: MinSak) => (s.rad.kopierad ? { kopierad: s.rad.kopierad } : {})
+
 /** Det som sparas: mina val på gruppens rader, och nya rader som bara jag bär, sist i listan. */
 export function minListaAttSpara(
   forslag: Pick<Listforslag, 'fyller' | 'laggsTill'>,
@@ -131,7 +133,7 @@ export function minListaAttSpara(
       vikt_g: sak.vikt_g,
       produkt_id: sak.produkt_id,
     })),
-    kopplingar: forslag.fyller.flatMap(({ rad, sak }) => (sak.sakId ? [{ packrad_id: rad.id, tur_id: turId, sak_id: sak.sakId }] : [])),
-    nya: { rader, modeller: [], kopplingar: forslag.laggsTill.flatMap((s, i) => (s.sakId ? [{ packrad_id: rader[i].id, tur_id: turId, sak_id: s.sakId }] : [])) },
+    kopplingar: forslag.fyller.flatMap(({ rad, sak }) => (sak.sakId ? [{ packrad_id: rad.id, tur_id: turId, sak_id: sak.sakId, ...minns(sak) }] : [])),
+    nya: { rader, modeller: [], kopplingar: forslag.laggsTill.flatMap((s, i) => (s.sakId ? [{ packrad_id: rader[i].id, tur_id: turId, sak_id: s.sakId, ...minns(s) }] : [])) },
   }
 }
