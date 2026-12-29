@@ -47,7 +47,7 @@ export function TurUtskrift() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-8 print:max-w-none print:space-y-6">
+    <div className="mx-auto max-w-2xl space-y-8 wrap-anywhere print:max-w-none print:space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
         <Link to={turdelAdress(tur.id, 'oversikt')} className={knappStil({ variant: 'ghost' })}>
           <ArrowLeft className="size-4" aria-hidden />
@@ -183,7 +183,7 @@ function Mat({ tur, deltagare, plan }: { tur: Tur; deltagare: DeltagareRad[]; pl
               ) : (
                 <dl className="space-y-1">
                   {d.maltider.map((m) => (
-                    <div key={m.etikett} className="grid grid-cols-[6rem_1fr] gap-x-3">
+                    <div key={m.etikett} className="grid grid-cols-[6rem_minmax(0,1fr)] gap-x-3">
                       <dt className="text-muted-foreground">{m.etikett}</dt>
                       <dd>
                         <ul>

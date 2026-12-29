@@ -129,11 +129,12 @@ export function AppSkal() {
 
         {/* Luft under innehållet i mobil, så att inget hamnar bakom bottennavigationen. */}
         {/* På dator centreras innehållet i ytan bredvid sidomenyn, högst 75rem (1200 px) brett. Luften runt växer på stora
-            skärmar, och från 1920 px blir texten lite större. Formulär och brödtext har egna, smalare bredder. */}
+            skärmar, och från 1920 px blir texten lite större. Formulär och brödtext har egna, smalare bredder.
+            Medan sidan hämtas är ytan minst lika hög som skärmen, så att sidfoten inte syns och sedan knuffas ner. */}
         <main
           id="innehall"
           tabIndex={-1}
-          className="w-full flex-1 px-4 pt-5 pb-8 outline-none sm:px-6 lg:px-10 lg:pt-1 lg:pb-12 2xl:px-14 2xl:pt-2 3xl:px-16 3xl:pt-4 3xl:text-[1.0625rem]"
+          className="w-full flex-1 has-[[data-skelett]:not(dialog_*)]:min-h-dvh px-4 pt-5 pb-8 outline-none sm:px-6 lg:px-10 lg:pt-1 lg:pb-12 2xl:px-14 2xl:pt-2 3xl:px-16 3xl:pt-4 3xl:text-[1.0625rem]"
         >
           <div className="mx-auto w-full max-w-[75rem]">
             <UtanNat anvandarId={anvandarId} />

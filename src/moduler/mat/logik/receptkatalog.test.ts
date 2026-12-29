@@ -37,6 +37,18 @@ describe('kost och allergener i ett recept', () => {
     expect(allergenrad({ ingredienser: [gryn, kanel] })).toEqual({ innehaller: ['gluten'], okanda: 1 })
   })
 
+  it('säger att spåren är okända när en ingrediens saknar uppgiften, som livsmedlen gör', () => {
+    const vara = { vegetarisk: true, vegansk: true, glutenfri: true, laktosfri: true, allergener: [], kcal_per_100g: 500, protein_per_100g: 10 }
+    const kand = ing(1, 'Soppa', { varukatalog: { ...vara, spar: [] } })
+    const maja = [{ namn: 'Maja', vegetarisk: false, vegansk: false, utan: ['notter' as const] }]
+    expect(kostForRecept(kostdelar({ ingredienser: [kand] })).spar).toEqual([])
+    expect(varningarForRatt(kostdelar({ ingredienser: [kand] }), maja)).toEqual([])
+    for (const okand of [ing(2, 'Bars', { varukatalog: { ...vara, spar: null } }), mjolk]) {
+      expect(kostForRecept(kostdelar({ ingredienser: [kand, okand] })).spar).toBeNull()
+      expect(varningarForRatt(kostdelar({ ingredienser: [kand, okand] }), maja).map((v) => v.text)).toEqual(['Kan innehålla spår av nötter (uppgift saknas), gäller Maja'])
+    }
+  })
+
   it('ger varningar för gruppen, även för det som är okänt', () => {
     const v = varningarForRatt(kostdelar({ ingredienser: [gryn, kanel] }), [{ namn: 'Oscar', vegetarisk: false, vegansk: false, utan: ['gluten', 'notter'] }])
     expect(v.map((x) => x.text)).toEqual(['Innehåller gluten, passar inte Oscar', 'Okänt om alla ingredienser är utan nötter, gäller Oscar'])

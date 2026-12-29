@@ -7,6 +7,9 @@ interface ImportMetaEnv {
   readonly VITE_THUNDERFOREST_KEY?: string
 }
 
+/** Början av commitens id i den publicerade appen, annars "lokal". Sätts i vite.config.ts. */
+declare const __APPVERSION__: string
+
 interface ImportMeta {
   readonly env: ImportMetaEnv
 }

@@ -4,11 +4,12 @@ import { Ikon } from '@/components/ikoner/Ikon'
 import { Bricka } from '@/components/ui/bricka'
 import { Rattnamn } from '@/moduler/mat/komponenter/Rattnamn'
 import { Barare } from '@/moduler/mat/komponenter/AtareOchBarare'
+import { Kostkort } from '@/moduler/mat/komponenter/Kostvarningar'
 import type { Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
 import { HELA_TUREN_IKON } from '@/moduler/mat/komponenter/maltidsikon'
 import { bandEnergi, SNACKS_OCH_FIKA, SNACKS_TEXT, type Dagsdel } from '@/moduler/mat/logik/helaTuren'
 import { cn } from '@/lib/utils'
-import { kortnamn } from '@/moduler/mat/logik/matsedel'
+import { kortnamn, turkost } from '@/moduler/mat/logik/matsedel'
 import { bararText } from '@/moduler/mat/logik/mat'
 
 /** Det som visas i bandet: sakerna med dagens del, energin, vem som bär och vad man får göra. */
@@ -54,11 +55,15 @@ export function HelaTurenBand({ band, data, onOppna }: { band: Turband; data: Ma
           {band.saker.map((s) => {
             const ratt = data.uppslag.ratter.get(s.rattId)
             const namn = ratt ? kortnamn(ratt, data.uppslag.pasar) : ''
+            const kost = turkost({ id: s.id, ratt_id: s.rattId }, data, data.visa).kort
             const mangd = s.ensam ? [s.mangd, `bara ${namnFor(s.ensam)}`].filter(Boolean).join(', ') : s.mangd && `${s.mangd} per person`
             const innehall = (
               <>
                 {/* Namnet överst över hela kortet, så att det får plats också två i bredd i mobilen. */}
-                <Rattnamn namn={namn} className="line-clamp-2 font-medium break-words" />
+                <span>
+                  <Rattnamn namn={namn} className="line-clamp-2 font-medium break-words" />
+                  {kost && <Kostkort {...kost} />}
+                </span>
                 <span className="flex min-h-7 items-center justify-between gap-2">
                   <span className="min-w-0 text-xs text-muted-foreground">{mangd}</span>
                   <span className="flex shrink-0">

@@ -20,7 +20,7 @@ Seeden skriver om hela katalogen: recept som inte längre finns i CSV:n tas bort
 En ingrediens kan kopplas till ett livsmedel (`livsmedel_nummer`, Livsmedelsverkets nummer) eller en butiksvara (`varukatalog`, märke och namn med `|` emellan, till exempel `Pågen | Gifflar`). Skriptet kontrollerar att livsmedlet finns bland de livsmedel som importen godkänner och att butiksvaran finns i `supabase/katalog/varor/`.
 
 - Allergener och kost för ett recept räknas i appen från ingredienserna (`kostForRecept` i `src/moduler/mat/logik/receptkatalog.ts`). Vatten på plats räknas inte.
-- En ingrediens utan koppling är okänd. Då är receptets allergener okända, och okänt räknas aldrig som att receptet passar ett filter.
+- En ingrediens utan koppling är okänd. Då är receptets allergener okända, och okänt räknas aldrig som att receptet passar ett filter. Spåren är okända när uppgiften saknas för någon ingrediens, och det gör den alltid för livsmedel.
 - Koppla bara när livsmedlet verkligen är samma sak. En kryddning eller en färdig produkt utan säkert livsmedel får hellre vara okänd.
 
 Vid den första importen 2026-11-26 kopplades 144 av 193 ingredienser. Matolja kopplades till Rapsolja (2189), eftersom livsmedlet Matolja (3418) inte går igenom livsmedelsimporten.

@@ -17,7 +17,7 @@ Förslagen är **[Bedömning]** om inget annat sägs. Det som bör prövas med a
 2. **En rad, en sak.** Raden visar namn och vikt. Allt man kan göra med saken ligger bakom ett tryck på raden.
 3. **Planera och packa är två olika stunder.** Vid köksbordet jämför man vikter. På golvet bland prylarna bockar man av.
 4. **Förrådet fyller i åt mig.** Appen frågar bara när det finns flera att välja på.
-5. **En kopia är en kopia.** Turen minns var saken kom från, men ändras aldrig utan att någon har sagt ja.
+5. **En kopia är en kopia.** Turen minns var saken kom från, men ändras aldrig utan att någon har sagt ja. Undantaget är en ny kopia: när man kopierar en tur eller använder en sparad packlista följer ens egna saker förrådet, men aldrig en vikt eller storlek man har ändrat själv.
 
 ## Packlistan
 

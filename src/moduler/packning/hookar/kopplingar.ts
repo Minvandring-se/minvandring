@@ -1,16 +1,47 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import type { Forradssak } from '@/lib/typer'
-import { andradForTurer, tolkaKopplingar, turerAttUppdatera, type HamtadKoppling, type Koppling, type SakITur, type TurAttUppdatera } from '@/moduler/packning/logik/sakensTurer'
+import { andradForTurer, tolkaKopplingar, turerAttUppdatera, type HamtadKoppling, type Koppling, type SakITur, type TurAttUppdatera, type Uppdaterad } from '@/moduler/packning/logik/sakensTurer'
 
 const SAK_I_TUR = 'sak_id, deltagare(id, roll), packrader(namn, vikt_g, storlek, alla, turer(id, namn, avresa, hemkomst, dagar), packstatus(deltagare_id, namn, vikt_g))'
 
 /**
  * Sparar vilka saker nya rader kommer från. Går det inte ligger raderna ändå i turen, precis som för rader utan koppling,
- * så felet stoppar inget.
+ * så felet stoppar inget. Rader ur en sparad lista (med kopierad) följer förrådet, men aldrig en vikt eller storlek man
+ * har ändrat själv, som när databasen kopierar listan.
  */
 export async function sparaKopplingar(kopplingar: readonly Koppling[]): Promise<void> {
-  if (kopplingar.length > 0) await supabase?.from('packrad_sak').upsert([...kopplingar], { onConflict: 'packrad_id,user_id' })
+  if (!supabase || kopplingar.length === 0) return
+  const { error } = await supabase.from('packrad_sak').upsert([...kopplingar], { onConflict: 'packrad_id,user_id' })
+  const urLista = kopplingar.filter((k) => k.kopierad).map((k) => k.packrad_id)
+  if (!error && urLista.length > 0) await supabase.rpc('folj_forradet', { rader: urLista })
+}
+
+/** Mina saker som fick förrådets uppgifter när raderna kopierades, tills man stänger raden om det. Hämtas om med omgang. */
+export function useUppdaterade(turId: string, omgang: number): Uppdaterad[] {
+  const [uppdaterade, setUppdaterade] = useState<Uppdaterad[]>([])
+  useEffect(() => {
+    let aktuell = true
+    void supabase
+      ?.from('packrad_sak')
+      .select('packrad_id, uppdaterad')
+      .eq('tur_id', turId)
+      .not('uppdaterad', 'is', null)
+      .then(({ data }) => {
+        if (!aktuell || !data) return
+        const rader = data as { packrad_id: string; uppdaterad: Omit<Uppdaterad, 'id'> }[]
+        setUppdaterade(rader.map((r) => ({ id: r.packrad_id, ...r.uppdaterad })).sort((a, b) => a.efter.namn.localeCompare(b.efter.namn, 'sv')))
+      })
+    return () => {
+      aktuell = false
+    }
+  }, [turId, omgang])
+  return uppdaterade
+}
+
+/** Stänger raden om det som uppdaterades, på alla ens enheter. Går det inte visas den igen nästa gång. */
+export async function glomUppdaterade(packrader: readonly string[]): Promise<void> {
+  await supabase?.from('packrad_sak').update({ uppdaterad: null }).in('packrad_id', [...packrader])
 }
 
 /** Sätter eller tar bort min koppling på en rad, efter att raden har bytt sak. */

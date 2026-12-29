@@ -18,7 +18,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Skapa, ändra och se turer | Finns |
 | Nästa steg först på turens översikt, i ett mörkgrönt band med stora rader: packa ryggsäcken (först från sju dagar före till och med avresedagen, tills allt man själv ska packa är bockat), välj datum (en liten ruta med avresa, hemkomst och vandringsdagar, bara för ägare och redigerare), Ska fler med? Bjud in gruppen (bara när man är ensam och turen saknar etapper och packrader), planera första etappen, obokade nätter, gemensamt som ingen bär, nästa måltid och ens egna uppgifter | Finns. Logiken står i `src/moduler/turer/logik/nastaSteg.ts` |
 | Datum och vandringsdagar samtidigt i Ny tur och Ändra turen: en resa på 5 dagar kan ha 3 vandringsdagar, men inte fler vandringsdagar än resans dagar. I Ny tur fylls vandringsdagarna i från datumen tills man skriver ett eget antal, och reservdagarna är 0 om man inte väljer något annat. Ändra i turens huvud (ägare och redigerare) öppnar Ändra turen i en liten ruta, och huvudet och Nästa tur-kortet har en faktarad med lucide-ikoner (`Faktarad`): datum med resans antal dagar, vandringsdagar och reservdagar (reservdagarna bara när de är fler än 0), destination och start (tomma uppgifter döljs, utom datum, `turfakta` i `src/moduler/turer/logik/turlista.ts`) | Finns. Logiken står i `src/moduler/turer/logik/nytur.ts` |
-| Bjud in med länk och roller | Finns. Den som öppnar länken utan att vara inloggad ser turens namn, datum, vem som bjuder in och rollen, och fortsätter med Google, Skapa konto eller Logga in tillbaka till inbjudan |
+| Bjud in med länk och roller | Finns. Länken byts när ägaren tar bort någon med konto (efter `lank_byts_vid_borttagning`). Den som öppnar länken utan att vara inloggad ser turens namn, datum, vem som bjuder in och rollen, och fortsätter med Google, Skapa konto eller Logga in tillbaka till inbjudan |
 | Dagsetapper med övernattning | Finns (`/tur/:id/etapper`): från, till, km, var ni sover, bokad och anteckning per dag, med summering och i översikten. Boendet Ingen övernattning (till exempel sista dagen när man åker hem) kan aldrig vara bokat och ger ingen påminnelse |
 | Bokad eller ej bokad stuga | Senare |
 | Resan dit och hem, biljetter | Senare |
@@ -39,7 +39,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Önskelista, utlånat och pensionerat i förrådet | Senare |
 | Köpt, skick, turer och pris per natt för en sak | Senare |
 | Utrustningskatalog: sök och kategorifilter (`/utrustning`) | Finns |
-| Filter för Livsmedel och Butiksvaror: flera grupper eller kategorier, Mycket energi (minst 400 kcal per 100 g), Mycket protein (minst 15 g), Torrt (högst 15 g vatten, bara livsmedel), Passar gruppen, Utan allergener, märke (varor), Bara favoriter och sortering | Finns (`?grupp=`, `?bra=`, `?favoriter=1`, `?ordning=`). Gränserna står i `src/moduler/mat/logik/naringsfilter.ts` |
+| Filter för Livsmedel och Butiksvaror: flera grupper eller kategorier, Mycket energi (minst 400 kcal per 100 g), Mycket protein (minst 15 g), Torrt (högst 15 g vatten, bara livsmedel), Kost och allergener, märke (varor), Bara favoriter och sortering | Finns (`?grupp=`, `?bra=`, `?favoriter=1`, `?ordning=`). Gränserna står i `src/moduler/mat/logik/naringsfilter.ts` |
 | Källor: Livsmedelsverket (CC BY 4.0) på en egen sida, eftersom vyerna för livsmedel inte visar källan. Påsarna visar sin källa i vyn | Finns (`/kallor`, länkad från sidfoten) |
 | Detaljvyn: en produkt, en sak i förrådet, en påse och ett av MinVandrings recept öppnas i samma vy, ett ark i mobil och en panel från höger på dator, där man kan bläddra mellan korten | Finns (`?produkt=`, `?sak=`, `?pase=`, `?recept=`). Produkter och påsar har inga bilder än, så de visar kategorins ikon |
 | Jämför två saker sida vid sida: två produkter av samma sort (från Utrustningskatalogen eller förrådets saker från katalogen) eller två påsar | Finns. Valet sparas i `sessionStorage` och visas i en list i Utrustningskatalogen, Mitt förråd och Matkatalogen. Jämförelsen öppnas med `?jamfor=1`. Logiken står i `src/moduler/jamfor/logik/jamfor.ts` |
@@ -56,7 +56,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Välj din ur katalogen: en rad utan sak öppnar katalogen i radens kategori, och valet sparas i Mitt förråd och på raden utan att man lämnar turen | Finns (`?valj=`) |
 | Planera och Packa: två lägen i turens packning. Packa visar bara det man själv ska packa, med stora rader, hur långt man har kommit och Visa kvar. Senaste läget sparas per tur på enheten, och från två dagar före till och med avresedagen öppnas Packa om man inte har valt Planera då | Finns (`?lage=packa`) |
 | Öppna packlistan utan nät: kommande turer man har öppnat sparas på telefonen med packlistan, deltagarna och vikterna. Hem och Mina turer visar vägen dit. Raderas vid utloggning, när turen är slut och när man inte längre är med. Alltid med sparas aldrig, bara antalet och summan | Finns |
-| Turen minns saken: ändras vikten, namnet eller storleken på en sak i Mitt förråd frågar appen "Uppdatera dina turer?", med de kommande turerna förvalda och vad som ändras i var och en. Tidigare turer ändras aldrig. Saken visar vilka turer den ligger i, och en borttagen sak säger var den ligger kvar. Bara man själv ser kopplingen | Finns |
+| Turen minns saken: ändras vikten, namnet eller storleken på en sak i Mitt förråd frågar appen "Uppdatera dina turer?", med de kommande turerna förvalda och vad som ändras i var och en. Tidigare turer ändras aldrig. Saken visar vilka turer den ligger i, och en borttagen sak säger var den ligger kvar. Bara man själv ser kopplingen. I en kopierad tur och en tur från en sparad packlista får ens egna saker förrådets namn, vikt och storlek direkt, utom det man har ändrat själv, och packlistan säger vad som uppdaterades | Finns |
 | Bocka av utan nät: bockarna ligger kvar på telefonen, också när appen stängs, och sparas när nätet är tillbaka. Raden "3 ändringar sparas när du är uppkopplad igen" syns så länge något väntar. Varje sak räknas en gång, och inte alls när man har bockat i och ur igen. Allt annat i packlistan är stängt utan nät | Finns |
 | Utskrivbar packlista | Senare |
 | Packlistor och mallar | Finns: Spara som packlista och Från packlista under Packlistor i turens packning, och under Packlistor en egen sida per packlista med vikt och rader att ändra, Ny packlista och Gör till min egen för startmallarna |
@@ -79,7 +79,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Inköpslista med ansvarig | Finns |
 | Turen som utskrift och PDF | Finns (`/tur/:id/utskrift`, länk på översikten och i turens huvud från sm): en daterad kopia med etapper och nätter, maten per dag med vem som bär och äter, kostbehoven som personerna har samtyckt till att visa, och vad var och en tar med med bockrutor och rader där vikt saknas |
 | Kcal, protein och matvikt per person och dag | Finns |
-| Kostbehov och allergier per deltagare, med samtycke | Finns |
+| Kostbehov och allergier per deltagare, med samtycke | Finns. Okänt innehåll och okända spår står alltid i matsedeln för den som inte tål allergenen, med (uppgift saknas). Varningarna gäller också Snacks och basvaror |
 | Varning när en påse inte passar någon i gruppen | Finns |
 | Fliken Mat: turens smala rad, Matsedel och Inköpslista med personvalet (en rullgardin: Hela gruppen eller en person, de andras rätter nedtonade) på samma rad, statusraden med måltider planerade och högst två saker och "+2 till", rutnät på dator och en dag i taget i mobil, den öppnade måltiden, vilka som äter bara när det avviker ("O, E", "3 av 4", "2 var"), Kostbehov och Summering ihopfällda | Finns |
 | Vem bär maten: ta, släpp och fördela rätterna, med matvikten per person och Hela turen för sig | Finns, i raden Vem bär maten under packlistan på fliken Packning |
@@ -128,6 +128,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Kontaktperson och hemkomst | Senare |
 | Nödinformation, 112 och täckning | Senare |
 | Lavinprognos för vinterturer | Idé |
+| Fellista till oss | Byggd, väntar på migreringen `20261229160000_appfel.sql`, hemligheten `FELLISTA_TILL` och att `skicka-mejl` publiceras om. Fel hos inloggade samlas utan vem det gällde och mejlas högst en gång om dagen |
 
 ## Karta och leder
 

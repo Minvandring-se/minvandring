@@ -447,6 +447,9 @@ export function LaggTill({
             </section>
           ))
         )}
+        {behov.some((b) => b.utan.length > 0) && (
+          <p className="text-sm text-muted-foreground">Här märks bara det som säkert inte passar. Läs alltid på förpackningen.</p>
+        )}
       </div>
     </Panel>
   )

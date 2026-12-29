@@ -1,9 +1,11 @@
-// Edge Function skicka-mejl: skickar mejl om notiser via Resend. Anropas av det schemalagda jobbet i databasen
+// Edge Function skicka-mejl: skickar mejl om notiser via Resend, och en gång om dagen fellistan till oss (kor_fellista,
+// med {"fellista": true} i anropet, till adresserna i hemligheten FELLISTA_TILL, med komma emellan). Anropas av det schemalagda jobbet i databasen
 // (public.kor_mejlko, varannan minut) med hemligheten CRON_HEMLIGHET. Publiceras med
 //   npx supabase functions deploy skicka-mejl --no-verify-jwt
 // eftersom jobbet skickar hemligheten och inte en inloggning. Hemligheterna läggs in i Supabase, aldrig i en fil:
-// RESEND_API_KEY, MEJL_FRAN och CRON_HEMLIGHET. SUPABASE_URL och SUPABASE_SERVICE_ROLE_KEY finns redan i funktionen.
+// RESEND_API_KEY, MEJL_FRAN, CRON_HEMLIGHET och FELLISTA_TILL. SUPABASE_URL och SUPABASE_SERVICE_ROLE_KEY finns redan i funktionen.
 // Service role används bara här på servern, aldrig i appen.
+import { fellistemejl, type Felrad } from './fellista.ts'
 import { mejlbar, resendMejl, type Konotis } from './mejl.ts'
 
 declare const Deno: {
@@ -37,13 +39,23 @@ async function rpc<T>(funktion: string, argument: Record<string, unknown>): Prom
   return (text ? JSON.parse(text) : null) as T
 }
 
-async function skicka(n: Konotis): Promise<boolean> {
+async function skicka(mejl: object): Promise<boolean> {
   const svar = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${env('RESEND_API_KEY')}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(resendMejl(n, env('MEJL_FRAN'))),
+    body: JSON.stringify(mejl),
   })
   return svar.ok
+}
+
+/** Mejlar felen som är nya sedan förra gången. Misslyckas det följer de med i morgon. */
+async function skickaFellistan(): Promise<Response> {
+  const rader = await rpc<Felrad[]>('fellista', {})
+  if (rader.length === 0) return Response.json({ fel: 0 })
+  const ok = await skicka(fellistemejl(rader, env('MEJL_FRAN'), env('FELLISTA_TILL'))).catch(() => false)
+  if (!ok) return Response.json({ fel: rader.length, skickat: false }, { status: 502 })
+  for (const r of rader) await rpc('fellista_mejlad', { rad: r.id, till: r.antal })
+  return Response.json({ fel: rader.length, skickat: true })
 }
 
 Deno.serve(async (req) => {
@@ -51,11 +63,14 @@ Deno.serve(async (req) => {
   const hemlighet = (req.headers.get('Authorization') ?? '').replace(/^Bearer /, '')
   if (!lika(hemlighet, env('CRON_HEMLIGHET'))) return new Response('Nekad', { status: 401 })
 
+  const uppdrag = (await req.json().catch(() => null)) as { fellista?: boolean } | null
+  if (uppdrag?.fellista === true) return skickaFellistan()
+
   const ko = await rpc<Konotis[]>('mejlko', { antal: 20 })
   let skickade = 0
   for (const n of ko) {
     // En sort utan mejltext markeras som misslyckad och slutar försökas efter tre gånger.
-    const ok = mejlbar(n.typ) ? await skicka(n).catch(() => false) : false
+    const ok = mejlbar(n.typ) ? await skicka(resendMejl(n, env('MEJL_FRAN'))).catch(() => false) : false
     await rpc('mejl_markera', { notis: n.id, ok })
     if (ok) skickade++
   }

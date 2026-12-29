@@ -1,8 +1,9 @@
-import { ChevronDown, ChevronRight, Pencil, Plus, Trash2, TriangleAlert, Users } from 'lucide-react'
+import { ChevronDown, ChevronRight, Pencil, Plus, Trash2, Users } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Atare, Barare } from '@/moduler/mat/komponenter/AtareOchBarare'
 import { Rattnamn } from '@/moduler/mat/komponenter/Rattnamn'
 import { Initial } from '@/moduler/mat/komponenter/Initial'
+import { Kostkort, Kostvarningar } from '@/moduler/mat/komponenter/Kostvarningar'
 import type { Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
 import { knappStil } from '@/components/ui/knappStil'
 import { ALLA_DELAR, atareFor, formateraKcal, kcalPer100g, orimligPortion, type Naring } from '@/moduler/mat/logik/mat'
@@ -135,10 +136,7 @@ export function Rattrad({
       {visaMarke && pase && <span className="block text-xs text-muted-foreground">{pase.marke}</span>}
       {kost && (
         // En reservdag visar inget i rost, så kosten står dämpad där.
-        <span className={cn('mt-0.5 flex items-start gap-1 text-xs font-medium', rad.dag < 0 ? 'text-muted-foreground' : 'text-accent-strong')}>
-          <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden />
-          <span className="min-w-0 wrap-anywhere">{kost}</span>
-        </span>
+        <Kostkort text={kost.text} dampad={rad.dag < 0 || kost.dampad} />
       )}
     </span>
   )
@@ -188,15 +186,7 @@ export function Rattrad({
         <div className="space-y-2 border-t border-border px-3 pt-2 pb-2.5">
           {markerad && <p className="sr-only">Markerad från statusraden.</p>}
           {pase && <p className="text-xs text-muted-foreground">{[pase.marke, pase.svenskt_namn && pase.namn, 'påse'].filter(Boolean).join(', ')}</p>}
-          {varningar.length > 0 && (
-            <ul className="space-y-0.5 text-sm">
-              {varningar.map((v) => (
-                <li key={v.text} className={v.okand ? 'text-muted-foreground' : 'font-medium text-accent-strong'}>
-                  {v.text}
-                </li>
-              ))}
-            </ul>
-          )}
+          <Kostvarningar varningar={varningar} />
           {portion && orimligPortion(portion) && <p className="text-sm font-medium text-accent-strong">Ovanligt stor portion. Kontrollera mängderna.</p>}
           <Vemrad etikett="Äter" varde={aterText} onAndra={kanAndra ? () => onVem(rader) : undefined} andraEtikett={`vem som äter ${ratt.namn}`} />
           <Vemrad etikett="Bär" varde={barare ?? 'Ingen bär än'} initial={initial} onAndra={kanAndra ? () => onVem(rader) : undefined} andraEtikett={`vem som bär ${ratt.namn}`} />

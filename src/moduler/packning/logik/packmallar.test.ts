@@ -214,6 +214,8 @@ describe('mallSomGruppensLista', () => {
     expect(r.rader).toEqual([expect.objectContaining({ id: 'id1', namn: 'Sovsäck', alla: true, bars_av: null, vikt_g: null, produkt_id: null, storlek: null, sortering: 1 })])
     expect(r.modeller).toEqual([{ packrad_id: 'id1', deltagare_id: 'jag', tur_id: 't1', packad: false, namn: 'Marmot Helium', vikt_g: 960, produkt_id: 'p1' }])
     expect(r.kopplingar).toEqual([{ packrad_id: 'id1', tur_id: 't1', sak_id: 's1' }])
+    const kopierad = { vikt_g: 960, storlek: 'L' }
+    expect(lista([rad({ id: 'a', sak_id: 's1', kopierad })]).kopplingar).toEqual([{ packrad_id: expect.any(String), tur_id: 't1', sak_id: 's1', kopierad }])
   })
 
   it('det gemensamma bär ingen och behåller sitt namn och sin vikt', () => {
