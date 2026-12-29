@@ -9,7 +9,7 @@ import { useTur } from '@/moduler/turer/komponenter/turKontext'
 import { useEtapper } from '@/moduler/turer/hookar/useEtapper'
 import { Del, Etapper } from '@/moduler/turer/sidor/TurUtskrift'
 import { etappdagar } from '@/moduler/turer/logik/etapper'
-import { LARMTID, larmdag } from '@/moduler/turer/logik/fardplan'
+import { LARMTID, larm as raknaLarm } from '@/moduler/turer/logik/fardplan'
 import { useLedlinjer } from '@/moduler/turer/hookar/useLedplan'
 import { allaDagslinjer, dagslinjer } from '@/moduler/turer/logik/karta'
 import { turdelAdress } from '@/moduler/turer/logik/turdelar'
@@ -37,7 +37,7 @@ export function TurFardplan() {
   const { tur, deltagare } = useTur()
   const etapper = useEtapper(tur.id)
   const [nu] = useState(() => new Date())
-  const larm = larmdag(tur.hemkomst)
+  const larm = raknaLarm(tur.hemkomst, tur.reservdagar)
   const rader = etapper.lage.lage === 'klar' ? etapper.lage.etapper : null
   const etappDagarna = useMemo(() => (rader ? etappdagar(tur.dagar, rader) : []), [tur.dagar, rader])
   const linjer = allaDagslinjer(dagslinjer(etappDagarna), useLedlinjer(etappDagarna))
@@ -74,16 +74,33 @@ export function TurFardplan() {
           <dd>{datumText(tur.avresa) || 'Inte bestämd'}</dd>
           <dt className="text-muted-foreground">Planerad hemkomst</dt>
           <dd>{datumText(tur.hemkomst) || 'Inte bestämd'}</dd>
+          {tur.reservdagar > 0 && (
+            <>
+              <dt className="text-muted-foreground">Reservdagar</dt>
+              <dd>{tur.reservdagar}, om vädret eller något annat gör oss sena</dd>
+              {larm && (
+                <>
+                  <dt className="text-muted-foreground">Senaste hemkomst</dt>
+                  <dd>{larm.senastHemma}</dd>
+                </>
+              )}
+            </>
+          )}
         </dl>
         {larm ? (
           <p className="font-semibold">
-            Har ni inte hört av oss senast {larm} kl. {LARMTID}: ring 112, säg att vi är försenade på en vandring och läs upp färdplanen.
+            Har ni inte hört av oss senast {larm.larmdag} kl. {LARMTID}: ring 112, säg att vi är försenade på en vandring och läs upp färdplanen.
           </p>
         ) : (
           <>
-            <p className="font-semibold">Har ni inte hört av oss efter planerad hemkomst: ring 112, säg att vi är försenade på en vandring och läs upp färdplanen.</p>
+            <p className="font-semibold">Har ni inte hört av oss efter {tur.reservdagar > 0 ? 'planerad hemkomst och reservdagarna' : 'planerad hemkomst'}: ring 112, säg att vi är försenade på en vandring och läs upp färdplanen.</p>
             <Fyllrad etikett="Ring 112 om vi inte hört av oss senast:" />
           </>
+        )}
+        {larm && tur.reservdagar > 0 && (
+          <p className="text-sm text-muted-foreground print:hidden">
+            Larmet är dagen efter planerad hemkomst och reservdagarna. Är reservdagarna redan inräknade i er hemkomst blir larmet för sent. Ändra då hemkomsten till dagen ni är hemma om ni inte använder dem.
+          </p>
         )}
       </section>
 
