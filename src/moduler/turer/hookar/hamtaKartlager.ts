@@ -1,3 +1,5 @@
+import { arHojdfil, hojdfil, type Hojdfil } from '@/moduler/turer/logik/ledhojd'
+import { arNatfil, type Natfil } from '@/moduler/turer/logik/lednat'
 import { arLagerfil, arLagerindex, arLedlista, type Lagerfil, type Ledpost } from '@/moduler/turer/logik/kartlager'
 
 // Filerna i public/osm. Varje fil hämtas en gång per sidladdning. Ett fel sparas inte, så att filen hämtas igen nästa
@@ -34,5 +36,19 @@ export async function hamtaLeder(): Promise<Ledpost[]> {
 export async function hamtaRuta(namn: string): Promise<Lagerfil> {
   const fil = await hamta(`rutor/${namn}.json`)
   if (!arLagerfil(fil)) throw new Error('Kartlagret har fel form')
+  return fil
+}
+
+/** Höjderna och båtarna för lederna i en ruta. */
+export async function hamtaNatfil(namn: string): Promise<Natfil> {
+  const fil = await hamta(`nat/${namn}.json`)
+  if (!arNatfil(fil)) throw new Error('Höjderna har fel form')
+  return fil
+}
+
+/** Höjderna längs en led. Alla leder har inte höjder, och då blir det ett fel. */
+export async function hamtaHojder(led: string): Promise<Hojdfil> {
+  const fil = await hamta(`hojd/${hojdfil(led)}`)
+  if (!arHojdfil(fil) || fil.led !== led) throw new Error('Höjderna har fel form')
   return fil
 }

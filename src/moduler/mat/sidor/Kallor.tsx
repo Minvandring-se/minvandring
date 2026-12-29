@@ -16,7 +16,7 @@ function Extern({ href, children }: { href: string; children: ReactNode }) {
 
 /**
  * Källor: Livsmedelsverkets livsmedelsdatabas, som licensen CC BY 4.0 kräver att vi anger, OpenStreetMap för kartans
- * leder och platser (ODbL) och vikterna för de vanliga ingredienserna. Vyerna för livsmedel visar ingen källa, så den står här. Påsarna visar sin källa i vyn.
+ * leder och platser (ODbL), Copernicus för höjderna och vikterna för de vanliga ingredienserna. Vyerna för livsmedel visar ingen källa, så den står här. Påsarna visar sin källa i vyn.
  */
 export function Kallor() {
   useSidtitel('Källor')
@@ -51,6 +51,30 @@ export function Kallor() {
           </li>
           <li>
             <Extern href="https://github.com/Minvandring-se/minvandring/blob/main/docs/kartlager.md">Så gör vi utdraget</Extern>
+          </li>
+        </ul>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-xl">Höjder och terrängkartan</h2>
+        <p>
+          Höjdkurvorna, höjdmetrarna och terrängkartan är uträknade ur Copernicus höjdmodell, som har ett värde ungefär var 30:e meter. Höjdmetrarna är
+          ungefärliga. Texterna om ledernas delar har vi skrivit själva efter STF:s sidor om lederna.
+        </p>
+        <p lang="en" className="text-sm text-muted-foreground">
+          Produced using Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union
+          and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of
+          the Copernicus WorldDEM-30.
+        </p>
+        <ul className="space-y-0.5">
+          <li>
+            <Extern href="https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM">Copernicus höjdmodell</Extern>
+          </li>
+          <li>
+            <Extern href="https://www.svenskaturistforeningen.se/guider-tips/leder/padjelantaleden/">STF om Padjelantaleden</Extern>
+          </li>
+          <li>
+            <Extern href="https://www.svenskaturistforeningen.se/guider-tips/leder/kungsleden/">STF om Kungsleden</Extern>
           </li>
         </ul>
       </section>

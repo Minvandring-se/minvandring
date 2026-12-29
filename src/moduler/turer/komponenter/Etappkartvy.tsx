@@ -1,0 +1,554 @@
+import L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
+import { Layers } from 'lucide-react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { IkonKnapp } from '@/components/ui/ikonKnapp'
+import { visaTerrang } from '@/moduler/turer/komponenter/terranglager'
+import { namnsidor } from '@/moduler/turer/logik/etappvy'
+import { avstandKm, forvaldKalla, kartkallor, omrade, type Dagslinje, type Punkt } from '@/moduler/turer/logik/karta'
+import { ikonDom } from '@/components/ikoner/ikonDom'
+import { LAGERIKONER } from '@/moduler/turer/komponenter/lagerikoner'
+import { cn } from '@/lib/utils'
+
+const OSM = 'Leden © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+const COPERNICUS = 'Höjder <a href="/kallor">Copernicus</a>'
+
+/** Så lång tid tar det att rita upp leden, flyga till en dag och rita dagen, i ms. */
+const OPPNA_MS = 2300
+const FLYG_MS = 850
+const DAG_MS = 700
+/** Så nära en linje räknas ett tryck som ett tryck på dagen, i px. */
+const TRAFF_PX = 22
+/** Så långt drar man med fingret för att byta dag, i px. */
+const SVEP_PX = 50
+
+const latlng = ([lng, lat]: Punkt): L.LatLngTuple => [lat, lng]
+const xy = ({ x, y }: L.Point) => ({ x, y })
+const mjuk = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
+/** Samma kurva som Leaflets egen zoom, cubic-bezier(0, 0, 0.25, 1). */
+function zoomkurva(x: number): number {
+  let [a, b] = [0, 1]
+  for (let i = 0; i < 20; i++) {
+    const s = (a + b) / 2
+    if (0.75 * s * s * (1 - s) + s ** 3 < x) a = s
+    else b = s
+  }
+  return 3 * a * a * (1 - a) + a ** 3
+}
+
+const arLugn = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+interface Bild {
+  linjer: readonly Dagslinje[]
+  vald: number | null
+  prick: Punkt | null
+  forhand: Forhand | null
+  /** Hur mycket av leden och av den valda dagen som är ritad, 0 till 1. */
+  ritat: number
+  dag: number
+}
+
+/** Ett byte av stuga som visas innan det sparas: dagen och nästa dag som de blir. */
+interface Forhand {
+  id: string
+  dag: readonly Punkt[]
+  nasta: readonly Punkt[] | null
+}
+
+/**
+ * Kartan i etappvyn. Leden ritas upp när den öppnas, varje dag har en siffra där den slutar, och ett tryck på en dag
+ * flyttar kartan dit och ritar dagen i hjortron. Terrängkartan visas från början, och den detaljerade går att välja.
+ * Med ett finger rullar man sidan eller sveper till nästa dag, och med två zoomar man. Laddas bara när den visas.
+ */
+export function Etappkartvy({
+  linjer,
+  vald,
+  onVald,
+  prick = null,
+  namn,
+  start,
+  forslag = null,
+  forhand = null,
+  onForslag,
+  className,
+}: {
+  linjer: readonly Dagslinje[]
+  /** Dagen som är vald, eller null för hela turen. */
+  vald: number | null
+  onVald: (dag: number | null) => void
+  /** Punkten man pekar på i höjdkurvan. */
+  prick?: Punkt | null
+  /** Platsen där dagen slutar. */
+  namn: (dag: number) => string | null
+  /** Platsen där turen börjar. */
+  start: string | null
+  /** Stugorna man kan byta till, medan man byter. null annars. */
+  forslag?: readonly { id: string; ort: string; punkt: Punkt }[] | null
+  forhand?: Forhand | null
+  onForslag?: (id: string) => void
+  className?: string
+}) {
+  const behallare = useRef<HTMLDivElement>(null)
+  const duk = useRef<HTMLCanvasElement | null>(null)
+  const karta = useRef<L.Map | null>(null)
+  const markor = useRef<{ dag: number; el: HTMLElement; punkt: Punkt }[]>([])
+  const stugor = useRef<{ id: string; el: HTMLElement; punkt: Punkt }[]>([])
+  const bild = useRef<Bild>({ linjer, vald: null, prick: null, forhand: null, ritat: 0, dag: 1 })
+  /** En pågående zoom i Leaflet: vyn den går till och hur långt den har kommit. */
+  const zoomar = useRef<{ mitt: L.LatLng; zoom: number; t: number } | null>(null)
+  const kor = useRef(0)
+  const [detaljerad, setDetaljerad] = useState(false)
+  const [fel, setFel] = useState(false)
+  const [kalla] = useState(() => forvaldKalla(kartkallor(import.meta.env.VITE_THUNDERFOREST_KEY), linjer.map((l) => l.linje)))
+
+  /** Var en punkt syns i rutan, också mitt i en zoom. */
+  function plats(k: L.Map, p: Punkt): L.Point {
+    const nu = k.latLngToContainerPoint(latlng(p))
+    const z = zoomar.current
+    if (!z) return nu
+    const sen = k.project(latlng(p), z.zoom).subtract(k.project(z.mitt, z.zoom)).add(k.getSize().divideBy(2))
+    return nu.add(sen.subtract(nu).multiplyBy(z.t))
+  }
+
+  function rita() {
+    const k = karta.current
+    const c = duk.current
+    const g = c?.getContext('2d')
+    if (!k || !c || !g) return
+    const { x: b, y: h } = k.getSize()
+    const tathet = Math.min(window.devicePixelRatio || 1, 2)
+    if (c.width !== Math.round(b * tathet) || c.height !== Math.round(h * tathet)) {
+      c.width = Math.round(b * tathet)
+      c.height = Math.round(h * tathet)
+    }
+    c.style.width = `${b}px`
+    c.style.height = `${h}px`
+    // Duken ligger i kartans lager, under siffrorna, men täcker alltid hela rutan.
+    L.DomUtil.setPosition(c, k.containerPointToLayerPoint([0, 0]))
+    g.setTransform(tathet, 0, 0, tathet, 0, 0)
+    g.clearRect(0, 0, b, h)
+    g.lineJoin = g.lineCap = 'round'
+    const stil = getComputedStyle(c)
+    const [led, kant, dagfarg, bla] = ['--color-etapp-led', '--color-etapp-kant', '--color-hjortron', '--color-etapp-prick'].map((n) => stil.getPropertyValue(n))
+    const { linjer, vald, prick, forhand, ritat, dag } = bild.current
+    const antal = linjer.reduce((s, l) => s + l.linje.length, 0)
+    const drag = (linje: readonly Punkt[], andel: number, bredd: number, farg: string, styrka = 1, streck: number[] = []) => {
+      const slut = andel * (linje.length - 1)
+      if (slut <= 0) return
+      g.beginPath()
+      let forra: L.Point | null = null
+      for (let i = 0; i <= Math.floor(slut); i++) {
+        const p = plats(k, linje[i])
+        // Punkter som ligger tätare än en pixel syns inte, och en lång led har tusentals.
+        if (forra && i < Math.floor(slut) && Math.abs(p.x - forra.x) + Math.abs(p.y - forra.y) < 1.2) continue
+        if (forra) g.lineTo(p.x, p.y)
+        else g.moveTo(p.x, p.y)
+        forra = p
+      }
+      const i = Math.floor(slut)
+      if (slut > i) {
+        const [p, q] = [plats(k, linje[i]), plats(k, linje[i + 1])]
+        g.lineTo(p.x + (q.x - p.x) * (slut - i), p.y + (q.y - p.y) * (slut - i))
+      }
+      g.setLineDash(streck)
+      g.lineWidth = bredd
+      g.strokeStyle = farg
+      g.globalAlpha = styrka
+      g.stroke()
+      g.globalAlpha = 1
+      g.setLineDash([])
+    }
+    const allt = (bredd: number, farg: string, styrka: number, streck?: number[]) => {
+      let fore = 0
+      for (const { linje } of linjer) {
+        drag(linje, Math.min(1, Math.max(0, (ritat * antal - fore) / linje.length)), bredd, farg, styrka, streck)
+        fore += linje.length
+      }
+    }
+    allt(9, kant, forhand ? 0.5 : 0.85)
+    allt(4.5, led, vald === null ? 1 : forhand ? 0.35 : 0.55, [10, 8])
+    const valdLinje = linjer.find((l) => l.dag.dag === vald)
+    if (forhand) {
+      if (forhand.nasta) {
+        drag(forhand.nasta, 1, 10, kant)
+        drag(forhand.nasta, dag, 5, dagfarg, 1, [2, 9])
+      }
+      drag(forhand.dag, 1, 13, kant)
+      drag(forhand.dag, dag, 8, dagfarg)
+    } else if (valdLinje) {
+      drag(valdLinje.linje, 1, 13, kant)
+      drag(valdLinje.linje, dag, 8, dagfarg)
+    }
+    if (prick) {
+      const p = plats(k, prick)
+      for (const [r, f] of [
+        [12, kant],
+        [9, bla],
+        [4, dagfarg],
+      ] as const) {
+        g.beginPath()
+        g.arc(p.x, p.y, r, 0, 7)
+        g.fillStyle = f
+        g.fill()
+      }
+    }
+    let fore = 0
+    const slutAndel = new Map<number, number>()
+    for (const l of linjer) {
+      fore += l.linje.length
+      slutAndel.set(l.dag.dag, (fore - 1) / antal)
+    }
+    const valdIndex = linjer.findIndex((l) => l.dag.dag === vald)
+    const forraDag = valdIndex > 0 ? linjer[valdIndex - 1].dag.dag : 0
+    for (const { dag, el } of markor.current) {
+      el.classList.toggle('inne', ritat >= (dag === 0 ? 0 : (slutAndel.get(dag) ?? 0)) - 0.001)
+      el.classList.toggle('vald', dag !== 0 && dag === vald)
+      el.classList.toggle('dov', valdLinje !== undefined && (dag !== vald || !!forhand) && dag !== forraDag)
+    }
+    for (const { id, el } of stugor.current) {
+      el.classList.toggle('vald', id === forhand?.id)
+      el.classList.toggle('dov', !!forhand && id !== forhand.id)
+    }
+  }
+
+  /** Lägger platsnamnen på den sida av siffrorna där de får plats. */
+  function placeraNamn() {
+    const k = karta.current
+    if (!k) return
+    const px = (p: Punkt) => k.latLngToContainerPoint(latlng(p))
+    const alla = [...markor.current, ...stugor.current]
+    const namnen = alla.map(({ el }) => el.querySelector('b'))
+    const { x: b } = k.getSize()
+    const sidor = namnsidor(
+      [
+        // Slutar en dag vid en stuga man kan byta till står namnet bara en gång.
+        ...alla.map(({ punkt }, i) => ({ ...xy(px(punkt)), bredd: i < markor.current.length && stugor.current.some((s) => avstandKm(s.punkt, punkt) < 1) ? 0 : (namnen[i]?.offsetWidth ?? 0) })),
+        // Knapparna uppe till höger är också upptagna.
+        ...[25, 60, 95, 130].map((y) => ({ x: b - 34, y, bredd: 0 })),
+      ],
+      bild.current.linjer.flatMap((l) => l.linje.map(px)),
+      b,
+    )
+    namnen.forEach((b, i) => {
+      if (b) b.className = sidor[i] ?? 'dold'
+    })
+  }
+
+  /** Kör en animation, och avbryter den som pågår. */
+  function animera(ms: number, steg: (t: number) => void, vanta = 0) {
+    const nr = ++kor.current
+    const t0 = performance.now() + vanta
+    const ruta = (nu: number) => {
+      if (nr !== kor.current || !karta.current) return
+      const t = arLugn() ? 1 : Math.min(1, Math.max(0, (nu - t0) / ms))
+      steg(t)
+      rita()
+      if (t < 1) requestAnimationFrame(ruta)
+    }
+    requestAnimationFrame(ruta)
+  }
+
+  function ram(dag: number | null): L.LatLngBoundsExpression | null {
+    const egen = bild.current.linjer.find((l) => l.dag.dag === dag)
+    if (forhand) return omrade([forhand.dag, forhand.nasta ?? []])
+    if (forslag && egen) return omrade([egen.linje, forslag.map((f) => f.punkt)])
+    return omrade(egen ? [egen.linje] : bild.current.linjer.map((l) => l.linje))
+  }
+
+  /** Luften runt leden, så att siffror och platsnamn får plats. Panelen täcker de nedersta pixlarna i mobil. */
+  function luft(k: L.Map, dag: number | null): L.FitBoundsOptions {
+    const { x: b } = k.getSize()
+    const bred = b > 500
+    const sida = Math.min(b * 0.28, bred ? 90 : dag === null ? 70 : 62)
+    return { paddingTopLeft: [sida, bred ? 56 : dag === null ? 40 : 72], paddingBottomRight: [sida, bred ? 56 : 64], maxZoom: dag === null ? 11 : 12.5 }
+  }
+
+  const valj = useEffectEvent((dag: number | null) => onVald(dag))
+  const valjStuga = useEffectEvent((id: string) => onForslag?.(id))
+  const foreslar = useEffectEvent(() => forslag !== null)
+  const bladdra = useEffectEvent((steg: 1 | -1) => {
+    // Ett svep mitt i ett byte av stuga skulle stänga det.
+    if (forslag) return
+    const i = linjer.findIndex((l) => l.dag.dag === vald)
+    const nasta = i >= 0 ? linjer[i + steg] : undefined
+    if (nasta) onVald(nasta.dag.dag)
+  })
+  const ritaOm = useEffectEvent(rita)
+  const placeraOm = useEffectEvent(placeraNamn)
+  const foljStorlek = useEffectEvent((k: L.Map) => {
+    k.invalidateSize({ animate: false })
+    const r = ram(bild.current.vald)
+    if (r) k.fitBounds(r, { ...luft(k, bild.current.vald), animate: false })
+    rita()
+  })
+  const oppna = useEffectEvent((k: L.Map) => {
+    const r = ram(vald)
+    if (r) k.fitBounds(r, { ...luft(k, vald), animate: false })
+    bild.current = { ...bild.current, vald, ritat: vald === null ? 0 : 1, dag: 0 }
+    animera(vald === null ? OPPNA_MS : DAG_MS, (t) => {
+      if (bild.current.vald === null) bild.current.ritat = mjuk(t)
+      else bild.current.dag = mjuk(t)
+    }, 250)
+  })
+
+  // Kartan skapas en gång.
+  useEffect(() => {
+    const el = behallare.current
+    if (!el) return
+    const finger = window.matchMedia('(pointer: coarse)').matches
+    const k = L.map(el, {
+      center: [65.5, 15.5],
+      zoom: 5,
+      zoomSnap: 0.05,
+      zoomDelta: 1,
+      dragging: !finger,
+      keyboard: false,
+      zoomControl: false,
+      attributionControl: false,
+      fadeAnimation: !arLugn(),
+      zoomAnimation: !arLugn(),
+      markerZoomAnimation: !arLugn(),
+    })
+    L.control.attribution({ position: 'bottomright', prefix: false }).addTo(k)
+    L.control.zoom({ position: 'topright', zoomInTitle: 'Zooma in', zoomOutTitle: 'Zooma ut' }).addTo(k)
+    const lager = k.createPane('etapper')
+    lager.style.zIndex = '450'
+    lager.style.pointerEvents = 'none'
+    const c = document.createElement('canvas')
+    c.setAttribute('aria-hidden', 'true')
+    lager.append(c)
+    duk.current = c
+    karta.current = k
+    oppna(k)
+
+    k.on('move zoom viewreset resize', () => ritaOm())
+    k.on('moveend', () => placeraOm())
+    k.on('zoomanim', (e: L.ZoomAnimEvent) => {
+      const z = { mitt: e.center, zoom: e.zoom, t: 0 }
+      zoomar.current = z
+      const t0 = performance.now()
+      const ruta = (nu: number) => {
+        if (zoomar.current !== z) return
+        z.t = zoomkurva(Math.min(1, Math.max(0, (nu - t0) / 250)))
+        ritaOm()
+        requestAnimationFrame(ruta)
+      }
+      requestAnimationFrame(ruta)
+    })
+    k.on('zoomend', () => {
+      zoomar.current = null
+      ritaOm()
+    })
+
+    /** Dagen vars linje ligger närmast ett tryck, om den ligger nära nog. */
+    const narmast = (p: L.Point): number | null => {
+      let bast: number | null = null
+      let kort = TRAFF_PX
+      for (const l of bild.current.linjer)
+        for (const punkt of l.linje) {
+          const d = k.latLngToContainerPoint(latlng(punkt)).distanceTo(p)
+          if (d < kort) [kort, bast] = [d, l.dag.dag]
+        }
+      return bast
+    }
+    k.on('click', (e: L.LeafletMouseEvent) => {
+      const dag = foreslar() ? null : narmast(e.containerPoint)
+      if (dag !== null) valj(dag)
+    })
+    k.on('mousemove', (e: L.LeafletMouseEvent) => el.classList.toggle('over-led', narmast(e.containerPoint) !== null))
+
+    // Scrollhjulet rullar sidan. Med Ctrl, eller två fingrar på styrplattan, zoomar det kartan.
+    const hjul = (e: WheelEvent) => {
+      if (!e.ctrlKey) e.stopPropagation()
+    }
+    el.addEventListener('wheel', hjul, { capture: true, passive: true })
+
+    // Ett svep åt sidan med ett finger byter dag.
+    let fran: { x: number; y: number } | null = null
+    const ner = (e: TouchEvent) => {
+      fran = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null
+    }
+    const upp = (e: TouchEvent) => {
+      if (!fran || bild.current.vald === null) return
+      const [dx, dy] = [e.changedTouches[0].clientX - fran.x, e.changedTouches[0].clientY - fran.y]
+      fran = null
+      if (Math.abs(dx) > SVEP_PX && Math.abs(dx) > Math.abs(dy) * 1.5) bladdra(dx < 0 ? 1 : -1)
+    }
+    el.addEventListener('touchstart', ner, { passive: true })
+    el.addEventListener('touchend', upp, { passive: true })
+
+    let bredd = el.clientWidth
+    const storlek = new ResizeObserver(() => {
+      if (el.clientWidth === bredd) return
+      bredd = el.clientWidth
+      foljStorlek(k)
+    })
+    storlek.observe(el)
+    // Linjerna följer med när läget byts mellan ljust och mörkt.
+    const tema = new MutationObserver(() => ritaOm())
+    tema.observe(document.documentElement, { attributes: true, attributeFilter: ['data-tema'] })
+    return () => {
+      zoomar.current = null
+      storlek.disconnect()
+      tema.disconnect()
+      el.removeEventListener('wheel', hjul, { capture: true })
+      el.removeEventListener('touchstart', ner)
+      el.removeEventListener('touchend', upp)
+      k.stop()
+      k.remove()
+      karta.current = null
+      duk.current = null
+    }
+  }, [])
+
+  // Kartbilden.
+  useEffect(() => {
+    const k = karta.current
+    if (!k) return
+    setFel(false)
+    const medOsm = linjer.some((l) => l.efterLed)
+    const text = [medOsm && !(detaljerad && kalla.attribution.includes('openstreetmap.org')) ? OSM : null, detaljerad ? kalla.attribution : COPERNICUS].filter((t) => t !== null)
+    for (const t of text) k.attributionControl.addAttribution(t)
+    let bort: () => void
+    if (detaljerad) {
+      let laddade = 0
+      let missade = 0
+      const lager = L.tileLayer(kalla.url, { maxZoom: kalla.maxZoom, referrerPolicy: 'origin' })
+      lager.on('tileload', () => laddade++)
+      lager.on('tileerror', () => {
+        if (++missade >= 4 && laddade === 0) setFel(true)
+      })
+      lager.addTo(k)
+      bort = () => lager.remove()
+    } else bort = visaTerrang(k, () => setFel(true))
+    return () => {
+      bort()
+      for (const t of text) k.attributionControl?.removeAttribution(t)
+    }
+  }, [detaljerad, kalla, linjer])
+
+  // Siffrorna där dagarna slutar, och ringen där turen börjar.
+  useEffect(() => {
+    const k = karta.current
+    if (!k || linjer.length === 0) return
+    bild.current.linjer = linjer
+    const lista = [{ dag: 0, punkt: linjer[0].linje[0], text: start }, ...linjer.map((l) => ({ dag: l.dag.dag, punkt: l.linje[l.linje.length - 1], text: namn(l.dag.dag) }))]
+    const grupp = L.layerGroup().addTo(k)
+    markor.current = lista.map(({ dag, punkt, text }) => {
+      const siffra = document.createElement('i')
+      if (dag > 0) siffra.textContent = String(dag)
+      const innehall = document.createElement('div')
+      innehall.append(siffra)
+      if (text) {
+        const b = document.createElement('b')
+        b.textContent = text
+        innehall.append(b)
+      }
+      const m = L.marker(latlng(punkt), {
+        icon: L.divIcon({ className: cn('etappmarke', dag === 0 && 'start'), html: innehall, iconSize: [44, 44] }),
+        keyboard: true,
+        riseOnHover: true,
+        zIndexOffset: dag === 0 ? -500 : dag * 10,
+      })
+        .on('click', () => valj(dag === 0 ? linjer[0].dag.dag : dag))
+        .addTo(grupp)
+      const el = m.getElement()!
+      el.setAttribute('aria-label', dag === 0 ? `Start${text ? ` i ${text}` : ''}. Visa dag ${linjer[0].dag.dag}` : `Visa dag ${dag}${text ? `, till ${text}` : ''}`)
+      return { dag, el, punkt }
+    })
+    placeraOm()
+    ritaOm()
+    return () => {
+      grupp.remove()
+      markor.current = []
+    }
+  }, [linjer, namn, start])
+
+  // Stugorna man kan byta till.
+  useEffect(() => {
+    const k = karta.current
+    if (!k || !forslag) return
+    const grupp = L.layerGroup().addTo(k)
+    stugor.current = forslag.map(({ id, ort, punkt }) => {
+      const siffra = document.createElement('i')
+      siffra.append(ikonDom(LAGERIKONER.stugor, 18))
+      const b = document.createElement('b')
+      b.textContent = ort
+      const innehall = document.createElement('div')
+      innehall.append(siffra, b)
+      const m = L.marker(latlng(punkt), { icon: L.divIcon({ className: 'etappmarke stuga inne', html: innehall, iconSize: [44, 44] }), keyboard: true, riseOnHover: true, zIndexOffset: 1000 })
+        .on('click', () => valjStuga(id))
+        .addTo(grupp)
+      const el = m.getElement()!
+      el.setAttribute('aria-label', `Visa vägen till ${ort}`)
+      return { id, el, punkt }
+    })
+    placeraOm()
+    ritaOm()
+    return () => {
+      grupp.remove()
+      stugor.current = []
+    }
+  }, [forslag])
+
+  // En ny dag eller stuga är vald, eller så har etapperna ändrats: kartan flyger dit och dagen ritas.
+  const flyg = useEffectEvent(() => {
+    const k = karta.current
+    if (!k) return
+    // Har hela turen fått en ny väg, till exempel åt andra hållet, ritas den upp från början.
+    const ritaUpp = vald === null && bild.current.vald === null
+    bild.current = { ...bild.current, vald, forhand, prick: null, ritat: ritaUpp ? 0 : 1, dag: 0 }
+    const r = ram(vald)
+    if (r) {
+      const val = luft(k, vald)
+      if (arLugn()) k.fitBounds(r, { ...val, animate: false })
+      else k.flyToBounds(r, { ...val, duration: FLYG_MS / 1000, easeLinearity: 0.35 })
+    }
+    if (ritaUpp) animera(OPPNA_MS, (t) => (bild.current.ritat = mjuk(t)))
+    else animera(DAG_MS, (t) => (bild.current.dag = mjuk(t)), FLYG_MS * 0.55)
+  })
+  const mal = [vald, forslag?.map((f) => f.id).join(), forhand?.id, ...linjer.map((l) => `${l.linje.length} ${l.linje[0]}`)].join('|')
+  const forraMal = useRef(mal)
+  useEffect(() => {
+    if (forraMal.current === mal) return
+    forraMal.current = mal
+    flyg()
+  }, [mal])
+
+  useEffect(() => {
+    bild.current.prick = prick
+    ritaOm()
+  }, [prick])
+
+  return (
+    <div className={cn('relative isolate overflow-hidden bg-terrang-mark', className)}>
+      <div role="region" aria-label="Karta över etapperna" className="absolute inset-0">
+        {/* Leaflet lägger egna klasser på rutan, så den har en fast className som React aldrig skriver om. */}
+        <div ref={behallare} className="etappkarta absolute inset-0" />
+      </div>
+      <Button
+        variant="outline"
+        onClick={() => onVald(null)}
+        inert={vald === null}
+        className={cn('absolute top-3 left-3 z-[1000] border-transparent font-semibold shadow-soft transition-all duration-300 motion-reduce:transition-none', vald === null && 'pointer-events-none -translate-y-3 opacity-0')}
+      >
+        Hela turen
+      </Button>
+      <IkonKnapp
+        yta="paBild"
+        etikett={detaljerad ? 'Visa terrängkartan' : 'Visa den detaljerade kartan'}
+        title={detaljerad ? 'Terrängkartan' : 'Detaljerad karta'}
+        className="absolute top-[6.75rem] right-2.5 z-[1000] rounded-knapp"
+        onClick={() => setDetaljerad((d) => !d)}
+      >
+        <Layers className="size-5" aria-hidden />
+      </IkonKnapp>
+      {fel && (
+        <p role="status" className="absolute inset-x-3 bottom-12 z-[1000] rounded-knapp bg-card p-3 text-sm font-semibold text-accent-strong shadow-soft">
+          Kartbilden går inte att hämta just nu. Leden och dagarna fungerar ändå.
+        </p>
+      )}
+    </div>
+  )
+}

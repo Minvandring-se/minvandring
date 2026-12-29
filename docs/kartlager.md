@@ -50,7 +50,41 @@ Appen räknar fram en leds väg ur filerna när man trycker på Planera efter le
 
 Jämfört 2026-12-28: Kungsleden mot STF och Padjelantaleden mot Länsstyrelsen Norrbotten, etapp för etapp. Kartan ger oftast någon kilometer kortare än källorna. Höga Kusten-leden är 136 km på kartan och 129 km enligt Höga Kusten Turism, och Södra Kungsleden 346 km mot ungefär 350 km. För de två är bara hela längden jämförd.
 
+## Byta stuga och vända turen
+
+I etappvyn byter man stugan där en dag slutar (`src/moduler/turer/logik/bytstuga.ts`). Då läggs alla leder i rutorna runt dagen ihop till ett nät (`lednat.ts`), och vägen är den kortaste längs markerade leder, också när den byter led på vägen. Så går det att gå via Kutjaure i stället för Kisuris på Padjelantaleden.
+
+- Ligger båda platserna på en led som turen följer går vägen längs den, så att båtar och texter ur `ledfakta.ts` följer med.
+- Bitar som går minst 300 m över vatten är båtar och räknas aldrig som väg. De hittas i höjdmodellen.
+- Stugor inom 35 km längs lederna föreslås, men aldrig raststugor och rastskydd.
+- I turen sparas som förut bara namn, km, boende och en led. Kartan hittar vägen igen ur namnen, om kilometrarna stämmer.
+- Texter om sträckor som inte följer en led hela vägen står i `STUGTEXTER` i `ledfakta.ts`.
+
+Jämfört 2026-12-29: Låddejåhkå till Kutjaure blir 17,0 km (Naturkartan 17,0 och ut.no 17,2) och Kutjaure till Vaisaluokta 17,0 km (Naturkartan 18,0 och ut.no 15,3). Höjdmetrarna blir ungefär 240 och 300 mot 319 och 347 på ut.no, så de är ungefärliga.
+
+## Höjderna och terrängkartan
+
+Höjdkurvorna i etappvyn ligger i `public/osm/hojd`, en fil per led som går att dela på dagar, med höjden var 100:e meter. Höjderna för alla leder i nätet ligger i `public/osm/nat`, en fil per ruta med samma ordning på linjerna som i `rutor`. Terrängkartan ligger i `public/terrang`: gråskala i 512 px, hela Sverige och Norge till zoom 8 och runt lederna på zoom 9, tillsammans ungefär 15 MB. Appen färgar den med `--color-terrang-*` i `src/index.css`, så nya färger kräver inga nya filer. Allt är uträknat ur Copernicus DEM GLO-30, och appen hämtar aldrig något därifrån.
+
+Gör om dem efter `npm run kartlager`. Annars visas ingen höjdkurva för en led vars längd har ändrats:
+
+```
+pip install numpy scipy pillow tifffile imagecodecs
+npm run ledhojder -- punkter <mapp>
+python scripts/terrang/terrang.py <mapp>
+npm run ledhojder -- skriv <mapp>
+```
+
+Mappen ska ligga utanför repot och behöver ungefär 8 GB. Det tar runt tio minuter. Ska bara bilderna göras om: lägg till `rita` sist på tredje raden. Ska bara nätet göras om: lägg till `nat`.
+
+Höjderna jämnas ut över 250 m, och skillnader under 5 m räknas inte som upp eller ner. Antalet höjdmeter beror mycket på hur man räknar, så appen kallar dem ungefärliga. Kontrollerat 2026-12-29: högsta punkten på Padjelantaleden blir 953 m, och STF anger 960 m.
+
+Texterna om ledernas delar står i `ledfakta.ts`. De är skrivna av oss efter STF:s sidor, aldrig kopierade, och går att läsa åt båda hållen.
+
 ## Licensen
+
+Höjderna och terrängkartan bygger på Copernicus WorldDEM-30. De är gratis att använda, men källtexten och friskrivningen på sidan Källor måste stå kvar, liksom Copernicus på kartan.
+
 
 Datan är © OpenStreetMap-bidragsgivarna och används under ODbL 1.0 (https://www.openstreetmap.org/copyright).
 

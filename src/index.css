@@ -31,6 +31,14 @@
   --color-kartdag-4: #9b2f55;
   --color-kartdag-5: #a9561c;
   --color-kartdag-6: #c23a3a;
+  /* Terrängkartan i etappvyn: sjöar, skuggsidor, låg mark och höga fjäll. Leden, dess kant och punkten man pekar på. */
+  --color-terrang-vatten: #abcdd3;
+  --color-terrang-skugga: #6b857b;
+  --color-terrang-mark: #dbe6d8;
+  --color-terrang-ljus: #fcfdfb;
+  --color-etapp-led: #1f3d2e;
+  --color-etapp-kant: #ffffff;
+  --color-etapp-prick: #1c2420;
   --color-accent-soft: #f5e4dc;
   /* Text i accentfärg, på accent-soft eller på ytorna. */
   --color-accent-strong: #7a3a24;
@@ -245,6 +253,13 @@ html[data-tema='mork'] {
   --color-kartdag-4: #9b2f55;
   --color-kartdag-5: #a9561c;
   --color-kartdag-6: #c23a3a;
+  --color-terrang-vatten: #09120f;
+  --color-terrang-skugga: #101b16;
+  --color-terrang-mark: #283a31;
+  --color-terrang-ljus: #6b8a7a;
+  --color-etapp-led: #cfe3d6;
+  --color-etapp-kant: #0e1512;
+  --color-etapp-prick: #e8efe9;
   --color-accent-soft: #3a2a22;
   --color-accent-strong: #f0c2a6;
   --color-hjortron: #f0b84a;
@@ -329,6 +344,13 @@ html[data-tema='mork'] {
     --color-kartdag-4: #9b2f55;
     --color-kartdag-5: #a9561c;
     --color-kartdag-6: #c23a3a;
+    --color-terrang-vatten: #09120f;
+    --color-terrang-skugga: #101b16;
+    --color-terrang-mark: #283a31;
+    --color-terrang-ljus: #6b8a7a;
+    --color-etapp-led: #cfe3d6;
+    --color-etapp-kant: #0e1512;
+    --color-etapp-prick: #e8efe9;
     --color-accent-soft: #3a2a22;
     --color-accent-strong: #f0c2a6;
     --color-hjortron: #f0b84a;
@@ -679,6 +701,187 @@ input::-ms-clear {
 .leaflet-container .leaflet-control-zoom.leaflet-bar a:focus-visible {
   outline: 2px solid var(--color-ring);
   outline-offset: 2px;
+}
+
+/*
+ * Etappvyn (Etappkartvy och Etappvy). Siffran för varje dag växer fram när leden har ritats dit, den valda dagen blir
+ * hjortron och de andra tonas ner. Tryckytan är 44 px. Med ett finger rullar man sidan, och kartan sköter resten.
+ */
+.etappkarta.leaflet-container {
+  background: transparent;
+  touch-action: pan-y;
+}
+.etappkarta.over-led {
+  cursor: pointer;
+}
+.etappkarta .leaflet-control-zoom.leaflet-bar {
+  border: 0;
+  border-radius: var(--radius-knapp);
+  overflow: hidden;
+  box-shadow: var(--shadow-soft);
+}
+.etappkarta.leaflet-container .leaflet-control-attribution {
+  padding: 1px 6px;
+  font-size: 0.6875rem;
+  color: var(--color-foreground);
+  background: color-mix(in srgb, var(--color-card) 78%, transparent);
+  border-radius: 0.375rem 0 0 0;
+}
+/* I mobil täcker panelens rundade kant kartans nedersta pixlar, och källan ska alltid synas. */
+@media (width < 64rem) {
+  .etappkarta .leaflet-bottom {
+    bottom: 18px;
+  }
+}
+.etappkarta.leaflet-container .leaflet-control-attribution a {
+  color: inherit;
+  text-decoration: underline;
+}
+.etappkarta .etappmarke {
+  display: grid;
+  place-items: center;
+  transition: opacity 300ms;
+}
+.etappkarta .etappmarke:focus-visible {
+  outline: 3px solid var(--color-ring);
+  outline-offset: -2px;
+  border-radius: 9999px;
+}
+.etappkarta .etappmarke i {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  font-style: normal;
+  font-weight: 700;
+  color: var(--color-primary-foreground);
+  background: var(--color-primary);
+  border-radius: 9999px;
+  box-shadow: 0 0 0 3px var(--color-etapp-kant);
+  transform: scale(0);
+  transition:
+    transform 450ms cubic-bezier(0.3, 1.7, 0.5, 1),
+    background-color 250ms,
+    color 250ms;
+}
+.etappkarta .etappmarke.start i {
+  width: 20px;
+  height: 20px;
+  background: var(--color-etapp-kant);
+  box-shadow: 0 0 0 5px var(--color-primary);
+}
+.etappkarta .etappmarke.stuga i {
+  width: 30px;
+  height: 30px;
+  color: var(--color-primary);
+  background: var(--color-card);
+}
+.etappkarta .etappmarke.stuga:hover i {
+  background: var(--color-primary-soft);
+}
+.etappkarta .etappmarke.inne i {
+  transform: none;
+}
+.etappkarta .etappmarke:hover i {
+  background: var(--color-primary-hover);
+}
+.etappkarta .etappmarke.start:hover i {
+  background: var(--color-primary-soft);
+}
+.etappkarta .etappmarke.vald i {
+  color: var(--color-yta-stark);
+  background: var(--color-hjortron);
+  transform: scale(1.18);
+}
+.etappkarta .etappmarke.dov {
+  opacity: 0.55;
+}
+.etappkarta .etappmarke b {
+  position: absolute;
+  top: 14px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--color-foreground);
+  text-shadow:
+    0 0 3px var(--color-etapp-kant),
+    0 0 3px var(--color-etapp-kant),
+    0 0 3px var(--color-etapp-kant),
+    0 0 5px var(--color-etapp-kant);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 400ms;
+}
+.etappkarta .etappmarke.inne b {
+  opacity: 1;
+}
+.etappkarta .etappmarke b.dold {
+  opacity: 0;
+}
+.etappkarta .etappmarke b.hoger {
+  left: 45px;
+}
+.etappkarta .etappmarke b.vanster {
+  right: 45px;
+}
+.etappkarta .etappmarke.vald b.hoger {
+  left: 49px;
+}
+.etappkarta .etappmarke.vald b.vanster {
+  right: 49px;
+}
+/* Panelen byter dag: delarna glider in efter varandra, från det håll man bläddrar. */
+.etappanel-ut > * {
+  opacity: 0;
+  transform: translateX(calc(var(--hall) * -24px));
+  transition: 130ms;
+}
+.etappanel-in > * {
+  animation: etappanel-in 420ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+.etappanel-in > :nth-child(2) {
+  animation-delay: 40ms;
+}
+.etappanel-in > :nth-child(3) {
+  animation-delay: 80ms;
+}
+.etappanel-in > :nth-child(4) {
+  animation-delay: 120ms;
+}
+.etappanel-in > :nth-child(n + 5) {
+  animation-delay: 160ms;
+}
+@keyframes etappanel-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--hall) * 28px)) translateY(8px);
+  }
+}
+.hojdkurva-fram {
+  animation: hojdkurva-fram 900ms cubic-bezier(0.4, 0, 0.2, 1) 200ms both;
+}
+@keyframes hojdkurva-fram {
+  from {
+    clip-path: inset(-4px 100% -4px 0);
+  }
+  to {
+    clip-path: inset(-4px 0 -4px 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .etappkarta .etappmarke,
+  .etappkarta .etappmarke i,
+  .etappkarta .etappmarke b,
+  .etappanel-ut > * {
+    transition: none;
+  }
+  .etappanel-in > *,
+  .hojdkurva-fram {
+    animation: none;
+  }
 }
 
 /*

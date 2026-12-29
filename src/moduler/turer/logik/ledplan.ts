@@ -4,7 +4,7 @@
 import { arPlanerad, kmFran, kmText, MAX_KM, MAX_TEXT, type Etappdag } from '@/moduler/turer/logik/etapper'
 import { BORJAN, LEDFAKTA, SLUT, type Lage, type Omrade } from '@/moduler/turer/logik/ledfakta'
 import type { Ledvag } from '@/moduler/turer/logik/ledvag'
-import type { Dagslinje, Punkt } from '@/moduler/turer/logik/karta'
+import type { Dagslage, Dagslinje, Punkt } from '@/moduler/turer/logik/karta'
 import type { Boende, Etapp, Tur } from '@/lib/typer'
 
 export type Sovval = 'stuga' | 'talt' | 'blandat'
@@ -47,6 +47,10 @@ export interface Ledplan {
   stallen: Ledstalle[]
   hinder: Hinder[]
   omraden: { omrade: Omrade; fran: number; till: number }[]
+  /** Texterna om ledens delar, från det lägsta läget till det högsta. */
+  texter: { fran: string; till: string; franPos: number; tillPos: number; text: string }[]
+  /** Linjen går från kartdatans slut till dess början. */
+  vand: boolean
   /** En mening om hur säkra avstånden är. */
   avstandstext: string
   /** Namngivna ställen, för att säga var ett eget tältställe ligger. fast är de man kan sova på. */
@@ -74,10 +78,10 @@ function svensktNamn(namn: string | null): string | null {
 }
 
 /** Uppställningsplatser för husbilar är inga tältplatser. */
-const HUSBIL = /ställplats|husbil/i
+export const HUSBIL = /ställplats|husbil/i
 
 /** Raststugor och rastskydd är till för pauser och nödfall, och föreslås aldrig som sovplats. */
-const RASTSTUGA = /rastskydd|raststug|rasthytt|spårtorg/i
+export const RASTSTUGA = /rastskydd|raststug|rasthytt|spårtorg/i
 
 function helKm(km: number): string {
   return km < 10 ? kmText(Math.max(0.5, Math.round(km * 2) / 2)) : kmText(Math.round(km))
@@ -92,7 +96,7 @@ function hittaLage(vag: Ledvag, lage: Lage): number | null {
 export function saknadeLagen(led: string, vag: Ledvag): string[] {
   const f = LEDFAKTA[led]
   if (!f) return []
-  return [...(f.platser ?? []).map((p) => p.pa), ...[...(f.transporter ?? []), ...(f.omraden ?? [])].flatMap((t) => [t.fran, t.till])]
+  return [...(f.platser ?? []).map((p) => p.pa), ...[...(f.transporter ?? []), ...(f.omraden ?? []), ...(f.texter ?? [])].flatMap((t) => [t.fran, t.till])]
     .filter((l) => hittaLage(vag, l) === null)
     .map((l) => l.vid)
 }
@@ -177,6 +181,12 @@ export function skapaLedplan(led: string, vag: Ledvag): Ledplan {
         .map((g) => ({ pos: vandPos(g.km), text: `Kartan saknar en bit av leden här, ungefär ${helKm(g.langd)} fågelvägen. Räkna med att dagen blir längre.`, lank: null })),
     ].sort((a, b) => a.pos - b.pos),
     omraden: strackor(fakta?.omraden).map(({ sak, fran, till }) => ({ omrade: sak, fran, till })),
+    texter: strackor(fakta?.texter).map(({ sak, fran, till }) => {
+      const [forst, sist] = vand ? [sak.till, sak.fran] : [sak.fran, sak.till]
+      const ort = (l: Lage, pos: number) => (l.vid === BORJAN || l.vid === SLUT ? (pos < vag.langd / 2 ? namn[0] : namn[1]) : (kandidater.find((k) => Math.abs(k.pos - pos) < 0.1)?.ort ?? ortnamn(l.vid)))
+      return { fran: ort(forst, fran), till: ort(sist, till), franPos: fran, tillPos: till, text: sak.text }
+    }),
+    vand,
     avstandstext: !fakta
       ? 'Avstånden är uträknade ur kartan och inte jämförda med någon annan källa.'
       : fakta.baraLangden
@@ -419,10 +429,23 @@ function lageEfter(plan: Ledplan, fran: number, km: number, riktning: 1 | -1): n
   return (a + b) / 2
 }
 
-function bit(plan: Ledplan, fran: number, till: number): Punkt[] {
+/** Linjen mellan två lägen, i den riktning man går, med hur långt från början varje punkt ligger. */
+export function bitAvPlan(plan: Ledplan, fran: number, till: number): { linje: Punkt[]; km: number[] } {
   const [a, b] = [Math.min(fran, till), Math.max(fran, till)]
-  const ut = plan.linje.filter((_, i) => plan.pos[i] >= a - 0.05 && plan.pos[i] <= b + 0.05)
-  return fran <= till ? ut : ut.reverse()
+  const index = plan.pos.flatMap((p, i) => (p >= a - 0.05 && p <= b + 0.05 ? [i] : []))
+  if (fran > till) index.reverse()
+  return { linje: index.map((i) => plan.linje[i]), km: index.map((i) => Math.max(0, Math.abs(plan.pos[i] - fran))) }
+}
+
+/** Texterna om de delar av leden som dagen går längs, i den riktning man går. En kort bit av en del räknas inte. */
+export function texterMellan(plan: Ledplan, fran: number, till: number): Dagslage['texter'] {
+  const [a, b] = [Math.min(fran, till), Math.max(fran, till)]
+  const med = plan.texter.filter((t) => {
+    const gemensamt = Math.min(b, t.tillPos) - Math.max(a, t.franPos)
+    return gemensamt > Math.min(0.35 * (t.tillPos - t.franPos), 0.5 * (b - a))
+  })
+  const ut = med.toSorted((x, y) => x.franPos - y.franPos).map(({ fran, till, text }) => ({ fran, till, text }))
+  return fran <= till ? ut : ut.reverse().map((t) => ({ ...t, fran: t.till, till: t.fran }))
 }
 
 /**
@@ -461,8 +484,10 @@ export function ledlinjerForDagar(plan: Ledplan, dagar: readonly Etappdag[]): Da
         continue
       }
       if (stammer) traffar++
-      const linje = bit(plan, start, slut)
-      if (linje.length >= 2) linjer.push({ dag: d, linje, efterLed: true })
+      const { linje, km: punktKm } = bitAvPlan(plan, start, slut)
+      const vagKm = (pos: number) => (plan.vand ? plan.slut - pos : pos)
+      const lage: Dagslage = { led: plan.led, langd: plan.slut, fran: vagKm(start), till: vagKm(slut), km: punktKm, texter: texterMellan(plan, start, slut) }
+      if (linje.length >= 2) linjer.push({ dag: d, linje, efterLed: true, lage, ...(!stammer && { gissad: true as const }) })
       forra = { till: e.till, pos: slut }
     }
     return { linjer, traffar }

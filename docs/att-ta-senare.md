@@ -168,7 +168,7 @@ Idé: göra turkortet och turvyn mer levande med väder, en egen bild och fakta 
 
 - **Väder från SMHI:s öppna prognos-API** för startpunkten när turen börjar inom cirka tio dagar. Kräver att turen har koordinater (i dag är startpunkten bara text). Kontrollera användarvillkoren innan det byggs, och ange SMHI som källa där prognosen visas.
 - **En egen tecknad bildruta per tur** i appens stil: fjäll, skog eller kust efter landskap, med färger efter årstid. Kräver en kolumn för landskap på turen. Inget API och inga bildrättigheter.
-- **Med P2:** karta från Lantmäteriets öppna data eller OpenStreetMap, GPX-import och höjdprofil, och lavinprognoser från Naturvårdsverket för vinterturer.
+- **Med P2:** karta från Lantmäteriets öppna data eller OpenStreetMap, höjdkurva för ritade dagar och GPX (dagar efter en led har den), och lavinprognoser från Naturvårdsverket för vinterturer.
 - **Bortvalt tills vidare:** bilder från Wikimedia Commons eller Unsplash. Kvaliteten varierar, upphovsangivelser krävs och nyckeln kräver en server.
 
 ## Leddatabas
