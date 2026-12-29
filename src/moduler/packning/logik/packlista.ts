@@ -222,6 +222,19 @@ export function minaVal(rader: readonly PackradRad[], status: ReadonlyMap<string
   return { valda: delade.filter((r) => !vantarPaMig(r, status, mittId)).length, totalt: delade.length }
 }
 
+/** Det som brukar väga mest av det man har var sin av, i den ordning man väljer det. */
+const TYNGST_I_SACKEN = ['ryggsack', 'sovsack', 'liggunderlag']
+
+/**
+ * Det tunga jag kan börja med när inget jag bär har en vikt än. Tom lista så fort en av mina rader har en vikt, för då
+ * säger startvikten något.
+ */
+export function borjaMed(rader: readonly PackradRad[], status: ReadonlyMap<string, PackstatusRad>, mittId: string | null): PackradRad[] {
+  const mina = filtrera(rader, 'min', mittId, status)
+  if (mina.some((r) => visadRadvikt(r, status, mittId) !== null)) return []
+  return TYNGST_I_SACKEN.flatMap((u) => mina.find((r) => r.underkategori === u && vantarPaMig(r, status, mittId)) ?? [])
+}
+
 /**
  * Vikten i en kategoris band, med samma vikter som på raderna: "1,46 kg", eller "minst 1,04 kg" när någon saknas. null
  * för en enda rad, som redan visar sin vikt, och när ingen vikt finns.

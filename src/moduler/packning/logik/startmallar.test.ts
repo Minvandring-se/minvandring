@@ -16,6 +16,14 @@ describe('STARTMALLAR', () => {
       }
   })
 
+  it('har med säkerhetssakerna som förslag', () => {
+    const rad = (id: string, namn: string) => STARTMALLAR.find((m) => m.id === id)!.rader.find((r) => r.namn === namn)
+    expect(rad('fjalltur-talt', 'Vindsäck')?.vem).toBe('gemensam')
+    expect(rad('fjalltur-talt', 'Visselpipa')?.vem).toBe('alla')
+    expect(rad('stugtur', 'Tändare')?.vem).toBe('gemensam')
+    expect(rad('stugtur', 'Kniv')?.vem).toBe('alla')
+  })
+
   it('räknar saker med antal', () => {
     const helg = STARTMALLAR.find((m) => m.id === 'helg-skogen')!
     expect(antalSaker(helg)).toBe(helg.rader.length + 1)
