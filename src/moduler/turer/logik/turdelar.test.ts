@@ -3,7 +3,7 @@ import { aktivTurdel, delFranSokvag, turdel, turdelAdress, TURDELAR, BYGGDA_TURD
 
 describe('turens delar', () => {
   it('har flikarna i skissens ordning', () => {
-    expect(TURDELAR.map((d) => d.namn)).toEqual(['Översikt', 'Etapper', 'Karta', 'Packning', 'Mat', 'Gruppen', 'Kostnader', 'Säkerhet', 'Anteckningar'])
+    expect(TURDELAR.map((d) => d.namn)).toEqual(['Översikt', 'Etapper', 'Höjdprofil', 'Packning', 'Mat', 'Gruppen', 'Kostnader', 'Säkerhet', 'Anteckningar'])
   })
 
   it('har egna adresser utan å, ä och ö', () => {
@@ -46,8 +46,10 @@ describe('flikarna och det som kommer', () => {
   it('visar bara byggda delar som flikar och resten under Det här kommer', () => {
     expect(BYGGDA_TURDELAR.map((d) => d.namn)).toEqual(['Översikt', 'Etapper', 'Packning', 'Mat', 'Anteckningar'])
     const kommande = KOMMANDE.map((k) => k.namn)
-    expect(kommande).toContain('Karta')
+    expect(kommande).toContain('Höjdprofil')
     expect(kommande).not.toContain('Gruppen')
+    // Kartan med GPX, färdplanen och Kopiera turen finns redan och ska inte lovas igen.
+    expect(KOMMANDE.map((k) => `${k.namn} ${k.text}`).join(' ')).not.toMatch(/GPX|En färdplan|kopiera/i)
     expect(kommande.some((n) => BYGGDA_TURDELAR.some((d) => d.namn === n))).toBe(false)
   })
 })
