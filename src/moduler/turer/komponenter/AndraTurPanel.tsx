@@ -111,12 +111,8 @@ export function AndraTurPanel({
             setNarfel(null)
             setFel('')
           }}
+          reserv={baraDatum ? undefined : { varde: reservdagar, onAndra: setReservdagar }}
         />
-        {!baraDatum && (
-          <Falt etikett="Reservdagar">
-            <Input type="number" inputMode="numeric" min={0} max={10} value={reservdagar} onChange={(e) => setReservdagar(e.target.value)} className="w-32" />
-          </Falt>
-        )}
         {varning && (
           <p role="status" className="rounded-md border border-accent/25 bg-accent-soft px-4 py-3 text-sm">
             {varning}
