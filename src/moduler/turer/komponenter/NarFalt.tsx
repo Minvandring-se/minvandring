@@ -4,8 +4,8 @@ import { Input } from '@/components/ui/input'
 import { MAX_DAGAR, MAX_RESERVDAGAR, medDatum, resansDagar, type Nar, type Narfel } from '@/moduler/turer/logik/nytur'
 
 /**
- * Avresa, hemkomst och vandringsdagar, som kan stå samtidigt (Ny tur, Ändra turen och Välj datum), och reservdagarna i
- * Ny tur och Ändra turen. Vandringsdagarna följer med datumen tills man skriver ett eget antal. Under fälten
+ * Avresa, hemkomst och vandringsdagar, som kan stå samtidigt (Ändra turen och Välj datum), och reservdagarna i
+ * Ändra turen. Ny tur visar bara datumen (baraDatum). Vandringsdagarna följer med datumen tills man skriver ett eget antal. Under fälten
  * står felet, eller hur lång resan är när båda datumen finns. Datumen står under varandra när formuläret är smalt.
  */
 export function NarFalt({
@@ -14,6 +14,7 @@ export function NarFalt({
   hjalp,
   onAndra,
   reserv,
+  baraDatum = false,
 }: {
   nar: Nar
   fel: Narfel | null
@@ -22,12 +23,14 @@ export function NarFalt({
   onAndra: (nar: Nar) => void
   /** Reservdagarna, bredvid vandringsdagarna. Utan dem visas inte fältet. */
   reserv?: { varde: string; onAndra: (varde: string) => void }
+  /** Bara avresa och hemkomst, i Ny tur. */
+  baraDatum?: boolean
 }) {
   const id = useId()
   const resa = resansDagar(nar.avresa, nar.hemkomst)
   // Har man skrivit ett eget antal vandringsdagar, eller har turen redan ett, ändras det inte av datumen.
   const [egnaDagar, setEgnaDagar] = useState(nar.dagar !== '')
-  const under = fel ? null : resa !== null && resa <= MAX_DAGAR ? `Resan är ${resa === 1 ? '1 dag.' : `${resa} dagar. Vandringsdagarna kan vara färre, men inte fler.`}` : hjalp
+  const under = fel ? null : resa !== null && resa <= MAX_DAGAR ? `Resan är ${resa === 1 ? '1 dag.' : baraDatum ? `${resa} dagar.` : `${resa} dagar. Vandringsdagarna kan vara färre, men inte fler.`}` : hjalp
   return (
     <div className="@container space-y-3">
       <div className="grid grid-cols-1 gap-3 @xs:grid-cols-2">
@@ -57,7 +60,7 @@ export function NarFalt({
           />
         </div>
       </div>
-      <div className={reserv && 'grid grid-cols-2 gap-3'}>
+      {!baraDatum && <div className={reserv && 'grid grid-cols-2 gap-3'}>
         <div className="space-y-1">
           <label htmlFor={`${id}-dagar`} className="block text-sm font-medium">
             Vandringsdagar
@@ -99,7 +102,7 @@ export function NarFalt({
             />
           </div>
         )}
-      </div>
+      </div>}
       {fel ? (
         <p id={`${id}-under`} className="text-sm text-destructive">
           {fel.fel}

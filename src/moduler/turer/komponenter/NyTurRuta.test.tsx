@@ -20,26 +20,25 @@ const rita = () =>
   )
 
 describe('Ny tur', () => {
-  it('visar namnet, När med datum och vandringsdagar och Skapa tur, men ingen Avbryt', () => {
+  it('visar platsen, namnet, När med bara datumen och Skapa tur, men ingen Avbryt', () => {
     const html = rita()
-    for (const t of ['Vad heter turen?', 'När? (frivilligt)', 'Avresa', 'Hemkomst', 'type="date"', 'Vandringsdagar', 'Reservdagar', 'extra dagar om vädret stoppar er', 'kan vara färre än resans dagar', 'type="number"', 'fylla i det senare i turen', 'Skapa tur']) expect(html).toContain(t)
-    expect(html).not.toContain('Avbryt')
-    expect(html).not.toContain('Vänner som ska med')
+    for (const t of ['Var ska ni gå?', 'Vad heter turen?', 'När? (frivilligt)', 'Avresa', 'Hemkomst', 'type="date"', 'Dagarna följer etapperna', 'Skapa tur']) expect(html).toContain(t)
+    for (const t of ['Avbryt', 'Vandringsdagar', 'Reservdagar', 'Vilka ska med?']) expect(html).not.toContain(t)
   })
 
   it('visar vännerna att välja när man har vänner', () => {
     vanner.lista = [{ user_id: 'v1', namn: 'Astra', bild_uppdaterad: null, turer_ihop: 1, senaste_tur: null }]
     const html = rita()
-    expect(html).toContain('Vänner som ska med')
+    expect(html).toContain('Vilka ska med?')
     expect(html).toContain('Astra')
-    expect(html).toContain('läggs till som redigerare')
+    expect(html).toContain('kan ändra i turen')
   })
 
-  it('visar Fyll i vännerna från med grupperna när man har en grupp med medlemmar', () => {
+  it('visar grupperna att välja på en gång när man har en grupp med medlemmar', () => {
     vanner.lista = [{ user_id: 'v1', namn: 'Astra', bild_uppdaterad: null, turer_ihop: 1, senaste_tur: null }]
     grupper.lista = [{ id: 'g1', namn: 'Fjällgänget', medlemmar: ['v1'] }]
     const html = rita()
-    expect(html).toContain('Fyll i vännerna från')
+    expect(html).toContain('Välj flera på en gång')
     expect(html).toContain('Fjällgänget')
   })
 })

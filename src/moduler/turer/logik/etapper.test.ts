@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { boenderad, arPlanerad, etappandring, etappdagar, etappfalt, etapprubrik, etappsumma, kmFran, kmText, nattText, tolkaEtapp, type Etappfalt } from './etapper'
+import { antalDagar, boenderad, arPlanerad, dagarMedNyDag, dagenEfter, etappandring, etappdagar, etappfalt, etapprubrik, etappsumma, kmFran, kmText, nattText, nyDag, tolkaEtapp, type Etappfalt } from './etapper'
 import type { Etapp } from '@/lib/typer'
 
 function etapp(dag: number, ovrigt: Partial<Etapp> = {}): Etapp {
@@ -146,5 +146,28 @@ describe('boenderad', () => {
     expect(boenderad(e(null), true)).toBeNull()
     expect(boenderad(e('ingen'), false)).toBeNull()
     expect(boenderad(null, false)).toBeNull()
+  })
+})
+
+describe('turens dagar följer etapperna', () => {
+  it('räknar dagarna ur etapperna när antalet inte är bestämt', () => {
+    expect(antalDagar(null, [])).toBe(1)
+    expect(antalDagar(null, [etapp(1), etapp(4)])).toBe(4)
+    expect(antalDagar(3, [etapp(1), etapp(4)])).toBe(3)
+  })
+
+  it('gör turen längre för en ny dag, men inte för en dag som redan låg utanför', () => {
+    expect(dagarMedNyDag(null, [], 1)).toBe(1)
+    expect(dagarMedNyDag(3, [etapp(1)], 2)).toBe(3)
+    expect(dagarMedNyDag(3, [etapp(1)], 4)).toBe(4)
+    expect(dagarMedNyDag(3, [etapp(1), etapp(4)], 4)).toBe(3)
+  })
+
+  it('ger dagen efter, och en ny dag sist i turen', () => {
+    const dagar = etappdagar(2, [etapp(1)])
+    expect(dagenEfter(dagar, 1)?.dag).toBe(2)
+    expect(nyDag(dagar)).toEqual({ dag: 3, etapp: null, efterTuren: false })
+    expect(nyDag(etappdagar(2, [etapp(3)]))).toBeNull()
+    expect(nyDag(etappdagar(30, []))).toBeNull()
   })
 })

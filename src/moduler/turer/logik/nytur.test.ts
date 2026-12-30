@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { medDatum, tolkaNar, tolkaNyTur } from './nytur'
+import { medDatum, tolkaNar, tolkaNyTur, forstaSidan, turnamn } from './nytur'
 
 const tomt = { avresa: '', hemkomst: '', dagar: '' }
 
@@ -49,10 +49,21 @@ describe('ny tur', () => {
     for (const fel of ['0', '31', '2.5', '-1', 'tre']) expect(tolkaNyTur('Sarek', { ...tomt, dagar: fel })).toEqual({ ok: false, falt: 'dagar', fel: 'Ange 1 till 30 vandringsdagar.' })
   })
 
-  it('sparar de reservdagar man valt, och 0 när man inte valt några', () => {
-    for (const [falt, antal] of [['0', 0], ['', 0], ['1', 1], ['3', 3], ['10', 10]] as const)
-      expect(tolkaNyTur('Sarek', tomt, falt)).toMatchObject({ ok: true, rad: { reservdagar: antal } })
-    for (const falt of ['11', '-1', '1.5', 'en']) expect(tolkaNyTur('Sarek', tomt, falt)).toEqual({ ok: false, falt: 'reservdagar', fel: 'Ange 0 till 10 reservdagar.' })
+  it('börjar med 0 reservdagar och platsen som destination', () => {
+    expect(tolkaNyTur('Sarek', tomt, { sort: 'plats', namn: 'Kvikkjokk', var: 'Norrbottens län' })).toMatchObject({ ok: true, rad: { reservdagar: 0, destination: 'Kvikkjokk' } })
+  })
+
+  it('ger turen namn efter platsen och året', () => {
+    expect(turnamn(null, '2027-07-05')).toBe('')
+    expect(turnamn({ namn: 'Jämtlandstriangeln' }, '')).toBe('Jämtlandstriangeln')
+    expect(turnamn({ namn: 'Jämtlandstriangeln' }, '2027-07-05')).toBe('Jämtlandstriangeln 2027')
+    expect(turnamn({ namn: 'x'.repeat(90) }, '2027-07-05')).toHaveLength(80)
+  })
+
+  it('öppnar leden direkt, etapperna för en plats och annars översikten', () => {
+    expect(forstaSidan('t1', { sort: 'led', namn: 'Höga Kusten-leden', var: 'Sverige' })).toBe('/tur/t1/etapper?led=H%C3%B6ga%20Kusten-leden')
+    expect(forstaSidan('t1', { sort: 'plats', namn: 'Kvikkjokk', var: '' })).toBe('/tur/t1/etapper')
+    expect(forstaSidan('t1', null)).toBe('/tur/t1')
   })
 
   it('fyller i vandringsdagarna från datumen och följer med när de ändras', () => {

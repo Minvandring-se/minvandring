@@ -66,7 +66,7 @@ export function Kallor() {
           and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of
           the Copernicus WorldDEM-30.
         </p>
-        <p>Höjderna för vägar som ni ritar själva eller läser in från en GPX-fil kommer från de öppna höjdrutorna Terrain Tiles.</p>
+        <p>Höjderna för vägar som ni ritar själva eller läser in från en GPX-fil, och terrängkartan när ni zoomar in, kommer från de öppna höjdrutorna Terrain Tiles.</p>
         <p lang="en" className="text-sm text-muted-foreground">
           Terrain Tiles by Mapzen: terrain data for Norway © Kartverket, EU-DEM produced using Copernicus data and information funded by the European Union, SRTM
           and GMTED2010 courtesy of the U.S. Geological Survey, and ETOPO1 courtesy of the U.S. National Oceanic and Atmospheric Administration.

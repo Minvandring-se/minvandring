@@ -111,6 +111,7 @@ function Planen({ plan, tur, etapper, onSparad, onAndrad, onStang }: Props & { p
   const natter = egna ?? forslag
   const dagar = plandagar(plan, stracka, natter)
   const gar = km >= 1
+  const matvarning = useDagvarning(tur, tur.dagar !== null && dagar.length < tur.dagar, { dagar: dagar.length, reservdagar: tur.reservdagar })
 
   function andra(gor: () => void) {
     gor()
@@ -170,7 +171,9 @@ function Planen({ plan, tur, etapper, onSparad, onAndrad, onStang }: Props & { p
     onStang()
   }
 
-  const andraAntal = dagar.length !== tur.dagar
+  const andraAntal = tur.dagar !== null && dagar.length !== tur.dagar
+  // Turen blir så lång som förslaget. Vi frågar bara när något redan är planerat eller hemkomsten flyttas.
+  const fragaForst = byts.length > 0 || (andraAntal && (etapper.length > 0 || matvarning !== null || nyaTurdagar(tur, dagar.length).hemkomst !== undefined))
   return (
     <Panel
       etikett={`Planera efter ${plan.led}`}
@@ -195,13 +198,13 @@ function Planen({ plan, tur, etapper, onSparad, onAndrad, onStang }: Props & { p
                 onAndra={() => spara(true)}
                 onBehall={() => {
                   // Färre dagar än turen: resten av turens dagar lämnas som de är. Fler: leden delas på turens dagar.
-                  if (!andraAntal || dagar.length < (tur.dagar ?? 0)) return spara(false)
+                  if (!andraAntal || dagar.length < (tur.dagar ?? 0)) return spara(tur.dagar === null)
                   andra(() => setEgetAntal(tur.dagar))
                 }}
                 onAvbryt={() => setFragar(false)}
               />
             ) : (
-              <Button className="w-full" disabled={sparar} onClick={() => (andraAntal || byts.length > 0 ? setFragar(true) : spara(false))}>
+              <Button className="w-full" disabled={sparar} onClick={() => (fragaForst ? setFragar(true) : spara(dagar.length !== tur.dagar))}>
                 {sparar ? 'Sparar …' : 'Använd förslaget'}
               </Button>
             )}
@@ -338,7 +341,7 @@ function Fragan({
   onBehall: () => void
   onAvbryt: () => void
 }) {
-  const nu = tur.dagar ?? 0
+  const nu = tur.dagar ?? dagar
   const andra = dagar !== nu
   const varning = useDagvarning(tur, andra && dagar < nu, { dagar, reservdagar: tur.reservdagar })
   const { hemkomst } = nyaTurdagar(tur, dagar)

@@ -53,6 +53,7 @@ export function Etappvy({
   onSparaRader,
   onSparaAndring,
   onSparaNatt,
+  nyDag,
 }: {
   tur: Tur
   dagar: readonly Etappdag[]
@@ -68,6 +69,8 @@ export function Etappvy({
   onSparaAndring: SparaTurandring
   /** Sparar hur man sover. text visas med Ångra när något behöver sägas. */
   onSparaNatt: SparaNatt
+  /** Knappen som gör turen en dag längre, efter den sista dagen. */
+  nyDag: ReactNode
 }) {
   const param = useDetaljParam('dag')
   const vald = dagar.find((d) => String(d.dag) === param.id)?.dag ?? null
@@ -322,6 +325,7 @@ export function Etappvy({
             />
           ))}
         </ol>
+        {nyDag && <div className="mt-4">{nyDag}</div>}
         {medProfil.length > 0 && (
           <p className="mt-3 text-sm text-muted-foreground">
             Höjdmetrarna är ungefärliga och uträknade ur Copernicus höjdmodell.{medProfil.length < linjer.filter((l) => !l.vila).length && ' De saknas för några dagar.'}

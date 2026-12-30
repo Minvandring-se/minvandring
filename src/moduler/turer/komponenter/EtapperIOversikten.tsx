@@ -47,10 +47,9 @@ export function EtapperIOversikten({ tur, kanAndra, etapper, className }: { tur:
       ) : lage.lage === 'laddar' ? null : planerade.length === 0 ? (
         <TomtLage
           kompakt
-          text={tur.dagar ? 'Inga etapper än. Skriv var ni går varje dag, hur långt och var ni sover.' : 'Ange antalet vandringsdagar först, så kan ni planera etapperna dag för dag.'}
+          text="Inga etapper än. Sök fram en led, eller fyll i var ni går varje dag och var ni sover."
           knapp={
-            kanAndra &&
-            tur.dagar && (
+            kanAndra && (
               <Link to={adress} className={knappStil({ variant: 'outline' })}>
                 Planera etapperna
               </Link>

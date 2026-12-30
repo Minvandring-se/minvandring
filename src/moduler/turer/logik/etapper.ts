@@ -1,4 +1,5 @@
 // Dagsetapperna i en tur: tolkning av formuläret, dagarna i ordning och summeringen. Rena funktioner utan databas.
+import { MAX_DAGAR } from '@/moduler/turer/logik/nytur'
 import type { Boende, Etapp } from '@/lib/typer'
 import { utanBokning } from '@/moduler/turer/logik/ledfakta'
 
@@ -148,6 +149,27 @@ export function etappdagar(dagar: number | null, etapper: readonly Etapp[]): Eta
   for (const e of [...etapper].filter((e) => e.dag > antal).sort((a, b) => a.dag - b.dag)) ut.push({ dag: e.dag, etapp: e, efterTuren: true })
   return ut
 }
+
+/** Turens vandringsdagar. Är antalet inte bestämt följer det etapperna, och turen börjar med en dag. */
+export function antalDagar(turensDagar: number | null, etapper: readonly Pick<Etapp, 'dag'>[]): number {
+  return turensDagar ?? Math.max(1, ...etapper.map((e) => e.dag))
+}
+
+/** Turens dagar när en dag sparas. En ny dag efter den sista gör turen längre, men en dag som redan låg utanför gör det inte. */
+export function dagarMedNyDag(turensDagar: number | null, etapper: readonly Pick<Etapp, 'dag'>[], dag: number): number {
+  const nu = antalDagar(turensDagar, etapper)
+  return etapper.some((e) => e.dag === dag) ? nu : Math.max(nu, dag)
+}
+
+/** Dagen efter en vandringsdag. Efter den sista är det en ny dag. null när turen är full eller nästa dag ligger utanför turen. */
+export function dagenEfter(dagar: readonly Etappdag[], dag: number): Etappdag | null {
+  const nasta = dagar.find((d) => d.dag === dag + 1)
+  if (nasta) return nasta.efterTuren ? null : nasta
+  return dag >= MAX_DAGAR ? null : { dag: dag + 1, etapp: null, efterTuren: false }
+}
+
+/** Den nya dagen man kan lägga till sist i turen, eller null. */
+export const nyDag = (dagar: readonly Etappdag[]) => dagenEfter(dagar, dagar.filter((d) => !d.efterTuren).length)
 
 /** En etapp har något ifyllt. */
 export function arPlanerad(e: Etapp | null): boolean {

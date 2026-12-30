@@ -18,7 +18,7 @@ const forslagsrad =
  * Sök en led, en ort eller en plats och välj bland förslagen medan man skriver, med landet eller länet till höger.
  * Lederna söks i appens egen lista och visas direkt och först. Orterna kommer från Photon.
  */
-export function OrtSok({ onValj, onValjLed, doldEtikett = false }: { doldEtikett?: boolean; onValj: (plats: Plats) => void; onValjLed: (led: Ledpost) => void }) {
+export function OrtSok({ onValj, onValjLed, doldEtikett = false, autofokus = false }: { doldEtikett?: boolean; autofokus?: boolean; onValj: (plats: Plats) => void; onValjLed: (led: Ledpost) => void }) {
   const [text, setText] = useState('')
   const [lage, setLage] = useState<Lage>({ lage: 'tom' })
   const [leder, setLeder] = useState<Ledpost[]>([])
@@ -83,6 +83,7 @@ export function OrtSok({ onValj, onValjLed, doldEtikett = false }: { doldEtikett
       <SokFalt
         etikett="Sök led, ort eller plats"
         doldEtikett={doldEtikett}
+        autofokus={autofokus}
         varde={text}
         onAndra={andra}
         onKlar={direkt}
