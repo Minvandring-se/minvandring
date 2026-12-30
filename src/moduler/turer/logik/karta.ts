@@ -46,6 +46,31 @@ export function kmForLinje(linje: readonly Punkt[]): number | null {
   return km > 0 && km <= MAX_KM ? km : null
 }
 
+/**
+ * Km att spara med en ritad linje: när dagen saknar sträcka, eller när sträckan är den som räknades ur den förra linjen.
+ * undefined när någon har skrivit in en egen.
+ */
+export function kmMedLinje(linje: readonly Punkt[], km: number | null, forra: readonly Punkt[] | null): number | undefined {
+  if (km !== null && !(forra && kmForLinje(forra) === km)) return undefined
+  return kmForLinje(linje) ?? undefined
+}
+
+/**
+ * De ritade dagarna intill som ska följa med när man har flyttat var en dag börjar eller slutar. Bara när dagarna satt
+ * ihop i samma punkt förut, så att en rättad sovplats inte lämnar ett glapp i turen.
+ */
+export function foljandeLinjer(ritade: readonly Dagslinje[], dag: number, ny: readonly Punkt[]): { dag: number; linje: Punkt[] }[] {
+  const gammal = ritade.find((l) => l.dag.dag === dag)?.linje
+  if (!gammal) return []
+  const samma = (a: Punkt, b: Punkt) => a[0] === b[0] && a[1] === b[1]
+  const [start, slut] = [ny[0], ny[ny.length - 1]]
+  return ritade.flatMap(({ dag: { dag: d }, linje }) => {
+    if (d === dag - 1 && samma(linje[linje.length - 1], gammal[0]) && !samma(start, gammal[0])) return [{ dag: d, linje: [...linje.slice(0, -1), start] }]
+    if (d === dag + 1 && samma(linje[0], gammal[gammal.length - 1]) && !samma(slut, gammal[gammal.length - 1])) return [{ dag: d, linje: [slut, ...linje.slice(1)] }]
+    return []
+  })
+}
+
 /** Fem decimaler räcker till ungefär en meter och håller raden liten. */
 export function avrundaPunkt(lng: number, lat: number): Punkt {
   return [Math.round(lng * 1e5) / 1e5, Math.round(lat * 1e5) / 1e5]

@@ -19,6 +19,55 @@ function latlng(p: Punkt): L.LatLngTuple {
   return [p[1], p[0]]
 }
 
+/** Så långt måste man dra innan punkten följer med, i px, så att ett tryck inte flyttar den. */
+const DRA_PX = 5
+
+/**
+ * Låter en punkt följa pekaren tills man släpper. Kartan står still under tiden. Svarar med en funktion som avbryter och
+ * lägger tillbaka punkten, till exempel när ett andra finger börjar zooma.
+ */
+function draPunkt(k: L.Map, ner: PointerEvent, fran: L.LatLngTuple, val: { visa: (ny: L.LatLngExpression) => void; slapp: (ny: L.LatLng) => void }): (() => void) | null {
+  if (!ner.isPrimary || ner.button !== 0) return null
+  const start = k.mouseEventToContainerPoint(ner)
+  // Man tar sällan tag mitt i punkten, så den hoppar inte till pekaren.
+  const skillnad = k.latLngToContainerPoint(fran).subtract(start)
+  const ruta = k.getContainer()
+  let ny: L.LatLng | null = null
+  k.dragging.disable()
+  const flyttar = (e: PointerEvent) => {
+    if (e.pointerId !== ner.pointerId) return
+    const nu = k.mouseEventToContainerPoint(e)
+    if (!ny && nu.distanceTo(start) < DRA_PX) return
+    ny = k.containerPointToLatLng(nu.add(skillnad))
+    ruta.classList.add('karta-drar')
+    val.visa(ny)
+  }
+  const slut = () => {
+    document.removeEventListener('pointermove', flyttar)
+    document.removeEventListener('pointerup', upp)
+    document.removeEventListener('pointercancel', avbryt)
+    document.removeEventListener('pointerdown', avbryt, { capture: true })
+    ruta.classList.remove('karta-drar')
+    k.dragging.enable()
+  }
+  const avbryt = () => {
+    slut()
+    if (ny) val.visa(fran)
+    ny = null
+  }
+  const upp = (e: PointerEvent) => {
+    if (e.pointerId !== ner.pointerId) return
+    slut()
+    if (ny) val.slapp(ny)
+    ny = null
+  }
+  document.addEventListener('pointermove', flyttar)
+  document.addEventListener('pointerup', upp)
+  document.addEventListener('pointercancel', avbryt)
+  document.addEventListener('pointerdown', avbryt, { capture: true })
+  return avbryt
+}
+
 /**
  * Kartan med dagarnas linjer och övernattningarna. Används på etappsidan, där man också ritar, och i översikten.
  * Laddas bara där den visas (Leaflet är stort). Första gången visas alla linjer, sedan flyttas kartan inte av sig
@@ -31,6 +80,7 @@ export function Kartvy({
   utkast = [],
   onKlick,
   onTaBortPunkt,
+  onFlyttaPunkt,
   omradeNyckel = '',
   fokus = null,
   lager,
@@ -49,6 +99,8 @@ export function Kartvy({
   onKlick?: (p: Punkt) => void
   /** Anropas med punktens plats i utkastet vid högerklick, eller ett långt tryck i mobil, på en punkt. */
   onTaBortPunkt?: (index: number) => void
+  /** Anropas med punktens plats i utkastet och var den släpptes, när man har dragit den. */
+  onFlyttaPunkt?: (index: number, p: Punkt) => void
   /** När den ändras visas alla linjer igen, till exempel när en GPX-fil har lästs. */
   omradeNyckel?: string | number
   /** Det kartan visar när omradeNyckel ändras, i stället för alla linjer. En enda punkt visas inzoomad. */
@@ -72,12 +124,18 @@ export function Kartvy({
   const anpassadFor = useRef<string | number | null>(null)
   const klick = useRef<((p: Punkt) => void) | undefined>(undefined)
   const taBort = useRef<((index: number) => void) | undefined>(undefined)
+  const flytta = useRef<((index: number, p: Punkt) => void) | undefined>(undefined)
+  /** Avbryter en punkt som dras. */
+  const slappPunkt = useRef<(() => void) | null>(null)
+  /** Webbläsaren skickar ett klick när man släpper en punkt. Det får inte bli en ny punkt. */
+  const nyssDragen = useRef(false)
   const valjLed = useRef<((namn: string) => void) | undefined>(undefined)
   useEffect(() => {
     klick.current = onKlick
     taBort.current = onTaBortPunkt
+    flytta.current = onFlyttaPunkt
     valjLed.current = onLed
-  }, [onKlick, onTaBortPunkt, onLed])
+  }, [onKlick, onTaBortPunkt, onFlyttaPunkt, onLed])
 
   useEffect(() => {
     if (!behallare.current) return
@@ -88,6 +146,7 @@ export function Kartvy({
     linjelager.current = L.layerGroup().addTo(k)
     k.on('zoomend', () => setZoom(k.getZoom()))
     k.on('click', (e: L.LeafletMouseEvent) => {
+      if (nyssDragen.current) return
       klick.current?.(avrundaPunkt(e.latlng.lng, e.latlng.lat))
     })
     karta.current = k
@@ -136,6 +195,7 @@ export function Kartvy({
     const k = karta.current
     const g = linjelager.current
     if (!k || !g) return
+    slappPunkt.current?.()
     g.clearLayers()
     const synliga = linjer.filter((l) => l.dag.dag !== ritar)
     // Alla linjer först och punkterna sist, så att ingen linje lägger sig över en övernattning.
@@ -152,20 +212,39 @@ export function Kartvy({
         .addTo(g)
     }
     if (ritar !== null && utkast.length > 0) {
-      if (utkast.length > 1) {
-        L.polyline(utkast.map(latlng), { className: 'etapplinje-kant', weight: 8, interactive: false }).addTo(g)
-        L.polyline(utkast.map(latlng), { className: `etapplinje-ritas ${dagklass(ritar)}`, weight: 4, interactive: false }).addTo(g)
-      }
-      // Varje punkt i utkastet syns och går att ta bort med högerklick eller ett långt tryck. Ett tryck på en punkt
-      // lägger inte till en ny.
+      const utkastlinjer = utkast.length > 1 ? ['etapplinje-kant', `etapplinje-ritas ${dagklass(ritar)}`].map((className, i) => L.polyline(utkast.map(latlng), { className, weight: i === 0 ? 8 : 4, interactive: false }).addTo(g)) : []
+      // Varje punkt i utkastet syns, och går att dra och att ta bort med högerklick eller ett långt tryck. Ytan man tar
+      // tag i är större än pricken, och ett tryck på själva pricken lägger inte till en ny punkt.
+      const grepp = window.matchMedia('(pointer: coarse)').matches ? 20 : 11
       utkast.forEach((p, i) => {
         const sista = i === utkast.length - 1
-        L.circleMarker(latlng(p), { className: `etapppunkt-ritas ${dagklass(ritar)}`, radius: sista ? 7 : 5, weight: 2, bubblingMouseEvents: false })
+        const radie = sista ? 7 : 5
+        const prick = L.circleMarker(latlng(p), { className: `etapppunkt-ritas ${dagklass(ritar)}`, radius: radie, weight: 2, interactive: false }).addTo(g)
+        const yta = L.circleMarker(latlng(p), { className: 'etapppunkt-grepp', radius: grepp, stroke: false, bubblingMouseEvents: false })
           .on('contextmenu', (e: L.LeafletMouseEvent) => {
             L.DomEvent.preventDefault(e.originalEvent)
+            slappPunkt.current?.()
             taBort.current?.(i)
           })
+          .on('click', (e: L.LeafletMouseEvent) => {
+            if (nyssDragen.current || e.containerPoint.distanceTo(k.latLngToContainerPoint(latlng(p))) <= radie + 2) return
+            klick.current?.(avrundaPunkt(e.latlng.lng, e.latlng.lat))
+          })
           .addTo(g)
+        yta.getElement()?.addEventListener('pointerdown', (e) => {
+          slappPunkt.current = draPunkt(k, e as PointerEvent, latlng(p), {
+            visa: (ny) => {
+              prick.setLatLng(ny)
+              yta.setLatLng(ny)
+              for (const l of utkastlinjer) l.setLatLngs(utkast.map((q, j) => (j === i ? ny : latlng(q))))
+            },
+            slapp: (ny) => {
+              nyssDragen.current = true
+              setTimeout(() => (nyssDragen.current = false), 50)
+              flytta.current?.(i, avrundaPunkt(ny.lng, ny.lat))
+            },
+          })
+        })
       })
     }
     if (anpassadFor.current !== omradeNyckel) {
