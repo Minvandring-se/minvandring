@@ -3,6 +3,7 @@
 import { arPlanerad, kmText, type Etappdag, type Etappsumma } from '@/moduler/turer/logik/etapper'
 import { kmLangs, type Dagslinje, type Punkt } from '@/moduler/turer/logik/karta'
 import { LEDFAKTA } from '@/moduler/turer/logik/ledfakta'
+import { ledtext } from '@/moduler/turer/logik/ledtexter'
 import type { Hojdprofil } from '@/moduler/turer/logik/ledhojd'
 
 /** Punkten en bit in på dagens linje, där andel går från 0 till 1. */
@@ -93,7 +94,9 @@ export function turtext(linjer: readonly Dagslinje[], profiler: ReadonlyMap<numb
   if (leder.size === 1 && forsta) {
     const gar = linjer.reduce((s, l) => s + (l.lage ? Math.abs(l.lage.till - l.lage.fran) : 0), 0)
     const kort = Object.hasOwn(LEDFAKTA, forsta.led) ? LEDFAKTA[forsta.led].kort : undefined
+    const om = ledtext(forsta.led)
     if (kort && gar > forsta.langd * 0.7) meningar.push(kort)
+    else if (!kort && om) meningar.push(`${forsta.led} ${om.text}`)
   }
   if (langsta && linjer.length > 1) meningar.push(`Längst är dag ${langsta.dag}, ${kmText(langsta.km)}.`)
   const hogst = [...profiler].reduce<[number, number] | null>((b, [dag, p]) => (!b || p.hogst > b[1] ? [dag, p.hogst] : b), null)
@@ -101,12 +104,17 @@ export function turtext(linjer: readonly Dagslinje[], profiler: ReadonlyMap<numb
   return meningar.join(' ')
 }
 
+/** Var man läser mer om en led. */
+function lankOm(led: string): { namn: string; adress: string } | null {
+  return (Object.hasOwn(LEDFAKTA, led) && LEDFAKTA[led].lasMer) || ledtext(led)?.lasMer || null
+}
+
 /** Länken att läsa mer om leden som flest av dagarna går längs, eller null när ingen av lederna har en. */
 export function lasMerOm(dagar: readonly Etappdag[]): { led: string; namn: string; adress: string } | null {
   const leder = dagar.flatMap((d) => (d.etapp?.led ? [d.etapp.led] : []))
   const antal = (led: string) => leder.filter((l) => l === led).length
-  const med = [...new Set(leder)].filter((l) => Object.hasOwn(LEDFAKTA, l) && LEDFAKTA[l].lasMer).sort((a, b) => antal(b) - antal(a))
-  return med.length > 0 ? { led: med[0], ...LEDFAKTA[med[0]].lasMer! } : null
+  const med = [...new Set(leder)].filter((l) => lankOm(l)).sort((a, b) => antal(b) - antal(a))
+  return med.length > 0 ? { led: med[0], ...lankOm(med[0])! } : null
 }
 
 /** Ljusstyrkan i terrängkartan (0 till 255) som en färg mellan de fyra. Vatten är 0, land 100 till 255. */

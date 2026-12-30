@@ -62,6 +62,12 @@ I etappvyn byter man stugan där en dag slutar (`src/moduler/turer/logik/bytstug
 
 Jämfört 2026-12-29: Låddejåhkå till Kutjaure blir 17,0 km (Naturkartan 17,0 och ut.no 17,2) och Kutjaure till Vaisaluokta 17,0 km (Naturkartan 18,0 och ut.no 15,3). Höjdmetrarna blir ungefär 240 och 300 mot 319 och 347 på ut.no, så de är ungefärliga.
 
+## Texterna i etappvyn
+
+1. Kungsleden, Padjelantaleden och vägen via Kutjaure har egna texter för varje sträcka, i `src/moduler/turer/logik/ledfakta.ts`.
+2. 68 leder till har en kort text om hela leden och en länk, i `ledtexter.ts`. Varje text är skriven efter sidan i länken. Skriv aldrig en text utan källa, och kopiera inte meningar.
+3. En dag utan egen text får en som räknas ut ur höjdkurvan och platserna på leden (`dagstext.ts`): hur backig den är, var det är brantast och högst och vad man passerar.
+
 ## Höjderna och terrängkartan
 
 Höjdkurvorna i etappvyn ligger i `public/osm/hojd`, en fil per led som går att dela på dagar, med höjden var 100:e meter. Höjderna för alla leder i nätet ligger i `public/osm/nat`, en fil per ruta med samma ordning på linjerna som i `rutor`. Terrängkartan ligger i `public/terrang`: gråskala i 512 px, hela Sverige och Norge till zoom 8 och runt lederna på zoom 9, tillsammans ungefär 15 MB. Appen färgar den med `--color-terrang-*` i `src/index.css`, så nya färger kräver inga nya filer. Allt är uträknat ur Copernicus DEM GLO-30, och appen hämtar aldrig något därifrån.
