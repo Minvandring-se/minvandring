@@ -6,14 +6,14 @@ import { cn } from '@/lib/utils'
 
 /**
  * Från vilken fönsterhöjd varje tur i listan visas, så att menyn ryms utan att rullas. Nästa tur kommer först, och
- * resten finns på Mina turer. Höjderna räknar med att en grupp i menyn är öppen.
+ * resten finns på Mina turer. Höjderna räknar med menyns fem rader.
  */
 const FRAN_HOJD = [
   '',
-  'hidden [@media(min-height:820px)]:block',
-  'hidden [@media(min-height:880px)]:block',
-  'hidden [@media(min-height:970px)]:block',
-  'hidden [@media(min-height:1040px)]:block',
+  'hidden [@media(min-height:660px)]:block',
+  'hidden [@media(min-height:720px)]:block',
+  'hidden [@media(min-height:800px)]:block',
+  'hidden [@media(min-height:870px)]:block',
 ]
 
 /**
@@ -30,7 +30,7 @@ export function DinaTurer({ turer, oppenTurId }: { turer: TurIListan[] | null; o
     'flex min-h-11 items-center gap-2.5 rounded-md px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
   return (
-    <nav aria-labelledby="dina-turer-rubrik" className="hidden space-y-1 [@media(min-height:670px)]:block">
+    <nav aria-labelledby="dina-turer-rubrik" className="hidden space-y-1 [@media(min-height:510px)]:block">
       <h2 id="dina-turer-rubrik" className="px-3 pt-4 pb-1 font-sans text-xs font-semibold text-muted-foreground 3xl:text-[0.8125rem]">
         Dina turer
       </h2>
@@ -65,7 +65,7 @@ export function DinaTurer({ turer, oppenTurId }: { turer: TurIListan[] | null; o
               </li>
             )
           })}
-          <li className="hidden [@media(min-height:760px)]:block">
+          <li className="hidden [@media(min-height:600px)]:block">
             <Link to={nyTur.to} state={nyTur.state} className={cn(radKlass, 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
               <Plus className="size-4 shrink-0" aria-hidden />
               Ny tur

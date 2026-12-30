@@ -3,6 +3,7 @@ import { useId, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
+import { Sidflikar } from '@/components/app/Sidflikar'
 import { SidRubrik } from '@/components/app/SidRubrik'
 import { TomtLage } from '@/components/app/TomtLage'
 import { Mallkort } from '@/moduler/packning/komponenter/packlistor/Mallkort'
@@ -22,6 +23,7 @@ export function Packlistor() {
 
   return (
     <div className="space-y-6">
+      <Sidflikar sida="forrad" />
       <SidRubrik
         rubrik="Packlistor"
         text="Dina egna packlistor och färdiga listor att starta från. Lägg en packlista i en tur med Från packlista under Packning."

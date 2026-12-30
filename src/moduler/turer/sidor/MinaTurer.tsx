@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { useApp } from '@/hooks/useApp'
 import { Laddar, Skelett } from '@/components/app/Laddar'
+import { Sidflikar } from '@/components/app/Sidflikar'
 import { SidRubrik } from '@/components/app/SidRubrik'
 import { Laddfel } from '@/components/app/Laddfel'
 import { TomtLage } from '@/components/app/TomtLage'
@@ -77,6 +78,7 @@ export function MinaTurer() {
 
   return (
     <div className="space-y-8">
+      <Sidflikar sida="turer" />
       <SidRubrik rubrik="Mina turer" text={halsningstext ?? undefined} knappar={turer?.length ? nyTurKnapp : null} />
 
       {besked && (

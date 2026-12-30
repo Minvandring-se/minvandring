@@ -169,7 +169,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Funktion | Status |
 |---|---|
 | Mobil först och datorvy | Finns |
-| Sidomeny med grupper på dator, bottenmeny med bladen Minnen och Mer i mobil | Finns |
+| Meny med fem sidor, samma i sidomenyn på dator och i bottenmenyn i mobil: Hem, Mina turer, Matplanering, Mitt förråd och Vänner. Kom ihåg är en flik i Mina turer, och Packlistor och Katalog är flikar i Mitt förråd. Inställningar nås från profilbilden | Finns |
 | Fungerar som app på telefonen (PWA) | Finns |
 | Ljust och mörkt läge, val under Inställningar som sparas på kontot | Finns |
 | Inställningar i en kolumn: profilkortet (namn och bild), mejl, utseende, logga ut på den här enheten eller överallt. Sidan Profil finns inte längre, `/profil` leder hit | Finns |

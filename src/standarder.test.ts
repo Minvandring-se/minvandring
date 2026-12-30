@@ -8,7 +8,6 @@ const kallor = import.meta.glob<string>(['./**/*.tsx', '!./**/*.test.tsx', '!./c
 
 /** Filer som får göra något på egen hand, med skälet. */
 const UNDANTAG: Record<string, { regel: Regel; varfor: string }[]> = {
-  './app/Bottenmeny.tsx': [{ regel: 'dialog', varfor: 'Menyn Mer ska låta bottenmenyn synas under arket, vilket Panel inte gör.' }],
   './moduler/start/sidor/Start.tsx': [{ regel: 'farg', varfor: 'Skuggor och toningar bakom vit text på foton, uppmätta för kontrast.' }],
   './moduler/start/komponenter/Bildspel.tsx': [{ regel: 'farg', varfor: 'Svart botten och skugga bakom foton.' }],
   './app/Menykurvor.tsx': [{ regel: 'farg', varfor: 'Vitt i en mask betyder synligt, inte en färg.' }],

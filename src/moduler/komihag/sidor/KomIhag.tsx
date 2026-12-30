@@ -1,5 +1,6 @@
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
+import { Sidflikar } from '@/components/app/Sidflikar'
 import { SidRubrik } from '@/components/app/SidRubrik'
 import { TomtLage } from '@/components/app/TomtLage'
 import { LardomFormular } from '@/moduler/komihag/komponenter/LardomFormular'
@@ -18,6 +19,7 @@ export function KomIhag() {
 
   return (
     <div className="space-y-6">
+      <Sidflikar sida="turer" />
       <SidRubrik
         rubrik="Kom ihåg till nästa tur"
         text="Det du har lärt dig på dina turer, sorterat efter ämne. Bara du ser det, och det visas i dina nästa turer under Anteckningar."
