@@ -7,6 +7,7 @@ import { glomTurlistan } from '@/moduler/turer/komponenter/turlistaMinne'
 import { Deltagarlista } from '@/moduler/turer/komponenter/Deltagarlista'
 import { AttGoraITuren } from '@/moduler/turer/komponenter/AttGoraITuren'
 import { EtapperIOversikten } from '@/moduler/turer/komponenter/EtapperIOversikten'
+import { OversiktKarta } from '@/moduler/turer/komponenter/OversiktKarta'
 import { MinaPaminnelser } from '@/moduler/turer/komponenter/MinaPaminnelser'
 import { DetHarKommer } from '@/moduler/turer/komponenter/DetHarKommer'
 import { NastaSteg } from '@/moduler/turer/komponenter/NastaSteg'
@@ -75,6 +76,7 @@ export function TurOversikt() {
     <div className="space-y-8">
       {/* Det gruppen behöver göra härnäst står först, före allt annat i turen. */}
       <NastaSteg steg={siffror.steg} />
+      <OversiktKarta tur={tur} etapper={siffror.etapper} />
       {/* En kolumn upp till xl (1280 px), med delarna i ordningen order-1 till order-10. Från xl två staplar: de breda
           delarna till vänster och de smala till höger, så att det aldrig blir hål när en del saknas eller är kort. */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3 xl:items-start">

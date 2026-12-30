@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { IkonKnapp } from '@/components/ui/ikonKnapp'
 import { visaKartnamn } from '@/moduler/turer/komponenter/kartnamn'
 import { visaTerrang } from '@/moduler/turer/komponenter/terranglager'
-import { namnsidor, perioder } from '@/moduler/turer/logik/etappvy'
+import { dagmarken, namnsidor, perioder } from '@/moduler/turer/logik/etappvy'
 import { avstandKm, forvaldKalla, kartkallor, omrade, type Dagslinje, type Punkt } from '@/moduler/turer/logik/karta'
 import { ikonDom } from '@/components/ikoner/ikonDom'
 import { LAGERIKONER } from '@/moduler/turer/komponenter/lagerikoner'
@@ -72,6 +72,7 @@ export function Etappkartvy({
   forslag = null,
   forhand = null,
   onForslag,
+  liten = false,
   className,
 }: {
   linjer: readonly Dagslinje[]
@@ -88,6 +89,8 @@ export function Etappkartvy({
   forslag?: readonly { id: string; ort: string; punkt: Punkt }[] | null
   forhand?: Forhand | null
   onForslag?: (id: string) => void
+  /** I översikten: utan knappar, och ett tryck på en dag leder till etappsidan. */
+  liten?: boolean
   className?: string
 }) {
   const behallare = useRef<HTMLDivElement>(null)
@@ -227,7 +230,7 @@ export function Etappkartvy({
         // Slutar en dag vid en stuga man kan byta till står namnet bara en gång.
         ...alla.map(({ punkt }, i) => ({ ...xy(px(punkt)), bredd: i < markor.current.length && stugor.current.some((s) => avstandKm(s.punkt, punkt) < 1) ? 0 : (namnen[i]?.offsetWidth ?? 0) })),
         // Knapparna uppe till höger är också upptagna.
-        ...[25, 60, 95, 130].map((y) => ({ x: b - 34, y, bredd: 0 })),
+        ...(liten ? [] : [25, 60, 95, 130]).map((y) => ({ x: b - 34, y, bredd: 0 })),
       ],
       bild.current.linjer.flatMap((l) => l.linje.map(px)),
       b,
@@ -261,6 +264,7 @@ export function Etappkartvy({
   /** Luften runt leden, så att siffror och platsnamn får plats. Panelen täcker de nedersta pixlarna i mobil. */
   function luft(k: L.Map, dag: number | null): L.FitBoundsOptions {
     const { x: b } = k.getSize()
+    if (liten) return { paddingTopLeft: [Math.min(b * 0.24, 84), 36], paddingBottomRight: [Math.min(b * 0.24, 84), 44], maxZoom: 11 }
     const bred = b > 500
     const sida = Math.min(b * 0.28, bred ? 90 : dag === null ? 70 : 62)
     return { paddingTopLeft: [sida, bred ? 56 : dag === null ? 40 : 72], paddingBottomRight: [sida, bred ? 56 : 64], maxZoom: dag === null ? 11 : 12.5 }
@@ -276,6 +280,7 @@ export function Etappkartvy({
     const nasta = i >= 0 ? linjer[i + steg] : undefined
     if (nasta) onVald(nasta.dag.dag)
   })
+  const harKnappar = useEffectEvent(() => !liten)
   const ritaOm = useEffectEvent(rita)
   const placeraOm = useEffectEvent(placeraNamn)
   const foljStorlek = useEffectEvent((k: L.Map) => {
@@ -313,7 +318,7 @@ export function Etappkartvy({
       markerZoomAnimation: !arLugn(),
     })
     L.control.attribution({ position: 'bottomright', prefix: false }).addTo(k)
-    L.control.zoom({ position: 'topright', zoomInTitle: 'Zooma in', zoomOutTitle: 'Zooma ut' }).addTo(k)
+    if (harKnappar()) L.control.zoom({ position: 'topright', zoomInTitle: 'Zooma in', zoomOutTitle: 'Zooma ut' }).addTo(k)
     const lager = k.createPane('etapper')
     lager.style.zIndex = '450'
     lager.style.pointerEvents = 'none'
@@ -443,16 +448,7 @@ export function Etappkartvy({
     const k = karta.current
     if (!k || linjer.length === 0) return
     bild.current.linjer = linjer
-    // Slutar flera dagar på samma ställe, för att man stannar kvar eller går tillbaka, får de en gemensam markör.
-    const lista: { dag: number; dagar: number[]; punkt: Punkt; text: string | null }[] = [{ dag: 0, dagar: [0], punkt: linjer[0].linje[0], text: start }]
-    for (const l of linjer) {
-      const punkt = l.linje[l.linje.length - 1]
-      const samma = lista.find((m) => m.dag > 0 && avstandKm(m.punkt, punkt) < 0.3)
-      if (samma) samma.dagar.push(l.dag.dag)
-      else lista.push({ dag: l.dag.dag, dagar: [l.dag.dag], punkt, text: namn(l.dag.dag) })
-    }
-    // Slutar turen där den började står namnet vid siffran.
-    if (lista.slice(1).some((m) => avstandKm(m.punkt, lista[0].punkt) < 0.3)) lista[0].text = null
+    const lista = dagmarken(linjer, start, namn)
     const grupp = L.layerGroup().addTo(k)
     markor.current = lista.map(({ dag, dagar, punkt, text }) => {
       const siffra = document.createElement('i')
@@ -545,28 +541,32 @@ export function Etappkartvy({
   }, [prick])
 
   return (
-    <div className={cn('relative isolate overflow-hidden bg-terrang-mark', className)}>
+    <div className={cn('relative isolate overflow-hidden bg-terrang-mark', liten && 'etappkarta-liten', className)}>
       <div role="region" aria-label="Karta över etapperna" className="absolute inset-0">
         {/* Leaflet lägger egna klasser på rutan, så den har en fast className som React aldrig skriver om. */}
         <div ref={behallare} className="etappkarta absolute inset-0" />
       </div>
-      <Button
-        variant="outline"
-        onClick={() => onVald(null)}
-        inert={vald === null}
-        className={cn('absolute top-3 left-3 z-[1000] border-transparent font-semibold shadow-soft transition-all duration-300 motion-reduce:transition-none', vald === null && 'pointer-events-none -translate-y-3 opacity-0')}
-      >
-        Hela turen
-      </Button>
-      <IkonKnapp
-        yta="paBild"
-        etikett={detaljerad ? 'Visa terrängkartan' : 'Visa den detaljerade kartan'}
-        title={detaljerad ? 'Terrängkartan' : 'Detaljerad karta'}
-        className="absolute top-[6.75rem] right-2.5 z-[1000] rounded-knapp"
-        onClick={() => setDetaljerad((d) => !d)}
-      >
-        <Layers className="size-5" aria-hidden />
-      </IkonKnapp>
+      {!liten && (
+        <>
+          <Button
+            variant="outline"
+            onClick={() => onVald(null)}
+            inert={vald === null}
+            className={cn('absolute top-3 left-3 z-[1000] border-transparent font-semibold shadow-soft transition-all duration-300 motion-reduce:transition-none', vald === null && 'pointer-events-none -translate-y-3 opacity-0')}
+          >
+            Hela turen
+          </Button>
+          <IkonKnapp
+            yta="paBild"
+            etikett={detaljerad ? 'Visa terrängkartan' : 'Visa den detaljerade kartan'}
+            title={detaljerad ? 'Terrängkartan' : 'Detaljerad karta'}
+            className="absolute top-[6.75rem] right-2.5 z-[1000] rounded-knapp"
+            onClick={() => setDetaljerad((d) => !d)}
+          >
+            <Layers className="size-5" aria-hidden />
+          </IkonKnapp>
+        </>
+      )}
       {fel && (
         <p role="status" className="absolute inset-x-3 bottom-12 z-[1000] rounded-knapp bg-card p-3 text-sm font-semibold text-accent-strong shadow-soft">
           Kartbilden går inte att hämta just nu. Leden och dagarna fungerar ändå.

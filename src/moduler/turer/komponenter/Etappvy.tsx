@@ -11,6 +11,7 @@ import { SammaVagTillbaka, StannaKvar, TaBortVilodag, type SparaTurandring } fro
 import { EtappFormular } from '@/moduler/turer/komponenter/EtappFormular'
 import { TAL } from '@/moduler/turer/komponenter/etappstil'
 import { Hojdkurva, Minikurva } from '@/moduler/turer/komponenter/Hojdkurva'
+import { LaddaNerGpx } from '@/moduler/turer/komponenter/LaddaNerGpx'
 import { Hojdmeter } from '@/moduler/turer/komponenter/Hojdmeter'
 import { useBytStuga } from '@/moduler/turer/hookar/useBytStuga'
 import { useHojdprofiler } from '@/moduler/turer/hookar/useHojdprofiler'
@@ -297,6 +298,7 @@ export function Etappvy({
                   return fel
                 }} />}
                 {kanAndra && <SammaVagTillbaka dagar={dagar} tur={tur} onSpara={onSparaAndring} />}
+                {linjer.some((l) => !l.vila) && <LaddaNerGpx turnamn={tur.namn} linjer={linjer} profiler={profiler} />}
               </div>
             </>
           )}

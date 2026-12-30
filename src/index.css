@@ -561,6 +561,19 @@ input::-ms-clear {
   }
 }
 
+/* Kartan och höjdkurvan på papper (Ruttbild) har Fjällskogs färger också när appen visas i Polarnatt. */
+.ljusa-farger {
+  --color-primary: #1f3d2e;
+  --color-primary-soft: #dfe9e2;
+  --color-terrang-vatten: #abcdd3;
+  --color-terrang-skugga: #6b857b;
+  --color-terrang-mark: #dbe6d8;
+  --color-terrang-ljus: #fcfdfb;
+  --color-etapp-led: #1f3d2e;
+  --color-etapp-kant: #ffffff;
+  --color-etapp-prick: #1c2420;
+}
+
 /*
  * Kartan över etapperna (Leaflet). Linjerna är rostfärgade med en vit kant, i både ljust och mörkt läge, så att de
  * syns på den ljusa kartbilden. Zoomknapparna är 44 px, som allt annat man trycker på.
@@ -743,6 +756,10 @@ input::-ms-clear {
   height: 257px !important;
 }
 /* Sjöar och toppar, när man har zoomat in på en dag. */
+/* I översikten finns ingen panel under kartan. */
+.etappkarta-liten .etappkarta .leaflet-bottom {
+  bottom: 0;
+}
 .etappkarta .kartnamn span {
   position: absolute;
   translate: -50% -50%;
@@ -871,6 +888,22 @@ input::-ms-clear {
 }
 .etappkarta .etappmarke.vald b.vanster {
   right: 49px;
+}
+/* Översiktens karta är låg, så där är siffrorna mindre. Tryckytan är fortfarande 44 px. */
+@media (width < 40rem) {
+  .etappkarta-liten .etappkarta .etappmarke i {
+    width: 24px;
+    height: 24px;
+    min-width: 24px;
+    font-size: 0.8125rem;
+    box-shadow: 0 0 0 2px var(--color-etapp-kant);
+  }
+  .etappkarta-liten .etappkarta .etappmarke.start i {
+    width: 12px;
+    height: 12px;
+    min-width: 12px;
+    box-shadow: 0 0 0 4px var(--color-primary);
+  }
 }
 /* Panelen byter dag: delarna glider in efter varandra, från det håll man bläddrar. */
 .etappanel-ut > * {

@@ -77,7 +77,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Torka själv i Matkatalogen: 30 recept och 20 råvaruguider att torka hemma, och Kom igång med grundmetod och säkerhet | Finns (`?del=torka`, och ett recept eller en råvara öppnas i den stora detaljvyn med `?torka=<namn>`. Den gamla adressen `/matplanering/katalog/torka-sjalv/<namn>` leder dit), innehållet i `src/moduler/mat/logik/torkasjalvdata.ts`. Äpple och banan har en gemensam sida med receptet |
 | Mina matplaner: nästa tur överst och hur många måltider som saknas i varje tur | Finns (`/matplanering`) |
 | Inköpslista med ansvarig | Finns |
-| Turen som utskrift och PDF | Finns (`/tur/:id/utskrift`, länk på översikten och i turens huvud från sm): en daterad kopia med etapper och nätter, maten per dag med vem som bär och äter, kostbehoven som personerna har samtyckt till att visa, och vad var och en tar med med bockrutor och rader där vikt saknas |
+| Turen som utskrift och PDF | Finns (`/tur/:id/utskrift`, länk på översikten och i turens huvud från sm): en daterad kopia med kartan, höjdkurvan, etapper och nätter med höjdmeter, maten per dag med vem som bär och äter, kostbehoven som personerna har samtyckt till att visa, och vad var och en tar med med bockrutor och rader där vikt saknas |
 | Kcal, protein och matvikt per person och dag | Finns |
 | Kostbehov och allergier per deltagare, med samtycke | Finns. Okänt innehåll och okända spår står alltid i matsedeln för den som inte tål allergenen, med (uppgift saknas). Varningarna gäller också Snacks och basvaror |
 | Varning när en påse inte passar någon i gruppen | Finns |
@@ -124,7 +124,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 
 | Funktion | Status |
 |---|---|
-| Färdplan till någon hemma | Finns (`/tur/:id/fardplan`, länk i översikten): avresa, hemkomst och när den hemma ska ringa 112 (dagen efter planerad hemkomst och reservdagarna kl. 18.00), vilka som är med, leden på kartan och etapperna med nätter. Telefon och bilens plats fylls i för hand. Kontaktperson som sparas i appen kommer senare |
+| Färdplan till någon hemma | Finns (`/tur/:id/fardplan`, länk i översikten): avresa, hemkomst och när den hemma ska ringa 112 (dagen efter planerad hemkomst och reservdagarna kl. 18.00), vilka som är med, leden på kartan med höjdkurva och etapperna med nätter. Telefon och bilens plats fylls i för hand. Kontaktperson som sparas i appen kommer senare |
 | Kontaktperson och hemkomst | Senare |
 | Nödinformation, 112 och täckning | Senare |
 | Lavinprognos för vinterturer | Idé |
@@ -137,6 +137,8 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Etapperna på kartan: rita dagens linje, km från linjen | Byggd (Norge i detalj, Sverige med Thunderforest-nyckel) |
 | Planera efter leden: ett förslag dag för dag med var man sover, för leder från en punkt till en annan och för rundor | Byggd (`/tur/:id/etapper?led=`, knappen när en led är markerad): man väljer var man börjar och slutar, stuga, tält eller blandat och antal dagar, byter sovplats per dag och använder förslaget. Båtar, bussar och regler för tältning är inlagda för Kungsleden, Padjelantaleden, Höga Kusten-leden och Södra Kungsleden. 25 rundor, som Jämtlandstriangeln, går att dela på dagar varvet runt |
 | GPX-import till etapperna: leden fördelas på dagarna, filen laddas aldrig upp | Byggd |
+| Ladda ner turen som GPX, med ett spår per dag, höjder och en punkt där varje dag slutar | Byggd på Etapper (Ladda ner GPX, för alla i turen). I mobilen öppnas delningen när den går |
+| Kartan med etapperna överst i översikten | Byggd, när någon dag har en linje. Ett tryck på en dag öppnar den på Etapper |
 | Leder och platser på kartan: sök en led och se den markerad, stugor, vindskydd, tältplatser, vatten, eldplatser och mer ur OpenStreetMap för Sverige och Norge | Byggd på Etapper |
 | Byta stuga eller slutmål på en dag och vända hela turen | Byggd på Etapper, för den som får ändra turen. Föreslår stugor inom 35 km längs lederna och visar sträcka, höjdmeter och nästa dag innan man byter. Går att ångra. Gäller dagar som är planerade efter en led, inte ritade dagar och GPX |
 | Etapperna på kartan med höjdkurva: leden ritas upp, tryck på en dag och se sträcka, höjdmeter, en kort text och var man sover | Byggd på Etapper när någon dag har en linje (`?dag=`). Höjder finns för dagar som är planerade efter en led som går att dela på dagar (212 leder) och för ritade dagar och GPX, även helt utanför led, egna texter för varje sträcka på Kungsleden och Padjelantaleden, en text om hela leden för 68 till, och annars en text som räknas ut ur höjderna. Varnar när en fjällstation eller stuga från STF är stängd (`stugtider.ts`, tiderna för 2027) |

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Etapp } from '@/lib/typer'
 import { bokningslage, etappdagar, etappsumma } from '@/moduler/turer/logik/etapper'
-import { kurva, kurvskala, lasMerOm, namnsidor, punktPaDagen, terrangpalett, terrangruta, turrubrik, turstracka, perioder } from '@/moduler/turer/logik/etappvy'
+import type { Punkt } from '@/moduler/turer/logik/karta'
+import { kurva, kurvskala, lasMerOm, namnsidor, punktPaDagen, terrangpalett, terrangruta, turrubrik, turstracka, mercator, perioder, utsnitt } from '@/moduler/turer/logik/etappvy'
 
 const etapp = (dag: number, v: Partial<Etapp> = {}): Etapp => ({
   id: String(dag), tur_id: 't', dag, fran: null, till: null, km: null, natt: null, boende: null, bokad: false, notering: null, linje: null, led: null, ...v,
@@ -69,5 +70,16 @@ describe('dagarna som slutar på samma ställe', () => {
   it('slår ihop dagar i följd', () => {
     expect(perioder([2, 3, 4, 5, 6, 7])).toBe('2–7')
     expect(perioder([1, 8])).toBe('1·8')
+  })
+})
+
+describe('utsnittet för bilden av turen', () => {
+  it('rymmer leden med kanten runt om och centrerar den', () => {
+    const linje: Punkt[] = [[17, 67], [18, 67.2]]
+    const u = utsnitt([linje], { bredd: 700, hojd: 460, kantX: 100, kantY: 40 }, 12)!
+    const [a, b] = linje.map(mercator).map((m) => ({ x: (m.x - u.x) * u.skala, y: (m.y - u.y) * u.skala }))
+    expect(a.x).toBeCloseTo(100)
+    expect(b.x).toBeCloseTo(600)
+    expect(a.y + b.y).toBeCloseTo(460)
   })
 })
