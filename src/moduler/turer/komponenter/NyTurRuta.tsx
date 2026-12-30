@@ -221,7 +221,7 @@ export function NyTurInnehall({
               maxLength={MAX_TURNAMN}
               value={namn}
               aria-invalid={falt?.falt === 'namn'}
-              aria-describedby={falt?.falt === 'namn' ? `${id}-namnfel` : undefined}
+              aria-describedby={falt?.falt === 'namn' ? `${id}-namnfel` : plats && egetNamn === null ? `${id}-namnhjalp` : undefined}
               onChange={(e) => {
                 // Töms fältet heter turen som platsen igen när man väljer en ny.
                 setEgetNamn(e.target.value === '' && !plats ? null : e.target.value)
@@ -231,6 +231,11 @@ export function NyTurInnehall({
             {falt?.falt === 'namn' && (
               <p id={`${id}-namnfel`} className="text-sm text-destructive">
                 {falt.fel}
+              </p>
+            )}
+            {falt?.falt !== 'namn' && plats && egetNamn === null && (
+              <p id={`${id}-namnhjalp`} className="text-sm text-muted-foreground">
+                Vi har fyllt i ett förslag. Skriv över det om ni vill ha ett eget namn.
               </p>
             )}
           </div>
