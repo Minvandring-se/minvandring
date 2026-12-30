@@ -28,7 +28,7 @@ import { useSidtitel } from '@/hooks/useSidtitel'
 import { kortbild } from '@/moduler/mat/logik/naringsvy'
 import { antalNaringsfilter, BRA, filtreraNaring, harNaringsfilter, naringsfilterFranAdress, naringsfilterTillAdress, ORDNINGAR, sorteraNaring, TOMT_NARINGSFILTER, vaxla, type Naringsfilter, type Ordning } from '@/moduler/mat/logik/naringsfilter'
 import { formateraVikt } from '@/lib/viktformat'
-import { allergenetikett, arMatallergen, kostvalsetikett, type Kostfilter } from '@/moduler/mat/logik/kost'
+import { allergenetikett, arMatallergen, kostvalsetikett, type Kostfilter, type Kostinfo } from '@/moduler/mat/logik/kost'
 import { HUVUDGRUPPER } from '@/moduler/mat/logik/livsmedelsgrupper'
 import { formateraKcal, kcalPer100g, namnUnder, svensktNamn } from '@/moduler/mat/logik/mat'
 import {
@@ -36,6 +36,7 @@ import {
   bytDel,
   delFranAdress,
   filterFranAdress,
+  filtretsSpar,
   filterTillAdress,
   katalogbild,
   KATALOGDELAR,
@@ -176,7 +177,7 @@ function Filterinnehall({ kost, onKost, marke }: { kost: Kostfilter; onKost: (f:
           Kost och allergener
         </h3>
         <Kostfilterval filter={kost} onAndra={onKost} />
-        <p className="text-sm text-muted-foreground">Det som saknar uppgiften visas inte när du filtrerar. Filtret ser inte till spår, så läs alltid på förpackningen.</p>
+        <p className="text-sm text-muted-foreground">Det som saknar uppgiften visas inte när du filtrerar. Varor med spår visas, och då står det på kortet. Läs alltid på förpackningen.</p>
       </section>
     </>
   )
@@ -338,7 +339,7 @@ function Pasdel({
           {traffar.length > 0 && (
             <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {traffar.map((p) => (
-                <Paskort key={p.id} pase={p} mestEnergi={p.id === basta} favorit={!!egna?.favoriter.has(p.id)} visaPris={filter.sortering === 'pris'} onOppna={() => detalj.oppna(p.id)} />
+                <Paskort key={p.id} pase={p} mestEnergi={p.id === basta} favorit={!!egna?.favoriter.has(p.id)} visaPris={filter.sortering === 'pris'} utan={filter.utan} onOppna={() => detalj.oppna(p.id)} />
               ))}
             </ul>
           )}
@@ -497,6 +498,7 @@ function Naringsdel({
                   key={k.id}
                   del={del}
                   kort={k}
+                  utan={kost.utan}
                   favorit={favoriter.ar(del, k.id)}
                   kanSpara={favoriter.laddad}
                   onFavorit={() => void favoriter.vaxla(del, k.id)}
@@ -588,6 +590,7 @@ function Naringsdel({
 function Naringskortet({
   del,
   kort,
+  utan,
   favorit,
   kanSpara,
   onFavorit,
@@ -595,6 +598,7 @@ function Naringskortet({
 }: {
   del: 'varor' | 'livsmedel'
   kort: Naringskort
+  utan: readonly string[]
   favorit: boolean
   kanSpara: boolean
   onFavorit: () => void
@@ -636,6 +640,7 @@ function Naringskortet({
               ))}
             </span>
           )}
+          <Sparrad spar={kort.kost.spar} utan={utan} />
         </span>
       </button>
       <FavoritKnapp yta="paBild" className="absolute top-2 right-2" favorit={favorit} namn={kort.namn} disabled={!kanSpara} onVaxla={onFavorit} />
@@ -646,9 +651,15 @@ function Naringskortet({
   )
 }
 
+/** Spår av det man har filtrerat bort. Kända spår i rost, okända dämpat. */
+function Sparrad({ spar, utan }: { spar: Kostinfo['spar']; utan: readonly string[] }) {
+  const rad = filtretsSpar(spar, utan)
+  return rad && <span className={cn('text-sm', rad.okant ? 'text-muted-foreground' : 'font-semibold text-accent-strong')}>{rad.text}</span>
+}
+
 /** En påse i katalogen: namn, märke, vikt och energi, och kostetiketterna. Ett tryck öppnar panelen. */
 /** Ett kort i påslistan. Med visaPris (sorteringen Lägst pris) står priset på kortet, så att ordningen går att förstå. */
-function Paskort({ pase, mestEnergi, favorit, visaPris, onOppna }: { pase: Matprodukt; mestEnergi: boolean; favorit: boolean; visaPris: boolean; onOppna: () => void }) {
+function Paskort({ pase, mestEnergi, favorit, visaPris, utan, onOppna }: { pase: Matprodukt; mestEnergi: boolean; favorit: boolean; visaPris: boolean; utan: readonly string[]; onOppna: () => void }) {
   const per100 = kcalPer100g(pase.kcal, pase.vikt_torr_g)
   const etiketter = kostetiketter(pase)
   return (
@@ -688,6 +699,7 @@ function Paskort({ pase, mestEnergi, favorit, visaPris, onOppna }: { pase: Matpr
               ))}
             </span>
           )}
+          <Sparrad spar={pase.spar} utan={utan} />
         </span>
       </button>
       <div className="flex justify-end px-4 pb-4">

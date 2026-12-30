@@ -1,6 +1,6 @@
 // Kartan över etapperna: linjernas längd, kontroll av det som kommer från databasen och kartkällorna. Rena
 // funktioner utan karta och databas.
-import { arVila, MAX_KM, type Etappdag } from '@/moduler/turer/logik/etapper'
+import { MAX_KM, stannarKvar, type Etappdag } from '@/moduler/turer/logik/etapper'
 import type { Hojdprofil } from '@/moduler/turer/logik/ledhojd'
 
 /** En punkt som [longitud, latitud], samma ordning som GeoJSON och databasen. */
@@ -181,13 +181,13 @@ export function allaDagslinjer(ritade: readonly Dagslinje[], efterLed: readonly 
   return [...ritade, ...efterLed.filter((l) => !dagar.has(l.dag.dag))].sort((a, b) => a.dag.dag - b.dag.dag)
 }
 
-/** Linjerna med dagarna man stannar kvar, som bara är stället där den förra dagen slutade eller nästa dag börjar. */
+/** Linjerna med dagarna man stannar kvar och dagsturerna som inte är ritade, som bara är stället där den förra dagen slutade eller nästa dag börjar. */
 export function medVilodagar(linjer: readonly Dagslinje[], dagar: readonly Etappdag[]): Dagslinje[] {
   const ut = [...linjer]
   for (const [i, dag] of dagar.entries()) {
-    if (dag.efterTuren || !arVila(dag.etapp)) continue
+    if (dag.efterTuren || !stannarKvar(dag.etapp)) continue
     const forra = ut.find((l) => l.dag.dag === dagar[i - 1]?.dag)
-    const nasta = dagar.slice(i + 1).find((d) => !arVila(d.etapp))
+    const nasta = dagar.slice(i + 1).find((d) => !stannarKvar(d.etapp))
     const punkt = forra ? forra.linje[forra.linje.length - 1] : linjer.find((l) => l.dag.dag === nasta?.dag)?.linje[0]
     if (punkt) ut.push({ dag, linje: [punkt, punkt], vila: true })
   }

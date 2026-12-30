@@ -1,7 +1,7 @@
 // Ändra dagarna i en tur: skriva om en dag så att nästa dag följer med, stanna kvar på samma ställe, gå samma väg
 // tillbaka och ta bort en dag. Rena funktioner utan karta och databas.
 import { bytesrad, ledFor, etappkm, nyNotering, tomRad, vandTuren, type Bytesrad } from '@/moduler/turer/logik/bytstuga'
-import { arPlanerad, arVila, kanBokas, MAX_TEXT, type Etappdag, type Etappvarden } from '@/moduler/turer/logik/etapper'
+import { arDagstur, arPlanerad, arVila, kanBokas, MAX_NOTERING, MAX_TEXT, nyDag, stannarKvar, type Etappdag, type Etappvarden } from '@/moduler/turer/logik/etapper'
 import type { Punkt } from '@/moduler/turer/logik/karta'
 import type { Etapp } from '@/lib/typer'
 import { platsMedNamn, vagMellan, type Nat, type Vag } from '@/moduler/turer/logik/lednat'
@@ -45,7 +45,7 @@ export function dagrader(dagar: readonly Etappdag[], dag: number, varden: Etappv
   for (const d of dagar.slice(i + 1)) {
     const e = d.etapp
     if (d.efterTuren || !e || !lika(e.fran, gammal)) break
-    if (arVila(e)) {
+    if (stannarKvar(e)) {
       ut.push({ ...bytesrad(e), fran: varden.till, till: varden.till, ...(e.boende !== 'ingen' && { natt: varden.natt ?? varden.till, boende: varden.boende === 'ingen' ? 'annat' : varden.boende, bokad: false }) })
       continue
     }
@@ -105,10 +105,52 @@ export function stannaKvar(dagar: readonly Etappdag[], dag: number, antal: numbe
   return { rader: [nu, ...kvar, ...rader], bokningar, dagar: Math.max(dagar.filter((d) => !d.efterTuren).length, sista(dagar) + antal) }
 }
 
-/** Dagarna hem igen, samma väg, efter den sista planerade dagen. Dagar man stannade kvar går man inte om. */
+/** Det man gör den nya dagen: går vidare och planerar den sen, vilar eller gör en dagstur från samma plats. */
+export type Dagsort = 'vidare' | 'vila' | 'dagstur'
+
+/** Platsen man vaknar på den dag som läggs in, eller null när den inte är känd. start är turens startpunkt. */
+export function platsenFore(dagar: readonly Etappdag[], plats: number, start: string | null): string | null {
+  if (plats > 1) return dagar.find((d) => d.dag === plats - 1)?.etapp?.till ?? null
+  return dagar[0]?.etapp?.fran ?? (start?.trim().slice(0, MAX_TEXT) || null)
+}
+
+/**
+ * Lägger in en ny dag var som helst i turen. plats är dagens nummer, och dagarna från och med den flyttas en dag fram.
+ * Turen blir alltid en dag längre. bokningar är dagarna vars bokning får ett nytt datum. null när turen är full, eller
+ * när en vilodag eller dagstur saknar en plats att utgå från.
+ */
+export function laggInDag(
+  dagar: readonly Etappdag[],
+  plats: number,
+  val: { sort: Dagsort; km?: number | null; mal?: string },
+  start: string | null,
+): (Turandring & { bokningar: number[] }) | null {
+  const antal = dagar.filter((d) => !d.efterTuren).length
+  if (!nyDag(dagar) || plats < 1 || plats > antal + 1) return null
+  const { rader, bokningar } = flyttade(dagar, plats, 1)
+  const resten = { bokningar, dagar: antal + 1 }
+  // Raden som låg på dagens plats finns kvar i databasen tills den tas bort.
+  if (val.sort === 'vidare') return { rader, ...resten, taBort: dagar.some((d) => d.dag === plats && d.etapp) ? [plats] : [] }
+  const har = platsenFore(dagar, plats, start)
+  if (!har || (val.sort === 'dagstur' && !val.km)) return null
+  const forra = dagar.find((d) => d.dag === plats - 1)?.etapp ?? null
+  const nu = forra && medNatt(bytesrad(forra))
+  const hem = forra?.boende === 'ingen' && plats - 1 === sista(dagar)
+  const mal = val.mal?.trim()
+  const ny: Bytesrad = {
+    ...tomRad(plats),
+    fran: har,
+    till: har,
+    ...(hem ? { boende: 'ingen' } : { natt: nu ? nu.natt : har, boende: nu?.boende ?? null }),
+    ...(val.sort === 'dagstur' && { km: val.km ?? null, notering: mal ? `Dagstur till ${mal}`.slice(0, MAX_NOTERING) : null }),
+  }
+  return { rader: [...(nu ? [nu] : []), ny, ...rader], ...resten }
+}
+
+/** Dagarna hem igen, samma väg, efter den sista planerade dagen. Vilodagar och dagsturer gör man inte om. */
 export function sammaVagTillbaka(dagar: readonly Etappdag[]): Turandring | null {
   const slut = sista(dagar)
-  const gar = dagar.filter((d) => !d.efterTuren && d.dag <= slut && !arVila(d.etapp))
+  const gar = dagar.filter((d) => !d.efterTuren && d.dag <= slut && !arVila(d.etapp) && !arDagstur(d.etapp))
   const ut = dagar.find((d) => d.dag === slut)?.etapp
   const start = gar[0]?.etapp?.fran
   if (!ut?.till || !start || lika(ut.till, start) || gar.some((d) => !d.etapp) || slut + gar.length > MAX_DAGAR) return null
@@ -117,17 +159,24 @@ export function sammaVagTillbaka(dagar: readonly Etappdag[]): Turandring | null 
   return { rader: [medNatt(bytesrad(ut)), ...hem], dagar: Math.max(dagar.filter((d) => !d.efterTuren).length, slut + gar.length) }
 }
 
-/** Tar bort en dag man stannar kvar, och flyttar dagarna efter en dag tidigare. Turen blir en dag kortare. */
-export function utanVilodag(dagar: readonly Etappdag[], dag: number): (Turandring & { bokningar: number[] }) | null {
-  if (!arVila(dagar.find((d) => d.dag === dag)?.etapp ?? null)) return null
+/**
+ * Tar bort en vilodag, en dagstur eller en dag utan något planerat, och flyttar dagarna efter en dag tidigare. En dag man
+ * går vidare tas inte bort så, eftersom vägen då inte hänger ihop.
+ */
+export function utanDag(dagar: readonly Etappdag[], dag: number): (Turandring & { bokningar: number[] }) | null {
+  const d = dagar.find((d) => d.dag === dag)
   const slut = sista(dagar)
   const antal = dagar.filter((d) => !d.efterTuren).length
-  const sistaVila = dagar.find((d) => d.dag === dag)!.etapp!
+  if (!d || d.efterTuren || antal < 2) return null
+  if (dag > slut) return { rader: [], bokningar: [], taBort: d.etapp ? [dag] : [], dagar: antal - 1 }
+  const tom = !arPlanerad(d.etapp) && !d.etapp?.linje
+  if (!tom && !arVila(d.etapp) && !arDagstur(d.etapp)) return null
+  const sistaVila = d.etapp
   const forra = dagar.find((d) => d.dag === dag - 1)?.etapp
   const { rader, bokningar } = flyttade(dagar, dag + 1, -1)
   // Var det sista dagen, och man åkte hem den dagen, åker man nu hem dagen före.
-  if (dag === slut && sistaVila.boende === 'ingen' && forra) rader.push({ ...bytesrad(forra), natt: null, boende: 'ingen', bokad: false })
-  return { rader, bokningar, taBort: [slut], ...(slut === antal && { dagar: antal - 1 }) }
+  if (dag === slut && sistaVila?.boende === 'ingen' && forra) rader.push({ ...bytesrad(forra), natt: null, boende: 'ingen', bokad: false })
+  return { rader, bokningar, taBort: [slut], ...((tom || slut === antal) && { dagar: antal - 1 }) }
 }
 
 /** Boendet som passar platsen, för fälten i formuläret. */
@@ -152,7 +201,7 @@ export function vistelsen(dagar: readonly Etappdag[], dag: number): Etapp[] {
   const ut = [forsta]
   for (const d of dagar.slice(i + 1)) {
     const e = d.etapp
-    if (d.efterTuren || !e || !arVila(e) || !lika(e.till, forsta.till) || e.boende !== forsta.boende || (e.natt ?? null) !== (forsta.natt ?? null)) break
+    if (d.efterTuren || !e || !(arVila(e) || arDagstur(e)) || !lika(e.till, forsta.till) || e.boende !== forsta.boende || (e.natt ?? null) !== (forsta.natt ?? null)) break
     ut.push(e)
   }
   return ut

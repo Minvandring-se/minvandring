@@ -181,6 +181,16 @@ export function arVila(e: Pick<Etapp, 'fran' | 'till' | 'km' | 'linje'> | null):
   return !!e?.fran && !!e.till && e.fran.trim().toLowerCase() === e.till.trim().toLowerCase() && !kmFran(e.km) && !e.linje
 }
 
+/** Man går ut och kommer tillbaka till samma plats: samma Från och Till, med en sträcka eller en ritad linje. */
+export function arDagstur(e: Pick<Etapp, 'fran' | 'till' | 'km' | 'linje'> | null): boolean {
+  return !!e && !arVila(e) && arVila({ ...e, km: null, linje: null })
+}
+
+/** Dagen har ingen egen väg på kartan och hör till stället där man sover: en vilodag, eller en dagstur som inte är ritad. */
+export function stannarKvar(e: Pick<Etapp, 'fran' | 'till' | 'km' | 'linje'> | null): boolean {
+  return arVila(e) || (arDagstur(e) && !e?.linje)
+}
+
 export interface Etappsumma {
   /** Kilometer för de dagar som har en sträcka. */
   km: number
@@ -217,6 +227,7 @@ export function etappsumma(dagar: readonly Etappdag[]): Etappsumma {
 export function etapprubrik(e: Etapp | null): string | null {
   if (!e) return null
   if (arVila(e)) return `Stannar i ${e.till}`
+  if (arDagstur(e)) return `Dagstur från ${e.till}`
   if (e.fran && e.till) return `${e.fran} till ${e.till}`
   return e.till ? `Till ${e.till}` : e.fran ? `Från ${e.fran}` : null
 }
