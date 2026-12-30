@@ -120,11 +120,7 @@ Att lösa innan:
 - Säkerhetsrubrikerna i vercel.json (CSP, connect-src) måste tillåta de nya adresserna.
 - Ange källan där datan visas.
 
-## Radera kontot, och profilbilden med det
-
-Appen har inget sätt att radera sitt konto i dag. Den som vill sluta får mejla oss. Databasen är förberedd: när en rad i `auth.users` tas bort försvinner personens deltagarrader med kostbehov, ätare och bockar, en ensam ägare ersätts av nästa deltagare med konto, och en tur utan andra konton raderas (`public.konto_raderas` i `20261125210001_konto_och_matregler.sql`).
-
-När kontoradering byggs i appen ska profilbilden tas bort samtidigt. Den ligger i Supabase Storage (bucketen `profilbilder`, filen `<user_id>/bild`) och försvinner inte av sig själv. Tills dess: ta bort filen för hand i Storage när ett konto raderas.
+## Profilbildens adress efter att någon har lämnat
 
 Profilbilden visas med signerade adresser som gäller i en timme. En turkamrat som tas bort ur en tur kan alltså ha en adress som fungerar upp till en timme till.
 

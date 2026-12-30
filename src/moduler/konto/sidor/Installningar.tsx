@@ -7,7 +7,6 @@ import { textlankStil } from '@/components/ui/knappStil'
 import { Sektion } from '@/components/ui/sektion'
 import { useApp } from '@/hooks/useApp'
 import { useSidtitel } from '@/hooks/useSidtitel'
-import { KONTAKT_MEJL } from '@/lib/kontakt'
 import { cn } from '@/lib/utils'
 import { loggaUt, loggaUtOverallt } from '@/moduler/konto/hookar/loggaUt'
 import { ProfilKostbehov } from '@/moduler/mat'
@@ -16,6 +15,7 @@ import { AlltidMedLista, useVantandeBockar } from '@/moduler/packning'
 import { Mejlval } from '@/moduler/konto/komponenter/Mejlval'
 import { OmDig } from '@/moduler/konto/komponenter/OmDig'
 import { Profilkort } from '@/moduler/konto/komponenter/Profilkort'
+import { RaderaKonto } from '@/moduler/konto/komponenter/RaderaKonto'
 import { Utseende } from '@/moduler/konto/komponenter/Utseende'
 
 /**
@@ -100,20 +100,7 @@ export function Installningar() {
             </p>
           )}
         </div>
-        <div className="space-y-1">
-          <h2 className="font-sans text-base font-semibold">Radera kontot</h2>
-          <p className="text-sm text-muted-foreground">
-            Vill du radera ditt konto? Mejla oss på{' '}
-            {KONTAKT_MEJL ? (
-              <a href={`mailto:${KONTAKT_MEJL}?subject=${encodeURIComponent('Radera mitt konto')}`} className="font-medium break-all text-primary underline underline-offset-2 hover:text-primary-hover">
-                {KONTAKT_MEJL}
-              </a>
-            ) : (
-              'adressen på startsidan'
-            )}
-            , så raderar vi det och allt som bara är ditt. Turer du delar med andra finns kvar för dem.
-          </p>
-        </div>
+        <RaderaKonto anvandarId={anvandarId} epost={epost} onRaderat={() => void loggaUtOchGaHem()} />
       </div>
     </div>
   )
