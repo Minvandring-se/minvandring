@@ -171,6 +171,8 @@ export interface DeltagareRad {
   typ: 'person' | 'hund'
   roll: Roll
   user_id: string | null
+  /** Hens egen gräns för startvikten i kilo. Tomt när ingen är satt, och i en äldre kopia på telefonen. */
+  max_barvikt_kg?: number | null
 }
 
 /** En rad i turens packlista, som den står i packrader. */

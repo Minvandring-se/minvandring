@@ -22,6 +22,7 @@ import { alltidMedNyckel, antalAndringar, arBockad, bockfelText, medBockar } fro
 import { dagsAttPacka, LAGE_PARAM, lagesrad, lasPacklage, sparaPacklage, valtLage, type Packningslage } from '@/moduler/packning/logik/packlage'
 import { gaslage } from '@/moduler/packning/logik/gaslage'
 import { packadtext } from '@/moduler/packning/logik/radandring'
+import { kanLamnas } from '@/moduler/packning/logik/viktgrans'
 import { privataVikter } from '@/moduler/packning/logik/alltidMed'
 import { UppdateratFranForrad } from '@/moduler/packning/komponenter/UppdateratFranForrad'
 import { ViktPanel, type Matlage } from '@/moduler/packning/komponenter/ViktPanel'
@@ -48,6 +49,7 @@ import {
   sparaIForradet,
   taBortPackrad,
   sattBehovsInte,
+  sattViktgrans,
   taMedGemensam,
   useMittForrad,
   usePacklista,
@@ -114,7 +116,7 @@ export function TurPackning() {
 }
 
 function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: number; sparad: boolean; laddaOm: () => Promise<void> }) {
-  const { tur, deltagare, minRoll, mittUserId } = useTur()
+  const { tur, deltagare, minRoll, mittUserId, uppdateraDeltagare } = useTur()
   const mittId = deltagare.find((d) => d.user_id === mittUserId)?.id ?? null
   const mat = useMatplan(tur.id)
   const forrad = useMittForrad()
@@ -205,8 +207,11 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
         kategorier: vikter.get(d.id)!.kategorier,
         packat: d.id === mittId ? { packat: packat(rader, statusMap, d).packat + packadeEgna.size, totalt: packat(rader, statusMap, d).totalt + (egnaSaker?.length ?? 0) } : packat(rader, statusMap, d),
         privat: privat.get(d.id)?.gram,
+        grans: d.max_barvikt_kg,
+        kanSattaGrans: !utanNat && (d.id === mittId || (kanAndra && d.user_id === null && d.roll !== 'owner')),
+        kanLamnas: kanLamnas(rader, d.id),
       }))
-  }, [rader, status, statusMap, deltagare, matvikt, sparadeVikter, mittId, alltidMedITur.lage, egnaSaker, packadeEgna])
+  }, [rader, status, statusMap, deltagare, matvikt, sparadeVikter, mittId, alltidMedITur.lage, egnaSaker, packadeEgna, utanNat, kanAndra])
 
   // En äldre länk till platsen på sidan öppnar panelen.
   useEffect(() => {
@@ -228,6 +233,12 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
     setSparar(false)
     if (ok) await laddaOm()
     else setFel(feltext)
+    return ok
+  }
+
+  async function sattGrans(id: string, kg: number | null): Promise<boolean> {
+    const ok = await sattViktgrans(id, kg)
+    if (ok) await uppdateraDeltagare()
     return ok
   }
 
@@ -355,6 +366,7 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
           onOrdning={(o) => bytParam('ordning', o === 'tyngst' ? o : null)}
           onVisaBehov={visaBehov}
           onVisaVikt={() => viktParam.oppna('1')}
+          onSattGrans={sattGrans}
           onOppna={setPanel}
         />
       )}
@@ -400,7 +412,7 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
       )}
 
       {viktParam.id && !oppenRad && lage === 'planera' && !bred && rader.length > 0 && (
-        <ViktPanel personer={personvikter} {...matinfo} onOppnaRad={oppnaRad} onStang={viktParam.stang} />
+        <ViktPanel personer={personvikter} {...matinfo} onOppnaRad={oppnaRad} onSattGrans={sattGrans} onStang={viktParam.stang} />
       )}
 
       {barmat.id && lage === 'planera' && dagar.length > 0 && (

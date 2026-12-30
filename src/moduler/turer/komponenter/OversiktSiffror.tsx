@@ -8,7 +8,7 @@ import { Nyckeltal } from '@/components/ui/nyckeltal'
 import { useSyns } from '@/hooks/useSyns'
 import { Sektion } from '@/components/ui/sektion'
 import { formateraVikt, kategoriFor } from '@/moduler/utrustning'
-import { vikterSaknas, viktMedLuckor } from '@/moduler/packning'
+import { overGrans, vikterSaknas, viktMedLuckor } from '@/moduler/packning'
 import { type Deltagarvikt, type GemensamSak } from '@/moduler/turer/logik/oversikt'
 import { packningsAdress } from '@/moduler/turer/logik/turdelar'
 import { cn } from '@/lib/utils'
@@ -109,6 +109,8 @@ interface Personstapel {
   saknas: number
   /** Delen av maten som ingen bär än. */
   andelG: number
+  /** Hens egen gräns för startvikten i kilo. */
+  gransKg?: number | null
 }
 
 /** Startvikten för var och en, med en stapel mot den som bär mest. */
@@ -139,6 +141,12 @@ function PersonStaplar({ personer, matnot }: { personer: readonly Personstapel[]
             <span className="shrink-0 text-right font-semibold tabular-nums">{p.startG === 0 && p.saknas > 0 ? vikterSaknas(p.saknas) : viktMedLuckor(p.startG, p.saknas, formateraVikt)}</span>
           </div>
           <Framsteg varde={syns && tyngst > 0 ? p.startG / tyngst : 0} etikett={`Startvikt för ${p.namn}`} fargKlass={['bg-primary', 'bg-illustration', 'bg-illustration/50'][Math.min(i, 2)]} />
+          {p.gransKg != null && overGrans(p.startG, p.gransKg) > 0 && (
+            <p className="text-sm font-medium text-accent-strong">
+              {matnot || p.saknas > 0 ? 'Minst ' : ''}
+              {formateraVikt(overGrans(p.startG, p.gransKg))} över gränsen på {formateraVikt(p.gransKg * 1000)}
+            </p>
+          )}
         </div>
       ))}
       <p className="text-sm text-muted-foreground">{matnot ?? `Startvikten med den gemensamma utrustningen och maten man bär${personer.some((p) => p.andelG > 0) ? ', och en del av maten som ingen bär än' : ''}.`}</p>

@@ -279,6 +279,13 @@ export async function taMedGemensam(radId: string, ta: boolean): Promise<boolean
   return !error
 }
 
+/** Sätter eller tar bort (null) gränsen för hur mycket någon vill bära: sin egen, eller en hunds eller någons utan konto. */
+export async function sattViktgrans(deltagareId: string, kg: number | null): Promise<boolean> {
+  if (!supabase) return false
+  const { data, error } = await supabase.rpc('satt_viktgrans', { d: deltagareId, kg })
+  return !error && data === true
+}
+
 /** Svaret att alla rader av samma sort behövs. */
 export async function dubbletterBehovs(radIds: string[]): Promise<boolean> {
   if (!supabase) return false
