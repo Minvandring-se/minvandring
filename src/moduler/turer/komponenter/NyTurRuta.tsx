@@ -9,9 +9,8 @@ import { Panel } from '@/components/ui/panel'
 import { IkonKnapp } from '@/components/ui/ikonKnapp'
 import { Valchips } from '@/components/ui/valchips'
 import { Ikon } from '@/components/ikoner/Ikon'
-import { hamtaLeder } from '@/moduler/turer/hookar/hamtaKartlager'
 import { OrtSok } from '@/moduler/turer/komponenter/OrtSok'
-import { landText, ledforslag, type Ledpost } from '@/moduler/turer/logik/kartlager'
+import { landText, type Ledpost } from '@/moduler/turer/logik/kartlager'
 import { VanVal, useGrupper, laggTillVannerITur, useMinaVanner, valjGrupp, sammaSom, turerMedVanner } from '@/moduler/vanner'
 import { forstaSidan, MAX_TURNAMN, tolkaNyTur, turnamn, type Nar, type Narfel, type Turplats } from '@/moduler/turer/logik/nytur'
 import { NarFalt } from '@/moduler/turer/komponenter/NarFalt'
@@ -44,7 +43,7 @@ function useTurerMedDeltagare(anvandarId: string | null): TurMedDeltagare[] {
  * från lg en stor ruta lika stor som recepten, med vännerna i en egen kolumn. Bara
  * det viktigaste: vad turen heter, vart man ska, när och vilka som ska med. Leden eller platsen fyller i ett namn om man inte har skrivit ett eget. Skapa
  * tur står i foten, och krysset stänger. Skapa tur skapar turen, lägger till vännerna som redigerare och öppnar etapperna,
- * med förslaget på dagar när man valde en led. Antalet dagar följer etapperna, och allt annat ställs in i turen efteråt. grupp är en grupp från adressen (?grupp=, Ny tur med gruppen på Vänner).
+ * med förslaget på dagar när man valde en led. Antalet dagar är frivilligt och följer etapperna när de ändras, och allt annat ställs in i turen efteråt. grupp är en grupp från adressen (?grupp=, Ny tur med gruppen på Vänner).
  */
 export function NyTurRuta({ anvandarId, grupp, onStang }: { anvandarId: string | null; grupp: string | null; onStang: () => void }) {
   return (
@@ -95,19 +94,6 @@ export function NyTurInnehall({
   const [egetNamn, setEgetNamn] = useState<string | null>(forut?.namn ?? null)
   const [nar, setNar] = useState<Nar>(forut?.nar ?? { avresa: '', hemkomst: '', dagar: '' })
   const namn = egetNamn ?? turnamn(plats, nar.avresa)
-  const [leder, setLeder] = useState<Ledpost[]>([])
-  useEffect(() => {
-    let aktuell = true
-    // Går lederna inte att hämta visas inga förslag.
-    hamtaLeder().then(
-      (l) => aktuell && setLeder(l),
-      () => {},
-    )
-    return () => {
-      aktuell = false
-    }
-  }, [])
-  const forslag = ledforslag(leder, null)
   const [falt, setFalt] = useState<{ falt: 'namn' | Narfel['falt']; fel: string } | null>(null)
   const [fel, setFel] = useState('')
   const [skapar, setSkapar] = useState(false)
@@ -132,7 +118,7 @@ export function NyTurInnehall({
   }
 
   const ifyllt: Ifyllt = { plats, namn: egetNamn, nar, valda: [...valda], fran, valdeVanner }
-  const vakt = usePanelvakt(minnesnyckel, !!plats || !!namn.trim() || !!nar.avresa || !!nar.hemkomst || valdeVanner, ifyllt)
+  const vakt = usePanelvakt(minnesnyckel, !!plats || !!namn.trim() || !!nar.avresa || !!nar.hemkomst || !!nar.dagar || valdeVanner, ifyllt)
 
   async function skapa(e: FormEvent) {
     e.preventDefault()
@@ -193,7 +179,7 @@ export function NyTurInnehall({
               maxLength={MAX_TURNAMN}
               value={namn}
               aria-invalid={falt?.falt === 'namn'}
-              aria-describedby={falt?.falt === 'namn' ? `${id}-namnfel` : plats && egetNamn === null ? `${id}-namnhjalp` : undefined}
+              aria-describedby={falt?.falt === 'namn' ? `${id}-namnfel` : undefined}
               onChange={(e) => {
                 // Töms fältet heter turen som platsen igen när man väljer en ny.
                 setEgetNamn(e.target.value === '' && !plats ? null : e.target.value)
@@ -204,11 +190,6 @@ export function NyTurInnehall({
             {falt?.falt === 'namn' && (
               <p id={`${id}-namnfel`} className="text-sm text-destructive">
                 {falt.fel}
-              </p>
-            )}
-            {falt?.falt !== 'namn' && plats && egetNamn === null && (
-              <p id={`${id}-namnhjalp`} className="text-sm text-muted-foreground">
-                Vi har fyllt i ett förslag. Skriv över det om ni vill ha ett eget namn.
               </p>
             )}
           </div>
@@ -233,22 +214,16 @@ export function NyTurInnehall({
                 </IkonKnapp>
               </div>
             ) : (
-              <>
-                <OrtSok doldEtikett onValjLed={valjLed} onValj={(p) => valjPlats({ sort: 'plats', namn: p.namn, var: p.lan })} />
-                {forslag.length > 0 && (
-                  <Valchips etikett="Förslag på leder" val={forslag.map((l) => ({ nyckel: l.namn, namn: l.namn }))} vald="" onValj={(n) => valjLed(forslag.find((l) => l.namn === n)!)} />
-                )}
-              </>
+              <OrtSok doldEtikett onValjLed={valjLed} onValj={(p) => valjPlats({ sort: 'plats', namn: p.namn, var: p.lan })} />
             )}
           </fieldset>
 
           <fieldset className="space-y-1">
             <legend className="mb-2 font-medium">När? (frivilligt)</legend>
             <NarFalt
-              baraDatum
               nar={nar}
               fel={narFel}
-              hjalp="Vet ni inte än går det bra att vänta. Dagarna följer etapperna ni väljer."
+              hjalp="Inget datum än? Skriv bara antalet dagar, eller vänta med allt."
               onAndra={(n) => {
                 setNar(n)
                 if (narFel) setFalt(null)
