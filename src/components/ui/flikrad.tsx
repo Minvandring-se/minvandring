@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, type LinkProps } from 'react-router'
 import { FlikAntal } from '@/components/ui/bricka'
 import { Snart } from '@/components/ui/snart'
@@ -46,10 +46,19 @@ export function Flikrad({
   className?: string
 }) {
   const rad = useAktivFlikSynlig<HTMLElement>(aktiv)
+  const [lista, markor] = useMarkor(segment ? aktiv : null)
   if (segment)
     return (
       <nav ref={rad} aria-label={etikett} className={cn('relative min-w-0 overflow-x-auto [scrollbar-width:none]', className)}>
-        <ul className="flex w-max gap-0.5 rounded-md bg-muted p-1">
+        <ul ref={lista} className="relative isolate flex w-max gap-0.5 rounded-md bg-muted p-1">
+          {/* Den fyllda markeringen glider till fliken man väljer. */}
+          {markor && (
+            <li
+              aria-hidden
+              className="absolute inset-y-1 left-0 -z-10 rounded-[0.625rem] bg-primary shadow-soft transition-[translate,width] duration-300 ease-out motion-reduce:transition-none"
+              style={{ translate: `${markor.x}px`, width: markor.bredd }}
+            />
+          )}
           {flikar.map((f) => (
             <li key={f.nyckel} className="shrink-0">
               <Link
@@ -58,7 +67,7 @@ export function Flikrad({
                 aria-current={aktiv === f.nyckel ? 'page' : undefined}
                 className={cn(
                   'flex min-h-11 items-center gap-2 rounded-[0.625rem] px-2.5 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
-                  aktiv === f.nyckel ? 'bg-primary font-semibold text-primary-foreground shadow-soft hover:bg-primary-hover' : 'text-muted-foreground hover:bg-card hover:text-foreground',
+                  aktiv === f.nyckel ? cn('font-semibold text-primary-foreground', !markor && 'bg-primary shadow-soft') : 'text-muted-foreground hover:bg-card hover:text-foreground',
                 )}
               >
                 {f.ikon}
@@ -117,6 +126,26 @@ export function Flikrad({
       </ul>
     </nav>
   )
+}
+
+/** Var den aktiva fliken ligger i listan. null tills den är mätt, och då är fliken själv fylld. */
+function useMarkor(aktiv: string | null) {
+  const lista = useRef<HTMLUListElement>(null)
+  const [markor, setMarkor] = useState<{ x: number; bredd: number } | null>(null)
+  useLayoutEffect(() => {
+    const ul = lista.current
+    if (!ul) return
+    const mat = () => {
+      const flik = ul.querySelector<HTMLElement>('[aria-current]')
+      setMarkor(flik && flik.offsetWidth > 0 ? { x: flik.offsetLeft, bredd: flik.offsetWidth } : null)
+    }
+    mat()
+    // Bredden ändras när typsnittet har laddats och när en prick kommer till.
+    const vakt = new ResizeObserver(mat)
+    vakt.observe(ul)
+    return () => vakt.disconnect()
+  }, [aktiv])
+  return [lista, markor] as const
 }
 
 const bas =

@@ -327,11 +327,15 @@ export function Etappkartvy({
     // Efter ett drag eller en zoom ligger kartan kvar inom gränsen.
     if (k.options.maxBounds) k.setMaxBounds(k.options.maxBounds)
     bild.current = { ...bild.current, vald, ritat: vald === null ? 0 : 1, dag: 0 }
-    animera(vald === null ? OPPNA_MS : DAG_MS, (t) => {
+    rita()
+  })
+  /** Leden ritas från start till mål första gången kartan syns, i takt med höjdkurvan. */
+  const ritaFram = useEffectEvent(() =>
+    animera(bild.current.vald === null ? OPPNA_MS : DAG_MS, (t) => {
       if (bild.current.vald === null) bild.current.ritat = mjuk(t)
       else bild.current.dag = mjuk(t)
-    }, 250)
-  })
+    }, 200),
+  )
 
   // Kartan skapas en gång.
   useEffect(() => {
@@ -364,6 +368,16 @@ export function Etappkartvy({
     duk.current = c
     karta.current = k
     oppna(k)
+    const syns = new IntersectionObserver(
+      ([post]) => {
+        if (!post.isIntersecting) return
+        syns.disconnect()
+        // Har man hunnit välja en dag ritas den redan.
+        if (kor.current === 0) ritaFram()
+      },
+      { threshold: 0.35 },
+    )
+    syns.observe(el)
 
     k.on('move zoom viewreset resize', () => ritaOm())
     k.on('moveend', () => placeraOm())
@@ -442,6 +456,7 @@ export function Etappkartvy({
     return () => {
       zoomar.current = null
       storlek.disconnect()
+      syns.disconnect()
       tema.disconnect()
       el.removeEventListener('wheel', hjul, { capture: true })
       el.removeEventListener('touchstart', ner)

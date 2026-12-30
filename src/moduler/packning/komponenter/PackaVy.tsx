@@ -52,6 +52,9 @@ export function PackaVy({
   // Det som var packat när man tryckte på Visa kvar. Det man bockar av efter det står kvar tills man trycker igen.
   const [dolda, setDolda] = useState<ReadonlySet<string> | null>(null)
 
+  // Siffran och Allt är packat rör sig bara när man bockar av, inte när sidan öppnas.
+  const [bockat, setBockat] = useState(false)
+
   const grupper: Grupp[] = perKategori(attPacka(rader, mittId, status)).map((k) => ({
     nyckel: k.nyckel,
     etikett: k.etikett,
@@ -91,7 +94,10 @@ export function PackaVy({
         <div className="flex min-h-11 items-center justify-between gap-3">
           <h2 className="min-w-0 font-sans text-base font-medium">
             <span className="font-heading text-2xl font-semibold tabular-nums">
-              {packade.length} av {alla.length}
+              <span key={packade.length} className={cn('inline-block', bockat && 'motion-safe:animate-siffra-in')}>
+                {packade.length}
+              </span>{' '}
+              av {alla.length}
             </span>{' '}
             packade
           </h2>
@@ -101,7 +107,7 @@ export function PackaVy({
             </button>
           )}
           {!dolda && packade.length === alla.length && (
-            <p role="status" className="inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-primary">
+            <p role="status" className={cn('inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-primary', bockat && 'motion-safe:animate-klart-in')}>
               <Check className="size-4" aria-hidden />
               Allt är packat
             </p>
@@ -115,7 +121,7 @@ export function PackaVy({
       ) : (
         <Card className="overflow-hidden p-0 xl:columns-2 xl:gap-0 xl:[column-rule:1px_solid_var(--color-border)]">
           {synliga.map((g) => (
-            <Packgrupp key={g.nyckel} grupp={g} saker={g.visas} />
+            <Packgrupp key={g.nyckel} grupp={g} saker={g.visas} onBockat={() => setBockat(true)} />
           ))}
         </Card>
       )}
@@ -123,7 +129,7 @@ export function PackaVy({
   )
 }
 
-function Packgrupp({ grupp, saker }: { grupp: Grupp; saker: readonly Sak[] }) {
+function Packgrupp({ grupp, saker, onBockat }: { grupp: Grupp; saker: readonly Sak[]; onBockat: () => void }) {
   const packade = grupp.saker.filter((s) => s.packad).length
   const klar = packade === grupp.saker.length
   return (
@@ -144,9 +150,15 @@ function Packgrupp({ grupp, saker }: { grupp: Grupp; saker: readonly Sak[] }) {
         {saker.map((s) => (
           <li key={s.nyckel}>
             <label className="flex min-h-12 cursor-pointer items-center gap-3 py-1.5">
-              <Avbockning checked={s.packad} onChange={(e) => s.onBock(e.target.checked)} />
-              <span className={cn('min-w-0 flex-1 break-words', s.packad && 'text-muted-foreground')}>
-                <span className={cn(s.packad && 'line-through')}>{hallIhop(s.namn.replaceAll('-', '‑'))}</span>
+              <Avbockning
+                checked={s.packad}
+                onChange={(e) => {
+                  onBockat()
+                  s.onBock(e.target.checked)
+                }}
+              />
+              <span className={cn('min-w-0 flex-1 break-words transition-colors duration-300', s.packad && 'text-muted-foreground')}>
+                <span className="stryks" data-struken={s.packad || undefined}>{hallIhop(s.namn.replaceAll('-', '‑'))}</span>
                 {s.under && <span className="block text-sm text-muted-foreground">{hallIhop(s.under)}</span>}
               </span>
             </label>

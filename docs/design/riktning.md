@@ -45,6 +45,7 @@ Det här ska alltid fungera. De gemensamma komponenterna sköter det, så det ko
 - Arket i mobil går att dra ner och glider tillbaka om man släpper för tidigt.
 - Bakåtknappen och Esc stänger det som är öppet.
 - Fokus går tillbaka till det man tryckte på.
+- Små svar när man gör något: bocken ritas och texten stryks (`Avbockning` och `stryks`), staplar glider (`Framsteg`), och markeringen i segmentflikarna glider till den valda fliken. Det som fylls eller växer när man kommer dit (vikten och maten i översikten, höjdkurvan, leden på kartan) gör det en gång, första gången det syns (`useSyns`). Under en halv sekund, utom leden. Ingen rörelse i Ny tur, inloggningen och inställningarna, och inget som bara tonas in när man rullar.
 - "Minska rörelse" stänger av animationerna.
 - Allt man kan trycka på har hovring, synligt fokus och minst 44 px tryckyta.
 - Läsvyer som recept och Torka själv går att skriva ut med `SkrivUt`.

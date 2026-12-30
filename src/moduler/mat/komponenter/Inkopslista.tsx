@@ -87,9 +87,11 @@ export function Inkopslista({
   const [andraAvdelning, setAndraAvdelning] = useState(false)
   const [fel, setFel] = useState(false)
   const [oppen, setOppen] = useState<string | null>(null)
+  // Det som just bockades av ligger kvar en stund, så att man ser bocken innan raden flyttar till Köpt och hemifrån.
+  const [nyss, setNyss] = useState<ReadonlySet<string>>(new Set())
   // Mina inköp: det jag köper och det jag tar med hemifrån.
   const visade = bara === 'mitt' && mittDeltagareId ? rader.filter((r) => r.kopare === mittDeltagareId || r.hemifranAv === mittDeltagareId) : rader
-  const { kvar, klara: avklarade } = delaKlara(visade)
+  const { kvar, klara: avklarade } = delaKlara(visade, (r) => nyss.has(r.nyckel))
   const ordning = personer.map((p) => p.id)
   const grupper = avdelningsgrupper(kvar, ordning)
   const klaraGrupper = avdelningsgrupper(avklarade, ordning)
@@ -120,6 +122,14 @@ export function Inkopslista({
     return ok
   }
 
+  async function bocka(r: Handlarad, klart: boolean) {
+    const slapp = () => setNyss((n) => new Set([...n].filter((x) => x !== r.nyckel)))
+    if (klart) setNyss((n) => new Set(n).add(r.nyckel))
+    else slapp()
+    const ok = await gor(() => onBocka(r, klart))
+    if (klart) setTimeout(slapp, ok ? KVAR_MS : 0)
+  }
+
   /** Ägare och redigerare öppnar alla rader, var och en sina egna. */
   // En vara ur en rätt behöver en köpare, eftersom bocken med vem som tar med den hör till köparen.
   const kanOppna = (r: Handlarad) => !!onAndra && (r.typ === 'hand' || r.kopare !== null) && (kanAndra || (r.kopare !== null && r.kopare === mittDeltagareId))
@@ -127,7 +137,7 @@ export function Inkopslista({
   const radFor = (r: Handlarad) => (
     <Rad
       key={r.nyckel}
-      rad={r}
+      rad={nyss.has(r.nyckel) ? { ...r, klart: true } : r}
       kanBocka={r.kopare !== null && !r.hemifran && (kanAndra || r.kopare === mittDeltagareId)}
       kopare={bara === 'alla' ? (r.kopare === null ? null : r.kopare === mittDeltagareId ? 'Du' : namnFor(r.kopare)) : undefined}
       kopareFarg={r.kopare ? farger.get(r.kopare) : undefined}
@@ -137,7 +147,7 @@ export function Inkopslista({
       skafferi={skafferiFor(r)}
       andraAvdelning={andraAvdelning && kanAndra && r.typ === 'vara'}
       onOppna={kanOppna(r) ? () => setOppen(r.nyckel) : undefined}
-      onBocka={(klart) => gor(() => onBocka(r, klart))}
+      onBocka={(klart) => void bocka(r, klart)}
       onAvdelning={(avd) => gor(() => onAvdelning(r.id, avd))}
     />
   )
@@ -299,6 +309,9 @@ function LaggTillVara({ mittDeltagareId, onLaggTill }: { mittDeltagareId: string
   )
 }
 
+/** Så länge ligger en avbockad rad kvar innan den flyttar till Köpt och hemifrån. */
+const KVAR_MS = 700
+
 /** Det ens eget skafferi säger om en påse man själv köper. */
 interface Skafferiinfo {
   hemma: number
@@ -348,8 +361,10 @@ function Rad({
   const ursprung = rad.pase ? [rad.pase.marke, rad.pase.svenskt_namn && rad.pase.svenskt_namn.toLowerCase() !== rad.pase.namn.toLowerCase() ? rad.pase.namn : null].filter(Boolean).join(', ') : null
   const innehall = (
     <span className="min-w-0 flex-1 py-1.5">
-      <span className={cn('block font-medium break-words', rad.klart && !hemifran && 'text-muted-foreground line-through')}>
-        {text.rubrik}
+      <span className={cn('block font-medium break-words transition-colors duration-300', rad.klart && !hemifran && 'text-muted-foreground')}>
+        <span className="stryks" data-struken={(rad.klart && !hemifran) || undefined}>
+          {text.rubrik}
+        </span>
         {rad.klart && !kanBocka && !hemifran && <span className="sr-only">, köpt</span>}
       </span>
       {ursprung && <span className="block text-xs text-muted-foreground">{ursprung}</span>}
