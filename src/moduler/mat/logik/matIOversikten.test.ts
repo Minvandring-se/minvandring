@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dagspann, matIOversikten } from './matIOversikten'
+import { arKlar, dagtext, matIOversikten } from './matIOversikten'
 import { dagssummor, matdagar, matsummering, ratterSomSaknar, type Matdata } from './mat'
 import type { Maltid, Maltidsrad, Matatare, Matprodukt, Ratt } from '@/lib/typer'
 
@@ -15,24 +15,21 @@ const plan = (maltider: Maltidsrad[], atare: Matatare[] = []): Matdata & { pasar
   atare,
 })
 
-describe('Mat per dag på översikten', () => {
-  it('slår ihop dagar i följd utan mat och visar reservdagen bara med mat', () => {
-    const rader = matIOversikten(plan([rad(1, 'lunch', 'g'), rad(1, 'lunch', 'b')]), matdagar(8, 1), ['a', 'b'])
-    expect(rader).toHaveLength(2)
-    expect(rader[0]).toMatchObject({ typ: 'dag' })
-    expect(rader[0].typ === 'dag' && rader[0].maltider.map((m) => m.text)).toEqual([null, 'Gryta + 1 till', null])
-    expect(rader[1].typ === 'tomma' && dagspann(rader[1].dagar)).toBe('Dag 2 till 8')
-    expect(matIOversikten(plan([rad(-1, 'middag', 'g')]), matdagar(1, 1), ['a']).map((r) => r.typ)).toEqual(['tomma', 'dag'])
+describe('Maten på översikten', () => {
+  it('visar varje vandringsdag och reservdagen bara med mat', () => {
+    const dagar = matIOversikten(plan([rad(1, 'lunch', 'g'), rad(1, 'lunch', 'b')]), matdagar(8, 1), ['a', 'b'])
+    expect(dagar).toHaveLength(8)
+    expect(dagar[0].maltider.map((m) => m.text)).toEqual([null, 'Gryta + 1 till', null])
+    expect(dagar[0].maltider.map(arKlar)).toEqual([false, true, false])
+    expect(dagar[1].maltider.some(arKlar)).toBe(false)
+    expect(matIOversikten(plan([rad(-1, 'middag', 'g')]), matdagar(1, 1), ['a']).map((d) => d.dag.dag)).toEqual([1, -1])
   })
 
-  it('säger hur många som saknar mat', () => {
+  it('är inte klar när någon saknar mat', () => {
     const [d] = matIOversikten(plan([rad(1, 'lunch', 'g')], [{ maltid_id: '1-lunch-g', deltagare_id: 'a' }]), matdagar(1, 0), ['a', 'b'])
-    expect(d.typ === 'dag' && d.maltider[1].saknar).toBe(1)
-  })
-
-  it('skriver dagarna kort', () => {
-    expect(dagspann(matdagar(1, 0))).toBe('Dag 1')
-    expect(dagspann(matdagar(2, 0))).toBe('Dag 1 och 2')
+    expect(d.maltider[1].saknar).toBe(1)
+    expect(arKlar(d.maltider[1])).toBe(false)
+    expect(dagtext(d, (m) => m)).toBe('Dag 1. frukost: saknas. lunch: Gryta, 1 saknar mat. middag: saknas.')
   })
 })
 
