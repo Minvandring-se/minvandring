@@ -68,7 +68,7 @@ const VARDAGSORD: readonly (readonly [borjan: readonly string[], villkor: Sortvi
 const PRICKAR: Readonly<Record<string, string>> = { å: 'a', ä: 'a', æ: 'a', ö: 'o', ø: 'o', é: 'e', è: 'e', ü: 'u' }
 
 /** "Regnkläder" blir "regnklader", så att det går att söka utan å, ä och ö. */
-function utanPrickar(text: string): string {
+export function utanPrickar(text: string): string {
   return text.toLowerCase().replace(/[åäæöøéèü]/g, (b) => PRICKAR[b])
 }
 
@@ -104,9 +104,16 @@ function sorterFor(ordet: string): string[] {
   return stam !== ordet && stam.length >= 4 ? sorterMedNamn(stam) : []
 }
 
+/** Bara "jacka", utan att säga vilken sort. Isolerande plagg har inget plagg angivet, så de hittas på jacket i namnet. */
+const JACKA: readonly Villkor[] = [
+  { typ: 'namn', monster: namnmonster('jacket') },
+  { typ: 'sort', sorter: ['regnklader', 'vindklader', 'mellanlager'], egenskap: ['plagg', ['jacka', 'anorak']] },
+]
+
 function villkorForOrd(ordet: string): Villkor[] {
   const villkor: Villkor[] = [{ typ: 'namn', monster: namnmonster(FELSTAVNINGAR[ordet] ?? ordet) }]
   const enkelt = utanPrickar(ordet)
+  if (/^jack(a|an|or|orna)$/.test(enkelt)) return [...villkor, ...JACKA]
   const vardag = VARDAGSORD.find(([borjan]) => borjan.some((b) => enkelt.startsWith(b)))
   if (vardag) return [...villkor, { typ: 'sort', ...vardag[1] }]
   const sorter = sorterFor(enkelt)

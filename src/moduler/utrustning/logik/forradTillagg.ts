@@ -52,6 +52,8 @@ const ORD: readonly [string, KategoriNyckel, UnderkategoriNyckel | null][] = [
   ['dunjacka', 'klader', 'isolering'],
   ['vindjacka', 'klader', 'vindklader'],
   ['regnjacka', 'klader', 'regnklader'],
+  ['skaljack', 'klader', 'regnklader'],
+  ['skalbyx', 'klader', 'regnklader'],
   ['regnbyxor', 'klader', 'regnklader'],
   ['byxor', 'klader', 'byxor'],
   ['shorts', 'klader', 'byxor'],

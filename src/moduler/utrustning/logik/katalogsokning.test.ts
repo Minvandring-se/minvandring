@@ -30,6 +30,13 @@ function sok(text: string): Rad[] {
 const sorter = (rader: Rad[]) => [...new Set(rader.map((r) => r.underkategori))].sort()
 const marken = (rader: Rad[]) => [...new Set(rader.map((r) => r.marke))].sort()
 
+it('jacka ger alla sorters jackor men inga byxor och tröjor', () => {
+  const rader = sok('jacka')
+  expect(sorter(rader)).toEqual(expect.arrayContaining(['isolering', 'mellanlager', 'regnklader', 'vindklader']))
+  expect(rader.filter((r) => ['byxor', 'poncho', 'vast'].includes(r.plagg) && !/jacket/i.test(r.modell))).toEqual([])
+  expect(sorter(rader)).not.toContain('byxor')
+})
+
 describe('sokord', () => {
   it('delar upp texten i ord med små bokstäver', () => {
     expect(sokord('  Hilleberg   AKTO ')).toEqual(['hilleberg', 'akto'])

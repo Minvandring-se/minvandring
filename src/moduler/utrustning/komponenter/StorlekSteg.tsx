@@ -16,11 +16,14 @@ export function StorlekSteg({
   sparar,
   onLaggTill,
   onTillbaka,
+  valjer = false,
 }: {
   produkt: Produkt
   sparar: boolean
   onLaggTill: (storlek: string | null) => void
   onTillbaka: () => void
+  /** Plagget väljs till en sak som redan finns, i stället för att läggas till. */
+  valjer?: boolean
 }) {
   const kon = konEtikett(produkt.egenskaper)
   const viktFor = viktstorlek(produkt.egenskaper)
@@ -71,7 +74,7 @@ export function StorlekSteg({
 
       <div className="flex flex-wrap gap-2">
         <Button type="button" disabled={sparar} onClick={() => onLaggTill(vald)}>
-          {vald ? `Lägg till i storlek ${vald}` : 'Lägg till utan storlek'}
+          {`${valjer ? 'Välj' : 'Lägg till'} ${valjer && vald ? '' : vald ? 'i ' : 'utan '}storlek${vald ? ` ${vald}` : ''}`}
         </Button>
         <Button type="button" variant="outline" disabled={sparar} onClick={onTillbaka}>
           <ArrowLeft className="size-4" aria-hidden />
