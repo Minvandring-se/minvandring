@@ -29,4 +29,13 @@ describe('förslagen på platser', () => {
     const fil = { sjoar: [['Lilla sjön', 15, 63, 1], ['Stora - Stuorra', 15, 63, 5]], toppar: [] } as unknown as Parameters<typeof gallraNamn>[0][number]
     expect(gallraNamn([fil], () => ({ x: 200, y: 200 }), { bredd: 400, hojd: 400 }, 12).map((n) => n.text)).toEqual(['Stora'])
   })
+
+  it('visar städer utzoomat och byar, stugor och gårdar längre in', () => {
+    const fil = { sjoar: [], toppar: [['Toppen', 1, 0, 1000]], orter: [['Staden', 2, 0, 4], ['Byn', 3, 0, 2], ['Gården', 4, 0, 1]] } as unknown as Parameters<typeof gallraNamn>[0][number]
+    const stugor = [{ ort: 'Stugan', namn: 'Stugan', typ: 'stuga' as const, punkt: [5, 0] as [number, number] }]
+    const vid = (zoom: number) => gallraNamn([fil], ([x]) => ({ x: x * 100, y: 200 }), { bredd: 600, hojd: 400 }, zoom, [], { stugor }).map((n) => n.text)
+    expect(vid(6)).toEqual(['Staden'])
+    expect(vid(9.5)).toEqual(['Staden', 'Byn', 'Stugan'])
+    expect(vid(12)).toEqual(['Staden', 'Byn', 'Stugan', 'Toppen', 'Gården'])
+  })
 })

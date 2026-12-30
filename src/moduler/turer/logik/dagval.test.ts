@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dagrader, flestDagar, sammaVagTillbaka, stannaKvar, utanVilodag, type Turandring } from '@/moduler/turer/logik/dagval'
+import { dagrader, flestDagar, nattrader, sammaVagTillbaka, stannaKvar, utanVilodag, type Turandring } from '@/moduler/turer/logik/dagval'
 import { arVila, etappdagar, etappsumma, etapprubrik, type Etappdag, type Etappvarden } from '@/moduler/turer/logik/etapper'
 import { medVilodagar, type Dagslinje, type Punkt } from '@/moduler/turer/logik/karta'
 import type { Etapp } from '@/lib/typer'
@@ -115,5 +115,31 @@ describe('ändra en dag', () => {
   it('behåller linjen och sträckan på en dag som är ritad', () => {
     const ritade = etappdagar(2, [etapp(1, { fran: 'A', till: 'B', km: 5 }), etapp(2, { fran: 'B', till: 'C', km: 7, linje: LINJE })])
     expect(dagrader(ritade, 1, varden(ritade[0].etapp, { till: 'X' }), null)[1]).toMatchObject({ fran: 'X', km: 7, linje: LINJE })
+  })
+})
+
+describe('välja hur man sover', () => {
+  const natt = { natt: 'Sylarna', boende: 'stuga' as const }
+  const dagar = etappdagar(5, [
+    etapp(1, { fran: 'Storulvån', till: 'Sylarna', km: 16, ...natt }),
+    etapp(2, { fran: 'Sylarna', till: 'Sylarna', ...natt }),
+    etapp(3, { fran: 'Sylarna', till: 'Sylarna', ...natt }),
+    etapp(4, { fran: 'Sylarna', till: 'Blåhammaren', km: 19, natt: 'Blåhammaren', boende: 'stuga' }),
+    etapp(5, { fran: 'Blåhammaren', till: 'Storulvån', km: 12, boende: 'ingen' }),
+  ])
+
+  it('bockar i hela vistelsen på en gång, men inte nästa stuga', () => {
+    const rader = nattrader(dagar, 1, { boende: 'stuga', bokad: true })
+    expect(rader.map((r) => [r.dag, r.bokad, r.natt])).toEqual([[1, true, 'Sylarna'], [2, true, 'Sylarna'], [3, true, 'Sylarna']])
+    expect(nattrader(dagar, 4, { boende: 'stuga', bokad: true })).toHaveLength(1)
+  })
+
+  it('ett tält är aldrig bokat, och ett tomt namn sparas som inget', () => {
+    expect(nattrader(dagar, 4, { boende: 'talt', bokad: true })[0]).toMatchObject({ boende: 'talt', bokad: false, natt: 'Blåhammaren', km: 19 })
+    expect(nattrader(dagar, 4, { boende: 'annat', bokad: true, natt: ' ' })[0]).toMatchObject({ boende: 'annat', bokad: true, natt: null })
+  })
+
+  it('en dag som inte är planerad ger inget att spara', () => {
+    expect(nattrader(etappdagar(1, []), 1, { boende: 'talt', bokad: false })).toEqual([])
   })
 })

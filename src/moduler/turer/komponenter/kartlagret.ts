@@ -23,7 +23,7 @@ import {
 import { LAGERIKONER } from '@/moduler/turer/komponenter/lagerikoner'
 
 /** Kartan flyttas så att rutan syns, och aldrig hamnar under zoomknapparna. */
-const RUTA: L.PopupOptions = { maxWidth: 240, autoPanPaddingTopLeft: [8, 104], autoPanPaddingBottomRight: [8, 8] }
+const RUTA: L.PopupOptions = { maxWidth: 240, autoPanPaddingTopLeft: [8, 8], autoPanPaddingBottomRight: [64, 8] }
 
 const latlng = ([lng, lat]: Punkt): L.LatLngTuple => [lat, lng]
 

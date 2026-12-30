@@ -1,8 +1,9 @@
 // Ändra dagarna i en tur: skriva om en dag så att nästa dag följer med, stanna kvar på samma ställe, gå samma väg
 // tillbaka och ta bort en dag. Rena funktioner utan karta och databas.
 import { bytesrad, ledFor, etappkm, nyNotering, tomRad, vandTuren, type Bytesrad } from '@/moduler/turer/logik/bytstuga'
-import { arPlanerad, arVila, MAX_TEXT, type Etappdag, type Etappvarden } from '@/moduler/turer/logik/etapper'
+import { arPlanerad, arVila, kanBokas, MAX_TEXT, type Etappdag, type Etappvarden } from '@/moduler/turer/logik/etapper'
 import type { Punkt } from '@/moduler/turer/logik/karta'
+import type { Etapp } from '@/lib/typer'
 import { platsMedNamn, vagMellan, type Nat, type Vag } from '@/moduler/turer/logik/lednat'
 import { MAX_DAGAR } from '@/moduler/turer/logik/ledplan'
 
@@ -136,3 +137,29 @@ export function nattVid(plats: { namn: string; typ: string } | null): Pick<Etapp
   return { natt: plats.namn.slice(0, MAX_TEXT), boende }
 }
 
+/** Det man ändrar i sovrutan. Utan natt står namnet kvar. */
+export interface Nattval {
+  boende: 'stuga' | 'talt' | 'annat'
+  bokad: boolean
+  natt?: string | null
+}
+
+/** Dagen och dagarna efter som man stannar kvar och sover på samma sätt, så att en vistelse väljs på en gång. */
+export function vistelsen(dagar: readonly Etappdag[], dag: number): Etapp[] {
+  const i = dagar.findIndex((d) => d.dag === dag)
+  const forsta = dagar[i]?.etapp
+  if (!forsta) return []
+  const ut = [forsta]
+  for (const d of dagar.slice(i + 1)) {
+    const e = d.etapp
+    if (d.efterTuren || !e || !arVila(e) || !lika(e.till, forsta.till) || e.boende !== forsta.boende || (e.natt ?? null) !== (forsta.natt ?? null)) break
+    ut.push(e)
+  }
+  return ut
+}
+
+/** Raderna att spara när man väljer hur man sover en natt. Bara stuga och annat boende kan vara bokat. */
+export function nattrader(dagar: readonly Etappdag[], dag: number, val: Nattval): Bytesrad[] {
+  const natt = val.natt === undefined ? undefined : val.natt?.trim().slice(0, MAX_TEXT) || null
+  return vistelsen(dagar, dag).map((e) => ({ ...bytesrad(e), boende: val.boende, bokad: kanBokas(val.boende) && val.bokad, ...(natt !== undefined && { natt }) }))
+}

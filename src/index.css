@@ -565,12 +565,16 @@ input::-ms-clear {
 .ljusa-farger {
   --color-primary: #1f3d2e;
   --color-primary-soft: #dfe9e2;
+  --color-etapp-led: #1f3d2e;
+  --color-etapp-kant: #ffffff;
+}
+/* Kartan där man ritar är också alltid ljus, eftersom ledernas och platsernas färger är gjorda för en ljus karta. */
+.ljusa-farger,
+.ritkarta {
   --color-terrang-vatten: #abcdd3;
   --color-terrang-skugga: #6b857b;
   --color-terrang-mark: #dbe6d8;
   --color-terrang-ljus: #fcfdfb;
-  --color-etapp-led: #1f3d2e;
-  --color-etapp-kant: #ffffff;
   --color-etapp-prick: #1c2420;
 }
 
@@ -727,13 +731,15 @@ input::-ms-clear {
 .etappkarta.over-led {
   cursor: pointer;
 }
-.etappkarta .leaflet-control-zoom.leaflet-bar {
+.etappkarta .leaflet-control-zoom.leaflet-bar,
+.ritkarta .leaflet-control-zoom.leaflet-bar {
   border: 0;
   border-radius: var(--radius-knapp);
   overflow: hidden;
   box-shadow: var(--shadow-soft);
 }
-.etappkarta.leaflet-container .leaflet-control-attribution {
+.etappkarta.leaflet-container .leaflet-control-attribution,
+.ritkarta.leaflet-container .leaflet-control-attribution {
   padding: 1px 6px;
   font-size: 0.6875rem;
   color: var(--color-foreground);
@@ -746,7 +752,8 @@ input::-ms-clear {
     bottom: 18px;
   }
 }
-.etappkarta.leaflet-container .leaflet-control-attribution a {
+.etappkarta.leaflet-container .leaflet-control-attribution a,
+.ritkarta.leaflet-container .leaflet-control-attribution a {
   color: inherit;
   text-decoration: underline;
 }
@@ -755,12 +762,20 @@ input::-ms-clear {
   width: 257px !important;
   height: 257px !important;
 }
+/* Leaflet lägger ihop färgerna där rutorna möts, och då blir pixeln de delar till en vit linje. */
+.leaflet-container img.leaflet-tile {
+  mix-blend-mode: normal;
+}
 /* Sjöar och toppar, när man har zoomat in på en dag. */
 /* I översikten finns ingen panel under kartan. */
 .etappkarta-liten .etappkarta .leaflet-bottom {
   bottom: 0;
 }
-.etappkarta .kartnamn span {
+/* Texten på ritkartan är mörk också i Polarnatt. */
+.ritkarta .kartnamn {
+  --color-foreground: var(--color-etapp-prick);
+}
+.kartnamn span {
   position: absolute;
   translate: -50% -50%;
   font-size: 0.75rem;
@@ -771,10 +786,23 @@ input::-ms-clear {
     0 0 3px var(--color-terrang-mark),
     0 0 3px var(--color-terrang-mark);
 }
-.etappkarta .kartnamn.sjo span {
+.kartnamn.sjo span {
   font-style: italic;
 }
-.etappkarta .kartnamn.topp span::before {
+.kartnamn.ort span {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-foreground);
+}
+.kartnamn.lyft span {
+  translate: -50% -28px;
+}
+.kartnamn.stuga span {
+  translate: -50% 16px;
+  font-weight: 600;
+  color: var(--color-foreground);
+}
+.kartnamn.topp span::before {
   content: '▲';
   display: block;
   margin-bottom: 1px;

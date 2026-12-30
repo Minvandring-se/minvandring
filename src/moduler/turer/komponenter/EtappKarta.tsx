@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { IkonKnapp } from '@/components/ui/ikonKnapp'
 import { Input } from '@/components/ui/input'
 import { Sektion } from '@/components/ui/sektion'
+import { Segmentval } from '@/components/ui/segmentval'
 import { Select } from '@/components/ui/select'
 import { GpxPanel, type GpxLage } from '@/moduler/turer/komponenter/GpxPanel'
 import { Kartlagerval } from '@/moduler/turer/komponenter/Kartlagerval'
@@ -19,6 +20,11 @@ import { hamtaLeder, hamtaPlatser } from '@/moduler/turer/hookar/hamtaKartlager'
 import { landText, lasLagerval, sparaLagerval, type Lagertyp, type Ledpost } from '@/moduler/turer/logik/kartlager'
 import { platsVidPunkt } from '@/moduler/turer/logik/platsnamn'
 import { cn } from '@/lib/utils'
+
+const KARTOR = [
+  { varde: 'terrang', namn: 'Terräng' },
+  { varde: 'detaljerad', namn: 'Detaljerad' },
+] as const
 
 function platstext(p: Plats): string {
   return `Kartan visar ${[p.namn, p.lan].filter(Boolean).join(', ') || 'platsen'} (platssök från OpenStreetMap).`
@@ -61,6 +67,7 @@ export function EtappKarta({
   const linjer = useMemo(() => dagslinjer(dagar), [dagar])
   const visade = useMemo(() => allaDagslinjer(linjer, ledlinjer), [linjer, ledlinjer])
   const [kalla, setKalla] = useState<Kartkalla>(() => forvaldKalla(kallor, linjer.map((l) => l.linje)))
+  const [detaljerad, setDetaljerad] = useState(false)
   const [lager, setLager] = useState<ReadonlySet<Lagertyp>>(() => lasLagerval(() => window.localStorage))
   // Leden som är markerad på kartan, från sökningen eller när man trycker på den.
   const [led, setLed] = useState<Ledpost | null>(borja?.led ?? null)
@@ -232,21 +239,22 @@ export function EtappKarta({
     <Sektion
       rubrik="Karta"
       atgard={
-        kallor.length > 1 ? (
-          <div className="flex gap-1" role="group" aria-label="Karta över">
+        <div className="flex flex-wrap items-center gap-2">
+          {detaljerad && kallor.length > 1 && <div className="flex gap-1" role="group" aria-label="Karta över">
             {kallor.map((k) => (
               <Button key={k.nyckel} variant={k.nyckel === kalla.nyckel ? 'outline' : 'ghost'} aria-pressed={k.nyckel === kalla.nyckel} onClick={() => setKalla(k)}>
                 {k.namn}
               </Button>
             ))}
-          </div>
-        ) : undefined
+          </div>}
+          <Segmentval aria-label="Karta" segment={KARTOR} vald={detaljerad ? 'detaljerad' : 'terrang'} onValj={(v) => setDetaljerad(v === 'detaljerad')} className="w-56" />
+        </div>
       }
     >
       <div className="space-y-3">
         <Kartvy
           linjer={gpx ? forslagslinjer : visade}
-          kalla={kalla}
+          kalla={detaljerad ? kalla : null}
           ritar={gpx ? null : ritar}
           utkast={utkast}
           onKlick={
@@ -308,7 +316,7 @@ export function EtappKarta({
             }}
           />
         )}
-        {kallor.length === 1 && <p className="text-sm text-muted-foreground">Kartbilden visar bara Norge i detalj. Linjerna går att rita överallt.</p>}
+        {detaljerad && kallor.length === 1 && <p className="text-sm text-muted-foreground">Kartbilden visar bara Norge i detalj. Linjerna går att rita överallt.</p>}
         {visade.length === 0 && ritar === null && !gpx && !borja?.gpx && (
           <p className="text-sm text-muted-foreground">
             {kanAndra ? 'Sök fram en led för att få ett förslag dag för dag, eller välj en dag och tryck ut den på kartan.' : 'Ingen dag är ritad på kartan än.'}
@@ -366,7 +374,7 @@ export function EtappKarta({
                 Dag {ritar}
                 {ritdag && etapprubrik(ritdag.etapp) ? `: ${etapprubrik(ritdag.etapp)}` : ''}
               </p>
-              <p className="text-sm text-muted-foreground">Tryck på kartan längs leden, i ordning. Sista punkten är där ni sover. Högerklicka på en punkt, eller håll fingret på den, för att ta bort den.</p>
+              <p className="text-sm text-muted-foreground">Tryck på kartan längs leden, i ordning. Sista punkten är där ni sover. Högerklicka på en punkt, eller håll fingret på den, för att ta bort den.{!detaljerad && ' Välj Detaljerad ovanför kartan för att se vägar och stigar.'}</p>
             </div>
             <div className="grid grid-cols-1 gap-3 min-[28rem]:grid-cols-2">
               {(['fran', 'till'] as const).map((k) => (

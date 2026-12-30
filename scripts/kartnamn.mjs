@@ -18,8 +18,6 @@ const las = (...fil) => JSON.parse(fs.readFileSync(path.join(...fil), 'utf8'))
 const { toppar, vatten, orter, utgava } = las(mapp, 'namn.json')
 if (toppar.length < 1000 || vatten.length < 1000 || orter.length < 1000) throw new Error('För lite data. Inget skrevs.')
 
-/** Så långt från en led får en topp eller en sjö ligga för att namnet ska visas. */
-const NARA_KM = 4
 const KALLA = { kalla: '© OpenStreetMap-bidragsgivarna', licens: 'ODbL 1.0, https://www.openstreetmap.org/copyright' }
 
 const vite = await createServer({ root: rot, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false } })
@@ -91,18 +89,22 @@ try {
   }
   for (const [namn, lng, lat, sort] of byar) if (sort !== 'hamlet' && tillLed([lng, lat], 1.5)) laggTill(namn, namn, 'ort', [lng, lat])
 
-  // Sjöarna och topparna, i samma rutor som lederna. Den största sjön och den högsta toppen först.
+  // Sjöarna, topparna och orterna i hela landet, i samma rutor som lederna. Det största och det högsta först.
   const karta = new Map()
   const iRuta = (sort, rader) => {
     for (const [namn, lng, lat, matt] of rader) {
-      if (!tillLed([lng, lat], NARA_KM + (sort === 'sjo' ? matt / 2 : 0))) continue
       const r = rutnyckel([lng, lat])
-      if (!karta.has(r)) karta.set(r, { sjoar: [], toppar: [] })
-      karta.get(r)[sort === 'sjo' ? 'sjoar' : 'toppar'].push([namn.split(/ ?[/;] ?/)[0], runt(lng), runt(lat), matt])
+      if (!karta.has(r)) karta.set(r, { sjoar: [], toppar: [], orter: [] })
+      karta.get(r)[sort].push([namn.split(/ ?[/;] ?/)[0], runt(lng), runt(lat), matt])
     }
   }
-  iRuta('sjo', vatten.toSorted((a, b) => b[3] - a[3]))
-  iRuta('topp', toppar.filter((t) => t[3] !== null).map((t) => [t[0], t[1], t[2], Math.round(t[3])]).sort((a, b) => b[3] - a[3]))
+  iRuta('sjoar', vatten.toSorted((a, b) => b[3] - a[3]))
+  iRuta('toppar', toppar.filter((t) => t[3] !== null).map((t) => [t[0], t[1], t[2], Math.round(t[3])]).sort((a, b) => b[3] - a[3]))
+
+  // Storleken på orten: 4 stad, 3 mindre stad, 2 by och 1 gård eller liten by.
+  const STORLEK = { city: 4, town: 3, village: 2, hamlet: 1 }
+  const medStorlek = byar.map(([namn, lng, lat, sort]) => [namn, lng, lat, STORLEK[sort]]).sort((a, b) => b[3] - a[3])
+  iRuta('orter', medStorlek)
 
   const ut = path.join(osm, 'namn')
   fs.rmSync(ut, { recursive: true, force: true })
@@ -114,6 +116,8 @@ try {
     return zlib.gzipSync(text).length
   }
   const [pl, an] = [skriv('platser.json', { platser }), skriv('andar.json', { andar })]
+  // De större orterna i en fil, för kartan när man har zoomat ut.
+  gzip += skriv('orter.json', { orter: medStorlek.filter((o) => o[3] > 1).map(([namn, lng, lat, storlek]) => [namn, runt(lng), runt(lat), storlek]) })
   for (const [r, v] of karta) gzip += skriv(`karta/${r}.json`, v)
   const kb = (n) => `${Math.round(n / 1000)} kB`
   console.log(`${platser.length} platser (${kb(pl)} med gzip), ändar för ${Object.keys(andar).length} leder (${kb(an)}), ${karta.size} rutor med namn (${kb(gzip)}).`)

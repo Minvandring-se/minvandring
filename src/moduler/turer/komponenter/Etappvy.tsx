@@ -8,6 +8,7 @@ import { useDetaljParam } from '@/hooks/useDetaljParam'
 import { useFokusTillbaka } from '@/hooks/useFokusTillbaka'
 import { BytStugaPanel } from '@/moduler/turer/komponenter/BytStugaPanel'
 import { SammaVagTillbaka, StannaKvar, TaBortVilodag, type SparaTurandring } from '@/moduler/turer/komponenter/Vistelse'
+import { Sovruta, type SparaNatt } from '@/moduler/turer/komponenter/Sovruta'
 import { EtappFormular } from '@/moduler/turer/komponenter/EtappFormular'
 import { TAL } from '@/moduler/turer/komponenter/etappstil'
 import { Hojdkurva, Minikurva } from '@/moduler/turer/komponenter/Hojdkurva'
@@ -16,14 +17,14 @@ import { Hojdmeter } from '@/moduler/turer/komponenter/Hojdmeter'
 import { useBytStuga } from '@/moduler/turer/hookar/useBytStuga'
 import { useHojdprofiler } from '@/moduler/turer/hookar/useHojdprofiler'
 import { garAttByta, nastaDag, vandTuren, type Bytesrad } from '@/moduler/turer/logik/bytstuga'
-import { arPlanerad, arVila, bokningslage, BOKNINGSTEXT, etapprubrik, kmFran, kmText, nattText, type Etappdag, type Etappsumma } from '@/moduler/turer/logik/etapper'
+import { arPlanerad, arVila, bokningslage, etapprubrik, kmFran, kmText, type Etappdag, type Etappsumma } from '@/moduler/turer/logik/etapper'
 import { dagstext } from '@/moduler/turer/logik/dagstext'
 import { kurvskala, lasMerOm, punktPaDagen, turrubrik, turstracka, turtext } from '@/moduler/turer/logik/etappvy'
 import type { Dagslinje, Punkt } from '@/moduler/turer/logik/karta'
 import { stugtext } from '@/moduler/turer/logik/ledfakta'
 import { helaProfilen, hojdText, type Hojdprofil } from '@/moduler/turer/logik/ledhojd'
-import { stangdaNatter, stangdStuga } from '@/moduler/turer/logik/stugtider'
-import { dagensDatum, datumText } from '@/lib/datum'
+import { stangdaNatter } from '@/moduler/turer/logik/stugtider'
+import { dagensDatum } from '@/lib/datum'
 import { uppraknade } from '@/lib/texter'
 import type { Tur } from '@/lib/typer'
 import { cn } from '@/lib/utils'
@@ -50,6 +51,7 @@ export function Etappvy({
   onTaBort,
   onSparaRader,
   onSparaAndring,
+  onSparaNatt,
 }: {
   tur: Tur
   dagar: readonly Etappdag[]
@@ -63,6 +65,8 @@ export function Etappvy({
   onSparaRader: (rader: Bytesrad[], text: string, vander?: boolean) => Promise<string | null>
   /** Sparar dagar man stannar kvar eller vägen hem, som också kan ändra turens längd. */
   onSparaAndring: SparaTurandring
+  /** Sparar hur man sover. text visas med Ångra när något behöver sägas. */
+  onSparaNatt: SparaNatt
 }) {
   const param = useDetaljParam('dag')
   const vald = dagar.find((d) => String(d.dag) === param.id)?.dag ?? null
@@ -197,6 +201,7 @@ export function Etappvy({
               dagar={dagar}
               linjer={linjer}
               onSparaAndring={onSparaAndring}
+              onSparaNatt={onSparaNatt}
               tur={tur}
               linje={visadLinje}
               profil={profiler.get(visadDag.dag) ?? null}
@@ -401,6 +406,7 @@ function Dagpanel({
   dagar,
   linjer,
   onSparaAndring,
+  onSparaNatt,
   tur,
   linje,
   profil,
@@ -420,6 +426,7 @@ function Dagpanel({
   dagar: readonly Etappdag[]
   linjer: readonly Dagslinje[]
   onSparaAndring: SparaTurandring
+  onSparaNatt: SparaNatt
   tur: Tur
   linje: Dagslinje | undefined
   profil: Hojdprofil | null
@@ -498,7 +505,7 @@ function Dagpanel({
             </div>
           )}
           {utraknad && <p className="mt-3 text-pretty">{utraknad}</p>}
-          <Natt dag={dag} avresa={tur.avresa} />
+          <Sovruta key={etapp?.id} dag={dag} dagar={dagar} avresa={tur.avresa} kanAndra={kanAndra} sista={sista} onSpara={onSparaNatt} />
           {etapp?.notering && <p className="mt-3 border-l-2 border-border pl-3 break-words whitespace-pre-line text-muted-foreground">{etapp.notering}</p>}
           <div className="mt-4 flex flex-wrap items-center gap-2">
             {kanAndra && onByt && (
@@ -527,31 +534,6 @@ function Dagpanel({
         </>
       )}
     </>
-  )
-}
-
-function Natt({ dag, avresa }: { dag: Etappdag; avresa: string | null }) {
-  const { etapp } = dag
-  const stangt = stangdStuga(avresa, dag)
-  if (!etapp || etapp.boende === 'ingen') return null
-  const bokning = bokningslage(etapp)
-  const rubrik = etapp.natt ? `Sov i ${etapp.natt}` : nattText(etapp)
-  if (!rubrik) return null
-  return (
-    <div className="mt-4 rounded-ruta bg-primary-soft px-4 py-3">
-      <p className="text-lg font-semibold break-words">{rubrik}</p>
-      {bokning && <p className={cn(bokning === 'inte-bokad' && 'font-semibold text-accent-strong')}>{BOKNINGSTEXT[bokning]}</p>}
-      {stangt && (
-        <p className="text-pretty">
-          <span className="font-semibold text-accent-strong">{stangt.stuga} är stängd den natten</span>
-          {stangt.oppnar ? `, och öppnar ${datumText(stangt.oppnar)}` : ' och öppnar inte mer det året'}.{' '}
-          <a href={stangt.adress} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:no-underline">
-            Tider hos STF
-            <span className="sr-only"> (öppnas i ny flik)</span>
-          </a>
-        </p>
-      )}
-    </div>
   )
 }
 
