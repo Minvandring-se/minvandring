@@ -66,24 +66,44 @@ export function tolkaNar({ avresa, hemkomst, dagar: text }: Nar): NarTolkning {
   return { ok: true, avresa: fran, hemkomst: till, dagar }
 }
 
+/** Det man söker fram i Ny tur: en led, som planeras direkt, eller en ort eller plats. */
+export interface Turplats {
+  sort: 'led' | 'plats'
+  namn: string
+  /** Landet eller länet. */
+  var: string
+}
+
+/** Namnet turen får av platsen och årtalet, tills man skriver ett eget: "Jämtlandstriangeln 2027". */
+export function turnamn(plats: Pick<Turplats, 'namn'> | null, avresa: string): string {
+  if (!plats) return ''
+  const ar = /^\d{4}(?=-)/.exec(avresa)?.[0]
+  const slut = ar ? ` ${ar}` : ''
+  return `${plats.namn.slice(0, MAX_TURNAMN - slut.length)}${slut}`
+}
+
+/** Sidan man kommer till när turen är skapad: leden delas upp på dagar direkt, och en plats öppnar etapperna. */
+export function forstaSidan(turId: string, plats: Turplats | null): string {
+  if (!plats) return `/tur/${turId}`
+  return `/tur/${turId}/etapper${plats.sort === 'led' ? `?led=${encodeURIComponent(plats.namn)}` : ''}`
+}
+
 /** Raden som skapas i turer. Reservdagarna skickas alltid med, eftersom databasens standard är 1. */
 export interface NyTurRad extends NarRad {
   namn: string
   reservdagar: number
+  destination?: string
 }
 
 export type NyTurTolkning = { ok: true; rad: NyTurRad } | { ok: false; falt: 'namn' | Narfel['falt']; fel: string }
 
-/** Kontrollerar namnet, När (tolkaNar) och reservdagarna. Ett tomt fält är 0 reservdagar. */
-export function tolkaNyTur(namn: string, nar: Nar, reservdagar = '0'): NyTurTolkning {
+/** Kontrollerar namnet och När (tolkaNar). Reservdagar väljs i turen efteråt. */
+export function tolkaNyTur(namn: string, nar: Nar, plats: Turplats | null = null): NyTurTolkning {
   const t = namn.trim()
   if (!t) return { ok: false, falt: 'namn', fel: 'Skriv vad turen heter.' }
   if (t.length > MAX_TURNAMN) return { ok: false, falt: 'namn', fel: `Namnet får vara högst ${MAX_TURNAMN} tecken.` }
   const tolkad = tolkaNar(nar)
   if (!tolkad.ok) return { ok: false, falt: tolkad.falt, fel: tolkad.fel }
-  const r = reservdagar.trim() || '0'
-  const reserv = /^\d+$/.test(r) ? Number(r) : NaN
-  if (!(reserv <= MAX_RESERVDAGAR)) return { ok: false, falt: 'reservdagar', fel: `Ange 0 till ${MAX_RESERVDAGAR} reservdagar.` }
   const { ok: _ok, ...rad } = tolkad
-  return { ok: true, rad: { namn: t, ...rad, reservdagar: reserv } }
+  return { ok: true, rad: { namn: t, ...rad, reservdagar: 0, ...(plats && { destination: plats.namn.slice(0, 80) }) } }
 }

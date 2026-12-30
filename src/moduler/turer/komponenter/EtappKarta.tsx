@@ -9,12 +9,12 @@ import { Select } from '@/components/ui/select'
 import { GpxPanel, type GpxLage } from '@/moduler/turer/komponenter/GpxPanel'
 import { Kartlagerval } from '@/moduler/turer/komponenter/Kartlagerval'
 import { Kartvy } from '@/moduler/turer/komponenter/Kartvy'
-import { etappfalt, etapprubrik, kmFran, kmText, MAX_TEXT, type Etappdag } from '@/moduler/turer/logik/etapper'
+import { dagenEfter, etappfalt, etapprubrik, kmFran, kmText, MAX_TEXT, nyDag, type Etappdag } from '@/moduler/turer/logik/etapper'
 import { dagsslut, flyttbart, forenkla, gpxDagar, lasGpx, MAX_GPX_BYTE, narmasteIndex, slaIhop } from '@/moduler/turer/logik/gpx'
 import { sokPlats, type Plats } from '@/moduler/turer/hookar/sokPlats'
 import { OrtSok } from '@/moduler/turer/komponenter/OrtSok'
 import { allaDagslinjer, dagslinjer, foljandeLinjer, kmMedLinje, platsfraga, ritfokus, startutkast, forvaldKalla, kartkallor, linjeKm, MAX_PUNKTER, MIN_PUNKTER, type Dagslinje, type Kartkalla, type Punkt } from '@/moduler/turer/logik/karta'
-import { DELAS_INTE } from '@/moduler/turer/logik/ledplan'
+import { DELAS_INTE, forvaldaDagar, MAX_DAGAR } from '@/moduler/turer/logik/ledplan'
 import { useLedplan } from '@/moduler/turer/hookar/useLedplan'
 import { hamtaLeder, hamtaPlatser } from '@/moduler/turer/hookar/hamtaKartlager'
 import { landText, lasLagerval, sparaLagerval, type Lagertyp, type Ledpost } from '@/moduler/turer/logik/kartlager'
@@ -43,6 +43,7 @@ export function EtappKarta({
   dagar,
   ledlinjer,
   kanAndra,
+  dagarnaFoljer,
   onPlanera,
   startpunkt = null,
   destination = null,
@@ -58,6 +59,8 @@ export function EtappKarta({
   startpunkt?: string | null
   destination?: string | null
   kanAndra: boolean
+  /** Turens antal dagar är inte bestämt, så det blir så många som i GPX-filen. */
+  dagarnaFoljer: boolean
   /** Sparar dagens linje (null tar bort den). km sätts bara när dagen saknar sträcka. */
   onSparaLinje: (dag: number, linje: Punkt[] | null, varden?: { km?: number; fran?: string; till?: string }) => Promise<boolean>
   /** Vad kartan öppnas med på en ny tur: leden eller platsen man sökte fram, eller att man ritar första dagen. */
@@ -102,7 +105,16 @@ export function EtappKarta({
   const [gpxSparar, setGpxSparar] = useState<string | null>(null)
   const [gpxFel, setGpxFel] = useState<string | null>(null)
   const filfalt = useRef<HTMLInputElement>(null)
-  const vandringsdagar = useMemo(() => dagar.filter((d) => !d.efterTuren), [dagar])
+  // Dagen efter den sista går också att rita, och då blir turen en dag längre.
+  const ritbara = useMemo((): readonly Etappdag[] => {
+    const ny = nyDag(dagar)
+    return ny ? [...dagar, ny] : dagar
+  }, [dagar])
+  const gpxAntal = gpx?.antal ?? null
+  const vandringsdagar = useMemo(
+    () => (gpxAntal === null ? dagar.filter((d) => !d.efterTuren) : Array.from({ length: gpxAntal }, (_, i): Etappdag => dagar.find((d) => d.dag === i + 1) ?? { dag: i + 1, etapp: null, efterTuren: false })),
+    [dagar, gpxAntal],
+  )
   const forslag = useMemo(
     () =>
       gpx
@@ -143,12 +155,17 @@ export function EtappKarta({
       setGpxFel(r.fel)
       return
     }
+    const led = slaIhop(r.delar)
+    // Är antalet dagar inte bestämt blir det en dag per del i filen, eller lagom långa dagar.
+    const antal = !dagarnaFoljer ? null : r.delar.length > 1 && r.delar.length <= MAX_DAGAR ? r.delar.length : forvaldaDagar(linjeKm(led), null)
+    const dagantal = antal ?? vandringsdagar.length
     setGpx((g) => ({
       filnamn: fil.name,
       nummer: (g?.nummer ?? 0) + 1,
-      led: slaIhop(r.delar),
-      slut: dagsslut(r.delar, vandringsdagar.length),
-      enPerDag: r.delar.length === vandringsdagar.length,
+      led,
+      antal,
+      slut: dagsslut(r.delar, dagantal),
+      enPerDag: r.delar.length === dagantal,
       flyttar: null,
       ersattKm: false,
     }))
@@ -192,8 +209,8 @@ export function EtappKarta({
 
   async function borjaRita(dag: number) {
     borjaMed(startutkast(linjer, dag))
-    const i = dagar.findIndex((d) => d.dag === dag)
-    const { fran, till } = etappfalt(dagar[i]?.etapp ?? null, dagar[i - 1]?.etapp ?? null, dag === 1 ? startpunkt : null)
+    const i = ritbara.findIndex((d) => d.dag === dag)
+    const { fran, till } = etappfalt(ritbara[i]?.etapp ?? null, ritbara[i - 1]?.etapp ?? null, dag === 1 ? startpunkt : null)
     setNamn({ fran, till })
     setRitar(dag)
     setSparfel(false)
@@ -206,6 +223,9 @@ export function EtappKarta({
     const plats = await sokPlats(fraga)
     if (plats) visa([plats.punkt], platstext(plats))
   }
+
+  // Ritar man den sista dagen går det att fortsätta med en ny.
+  const nastaAttRita = ritar === null ? null : dagenEfter(dagar, ritar)
 
   async function spara(linje: Punkt[] | null, vidare = false) {
     if (ritar === null) return
@@ -228,7 +248,7 @@ export function EtappKarta({
       setSparfel(true)
       return
     }
-    const nasta = dagar.find((d) => d.dag === ritar + 1 && !d.efterTuren)
+    const nasta = nastaAttRita
     if (nasta) setValdDag(nasta.dag)
     if (linje && vidare && nasta) {
       // Nästa dag börjar där den här slutar.
@@ -364,9 +384,9 @@ export function EtappKarta({
                 Rita en dag
               </label>
               <Select id={valId} value={valdDag} onChange={(e) => setValdDag(Number(e.target.value))}>
-                {dagar.map((d) => (
+                {ritbara.map((d) => (
                   <option key={d.dag} value={d.dag}>
-                    {`Dag ${d.dag}${etapprubrik(d.etapp) ? `: ${etapprubrik(d.etapp)}` : ''}${linjer.some((l) => l.dag.dag === d.dag) ? ' (ritad)' : ''}`}
+                    {`Dag ${d.dag}${etapprubrik(d.etapp) ? `: ${etapprubrik(d.etapp)}` : dagar.some((x) => x.dag === d.dag) ? '' : ' (ny dag)'}${linjer.some((l) => l.dag.dag === d.dag) ? ' (ritad)' : ''}`}
                   </option>
                 ))}
               </Select>
@@ -417,7 +437,7 @@ export function EtappKarta({
               <Button disabled={sparar || utkast.length < MIN_PUNKTER} onClick={() => spara(utkast)}>
                 Spara linjen
               </Button>
-              {dagar.some((d) => d.dag === ritar + 1 && !d.efterTuren) && (
+              {nastaAttRita && (
                 <Button variant="outline" disabled={sparar || utkast.length < MIN_PUNKTER} onClick={() => spara(utkast, true)}>
                   Spara och rita dag {ritar + 1}
                 </Button>

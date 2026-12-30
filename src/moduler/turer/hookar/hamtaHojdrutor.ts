@@ -3,7 +3,7 @@ import type { Punkt } from '@/moduler/turer/logik/karta'
 import type { Hojdprofil } from '@/moduler/turer/logik/ledhojd'
 
 // En ruta är 256 kB i minnet, så bara de senaste sparas.
-const FLEST = 40
+const FLEST = 64
 const rutor = new Map<string, Promise<Uint8ClampedArray>>()
 
 async function hamta(ruta: string): Promise<Uint8ClampedArray> {
@@ -21,7 +21,8 @@ async function hamta(ruta: string): Promise<Uint8ClampedArray> {
   return g.getImageData(0, 0, 256, 256).data
 }
 
-function hamtaRuta(ruta: string): Promise<Uint8ClampedArray> {
+/** Bildpunkterna i en höjdruta, "x/y" vid HOJDZOOM. */
+export function hamtaHojdruta(ruta: string): Promise<Uint8ClampedArray> {
   const finns = rutor.get(ruta)
   if (finns) return finns
   const ny = hamta(ruta)
@@ -34,6 +35,6 @@ function hamtaRuta(ruta: string): Promise<Uint8ClampedArray> {
 /** Höjdkurvan för en egen linje. Bara kartrutans nummer skickas, aldrig linjen. */
 export async function hamtaLinjeprofil(linje: readonly Punkt[]): Promise<Hojdprofil | null> {
   const behovs = hojdrutorFor(linje)
-  const data = await Promise.all(behovs.map(hamtaRuta))
+  const data = await Promise.all(behovs.map(hamtaHojdruta))
   return profilForLinje(linje, new Map(behovs.map((r, i) => [r, data[i]])))
 }

@@ -5,7 +5,7 @@ import { MAX_DAGAR, MAX_RESERVDAGAR, medDatum, resansDagar, type Nar, type Narfe
 
 /**
  * Avresa, hemkomst och vandringsdagar, som kan stå samtidigt (Ny tur, Ändra turen och Välj datum), och reservdagarna i
- * Ny tur och Ändra turen. Vandringsdagarna följer med datumen tills man skriver ett eget antal. Under fälten
+ * Ändra turen. Antalet dagar går att fylla i utan datum. Vandringsdagarna följer med datumen tills man skriver ett eget antal. Under fälten
  * står felet, eller hur lång resan är när båda datumen finns. Datumen står under varandra när formuläret är smalt.
  */
 export function NarFalt({

@@ -1,6 +1,8 @@
+import { Minus, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { kmFran, kmText, type Etappdag } from '@/moduler/turer/logik/etapper'
-import type { GpxDag } from '@/moduler/turer/logik/gpx'
+import { jamnaDagsslut, type GpxDag } from '@/moduler/turer/logik/gpx'
+import { MAX_DAGAR } from '@/moduler/turer/logik/nytur'
 import { uppraknade } from '@/lib/texter'
 
 export interface GpxLage {
@@ -8,6 +10,8 @@ export interface GpxLage {
   /** Ökar för varje fil, så att kartan visar den nya leden. */
   nummer: number
   led: [number, number][]
+  /** Så många dagar som filen delas på när turens antal inte är bestämt, annars null. */
+  antal: number | null
   slut: number[]
   /** Filen hade en del per dag, så dagarna följer filen. Annars är leden delad jämnt i km. */
   enPerDag: boolean
@@ -56,6 +60,30 @@ export function GpxPanel({
           <p className="text-sm text-muted-foreground">Leden räcker till {forslag.length === 1 ? 'en dag' : `${forslag.length} dagar`}. Resten av dagarna får ingen linje.</p>
         )}
       </div>
+
+      {lage.antal !== null && (
+        <div className="flex items-center justify-between gap-3">
+          <p className="font-medium">Vandringsdagar</p>
+          <div role="group" aria-label="Vandringsdagar" className="flex items-center gap-1">
+            {([-1, 1] as const).map((steg) => (
+              <Button
+                key={steg}
+                variant="outline"
+                size="ikon"
+                className={steg === 1 ? 'order-last' : undefined}
+                aria-label={steg === 1 ? 'En dag till' : 'En dag färre'}
+                disabled={sparar !== null || (steg === 1 ? lage.antal! >= MAX_DAGAR : lage.antal! <= 1)}
+                onClick={() => onAndra({ ...lage, antal: lage.antal! + steg, slut: jamnaDagsslut(lage.led, lage.antal! + steg), enPerDag: false, flyttar: null })}
+              >
+                {steg === 1 ? <Plus className="size-4" aria-hidden /> : <Minus className="size-4" aria-hidden />}
+              </Button>
+            ))}
+            <span aria-live="polite" className="min-w-9 text-center font-semibold tabular-nums">
+              {lage.antal}
+            </span>
+          </div>
+        </div>
+      )}
 
       <ol className="divide-y divide-border">
         {forslag.map((f, i) => {

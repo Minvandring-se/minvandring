@@ -1,13 +1,18 @@
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
+import { MapPin, X } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import type { TurMedDeltagare } from '@/moduler/turer/komponenter/TurKort'
 import { glomTurlistan, mindTurlista } from '@/moduler/turer/komponenter/turlistaMinne'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Panel } from '@/components/ui/panel'
-import { Select } from '@/components/ui/select'
+import { IkonKnapp } from '@/components/ui/ikonKnapp'
+import { Valchips } from '@/components/ui/valchips'
+import { Ikon } from '@/components/ikoner/Ikon'
+import { OrtSok } from '@/moduler/turer/komponenter/OrtSok'
+import { landText, type Ledpost } from '@/moduler/turer/logik/kartlager'
 import { VanVal, useGrupper, laggTillVannerITur, useMinaVanner, valjGrupp, sammaSom, turerMedVanner } from '@/moduler/vanner'
-import { MAX_DAGAR, MAX_TURNAMN, tolkaNyTur, type Nar, type Narfel } from '@/moduler/turer/logik/nytur'
+import { forstaSidan, MAX_TURNAMN, tolkaNyTur, turnamn, type Nar, type Narfel, type Turplats } from '@/moduler/turer/logik/nytur'
 import { NarFalt } from '@/moduler/turer/komponenter/NarFalt'
 import { usePanelvakt, type Panelvakt } from '@/hooks/useUtkast'
 import { supabase } from '@/lib/supabase'
@@ -36,9 +41,9 @@ function useTurerMedDeltagare(anvandarId: string | null): TurMedDeltagare[] {
 /**
  * Ny tur i en panel mitt på skärmen (Panel med mitten och stor): ett ark nerifrån i mobil, en ruta i mitten från md och
  * från lg en stor ruta lika stor som recepten, med vännerna i en egen kolumn. Bara
- * det viktigaste: namnet, När (datum och antal vandringsdagar) och vännerna som ska med. Skapa tur står i foten, och krysset
- * stänger. Skapa tur skapar turen, lägger till vännerna som redigerare och öppnar turen. Allt annat ställs in i turen
- * efteråt. grupp är en grupp från adressen (?grupp=, Ny tur med gruppen på Vänner).
+ * det viktigaste: vad turen heter, vart man ska, när och vilka som ska med. Leden eller platsen fyller i ett namn om man inte har skrivit ett eget. Skapa
+ * tur står i foten, och krysset stänger. Skapa tur skapar turen, lägger till vännerna som redigerare och öppnar etapperna,
+ * med förslaget på dagar när man valde en led. Antalet dagar är frivilligt och följer etapperna när de ändras, och allt annat ställs in i turen efteråt. grupp är en grupp från adressen (?grupp=, Ny tur med gruppen på Vänner).
  */
 export function NyTurRuta({ anvandarId, grupp, onStang }: { anvandarId: string | null; grupp: string | null; onStang: () => void }) {
   return (
@@ -56,15 +61,16 @@ export function NyTurRuta({ anvandarId, grupp, onStang }: { anvandarId: string |
 
 /** Det ifyllda i Ny tur, som ligger i minnet för bakåtknappen. */
 interface Ifyllt {
-  namn: string
+  plats: Turplats | null
+  /** Namnet man har skrivit själv. null när turen heter som platsen. */
+  namn: string | null
   nar: Nar
-  reservdagar: string
   valda: string[]
   fran: string
   valdeVanner: boolean
 }
 
-/** Formuläret i rutan: namnet, När och vännerna, och Skapa tur i foten. */
+/** Formuläret i rutan: namnet, platsen, När och vännerna, och Skapa tur i foten. */
 export function NyTurInnehall({
   anvandarId,
   grupp = null,
@@ -84,9 +90,10 @@ export function NyTurInnehall({
   const id = useId()
   const minnesnyckel = `ny-tur:${grupp ?? ''}`
   const [forut] = useState(() => lasMinne<Ifyllt>(minnesnyckel))
-  const [namn, setNamn] = useState(forut?.namn ?? '')
+  const [plats, setPlats] = useState<Turplats | null>(forut?.plats ?? null)
+  const [egetNamn, setEgetNamn] = useState<string | null>(forut?.namn ?? null)
   const [nar, setNar] = useState<Nar>(forut?.nar ?? { avresa: '', hemkomst: '', dagar: '' })
-  const [reservdagar, setReservdagar] = useState(forut?.reservdagar ?? '0')
+  const namn = egetNamn ?? turnamn(plats, nar.avresa)
   const [falt, setFalt] = useState<{ falt: 'namn' | Narfel['falt']; fel: string } | null>(null)
   const [fel, setFel] = useState('')
   const [skapar, setSkapar] = useState(false)
@@ -100,7 +107,7 @@ export function NyTurInnehall({
   const [fran, setFran] = useState(forut?.fran ?? (grupp ? `g:${grupp}` : ''))
   const [forifyllt, setForifyllt] = useState(!grupp || forut !== null)
   const harVanner = Array.isArray(vanner) && vanner.length > 0
-  const tidigare = Array.isArray(vanner) ? turerMedVanner(turer, vanner).slice(0, 10) : []
+  const tidigare = Array.isArray(vanner) ? turerMedVanner(turer, vanner).slice(0, 2) : []
   const minaGrupper = Array.isArray(grupper) ? grupper.filter((g) => g.medlemmar.length > 0) : []
   // Gruppen från adressen fylls i när vännerna och grupperna har hämtats, en gång.
   if (!forifyllt && Array.isArray(vanner) && Array.isArray(grupper)) {
@@ -110,12 +117,12 @@ export function NyTurInnehall({
     else setFran('')
   }
 
-  const ifyllt: Ifyllt = { namn, nar, reservdagar, valda: [...valda], fran, valdeVanner }
-  const vakt = usePanelvakt(minnesnyckel, !!namn.trim() || !!nar.avresa || !!nar.hemkomst || !!nar.dagar || reservdagar !== '0' || valdeVanner, ifyllt)
+  const ifyllt: Ifyllt = { plats, namn: egetNamn, nar, valda: [...valda], fran, valdeVanner }
+  const vakt = usePanelvakt(minnesnyckel, !!plats || !!namn.trim() || !!nar.avresa || !!nar.hemkomst || !!nar.dagar || valdeVanner, ifyllt)
 
   async function skapa(e: FormEvent) {
     e.preventDefault()
-    const tolkad = tolkaNyTur(namn, nar, reservdagar)
+    const tolkad = tolkaNyTur(namn, nar, plats)
     if (!tolkad.ok) return setFalt({ falt: tolkad.falt, fel: tolkad.fel })
     setFalt(null)
     if (!supabase) return
@@ -135,13 +142,14 @@ export function NyTurInnehall({
     setSkapar(false)
     glomTurlistan()
     vakt.onSlang()
-    navigate(tillagda?.fel ? `/tur/${turId}#bjud-in` : `/tur/${turId}`, { replace: true })
+    navigate(tillagda?.fel ? `/tur/${turId}#bjud-in` : forstaSidan(turId, plats), { replace: true })
   }
 
   function fyllI(varde: string) {
     setFran(varde)
     setValdeVanner(true)
     if (!Array.isArray(vanner)) return
+    if (!varde) return setValda(new Set())
     const [sort, nyckel] = [varde.slice(0, 2), varde.slice(2)]
     const g = sort === 'g:' && Array.isArray(grupper) ? grupper.find((x) => x.id === nyckel) : undefined
     const t = sort === 't:' ? turer.find((x) => x.id === nyckel) : undefined
@@ -150,11 +158,16 @@ export function NyTurInnehall({
   }
 
   const narFel = falt && falt.falt !== 'namn' ? { falt: falt.falt, fel: falt.fel } : null
+  const valjPlats = (p: Turplats | null) => {
+    setPlats(p)
+    if (falt?.falt === 'namn') setFalt(null)
+  }
+  const valjLed = (l: Ledpost) => valjPlats({ sort: 'led', namn: l.namn, var: landText(l.land) })
 
   return ram(
     <form id={`${id}-formular`} onSubmit={skapa} noValidate>
-      <div className={cn('grid gap-6', harVanner && 'lg:grid-cols-2 lg:gap-12')}>
-        <div className="space-y-6">
+      <div className={cn('grid grid-cols-1 gap-8', harVanner && 'lg:grid-cols-2 lg:gap-12')}>
+        <div className="min-w-0 space-y-6">
           <div className="space-y-1">
             <label htmlFor={`${id}-namn`} className="block font-medium">
               Vad heter turen?
@@ -168,7 +181,8 @@ export function NyTurInnehall({
               aria-invalid={falt?.falt === 'namn'}
               aria-describedby={falt?.falt === 'namn' ? `${id}-namnfel` : undefined}
               onChange={(e) => {
-                setNamn(e.target.value)
+                // Töms fältet heter turen som platsen igen när man väljer en ny.
+                setEgetNamn(e.target.value === '' && !plats ? null : e.target.value)
                 if (falt?.falt === 'namn') setFalt(null)
               }}
               className="h-12 text-lg"
@@ -180,69 +194,72 @@ export function NyTurInnehall({
             )}
           </div>
 
+          <fieldset
+            className="min-w-0 space-y-3"
+            // Enter i sökfältet söker, och ska inte skapa turen.
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && e.target instanceof HTMLInputElement) e.preventDefault()
+            }}
+          >
+            <legend className="mb-2 font-medium">Var ska ni gå?</legend>
+            {plats ? (
+              <div className="flex min-h-14 items-center gap-3 rounded-ruta bg-primary-soft py-1.5 pr-1.5 pl-4">
+                {plats.sort === 'led' ? <Ikon namn="ledkryss" storlek={22} className="shrink-0 text-primary" /> : <MapPin className="size-5 shrink-0 text-primary" aria-hidden />}
+                <p className="min-w-0 flex-1" role="status">
+                  <span className="block font-semibold break-words">{plats.namn}</span>
+                  <span className="block text-sm text-muted-foreground">{[plats.sort === 'led' && 'Led', plats.var].filter(Boolean).join(', ')}</span>
+                </p>
+                <IkonKnapp etikett={`Ta bort ${plats.namn}`} onClick={() => valjPlats(null)}>
+                  <X className="size-5" aria-hidden />
+                </IkonKnapp>
+              </div>
+            ) : (
+              <OrtSok doldEtikett onValjLed={valjLed} onValj={(p) => valjPlats({ sort: 'plats', namn: p.namn, var: p.lan })} />
+            )}
+          </fieldset>
+
           <fieldset className="space-y-1">
             <legend className="mb-2 font-medium">När? (frivilligt)</legend>
             <NarFalt
               nar={nar}
               fel={narFel}
-              hjalp={`Vandringsdagarna kan vara färre än resans dagar. Högst ${MAX_DAGAR}. Du kan också fylla i det senare i turen.`}
+              hjalp="Inget datum än? Skriv bara antalet dagar, eller vänta med allt."
               onAndra={(n) => {
                 setNar(n)
                 if (narFel) setFalt(null)
-              }}
-              reserv={{
-                varde: reservdagar,
-                onAndra: (v) => {
-                  setReservdagar(v)
-                  if (narFel) setFalt(null)
-                },
               }}
             />
           </fieldset>
         </div>
 
         {harVanner && (
-          <div className="space-y-6">
+          <div className="min-w-0 space-y-4">
+            <VanVal
+              brickor
+              rubrik="Vilka ska med?"
+              vanner={vanner}
+              valda={valda}
+              onAndra={(v) => {
+                setValda(v)
+                setFran('')
+                setValdeVanner(true)
+              }}
+            />
             {(minaGrupper.length > 0 || tidigare.length > 0) && (
-              <div className="space-y-1">
-                <label htmlFor={`${id}-franval`} className="block font-medium">
-                  Fyll i vännerna från
-                </label>
-                <Select id={`${id}-franval`} value={fran} onChange={(e) => fyllI(e.target.value)}>
-                  <option value="">Välj en grupp eller en tidigare tur</option>
-                  {minaGrupper.length > 0 && (
-                    <optgroup label="Grupper">
-                      {minaGrupper.map((g) => (
-                        <option key={g.id} value={`g:${g.id}`}>
-                          {g.namn}
-                        </option>
-                      ))}
-                    </optgroup>
-                  )}
-                  {tidigare.length > 0 && (
-                    <optgroup label="Samma som i">
-                      {tidigare.map((t) => (
-                        <option key={t.id} value={`t:${t.id}`}>
-                          {t.namn}
-                        </option>
-                      ))}
-                    </optgroup>
-                  )}
-                </Select>
+              <div className="space-y-2">
+                <p className="text-sm text-muted-foreground">Eller välj flera på en gång</p>
+                <Valchips
+                  etikett="Välj flera på en gång"
+                  val={[...minaGrupper.map((g) => ({ nyckel: `g:${g.id}`, namn: g.namn })), ...tidigare.map((t) => ({ nyckel: `t:${t.id}`, namn: `Samma som i ${t.namn}` }))]}
+                  vald={fran}
+                  onValj={fyllI}
+                />
               </div>
             )}
-            <VanVal rubrik="Vänner som ska med" vanner={vanner} valda={valda} onAndra={(v) => {
-                setValda(v)
-                setValdeVanner(true)
-              }} />
+            <p className="text-sm text-muted-foreground">De får en notis och kan ändra i turen. Fler kan du bjuda in sedan.</p>
           </div>
         )}
       </div>
-      <p className="mt-6 text-sm text-muted-foreground">
-        {harVanner
-          ? 'Vännerna läggs till som redigerare och får en notis. Startpunkt, etapper och fler deltagare lägger du till inne i turen.'
-          : 'Startpunkt, etapper och deltagare lägger du till inne i turen.'}
-      </p>
     </form>,
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
       <Button type="submit" form={`${id}-formular`} disabled={skapar} className="w-full sm:w-auto">

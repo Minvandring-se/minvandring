@@ -23,6 +23,10 @@ const DAG_MS = 700
 const TRAFF_PX = 22
 /** Så långt drar man med fingret för att byta dag, i px. */
 const SVEP_PX = 50
+/** Närmare än så finns inget mer att se i terrängkartan. */
+const NARMAST_ZOOM = 15
+/** Så mycket får zoomen skilja sig från utsnittet innan kartan räknas som inzoomad. */
+const ZOOM_MARGINAL = 0.15
 
 const latlng = ([lng, lat]: Punkt): L.LatLngTuple => [lat, lng]
 const xy = ({ x, y }: L.Point) => ({ x, y })
@@ -103,6 +107,9 @@ export function Etappkartvy({
   const zoomar = useRef<{ mitt: L.LatLng; zoom: number; t: number } | null>(null)
   const kor = useRef(0)
   const [detaljerad, setDetaljerad] = useState(false)
+  // Har man zoomat in i utsnittet går kartan att dra med ett finger, och Hela turen går tillbaka.
+  const [inzoomad, setInzoomad] = useState(false)
+  const grundzoom = useRef(0)
   const [fel, setFel] = useState(false)
   const [kalla] = useState(() => forvaldKalla(kartkallor(import.meta.env.VITE_THUNDERFOREST_KEY), linjer.map((l) => l.linje)))
 
@@ -230,7 +237,7 @@ export function Etappkartvy({
         // Slutar en dag vid en stuga man kan byta till står namnet bara en gång.
         ...alla.map(({ punkt }, i) => ({ ...xy(px(punkt)), bredd: i < markor.current.length && stugor.current.some((s) => avstandKm(s.punkt, punkt) < 1) ? 0 : (namnen[i]?.offsetWidth ?? 0) })),
         // Knapparna uppe till höger är också upptagna.
-        ...(liten ? [] : [25, 60, 95, 130]).map((y) => ({ x: b - 34, y, bredd: 0 })),
+        ...(liten ? [25, 60] : [25, 60, 95, 130]).map((y) => ({ x: b - 34, y, bredd: 0 })),
       ],
       bild.current.linjer.flatMap((l) => l.linje.map(px)),
       b,
@@ -270,6 +277,30 @@ export function Etappkartvy({
     return { paddingTopLeft: [sida, bred ? 56 : dag === null ? 40 : 72], paddingBottomRight: [sida, bred ? 56 : 64], maxZoom: dag === null ? 11 : 12.5 }
   }
 
+  /** Zoomen och rutan på kartan när ett område visas med luften runt om. */
+  function vy(k: L.Map, omr: L.LatLngBoundsExpression, dag: number | null): { zoom: number; ruta: L.LatLngBounds } {
+    const { paddingTopLeft, paddingBottomRight, maxZoom = Infinity } = luft(k, dag)
+    const [uppe, nere] = [L.point(paddingTopLeft as L.PointTuple), L.point(paddingBottomRight as L.PointTuple)]
+    const b = L.latLngBounds(omr as L.LatLngBoundsLiteral)
+    const zoom = Math.min(maxZoom, k.getBoundsZoom(b, false, uppe.add(nere)))
+    const mitt = k.project(b.getSouthWest(), zoom).add(k.project(b.getNorthEast(), zoom)).divideBy(2).add(nere.subtract(uppe).divideBy(2))
+    const halv = k.getSize().divideBy(2)
+    return { zoom, ruta: L.latLngBounds(k.unproject(mitt.subtract(halv), zoom), k.unproject(mitt.add(halv), zoom)) }
+  }
+
+  /** Utzoomningen och draget stannar vid utsnittet med hela turen, eller vid det som visas om det är större. */
+  function begransa(k: L.Map, dag: number | null) {
+    // Leaflet räknar in den förra gränsen i getBoundsZoom.
+    k.options.minZoom = 0
+    k.options.maxBounds = undefined
+    const [hela, nu] = [omrade(bild.current.linjer.map((l) => l.linje)), ram(dag)]
+    if (!hela || !nu) return
+    const [a, b] = [vy(k, hela, null), vy(k, nu, dag)]
+    k.options.minZoom = Math.min(a.zoom, b.zoom)
+    k.options.maxBounds = a.ruta.extend(b.ruta)
+    grundzoom.current = b.zoom
+  }
+
   const valj = useEffectEvent((dag: number | null) => onVald(dag))
   const valjStuga = useEffectEvent((id: string) => onForslag?.(id))
   const foreslar = useEffectEvent(() => forslag !== null)
@@ -280,18 +311,21 @@ export function Etappkartvy({
     const nasta = i >= 0 ? linjer[i + steg] : undefined
     if (nasta) onVald(nasta.dag.dag)
   })
-  const harKnappar = useEffectEvent(() => !liten)
   const ritaOm = useEffectEvent(rita)
   const placeraOm = useEffectEvent(placeraNamn)
   const foljStorlek = useEffectEvent((k: L.Map) => {
     k.invalidateSize({ animate: false })
     const r = ram(bild.current.vald)
+    begransa(k, bild.current.vald)
     if (r) k.fitBounds(r, { ...luft(k, bild.current.vald), animate: false })
     rita()
   })
   const oppna = useEffectEvent((k: L.Map) => {
     const r = ram(vald)
+    begransa(k, vald)
     if (r) k.fitBounds(r, { ...luft(k, vald), animate: false })
+    // Efter ett drag eller en zoom ligger kartan kvar inom gränsen.
+    if (k.options.maxBounds) k.setMaxBounds(k.options.maxBounds)
     bild.current = { ...bild.current, vald, ritat: vald === null ? 0 : 1, dag: 0 }
     animera(vald === null ? OPPNA_MS : DAG_MS, (t) => {
       if (bild.current.vald === null) bild.current.ritat = mjuk(t)
@@ -309,6 +343,8 @@ export function Etappkartvy({
       zoom: 5,
       zoomSnap: 0.05,
       zoomDelta: 1,
+      maxZoom: NARMAST_ZOOM,
+      maxBoundsViscosity: 1,
       dragging: !finger,
       keyboard: false,
       zoomControl: false,
@@ -318,7 +354,7 @@ export function Etappkartvy({
       markerZoomAnimation: !arLugn(),
     })
     L.control.attribution({ position: 'bottomright', prefix: false }).addTo(k)
-    if (harKnappar()) L.control.zoom({ position: 'topright', zoomInTitle: 'Zooma in', zoomOutTitle: 'Zooma ut' }).addTo(k)
+    L.control.zoom({ position: 'topright', zoomInTitle: 'Zooma in', zoomOutTitle: 'Zooma ut' }).addTo(k)
     const lager = k.createPane('etapper')
     lager.style.zIndex = '450'
     lager.style.pointerEvents = 'none'
@@ -343,9 +379,17 @@ export function Etappkartvy({
       }
       requestAnimationFrame(ruta)
     })
+    const foljZoom = () => {
+      const inne = k.getZoom() > grundzoom.current + ZOOM_MARGINAL
+      setInzoomad(inne)
+      el.classList.toggle('inzoomad', inne)
+      // I utsnittet rullar ett finger sidan och byter dag. Inzoomad drar det kartan.
+      if (finger) k.dragging[inne ? 'enable' : 'disable']()
+    }
     k.on('zoomend', () => {
       zoomar.current = null
       ritaOm()
+      foljZoom()
     })
 
     /** Dagen vars linje ligger närmast ett tryck, om den ligger nära nog. */
@@ -377,7 +421,7 @@ export function Etappkartvy({
       fran = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null
     }
     const upp = (e: TouchEvent) => {
-      if (!fran || bild.current.vald === null) return
+      if (!fran || bild.current.vald === null || k.dragging.enabled()) return
       const [dx, dy] = [e.changedTouches[0].clientX - fran.x, e.changedTouches[0].clientY - fran.y]
       fran = null
       if (Math.abs(dx) > SVEP_PX && Math.abs(dx) > Math.abs(dy) * 1.5) bladdra(dx < 0 ? 1 : -1)
@@ -519,6 +563,7 @@ export function Etappkartvy({
     const ritaUpp = vald === null && bild.current.vald === null
     bild.current = { ...bild.current, vald, forhand, prick: null, ritat: ritaUpp ? 0 : 1, dag: 0 }
     const r = ram(vald)
+    begransa(k, vald)
     if (r) {
       const val = luft(k, vald)
       if (arLugn()) k.fitBounds(r, { ...val, animate: false })
@@ -540,22 +585,29 @@ export function Etappkartvy({
     ritaOm()
   }, [prick])
 
+  /** Från en inzoomad karta till hela turen igen. */
+  function tillbaka() {
+    const k = karta.current
+    const r = ram(null)
+    if (k && r) k.flyToBounds(r, { ...luft(k, null), duration: FLYG_MS / 1000, easeLinearity: 0.35, animate: !arLugn() })
+  }
+  const harTillbaka = vald !== null || inzoomad
+
   return (
     <div className={cn('relative isolate overflow-hidden bg-terrang-mark', liten && 'etappkarta-liten', className)}>
       <div role="region" aria-label="Karta över etapperna" className="absolute inset-0">
         {/* Leaflet lägger egna klasser på rutan, så den har en fast className som React aldrig skriver om. */}
         <div ref={behallare} className="etappkarta absolute inset-0" />
       </div>
+      <Button
+        variant="outline"
+        onClick={() => (vald === null ? tillbaka() : onVald(null))}
+        inert={!harTillbaka}
+        className={cn('absolute top-3 left-3 z-[1000] border-transparent font-semibold shadow-soft transition-all duration-300 motion-reduce:transition-none', !harTillbaka && 'pointer-events-none -translate-y-3 opacity-0')}
+      >
+        Hela turen
+      </Button>
       {!liten && (
-        <>
-          <Button
-            variant="outline"
-            onClick={() => onVald(null)}
-            inert={vald === null}
-            className={cn('absolute top-3 left-3 z-[1000] border-transparent font-semibold shadow-soft transition-all duration-300 motion-reduce:transition-none', vald === null && 'pointer-events-none -translate-y-3 opacity-0')}
-          >
-            Hela turen
-          </Button>
           <IkonKnapp
             yta="paBild"
             etikett={detaljerad ? 'Visa terrängkartan' : 'Visa den detaljerade kartan'}
@@ -565,7 +617,6 @@ export function Etappkartvy({
           >
             <Layers className="size-5" aria-hidden />
           </IkonKnapp>
-        </>
       )}
       {fel && (
         <p role="status" className="absolute inset-x-3 bottom-12 z-[1000] rounded-knapp bg-card p-3 text-sm font-semibold text-accent-strong shadow-soft">
