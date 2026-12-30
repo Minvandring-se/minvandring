@@ -81,6 +81,8 @@ import {
 import { anvandsIText, type Kok } from '@/moduler/utrustning/logik/egnaKok'
 import { useEgnaKok } from '@/moduler/utrustning/hookar/useEgnaKok'
 import { EgnaKokDel } from '@/moduler/utrustning/komponenter/EgnaKokDel'
+import { kanVaraIKatalogen } from '@/moduler/utrustning/logik/produktmatch'
+import { BytTillProdukt } from '@/moduler/utrustning/komponenter/BytTillProdukt'
 import { KokPanel, KokVy, SakensKok } from '@/moduler/utrustning/komponenter/EgnaKok'
 import { egenskapsfalt } from '@/moduler/utrustning/logik/egenProdukt'
 import { granskning } from '@/moduler/utrustning/logik/granskning'
@@ -106,6 +108,8 @@ type Oppet =
   | { sakId: string; falt?: 'vikt' }
   | { oversikt: true }
   | { packlista: true }
+  /** Välj märke och modell till en egen sak. */
+  | { koppla: string }
   /** Bygg ett kök, eller ändra köket med id. */
   | { kok: 'ny' | string }
   | null
@@ -189,6 +193,7 @@ export function Forrad() {
   const setSok = (sok: string) => setParametrar((forra) => adressFranVal({ ...valFranAdress(forra), sok }), { replace: true })
   const visade = filtrera(alla, val)
   const oppenSak = oppet !== null && 'sakId' in oppet ? alla.find((s) => s.id === oppet.sakId) : undefined
+  const kopplas = oppet !== null && 'koppla' in oppet ? alla.find((s) => s.id === oppet.koppla) : undefined
   // Saken som visas i detaljvyn. Den står i adressen (?sak=<id>), så att bakåtknappen stänger vyn.
   const detalj = useDetaljParam('sak')
   const visad = detalj.id ? alla.find((s) => s.id === detalj.id) : undefined
@@ -362,6 +367,19 @@ export function Forrad() {
         />
       )}
 
+      {kopplas && (
+        <BytTillProdukt
+          sak={kopplas}
+          forrad={alla}
+          onStang={() => setOppet(null)}
+          onKlar={() => {
+            void fragaOmTurer(kopplas.id)
+            klar()
+            setTillagd({ sakId: kopplas.id })
+          }}
+        />
+      )}
+
       {ny && (
         <SakPanel
           rubrik="Skapa egen produkt"
@@ -511,6 +529,10 @@ export function Forrad() {
           onAndra={(falt) => {
             detalj.stang()
             setOppet({ sakId: visad.id, falt })
+          }}
+          onKoppla={() => {
+            detalj.stang()
+            setOppet({ koppla: visad.id })
           }}
           turer={sakernasTurer}
           onAndrad={hamtaOm}
@@ -990,6 +1012,7 @@ function Sakvy({
   onVisaKok,
   turer,
   onAndra,
+  onKoppla,
   onAndrad,
   onViktAndrad,
   onByt,
@@ -1002,6 +1025,8 @@ function Sakvy({
   onVisaKok: (kokId: string) => void
   /** Öppnar formuläret, med markören i vikten när det är den som ska fyllas i. */
   onAndra: (falt?: 'vikt') => void
+  /** Välj märke och modell ur katalogen till en egen sak. */
+  onKoppla: () => void
   onAndrad: () => void
   onViktAndrad: () => void
   onByt: (id: string) => void
@@ -1045,7 +1070,7 @@ function Sakvy({
         </div>
       }
     >
-      <Sakinnehall key={sak.id} sak={sak} turer={turer} kokLista={kokLista} onAndrad={onAndrad} onViktAndrad={onViktAndrad} onVikt={() => onAndra('vikt')} onVisaKok={onVisaKok} />
+      <Sakinnehall key={sak.id} sak={sak} turer={turer} kokLista={kokLista} onAndrad={onAndrad} onViktAndrad={onViktAndrad} onKoppla={onKoppla} onVikt={() => onAndra('vikt')} onVisaKok={onVisaKok} />
       {produkt && <FinnsHos lankar={finnsHos([{ url: produkt.kalla, typ: produkt.kalla_typ === 'butik' ? 'butik' : 'tillverkare' }])} />}
     </DetaljVy>
   )
@@ -1064,6 +1089,7 @@ function Sakinnehall({
   kokLista,
   onAndrad,
   onViktAndrad,
+  onKoppla,
   onVikt,
   onVisaKok,
 }: {
@@ -1072,6 +1098,7 @@ function Sakinnehall({
   kokLista: Kok[]
   onAndrad: () => void
   onViktAndrad: () => void
+  onKoppla: () => void
   onVikt: () => void
   onVisaKok: (kokId: string) => void
 }) {
@@ -1122,6 +1149,11 @@ function Sakinnehall({
         {produkt && !granskning(produkt).marke && <p className="text-sm text-muted-foreground">{granskning(produkt).forklaring}</p>}
         {!produkt && viktiga.length + ovriga.length === 0 && (
           <p className="text-sm text-muted-foreground">{harEgenskapsfalt ? 'Inga egenskaper än. Lägg till med Ändra.' : 'Den finns bara i ditt förråd.'}</p>
+        )}
+        {!produkt && kanVaraIKatalogen(sak.kategori) && (
+          <Button variant="outline" aria-haspopup="dialog" onClick={onKoppla}>
+            Välj märke och modell
+          </Button>
         )}
         {viktiga.length > 0 && <Detaljlista rader={viktiga} />}
         {ovriga.length > 0 && (

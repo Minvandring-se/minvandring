@@ -2,9 +2,10 @@
 // förstås: en tabell med rubriker (kalkylark, andra packappar), en tabell utan rubriker och vanlig text med en sak per rad.
 // Rena funktioner utan databas. Listan läses i webbläsaren och skickas aldrig någonstans.
 import { tolkaVikt } from '@/moduler/packning'
-import type { Typ } from '@/lib/typer'
-import { forvaldTyp, KATEGORIER, MAX_NOTERING, medKategori, medUnderkategori, tolkaSak, underkategoriFor, type KategoriNyckel, type SakFalt, type SakVarden } from './forrad'
+import type { Produkt, Typ } from '@/lib/typer'
+import { faltFran, forvaldTyp, KATEGORIER, MAX_NOTERING, medKategori, medUnderkategori, tolkaSak, underkategoriFor, type KategoriNyckel, type SakFalt, type SakVarden } from './forrad'
 import { gissaKategori, type Kategorival } from './forradTillagg'
+import { forvalFranProdukt } from './produktsok'
 
 /** Flest saker som tas in på en gång, och största filen. */
 export const MAX_RADER = 500
@@ -22,6 +23,10 @@ export interface Importrad {
   barsAv: string | null
   /** Användaren har valt själv om saken ska med. */
   val: boolean | null
+  /** Produkten man har valt ur katalogen, och fälten från listan, så att valet går att ta bort. */
+  produkt: { id: string; version: string | null; storlek: string | null; fore: SakFalt } | null
+  /** Förslaget ur katalogen är avböjt. */
+  nejTack: boolean
 }
 
 type Kolumn = 'namn' | 'antal' | 'vikt' | 'enhet' | 'kategori' | 'notering' | 'typ' | 'kropp' | 'forbrukas' | 'barsAv'
@@ -371,6 +376,8 @@ export function lasLista(text: string, forrad: readonly { namn: string }[], mitt
       finnsRedan: finns.has(litet(r.namn)),
       barsAv: jagStarMed && r.barsAv && !bar(r).includes(jag) && !bar(r).includes('alla') ? r.barsAv : null,
       val: null,
+      produkt: null,
+      nejTack: false,
     }
   })
   return { rader, forMange: data.length > MAX_RADER }
@@ -380,6 +387,26 @@ export function lasLista(text: string, forrad: readonly { namn: string }[], mitt
 export function medNyKategori(rad: Importrad, kategori: string, underkategori = ''): Importrad {
   const falt = kategori === rad.falt.kategori ? medUnderkategori(rad.falt, underkategori) : medKategori(rad.falt, kategori)
   return { ...rad, falt: { ...falt, typ: rad.typUrListan ?? falt.typ } }
+}
+
+/**
+ * Raden med märket och modellen ur katalogen. Vikten i listan gäller före katalogens, eftersom man har vägt saken själv,
+ * och antalet, anteckningen och var saken bärs följer med.
+ */
+export function medProdukt(rad: Importrad, p: Produkt, storlek: string | null): Importrad {
+  const fore = rad.produkt?.fore ?? rad.falt
+  const ny = faltFran(undefined, forvalFranProdukt(p))
+  const egenVikt = tolkaVikt(fore.vikt)
+  return {
+    ...rad,
+    falt: { ...ny, antal: rad.falt.antal, notering: fore.notering, typ: rad.typUrListan ?? ny.typ, vikt: egenVikt.ok && egenVikt.g !== null ? fore.vikt : ny.vikt },
+    produkt: { id: p.id, version: p.version, storlek, fore },
+  }
+}
+
+/** Raden som den stod i listan, utan produkten. */
+export function utanProdukt(rad: Importrad): Importrad {
+  return rad.produkt ? { ...rad, falt: { ...rad.produkt.fore, antal: rad.falt.antal }, produkt: null } : rad
 }
 
 /** Det som måste rättas innan saken går att lägga till, eller null. */
@@ -393,10 +420,15 @@ export function arVald(rad: Importrad): boolean {
   return rad.val ?? (!rad.finnsRedan && rad.barsAv === null)
 }
 
+export type NySak = SakVarden & { produkt_id: string | null; storlek: string | null }
+
 /** De valda sakerna som går att spara, och hur många valda som måste rättas först. */
-export function attLaggaTill(rader: readonly Importrad[]): { saker: SakVarden[]; attRatta: number } {
-  const svar = rader.filter(arVald).map((r) => tolkaSak(r.falt))
-  return { saker: svar.flatMap((s) => (s.ok ? [s.varden] : [])), attRatta: svar.filter((s) => !s.ok).length }
+export function attLaggaTill(rader: readonly Importrad[]): { saker: NySak[]; attRatta: number } {
+  const svar = rader.filter(arVald).map((r) => ({ r, s: tolkaSak(r.falt) }))
+  return {
+    saker: svar.flatMap(({ r, s }) => (s.ok ? [{ ...s.varden, produkt_id: r.produkt?.id ?? null, storlek: r.produkt?.storlek ?? null }] : [])),
+    attRatta: svar.filter(({ s }) => !s.ok).length,
+  }
 }
 
 /** Texten i en fil: UTF-8, UTF-16 som Excel ibland sparar, annars Windows-kodningen som svenska Excel använder för CSV. */

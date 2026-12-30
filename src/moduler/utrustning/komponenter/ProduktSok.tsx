@@ -45,13 +45,13 @@ interface Props {
   /** De tunga sakerna man saknar, som snabbval innan man har sökt. */
   saknade?: readonly SaknadGrundsak[]
   /** En sak har lagts i förrådet. Rutan står kvar, så att man kan lägga till fler. */
-  onTillagd: (sakId: string, namn: string) => void
+  onTillagd?: (sakId: string, namn: string) => void
   /** Kategorin som är vald när rutan öppnas, till exempel från en uppmaning i De fyra tunga. */
   startKategori?: KategoriNyckel
   /** Underkategorin som är vald när rutan öppnas, och som följer med till Lägg till egen sak. */
   startUnderkategori?: UnderkategoriNyckel
   /** Användaren vill skriva in saken själv med alla uppgifter. Namnet följer med, och den valda kategorin som förval. */
-  onEgen: (soktext: string, kategori?: KategoriNyckel, underkategori?: UnderkategoriNyckel) => void
+  onEgen?: (soktext: string, kategori?: KategoriNyckel, underkategori?: UnderkategoriNyckel) => void
   /**
    * Man väljer en enda sak till något annat, till exempel en rad i turens packlista. Kategorin är då låst, och en produkt
    * som redan ligger i förrådet väljs i stället för att läggas dit en gång till.
@@ -59,6 +59,11 @@ interface Props {
   onValjBefintlig?: (produktId: string) => void
   /** Rutan öppnas med Ta in en lista, i stället för med sökningen. */
   borjaMedLista?: boolean
+  /** Man väljer produkten till en sak som redan finns eller en rad i en lista. Då läggs inget i förrådet här. */
+  onValjProdukt?: (produkt: Produkt, storlek: string | null) => void
+  /** Söktexten och märket som är ifyllda när rutan öppnas. */
+  startText?: string
+  startMarke?: string
   /** En lista är inklistrad men inte tillagd än, så att rutan frågar innan den stängs. */
   onListaAndrad?: (andrad: boolean) => void
 }
@@ -78,12 +83,12 @@ const radKlass =
  * Första steget i Lägg till: välj kategori och märke och sök i produktkatalogen.
  * Varje modell är en rad. Har den flera storlekar väljer man en av dem, annars läggs saken till direkt.
  */
-export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, startUnderkategori, onTillagd, onEgen, onValjBefintlig, borjaMedLista = false, onListaAndrad }: Props) {
+export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, startUnderkategori, onTillagd, onEgen, onValjBefintlig, borjaMedLista = false, onListaAndrad, onValjProdukt, startText = '', startMarke = '' }: Props) {
   const id = useId()
-  const [text, setText] = useState('')
+  const [text, setText] = useState(startText)
   const [kategori, setKategori] = useState<KategoriNyckel | ''>(startKategori ?? '')
   const [underkategori, setUnderkategori] = useState<UnderkategoriNyckel | ''>(startKategori && startUnderkategori ? startUnderkategori : '')
-  const [marke, setMarke] = useState('')
+  const [marke, setMarke] = useState(startKategori ? startMarke : '')
   // Märkena i den valda kategorin och underkategorin. Hör till valet i `for`, så att en gammal lista inte visas för ett nytt val.
   const [marken, setMarken] = useState<{ for: string; lista: Marke[] } | null>(null)
   const [lage, setLage] = useState<Lage>(null)
@@ -103,7 +108,7 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
   function tillagd(sakId: string, namn: string, produktId?: string) {
     if (produktId) setNyss((n) => new Set(n).add(produktId))
     setSenast(`${namn} ligger nu i ditt förråd.`)
-    onTillagd(sakId, namn)
+    onTillagd?.(sakId, namn)
   }
 
 
@@ -175,6 +180,7 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
   }
 
   async function laggTill(p: Produkt, storlek: string | null) {
+    if (onValjProdukt) return onValjProdukt(p, storlek)
     if (!supabase || laggerTill) return
     setLaggerTill(p.id)
     setFel('')
@@ -203,7 +209,7 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
 
   if (kokSteg) return <KokSteg {...kokSteg} onKlar={() => setKokSteg(null)} />
   function flerTillagda(saker: { sakId: string; namn: string }[]) {
-    for (const s of saker) onTillagd(s.sakId, s.namn)
+    for (const s of saker) onTillagd?.(s.sakId, s.namn)
     setSenast(saker.length === 1 ? `${saker[0].namn} ligger nu i ditt förråd.` : `${saker.length} saker ligger nu i ditt förråd.`)
     setVy('sok')
   }
@@ -212,7 +218,7 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
   if (storlekFor)
     return (
       <div className="space-y-3">
-        <StorlekSteg produkt={storlekFor} sparar={upptagen} onLaggTill={(s) => void laggTill(storlekFor, s)} onTillbaka={() => setStorlekFor(null)} />
+        <StorlekSteg valjer={!!onValjProdukt} produkt={storlekFor} sparar={upptagen} onLaggTill={(s) => void laggTill(storlekFor, s)} onTillbaka={() => setStorlekFor(null)} />
         {fel && (
           <p role="alert" className="text-sm text-destructive">
             {fel}
@@ -305,7 +311,7 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
       <div className="min-w-0 space-y-4">
       {/* Ovanför träffarna, så att det syns utan att man scrollar förbi en lång lista i mobilen. */}
       <div className="space-y-1">
-        <button
+        {onEgen && <button
           type="button"
           onClick={() => onEgen(text.trim(), kategori || undefined, (kategori && underkategori) || undefined)}
           className="mb-2 flex min-h-14 w-full items-center gap-3 rounded-md border border-dashed border-muted-foreground/70 px-4 py-2 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -315,8 +321,8 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
             <span className="block font-medium">Skapa egen produkt</span>
             <span className="block text-sm text-muted-foreground">Finns den inte i katalogen? Lägg in den själv.</span>
           </span>
-        </button>
-        {!onValjBefintlig && (
+        </button>}
+        {!onValjBefintlig && !onValjProdukt && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
           <span className="text-muted-foreground">Har du redan en packlista?</span>
           <button type="button" onClick={() => setVy('tur')} className={lank}>

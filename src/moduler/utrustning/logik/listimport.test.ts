@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { arVald, attLaggaTill, lasFiltext, lasLista, lasVikt, MAX_RADER, medNyKategori, radfel } from './listimport'
+import { arVald, attLaggaTill, lasFiltext, lasLista, lasVikt, MAX_RADER, medNyKategori, medProdukt, radfel, utanProdukt } from './listimport'
 import { underkategoriFor } from './forrad'
+import type { Produkt } from '@/lib/typer'
 
 const las = (text: string, forrad: { namn: string }[] = [], namn = 'Test') => lasLista(text, forrad, namn).rader
 const kort = (text: string) => las(text).map((r) => [r.falt.namn, r.falt.antal, r.falt.vikt, r.falt.kategori])
@@ -114,9 +115,20 @@ describe('raderna', () => {
   it('sparar bara valda saker utan fel och räknar de som ska rättas', () => {
     const [talt, sten, vikt] = las('Tält 1,7 kg\nLyckosten 20 g\nKåsa 60 g')
     const rader = [talt, sten, { ...vikt, falt: { ...vikt.falt, vikt: 'väg den' } }]
-    expect(attLaggaTill(rader)).toEqual({ saker: [{ namn: 'Tält', kategori: 'talt', underkategori: 'talt', typ: 'ryggsack', antal: 1, vikt_g: 1700, notering: null }], attRatta: 2 })
+    expect(attLaggaTill(rader)).toEqual({ saker: [{ namn: 'Tält', kategori: 'talt', underkategori: 'talt', typ: 'ryggsack', antal: 1, vikt_g: 1700, notering: null, produkt_id: null, storlek: null }], attRatta: 2 })
     expect(attLaggaTill([{ ...talt, val: false }])).toEqual({ saker: [], attRatta: 0 })
     expect(radfel(medNyKategori(sten, 'ovrigt'))).toBeNull()
+  })
+
+  it('byter till en produkt ur katalogen och tillbaka, med vikten ur listan före katalogens', () => {
+    const p: Produkt = { id: 'p1', marke: 'Haglöfs', modell: 'Roc Jacket M', version: null, kategori: 'klader', underkategori: 'regnklader', packvikt_g: 400, kontrollerad: null, granskad: null, kalla_typ: 'tillverkare' }
+    const [vagd, ovagd] = las('2 x jacka 380 g\nJacka')
+    const sak = (r: typeof vagd) => attLaggaTill([r]).saker[0]
+    expect(sak(medProdukt(vagd, p, 'L'))).toMatchObject({ namn: 'Haglöfs Roc Jacket M', underkategori: 'regnklader', antal: 2, vikt_g: 380, produkt_id: 'p1', storlek: 'L' })
+    expect(sak(medProdukt(ovagd, p, null)).vikt_g).toBe(400)
+    // Ett nytt val utgår från listan, inte från det förra valet.
+    expect(sak(medProdukt(medProdukt(ovagd, p, null), { ...p, id: 'p2', packvikt_g: 500 }, null)).vikt_g).toBe(500)
+    expect(utanProdukt(medProdukt(vagd, p, 'L'))).toEqual(vagd)
   })
 
   it('behåller på kroppen ur listan när man byter kategori', () => {
