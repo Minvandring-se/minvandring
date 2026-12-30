@@ -55,12 +55,28 @@ export function SkapaKonto() {
 
   if (status === 'bekrafta') {
     return (
-      <KontoKort rubrik="Bekräfta din mejladress">
-        <p>
-          Vi har skickat ett mejl till <strong>{epost.trim()}</strong>. Klicka på länken i mejlet så är kontot klart och du blir
-          inloggad.
+      <KontoKort rubrik="Kolla din mejl">
+        {/* Supabase svarar likadant när adressen redan har ett konto, men skickar då inget mejl. Texten stämmer i båda
+            fallen och avslöjar inte vilka adresser som har konto. */}
+        <p role="status">
+          Vi har skickat ett mejl till <strong className="break-words">{epost.trim()}</strong>, om adressen är ny hos oss. Klicka på länken i mejlet så är
+          kontot klart och du blir inloggad.
         </p>
-        <p className="text-sm text-muted-foreground">Hittar du inte mejlet? Titta i skräpposten.</p>
+        <div className="space-y-1">
+          <h2 className="text-lg">Kom det inget mejl?</h2>
+          <ul className="list-disc space-y-1 pl-5">
+            <li>Titta i skräpposten.</li>
+            <li>Du kanske redan har ett konto. Då skickas inget mejl, och du kan logga in eller välja ett nytt lösenord.</li>
+            <li>Kontrollera att adressen är rätt skriven.</li>
+          </ul>
+        </div>
+        <div className="flex flex-wrap gap-x-5">
+          <Sidlank to={medVidare('/logga-in', vidare)}>Logga in</Sidlank>
+          <Sidlank to="/glomt-losenord">Glömt lösenordet?</Sidlank>
+        </div>
+        <Button variant="outline" className="w-full" onClick={() => setStatus('redo')}>
+          Ändra mejladressen
+        </Button>
       </KontoKort>
     )
   }
