@@ -10,7 +10,7 @@ Tankar om hur:
 - Egen tabell per person. Bara man själv ser och ändrar sin utrustning (RLS på `user_id`).
 - När en pryl läggs i en turs packlista kopieras den in i `packrader`, den länkas inte. Gamla turer ändras då inte om man byter tält, och gruppen ser inte hela ens förråd.
 - I packlistan ska man fortfarande kunna skriva in saker direkt, och spara dem till Min utrustning med ett klick.
-- Importen från kalkylarket (punkt 7 i version 1) kan läggas i Min utrustning i stället för i en enskild tur.
+- Importen från kalkylarket (punkt 7 i version 1) finns i Mitt förråd (Ta in en lista). Kvar till senare: Excelfiler (.xlsx), länkar till andra packappar, koppling till katalogens produkter och import direkt till en tur.
 
 Bygg packlistan (punkt 4) så att det här går att lägga till senare utan ombyggnad.
 

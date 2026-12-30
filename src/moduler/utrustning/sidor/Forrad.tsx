@@ -101,7 +101,7 @@ import { utrustningsbild } from '@/lib/kategoribilder'
  * formuläret för en sak som ändras, viktöversikten eller valet av packlista för de markerade sakerna.
  */
 type Oppet =
-  | { sok: true; kategori?: KategoriNyckel; underkategori?: UnderkategoriNyckel }
+  | { sok: true; kategori?: KategoriNyckel; underkategori?: UnderkategoriNyckel; lista?: boolean }
   | { ny: Forval }
   | { sakId: string; falt?: 'vikt' }
   | { oversikt: true }
@@ -127,6 +127,8 @@ export function Forrad() {
   const [tillagd, setTillagd] = useState<{ sakId: string } | null>(null)
   // Det som har lagts till sedan rutan Lägg till utrustning öppnades. Rutan står kvar tills man trycker Klar.
   const [iRutan, setIRutan] = useState<string[]>([])
+  // En inklistrad lista som inte är tillagd än.
+  const [listaAndrad, setListaAndrad] = useState(false)
   // Fler än en sak lades till i rutan. Då visas antalet i stället för namnet.
   const [flera, setFlera] = useState<number | null>(null)
   // Packlistan de markerade sakerna senast lades i.
@@ -208,11 +210,11 @@ export function Forrad() {
   const dold = tillagd !== null && doljsAvFiltret(tillagd.sakId, alla, visade)
   // Rutan visas först när förrådet har hämtats om och saken finns i det, så att Ändra alltid öppnar något.
   const tillagdNamn = tillagd ? alla.find((s) => s.id === tillagd.sakId)?.namn : undefined
-  const oppnaSok = (kategori?: KategoriNyckel, underkategori?: UnderkategoriNyckel) => {
+  const oppnaSok = (kategori?: KategoriNyckel, underkategori?: UnderkategoriNyckel, lista = false) => {
     setTillagd(null)
     setFlera(null)
     setIRutan([])
-    setOppet({ sok: true, kategori, underkategori })
+    setOppet({ sok: true, kategori, underkategori, lista })
   }
   /** Stänger Lägg till utrustning och visar det som lades till: namnet på en sak, eller antalet. */
   const stangSok = () => {
@@ -286,6 +288,7 @@ export function Forrad() {
           etikett="Lägg till utrustning"
           rubrik={<h2 className="text-2xl">Lägg till utrustning</h2>}
           onStang={stangSok}
+          andrat={listaAndrad}
           // Foten finns bara när något har lagts till. Annars stänger krysset, och en Stäng i foten vore samma sak.
           fot={
             iRutan.length > 0 && (
@@ -303,6 +306,8 @@ export function Forrad() {
             finnsRedan={finnsRedan}
             forrad={alla}
             saknade={saknadeGrundsaker(alla)}
+            borjaMedLista={sok.lista}
+            onListaAndrad={setListaAndrad}
             onTillagd={(sakId) => {
               setIRutan((r) => [...r, sakId])
               hamtaOm()
@@ -424,7 +429,16 @@ export function Forrad() {
         // Ett tomt förråd börjar med förslagen: de fyra tunga och fler kategorier.
         !ny && (
           <div className="space-y-6">
-            <p className="max-w-prose">Börja med de fyra tunga sakerna. De väger mest i ryggsäcken.</p>
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-lg border border-border bg-card p-4 shadow-soft">
+              <div className="min-w-0">
+                <h2 className="text-xl">Har du redan en packlista?</h2>
+                <p className="text-sm text-muted-foreground">Klistra in den från ett kalkylark eller en annan app, så slipper du skriva in allt.</p>
+              </div>
+              <Button variant="outline" aria-haspopup="dialog" onClick={() => oppnaSok(undefined, undefined, true)}>
+                Ta in din lista
+              </Button>
+            </div>
+            <p className="max-w-prose">Eller börja med de fyra tunga sakerna. De väger mest i ryggsäcken.</p>
             <Forslag saknade={saknade} kategorier={fler} onSaknad={(s) => oppnaSok(s.kategori, s.underkategori)} onKategori={(k) => oppnaSok(k)} />
           </div>
         )

@@ -13,6 +13,11 @@ describe('gissaKategori', () => {
     expect(gissaKategori('Liggunderlag Thermarest')).toEqual({ kategori: 'sova', underkategori: 'liggunderlag' })
     expect(gissaKategori('Dagsryggsäck 20 l')).toEqual({ kategori: 'packning', underkategori: 'dagsryggsack' })
     expect(gissaKategori('Snöspade')).toEqual({ kategori: 'vinter', underkategori: 'snospade' })
+    expect(gissaKategori('Snöskor')).toEqual({ kategori: 'vinter', underkategori: 'snoskor' })
+    for (const namn of ['Örngott', 'Regnponcho', 'Extra skosnöre', 'Myggsprej', 'Fiskegrejer']) {
+      const g = gissaKategori(namn)
+      expect(g && underkategoriFor(g.kategori, g.underkategori), namn).not.toBeNull()
+    }
     expect(gissaKategori('PANNLAMPA')).toEqual({ kategori: 'prylar', underkategori: 'pannlampa' })
     expect(gissaKategori('Lägerskor')).toEqual({ kategori: 'skor', underkategori: 'lagerskor' })
   })

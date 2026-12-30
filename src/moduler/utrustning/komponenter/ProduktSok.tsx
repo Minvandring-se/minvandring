@@ -1,10 +1,11 @@
-import { Check, ChevronDown, History, Plus } from 'lucide-react'
+import { Check, ChevronDown, ClipboardList, History, Plus } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { TomtLage } from '@/components/app/TomtLage'
 import { IngaTraffar } from '@/moduler/utrustning/komponenter/IngaTraffar'
 import { Kategoriikon } from '@/moduler/utrustning/komponenter/Kategoriikon'
 import { Laddfel } from '@/components/app/Laddfel'
+import { FranLista } from '@/moduler/utrustning/komponenter/FranLista'
 import { FranTur } from '@/moduler/utrustning/komponenter/FranTur'
 import { Granskad } from '@/moduler/utrustning/komponenter/Granskad'
 import { KokSteg } from '@/moduler/utrustning/komponenter/KokSteg'
@@ -56,6 +57,10 @@ interface Props {
    * som redan ligger i förrådet väljs i stället för att läggas dit en gång till.
    */
   onValjBefintlig?: (produktId: string) => void
+  /** Rutan öppnas med Ta in en lista, i stället för med sökningen. */
+  borjaMedLista?: boolean
+  /** En lista är inklistrad men inte tillagd än, så att rutan frågar innan den stängs. */
+  onListaAndrad?: (andrad: boolean) => void
 }
 
 /** Flest produkter som hämtas åt gången. Listan scrollar, så alla i en kategori ska få plats. */
@@ -73,7 +78,7 @@ const radKlass =
  * Första steget i Lägg till: välj kategori och märke och sök i produktkatalogen.
  * Varje modell är en rad. Har den flera storlekar väljer man en av dem, annars läggs saken till direkt.
  */
-export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, startUnderkategori, onTillagd, onEgen, onValjBefintlig }: Props) {
+export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, startUnderkategori, onTillagd, onEgen, onValjBefintlig, borjaMedLista = false, onListaAndrad }: Props) {
   const id = useId()
   const [text, setText] = useState('')
   const [kategori, setKategori] = useState<KategoriNyckel | ''>(startKategori ?? '')
@@ -89,8 +94,8 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
   const [kokSteg, setKokSteg] = useState<{ sakId: string; namn: string; produktId: string } | null>(null)
   // Ett klädesplagg som ska läggas till. Först väljer man sin storlek.
   const [storlekFor, setStorlekFor] = useState<Produkt | null>(null)
-  // Sökningen, eller saker från en tur.
-  const [vy, setVy] = useState<'sok' | 'tur'>('sok')
+  // Sökningen, saker från en tur eller en lista man klistrar in.
+  const [vy, setVy] = useState<'sok' | 'tur' | 'lista'>(borjaMedLista ? 'lista' : 'sok')
   // Produkterna som har lagts till sedan rutan öppnades, och det senaste som lades till.
   const [nyss, setNyss] = useState<ReadonlySet<string>>(new Set())
   const [senast, setSenast] = useState('')
@@ -197,18 +202,13 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
   const upptagen = laggerTill !== null
 
   if (kokSteg) return <KokSteg {...kokSteg} onKlar={() => setKokSteg(null)} />
-  if (vy === 'tur')
-    return (
-      <FranTur
-        forrad={forrad}
-        onTillbaka={() => setVy('sok')}
-        onTillagda={(saker) => {
-          for (const s of saker) onTillagd(s.sakId, s.namn)
-          setSenast(saker.length === 1 ? `${saker[0].namn} ligger nu i ditt förråd.` : `${saker.length} saker ligger nu i ditt förråd.`)
-          setVy('sok')
-        }}
-      />
-    )
+  function flerTillagda(saker: { sakId: string; namn: string }[]) {
+    for (const s of saker) onTillagd(s.sakId, s.namn)
+    setSenast(saker.length === 1 ? `${saker[0].namn} ligger nu i ditt förråd.` : `${saker.length} saker ligger nu i ditt förråd.`)
+    setVy('sok')
+  }
+  if (vy === 'tur') return <FranTur forrad={forrad} onTillbaka={() => setVy('sok')} onTillagda={flerTillagda} />
+  if (vy === 'lista') return <FranLista forrad={forrad} onTillbaka={() => setVy('sok')} onTillagda={flerTillagda} onAndrad={onListaAndrad} />
   if (storlekFor)
     return (
       <div className="space-y-3">
@@ -322,6 +322,10 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
           <button type="button" onClick={() => setVy('tur')} className={lank}>
             <History className="size-4" aria-hidden />
             Hämta från en tur
+          </button>
+          <button type="button" onClick={() => setVy('lista')} className={lank}>
+            <ClipboardList className="size-4" aria-hidden />
+            Ta in en lista
           </button>
         </div>
         )}
