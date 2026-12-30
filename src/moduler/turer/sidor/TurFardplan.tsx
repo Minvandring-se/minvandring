@@ -1,5 +1,5 @@
 import { ArrowLeft, Printer } from 'lucide-react'
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
@@ -10,13 +10,11 @@ import { useEtapper } from '@/moduler/turer/hookar/useEtapper'
 import { Del, Etapper } from '@/moduler/turer/sidor/TurUtskrift'
 import { etappdagar } from '@/moduler/turer/logik/etapper'
 import { LARMTID, larm as raknaLarm } from '@/moduler/turer/logik/fardplan'
-import { useLedlinjer } from '@/moduler/turer/hookar/useLedplan'
-import { allaDagslinjer, dagslinjer } from '@/moduler/turer/logik/karta'
+import { useTurrutt } from '@/moduler/turer/hookar/useTurrutt'
+import { Ruttbild } from '@/moduler/turer/komponenter/Ruttbild'
 import { turdelAdress } from '@/moduler/turer/logik/turdelar'
 import { utskriftsdatum } from '@/moduler/turer/logik/utskrift'
 import { datumText } from '@/lib/datum'
-
-const OversiktKarta = lazy(() => import('@/moduler/turer/komponenter/OversiktKarta').then((m) => ({ default: m.OversiktKarta })))
 
 /** En rad att fylla i för hand på papperet. */
 function Fyllrad({ etikett }: { etikett: string }) {
@@ -40,7 +38,9 @@ export function TurFardplan() {
   const larm = raknaLarm(tur.hemkomst, tur.reservdagar)
   const rader = etapper.lage.lage === 'klar' ? etapper.lage.etapper : null
   const etappDagarna = useMemo(() => (rader ? etappdagar(tur.dagar, rader) : []), [tur.dagar, rader])
-  const linjer = allaDagslinjer(dagslinjer(etappDagarna), useLedlinjer(etappDagarna))
+  const { linjer, laddar, profiler } = useTurrutt(etappDagarna)
+  const [ritad, setRitad] = useState(false)
+  const vantar = laddar || (linjer.length > 0 && !ritad)
 
   return (
     <div className="mx-auto max-w-2xl space-y-8 wrap-anywhere print:max-w-none print:space-y-6">
@@ -50,9 +50,9 @@ export function TurFardplan() {
           Till turen
         </Link>
         {etapper.lage.lage === 'klar' && (
-          <Button onClick={() => window.print()}>
+          <Button disabled={vantar} onClick={() => window.print()}>
             <Printer className="size-4" aria-hidden />
-            Skriv ut eller spara som PDF
+            {vantar ? 'Ritar kartan …' : 'Skriv ut eller spara som PDF'}
           </Button>
         )}
       </div>
@@ -134,12 +134,10 @@ export function TurFardplan() {
         <>
           {linjer.length > 0 && (
             <Del rubrik="Leden">
-              <Suspense fallback={<Skelett className="h-56 rounded-ruta sm:h-64" />}>
-                <OversiktKarta linjer={linjer} />
-              </Suspense>
+              <Ruttbild linjer={linjer} profiler={profiler} onKlar={() => setRitad(true)} />
             </Del>
           )}
-          <Etapper tur={tur} etapper={etapper.lage.etapper} />
+          <Etapper tur={tur} etapper={etapper.lage.etapper} profiler={profiler} />
         </>
       )}
     </div>

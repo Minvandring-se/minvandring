@@ -15,7 +15,7 @@ import { knappStil, textknappStil } from '@/components/ui/knappStil'
 import { Nyckeltal } from '@/components/ui/nyckeltal'
 import { Sektion } from '@/components/ui/sektion'
 import { useDetaljParam } from '@/hooks/useDetaljParam'
-import { useLedlinjerLage } from '@/moduler/turer/hookar/useLedplan'
+import { useTurlinjer } from '@/moduler/turer/hookar/useTurrutt'
 import { EtappFormular } from '@/moduler/turer/komponenter/EtappFormular'
 import { Etappvy } from '@/moduler/turer/komponenter/Etappvy'
 import { SammaVagTillbaka, StannaKvar, TaBortVilodag, type SparaTurandring } from '@/moduler/turer/komponenter/Vistelse'
@@ -24,7 +24,7 @@ import { ValjLed, type Planval } from '@/moduler/turer/komponenter/ValjLed'
 import { hamtaLeder } from '@/moduler/turer/hookar/hamtaKartlager'
 import type { Plats } from '@/moduler/turer/hookar/sokPlats'
 import type { Ledpost } from '@/moduler/turer/logik/kartlager'
-import { allaDagslinjer, dagslinjer, medVilodagar, type Dagslinje } from '@/moduler/turer/logik/karta'
+import type { Dagslinje } from '@/moduler/turer/logik/karta'
 import { hamtaEtapper, sparaEtapp, sparaEtapper, sparaLinje, sparaTurdagar, sparaTurplatser, taBortDagar, taBortEtapp, useEtapper } from '@/moduler/turer/hookar/useEtapper'
 import { dagensDatum } from '@/lib/datum'
 import {
@@ -69,8 +69,7 @@ export function TurEtapper() {
   const [forslagNr, setForslagNr] = useState(0)
   const etapper = lage.lage === 'klar' ? lage.etapper : null
   const dagar = useMemo(() => (etapper ? etappdagar(tur.dagar, etapper) : []), [tur.dagar, etapper])
-  const { linjer: ledlinjer, laddar: ledernaLaddar } = useLedlinjerLage(dagar)
-  const linjer = useMemo(() => medVilodagar(allaDagslinjer(dagslinjer(dagar), ledlinjer), dagar), [dagar, ledlinjer])
+  const { linjer, ledlinjer, laddar: ledernaLaddar } = useTurlinjer(dagar)
   // Etappvyn visas när någon dag har en linje. Ändra rutten öppnar kartan där man söker leder, ritar och läser in GPX.
   const [andrarRutten, setAndrarRutten] = useState(false)
   const taBort = useCallback(

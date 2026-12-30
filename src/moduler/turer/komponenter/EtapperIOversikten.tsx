@@ -1,6 +1,5 @@
-import { lazy, Suspense, useMemo } from 'react'
+import { useMemo } from 'react'
 import { Link } from 'react-router'
-import { Skelett } from '@/components/app/Laddar'
 import { TomtLage } from '@/components/app/TomtLage'
 import { Laddfel } from '@/components/app/Laddfel'
 import { knappStil } from '@/components/ui/knappStil'
@@ -8,14 +7,9 @@ import { Sektion } from '@/components/ui/sektion'
 import type { useEtapper } from '@/moduler/turer/hookar/useEtapper'
 import { dagensDatum } from '@/lib/datum'
 import { arPlanerad, bokningslage, BOKNINGSTEXT, etappdagar, etapprubrik, etappsumma, kmFran, kmText, nattText } from '@/moduler/turer/logik/etapper'
-import { useLedlinjer } from '@/moduler/turer/hookar/useLedplan'
-import { allaDagslinjer, dagslinjer } from '@/moduler/turer/logik/karta'
 import { turdelAdress } from '@/moduler/turer/logik/turdelar'
 import type { Tur } from '@/lib/typer'
 import { cn } from '@/lib/utils'
-
-// Leaflet laddas bara när turen har en ritad dag.
-const OversiktKarta = lazy(() => import('@/moduler/turer/komponenter/OversiktKarta').then((m) => ({ default: m.OversiktKarta })))
 
 const LANK = 'inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring transition-colors hover:text-primary-hover'
 
@@ -30,7 +24,6 @@ export function EtapperIOversikten({ tur, kanAndra, etapper, className }: { tur:
   const dagar = useMemo(() => (rader ? etappdagar(tur.dagar, rader).filter((d) => !d.efterTuren) : []), [tur.dagar, rader])
   const planerade = dagar.filter((d) => arPlanerad(d.etapp))
   const summa = etappsumma(dagar)
-  const linjer = allaDagslinjer(dagslinjer(dagar), useLedlinjer(dagar))
 
   return (
     <Sektion
@@ -61,13 +54,6 @@ export function EtapperIOversikten({ tur, kanAndra, etapper, className }: { tur:
         />
       ) : (
         <>
-          {linjer.length > 0 && (
-            <div className="mb-3">
-              <Suspense fallback={<Skelett className="h-56 rounded-ruta sm:h-64" />}>
-                <OversiktKarta linjer={linjer} />
-              </Suspense>
-            </div>
-          )}
           {summa.km > 0 && <p className="text-sm text-muted-foreground">{kmText(summa.km)} på {summa.planerade} av {dagar.length} dagar.</p>}
           <ol>
             {dagar.map((d, i) => {
