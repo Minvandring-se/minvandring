@@ -99,7 +99,7 @@ export function TurOversikt() {
           </div>
           {/* Samma plats som Att göra i mobil, strax före. */}
           <Del ordning="order-3">
-            <Omrostningar />
+            <Omrostningar rullaDit={hash === '#omrostningar' && hamtad} />
           </Del>
           <div id="att-gora" className="order-3 scroll-mt-4 xl:order-none">
             <AttGoraITuren

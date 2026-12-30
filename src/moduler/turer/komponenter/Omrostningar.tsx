@@ -1,5 +1,5 @@
 import { CalendarCheck, Plus, RotateCcw, Trash2 } from 'lucide-react'
-import { useId, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { TomtLage } from '@/components/app/TomtLage'
@@ -40,11 +40,16 @@ const FEL = 'Det gick inte att spara. Omröstningen kan ha ändrats av någon an
  * läsare, svarar på varje alternativ, och alla ser svaren. Inget i turen ändras av sig självt: datumen läggs in med
  * Använd datumen i turen, som öppnar Välj datum ifylld. Den som bara läser ser inget när turen saknar omröstningar.
  */
-export function Omrostningar() {
+export function Omrostningar({ rullaDit = false }: { /** Man kom hit från en notis, och resten av översikten är hämtad. */ rullaDit?: boolean }) {
   const { tur, deltagare, minRoll, mittUserId, setTur } = useTur()
   const kanAndra = farAndra(minRoll)
   const jag = deltagare.find((d) => d.user_id === mittUserId && d.typ === 'person') ?? null
   const { lage, laddaOm } = useOmrostningar(tur.id)
+  const klar = lage.lage === 'klar'
+  const rot = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (rullaDit && klar) rot.current?.scrollIntoView({ block: 'start' })
+  }, [rullaDit, klar])
   const ny = useDetaljParam('omrostning')
   const anvand = useDetaljParam('anvand')
   const [fel, setFel] = useState<string | null>(null)
@@ -89,57 +94,59 @@ export function Omrostningar() {
   const datumval = kanAndra && anvand.id ? omrostningar.flatMap((o) => o.alternativ).find((a) => a.id === anvand.id && a.avresa) : undefined
 
   return (
-    <Sektion
-      rubrik="Omröstningar"
-      atgard={
-        kanAndra && lage.lage === 'klar' && omrostningar.length < MAX_OMROSTNINGAR ? (
-          <Button variant="outline" onClick={() => ny.oppna('ny')}>
-            <Plus className="size-4" aria-hidden />
-            Ny omröstning
-          </Button>
-        ) : undefined
-      }
-    >
-      {lage.lage === 'laddar' && (
-        <Laddar text="Hämtar omröstningarna">
-          <Skelett className="h-11 rounded-lg" />
-        </Laddar>
-      )}
-      {lage.lage === 'fel' && <Laddfel vad="omröstningarna" onForsokIgen={laddaOm} />}
-      {lage.lage === 'klar' && omrostningar.length === 0 && <TomtLage kompakt text="Inga omröstningar än. Fråga gruppen vilka datum eller vilken led som passar." />}
+    <div ref={rot} id="omrostningar" className="scroll-mt-4">
+      <Sektion
+        rubrik="Omröstningar"
+        atgard={
+          kanAndra && lage.lage === 'klar' && omrostningar.length < MAX_OMROSTNINGAR ? (
+            <Button variant="outline" onClick={() => ny.oppna('ny')}>
+              <Plus className="size-4" aria-hidden />
+              Ny omröstning
+            </Button>
+          ) : undefined
+        }
+      >
+        {lage.lage === 'laddar' && (
+          <Laddar text="Hämtar omröstningarna">
+            <Skelett className="h-11 rounded-lg" />
+          </Laddar>
+        )}
+        {lage.lage === 'fel' && <Laddfel vad="omröstningarna" onForsokIgen={laddaOm} />}
+        {lage.lage === 'klar' && omrostningar.length === 0 && <TomtLage kompakt text="Inga omröstningar än. Fråga gruppen vilka datum eller vilken led som passar." />}
 
-      {omrostningar.length > 0 && (
-        <ul className="divide-y divide-border">
-          {omrostningar.map((o) => (
-            <li key={o.id} className="py-5 first:pt-0 last:pb-0">
-              <Omrostningsrad
-                omrostning={o}
-                deltagare={deltagare}
-                mittId={jag?.id ?? null}
-                kanAndra={kanAndra}
-                sparar={sparar}
-                datumenFinns={(a) => harDatumen(tur, a)}
-                onSvara={svara}
-                onAvsluta={(valt) => gor(() => avslutaOmrostning(o.id, valt))}
-                onOppna={() => gor(() => oppnaOmrostning(o.id))}
-                onAnvandDatum={(a) => anvand.oppna(a)}
-                onTaBort={() => {
-                  if (window.confirm(`Ta bort omröstningen ”${o.fraga}”? Alla svar försvinner.`)) void gor(() => taBortOmrostning(o.id))
-                }}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
+        {omrostningar.length > 0 && (
+          <ul className="divide-y divide-border">
+            {omrostningar.map((o) => (
+              <li key={o.id} className="py-5 first:pt-0 last:pb-0">
+                <Omrostningsrad
+                  omrostning={o}
+                  deltagare={deltagare}
+                  mittId={jag?.id ?? null}
+                  kanAndra={kanAndra}
+                  sparar={sparar}
+                  datumenFinns={(a) => harDatumen(tur, a)}
+                  onSvara={svara}
+                  onAvsluta={(valt) => gor(() => avslutaOmrostning(o.id, valt))}
+                  onOppna={() => gor(() => oppnaOmrostning(o.id))}
+                  onAnvandDatum={(a) => anvand.oppna(a)}
+                  onTaBort={() => {
+                    if (window.confirm(`Ta bort omröstningen ”${o.fraga}”? Alla svar försvinner.`)) void gor(() => taBortOmrostning(o.id))
+                  }}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
 
-      {fel && (
-        <p role="alert" className="text-sm text-destructive">
-          {fel}
-        </p>
-      )}
-      {kanAndra && ny.id === 'ny' && <NyOmrostningPanel turId={tur.id} onSkapad={laddaOm} onStang={ny.stang} />}
-      {datumval && <AndraTurPanel tur={tur} baraDatum forslag={narFranAlternativ(datumval)} onSparad={setTur} onStang={anvand.stang} />}
-    </Sektion>
+        {fel && (
+          <p role="alert" className="text-sm text-destructive">
+            {fel}
+          </p>
+        )}
+        {kanAndra && ny.id === 'ny' && <NyOmrostningPanel turId={tur.id} onSkapad={laddaOm} onStang={ny.stang} />}
+        {datumval && <AndraTurPanel tur={tur} baraDatum forslag={narFranAlternativ(datumval)} onSparad={setTur} onStang={anvand.stang} />}
+      </Sektion>
+    </div>
   )
 }
 
