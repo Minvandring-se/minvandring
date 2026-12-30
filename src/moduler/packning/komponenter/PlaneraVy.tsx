@@ -12,6 +12,7 @@ import { Merrader, type Merrad } from '@/moduler/packning/komponenter/Merrader'
 import { Packlistestart } from '@/moduler/packning/komponenter/Packlistestart'
 import { Packrad } from '@/moduler/packning/komponenter/Packrad'
 import { Packsummering } from '@/moduler/packning/komponenter/Packsummering'
+import { Viktgrans } from '@/moduler/packning/komponenter/Viktgrans'
 import { Viktuppgifter, type Matlage, type Personvikt } from '@/moduler/packning/komponenter/ViktPanel'
 import { Saknasrad } from '@/moduler/packning/komponenter/Saknasrad'
 import type { AlltidMedSak } from '@/moduler/packning/logik/alltidMed'
@@ -90,6 +91,7 @@ export function PlaneraVy({
   const [filter, setFilter] = useState<Packfilter>(mittId && deltagare.length > 1 ? 'min' : 'alla')
   // Ensam finns inget att filtrera på, och vikten är bara ens egen.
   const ensam = deltagare.length < 2
+  const jag = personvikter.find((p) => p.jag)
   const visaVikt = rader.length > 0 && personvikter.length > 0
   // Räknaren för gruppens förslag hör till det egna.
   const val = filter === 'min' || ensam ? minaVal(rader, status, mittId) : null
@@ -133,6 +135,11 @@ export function PlaneraVy({
           {visaVikt && !baraBorja ? <Packsummering person={personvikter[0]} mat={matinfo.mat} onOppna={onVisaVikt} /> : <span />}
           {laggTill}
         </div>
+      )}
+      {rader.length > 0 && !bred && jag && (jag.grans != null || jag.kanSattaGrans) && (
+        <section aria-label="Din maxvikt" className="rounded-yta border border-border bg-card px-4 py-2 sm:px-6">
+          <Viktgrans person={jag} ofullstandig={jag.vikt.saknas > 0 || matinfo.mat !== 'klar'} onSatt={onSattGrans} />
+        </section>
       )}
 
       <div className={cn('flex items-start gap-5', bred && '3xl:gap-6')}>

@@ -12,9 +12,9 @@ export type Granssvar = { ok: true; kg: number } | { ok: false; fel: string }
 /** Kilo med högst en decimal: "14", "14,5" och "14 kg". */
 export function tolkaGrans(text: string): Granssvar {
   const m = /^(\d+)(?:[.,](\d))?\s*(?:kg|kilo)?$/.exec(text.trim().toLowerCase())
-  if (!m) return { ok: false, fel: 'Skriv gränsen i kilo, till exempel 14 eller 14,5.' }
+  if (!m) return { ok: false, fel: 'Skriv maxvikten i kilo, till exempel 14 eller 14,5.' }
   const kg = Number(`${m[1]}.${m[2] ?? '0'}`)
-  if (kg < GRANS_MIN_KG || kg > GRANS_MAX_KG) return { ok: false, fel: `Gränsen ska vara mellan ${GRANS_MIN_KG} och ${GRANS_MAX_KG} kg.` }
+  if (kg < GRANS_MIN_KG || kg > GRANS_MAX_KG) return { ok: false, fel: `Maxvikten ska vara mellan ${GRANS_MIN_KG} och ${GRANS_MAX_KG} kg.` }
   return { ok: true, kg }
 }
 
@@ -29,15 +29,15 @@ export function overGrans(startG: number, gransKg: number | null | undefined): n
 }
 
 /**
- * Startvikten mot gränsen: "1,2 kg över din gräns" eller "2,8 kg kvar till din gräns". Är startvikten bara det minsta
+ * Startvikten mot gränsen: "1,2 kg över din maxvikt" eller "2,8 kg kvar till din maxvikt". Är startvikten bara det minsta
  * den kan vara, för att vikter eller maten saknas, står det "minst" före det som är över och "högst" före det som är kvar.
  */
 export function granstext(startG: number, gransKg: number, vems: 'din' | 'sin', ofullstandig: boolean): string {
   const over = overGrans(startG, gransKg)
-  if (over > 0) return `${ofullstandig ? 'minst ' : ''}${formateraVikt(over)} över ${vems} gräns`
+  if (over > 0) return `${ofullstandig ? 'minst ' : ''}${formateraVikt(over)} över ${vems} maxvikt`
   const kvar = Math.round(gransKg * 1000 - startG)
-  if (kvar === 0) return ofullstandig ? `minst på ${vems} gräns` : `precis på ${vems} gräns`
-  return `${ofullstandig ? 'högst ' : ''}${formateraVikt(kvar)} kvar till ${vems} gräns`
+  if (kvar === 0) return ofullstandig ? `minst på ${vems} maxvikt` : `precis på ${vems} maxvikt`
+  return `${ofullstandig ? 'högst ' : ''}${formateraVikt(kvar)} kvar till ${vems} maxvikt`
 }
 
 /** Det gemensamma som deltagaren bär och någon annan kan ta, tyngst först. Rader utan vikt tas inte med. */

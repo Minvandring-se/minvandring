@@ -128,7 +128,7 @@ export function TurOversikt() {
             <KomIhagIOversikten turId={tur.id} />
           </Del>
           <Del ordning="order-6">
-            <DinVikt turId={tur.id} lage={siffror.dinVikt} matnot={siffror.matnot} />
+            <DinVikt turId={tur.id} lage={siffror.dinVikt} gransKg={deltagare.find((d) => d.user_id === mittUserId)?.max_barvikt_kg ?? null} matnot={siffror.matnot} />
           </Del>
           <Del ordning="order-8">
             <ViktPerPerson lage={siffror.perPerson} matnot={siffror.matnot} />

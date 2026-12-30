@@ -79,7 +79,7 @@ export function Viktuppgifter({ personer, mat, reservmat, utanBarare, onOppnaRad
   return (
     <div className="space-y-5">
       {personer.length > 1 && (
-        <Valchips etikett="Vems vikt" val={personer.map((x) => ({ nyckel: x.id, namn: `${x.jag ? 'Du' : x.namn}, ${x.vikt.saknas > 0 ? 'minst ' : ''}${formateraVikt(x.vikt.start)}${overGrans(x.vikt.start, x.grans) > 0 ? ', över gränsen' : ''}` }))} vald={p.id} onValj={(id) => setVald(id || p.id)} />
+        <Valchips etikett="Vems vikt" val={personer.map((x) => ({ nyckel: x.id, namn: `${x.jag ? 'Du' : x.namn}, ${x.vikt.saknas > 0 ? 'minst ' : ''}${formateraVikt(x.vikt.start)}${overGrans(x.vikt.start, x.grans) > 0 ? ', över maxvikten' : ''}` }))} vald={p.id} onValj={(id) => setVald(id || p.id)} />
       )}
 
       <div>
@@ -108,7 +108,7 @@ export function Viktuppgifter({ personer, mat, reservmat, utanBarare, onOppnaRad
           <h3 className="text-base font-semibold">Kan någon annan ta något?</h3>
           <p className="text-sm text-muted-foreground">
             {p.jag ? 'Det här bär du åt gruppen.' : `Det här bär ${p.namn} åt gruppen.`}
-            {plats && ` ${plats.person.jag ? 'Du har' : `${plats.person.namn} har`} ${hallIhop(formateraVikt(plats.kvar))} kvar till ${plats.person.jag ? 'din' : 'sin'} gräns.`}
+            {plats && ` ${plats.person.jag ? 'Du har' : `${plats.person.namn} har`} ${hallIhop(formateraVikt(plats.kvar))} kvar till ${plats.person.jag ? 'din' : 'sin'} maxvikt.`}
           </p>
           <Viktrader rader={lamnas} onOppnaRad={onOppnaRad} />
         </div>

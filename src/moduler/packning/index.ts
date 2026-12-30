@@ -30,7 +30,7 @@ export type { SakITur } from './logik/sakensTurer'
 export { useBockarIBakgrunden } from './hookar/useBockar'
 // Används av turer.
 export { useAlltidMed, useAlltidMedITur } from './hookar/useAlltidMed'
-export { overGrans } from './logik/viktgrans'
+export { granstext, overGrans } from './logik/viktgrans'
 export { medPrivatVikt, privataVikter } from './logik/alltidMed'
 export type { PrivatVikt } from './logik/alltidMed'
 // Används av utrustning.
