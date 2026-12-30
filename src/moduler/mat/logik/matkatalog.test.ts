@@ -14,6 +14,7 @@ import {
   rakna,
   filterFranAdress,
   filterTillAdress,
+  filtretsSpar,
   kostetiketter,
   marken,
   mestEnergi,
@@ -186,6 +187,17 @@ describe('det som visas', () => {
     expect(spartext({ spar: ['notter'] })).toBe('Nötter')
     expect(pristext({ pris_sek_ca: null })).toBeNull()
     expect(pristext({ pris_sek_ca: 1299 })).toBe('Cirka 1 299 kr')
+  })
+})
+
+describe('spår av det man filtrerar bort', () => {
+  it('säger till om kända och okända spår, och annars ingenting', () => {
+    expect(filtretsSpar(['notter', 'sesam'], ['notter'])).toEqual({ text: 'Kan ha spår av nötter', okant: false })
+    expect(filtretsSpar(null, ['notter', 'jordnotter', 'baljvaxter'])).toEqual({ text: 'Spår av jordnötter och nötter: okänt', okant: true })
+    expect(filtretsSpar([], ['notter'])).toBeNull()
+    expect(filtretsSpar(['sesam'], ['notter'])).toBeNull()
+    expect(filtretsSpar(['notter'], [])).toBeNull()
+    expect(filtretsSpar(undefined, ['notter'])).toBeNull()
   })
 })
 

@@ -1,6 +1,6 @@
 // Matkatalogen: filter och sortering som står i adressen, sökning bland påsarna och det som visas på korten
 // och i panelen. Rena funktioner utan databas.
-import { allergenetikett, FLER_ALLERGENER, KOSTVAL, MATALLERGENER, passarFilter, type Kostinfo, type Kostval, type Matallergen } from './kost'
+import { ALLERGENER, allergenetikett, FLER_ALLERGENER, KOSTVAL, MATALLERGENER, passarFilter, type Kostinfo, type Kostval, type Matallergen } from './kost'
 import { huvudgruppFor, kostForLivsmedel } from './livsmedelsgrupper'
 import { kcalPer100g, paseMatchar, pasnamn } from './mat'
 import type { Katalogmaltid, Livsmedel, Matprodukt, Varukatalogvara } from '@/lib/typer'
@@ -177,6 +177,20 @@ export function spartext(p: Pick<Matprodukt, 'spar'>): string | null {
   if (p.spar === null) return 'Okänt'
   if (!p.spar.length) return null
   return uppraknade(p.spar.map((a, i) => (i === 0 ? allergenetikett(a) : allergenetikett(a).toLowerCase())))
+}
+
+/**
+ * Raden om spår på ett kort när man filtrerar bort allergener: "Kan ha spår av nötter", eller att spåren är okända.
+ * Filtret döljer inte varorna, så raden säger det som annars bara står i detaljerna. null när det inte finns något att
+ * säga: inget är bortfiltrerat, tillverkaren skriver att spår saknas, eller ett livsmedel där spår inte gäller.
+ */
+export function filtretsSpar(spar: Kostinfo['spar'], utan: readonly string[]): { text: string; okant: boolean } | null {
+  const valda = ALLERGENER.map((a) => a.nyckel).filter((a) => utan.includes(a))
+  if (valda.length === 0 || spar === undefined) return null
+  const finns = spar === null ? valda : valda.filter((a) => spar.includes(a))
+  if (finns.length === 0) return null
+  const namn = uppraknade(finns.map((a) => allergenetikett(a).toLowerCase()))
+  return spar === null ? { text: `Spår av ${namn}: okänt`, okant: true } : { text: `Kan ha spår av ${namn}`, okant: false }
 }
 
 /** Priset som det visas: "Cirka 129 kr". null när priset saknas. */
