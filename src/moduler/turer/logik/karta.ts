@@ -124,6 +124,8 @@ export interface Dagslage {
   /** Hur långt från dagens början varje punkt i linjen ligger, i km. */
   km: number[]
   texter: { fran: string; till: string; text: string }[]
+  /** Namngivna stugor, vindskydd och tältplatser på vägen, i den ordning man passerar dem. */
+  passerar?: string[]
 }
 
 export interface Dagslinje {

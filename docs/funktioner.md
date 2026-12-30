@@ -139,7 +139,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | GPX-import till etapperna: leden fördelas på dagarna, filen laddas aldrig upp | Byggd |
 | Leder och platser på kartan: sök en led och se den markerad, stugor, vindskydd, tältplatser, vatten, eldplatser och mer ur OpenStreetMap för Sverige och Norge | Byggd på Etapper |
 | Byta stuga eller slutmål på en dag och vända hela turen | Byggd på Etapper, för den som får ändra turen. Föreslår stugor inom 35 km längs lederna och visar sträcka, höjdmeter och nästa dag innan man byter. Går att ångra. Gäller dagar som är planerade efter en led, inte ritade dagar och GPX |
-| Etapperna på kartan med höjdkurva: leden ritas upp, tryck på en dag och se sträcka, höjdmeter, en kort text och var man sover | Byggd på Etapper när någon dag har en linje (`?dag=`). Höjder finns för dagar som är planerade efter en led som går att dela på dagar (187 leder), och texter för Kungsleden och Padjelantaleden. Höjder för ritade dagar och GPX: efter lanseringen |
+| Etapperna på kartan med höjdkurva: leden ritas upp, tryck på en dag och se sträcka, höjdmeter, en kort text och var man sover | Byggd på Etapper när någon dag har en linje (`?dag=`). Höjder finns för dagar som är planerade efter en led som går att dela på dagar (187 leder), egna texter för varje sträcka på Kungsleden och Padjelantaleden, en text om hela leden för 68 till, och annars en text som räknas ut ur höjderna. Höjder för ritade dagar och GPX: efter lanseringen |
 | Hundinformation | Senare |
 | Leddatabas med svenska leder | Idé |
 

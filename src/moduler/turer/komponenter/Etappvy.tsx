@@ -16,6 +16,7 @@ import type { sparaEtapp } from '@/moduler/turer/hookar/useEtapper'
 import { useHojdprofiler } from '@/moduler/turer/hookar/useHojdprofiler'
 import { garAttByta, nastaDag, vandTuren, type Bytesrad } from '@/moduler/turer/logik/bytstuga'
 import { arPlanerad, bokningslage, BOKNINGSTEXT, etapprubrik, kmFran, kmText, nattText, type Etappdag, type Etappsumma } from '@/moduler/turer/logik/etapper'
+import { dagstext } from '@/moduler/turer/logik/dagstext'
 import { kurvskala, lasMerOm, punktPaDagen, turrubrik, turstracka, turtext } from '@/moduler/turer/logik/etappvy'
 import type { Dagslinje, Punkt } from '@/moduler/turer/logik/karta'
 import { stugtext } from '@/moduler/turer/logik/ledfakta'
@@ -428,6 +429,7 @@ function Dagpanel({
   const datum = dag.efterTuren ? null : dagensDatum(tur.avresa, dag.dag)
   const egen = stugtext(etapp?.fran, etapp?.till)
   const texter = linje?.lage?.texter.length ? linje.lage.texter : linje && egen ? [egen] : []
+  const utraknad = linje && texter.length === 0 ? dagstext(profil, linje.lage?.passerar) : null
   const planerad = arPlanerad(etapp)
   if (byter) return byter
 
@@ -476,6 +478,7 @@ function Dagpanel({
               ))}
             </div>
           )}
+          {utraknad && <p className="mt-3 text-pretty">{utraknad}</p>}
           <Natt etapp={etapp} />
           {etapp?.notering && <p className="mt-3 border-l-2 border-border pl-3 break-words whitespace-pre-line text-muted-foreground">{etapp.notering}</p>}
           <div className="mt-4 flex flex-wrap items-center gap-2">

@@ -448,6 +448,18 @@ export function texterMellan(plan: Ledplan, fran: number, till: number): Dagslag
   return fran <= till ? ut : ut.reverse().map((t) => ({ ...t, fran: t.till, till: t.fran }))
 }
 
+/** Namn i kartdatan som bara säger vad det är. */
+const INGEN_PLATS = /toilet|\b(water|drikkevann|drikkevannposten|table|bivouac|tents?|fireplace|grillplats|rastplats)\b/i
+
+/** Platserna med eget namn mellan två lägen, i den riktning man går. Det som ligger intill dagens ändar är inte på vägen. */
+export function passerarMellan(plan: Ledplan, fran: number, till: number): string[] {
+  const [a, b] = [Math.min(fran, till), Math.max(fran, till)]
+  const andar = plan.stallen.filter((s) => Math.abs(s.pos - a) < VID_KM || Math.abs(s.pos - b) < VID_KM).map((s) => s.ort)
+  const med = startstallen(plan).filter((s) => s.sort !== 'ande' && s.pos >= a + VID_KM && s.pos <= b - VID_KM && !andar.includes(s.ort))
+  const namn = (fran <= till ? med : med.reverse()).map((s) => (s.ort.startsWith(`${plan.led}, `) ? s.ort.slice(plan.led.length + 2) : s.ort))
+  return [...new Set(namn)].filter((n) => !INGEN_PLATS.test(n))
+}
+
 /**
  * Linjerna på kartan för dagarna som är planerade efter leden, ur namnen och kilometrarna i etapperna. En dag vars
  * plats inte finns på leden hamnar så långt från dagens början som kilometrarna säger. En dag som inte går att lägga
@@ -486,7 +498,7 @@ export function ledlinjerForDagar(plan: Ledplan, dagar: readonly Etappdag[]): Da
       if (stammer) traffar++
       const { linje, km: punktKm } = bitAvPlan(plan, start, slut)
       const vagKm = (pos: number) => (plan.vand ? plan.slut - pos : pos)
-      const lage: Dagslage = { led: plan.led, langd: plan.slut, fran: vagKm(start), till: vagKm(slut), km: punktKm, texter: texterMellan(plan, start, slut) }
+      const lage: Dagslage = { led: plan.led, langd: plan.slut, fran: vagKm(start), till: vagKm(slut), km: punktKm, texter: texterMellan(plan, start, slut), passerar: passerarMellan(plan, start, slut) }
       if (linje.length >= 2) linjer.push({ dag: d, linje, efterLed: true, lage, ...(!stammer && { gissad: true as const }) })
       forra = { till: e.till, pos: slut }
     }
