@@ -38,6 +38,7 @@ Turen själv: Mina turer, att skapa en tur, turens ram med flikarna, översikten
 - `logik/stugtider.ts`: när STF:s stugor är öppna, kontrolleras varje år.
 - `logik/inbjudan.ts` och `logik/nytur.ts`: inbjudningslänken och att skapa en tur.
 - `logik/oversikt.ts`: `viktPerDeltagare`, startvikten för packlistan, översikten och utskriften.
+- `logik/efterTuren.ts`, `hookar/useEfterTuren.ts` och `komponenter/EfterTuren.tsx`: de tre frågorna när turen är slut. Svaren blir egna lärdomar i `komihag`.
 - `logik/nastaSteg.ts`: `nastaSteg`, turens nästa steg överst på översikten. Packningen står först sista veckan före avresan (`arPackvecka`).
 - `logik/nytur.ts`: `tolkaNar` och `tolkaNyTur`, datum och vandringsdagar som kan stå samtidigt (Ny tur, där antalet dagar räcker utan datum, och `komponenter/AndraTurPanel.tsx`: Ändra i turens huvud med `?andra=1` och Välj datum i Nästa steg med `?datum=1`, båda visas av `TurRam`). Fälten är `komponenter/NarFalt.tsx`.
 - `logik/turdelar.ts`: turens delar, `BYGGDA_TURDELAR` för flikraden och `KOMMANDE` för Det här kommer längst ner på översikten.

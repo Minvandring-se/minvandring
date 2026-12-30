@@ -18,7 +18,8 @@ import { fyllsI, kanFa, kopieradDag } from '@/moduler/mat/logik/kopieraDag'
 import { RadPanel } from '@/moduler/mat/komponenter/RadPanel'
 import { Statusrad } from '@/moduler/mat/komponenter/Statusrad'
 import { Personfilter } from '@/moduler/mat/komponenter/Personfilter'
-import { useTur, kanAndra as rollKanAndra, kanAndraKostbehov, turdelAdress } from '@/moduler/turer'
+import { LardomarFran } from '@/moduler/komihag'
+import { lage as turensLage, lokaltDatum, useTur, kanAndra as rollKanAndra, kanAndraKostbehov, turdelAdress } from '@/moduler/turer'
 import { Delval } from '@/components/ui/delval'
 import { knappStil } from '@/components/ui/knappStil'
 import { useTurensSkafferi } from '@/moduler/mat/hookar/useTurensSkafferi'
@@ -412,6 +413,7 @@ function Matplanvy({ plan, dagar, laddaOm, planerade }: { plan: Matplan; dagar: 
         />
       ) : (
         <>
+          {turensLage(tur, lokaltDatum()) !== 'tidigare' && <LardomarFran turId={tur.id} amnen={['mat']} />}
           <Statusrad
             delar={statusdelar(
               dagar,

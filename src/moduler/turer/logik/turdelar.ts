@@ -42,6 +42,14 @@ export function turdelAdress(turId: string, del: Turdel): string {
   return sokvag ? `/tur/${turId}/${sokvag}` : `/tur/${turId}`
 }
 
+/** Parametern på översikten som öppnar de tre frågorna efter turen. */
+export const EFTERAT_PARAM = 'efterat'
+
+/** Adressen till de tre frågorna efter turen, till exempel från Hem. */
+export function efteratAdress(turId: string): string {
+  return `${turdelAdress(turId, 'oversikt')}?${EFTERAT_PARAM}=1`
+}
+
 /** Adressen till packningen i ett bestämt läge, så att länken visar rätt sak oavsett vad man valde senast i turen. */
 export function packningsAdress(turId: string, lage: 'planera' | 'packa'): string {
   return `${turdelAdress(turId, 'packning')}?lage=${lage}`

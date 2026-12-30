@@ -41,6 +41,13 @@ export async function laggTillLardom(turId: string | null, amne: Amne, text: str
   return !error
 }
 
+/** Sparar flera lärdomar från en tur på en gång, alla eller ingen. Ger true när det gick. */
+export async function laggTillLardomar(turId: string, lardomar: readonly { amne: Amne; text: string }[]): Promise<boolean> {
+  if (!supabase) return false
+  const { error } = await supabase.from('lardomar').insert(lardomar.map((l) => ({ ...l, tur_id: turId })))
+  return !error
+}
+
 /** Tar bort en lärdom. Ger true när det gick. */
 export async function taBortLardom(id: string): Promise<boolean> {
   if (!supabase) return false

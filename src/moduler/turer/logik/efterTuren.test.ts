@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest'
+import { MAX_LARDOM } from '@/moduler/komihag'
+import { statusKarta } from '@/moduler/packning'
+import { arSvar, INGA_SVAR, MATSVAR, sakerJagHade, SVAR_MAX, svarSomLardomar, turAttFraga } from './efterTuren'
+import type { PackradRad, PackstatusRad } from '@/lib/typer'
+
+const tur = (id: string, avresa: string | null, hemkomst: string | null = avresa) => ({ id, namn: id, avresa, hemkomst, dagar: null, skapad: '2026-01-01' })
+const aldrig = () => false
+
+describe('svarSomLardomar', () => {
+  it('gör en lärdom per besvarad fråga, i rätt ämne', () => {
+    expect(svarSomLardomar({ anvandeInte: ['Campingstol', 'Extra tröja'], saknade: ' Myggnät ', mat: 'lite', matkommentar: 'Gasen tog slut dag 4' })).toEqual([
+      { amne: 'packning', text: 'Använde aldrig: Campingstol, Extra tröja' },
+      { amne: 'packning', text: 'Saknade: Myggnät' },
+      { amne: 'mat', text: 'Maten och gasen: för lite. Gasen tog slut dag 4' },
+    ])
+  })
+
+  it('hoppar över tomma svar, och en kommentar om maten räcker', () => {
+    expect(svarSomLardomar(INGA_SVAR)).toEqual([])
+    expect(svarSomLardomar({ ...INGA_SVAR, saknade: '   ', mat: 'lagom' })).toEqual([{ amne: 'mat', text: 'Maten och gasen: lagom' }])
+    expect(svarSomLardomar({ ...INGA_SVAR, matkommentar: 'Mer choklad' })).toEqual([{ amne: 'mat', text: 'Maten och gasen: Mer choklad' }])
+  })
+
+  it('delar en lång lista och får aldrig en för lång lärdom', () => {
+    const namn = Array.from({ length: 30 }, (_, i) => `Sak nummer ${i} med ett långt namn`)
+    const rader = svarSomLardomar({ anvandeInte: ['x'.repeat(120), ...namn], saknade: 'y'.repeat(SVAR_MAX), mat: 'mycket', matkommentar: 'z'.repeat(SVAR_MAX) })
+    for (const r of rader) {
+      expect(r.text.length).toBeLessThanOrEqual(MAX_LARDOM)
+      expect(arSvar(r.text)).toBe(true)
+    }
+    for (const n of namn) expect(rader.some((r) => r.text.includes(n))).toBe(true)
+    expect(MATSVAR.map((m) => m.namn)).toEqual(['Lagom', 'För lite', 'För mycket'])
+  })
+})
+
+describe('sakerJagHade', () => {
+  const rad = (id: string, r: Partial<PackradRad>) => ({ id, namn: id, antal: 1, vikt_g: 100, typ: 'ryggsack', med: true, alla: false, gemensam: false, bars_av: null, ...r }) as PackradRad
+  const status = statusKarta([
+    { packrad_id: 'sovsäck', deltagare_id: 'jag', namn: 'Min sovsäck', vikt_g: 900, behovs_inte: false },
+    { packrad_id: 'stavar', deltagare_id: 'jag', namn: null, vikt_g: null, behovs_inte: true },
+  ] as PackstatusRad[])
+
+  it('tar det jag bar och min egen modell, tyngst först, men inte det andra bar eller jag inte behövde', () => {
+    const rader = [rad('mugg', { bars_av: 'jag' }), rad('sovsäck', { alla: true }), rad('stavar', { alla: true }), rad('tält', { bars_av: 'anna' }), rad('hemma', { bars_av: 'jag', med: false }), rad('mugg2', { namn: 'mugg', bars_av: 'jag' })]
+    expect(sakerJagHade(rader, status, 'jag')).toEqual(['Min sovsäck', 'mugg'])
+  })
+})
+
+describe('turAttFraga', () => {
+  const turer = [tur('gammal', '2027-05-01', '2027-05-05'), tur('ny', '2027-06-01', '2027-06-05'), tur('kommande', '2027-08-01'), tur('utan', null)]
+
+  it('frågar om den senaste turen från dagen efter hemkomsten och i 30 dagar', () => {
+    expect(turAttFraga(turer, [], '2027-06-05', aldrig)?.id).toBeUndefined()
+    expect(turAttFraga(turer, [], '2027-06-06', aldrig)?.id).toBe('ny')
+    expect(turAttFraga(turer, [], '2027-07-05', aldrig)?.id).toBe('ny')
+    expect(turAttFraga(turer, [], '2027-07-06', aldrig)).toBeNull()
+  })
+
+  it('frågar inte när man har svarat eller valt Inte nu, men en egen lärdom från turen räknas inte som svar', () => {
+    expect(turAttFraga(turer, [{ tur_id: 'ny', text: 'Maten och gasen: lagom' }], '2027-06-10', aldrig)).toBeNull()
+    expect(turAttFraga(turer, [{ tur_id: 'ny', text: 'Ta med tofflor' }], '2027-06-10', aldrig)?.id).toBe('ny')
+    expect(turAttFraga(turer, [], '2027-06-10', (id) => id === 'ny')).toBeNull()
+  })
+})

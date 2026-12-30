@@ -7,7 +7,7 @@ import { useReceptkatalog, guideFor } from '@/moduler/mat'
 import { useSidtitel } from '@/hooks/useSidtitel'
 import { arstidFor } from '@/lib/arstid'
 import { TIPS_FOR_ARSTID, veckansRecept } from '@/moduler/start/logik/hem'
-import { lokaltDatum } from '@/moduler/turer'
+import { lokaltDatum, useEfterTuren } from '@/moduler/turer'
 
 /**
  * Hem, första sidan efter inloggning. Hämtar turerna, Att göra för nästa tur, den senaste egna lärdomen,
@@ -18,7 +18,9 @@ export function Hem() {
   const { anvandarId, namn } = useApp()
   const idag = lokaltDatum()
   const { turer, nasta, attgora } = useHem(anvandarId)
-  const { lage } = useLardomar()
+  const lardomar = useLardomar()
+  const { lage } = lardomar
+  const efter = useEfterTuren(anvandarId, Array.isArray(turer) ? turer : [], lardomar)
   const { recept } = useReceptkatalog()
   const vanlank = useMinVanlank(anvandarId)
 
@@ -32,5 +34,5 @@ export function Hem() {
     tips: guide ? { nyckel: guide.nyckel, rubrik: guide.rubrik, etikett: tipsval.etikett } : null,
   }
 
-  return <HemVy namn={namn} idag={idag} turer={turer} nasta={nasta} attgora={attgora} inspiration={inspiration} vanlank={vanlank} />
+  return <HemVy namn={namn} idag={idag} turer={turer} nasta={nasta} attgora={attgora} inspiration={inspiration} vanlank={vanlank} efterTuren={efter.tur && { id: efter.tur.id, namn: efter.tur.namn, inteNu: efter.inteNu }} />
 }

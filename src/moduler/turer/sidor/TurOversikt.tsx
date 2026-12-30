@@ -6,6 +6,7 @@ import { useApp } from '@/hooks/useApp'
 import { glomTurlistan } from '@/moduler/turer/komponenter/turlistaMinne'
 import { Deltagarlista } from '@/moduler/turer/komponenter/Deltagarlista'
 import { AttGoraITuren } from '@/moduler/turer/komponenter/AttGoraITuren'
+import { EfterTuren } from '@/moduler/turer/komponenter/EfterTuren'
 import { EtapperIOversikten } from '@/moduler/turer/komponenter/EtapperIOversikten'
 import { OversiktKarta } from '@/moduler/turer/komponenter/OversiktKarta'
 import { MinaPaminnelser } from '@/moduler/turer/komponenter/MinaPaminnelser'
@@ -44,7 +45,7 @@ function Del({ ordning, children }: { ordning: string; children: ReactNode }) {
 }
 
 /**
- * Turens översikt: Nästa steg överst, sedan kartan och maten i korthet, deltagarna, Kom ihåg, omröstningarna, Att göra, etapperna (när de inte syns på kartan), och vikten (din, per
+ * Turens översikt: de tre frågorna när turen är slut, Nästa steg, sedan kartan och maten i korthet, deltagarna, Kom ihåg, omröstningarna, Att göra, etapperna (när de inte syns på kartan), och vikten (din, per
  * person och den gemensamma utrustningen). Bara turens egna uppgifter, inga exempel. Det som kommer
  * står samlat längst ner under Det här kommer. En kolumn upp till xl, sedan två staplar.
  */
@@ -76,6 +77,7 @@ export function TurOversikt() {
 
   return (
     <div className="space-y-8">
+      <EfterTuren />
       {/* Det gruppen behöver göra härnäst står först, före allt annat i turen. */}
       <NastaSteg steg={siffror.steg} />
       <OversiktKarta tur={tur} etapper={siffror.etapper} />

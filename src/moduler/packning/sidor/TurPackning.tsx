@@ -31,8 +31,9 @@ import { SparaSomMall } from '@/moduler/packning/komponenter/SparaSomMall'
 import { Bytlista } from '@/moduler/packning/komponenter/Bytlista'
 import { medSaken, nyaRader, nyRadFranVarden } from '@/moduler/packning/logik/behov'
 import { harSak, byteTill, kanByta, skillnadstext, type Bytesval } from '@/moduler/packning/logik/byt'
+import { LardomarFran } from '@/moduler/komihag'
 import { listnamn, ValjSak } from '@/moduler/utrustning'
-import { lokaltDatum, useTur, viktPerDeltagare, kanAndra as rollKanAndra } from '@/moduler/turer'
+import { lage as turlage, lokaltDatum, useTur, viktPerDeltagare, kanAndra as rollKanAndra } from '@/moduler/turer'
 import { Button } from '@/components/ui/button'
 import { Delval, type Del } from '@/components/ui/delval'
 import { Panel } from '@/components/ui/panel'
@@ -311,6 +312,8 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
       )}
       {/* Det kan vara mediciner, så det sparas aldrig på telefonen. */}
       {mittId && kopia?.alltidMed !== 0 && (alltidMed.lage.lage === 'fel' || (sparad && egnaSaker === null)) && <p className="px-1 text-sm text-muted-foreground">Det du har i Alltid med visas när du har nät.</p>}
+
+      {lage === 'planera' && turlage(tur, lokaltDatum()) !== 'tidigare' && <LardomarFran turId={tur.id} amnen={['packning', 'sova', 'klader']} />}
 
       {lage === 'planera' && mittId && !utanNat && <UppdateratFranForrad turId={tur.id} omgang={inlagda} />}
 

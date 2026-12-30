@@ -22,7 +22,10 @@ export { viktPerDeltagare } from './logik/oversikt'
 // Används av mat, packning.
 export { kanAndra, kanAndraKostbehov } from './logik/roller'
 // Används av mat, start.
-export { packningsAdress, turdelAdress } from './logik/turdelar'
+export { efteratAdress, packningsAdress, turdelAdress } from './logik/turdelar'
+// Används av start.
+export { useEfterTuren } from './hookar/useEfterTuren'
+export { EfterTurenKort } from './komponenter/EfterTurenKort'
 // Används av mat, ramen, start, utrustning.
 export { datumIntervall, delaUppTurer, kortNedrakning, lage, lokaltDatum } from './logik/turlista'
 export type { TurIListan } from './logik/turlista'
