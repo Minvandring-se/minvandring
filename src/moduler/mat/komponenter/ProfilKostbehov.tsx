@@ -52,7 +52,7 @@ export function ProfilKostbehov({ anvandarId }: { anvandarId: string }) {
       {andrar && (
         <Behovspanel
           finns={!!lage.profil}
-          forsta={lage.profil ?? { vegetarisk: false, vegansk: false, utan: [] }}
+          forsta={lage.profil ?? { vegetarisk: false, vegansk: false, utan: [], annat: null }}
           hjalptext={`Frivilligt. ${PROFILKOST_TEXT} Det du fyller i för en viss tur gäller före profilen, och du kan dölja dem i en tur.`}
           samtycke={SAMTYCKE_PROFIL}
           onStang={() => setAndrar(false)}

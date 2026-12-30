@@ -8,7 +8,7 @@ import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { KATEGORIER } from '../src/moduler/utrustning/logik/forrad'
 import { AVDELNINGAR, ENHETER } from '../src/moduler/mat/logik/handla'
-import { ALLERGENER, TAL_INTE } from '../src/moduler/mat/logik/kost'
+import { ALLERGENER, FLER_ALLERGENER, TAL_INTE } from '../src/moduler/mat/logik/kost'
 import { AMNEN } from '../src/moduler/komihag/logik/lardomar'
 import { OMROSTNINGSTYPER, SVARSVAL } from '../src/moduler/turer/logik/omrostning'
 import { MEJLVAL } from '../src/moduler/konto/logik/mejl'
@@ -2008,6 +2008,14 @@ describe('matplanen', () => {
       )
       const nycklar = [...r.rows[0].def.matchAll(/'([a-z]+)'/g)].map((m) => m[1])
       expect(nycklar.sort()).toEqual(ALLERGENER.map((a) => a.nyckel).sort())
+    })
+
+    it('baljväxter, bovete och pinjenötter i databasen är samma som FLER_ALLERGENER', async () => {
+      const r = await db.query<{ def: string }>(
+        `select pg_get_constraintdef(oid) as def from pg_constraint where contypid = 'public.fler_allergener_lista'::regtype`,
+      )
+      const nycklar = [...r.rows[0].def.matchAll(/'([a-z]+)'/g)].map((m) => m[1])
+      expect(nycklar.sort()).toEqual(FLER_ALLERGENER.map((a) => a.nyckel).sort())
     })
 
     it('det en person inte tål i databasen är samma som TAL_INTE i kost.ts, allergenerna och laktos', async () => {
@@ -7588,6 +7596,25 @@ describe('kostbehov på profilen', () => {
     expect(await iTur(KAJ, tT)).toEqual([{ deltagare_id: kiaT, vegetarisk: true, utan: ['notter'], fran_profil: true }])
     expect(await iTur(KIM, tT)).toEqual([])
     expect(await kanAnropa('anon', 'public.kostbehov_i_tur(uuid)')).toBe(false)
+  })
+
+  it('har ett eget fält och de tre nya valen, som följer samma regler som resten', async () => {
+    const annat = async (vem: string, tur: string) =>
+      (await som(vem, (tx) => tx.query<{ annat: string | null; utan: string[] }>('select annat, utan from public.kostbehov_i_tur($1)', [tur]))).rows
+    await som(KIA, (tx) => tx.query(`update public.profilkostbehov set annat = 'kiwi', utan = '{notter,baljvaxter,bovete,pinjenotter}'`))
+    expect(await annat(KAJ, tT)).toEqual([{ annat: 'kiwi', utan: ['notter', 'baljvaxter', 'bovete', 'pinjenotter'] }])
+    expect(await annat(KIM, tT)).toEqual([])
+    // Turens egen rad går före, också för det egna fältet.
+    await som(KIA, (tx) => tx.query(`insert into public.kostbehov (deltagare_id, annat) values ($1, 'paprika')`, [kiaT]))
+    expect(await annat(KAJ, tT)).toEqual([{ annat: 'paprika', utan: [] }])
+    const andrade = await som(KAJ, (tx) => tx.query(`update public.kostbehov set annat = 'x' where deltagare_id = $1`, [kiaT]))
+    expect(andrade.affectedRows).toBe(0)
+    for (const fel of ['', ' kiwi', 'x'.repeat(81)]) {
+      await forvantaFel(som(KIA, (tx) => tx.query('update public.profilkostbehov set annat = $1', [fel])))
+      await forvantaFel(som(KIA, (tx) => tx.query('update public.kostbehov set annat = $1 where deltagare_id = $2', [fel, kiaT])))
+    }
+    await som(KIA, (tx) => tx.query('delete from public.kostbehov where deltagare_id = $1', [kiaT]))
+    await som(KIA, (tx) => tx.query(`update public.profilkostbehov set annat = null, utan = '{notter}'`))
   })
 
   it('kan döljas i en tur, bara av personen själv, och syns fortfarande i en annan tur', async () => {

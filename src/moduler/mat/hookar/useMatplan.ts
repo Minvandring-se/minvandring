@@ -32,7 +32,7 @@ export interface Matplan {
    * Livsmedlen som varor utan koppling heter likadant som, eller som en vanlig ingrediens med varans namn pekar på
    * ("Ägg"), efter varans namn med små bokstäver. laktosfri gäller en vanlig ingrediens som laktosfri mjölk.
    */
-  livsmedel?: Map<string, Pick<Livsmedel, 'namn' | 'grupp' | 'allergener'> & { laktosfri?: boolean }>
+  livsmedel?: Map<string, Pick<Livsmedel, 'namn' | 'grupp' | 'allergener' | 'fler_allergener'> & { laktosfri?: boolean }>
   kostbehov: Kostbehov[]
   /** Deltagarna med matandel och hundmat, för vikten per person. */
   matdeltagare: Deltagare[]
@@ -40,7 +40,7 @@ export interface Matplan {
 
 export type Matlage = { lage: 'laddar' } | { lage: 'fel' } | { lage: 'klar'; plan: Matplan }
 
-const MATPRODUKT = 'id, marke, namn, andra_namn, svenskt_namn, maltid, torkning, vikt_torr_g, portioner, kcal, protein_g, fett_g, kolhydrater_g, vatten_ml, tillagning_vatten, tillagning_min, vegetarisk, vegansk, glutenfri, laktosfri, allergener, spar, pris_sek_ca, pris_kalla, kalla, kontrollerad'
+const MATPRODUKT = 'id, marke, namn, andra_namn, svenskt_namn, maltid, torkning, vikt_torr_g, portioner, kcal, protein_g, fett_g, kolhydrater_g, vatten_ml, tillagning_vatten, tillagning_min, vegetarisk, vegansk, glutenfri, laktosfri, allergener, spar, fler_allergener, pris_sek_ca, pris_kalla, kalla, kontrollerad'
 
 async function hamtaMatplan(turId: string): Promise<Matplan | null> {
   if (!supabase) return null
@@ -74,12 +74,12 @@ async function hamtaMatplan(turId: string): Promise<Matplan | null> {
     // Turens egna rader, annars profilens om personen inte har dolt dem i turen.
     supabase.rpc('kostbehov_i_tur', { tur: turId }),
     varukatalogIds.length ? supabase.from('varukatalog').select('*').in('id', varukatalogIds) : Promise.resolve({ data: [], error: null }),
-    utanKoppling.length ? supabase.from('livsmedel').select('namn, grupp, allergener').in('namn', utanKoppling) : Promise.resolve({ data: [], error: null }),
+    utanKoppling.length ? supabase.from('livsmedel').select('namn, grupp, allergener, fler_allergener').in('namn', utanKoppling) : Promise.resolve({ data: [], error: null }),
     varorsVanliga.length
-      ? supabase.from('livsmedel').select('nummer, namn, grupp, allergener').in('nummer', [...new Set(varorsVanliga.map((x) => x.v.livsmedel))])
+      ? supabase.from('livsmedel').select('nummer, namn, grupp, allergener, fler_allergener').in('nummer', [...new Set(varorsVanliga.map((x) => x.v.livsmedel))])
       : Promise.resolve({ data: [], error: null }),
   ])
-  const perNummer = new Map(vanligaLivsmedel.error ? [] : (vanligaLivsmedel.data as (Pick<Livsmedel, 'namn' | 'grupp' | 'allergener'> & { nummer: number })[]).map((l) => [l.nummer, l]))
+  const perNummer = new Map(vanligaLivsmedel.error ? [] : (vanligaLivsmedel.data as (Pick<Livsmedel, 'namn' | 'grupp' | 'allergener' | 'fler_allergener'> & { nummer: number })[]).map((l) => [l.nummer, l]))
   if (pasar.error || kostbehov.error || katalogvaror.error) return null
 
   return {
@@ -98,10 +98,10 @@ async function hamtaMatplan(turId: string): Promise<Matplan | null> {
     livsmedel: new Map([
       ...varorsVanliga.flatMap(({ namn, v }) => {
         const l = perNummer.get(v.livsmedel)
-        return l ? [[namn, { namn: l.namn, grupp: l.grupp, allergener: l.allergener, laktosfri: v.laktosfri }] as const] : []
+        return l ? [[namn, { namn: l.namn, grupp: l.grupp, allergener: l.allergener, fler_allergener: l.fler_allergener, laktosfri: v.laktosfri }] as const] : []
       }),
       // Ett livsmedel som heter exakt som varan går före.
-      ...(livsmedel.error ? [] : (livsmedel.data as Pick<Livsmedel, 'namn' | 'grupp' | 'allergener'>[]).map((l) => [l.namn.toLowerCase(), l] as const)),
+      ...(livsmedel.error ? [] : (livsmedel.data as Pick<Livsmedel, 'namn' | 'grupp' | 'allergener' | 'fler_allergener'>[]).map((l) => [l.namn.toLowerCase(), l] as const)),
     ]),
     kostbehov: kostbehov.data as Kostbehov[],
     matdeltagare: deltagarrader.map((d) => ({ id: d.id, typ: d.typ, matandel: d.matandel, hundmatPerDagG: d.hundmat_per_dag_g })),

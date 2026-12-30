@@ -4,9 +4,10 @@ import { useId, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { KostbehovRad } from '@/moduler/mat/komponenter/KostbehovRad'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Panel } from '@/components/ui/panel'
 import { textknappStil, textlankStil } from '@/components/ui/knappStil'
-import { kostkalla, kostrad, PERSONKOST, SAMTYCKE, TAL_INTE, type Personkost, type TalInte } from '@/moduler/mat/logik/kost'
+import { FLER_ALLERGENER, kostkalla, kostrad, MAX_ANNAT, PERSONKOST, rensaAnnat, SAMTYCKE, TAL_INTE, type Personkost, type TalInte } from '@/moduler/mat/logik/kost'
 import type { Kostval } from '@/moduler/mat/hookar/useProfilkost'
 import { kanAndraKostbehov } from '@/moduler/turer'
 import type { DeltagareRad, Kostbehov as Behovsrad } from '@/lib/typer'
@@ -14,7 +15,7 @@ import { cn } from '@/lib/utils'
 
 type Behovsval = Omit<Behovsrad, 'samtycke_tid' | 'fran_profil'>
 
-const TOMT: Kostval = { vegetarisk: false, vegansk: false, utan: [] }
+const TOMT: Kostval = { vegetarisk: false, vegansk: false, utan: [], annat: null }
 
 /** Kostbehoven på ens profil i den här turen: om de finns och om man har dolt dem här. */
 export interface MinProfilkost {
@@ -202,6 +203,7 @@ export function Behovspanel({
     vegetarisk: forsta.vegetarisk,
     vegansk: forsta.vegansk,
     utan: forsta.utan,
+    annat: forsta.annat,
   })
   // Samtycket är aldrig förvalt, inte heller när man ändrar uppgifter man redan har sparat.
   const [samtycke, setSamtycke] = useState(false)
@@ -223,7 +225,7 @@ export function Behovspanel({
     e.preventDefault()
     // Allt urbockat sparas som att man inte har några kostbehov. Det kräver också samtycke.
     if (!samtycke) return setFel('Bocka i att du samtycker för att kunna spara.')
-    void gor(() => onSpara(behov))
+    void gor(() => onSpara({ ...behov, annat: rensaAnnat(behov.annat ?? '') }))
   }
 
   return (
@@ -256,8 +258,24 @@ export function Behovspanel({
           <legend className="mb-1 font-sans text-base font-semibold">Tål du inte något?</legend>
           <div className="grid grid-cols-2 gap-x-3">
             {TAL_INTE.map((a) => (
-              <Kryss key={a.nyckel} etikett={a.etikett} checked={behov.utan.includes(a.nyckel)} onChange={(pa) => vaxlaAllergen(a.nyckel, pa)} />
+              <Kryss key={a.nyckel} etikett={a.etikett} hjalp={a.nyckel === FLER_ALLERGENER[0].nyckel ? 'Ärter, linser och bönor' : undefined} checked={behov.utan.includes(a.nyckel)} onChange={(pa) => vaxlaAllergen(a.nyckel, pa)} />
             ))}
+          </div>
+          <div className="space-y-1.5 pt-3">
+            <label htmlFor={`${formId}-annat`} className="block font-medium">
+              Något annat?
+            </label>
+            <Input
+              id={`${formId}-annat`}
+              value={behov.annat ?? ''}
+              maxLength={MAX_ANNAT}
+              placeholder="Till exempel kiwi"
+              aria-describedby={`${formId}-annat-hjalp`}
+              onChange={(e) => setBehov((b) => ({ ...b, annat: e.target.value }))}
+            />
+            <p id={`${formId}-annat-hjalp`} className="text-sm text-muted-foreground">
+              Gruppen ser det, men appen kan inte varna för det. Läs på förpackningen.
+            </p>
           </div>
         </fieldset>
         <label className="flex cursor-pointer items-start gap-3 rounded-knapp border border-border p-3">
@@ -277,11 +295,14 @@ export function Behovspanel({
   )
 }
 
-function Kryss({ etikett, checked, onChange }: { etikett: string; checked: boolean; onChange: (pa: boolean) => void }) {
+function Kryss({ etikett, hjalp, checked, onChange }: { etikett: string; hjalp?: string; checked: boolean; onChange: (pa: boolean) => void }) {
   return (
     <label className="flex min-h-11 cursor-pointer items-center gap-3">
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="size-5 shrink-0 accent-primary" />
-      {etikett}
+      <span className="min-w-0">
+        {etikett}
+        {hjalp && <span className="block text-xs text-muted-foreground">{hjalp}</span>}
+      </span>
     </label>
   )
 }

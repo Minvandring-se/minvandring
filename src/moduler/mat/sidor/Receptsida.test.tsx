@@ -29,7 +29,7 @@ const grot: Katalogrecept = {
       gram: null,
       livsmedel_nummer: 702,
       varukatalog_id: null,
-      livsmedel: { namn: 'Havregryn fullkorn', grupp: 'Ris eller annat spannmål', allergener: ['gluten'], kcal_per_100g: 370, protein_per_100g: 13 },
+      livsmedel: { namn: 'Havregryn fullkorn', grupp: 'Ris eller annat spannmål', allergener: ['gluten'], fler_allergener: [], kcal_per_100g: 370, protein_per_100g: 13 },
       varukatalog: null,
     },
     { ordning: 2, ingrediens: 'Ghee', mangd: 1, enhet: 'msk', packas: 'separat', kommentar: null, gram: null, livsmedel_nummer: null, varukatalog_id: null, livsmedel: null, varukatalog: null },

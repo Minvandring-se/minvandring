@@ -1,7 +1,7 @@
 // Importen av matkatalogen. CSV-filerna i supabase/katalog/mat är huvudlistan, och härifrån skapas seed-SQL:en.
 // Rena funktioner: text in, resultat ut. Skriptet scripts/matkatalog.mjs läser filerna och skriver migreringen.
 // Formatet beskrivs i docs/katalog/matkatalog.md.
-import { arAllergen, type Allergen } from './kost'
+import { arAllergen, FLER_ALLERGENER, type Allergen, type FlerAllergen } from './kost'
 import { lasCsv } from '@/lib/csv'
 import type { Katalogmaltid, Matprodukt } from '@/lib/typer'
 
@@ -28,6 +28,7 @@ export const MATKOLUMNER = [
   'laktosfri',
   'allergener',
   'spar',
+  'fler_allergener',
   'pris_sek_ca',
   'pris_kalla',
   'kalla',
@@ -144,6 +145,18 @@ export function tolkaAllergener(text: string, kolumn: string): Tolkat<Allergen[]
   return { ok: true, varde: [...new Set(nycklar)] as Allergen[] }
 }
 
+/** Baljväxter, bovete och pinjenötter ur ingredienserna. Tom cell betyder att ingredienserna inte är lästa, "inga" att de är lästa. */
+export function tolkaFlerAllergener(text: string): Tolkat<FlerAllergen[] | null> {
+  const t = text.trim().toLowerCase()
+  if (t === '') return { ok: true, varde: null }
+  if (t === 'inga') return { ok: true, varde: [] }
+  const nycklar = t.split(',').map((s) => s.trim()).filter(Boolean)
+  const tillatna: readonly string[] = FLER_ALLERGENER.map((a) => a.nyckel)
+  const okanda = nycklar.filter((n) => !tillatna.includes(n))
+  if (okanda.length) return { ok: false, fel: `fler_allergener: ${tillatna.join(', ')} eller inga, inte ${okanda.map((o) => `"${o}"`).join(', ')}` }
+  return { ok: true, varde: [...new Set(nycklar)] as FlerAllergen[] }
+}
+
 /** Kontrollerar en rad och gör om den till en påse. Fel stoppar raden, varningar gör det inte. */
 export function tolkaMatrad(rad: number, falt: Record<string, string>): Matradresultat {
   const fel: string[] = []
@@ -176,6 +189,7 @@ export function tolkaMatrad(rad: number, falt: Record<string, string>): Matradre
 
   const allergener = ta(tolkaAllergener(falt.allergener, 'allergener'), null)
   const spar = ta(tolkaAllergener(falt.spar, 'spar'), null)
+  const flerAllergener = ta(tolkaFlerAllergener(falt.fler_allergener ?? ''), null)
   const vegetarisk = ta(janej(falt.vegetarisk, 'vegetarisk'), null)
   const vegansk = ta(janej(falt.vegansk, 'vegansk'), null)
   const glutenfri = ta(janej(falt.glutenfri, 'glutenfri'), null)
@@ -218,6 +232,7 @@ export function tolkaMatrad(rad: number, falt: Record<string, string>): Matradre
     laktosfri,
     allergener,
     spar,
+    fler_allergener: flerAllergener,
     pris_sek_ca: pris,
     pris_kalla: prisKalla,
     kalla,

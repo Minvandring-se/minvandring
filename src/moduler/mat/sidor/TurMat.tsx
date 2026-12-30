@@ -31,7 +31,7 @@ import { ingenBar, vemBarMatenAdress } from '@/moduler/mat/logik/vemBar'
 import { useDetaljParam } from '@/hooks/useDetaljParam'
 import type { Kostinfo } from '@/moduler/mat/logik/kost'
 import { kostinfoForVara } from '@/moduler/mat/logik/varukatalog'
-import { kostForNamngivetLivsmedel } from '@/moduler/mat/logik/livsmedelsgrupper'
+import { kostForNamn, kostForNamngivetLivsmedel } from '@/moduler/mat/logik/livsmedelsgrupper'
 import { atareFor, bararval, dagarUtanforTuren, dagssummor, HUVUDMALTIDER, MALTIDER, maltidsrutaId, matdagar, matstatus, matsummering, platsText, rattPerPortion, ratterSomSaknar, saknadeMaltider, saknasPerPerson, turlage, type Matdag as Dag, type Matstatus } from '@/moduler/mat/logik/mat'
 import { barradUtanBarare, kortaNamn, kortnamn, kortDatum, tolkaVisa, rutnyckel, statusdelar, turkost, utfallningsnyckel, type Personbehov, type Statusmal } from '@/moduler/mat/logik/matsedel'
 import { dagensDatum } from '@/lib/datum'
@@ -172,7 +172,7 @@ function Matplanvy({ plan, dagar, laddaOm, planerade }: { plan: Matplan; dagar: 
       // innehåller. Andra ingredienser är okända.
       const katalog = vara.varukatalog_id ? plan.varukatalog.get(vara.varukatalog_id) : undefined
       const livsmedel = katalog ? undefined : plan.livsmedel?.get(vara.namn.toLowerCase())
-      kost.set(i.ratt_id, [...(kost.get(i.ratt_id) ?? []), katalog ? kostinfoForVara(katalog) : livsmedel ? kostForNamngivetLivsmedel(livsmedel) : null])
+      kost.set(i.ratt_id, [...(kost.get(i.ratt_id) ?? []), katalog ? kostinfoForVara(katalog) : livsmedel ? kostForNamngivetLivsmedel(livsmedel) : kostForNamn(vara.namn)])
     }
     return { ratter: new Map(plan.ratter.map((r) => [r.id, r])), perPortion, pasar: plan.pasar, ingredienser, kost }
   }, [plan, perPortion])

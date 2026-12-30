@@ -68,6 +68,7 @@ function pase(id: string, extra: Partial<Matprodukt> = {}): Matprodukt {
     tillagning_min: null,
     vegetarisk: null,
     vegansk: null,
+    fler_allergener: null,
     glutenfri: null,
     laktosfri: null,
     allergener: null,
@@ -175,9 +176,11 @@ describe('det som visas', () => {
   })
 
   it('allergener, spår och pris', () => {
-    expect(allergentext({ allergener: null })).toBe('Okänt')
-    expect(allergentext({ allergener: [] })).toBe('Ingen av de 14 allergenerna')
-    expect(allergentext({ allergener: ['gluten', 'mjolk', 'soja'] })).toBe('Gluten, mjölk och soja')
+    expect(allergentext({ allergener: null, fler_allergener: null })).toBe('Okänt')
+    expect(allergentext({ allergener: [], fler_allergener: [] })).toBe('Ingen av de 14 allergenerna')
+    expect(allergentext({ allergener: [], fler_allergener: ['bovete'] })).toBe('Bovete')
+    expect(allergentext({ allergener: ['gluten'], fler_allergener: null })).toBe('Gluten. Baljväxter, bovete och pinjenötter: okänt.')
+    expect(allergentext({ allergener: ['gluten', 'mjolk', 'soja'], fler_allergener: [] })).toBe('Gluten, mjölk och soja')
     expect(spartext({ spar: null })).toBe('Okänt')
     expect(spartext({ spar: [] })).toBeNull()
     expect(spartext({ spar: ['notter'] })).toBe('Nötter')
@@ -207,18 +210,18 @@ describe('delarna i katalogen', () => {
   it('gör kort av en märkesvara och ett livsmedel', () => {
     const vara = kortForVara({
       id: 'v', marke: 'Pågen', namn: 'Gifflar', kategori: 'brod', kcal_per_100g: 380, protein_per_100g: 6.5,
-      vegetarisk: true, vegansk: false, glutenfri: false, laktosfri: null, allergener: ['gluten', 'mjolk'], spar: [],
+      vegetarisk: true, vegansk: false, glutenfri: false, laktosfri: null, allergener: ['gluten', 'mjolk'], spar: [], fler_allergener: [],
     })
     expect(vara).toMatchObject({ marke: 'Pågen', grupp: 'Bröd', kcal: 380, protein: 6.5 })
     expect(kostbrickor(vara.kost)).toEqual(['Vegetarisk'])
 
-    const livs = kortForLivsmedel({ nummer: 12, namn: 'Linser röda torkade', grupp: 'Baljväxter', tillstand: 'torr', kcal_per_100g: 340, protein_per_100g: 24, allergener: [] })
+    const livs = kortForLivsmedel({ nummer: 12, namn: 'Linser röda torkade', grupp: 'Baljväxter', tillstand: 'torr', kcal_per_100g: 340, protein_per_100g: 24, allergener: [], fler_allergener: ['baljvaxter'] })
     expect(livs).toMatchObject({ id: '12', marke: null, grupp: 'Baljväxter' })
     expect(kostbrickor(livs.kost)).toEqual(['Vegansk', 'Glutenfri', 'Laktosfri'])
   })
 
   it('visar okända allergener som en egen bricka', () => {
-    const livs = kortForLivsmedel({ nummer: 1, namn: 'Köttbullar', grupp: 'Kötträtt', tillstand: null, kcal_per_100g: 200, protein_per_100g: null, allergener: null })
+    const livs = kortForLivsmedel({ nummer: 1, namn: 'Köttbullar', grupp: 'Kötträtt', tillstand: null, kcal_per_100g: 200, protein_per_100g: null, allergener: null, fler_allergener: null })
     expect(kostbrickor(livs.kost)).toEqual(['Allergener okända'])
   })
 

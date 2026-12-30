@@ -19,7 +19,7 @@ export const KATEGORIETIKETT: Record<Varukategori, string> = {
 
 export type Katalogforslag = Pick<
   Varukatalogvara,
-  'id' | 'marke' | 'namn' | 'kategori' | 'forpackning_g' | 'portion_g' | 'kcal_per_100g' | 'protein_per_100g' | 'vegetarisk' | 'vegansk' | 'glutenfri' | 'laktosfri' | 'allergener' | 'spar' | 'sort'
+  'id' | 'marke' | 'namn' | 'kategori' | 'forpackning_g' | 'portion_g' | 'kcal_per_100g' | 'protein_per_100g' | 'vegetarisk' | 'vegansk' | 'glutenfri' | 'laktosfri' | 'allergener' | 'spar' | 'fler_allergener' | 'sort'
 >
 
 /** Storleken sist i namnet, som "210 g", "8 x 60 g" eller "6 x 42,5 g". */
@@ -41,8 +41,8 @@ export function varunamnFor(v: Pick<Varukatalogvara, 'marke' | 'namn'>): string 
 }
 
 /** Det som är känt om varans allergener och kostval, för varningarna. */
-export function kostinfoForVara(v: Pick<Varukatalogvara, 'vegetarisk' | 'vegansk' | 'glutenfri' | 'laktosfri' | 'allergener' | 'spar'>): Kostinfo {
-  return { vegetarisk: v.vegetarisk, vegansk: v.vegansk, glutenfri: v.glutenfri, laktosfri: v.laktosfri, allergener: v.allergener, spar: v.spar }
+export function kostinfoForVara(v: Pick<Varukatalogvara, 'vegetarisk' | 'vegansk' | 'glutenfri' | 'laktosfri' | 'allergener' | 'spar' | 'fler_allergener'>): Kostinfo {
+  return { vegetarisk: v.vegetarisk, vegansk: v.vegansk, glutenfri: v.glutenfri, laktosfri: v.laktosfri, allergener: v.allergener, spar: v.spar, fler_allergener: v.fler_allergener }
 }
 
 

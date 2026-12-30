@@ -3,15 +3,15 @@ import { supabase } from '@/lib/supabase'
 import type { Kostbehov } from '@/lib/typer'
 
 /** Kostbehoven på ens profil, som följer med in i varje tur. Bara man själv når raden. */
-export type Profilkost = Pick<Kostbehov, 'vegetarisk' | 'vegansk' | 'utan' | 'samtycke_tid'>
-export type Kostval = Pick<Kostbehov, 'vegetarisk' | 'vegansk' | 'utan'>
+export type Profilkost = Pick<Kostbehov, 'vegetarisk' | 'vegansk' | 'utan' | 'annat' | 'samtycke_tid'>
+export type Kostval = Pick<Kostbehov, 'vegetarisk' | 'vegansk' | 'utan' | 'annat'>
 
 type Lage = { lage: 'laddar' } | { lage: 'fel' } | { lage: 'klar'; profil: Profilkost | null; dold: boolean }
 
 async function hamtaProfilkost(anvandarId: string, deltagareId: string | null): Promise<Lage> {
   if (!supabase || !anvandarId) return { lage: 'fel' }
   const [profil, dold] = await Promise.all([
-    supabase.from('profilkostbehov').select('vegetarisk, vegansk, utan, samtycke_tid').eq('user_id', anvandarId).maybeSingle(),
+    supabase.from('profilkostbehov').select('vegetarisk, vegansk, utan, annat, samtycke_tid').eq('user_id', anvandarId).maybeSingle(),
     deltagareId ? supabase.from('profilkost_dold').select('deltagare_id').eq('deltagare_id', deltagareId) : Promise.resolve({ data: [], error: null }),
   ])
   if (profil.error || dold.error) return { lage: 'fel' }
