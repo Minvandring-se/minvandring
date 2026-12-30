@@ -1,5 +1,6 @@
 import { Check, ChevronDown, ChevronLeft, Plus } from 'lucide-react'
 import { Kategoriikon } from '@/moduler/utrustning/komponenter/Kategoriikon'
+import { Sidflikar } from '@/components/app/Sidflikar'
 import { Katalogbild } from '@/components/app/Katalogbild'
 import { useEffect, useId, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
@@ -227,6 +228,7 @@ export function Utrustningskatalog() {
 
   return (
     <div className="space-y-6">
+      <Sidflikar sida="forrad" />
       <Sokruta
         rubrik="Vad letar du efter?"
         rad={antal ? `Sök bland ${antal.toLocaleString('sv-SE')} produkter och se vad de väger.` : null}

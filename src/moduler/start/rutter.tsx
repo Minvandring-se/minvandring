@@ -11,7 +11,7 @@ const Hem = lazy(() => import('./sidor/Hem').then((m) => ({ default: m.Hem })))
 const HittaVandring = lazy(() => import('./sidor/HittaVandring').then((m) => ({ default: m.HittaVandring })))
 const PlaneradSida = lazy(() => import('./sidor/PlaneradSida').then((m) => ({ default: m.PlaneradSida })))
 
-/** Sidorna i menyn som inte är byggda än. De visar vad sidan blir, med "Kommer snart". */
+/** Sidorna som inte är byggda än och inte står i menyn. De visar vad sidan blir, med "Kommer snart". */
 const PLANERADE = ['dagbok', 'statistik'] as const
 
 /** Sidorna utan inloggning. */

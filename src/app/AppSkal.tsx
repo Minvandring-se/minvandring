@@ -25,7 +25,7 @@ const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visi
 
 /**
  * Ramen för de inloggade sidorna. På dator sidomenyn (Sidomeny), som ligger kvar när man scrollar.
- * I mobil ett kompakt sidhuvud, sidfoten längst ner på sidan och bottenmenyn (Bottenmeny) med fem flikar.
+ * I mobil ett kompakt sidhuvud, sidfoten längst ner på sidan och bottenmenyn (Bottenmeny) med samma fem sidor.
  */
 export function AppSkal() {
   const session = useSession()

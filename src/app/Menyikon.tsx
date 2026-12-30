@@ -1,20 +1,17 @@
-import { NotebookPen, Settings, type LucideIcon } from 'lucide-react'
+import { Settings, type LucideIcon } from 'lucide-react'
 import { Ikon, type IkonNamn } from '@/components/ikoner/Ikon'
 import type { Sida } from '@/lib/meny'
 
 /**
  * Ikonen för varje sida i menyn, samma i sidomenyn och i mobilens meny: MinVandrings egna ikoner, och Lucide för de
- * sidor som inte har någon egen (Kom ihåg, Inställningar och Profil).
+ * sidor som inte har någon egen (Inställningar).
  */
 const MENYIKON: Record<Sida, IkonNamn | LucideIcon> = {
   hem: 'hem',
   turer: 'mina-turer',
   matplanering: 'matplanering',
-  packlistor: 'packlistor',
   forrad: 'mitt-forrad',
-  utrustning: 'utrustningskatalog',
   dagbok: 'dagbok',
-  'kom-ihag': NotebookPen,
   statistik: 'statistik',
   vanner: 'vandringskompisar',
   installningar: Settings,

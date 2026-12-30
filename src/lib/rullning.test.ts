@@ -19,14 +19,12 @@ describe('rullmal', () => {
 })
 
 describe('sammaSidaKvar', () => {
-  const inget = { blad: false, panel: false }
   it('låter sidan ligga kvar när en detaljvy öppnas eller stängs på samma sida', () => {
-    expect(sammaSidaKvar(true, { blad: false, panel: true }, inget)).toBe(true)
-    expect(sammaSidaKvar(true, inget, { blad: false, panel: true })).toBe(true)
-    expect(sammaSidaKvar(true, { blad: true, panel: false }, inget)).toBe(true)
+    expect(sammaSidaKvar(true, true, false)).toBe(true)
+    expect(sammaSidaKvar(true, false, true)).toBe(true)
   })
-  it('rullar som vanligt till en annan sida, och utan blad eller detaljvy', () => {
-    expect(sammaSidaKvar(false, { blad: false, panel: true }, inget)).toBe(false)
-    expect(sammaSidaKvar(true, inget, inget)).toBe(false)
+  it('rullar som vanligt till en annan sida, och utan detaljvy', () => {
+    expect(sammaSidaKvar(false, true, false)).toBe(false)
+    expect(sammaSidaKvar(true, false, false)).toBe(false)
   })
 })

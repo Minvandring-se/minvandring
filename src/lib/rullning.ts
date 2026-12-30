@@ -14,9 +14,9 @@ export function rullmal(typ: Navigering, harHash: boolean, sparat: number | unde
 }
 
 /**
- * Ligger sidan kvar vid bytet? Ja när sökvägen är densamma och ett blad i mobilmenyn eller en detaljvy (?pase=,
- * ?produkt=, ?recept=) öppnas, byts eller stängs. Då ska sidan bakom stå där den stod.
+ * Ligger sidan kvar vid bytet? Ja när sökvägen är densamma och en detaljvy (?pase=, ?produkt=, ?recept=) öppnas, byts
+ * eller stängs. Då ska sidan bakom stå där den stod.
  */
-export function sammaSidaKvar(sammaSokvag: boolean, nu: { blad: boolean; panel: boolean }, forut: { blad: boolean; panel: boolean }): boolean {
-  return sammaSokvag && (nu.blad || forut.blad || nu.panel || forut.panel)
+export function sammaSidaKvar(sammaSokvag: boolean, panelNu: boolean, panelForut: boolean): boolean {
+  return sammaSokvag && (panelNu || panelForut)
 }

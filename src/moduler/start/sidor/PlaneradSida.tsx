@@ -13,16 +13,16 @@ const EXEMPEL: Partial<Record<Sida, ReactNode>> = {
 }
 
 /**
- * En sida i menyn som inte är byggd än: rubriken, etiketten "Kommer snart", en mening om vad sidan blir och ett exempel
+ * En sida som inte är byggd än och därför inte står i menyn: rubriken, etiketten "Kommer snart", en mening om vad sidan blir och ett exempel
  * på hur den kommer att se ut. Exemplet går inte att trycka på, och skärmläsare får bara meningen.
  */
 export function PlaneradSida({ sida }: { sida: Sida }) {
-  const { namn, rubrik = namn, blir } = SIDOR[sida]
-  useSidtitel(rubrik)
+  const { namn, blir } = SIDOR[sida]
+  useSidtitel(namn)
   const exempel = EXEMPEL[sida]
   return (
     <div className="space-y-6">
-      <SidRubrik rubrik={rubrik} etikett={<KommerSnartEtikett />} text={blir} />
+      <SidRubrik rubrik={namn} etikett={<KommerSnartEtikett />} text={blir} />
       {exempel && (
         <div className="space-y-3">
           <p className="text-sm font-medium text-muted-foreground">Så här kan det se ut. Exemplet är påhittat.</p>
