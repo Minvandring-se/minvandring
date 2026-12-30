@@ -10,7 +10,7 @@ Turen själv: Mina turer, att skapa en tur, turens ram med flikarna, översikten
 
 ## Tabeller och funktioner i databasen
 
-`turer`, `deltagare` (med `roll`), `etapper`, `uppgifter`, `anteckningar` och `inbjudningar`. Funktionerna `ga_med`, `inbjudan`, `inbjudan_forhandsvy` (den enda som `anon` når), `ny_inbjudningskod` och `bocka_uppgift`. Behörigheten bygger på `ar_medlem`, `kan_andra` och `ar_agare`.
+`turer`, `deltagare` (med `roll`), `etapper`, `uppgifter`, `omrostningar` (med `omrostningsalternativ` och `omrostningssvar`, bara i databasen än), `anteckningar` och `inbjudningar`. Funktionerna `ga_med`, `inbjudan`, `inbjudan_forhandsvy` (den enda som `anon` når), `ny_inbjudningskod` och `bocka_uppgift`. Behörigheten bygger på `ar_medlem`, `kan_andra` och `ar_agare`.
 
 ## Det viktigaste
 
