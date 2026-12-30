@@ -210,6 +210,7 @@ Det som är öppet och det som är filtrerat står i adressen, så att bakåtkna
 - **Ny tur:** `?ny=1` öppnar Ny tur där man står (Hem, sidomenyn, Mina turer och Ny tur med gruppen på Vänner, som också lägger till `?grupp=`). Rutan är en `Panel` med `mitten` och `stor` (från lg lika bred som recepten och så hög som innehållet, utan bild), med namnet, platsen, datumen eller antalet dagar och vännerna i innehållet och Skapa tur i foten, och öppnas och stängs med `useNyTur`, som bygger på `useDetaljParam`. Bakåtknappen, Esc och krysset stänger den och man står kvar.
 - **Ändra turen:** `?andra=1` (Ändra i turens huvud) och `?datum=1` (Välj datum i Nästa steg, bara avresa, hemkomst och vandringsdagar) öppnar `AndraTurPanel`, en `Panel` med `mitten` och `liten` (smal och så hög som innehållet) med Spara i foten, där man står i turen. Öppnas och stängs med `useDetaljParam`.
 - **Omröstningar på turens översikt:** `?omrostning=ny` (`NyOmrostningPanel`) och `?anvand=` (alternativets id, Välj datum med omröstningens datum ifyllda), båda med `useDetaljParam`.
+- **Efter turen på turens översikt:** `?efterat=1` (`EfterTurenPanel`, de tre frågorna), med `useDetaljParam`. Hem länkar dit med `efteratAdress`.
 - **Övrigt:** `?tur=` väljer turen när ett recept ska läggas i en tur och `?vidare=` är sidan efter inloggning.
 - En ny parameter läggs till här.
 

@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import { Laddfel } from '@/components/app/Laddfel'
 import { DetaljLank } from '@/components/app/DetaljLank'
 import { Skelett } from '@/components/app/Laddar'
-import { NastaTurKort, useNyTur } from '@/moduler/turer'
+import { efteratAdress, EfterTurenKort, NastaTurKort, useNyTur } from '@/moduler/turer'
 import { Ikon, type IkonNamn } from '@/components/ikoner/Ikon'
 import { Button } from '@/components/ui/button'
 import { KommerSnartEtikett } from '@/components/ui/kommerSnart'
@@ -39,6 +39,7 @@ export function HemVy({
   attgora,
   inspiration,
   vanlank,
+  efterTuren = null,
 }: {
   namn: string
   idag: string
@@ -48,11 +49,25 @@ export function HemVy({
   inspiration: Inspiration
   /** Ens vänlänk, eller null medan den hämtas eller om den inte gick att hämta. Då visas bara länken till Vänner. */
   vanlank: Vanlank | null
+  /** Turen som nyss tog slut, när man inte har svarat på de tre frågorna. */
+  efterTuren?: { id: string; namn: string; inteNu: () => void } | null
 }) {
   const utanTurer = Array.isArray(turer) && turer.length === 0
   return (
     <div className="space-y-6">
       <Valkomstband namn={namn} idag={idag} nasta={nasta} />
+
+      {efterTuren && (
+        <EfterTurenKort
+          namn={efterTuren.namn}
+          onInteNu={efterTuren.inteNu}
+          knapp={
+            <Link to={efteratAdress(efterTuren.id)} className={knappStil()}>
+              Svara på frågorna
+            </Link>
+          }
+        />
+      )}
 
       {/* I samma form som korten som kommer, så att det längre ner inte knuffas ner när turerna är hämtade. */}
       {turer === null && (

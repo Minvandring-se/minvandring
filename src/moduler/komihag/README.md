@@ -15,3 +15,5 @@ Kom ihåg till nästa vandring: personliga lärdomar med ett ämne och, om man v
 - `logik/lardomar.ts`: ämnena (`AMNEN`, samma som checken i databasen), `delaUpp` och `franText`.
 - `hookar/useLardomar.ts`: hämtar och sparar.
 - `komponenter/LardomFormular.tsx` och `komponenter/Lardomsrad.tsx`: formuläret och raden, som också används i turen.
+- `komponenter/LardomarFran.tsx`: lärdomarna i vissa ämnen, överst på turens Packning och Mat.
+- Svaren på de tre frågorna efter turen är också lärdomar (`logik/efterTuren.ts` i turer).

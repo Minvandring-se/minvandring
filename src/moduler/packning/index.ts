@@ -9,7 +9,7 @@ export type { Packlista } from './hookar/usePacklista'
 export { laggTillMallrader, skapaMall, usePackmallar } from './hookar/usePackmallar'
 // Används av start, turer, utrustning.
 export { nyaRader } from './logik/behov'
-export { packat, statusKarta, utanBarare, viktrader } from './logik/packlista'
+export { attPacka, packat, statusKarta, statusnyckel, tyngstForst, utanBarare, viktrader } from './logik/packlista'
 export type { Bars } from './logik/packlista'
 // Används av utrustning.
 export { MALLNAMN_MAX, mallraderFranForrad, sakerText, tolkaMallnamn } from './logik/packmallar'
