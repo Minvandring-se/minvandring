@@ -1,26 +1,14 @@
-import { Check, ChevronRight } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { useId } from 'react'
 import { Ikon } from '@/components/ikoner/Ikon'
 import { MALTIDSIKON } from '@/moduler/mat/komponenter/maltidsikon'
 import { Maltidsruta, type Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
 import { MALTIDER, type Matdag } from '@/moduler/mat/logik/mat'
-import { dagsstatus, kortDatum, tomDag, tomTur } from '@/moduler/mat/logik/matsedel'
+import { kortDatum } from '@/moduler/mat/logik/matsedel'
 import type { Maltid } from '@/lib/typer'
 import { cn } from '@/lib/utils'
 
-const KOLUMNER = 'grid grid-cols-[5.5rem_repeat(4,minmax(0,1fr))] gap-2.5'
-
-/** Statusen för en dag: en bock och "Alla har mat", eller en rostprick och det som saknas. Reservdagar och dagar utan någon rätt har ingen. */
-export function Dagsstatus({ dag, data }: { dag: Matdag; data: Matsedelsdata }) {
-  if (dag.reserv || tomTur(data) || tomDag(dag, data)) return null
-  const { klar, text } = dagsstatus(dag, data)
-  return (
-    <p className={cn('flex items-center gap-1.5 text-xs font-medium', klar ? 'text-primary' : 'text-accent-strong')}>
-      {klar ? <Check className="size-3.5 shrink-0" aria-hidden /> : <span aria-hidden className="size-2 shrink-0 rounded-full bg-accent" />}
-      {text}
-    </p>
-  )
-}
+const KOLUMNER = 'grid grid-cols-[5.5rem_repeat(4,minmax(0,1fr))] gap-1.5'
 
 /** Matsedeln på dator: en rad per dag och en kolumn per måltid. */
 export function Matrutnat({
@@ -43,18 +31,19 @@ export function Matrutnat({
   /** Öppnar hela dagen i den stora vyn. */
   onDagen?: (dag: Matdag) => void
   onOppna: (dag: Matdag, maltid: Maltid) => void
-  /** Plusset i rutans hörn. */
+  /** En tom ruta: lägg till direkt. */
   onSnabbLagg?: (dag: Matdag, maltid: Maltid) => void
 }) {
   const id = useId()
   return (
-    <div className="space-y-3">
+    // Hela matsedeln är en yta med en linje mellan dagarna. Reservdagarna ligger redan i sin egen ruta.
+    <div className={cn('divide-y divide-border', rubriker && 'rounded-ruta border border-border bg-card px-3')}>
       {rubriker && (
         // Varje ruta säger själv vilken måltid den är, så rubrikerna är bara för ögat.
-        <div className={cn(KOLUMNER, 'items-center')}>
+        <div className={cn(KOLUMNER, 'items-center py-3')}>
           <span />
           {MALTIDER.map(({ nyckel, etikett }) => (
-            <span key={nyckel} aria-hidden className="flex items-center gap-2 px-1 text-sm font-medium">
+            <span key={nyckel} aria-hidden className="flex items-center gap-2 px-3 text-sm text-muted-foreground">
               <Ikon namn={MALTIDSIKON[nyckel]} className="text-primary" />
               {etikett}
             </span>
@@ -62,11 +51,11 @@ export function Matrutnat({
         </div>
       )}
       {dagar.map((dag) => (
-        <section key={dag.dag} aria-labelledby={`${id}-${dag.dag}`} className={KOLUMNER}>
+        <section key={dag.dag} aria-labelledby={`${id}-${dag.dag}`} className={cn(KOLUMNER, 'py-1.5')}>
           {/* En reservdag har ett mörkt skifferband bakom dagnamnet, så att raden syns som reserv. */}
           <div
             className={cn(
-              'flex flex-col justify-center gap-1 self-stretch border-l-4 py-1 pl-2.5',
+              'flex flex-col justify-center self-stretch border-l-4 py-1 pl-2.5',
               oppen?.dag.dag === dag.dag ? 'border-primary' : 'border-transparent',
               dag.reserv && 'rounded-ruta bg-reserv pr-1.5 text-reserv-foreground',
             )}
@@ -84,7 +73,8 @@ export function Matrutnat({
                   )}
                 >
                   <Dagnamn dag={dag} />
-                  <ChevronRight className={cn('size-4 shrink-0 transition-transform group-hover:translate-x-0.5', dag.reserv ? 'text-reserv-muted' : 'text-muted-foreground group-hover:text-primary-hover')} aria-hidden />
+                  {/* Reserv 1 fyller hela den smala kolumnen, så där får pilen inte plats. */}
+                  {!dag.reserv && <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary-hover" aria-hidden />}
                   {/* "Visa dagen" syns som tips vid hovring och läses alltid av skärmläsare. */}
                   <span className="sr-only">, visa dagen</span>
                 </button>
@@ -93,7 +83,6 @@ export function Matrutnat({
               )}
             </h2>
             {datum(dag) && <p className="-mt-1.5 text-xs text-muted-foreground first-letter:uppercase">{kortDatum(datum(dag)!)}</p>}
-            <Dagsstatus dag={dag} data={data} />
           </div>
           {MALTIDER.map(({ nyckel }) => (
             <Maltidsruta

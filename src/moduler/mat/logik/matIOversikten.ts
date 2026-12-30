@@ -1,5 +1,5 @@
 // Maten på turens översikt: en rad per dag med vad det blir, och dagarna utan mat ihopslagna. Rena funktioner utan databas.
-import { atsAnnanstans, dagssummor, HUVUDMALTIDER, type Matdag, type Matdata } from './mat'
+import { atsAnnanstans, HUVUDMALTIDER, type Matdag, type Matdata } from './mat'
 import { kortnamn, saknarMat } from './matsedel'
 import type { Maltid, Matatare, Matprodukt } from '@/lib/typer'
 
@@ -14,7 +14,7 @@ export interface Oversiktsmaltid {
 }
 
 export type Oversiktsrad =
-  | { typ: 'dag'; dag: Matdag; maltider: Oversiktsmaltid[]; kcal: number; minst: boolean }
+  | { typ: 'dag'; dag: Matdag; maltider: Oversiktsmaltid[] }
   /** Vandringsdagar i följd utan någon rätt. */
   | { typ: 'tomma'; dagar: Matdag[] }
 
@@ -25,13 +25,13 @@ export type Oversiktsrad =
 export function matIOversikten(data: Matdata & { pasar: ReadonlyMap<string, Matprodukt>; atare: readonly Matatare[] }, dagar: readonly Matdag[], personer: readonly string[]): Oversiktsrad[] {
   const ratter = new Map(data.ratter.map((r) => [r.id, r]))
   const ut: Oversiktsrad[] = []
-  for (const s of dagssummor(data, dagar, personer)) {
-    const dagens = data.maltider.filter((m) => m.dag === s.dag.dag && ratter.has(m.ratt_id))
+  for (const dag of dagar) {
+    const dagens = data.maltider.filter((m) => m.dag === dag.dag && ratter.has(m.ratt_id))
     if (dagens.length === 0) {
-      if (s.dag.reserv) continue
+      if (dag.reserv) continue
       const sist = ut.at(-1)
-      if (sist?.typ === 'tomma') sist.dagar.push(s.dag)
-      else ut.push({ typ: 'tomma', dagar: [s.dag] })
+      if (sist?.typ === 'tomma') sist.dagar.push(dag)
+      else ut.push({ typ: 'tomma', dagar: [dag] })
       continue
     }
     const maltider = HUVUDMALTIDER.map((maltid): Oversiktsmaltid => {
@@ -44,7 +44,7 @@ export function matIOversikten(data: Matdata & { pasar: ReadonlyMap<string, Matp
         annanstans: olika.length > 0 && olika.every(atsAnnanstans),
       }
     })
-    ut.push({ typ: 'dag', dag: s.dag, maltider, kcal: s.naring.kcal, minst: s.naring.ofullstandig || (!s.dag.reserv && s.saknas.length > 0) })
+    ut.push({ typ: 'dag', dag, maltider })
   }
   return ut
 }

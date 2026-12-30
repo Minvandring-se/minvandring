@@ -74,7 +74,7 @@ export function HelaTuren({
           <div role="group" aria-label="Lägg till något vanligt" className="flex flex-wrap gap-2 px-4 pt-1 pr-14 pb-4">
             {SNABBVAL.map((s) => (
               <Button key={s.namn} variant="outline" onClick={() => onLaggTill(s)}>
-                <Plus className="size-4 text-hjortron-ikon" aria-hidden />
+                <Plus className="size-4 text-muted-foreground" aria-hidden />
                 {s.namn}
               </Button>
             ))}
