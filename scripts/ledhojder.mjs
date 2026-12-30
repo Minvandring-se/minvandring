@@ -4,6 +4,8 @@
 //   npm run ledhojder -- skriv <mapp>      läser <mapp>/hojder.json och nathojder.json och skriver public/osm/hojd/
 //                                          och public/osm/nat/
 //
+// Med nya sist görs bara de leder som saknar höjder, och de andra filerna står kvar. Kör då terrang.py <mapp> leder.
+//
 // Vägen räknas av samma ledvag() som appen använder, så att höjderna hamnar rätt på linjen. Hela arbetsgången och
 // licenserna står i docs/kartlager.md. Kör om efter npm run kartlager.
 import fs from 'node:fs'
@@ -13,7 +15,8 @@ import { createServer } from 'vite'
 
 const rot = path.resolve(import.meta.dirname, '..')
 const osm = path.join(rot, 'public', 'osm')
-const [steg, mapp] = process.argv.slice(2)
+const [steg, mapp, vilka] = process.argv.slice(2)
+const baraNya = vilka === 'nya'
 if (!['punkter', 'skriv'].includes(steg) || !mapp) throw new Error('Ange punkter eller skriv, och en mapp: npm run ledhojder -- punkter C:\\Users\\namn\\terrang')
 const KALLA =
   'Lederna © OpenStreetMap-bidragsgivarna. Höjder: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved'
@@ -37,10 +40,12 @@ try {
       const filer = l.rutor.map((r) => ({ ruta: r, fil: ruta(r) }))
       for (const { fil } of filer) for (const del of delarAvLed(fil, l.namn)) for (const [lng, lat] of del) narhet.add(`${lng.toFixed(2)},${lat.toFixed(2)}`)
       const vag = ledvag(filer, l.namn)
+      const fil = path.join(osm, 'hojd', hojdfil(l.namn))
+      if (baraNya && vag && fs.existsSync(fil) && Math.abs(las(fil).langd - vag.langd) < 0.05) continue
       if (vag) ut.push({ led: l.namn, langd: vag.langd, punkter: punkterVarje(vag.linje, vag.km, 0.05) })
     }
     // Alla bitar i kartans rutor, i filernas ordning. Skriv läser dem i samma ordning.
-    const nat = allaRutor.flatMap((r) =>
+    const nat = (baraNya ? [] : allaRutor).flatMap((r) =>
       ruta(r).linjer.flatMap(([, delar]) =>
         delar.map((d) => {
           const linje = packaUppLinje(d)
@@ -52,7 +57,7 @@ try {
     fs.writeFileSync(path.join(mapp, 'punkter.json'), JSON.stringify({ nat, leder: ut, narhet: [...narhet].map((p) => p.split(',').map(Number)) }))
     console.log(`${ut.length} leder av ${leder.length} går att dela på dagar och får höjder. ${nat.length} bitar i ${allaRutor.length} rutor.`)
   } else {
-    skrivNat(las(path.join(mapp, 'nathojder.json')))
+    if (!baraNya) skrivNat(las(path.join(mapp, 'nathojder.json')))
     // Med nat sist i terrang.py görs bara nätet, och då står ledernas filer kvar.
     if (fs.existsSync(path.join(mapp, 'hojder.json'))) skrivLeder()
   }
@@ -85,12 +90,12 @@ try {
 
   function skrivLeder() {
     const hojder = las(path.join(mapp, 'hojder.json'))
-    if (hojder.length < 100) throw new Error(`För lite data: ${hojder.length} leder. Inget skrevs.`)
+    if (!baraNya && hojder.length < 100) throw new Error(`För lite data: ${hojder.length} leder. Inget skrevs.`)
     const filer = new Set(hojder.map((h) => hojdfil(h.led)))
     if (filer.size !== hojder.length) throw new Error('Två leder får samma filnamn.')
     const ut = path.join(osm, 'hojd')
-    fs.rmSync(ut, { recursive: true, force: true })
-    fs.mkdirSync(ut)
+    if (!baraNya) fs.rmSync(ut, { recursive: true, force: true })
+    fs.mkdirSync(ut, { recursive: true })
     let byte = 0
     let gzip = 0
     for (const h of hojder) {

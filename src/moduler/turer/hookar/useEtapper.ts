@@ -36,21 +36,19 @@ export function useEtapper(turId: string): { lage: Etapplage; laddaOm: () => Pro
  * Sparar dagens etapp, ny eller ändrad. Bara fälten i varden sparas (etappandring), så att det någon annan har ändrat på
  * samma dag står kvar. Ger true när det gick.
  */
-export async function sparaEtapp(turId: string, dag: number, varden: Partial<Etappvarden>): Promise<boolean> {
+export async function sparaEtapp(turId: string, dag: number, varden: Partial<Etappvarden> & { led?: string | null }): Promise<boolean> {
   if (!supabase) return false
   const { error } = await supabase.from('etapper').upsert({ tur_id: turId, dag, ...varden }, { onConflict: 'tur_id,dag' })
   return !error
 }
 
 /**
- * Sparar dagens linje på kartan, eller tar bort den med null. Med km sätts också etappens kilometer. Rör inga andra
+ * Sparar dagens linje på kartan, eller tar bort den med null. varden är det som också ska ändras: kilometrarna och platserna. Rör inga andra
  * fält, så en ny dag får bara linjen.
  */
-export async function sparaLinje(turId: string, dag: number, linje: [number, number][] | null, km?: number): Promise<boolean> {
+export async function sparaLinje(turId: string, dag: number, linje: [number, number][] | null, varden: { km?: number; fran?: string; till?: string } = {}): Promise<boolean> {
   if (!supabase) return false
-  const rad: { tur_id: string; dag: number; linje: [number, number][] | null; km?: number } = { tur_id: turId, dag, linje }
-  if (km !== undefined) rad.km = km
-  const { error } = await supabase.from('etapper').upsert(rad, { onConflict: 'tur_id,dag' })
+  const { error } = await supabase.from('etapper').upsert({ tur_id: turId, dag, linje, ...varden }, { onConflict: 'tur_id,dag' })
   return !error
 }
 
@@ -76,6 +74,14 @@ export async function sparaTurplatser(turId: string, andringar: Partial<Pick<Tur
   if (!supabase) return null
   const { data, error } = await supabase.from('turer').update(andringar).eq('id', turId).select().single()
   return error ? null : (data as Tur)
+}
+
+/** Tar bort etapperna för flera dagar. Ger true när det gick. */
+export async function taBortDagar(turId: string, dagar: readonly number[]): Promise<boolean> {
+  if (dagar.length === 0) return true
+  if (!supabase) return false
+  const { error } = await supabase.from('etapper').delete().eq('tur_id', turId).in('dag', [...dagar])
+  return !error
 }
 
 /** Tar bort en dags etapp. Ger true när det gick. */

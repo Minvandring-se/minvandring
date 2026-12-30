@@ -74,6 +74,12 @@ export default defineConfig({
   resolve: {
     alias: { '@': path.resolve(import.meta.dirname, './src') },
   },
+  server: {
+    // Samma väg till höjdrutorna som i vercel.json.
+    proxy: {
+      '/hojdrutor': { target: 'https://s3.amazonaws.com', changeOrigin: true, rewrite: (vag) => vag.replace(/^\/hojdrutor/, '/elevation-tiles-prod/terrarium') },
+    },
+  },
   test: {
     // Databastesterna kör alla migreringar i minnet före testerna. Det tar längre än standardgränsen 10 s på en långsam dator.
     hookTimeout: 120_000,

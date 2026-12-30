@@ -84,9 +84,14 @@ export function utanBokning(plats: string | null | undefined): boolean {
   return !!plats && UTAN_BOKNING.test(plats.trim())
 }
 
+/** Där de flesta börjar en runda. Annars föreslås det första stället på kartan. */
+export const BORJAR_I: Record<string, string> = { Jämtlandstriangeln: 'Storulvån' }
+
+const JAMTLAND = { namn: 'STF', adress: 'https://www.swedishtouristassociation.com/trails/trail-jamtland-triangle/' }
+
 /**
  * Texter om sträckor som inte följer någon av lederna i LEDFAKTA hela vägen, mellan platsernas korta namn. Skrivna av
- * oss efter Länsstyrelsen Norrbottens beskrivningar på Naturkartan, kontrollerade 2026-12-29.
+ * oss efter källan i lasMer, kontrollerade 2026-12-29 och 2026-12-30.
  */
 export const STUGTEXTER: readonly { fran: string; till: string; text: string; lasMer: { namn: string; adress: string } }[] = [
   {
@@ -100,6 +105,24 @@ export const STUGTEXTER: readonly { fran: string; till: string; text: string; la
     till: 'Vaisaluokta',
     text: 'Mest lättgånget över hedar och gräsmarker, med steniga bitar och spång vid sjöarna Gårssåjávrre och Guossjájávrre. Högst är ni på drygt 800 meter, där snön kan ligga kvar in på sommaren. På sommaren går det båt mellan Vaisaluokta och Ritsem.',
     lasMer: { namn: 'Naturkartan', adress: 'https://naturkartan.se/sv/norrbottenslan/vandringsled-bd55-mellan-vaisaluokta-och-kutjaurestugan' },
+  },
+  {
+    fran: 'Storulvån',
+    till: 'Sylarna',
+    text: 'Björkskog och en hängbro över Lill-Ulvån närmast Storulvån, sedan kalfjäll. Lutningen är jämn, med Storulvån lägst. Rastskyddet Spåjme ligger ungefär halvvägs.',
+    lasMer: JAMTLAND,
+  },
+  {
+    fran: 'Sylarna',
+    till: 'Blåhammaren',
+    text: 'Den längsta sträckan. Leden går ner till ån Enan och är sedan kuperad, stenig på sina ställen och utsatt för vind. Rastskyddet Enkälen ligger ungefär halvvägs. Vid högt vatten kan man behöva vada en bäck 4 km från Blåhammaren.',
+    lasMer: JAMTLAND,
+  },
+  {
+    fran: 'Blåhammaren',
+    till: 'Storulvån',
+    text: 'Högst uppe vid Blåhammaren, med lätta fjällhedar och björkskog närmast Storulvån. En bäck måste vadas. Rastskyddet Ulvåtjärn ligger ungefär halvvägs.',
+    lasMer: JAMTLAND,
   },
 ]
 

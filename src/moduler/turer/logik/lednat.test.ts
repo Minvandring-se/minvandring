@@ -84,6 +84,6 @@ describe('dagar som lämnar sin led', () => {
   it('märks i ledens egna linjer som gissade', () => {
     const [d6, d7] = ledlinjerForDagar(plan, [dag(6, 'Stáloluokta', 'Låddejåhkå', 23, 'Padjelantaleden'), dag(7, 'Låddejåhkå', 'Kutjaure', 17, 'Padjelantaleden')])
     expect(d6.gissad).toBeUndefined()
-    expect(d7.gissad).toBe(true)
+    expect(d7.gissad).toBe('km')
   })
 })

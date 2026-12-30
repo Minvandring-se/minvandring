@@ -1,6 +1,6 @@
 // Ändra en planerad tur i etappvyn: byta stugan där en dag slutar, med vägen dit och vidare, och vända hela turen.
 // Rena funktioner utan karta och databas.
-import { arPlanerad, kmFran, MAX_KM, MAX_NOTERING, MAX_TEXT, type Etappdag } from '@/moduler/turer/logik/etapper'
+import { arPlanerad, arVila, kmFran, MAX_KM, MAX_NOTERING, MAX_TEXT, type Etappdag } from '@/moduler/turer/logik/etapper'
 import { avstandKm, type Dagslinje, type Punkt } from '@/moduler/turer/logik/karta'
 import { avstandFran, platsMedNamn, platsVid, vagMellan, type Nat, type Natplats, type Vag } from '@/moduler/turer/logik/lednat'
 import type { Etapp, Tur } from '@/lib/typer'
@@ -29,16 +29,26 @@ export interface Bytesval {
   val: Stugval[]
 }
 
-/** Nästa dag, om den har något ifyllt. */
+/** Dagarna man stannar kvar där dagen slutar, direkt efter den. */
+export function vilodagarEfter(dagar: readonly Etappdag[], dag: number): Etappdag[] {
+  const ut: Etappdag[] = []
+  for (let n = dag + 1; ; n++) {
+    const d = dagar.find((d) => d.dag === n)
+    if (!d || d.efterTuren || !arVila(d.etapp)) return ut
+    ut.push(d)
+  }
+}
+
+/** Nästa dag man går, om den har något ifyllt. Dagar man stannar kvar räknas inte. */
 export function nastaDag(dagar: readonly Etappdag[], dag: number): Etappdag | null {
-  const d = dagar.find((d) => d.dag === dag + 1)
+  const d = dagar.find((d) => d.dag === dag + 1 + vilodagarEfter(dagar, dag).length)
   return d && !d.efterTuren && arPlanerad(d.etapp) ? d : null
 }
 
 /** Om dagens slut går att byta: dagen finns på kartan och varken den eller nästa dag är ritad för hand. */
 export function garAttByta(dagar: readonly Etappdag[], linjer: readonly Dagslinje[], dag: number): boolean {
   const d = dagar.find((d) => d.dag === dag)
-  return !!d?.etapp?.till && !d.efterTuren && !d.etapp.linje && !nastaDag(dagar, dag)?.etapp?.linje && linjer.some((l) => l.dag.dag === dag)
+  return !!d?.etapp?.till && !d.efterTuren && !arVila(d.etapp) && !d.etapp.linje && !nastaDag(dagar, dag)?.etapp?.linje && linjer.some((l) => l.dag.dag === dag)
 }
 
 function platsFor(nat: Nat, namn: string | null | undefined, punkt: Punkt): Natplats {
@@ -83,32 +93,32 @@ function vand(vag: Vag | null): Vag | null {
   }
 }
 
-function rad(e: Etapp): Bytesrad {
+export function bytesrad(e: Etapp): Bytesrad {
   const { dag, fran, till, natt, boende, bokad, notering, linje, led } = e
   return { dag, fran, till, natt, boende, bokad, notering, linje, led, km: kmFran(e.km) }
 }
 
-const tom = (dag: number): Bytesrad => ({ dag, fran: null, till: null, natt: null, boende: null, bokad: false, notering: null, linje: null, led: null, km: null })
+export const tomRad = (dag: number): Bytesrad => ({ dag, fran: null, till: null, natt: null, boende: null, bokad: false, notering: null, linje: null, led: null, km: null })
 
 /** Raderna som de är nu, för att kunna ångra. */
 export function raderNu(dagar: readonly Etappdag[], rader: readonly Bytesrad[]): Bytesrad[] {
   return rader.map((r) => {
     const e = dagar.find((d) => d.dag === r.dag)?.etapp
-    return e ? rad(e) : tom(r.dag)
+    return e ? bytesrad(e) : tomRad(r.dag)
   })
 }
 
 /** Km i etappen: en decimal och aldrig mer än databasen tar emot. */
-const etappkm = (vag: Vag | null | undefined) => (vag && vag.langd >= 0.05 ? Math.min(MAX_KM, Math.round(vag.langd * 10) / 10) : null)
+export const etappkm = (vag: Vag | null | undefined) => (vag && vag.langd >= 0.05 ? Math.min(MAX_KM, Math.round(vag.langd * 10) / 10) : null)
 
 /** Leden som sparas på dagen: den man går längst på av dem som går att söka på, helst en som turen redan följer. */
-function ledFor(vag: Vag | null | undefined, kanda: ReadonlySet<string>, turens: string | null): string | null {
+export function ledFor(vag: Vag | null | undefined, kanda: ReadonlySet<string>, turens: string | null): string | null {
   if (!vag) return null
   return vag.leder.find((l) => kanda.has(l)) ?? turens
 }
 
 /** Anteckningen efter bytet: egna ord står kvar, och texter om båtar kommer från den nya vägen. */
-function nyNotering(nat: Nat, notering: string | null, vag: Vag | null | undefined): string | null {
+export function nyNotering(nat: Nat, notering: string | null, vag: Vag | null | undefined): string | null {
   const texter = nat.planer.flatMap((p) => p.hinder.map((h) => h.text))
   if (notering && texter.reduce((t, h) => t.replaceAll(h, ''), notering).trim() !== '') return notering
   return vag && vag.hinder.length > 0 ? vag.hinder.map((h) => h.text).join(' ').slice(0, MAX_NOTERING) : null
@@ -121,7 +131,7 @@ export function bytesrader(nat: Nat, dagar: readonly Etappdag[], dag: number, va
   const ort = val.plats.ort.slice(0, MAX_TEXT)
   const ut: Bytesrad[] = [
     {
-      ...rad(etapp),
+      ...bytesrad(etapp),
       till: ort,
       km: etappkm(val.vag),
       natt: sover ? val.plats.namn.slice(0, MAX_TEXT) : null,
@@ -132,8 +142,11 @@ export function bytesrader(nat: Nat, dagar: readonly Etappdag[], dag: number, va
       linje: null,
     },
   ]
+  for (const { etapp: vila } of vilodagarEfter(dagar, dag)) {
+    ut.push({ ...bytesrad(vila!), fran: ort, till: ort, ...(vila!.boende !== 'ingen' && { natt: val.plats.namn.slice(0, MAX_TEXT), boende: val.plats.sort === 'stuga' ? 'stuga' : 'annat', bokad: false }) })
+  }
   const efter = nastaDag(dagar, dag)?.etapp
-  if (efter) ut.push({ ...rad(efter), fran: ort, km: etappkm(val.nasta), notering: nyNotering(nat, efter.notering, val.nasta), led: ledFor(val.nasta, kanda, efter.led), linje: null })
+  if (efter) ut.push({ ...bytesrad(efter), fran: ort, km: etappkm(val.nasta), notering: nyNotering(nat, efter.notering, val.nasta), led: ledFor(val.nasta, kanda, efter.led), linje: null })
   return ut
 }
 

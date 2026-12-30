@@ -737,6 +737,33 @@ input::-ms-clear {
   color: inherit;
   text-decoration: underline;
 }
+/* Rutorna läggs en pixel över varandra. Mellan två zoomsteg blir det annars tunna glipor mellan dem. */
+.leaflet-container .leaflet-tile {
+  width: 257px !important;
+  height: 257px !important;
+}
+/* Sjöar och toppar, när man har zoomat in på en dag. */
+.etappkarta .kartnamn span {
+  position: absolute;
+  translate: -50% -50%;
+  font-size: 0.75rem;
+  line-height: 1;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--color-foreground) 72%, transparent);
+  text-shadow:
+    0 0 3px var(--color-terrang-mark),
+    0 0 3px var(--color-terrang-mark);
+}
+.etappkarta .kartnamn.sjo span {
+  font-style: italic;
+}
+.etappkarta .kartnamn.topp span::before {
+  content: '▲';
+  display: block;
+  margin-bottom: 1px;
+  font-size: 0.4375rem;
+  text-align: center;
+}
 .etappkarta .etappmarke {
   display: grid;
   place-items: center;
@@ -765,6 +792,12 @@ input::-ms-clear {
     transform 450ms cubic-bezier(0.3, 1.7, 0.5, 1),
     background-color 250ms,
     color 250ms;
+}
+.etappkarta .etappmarke.flera i {
+  width: auto;
+  min-width: 34px;
+  padding-inline: 8px;
+  white-space: nowrap;
 }
 .etappkarta .etappmarke.start i {
   width: 20px;
@@ -826,6 +859,12 @@ input::-ms-clear {
 }
 .etappkarta .etappmarke b.vanster {
   right: 45px;
+}
+.etappkarta .etappmarke.flera b.hoger {
+  left: 68px;
+}
+.etappkarta .etappmarke.flera b.vanster {
+  right: 68px;
 }
 .etappkarta .etappmarke.vald b.hoger {
   left: 49px;

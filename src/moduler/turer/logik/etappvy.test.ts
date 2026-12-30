@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Etapp } from '@/lib/typer'
 import { bokningslage, etappdagar, etappsumma } from '@/moduler/turer/logik/etapper'
-import { kurva, kurvskala, lasMerOm, namnsidor, punktPaDagen, terrangpalett, terrangruta, turrubrik, turstracka } from '@/moduler/turer/logik/etappvy'
+import { kurva, kurvskala, lasMerOm, namnsidor, punktPaDagen, terrangpalett, terrangruta, turrubrik, turstracka, perioder } from '@/moduler/turer/logik/etappvy'
 
 const etapp = (dag: number, v: Partial<Etapp> = {}): Etapp => ({
   id: String(dag), tur_id: 't', dag, fran: null, till: null, km: null, natt: null, boende: null, bokad: false, notering: null, linje: null, led: null, ...v,
@@ -62,5 +62,12 @@ describe('etappvyn', () => {
     expect(bokningslage(natt('Kisuris Fjällstuga', { bokad: true }))).toBe('bokad')
     expect(bokningslage(natt('Kisuris Fjällstuga', { boende: 'talt' }))).toBeNull()
     expect(etappsumma(etappdagar(1, [natt('Duottar Fjällstuga')])).obokade).toEqual([])
+  })
+})
+
+describe('dagarna som slutar på samma ställe', () => {
+  it('slår ihop dagar i följd', () => {
+    expect(perioder([2, 3, 4, 5, 6, 7])).toBe('2–7')
+    expect(perioder([1, 8])).toBe('1·8')
   })
 })

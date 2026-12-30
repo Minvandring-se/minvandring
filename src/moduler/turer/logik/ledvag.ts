@@ -1,7 +1,7 @@
 // Vägen längs en led: lederna i kartlagret är lösa bitar i rutor, och här läggs de ihop till en väg från ena änden
 // till den andra, med stugorna och tältplatserna efter hur långt de ligger längs vägen. Allt räknas i webbläsaren ur
 // filerna i public/osm. Linjen sparas aldrig i turen (se Licensen i docs/kartlager.md). Rena funktioner utan nät.
-import { avstandKm, type Punkt } from '@/moduler/turer/logik/karta'
+import { avstandKm, kmLangs, type Punkt } from '@/moduler/turer/logik/karta'
 import { delarAvLed, kartplatser, type Kartplats, type Lagerfil, type Platssort } from '@/moduler/turer/logik/kartlager'
 
 /** Ändar som ligger så här nära varandra räknas som samma ställe. Kartan har små glapp vid vägar, broar och stugor. */
@@ -39,6 +39,8 @@ export interface Ledvag {
   glapp: Glapp[]
   /** I ordning längs vägen. */
   platser: Ledplats[]
+  /** Leden går i en runda som är så här lång. Då ligger två varv efter varandra i linjen, så att man kan börja var som helst. */
+  varv?: number
 }
 
 type Graf = Map<string, { punkt: Punkt; till: Map<string, number> }>
@@ -141,6 +143,80 @@ function langstaVag(graf: Graf, bit: readonly string[]): Punkt[] {
   return vag.map((k) => graf.get(k)!.punkt)
 }
 
+/** Så stor del av leden måste rundan vara, och så lång, för att den ska gå att dela på dagar. */
+const MIN_RUNDA = 0.7
+const MIN_RUNDA_KM = 4
+
+/** Så långt får ett stickspår vara för att räknas in i rundan, och så nära dess slut ska platsen ligga, i km. */
+const MAX_STICK_KM = 5
+const VID_STICK_KM = 0.4
+
+/**
+ * Den längsta rundan i en bit, medurs från sin nordligaste punkt, eller null. Ett stickspår räknas in, fram och
+ * tillbaka, när det leder till en stuga. Så är det på Jämtlandstriangeln, där både Storulvån och Sylarna ligger vid
+ * sidan av rundan.
+ */
+function langstaRunda(graf: Graf, bit: readonly string[], stugor: readonly Punkt[]): Punkt[] | null {
+  // Först bort med allt som slutar i en återvändsgränd.
+  const kvar = new Map(bit.map((k) => [k, graf.get(k)!.till.size]))
+  const losa = bit.filter((k) => kvar.get(k) === 1)
+  while (losa.length > 0) {
+    const k = losa.pop()!
+    kvar.delete(k)
+    for (const g of graf.get(k)!.till.keys()) {
+      if (!kvar.has(g)) continue
+      kvar.set(g, kvar.get(g)! - 1)
+      if (kvar.get(g) === 1) losa.push(g)
+    }
+  }
+  const karna = [...kvar.keys()]
+  if (karna.length < 3) return null
+  let bast: { km: number; vag: string[] } = { km: 0, vag: [] }
+  for (let n = 0; n < 6; n++) {
+    const start = karna[Math.floor((n * karna.length) / 6)]
+    const { km, fore } = vagarFran((k) => [...graf.get(k)!.till].filter(([g]) => kvar.has(g)), start)
+    // Vilken väg ut från starten varje punkt nås genom. Två punkter med olika väg som sitter ihop sluter en runda.
+    const gren = new Map<string, string>()
+    for (const k of [...km.keys()].sort((a, b) => km.get(a)! - km.get(b)!)) if (k !== start) gren.set(k, fore.get(k) === start ? k : gren.get(fore.get(k)!)!)
+    let par: [string, string] | null = null
+    for (const u of gren.keys())
+      for (const [v, w] of graf.get(u)!.till) {
+        if (!gren.has(v) || gren.get(u) === gren.get(v)) continue
+        const langd = km.get(u)! + km.get(v)! + w
+        if (langd > bast.km) [bast, par] = [{ km: langd, vag: [] }, [u, v]]
+      }
+    if (!par) continue
+    const till = (k: string) => {
+      const vag = [k]
+      while (vag[0] !== start) vag.unshift(fore.get(vag[0])!)
+      return vag
+    }
+    bast.vag = [...till(par[0]), ...till(par[1]).reverse().slice(0, -1)]
+  }
+  if (bast.vag.length < 3) return null
+  const stickspar = (fran: string): string[] => {
+    const { km, fore } = vagarFran((k) => [...graf.get(k)!.till].filter(([g]) => !kvar.has(g)), fran)
+    let slut: string | null = null
+    for (const [k, langd] of km) {
+      if (k === fran || langd > MAX_STICK_KM || graf.get(k)!.till.size !== 1 || (slut && langd < km.get(slut)!)) continue
+      if (stugor.some((s) => avstandKm(s, graf.get(k)!.punkt) <= VID_STICK_KM)) slut = k
+    }
+    if (!slut) return []
+    const vag = [slut]
+    while (vag[0] !== fran) vag.unshift(fore.get(vag[0])!)
+    return [...vag.slice(1), ...vag.slice(0, -1).reverse()]
+  }
+  let runda = bast.vag.flatMap((k) => [k, ...stickspar(k)]).map((k) => graf.get(k)!.punkt)
+  const yta = runda.reduce((s, [x, y], i) => {
+    const [x2, y2] = runda[(i + 1) % runda.length]
+    return s + x * y2 - x2 * y
+  }, 0)
+  if (yta > 0) runda = runda.reverse()
+  const norr = runda.reduce((b, p, i) => (p[1] > runda[b][1] ? i : b), 0)
+  runda = [...runda.slice(norr), ...runda.slice(0, norr)]
+  return [...runda, runda[0]]
+}
+
 const langdAv = (l: readonly Punkt[]) => l.reduce((s, p, i) => (i ? s + avstandKm(l[i - 1], p) : 0), 0)
 
 /** Lägger bitarna efter varandra: börjar med den längsta och tar hela tiden den bit som ligger närmast en ände. */
@@ -201,8 +277,8 @@ function platserLangs(linje: readonly Punkt[], km: readonly number[], platser: r
 }
 
 /**
- * Leden som en väg från ena änden till den andra, eller null när den går i en runda, har många grenar eller saknas i
- * filerna. Vägen börjar i norr eller i väster, beroende på hur leden går.
+ * Leden som en väg från ena änden till den andra, eller två varv när den går i en runda. null när den har många grenar
+ * eller saknas i filerna. Vägen börjar i norr eller i väster, beroende på hur leden går.
  */
 export function ledvag(filer: readonly { ruta: string; fil: Lagerfil }[], led: string): Ledvag | null {
   const graf: Graf = new Map()
@@ -233,6 +309,31 @@ export function ledvag(filer: readonly { ruta: string; fil: Lagerfil }[], led: s
       km.push(langd)
     })
   }
-  if (langd < hela * MIN_ANDEL) return null
-  return { linje, km, langd, glapp, platser: platserLangs(linje, km, filer.flatMap(({ ruta, fil }) => kartplatser(ruta, fil))) }
+  const platser = filer.flatMap(({ ruta, fil }) => kartplatser(ruta, fil))
+  if (langd < hela * MIN_ANDEL) return rundan(graf, hela, platser)
+  return { linje, km, langd, glapp, platser: platserLangs(linje, km, platser) }
+}
+
+/** Leden som två varv av sin runda, eller null när den inte går i en. */
+function rundan(graf: Graf, hela: number, platser: readonly Kartplats[]): Ledvag | null {
+  const stugor = platser.flatMap((p) => (p.sort === 'stuga' ? [p.punkt] : []))
+  const runda = bitar(graf)
+    .flatMap((b) => {
+      const r = langstaRunda(graf, b, stugor)
+      return r ? [r] : []
+    })
+    .sort((a, b) => langdAv(b) - langdAv(a))[0]
+  if (!runda) return null
+  const ett = kmLangs(runda)
+  const varv = ett[ett.length - 1]
+  if (varv < hela * MIN_RUNDA || varv < MIN_RUNDA_KM) return null
+  const langs = platserLangs(runda, ett, platser)
+  return {
+    linje: [...runda, ...runda.slice(1)],
+    km: [...ett, ...ett.slice(1).map((k) => k + varv)],
+    langd: varv * 2,
+    glapp: [],
+    platser: [...langs, ...langs.map((p) => ({ ...p, km: p.km + varv }))],
+    varv,
+  }
 }

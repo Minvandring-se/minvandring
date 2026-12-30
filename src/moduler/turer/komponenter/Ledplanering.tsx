@@ -27,12 +27,15 @@ import {
   etapprader,
   foreslaNatter,
   forvaldaDagar,
+  helaLeden,
   MAX_DAGAR,
   nyaTurdagar,
   plandagar,
+  slutstallen,
   startstallen,
   strackKm,
   valForNatt,
+  varvetFran,
   type Hinder,
   type Ledplan,
   type Ledstalle,
@@ -60,7 +63,7 @@ interface Props {
  * för dag. Ett tryck på en dag (?natt=) byter sovplats. Förslaget räknas ur kartlagret, och bara namn, km och boende
  * sparas i turen.
  */
-export function Ledplanering({ led, onStang, ...props }: Props & { led: string; onStang: () => void }) {
+export function Ledplanering({ led, onStang, onKarta, ...props }: Props & { led: string; onStang: () => void; onKarta: () => void }) {
   const { lage, forsokIgen } = useLedplan(led)
   if (lage?.lage === 'klar') return <Planen key={led} plan={lage.plan} onStang={onStang} {...props} />
   return (
@@ -73,7 +76,7 @@ export function Ledplanering({ led, onStang, ...props }: Props & { led: string; 
       )}
       {lage?.lage === 'fel' && <Laddfel vad="leden" onForsokIgen={forsokIgen} />}
       {lage?.lage === 'saknas' && <TomtLage kompakt text="Leden finns inte på kartan. Sök fram en led under kartan i stället." />}
-      {lage?.lage === 'delas-inte' && <TomtLage kompakt text={DELAS_INTE} />}
+      {lage?.lage === 'delas-inte' && <TomtLage kompakt text={DELAS_INTE} knapp={<Button variant="outline" onClick={onKarta}>Visa leden på kartan</Button>} />}
     </Panel>
   )
 }
@@ -85,8 +88,11 @@ function useForslag(plan: Ledplan, start: Ledstalle, slut: Ledstalle, antal: num
 
 function Planen({ plan, tur, etapper, onSparad, onAndrad, onStang }: Props & { plan: Ledplan; onStang: () => void }) {
   const stallen = useMemo(() => startstallen(plan), [plan])
-  const [start, setStart] = useState(stallen[0])
-  const [slut, setSlut] = useState(stallen[stallen.length - 1])
+  const [{ start, slut }, setStracka] = useState(() => helaLeden(plan, tur.startpunkt))
+  // En runda går man ett varv, åt det håll slutet ligger.
+  const riktning = slut.pos >= start.pos ? 1 : -1
+  const slutval = useMemo(() => slutstallen(plan, start, riktning), [plan, start, riktning])
+  const runt = !!plan.varv && slut.ort === start.ort
   const [sovval, setSovval] = useState<Sovval>('stuga')
   const [egetAntal, setEgetAntal] = useState<number | null>(null)
   // Nätterna man har bytt själv. Tomt tills dess, och igen när något av valen ovanför ändras.
@@ -173,7 +179,7 @@ function Planen({ plan, tur, etapper, onSparad, onAndrad, onStang }: Props & { p
         <div>
           <h2 className="text-2xl break-words">{plan.led}</h2>
           <p className="text-sm text-muted-foreground">
-            {start.ort} till {slut.ort}, {kmText(Math.round(km))}
+            {runt ? `Runt från ${start.ort}` : `${start.ort} till ${slut.ort}`}, {kmText(Math.round(km))}
           </p>
         </div>
       }
@@ -211,17 +217,14 @@ function Planen({ plan, tur, etapper, onSparad, onAndrad, onStang }: Props & { p
       <div className="space-y-5">
         <div className="flex items-end gap-2">
           <div className="grid min-w-0 flex-1 gap-3 sm:grid-cols-2">
-            <Stallval etikett="Börja i" stallen={stallen} vald={start} onValj={(s) => andra(() => setStart(s))} />
-            <Stallval etikett="Sluta i" stallen={stallen} vald={slut} onValj={(s) => andra(() => setSlut(s))} />
+            <Stallval etikett="Börja i" stallen={stallen} vald={stallen.find((s) => s.id === start.id) ?? stallen.find((s) => s.namn === start.namn && s.sort === start.sort) ?? start} onValj={(s) => andra(() => setStracka(plan.varv ? varvetFran(plan, s, riktning) : { start: s, slut }))} />
+            <Stallval etikett="Sluta i" stallen={slutval} runt={plan.varv ? slutval.at(-1) : undefined} vald={slut} onValj={(s) => andra(() => setStracka({ start, slut: s }))} />
           </div>
           <IkonKnapp
             etikett="Byt håll"
             className="self-center sm:self-end"
             onClick={() =>
-              andra(() => {
-                setStart(slut)
-                setSlut(start)
-              })
+              andra(() => setStracka({ start: slut, slut: start }))
             }
           >
             <ArrowUpDown className="size-5" aria-hidden />
@@ -302,14 +305,14 @@ function Utlank({ href, children }: { href: string; children: ReactNode }) {
   )
 }
 
-function Stallval({ etikett, stallen, vald, onValj }: { etikett: string; stallen: readonly Ledstalle[]; vald: Ledstalle; onValj: (s: Ledstalle) => void }) {
+function Stallval({ etikett, stallen, vald, runt, onValj }: { etikett: string; stallen: readonly Ledstalle[]; runt?: Ledstalle; vald: Ledstalle; onValj: (s: Ledstalle) => void }) {
   return (
     <label className="block min-w-0 space-y-1">
       <span className="block text-sm font-medium">{etikett}</span>
       <Select value={vald.id} onChange={(e) => onValj(stallen.find((s) => s.id === e.target.value) ?? vald)}>
         {stallen.map((s) => (
           <option key={s.id} value={s.id}>
-            {s.ort}
+            {s === runt ? `${s.ort} (hela rundan)` : s.ort}
           </option>
         ))}
       </Select>

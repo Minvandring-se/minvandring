@@ -4,14 +4,15 @@ import { Layers } from 'lucide-react'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { IkonKnapp } from '@/components/ui/ikonKnapp'
+import { visaKartnamn } from '@/moduler/turer/komponenter/kartnamn'
 import { visaTerrang } from '@/moduler/turer/komponenter/terranglager'
-import { namnsidor } from '@/moduler/turer/logik/etappvy'
+import { namnsidor, perioder } from '@/moduler/turer/logik/etappvy'
 import { avstandKm, forvaldKalla, kartkallor, omrade, type Dagslinje, type Punkt } from '@/moduler/turer/logik/karta'
 import { ikonDom } from '@/components/ikoner/ikonDom'
 import { LAGERIKONER } from '@/moduler/turer/komponenter/lagerikoner'
 import { cn } from '@/lib/utils'
 
-const OSM = 'Leden © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+const OSM = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
 const COPERNICUS = 'Höjder <a href="/kallor">Copernicus</a>'
 
 /** Så lång tid tar det att rita upp leden, flyga till en dag och rita dagen, i ms. */
@@ -92,7 +93,7 @@ export function Etappkartvy({
   const behallare = useRef<HTMLDivElement>(null)
   const duk = useRef<HTMLCanvasElement | null>(null)
   const karta = useRef<L.Map | null>(null)
-  const markor = useRef<{ dag: number; el: HTMLElement; punkt: Punkt }[]>([])
+  const markor = useRef<{ dag: number; dagar: number[]; el: HTMLElement; punkt: Punkt }[]>([])
   const stugor = useRef<{ id: string; el: HTMLElement; punkt: Punkt }[]>([])
   const bild = useRef<Bild>({ linjer, vald: null, prick: null, forhand: null, ritat: 0, dag: 1 })
   /** En pågående zoom i Leaflet: vyn den går till och hur långt den har kommit. */
@@ -201,10 +202,11 @@ export function Etappkartvy({
     }
     const valdIndex = linjer.findIndex((l) => l.dag.dag === vald)
     const forraDag = valdIndex > 0 ? linjer[valdIndex - 1].dag.dag : 0
-    for (const { dag, el } of markor.current) {
+    for (const { dag, dagar, el } of markor.current) {
       el.classList.toggle('inne', ritat >= (dag === 0 ? 0 : (slutAndel.get(dag) ?? 0)) - 0.001)
-      el.classList.toggle('vald', dag !== 0 && dag === vald)
-      el.classList.toggle('dov', valdLinje !== undefined && (dag !== vald || !!forhand) && dag !== forraDag)
+      const arVald = dag !== 0 && vald !== null && dagar.includes(vald)
+      el.classList.toggle('vald', arVald)
+      el.classList.toggle('dov', valdLinje !== undefined && (!arVald || !!forhand) && !dagar.includes(forraDag))
     }
     for (const { id, el } of stugor.current) {
       el.classList.toggle('vald', id === forhand?.id)
@@ -408,7 +410,9 @@ export function Etappkartvy({
     if (!k) return
     setFel(false)
     const medOsm = linjer.some((l) => l.efterLed)
-    const text = [medOsm && !(detaljerad && kalla.attribution.includes('openstreetmap.org')) ? OSM : null, detaljerad ? kalla.attribution : COPERNICUS].filter((t) => t !== null)
+    // Terrängkartans sjöar är också från OpenStreetMap, så källan står där även när ingen dag följer en led.
+    const osm = detaljerad ? (medOsm && !kalla.attribution.includes('openstreetmap.org') ? `Leden ${OSM}` : null) : `${medOsm ? 'Leden och sjöarna' : 'Sjöarna'} ${OSM}`
+    const text = [osm, detaljerad ? kalla.attribution : COPERNICUS].filter((t) => t !== null)
     for (const t of text) k.attributionControl.addAttribution(t)
     let bort: () => void
     if (detaljerad) {
@@ -421,7 +425,13 @@ export function Etappkartvy({
       })
       lager.addTo(k)
       bort = () => lager.remove()
-    } else bort = visaTerrang(k, () => setFel(true))
+    } else {
+      const [terrang, namn] = [visaTerrang(k, () => setFel(true)), visaKartnamn(k, () => ({ punkter: linjer.flatMap((l) => l.linje), marken: [...markor.current, ...stugor.current].map((m) => m.punkt) }))]
+      bort = () => {
+        terrang()
+        namn()
+      }
+    }
     return () => {
       bort()
       for (const t of text) k.attributionControl?.removeAttribution(t)
@@ -433,11 +443,20 @@ export function Etappkartvy({
     const k = karta.current
     if (!k || linjer.length === 0) return
     bild.current.linjer = linjer
-    const lista = [{ dag: 0, punkt: linjer[0].linje[0], text: start }, ...linjer.map((l) => ({ dag: l.dag.dag, punkt: l.linje[l.linje.length - 1], text: namn(l.dag.dag) }))]
+    // Slutar flera dagar på samma ställe, för att man stannar kvar eller går tillbaka, får de en gemensam markör.
+    const lista: { dag: number; dagar: number[]; punkt: Punkt; text: string | null }[] = [{ dag: 0, dagar: [0], punkt: linjer[0].linje[0], text: start }]
+    for (const l of linjer) {
+      const punkt = l.linje[l.linje.length - 1]
+      const samma = lista.find((m) => m.dag > 0 && avstandKm(m.punkt, punkt) < 0.3)
+      if (samma) samma.dagar.push(l.dag.dag)
+      else lista.push({ dag: l.dag.dag, dagar: [l.dag.dag], punkt, text: namn(l.dag.dag) })
+    }
+    // Slutar turen där den började står namnet vid siffran.
+    if (lista.slice(1).some((m) => avstandKm(m.punkt, lista[0].punkt) < 0.3)) lista[0].text = null
     const grupp = L.layerGroup().addTo(k)
-    markor.current = lista.map(({ dag, punkt, text }) => {
+    markor.current = lista.map(({ dag, dagar, punkt, text }) => {
       const siffra = document.createElement('i')
-      if (dag > 0) siffra.textContent = String(dag)
+      if (dag > 0) siffra.textContent = perioder(dagar)
       const innehall = document.createElement('div')
       innehall.append(siffra)
       if (text) {
@@ -446,16 +465,20 @@ export function Etappkartvy({
         innehall.append(b)
       }
       const m = L.marker(latlng(punkt), {
-        icon: L.divIcon({ className: cn('etappmarke', dag === 0 && 'start'), html: innehall, iconSize: [44, 44] }),
+        icon: L.divIcon({ className: cn('etappmarke', dag === 0 && 'start', dagar.length > 1 && 'flera'), html: innehall, iconSize: [44, 44] }),
         keyboard: true,
         riseOnHover: true,
         zIndexOffset: dag === 0 ? -500 : dag * 10,
       })
-        .on('click', () => valj(dag === 0 ? linjer[0].dag.dag : dag))
+        .on('click', () => {
+          // Ett tryck till visar nästa dag på samma ställe.
+          const nu = bild.current.vald === null ? -1 : dagar.indexOf(bild.current.vald)
+          valj(dag === 0 ? linjer[0].dag.dag : dagar[(nu + 1) % dagar.length])
+        })
         .addTo(grupp)
       const el = m.getElement()!
-      el.setAttribute('aria-label', dag === 0 ? `Start${text ? ` i ${text}` : ''}. Visa dag ${linjer[0].dag.dag}` : `Visa dag ${dag}${text ? `, till ${text}` : ''}`)
-      return { dag, el, punkt }
+      el.setAttribute('aria-label', dag === 0 ? `Start${text ? ` i ${text}` : ''}. Visa dag ${linjer[0].dag.dag}` : `Visa dag ${perioder(dagar)}${text ? `, till ${text}` : ''}`)
+      return { dag, dagar, el, punkt }
     })
     placeraOm()
     ritaOm()

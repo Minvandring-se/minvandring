@@ -1,6 +1,6 @@
 // Etappvyn: kartan där leden ritas upp och dagarna går att trycka på, höjdkurvan och texterna runt den. Rena
 // funktioner utan karta och nät.
-import { arPlanerad, kmText, type Etappdag, type Etappsumma } from '@/moduler/turer/logik/etapper'
+import { arPlanerad, arVila, kmText, type Etappdag, type Etappsumma } from '@/moduler/turer/logik/etapper'
 import { kmLangs, type Dagslinje, type Punkt } from '@/moduler/turer/logik/karta'
 import { LEDFAKTA } from '@/moduler/turer/logik/ledfakta'
 import { ledtext } from '@/moduler/turer/logik/ledtexter'
@@ -59,6 +59,17 @@ export function kurva(hojder: readonly number[], ruta: { bredd: number; topp: nu
   return `M${ut.join('L')}`
 }
 
+/** Dagarna som slutar på samma ställe: "8–13" i följd, "7·14" annars. */
+export function perioder(dagar: readonly number[]): string {
+  const delar: [number, number][] = []
+  for (const d of dagar) {
+    const sist = delar.at(-1)
+    if (sist && sist[1] === d - 1) sist[1] = d
+    else delar.push([d, d])
+  }
+  return delar.map(([a, b]) => (a === b ? String(a) : `${a}–${b}`)).join('·')
+}
+
 /** Minsta spannet i höjdkurvan, i meter. */
 const MIN_SPANN_M = 320
 
@@ -75,7 +86,7 @@ const TALORD = ['Noll', 'En', 'Två', 'Tre', 'Fyra', 'Fem', 'Sex', 'Sju', 'Åtta
 export function turrubrik(dagar: readonly Etappdag[]): string {
   const iTuren = dagar.filter((d) => !d.efterTuren)
   const antal = `${TALORD[iTuren.length] ?? iTuren.length} ${iTuren.length === 1 ? 'dag' : 'dagar'}`
-  const leder = [...new Set(iTuren.filter((d) => arPlanerad(d.etapp)).map((d) => d.etapp?.led ?? null))]
+  const leder = [...new Set(iTuren.filter((d) => arPlanerad(d.etapp) && !arVila(d.etapp)).map((d) => d.etapp?.led ?? null))]
   return leder.length > 0 && leder.length <= 2 && !leder.includes(null) ? `${antal} på ${leder.join(' och ')}` : antal
 }
 
@@ -83,11 +94,12 @@ export function turrubrik(dagar: readonly Etappdag[]): string {
 export function turstracka(dagar: readonly Etappdag[]): string | null {
   const med = dagar.filter((d) => !d.efterTuren && arPlanerad(d.etapp))
   const [fran, till] = [med[0]?.etapp?.fran, med.at(-1)?.etapp?.till]
-  return fran && till ? `${fran} till ${till}` : null
+  return fran && till ? (fran === till && med.length > 1 ? `Från ${fran} och tillbaka` : `${fran} till ${till}`) : null
 }
 
 /** Meningarna om hela turen: om leden när turen går längs det mesta av den, den längsta dagen och den högsta. */
-export function turtext(linjer: readonly Dagslinje[], profiler: ReadonlyMap<number, Hojdprofil>, langsta: Etappsumma['langsta']): string {
+export function turtext(alla: readonly Dagslinje[], profiler: ReadonlyMap<number, Hojdprofil>, langsta: Etappsumma['langsta']): string {
+  const linjer = alla.filter((l) => !l.vila)
   const leder = new Set(linjer.map((l) => l.lage?.led))
   const forsta = linjer[0]?.lage
   const meningar: string[] = []

@@ -1,40 +1,80 @@
-import { useId, useState, type FormEvent, type ReactNode } from 'react'
+import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { avbrytMedEscape } from '@/hooks/useFokusTillbaka'
 import { useFoljMed } from '@/hooks/useFoljMed'
-import type { sparaEtapp } from '@/moduler/turer/hookar/useEtapper'
-import { BOENDEN, etappandring, etappfalt, kanBokas, MAX_NOTERING, MAX_TEXT, tolkaEtapp, type Etappdag, type Etappfalt } from '@/moduler/turer/logik/etapper'
+import { usePlatsforslag, type Platsforslag } from '@/moduler/turer/hookar/usePlatsforslag'
+import { Platsfalt } from '@/moduler/turer/komponenter/Platsfalt'
+import { etappkm } from '@/moduler/turer/logik/bytstuga'
+import { nattVid, type Vagval } from '@/moduler/turer/logik/dagval'
+import { BOENDEN, etappfalt, kanBokas, kmFran, kmText, MAX_NOTERING, MAX_TEXT, tolkaEtapp, type Etappdag, type Etappfalt, type Etappvarden } from '@/moduler/turer/logik/etapper'
+import type { Dagslinje } from '@/moduler/turer/logik/karta'
+import { hojdText } from '@/moduler/turer/logik/ledhojd'
 import { utanBokning } from '@/moduler/turer/logik/ledfakta'
-import type { Boende, Etapp } from '@/lib/typer'
+import type { Boende } from '@/lib/typer'
 
-const FELTEXT = 'Det gick inte att spara. Kontrollera uppkopplingen och försök igen.'
 const TOMFEL = 'Det gick inte att tömma dagen. Kontrollera uppkopplingen och försök igen.'
 
-/** Formuläret för en dag: från, till, sträcka, var ni sover och anteckningen. */
+/**
+ * Formuläret för en dag: från, till, sträcka, var ni sover och anteckningen. Från och Till föreslår stugor och platser,
+ * och väljer man en fylls sträckan och var man sover i.
+ */
 export function EtappFormular({
   dag,
-  igar,
+  dagar,
+  linjer,
   start,
   onSpara,
   onTaBort,
   onAvbryt,
 }: {
   dag: Etappdag
-  igar: Etapp | null
+  /** Hela turen, för förslagen och för att nästa dag ska följa med. */
+  dagar: readonly Etappdag[]
+  linjer: readonly Dagslinje[]
   /** Turens startpunkt, på dag 1. */
   start: string | null
-  onSpara: (varden: Parameters<typeof sparaEtapp>[2]) => Promise<boolean>
+  /** Svarar med ett fel att visa, eller null när det gick. */
+  onSpara: (varden: Etappvarden, val: Vagval | null) => Promise<string | null>
   onTaBort: (id: string) => Promise<boolean>
   onAvbryt: () => void
 }) {
   const id = useId()
+  const igar = dagar[dagar.findIndex((d) => d.dag === dag.dag) - 1]?.etapp ?? null
   // Ändrar någon annan samma dag medan formuläret är öppet står det man har skrivit kvar, och resten följer med.
-  const [falt, setFalt] = useFoljMed<Etappfalt>(etappfalt(dag.etapp, igar, start))
+  const fyllt = etappfalt(dag.etapp, igar, start)
+  // En tom dag mitt i turen slutar troligen där nästa dag börjar.
+  const imorgon = dag.etapp ? null : dagar.find((d) => d.dag === dag.dag + 1)?.etapp?.fran
+  const [falt, setFalt] = useFoljMed<Etappfalt>({ ...fyllt, till: fyllt.till || (imorgon && imorgon !== fyllt.fran ? imorgon : '') })
   const [sparar, setSparar] = useState(false)
   const [fel, setFel] = useState('')
   const [tomFraga, setTomFraga] = useState(false)
+  const forslag = usePlatsforslag(dagar, linjer, dag.dag, falt)
+  const ritad = !!dag.etapp?.linje
+  const kmfalt = useRef<HTMLInputElement>(null)
+  const vagKm = ritad ? null : etappkm(forslag.vag)
+  const skrivnaKm = kmFran(falt.km.trim().replace(',', '.'))
+  // Det som står stämmer nästan alltid inte på hundra meter när, så bara en tydlig skillnad är värd att säga till om.
+  const skiljer = vagKm !== null && (skrivnaKm === null || Math.abs(skrivnaKm - vagKm) > Math.max(1, vagKm * 0.1))
+  const kmSom = (km: number | null) => (km === null ? '' : km.toLocaleString('sv-SE', { maximumFractionDigits: 1 }))
+  const vila = !!falt.till.trim() && falt.fran.trim().toLowerCase() === falt.till.trim().toLowerCase()
+
+  function valjTill(p: Platsforslag) {
+    setFalt((f) => {
+      const { natt, boende } = nattVid(p)
+      return {
+        ...f,
+        till: p.ort,
+        ...(!ritad && { km: kmSom(etappkm(p.vag)) }),
+        ...(f.boende !== 'ingen' && { natt: natt ?? '', boende: boende ?? ('' as const) }),
+        bokad: false,
+      }
+    })
+    // Utan en väg på kartan skriver man sträckan själv.
+    if (!p.vag && !ritad) kmfalt.current?.focus()
+  }
+
   const andra = <K extends keyof Etappfalt>(k: K, v: Etappfalt[K]) => setFalt((f) => ({ ...f, [k]: v }))
 
   async function spara(e: FormEvent) {
@@ -46,9 +86,9 @@ export function EtappFormular({
     }
     setSparar(true)
     setFel('')
-    const ok = await onSpara(etappandring(tolkat.varden, dag.etapp))
+    const svar = await onSpara(tolkat.varden, forslag.val)
     setSparar(false)
-    if (!ok) setFel(FELTEXT)
+    if (svar !== null) setFel(svar)
   }
 
   async function tom() {
@@ -61,17 +101,30 @@ export function EtappFormular({
   }
 
   return (
-    <form onSubmit={spara} onKeyDown={avbrytMedEscape(onAvbryt)} aria-label={`Dag ${dag.dag}`} className="space-y-4 rounded-lg border border-border bg-card p-4">
+    <form onSubmit={spara} onKeyDown={avbrytMedEscape(onAvbryt)} aria-label={`Dag ${dag.dag}`} className="scroll-mt-32 space-y-4 rounded-lg border border-border bg-card p-4">
       <div className="grid grid-cols-1 gap-3 min-[28rem]:grid-cols-2">
         <Falt id={`${id}-fran`} etikett="Från">
-          <Input id={`${id}-fran`} autoFocus maxLength={MAX_TEXT} value={falt.fran} onChange={(e) => andra('fran', e.target.value)} placeholder="T.ex. Abisko" />
+          <Platsfalt id={`${id}-fran`} autoFocus varde={falt.fran} forslag={forslag.fran} onAndra={(t) => andra('fran', t)} onValj={(p) => andra('fran', p.ort)} placeholder="T.ex. Abisko" />
         </Falt>
         <Falt id={`${id}-till`} etikett="Till">
-          <Input id={`${id}-till`} maxLength={MAX_TEXT} value={falt.till} onChange={(e) => andra('till', e.target.value)} placeholder="T.ex. Abiskojaure" />
+          <Platsfalt id={`${id}-till`} varde={falt.till} forslag={forslag.till} onAndra={(t) => andra('till', t)} onValj={valjTill} placeholder="T.ex. Abiskojaure" />
         </Falt>
       </div>
       <Falt id={`${id}-km`} etikett="Sträcka i km">
-        <Input id={`${id}-km`} inputMode="decimal" className="max-w-32" value={falt.km} onChange={(e) => andra('km', e.target.value)} placeholder="15" />
+        <Input ref={kmfalt} id={`${id}-km`} inputMode="decimal" className="max-w-32" value={falt.km} onChange={(e) => andra('km', e.target.value)} placeholder={vila ? '' : '15'} />
+        {vila && skrivnaKm === null && <p className="text-sm text-muted-foreground">Ni stannar på samma ställe hela dagen. Går ni en dagstur, skriv hur långt.</p>}
+        {vagKm !== null && (
+          <div className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground" aria-live="polite">
+            <p>
+              Ungefär {kmText(vagKm)} längs lederna på kartan{forslag.vag?.profil && `, ${hojdText(forslag.vag.profil.upp)} upp och ${hojdText(forslag.vag.profil.ner)} ner`}.
+            </p>
+            {skiljer && (
+              <Button type="button" variant="ghost" className="-ml-3 text-primary sm:ml-0" onClick={() => andra('km', kmSom(vagKm))}>
+                Använd {kmText(vagKm)}
+              </Button>
+            )}
+          </div>
+        )}
       </Falt>
       <div className="grid grid-cols-1 gap-3 min-[28rem]:grid-cols-2">
         {/* Med Ingen övernattning finns ingen plats att sova på. */}
