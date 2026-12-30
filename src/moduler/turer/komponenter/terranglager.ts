@@ -1,9 +1,10 @@
 import L from 'leaflet'
-import { HOGST, LAGST, hamtaIndex, palett, ritaTerrangruta } from '@/moduler/turer/komponenter/terrangrutor'
+import { LAGST, hamtaIndex, palett, ritaTerrangruta } from '@/moduler/turer/komponenter/terrangrutor'
+import { FINAST } from '@/moduler/turer/logik/finterrang'
 
 /**
  * Terrängkartan ur Copernicus höjder, i appens färger. Rutorna är gråskala och färgas här med --color-terrang-*, så att
- * de följer ljust och mörkt läge. Runt lederna finns rutor till zoom 10, och resten av landet visas förstorat därifrån.
+ * de följer ljust och mörkt läge. Runt lederna finns rutor till zoom 10, och resten av landet visas förstorat därifrån. Närmare än så ritas rutorna ur höjderna.
  */
 class Terranglager extends L.GridLayer {
   private rutor: ReadonlySet<string>
@@ -11,7 +12,7 @@ class Terranglager extends L.GridLayer {
   private el: Element
 
   constructor(rutor: ReadonlySet<string>, el: Element) {
-    super({ tileSize: 256, minZoom: 0, maxNativeZoom: HOGST, minNativeZoom: LAGST, maxZoom: 18, keepBuffer: 3 })
+    super({ tileSize: 256, minZoom: 0, maxNativeZoom: FINAST, minNativeZoom: LAGST, maxZoom: 18, keepBuffer: 3 })
     this.rutor = rutor
     this.el = el
     this.farger = palett(el)

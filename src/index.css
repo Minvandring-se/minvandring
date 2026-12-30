@@ -742,6 +742,9 @@ input::-ms-clear {
   background: transparent;
   touch-action: pan-y;
 }
+.etappkarta.inzoomad.leaflet-container {
+  touch-action: none;
+}
 .etappkarta.over-led {
   cursor: pointer;
 }
