@@ -172,15 +172,8 @@ export function Integritet() {
 
       <Avsnitt rubrik="Hur länge vi sparar uppgifterna">
         <p>
-          Vi sparar dina uppgifter så länge du har ett konto.{' '}
-          {KONTAKT_MEJL ? (
-            <>
-              Mejla oss på <Kontaktadress /> om du vill att vi raderar ditt konto.
-            </>
-          ) : (
-            'Hör av dig till oss om du vill att vi raderar ditt konto.'
-          )}{' '}
-          Då raderar vi kontot och allt som bara är ditt, till exempel Mitt förråd, dina recept och dina kostbehov.
+          Vi sparar dina uppgifter så länge du har ett konto. Du raderar det själv under Inställningar.
+          Då försvinner kontot och allt som bara är ditt, till exempel Mitt förråd, dina recept och dina kostbehov.
         </p>
         <p>
           Turer där ingen annan har ett konto raderas också. Är någon annan med konto med i turen finns den kvar för gruppen, men du
