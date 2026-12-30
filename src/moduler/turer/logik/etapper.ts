@@ -144,7 +144,7 @@ export function arPlanerad(e: Etapp | null): boolean {
 
 /** Man stannar kvar hela dagen: samma plats morgon och kväll, och ingen sträcka. */
 export function arVila(e: Pick<Etapp, 'fran' | 'till' | 'km' | 'linje'> | null): boolean {
-  return !!e?.fran && !!e.till && e.fran.trim().toLowerCase() === e.till.trim().toLowerCase() && kmFran(e.km) === null && !e.linje
+  return !!e?.fran && !!e.till && e.fran.trim().toLowerCase() === e.till.trim().toLowerCase() && !kmFran(e.km) && !e.linje
 }
 
 export interface Etappsumma {

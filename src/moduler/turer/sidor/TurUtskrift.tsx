@@ -1,5 +1,5 @@
 import { ArrowLeft, Printer } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
@@ -9,6 +9,9 @@ import { KostbehovRad, matdagar, matviktPerDeltagare, SNACKS_OCH_FIKA, useMatpla
 import { inteMed, privataVikter, useAlltidMed, useAlltidMedITur, usePacklista, utanBarare, type Packlista, type Startvikt } from '@/moduler/packning'
 import { useTur } from '@/moduler/turer/komponenter/turKontext'
 import { useEtapper } from '@/moduler/turer/hookar/useEtapper'
+import { useTurrutt } from '@/moduler/turer/hookar/useTurrutt'
+import { Ruttbild } from '@/moduler/turer/komponenter/Ruttbild'
+import { hojdText, type Hojdprofil } from '@/moduler/turer/logik/ledhojd'
 import { viktPerDeltagare } from '@/moduler/turer/logik/oversikt'
 import { bokningslage, BOKNINGSTEXT, etappdagar, etapprubrik, kmFran, kmText, nattText } from '@/moduler/turer/logik/etapper'
 import { turdelAdress } from '@/moduler/turer/logik/turdelar'
@@ -39,6 +42,12 @@ export function TurUtskrift() {
   const klar = etapper.lage.lage === 'klar' && pack.lage.lage === 'klar' && mat.lage.lage === 'klar' && alltidMed.lage.lage !== 'laddar' && alltidMedITur.lage.lage !== 'laddar'
   const fel = etapper.lage.lage === 'fel' || pack.lage.lage === 'fel' || mat.lage.lage === 'fel'
 
+  const rader = etapper.lage.lage === 'klar' ? etapper.lage.etapper : null
+  const dagar = useMemo(() => (rader ? etappdagar(tur.dagar, rader) : []), [tur.dagar, rader])
+  const { linjer, laddar, profiler } = useTurrutt(dagar)
+  const [ritad, setRitad] = useState(false)
+  const vantar = laddar || (linjer.length > 0 && !ritad)
+
   /** Samma startvikt som i Packning, med maten, det gemensamma och Alltid med. */
   function startvikter(lista: Packlista, plan: Matplan): Map<string, Startvikt> {
     const privat = privataVikter(alltidMedITur.lage.lage === 'klar' ? alltidMedITur.lage.data.summor : new Map(), mittId, alltidMed.lage.lage === 'klar' ? alltidMed.lage.data : null)
@@ -54,9 +63,9 @@ export function TurUtskrift() {
           Till turen
         </Link>
         {klar && (
-          <Button onClick={() => window.print()}>
+          <Button disabled={vantar} onClick={() => window.print()}>
             <Printer className="size-4" aria-hidden />
-            Skriv ut eller spara som PDF
+            {vantar ? 'Ritar kartan …' : 'Skriv ut eller spara som PDF'}
           </Button>
         )}
       </div>
@@ -84,7 +93,12 @@ export function TurUtskrift() {
         </Laddar>
       ) : (
         <>
-          <Etapper tur={tur} etapper={etapper.lage.etapper} />
+          {linjer.length > 0 && (
+            <Del rubrik="Kartan">
+              <Ruttbild linjer={linjer} profiler={profiler} onKlar={() => setRitad(true)} />
+            </Del>
+          )}
+          <Etapper tur={tur} etapper={etapper.lage.etapper} profiler={profiler} />
           <Mat tur={tur} deltagare={deltagare} plan={mat.lage.plan} />
           <Packning
             deltagare={deltagare}
@@ -107,7 +121,7 @@ export function Del({ rubrik, children }: { rubrik: string; children: ReactNode 
   )
 }
 
-export function Etapper({ tur, etapper }: { tur: Tur; etapper: Etapp[] }) {
+export function Etapper({ tur, etapper, profiler }: { tur: Tur; etapper: Etapp[]; profiler: ReadonlyMap<number, Hojdprofil> }) {
   const dagar = etappdagar(tur.dagar, etapper)
   return (
     <Del rubrik="Etapper och nätter">
@@ -121,6 +135,7 @@ export function Etapper({ tur, etapper }: { tur: Tur; etapper: Etapp[] }) {
             const natt = nattText(etapp)
             const bokning = bokningslage(etapp)
             const km = kmFran(etapp?.km)
+            const profil = profiler.get(dag)
             return (
               <li key={dag} className="break-inside-avoid">
                 <h3 className="break-after-avoid font-sans text-base font-semibold">
@@ -132,7 +147,7 @@ export function Etapper({ tur, etapper }: { tur: Tur; etapper: Etapp[] }) {
                   <p className="text-muted-foreground">Inte planerad</p>
                 ) : (
                   <>
-                    {(rubrik || km !== null) && <p>{[rubrik, km !== null ? kmText(km) : null].filter(Boolean).join(' · ')}</p>}
+                    {(rubrik || km !== null) && <p>{[rubrik, km !== null ? kmText(km) : null, profil ? `ungefär ${hojdText(profil.upp)} upp och ${hojdText(profil.ner)} ner` : null].filter(Boolean).join(' · ')}</p>}
                     {natt && (
                       <p>
                         {natt}

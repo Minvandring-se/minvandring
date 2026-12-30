@@ -1,7 +1,7 @@
 // Etappvyn: kartan där leden ritas upp och dagarna går att trycka på, höjdkurvan och texterna runt den. Rena
 // funktioner utan karta och nät.
 import { arPlanerad, arVila, kmText, type Etappdag, type Etappsumma } from '@/moduler/turer/logik/etapper'
-import { kmLangs, type Dagslinje, type Punkt } from '@/moduler/turer/logik/karta'
+import { avstandKm, kmLangs, omrade, type Dagslinje, type Punkt } from '@/moduler/turer/logik/karta'
 import { LEDFAKTA } from '@/moduler/turer/logik/ledfakta'
 import { ledtext } from '@/moduler/turer/logik/ledtexter'
 import type { Hojdprofil } from '@/moduler/turer/logik/ledhojd'
@@ -68,6 +68,54 @@ export function perioder(dagar: readonly number[]): string {
     else delar.push([d, d])
   }
   return delar.map(([a, b]) => (a === b ? String(a) : `${a}–${b}`)).join('·')
+}
+
+/** En siffra på kartan: dagarna som slutar där. dag är den första av dem, och 0 där turen börjar. */
+export interface Dagmarke {
+  dag: number
+  dagar: number[]
+  punkt: Punkt
+  text: string | null
+}
+
+/** Närmare än så räknas två dagars slut som samma ställe, i km. */
+const SAMMA_STALLE_KM = 0.3
+
+/**
+ * Siffrorna där dagarna slutar, och starten först. Slutar flera dagar på samma ställe, för att man stannar kvar eller
+ * går tillbaka, får de en gemensam siffra.
+ */
+export function dagmarken(linjer: readonly Dagslinje[], start: string | null, namn: (dag: number) => string | null): Dagmarke[] {
+  if (linjer.length === 0) return []
+  const lista: Dagmarke[] = [{ dag: 0, dagar: [0], punkt: linjer[0].linje[0], text: start }]
+  for (const l of linjer) {
+    const punkt = l.linje[l.linje.length - 1]
+    const samma = lista.find((m) => m.dag > 0 && avstandKm(m.punkt, punkt) < SAMMA_STALLE_KM)
+    if (samma) samma.dagar.push(l.dag.dag)
+    else lista.push({ dag: l.dag.dag, dagar: [l.dag.dag], punkt, text: namn(l.dag.dag) })
+  }
+  // Slutar turen där den började står namnet vid siffran.
+  if (lista.slice(1).some((m) => avstandKm(m.punkt, lista[0].punkt) < SAMMA_STALLE_KM)) lista[0].text = null
+  return lista
+}
+
+/** Punkten i web mercator, där hela världen är 0 till 1. */
+export function mercator([lng, lat]: Punkt): { x: number; y: number } {
+  const s = Math.sin((lat * Math.PI) / 180)
+  return { x: (lng + 180) / 360, y: 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI) }
+}
+
+/**
+ * Utsnittet som rymmer linjerna i en bild med en kant runt om. skala är hela världens bredd i bildens px, och x och y
+ * är bildens övre vänstra hörn i web mercator.
+ */
+export function utsnitt(linjer: readonly (readonly Punkt[])[], bild: { bredd: number; hojd: number; kantX: number; kantY: number }, maxZoom: number): { skala: number; x: number; y: number } | null {
+  const o = omrade(linjer)
+  if (!o) return null
+  const [[syd, vast], [nord, ost]] = o
+  const [a, b] = [mercator([vast, nord]), mercator([ost, syd])]
+  const skala = Math.min(256 * 2 ** maxZoom, (bild.bredd - 2 * bild.kantX) / Math.max(b.x - a.x, 1e-9), (bild.hojd - 2 * bild.kantY) / Math.max(b.y - a.y, 1e-9))
+  return { skala, x: (a.x + b.x) / 2 - bild.bredd / 2 / skala, y: (a.y + b.y) / 2 - bild.hojd / 2 / skala }
 }
 
 /** Minsta spannet i höjdkurvan, i meter. */
