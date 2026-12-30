@@ -28,7 +28,7 @@ En påse som redan finns (samma märke och namn, utan hänsyn till stora och sm�
 Semikolon eller komma mellan fälten, och UTF-8 (se beslut 1 ovan). Ett fält som innehåller avgränsaren sätts inom citattecken, till exempel `"gluten,soja"` i en fil med komma. Rubrikraden ska ha exakt de här kolumnerna i den här ordningen:
 
 ```
-marke;namn;andra_namn;svenskt_namn;maltid;torkning;vikt_torr_g;portioner;kcal;protein_g;fett_g;kolhydrater_g;vatten_ml;tillagning_vatten;tillagning_min;vegetarisk;vegansk;glutenfri;laktosfri;allergener;spar;pris_sek_ca;pris_kalla;kalla;kontrollerad
+marke;namn;andra_namn;svenskt_namn;maltid;torkning;vikt_torr_g;portioner;kcal;protein_g;fett_g;kolhydrater_g;vatten_ml;tillagning_vatten;tillagning_min;vegetarisk;vegansk;glutenfri;laktosfri;allergener;spar;fler_allergener;pris_sek_ca;pris_kalla;kalla;kontrollerad
 ```
 
 | Kolumn | Måste finnas | Innehåll |
@@ -48,7 +48,8 @@ marke;namn;andra_namn;svenskt_namn;maltid;torkning;vikt_torr_g;portioner;kcal;pr
 | `tillagning_min` | nej | Minuter som påsen ska dra. |
 | `vegetarisk`, `vegansk`, `glutenfri`, `laktosfri` | nej | `ja`, `nej` eller tom cell. Tom betyder okänt. `vegansk` ja kräver att `vegetarisk` också är ja. |
 | `allergener` | nej | Kommaseparerade nycklar ur listan nedan. Tom cell betyder okänt. `inga` betyder att påsen inte innehåller någon av de 14. |
-| `spar` | nej | Kan innehålla spår av. Samma nycklar och samma regler som `allergener`. |
+| `spar` | nej | Kan innehålla spår av. Samma nycklar och samma regler som `allergener`. `inga` bara när tillverkaren uttryckligen skriver att det inte finns några spår. |
+| `fler_allergener` | nej | `baljvaxter` (ärter, linser och bönor, också ärtprotein och ärtstärkelse), `bovete` och `pinjenotter` i ingredienserna, kommaseparerade. Tillverkaren behöver inte märka ut dem, så de läses ur ingredienslistan. Tom cell betyder att ingredienserna inte är lästa. `inga` betyder att de är lästa och inte har någon av de tre. Soja, jordnötter och lupin står bland `allergener` och räknas inte som baljväxter. Guarkärnmjöl och johannesbrödkärnmjöl räknas inte. |
 | `pris_sek_ca` | nej | Ungefärligt pris i kronor, heltal. |
 | `pris_kalla` | nej | Butikens produktsida när priset kommer från en butik i stället för tillverkaren. Tom när priset kommer från tillverkaren. Ska börja med `http` och får bara vara ifylld när `pris_sek_ca` är ifyllt. |
 | `kalla` | ja | Tillverkarens produktsida, där uppgifterna är hämtade. Ska börja med `http`. |

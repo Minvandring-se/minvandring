@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { varningarForRatt, type TalInte } from './kost'
-import { allergenerForLivsmedel, arMatratt, grupperAttHamta, HUVUDGRUPPER, huvudgruppFor,kostForLivsmedel, MATRATTSGRUPPER, kostForNamngivetLivsmedel } from './livsmedelsgrupper'
+import { allergenerForLivsmedel, arMatratt, grupperAttHamta, HUVUDGRUPPER, huvudgruppFor,kostForLivsmedel, MATRATTSGRUPPER, kostForNamngivetLivsmedel, flerAllergenerForLivsmedel, kostForNamn } from './livsmedelsgrupper'
 
 describe('arMatratt', () => {
   it('räknar färdiga rätter som maträtter, men inte råvaror', () => {
@@ -266,5 +266,32 @@ describe('kostForNamngivetLivsmedel', () => {
       'Innehåller laktos, passar inte Anna',
     ])
     expect(varningarForRatt([laktosfri], behov(['mjolk', 'laktos'])).filter((v) => !v.okand).map((v) => v.text)).toEqual(['Innehåller mjölk, passar inte Anna'])
+  })
+})
+
+describe('flerAllergenerForLivsmedel', () => {
+  it('ser baljväxter, bovete och pinjenötter i enkla råvaror', () => {
+    expect(flerAllergenerForLivsmedel('Röda linser torkade kokta m. salt', 'Baljväxter')).toEqual(['baljvaxter'])
+    expect(flerAllergenerForLivsmedel('Gröna el. gula ärtor torkade', 'Grönsaker och svamp')).toEqual(['baljvaxter'])
+    expect(flerAllergenerForLivsmedel('Nudlar glasnudlar okokta', 'Pasta och liknande produkter')).toEqual(['baljvaxter'])
+    expect(flerAllergenerForLivsmedel('Bovetemjöl', 'Cerealier eller cerealielika mjölprodukter och derivat')).toEqual(['bovete'])
+  })
+
+  it('tar inte fel på ord som liknar', () => {
+    for (const [namn, grupp] of [['Nöt kalv hjärta', 'Innanmat och inälvsmat'], ['Kronärtskocka', 'Grönsaker och svamp'], ['Jordärtskocka', 'Potatis och stärkelserika rötter'], ['Vetegroddar', 'Ris eller annat spannmål'], ['Sojabönor torkade', 'Baljväxter']])
+      expect(flerAllergenerForLivsmedel(namn, grupp)).toEqual([])
+  })
+
+  it('är okänt för sammansatt mat och för glutenfri pasta som kan vara gjord på ärter', () => {
+    expect(flerAllergenerForLivsmedel('Köttbullar', 'Kötträtt')).toBeNull()
+    expect(flerAllergenerForLivsmedel('Nötter blandade naturella', 'Nöt, frö eller kärna')).toBeNull()
+    expect(flerAllergenerForLivsmedel('Pasta makaroner spagetti okokt glutenfri', 'Pasta och liknande produkter')).toBeNull()
+    expect(flerAllergenerForLivsmedel('Pasta okokt majs 100% glutenfri', 'Pasta och liknande produkter')).toEqual([])
+  })
+
+  it('ser det namnet säger på en okänd ingrediens', () => {
+    expect(kostForNamn('Linssoppa')).toMatchObject({ allergener: null, fler_allergener: ['baljvaxter'], delvis: true })
+    expect(kostForNamn('Pinjenötter')?.fler_allergener).toEqual(['pinjenotter'])
+    for (const n of ['Linfrö', 'Kaffebönor', 'Hjärtmusslor', 'Paprika']) expect(kostForNamn(n)).toBeNull()
   })
 })

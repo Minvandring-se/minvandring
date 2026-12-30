@@ -1,6 +1,6 @@
 import { ChevronDown } from 'lucide-react'
 import { useId, useState } from 'react'
-import { ALLERGENER, KOSTVAL, type Allergen, type Kostfilter, type Kostval } from '@/moduler/mat/logik/kost'
+import { KOSTVAL, MATALLERGENER, type Kostfilter, type Kostval, type Matallergen } from '@/moduler/mat/logik/kost'
 import { cn } from '@/lib/utils'
 
 const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
@@ -19,7 +19,7 @@ export function Kostfilterval({ filter, onAndra }: { filter: Kostfilter; onAndra
   const [visaAllergener, setVisaAllergener] = useState(filter.utan.length > 0)
 
   const vaxlaVal = (val: Kostval) => onAndra({ ...filter, val: filter.val.includes(val) ? filter.val.filter((v) => v !== val) : [...filter.val, val] })
-  const vaxlaAllergen = (a: Allergen) => onAndra({ ...filter, utan: filter.utan.includes(a) ? filter.utan.filter((x) => x !== a) : [...filter.utan, a] })
+  const vaxlaAllergen = (a: Matallergen) => onAndra({ ...filter, utan: filter.utan.includes(a) ? filter.utan.filter((x) => x !== a) : [...filter.utan, a] })
 
   return (
     <>
@@ -43,7 +43,7 @@ export function Kostfilterval({ filter, onAndra }: { filter: Kostfilter; onAndra
           <ChevronDown className={cn('size-4 transition-transform', visaAllergener && 'rotate-180')} aria-hidden />
         </button>
         <div id={`${id}-allergener`} role="group" aria-label="Utan allergener" hidden={!visaAllergener} className="flex flex-wrap gap-2">
-          {ALLERGENER.map((a) => (
+          {MATALLERGENER.map((a) => (
             <button key={a.nyckel} type="button" aria-pressed={filter.utan.includes(a.nyckel)} onClick={() => vaxlaAllergen(a.nyckel)} className={valknapp(filter.utan.includes(a.nyckel))}>
               Utan {a.etikett.toLowerCase()}
             </button>

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { varningarForRatt, type Allergen } from './kost'
 import { allergenrad, avrundaMangd, kcalPerPortion, kostdelar, kostForIngrediens, kostForRecept, mangdtext, receptbrickor, receptadress, receptPerPortion, skalaRecept, stegPerPlats, tidtext, viktFor, type Katalogingrediens } from './receptkatalog'
 
-const livs = (namn: string, grupp: string, allergener: Allergen[] | null, kcal = 350) => ({ namn, grupp, allergener, kcal_per_100g: kcal, protein_per_100g: 12.5 })
+const livs = (namn: string, grupp: string, allergener: Allergen[] | null, kcal = 350) => ({ namn, grupp, allergener, fler_allergener: allergener && [], kcal_per_100g: kcal, protein_per_100g: 12.5 })
 
 function ing(ordning: number, ingrediens: string, extra: Partial<Katalogingrediens> = {}): Katalogingrediens {
   return { ordning, ingrediens, mangd: 6, enhet: 'msk', packas: 'hemma', kommentar: null, gram: null, livsmedel_nummer: null, varukatalog_id: null, livsmedel: null, varukatalog: null, ...extra }
@@ -37,8 +37,16 @@ describe('kost och allergener i ett recept', () => {
     expect(allergenrad({ ingredienser: [gryn, kanel] })).toEqual({ innehaller: ['gluten'], okanda: 1 })
   })
 
+  it('varnar för det namnet säger när en ingrediens saknar koppling, och resten är okänt', () => {
+    const arter = ing(2, 'Torkade ärter')
+    expect(kostForIngrediens(arter)).toMatchObject({ allergener: null, fler_allergener: ['baljvaxter'], delvis: true })
+    expect(allergenrad({ ingredienser: [gryn, arter] })).toEqual({ innehaller: ['gluten', 'baljvaxter'], okanda: 1 })
+    expect(kostForRecept(kostdelar({ ingredienser: [gryn, arter] })).fler_allergener).toBeNull()
+    expect(kostForRecept(kostdelar({ ingredienser: [gryn, mjolk] })).fler_allergener).toEqual([])
+  })
+
   it('säger att spåren är okända när en ingrediens saknar uppgiften, som livsmedlen gör', () => {
-    const vara = { vegetarisk: true, vegansk: true, glutenfri: true, laktosfri: true, allergener: [], kcal_per_100g: 500, protein_per_100g: 10 }
+    const vara = { vegetarisk: true, vegansk: true, glutenfri: true, laktosfri: true, allergener: [], fler_allergener: [], kcal_per_100g: 500, protein_per_100g: 10 }
     const kand = ing(1, 'Soppa', { varukatalog: { ...vara, spar: [] } })
     const maja = [{ namn: 'Maja', vegetarisk: false, vegansk: false, utan: ['notter' as const] }]
     expect(kostForRecept(kostdelar({ ingredienser: [kand] })).spar).toEqual([])
@@ -173,7 +181,7 @@ describe('kcal per portion', () => {
   })
 
   it('tar kcal från märkesvaran före livsmedlet', () => {
-    const vara = { vegetarisk: true, vegansk: true, glutenfri: true, laktosfri: true, allergener: [], spar: [], kcal_per_100g: 500, protein_per_100g: 10 }
+    const vara = { vegetarisk: true, vegansk: true, glutenfri: true, laktosfri: true, allergener: [], fler_allergener: [], spar: [], kcal_per_100g: 500, protein_per_100g: 10 }
     expect(kcalPerPortion({ portioner: 1, ingredienser: [gram(1, 100, 370, { varukatalog: vara })] })).toBe(500)
   })
 })

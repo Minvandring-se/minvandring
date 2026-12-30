@@ -1,5 +1,5 @@
 import { uppraknade } from '@/lib/texter'
-import { ALLERGENER, type Allergen, type TalInte } from '@/lib/typer'
+import { ALLERGENER, FLER_ALLERGENER, type Allergen, type FlerAllergen, type TalInte } from '@/lib/typer'
 // Kost och allergener för matplanen. Nycklarna är samma som i domänerna public.allergenlista (påsar, varor och
 // livsmedel) och public.tal_inte_lista (det en person inte tål) i databasen, och ett test i supabase/rls.test.ts
 // kontrollerar att de stämmer överens.
@@ -7,8 +7,16 @@ import { ALLERGENER, type Allergen, type TalInte } from '@/lib/typer'
 // Okänt räknas aldrig som att en påse passar. Spår ("kan innehålla spår av") räknas inte som att påsen
 // innehåller allergenen, men visas i detaljerna och i varningarna, även när de är okända.
 
-// EU:s 14 allergener ligger i typer.ts, eftersom raderna där använder dem.
-export { ALLERGENER, type Allergen }
+//
+// Baljväxter, bovete och pinjenötter (FLER_ALLERGENER) finns inte bland EU:s 14, så tillverkaren behöver inte märka ut
+// dem. De läses ur ingredienserna och är kända för sig (fler_allergener), och spår av dem är alltid okända.
+
+// Listorna ligger i typer.ts, eftersom raderna där använder dem.
+export { ALLERGENER, FLER_ALLERGENER, type Allergen, type FlerAllergen }
+
+/** Allt i maten som går att filtrera på och varna för: EU:s 14 och de tre till. */
+export type Matallergen = Allergen | FlerAllergen
+export const MATALLERGENER: readonly { nyckel: Matallergen; etikett: string }[] = [...ALLERGENER, ...FLER_ALLERGENER]
 
 /** Kostvalen som påsar och varor har, och som man filtrerar katalogen på. */
 export const KOSTVAL = [
@@ -29,19 +37,30 @@ export const PERSONKOST = [
 export type Personkost = (typeof PERSONKOST)[number]['nyckel']
 
 /**
- * Det en person kan välja att den inte tål: EU:s 14 allergener och laktos, med laktos efter mjölk. Laktos är inte
+ * Det en person kan välja att den inte tål: EU:s 14 allergener, de tre till och laktos, med laktos efter mjölk. Laktos är inte
  * samma sak som mjölk: en laktosfri vara passar den som inte tål laktos, men inte den som inte tål mjölk.
  */
 export type { TalInte }
 
-export const TAL_INTE: readonly { nyckel: TalInte; etikett: string }[] = ALLERGENER.flatMap((a): { nyckel: TalInte; etikett: string }[] =>
+export const TAL_INTE: readonly { nyckel: TalInte; etikett: string }[] = MATALLERGENER.flatMap((a): { nyckel: TalInte; etikett: string }[] =>
   a.nyckel === 'mjolk' ? [a, { nyckel: 'laktos', etikett: 'Laktos' }] : [a],
 )
 
+const FLER_NYCKLAR = new Set<string>(FLER_ALLERGENER.map((a) => a.nyckel))
 const ALLERGENNYCKLAR = new Set<string>(ALLERGENER.map((a) => a.nyckel))
 
+/** En av EU:s 14. */
 export function arAllergen(nyckel: string): nyckel is Allergen {
   return ALLERGENNYCKLAR.has(nyckel)
+}
+
+/** Baljväxter, bovete eller pinjenötter. */
+export function arFlerAllergen(nyckel: string): nyckel is FlerAllergen {
+  return FLER_NYCKLAR.has(nyckel)
+}
+
+export function arMatallergen(nyckel: string): nyckel is Matallergen {
+  return arAllergen(nyckel) || arFlerAllergen(nyckel)
 }
 
 export function allergenetikett(nyckel: TalInte): string {
@@ -59,6 +78,8 @@ export interface Kostinfo {
   glutenfri: boolean | null
   laktosfri: boolean | null
   allergener: readonly Allergen[] | null
+  /** Baljväxter, bovete och pinjenötter bland ingredienserna. null eller utelämnat: okänt. */
+  fler_allergener?: readonly FlerAllergen[] | null
   /** Kan innehålla spår av. Påverkar inte filtret, men ger en dämpad rad i varningarna. null eller utelämnat: okänt. */
   spar?: readonly Allergen[] | null
   /** Spåren i spar är kända, men det kan finnas fler (en rätt där spåren är okända för någon ingrediens). */
@@ -86,6 +107,8 @@ export interface Behov {
   vegetarisk: boolean
   vegansk: boolean
   utan: readonly TalInte[]
+  /** Något eget personen inte tål. Appen kan inte varna för det, så det visas i stället (egnaBehov). */
+  annat?: string | null
 }
 
 /**
@@ -103,6 +126,7 @@ export function laktos(p: Kostinfo): boolean | null {
 /** Innehåller påsen det personen inte tål? null när det är okänt. */
 function innehaller(p: Kostinfo, a: TalInte): boolean | null {
   if (a === 'laktos') return laktos(p)
+  if (arFlerAllergen(a)) return p.fler_allergener ? p.fler_allergener.includes(a) : null
   return p.allergener === null ? null : p.allergener.includes(a)
 }
 
@@ -126,7 +150,7 @@ export type Skal =
   | { typ: 'okand_allergen'; allergen: TalInte }
   | { typ: 'okant_val'; val: Kostval }
   | { typ: 'spar'; allergen: Allergen }
-  | { typ: 'okant_spar'; allergen: Allergen }
+  | { typ: 'okant_spar'; allergen: Matallergen }
 
 /** Varför påsen inte passar en person. Tom lista när den passar. */
 export function skalForPerson(p: Kostinfo, b: Behov): Skal[] {
@@ -143,6 +167,8 @@ export function skalForPerson(p: Kostinfo, b: Behov): Skal[] {
     // Spår räknas inte som att påsen innehåller allergenen, men den som inte tål den ska se det. Spår av mjölk
     // gäller inte den som bara inte tål laktos.
     else if (allergen === 'laktos') continue
+    // Tillverkaren behöver inte skriva ut spår av det som inte finns bland EU:s 14.
+    else if (arFlerAllergen(allergen)) skal.push({ typ: 'okant_spar', allergen })
     else if (p.spar?.includes(allergen)) skal.push({ typ: 'spar', allergen })
     else if (!p.spar || p.sparOfullstandiga) skal.push({ typ: 'okant_spar', allergen })
   }
@@ -179,7 +205,7 @@ function skaltext(s: Exclude<Skal, { typ: 'okant_spar' }>): string {
  */
 export function varningar(p: Kostinfo, behov: readonly Behov[]): Varning[] {
   const perSkal = new Map<string, { okand: boolean; spar: boolean; namn: string[] }>()
-  const okandaSpar = new Map<Allergen, string[]>()
+  const okandaSpar = new Map<Matallergen, string[]>()
   for (const b of behov) {
     for (const s of skalForPerson(p, b)) {
       if (s.typ === 'okant_spar') {
@@ -205,9 +231,9 @@ export function varningar(p: Kostinfo, behov: readonly Behov[]): Varning[] {
 export const LAS_FORPACKNINGEN = 'Läs alltid på förpackningen.'
 
 /** "Kan innehålla spår av jordnötter och nötter (uppgift saknas), gäller Maja". Utan parentesen har tillverkaren angett spåren. */
-function sparvarningar(okanda: ReadonlyMap<Allergen, string[]>): Varning[] {
+function sparvarningar(okanda: ReadonlyMap<Matallergen, string[]>): Varning[] {
   const perPersoner = new Map<string, { namn: string[]; allergener: string[] }>()
-  for (const a of ALLERGENER) {
+  for (const a of MATALLERGENER) {
     const namn = okanda.get(a.nyckel)
     if (!namn) continue
     const nyckel = JSON.stringify(namn)
@@ -230,6 +256,7 @@ function sparvarningar(okanda: ReadonlyMap<Allergen, string[]>): Varning[] {
  * - Ett kostval är känt bara när alla ingredienser är kända: nej om någon säger nej, ja om alla säger ja.
  * - En ingrediens som bara är delvis känd (delvis) ger varningar för det den innehåller, men räknas som okänd.
  * - Är spåren okända för någon ingrediens är de okända för rätten, utöver dem som är kända.
+ * - Baljväxter, bovete och pinjenötter är kända för sig, så de kan vara okända även när de 14 är kända.
  * - Är någon ingrediens okänd får den som inte tål något en dämpad rad: "Okänt om alla ingredienser är utan nötter".
  * En rätt utan ingredienser ger inga varningar, eftersom det inte finns något att kontrollera.
  */
@@ -238,9 +265,12 @@ export function varningarForRatt(delar: readonly (Kostinfo | null)[], behov: rea
   const kanda = delar.filter((d): d is Kostinfo => d !== null && d.allergener !== null && !d.delvis)
   const delvisa = delar.filter((d): d is Kostinfo => d !== null && d.allergener !== null && !!d.delvis)
   const okanda = delar.length - kanda.length
-  if (kanda.length === 0 && delvisa.length === 0) return varningar({ vegetarisk: null, vegansk: null, glutenfri: null, laktosfri: null, allergener: null }, behov)
+  const fler = [...new Set(delar.flatMap((d) => d?.fler_allergener ?? []))]
+  if (kanda.length === 0 && delvisa.length === 0 && fler.length === 0) return varningar({ vegetarisk: null, vegansk: null, glutenfri: null, laktosfri: null, allergener: null, fler_allergener: null }, behov)
   const val = (k: Kostval): boolean | null => (delar.some((d) => d?.[k] === false) ? false : okanda === 0 && kanda.every((d) => d[k] === true) ? true : null)
   const innehallande = [...kanda, ...delvisa]
+  // De tre till är kända bara när de är kända för alla ingredienser.
+  const flerOkanda = delar.some((d) => !d?.fler_allergener || d.delvis)
   const samlad: Kostinfo = {
     vegetarisk: val('vegetarisk'),
     vegansk: val('vegansk'),
@@ -250,17 +280,19 @@ export function varningarForRatt(delar: readonly (Kostinfo | null)[], behov: rea
     // egen rad nedan, som allergenerna.
     laktos: innehallande.some((d) => laktos(d) === true),
     allergener: [...new Set(innehallande.flatMap((d) => d.allergener!))],
+    fler_allergener: fler,
     spar: [...new Set(innehallande.flatMap((d) => d.spar ?? []))],
     // Med en okänd ingrediens säger raderna nedan redan att innehållet är okänt, så spåren får ingen egen rad.
     sparOfullstandiga: okanda === 0 && innehallande.some((d) => !d.spar || d.sparOfullstandiga),
   }
-  const ut = varningar(samlad, behov)
-  if (okanda === 0) return ut
+  // Det som en okänd ingrediens kan innehålla får en egen rad nedan, så de tre till får då ingen rad om spår.
+  const arOkand = (a: TalInte) => (arFlerAllergen(a) ? flerOkanda : okanda > 0) && innehaller(samlad, a) !== true
+  const ut = varningar(samlad, behov.map((b) => ({ ...b, utan: b.utan.filter((a) => !(arFlerAllergen(a) && arOkand(a))) })))
   // Allergener som de kända ingredienserna inte innehåller, men som en okänd ingrediens kan innehålla.
   const perAllergen = new Map<TalInte, string[]>()
   for (const b of behov) {
     for (const a of b.utan) {
-      if (innehaller(samlad, a) === true) continue
+      if (!arOkand(a)) continue
       perAllergen.set(a, [...(perAllergen.get(a) ?? []), b.namn])
     }
   }
@@ -271,11 +303,26 @@ export function varningarForRatt(delar: readonly (Kostinfo | null)[], behov: rea
   return [...ut, ...okant]
 }
 
-/** En persons kostbehov som etiketter: "Vegansk", "Tål inte gluten", "Tål inte laktos". Tom lista när inget är angivet. */
+/** Längsta egna texten om vad man inte tål. Samma som checken på kostbehov.annat. */
+export const MAX_ANNAT = 80
+
+/** Den egna texten som den sparas: utan mellanslag runt om, och null när den är tom. */
+export function rensaAnnat(text: string): string | null {
+  return text.trim().slice(0, MAX_ANNAT).trim() || null
+}
+
+/** Det personer har skrivit själva och som appen inte kan varna för: "Kolla själva: Lisa har skrivit kiwi." null när ingen har det. */
+export function egnaBehov(behov: readonly Pick<Behov, 'namn' | 'annat'>[]): string | null {
+  const med = behov.filter((b) => b.annat)
+  if (med.length === 0) return null
+  return `Appen kan inte varna för allt. Kolla själva på förpackningen: ${med.map((b) => `${b.annat} (${b.namn})`).join(', ')}.`
+}
+
+/** En persons kostbehov som etiketter: "Vegansk", "Tål inte gluten", "Tål inte: kiwi". Tom lista när inget är angivet. */
 export function kostetiketter(b: Omit<Behov, 'namn'>): string[] {
   const val = PERSONKOST.filter((k) => b[k.nyckel] && !(k.nyckel === 'vegetarisk' && b.vegansk)).map((k) => k.etikett)
   const utan = TAL_INTE.filter((a) => b.utan.includes(a.nyckel)).map((a) => `Tål inte ${a.etikett.toLowerCase()}`)
-  return [...val, ...utan]
+  return [...val, ...utan, ...(b.annat ? [`Tål inte: ${b.annat}`] : [])]
 }
 
 /** Texten vid kryssrutan för samtycke. Kostbehov sparas bara när den är ikryssad. */
