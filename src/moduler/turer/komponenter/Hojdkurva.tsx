@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useSyns } from '@/hooks/useSyns'
 import { kurva, kurvskala } from '@/moduler/turer/logik/etappvy'
 import type { Hojdprofil } from '@/moduler/turer/logik/ledhojd'
 import { cn } from '@/lib/utils'
@@ -23,7 +24,7 @@ export function Hojdkurva({
   dagar?: readonly { dag: number; langd: number }[]
   onAndel: (andel: number | null) => void
 }) {
-  const ruta = useRef<HTMLDivElement>(null)
+  const [ruta, syns] = useSyns<HTMLDivElement>()
   const [bredd, setBredd] = useState(0)
   const [andel, setAndel] = useState<number | null>(null)
   useEffect(() => {
@@ -32,7 +33,7 @@ export function Hojdkurva({
     const matt = new ResizeObserver(() => setBredd(el.clientWidth))
     matt.observe(el)
     return () => matt.disconnect()
-  }, [])
+  }, [ruta])
 
   const { hojder, langd, lagst, hogst } = profil
   const visa = (a: number | null) => {
@@ -75,7 +76,7 @@ export function Hojdkurva({
     >
       {bredd > 0 && (
         <svg aria-hidden className="block size-full overflow-visible">
-          <g className="hojdkurva-fram">
+          <g className={syns ? cn('hojdkurva-fram', dagar && 'hela') : 'hojdkurva-vantar'}>
             <path d={`${linje}L${bredd} ${BOTTEN}L0 ${BOTTEN}Z`} className="fill-primary-soft" />
             {andar.slice(1).map((km) => (
               <path key={km} d={`M${(km / langd) * bredd} ${TOPP}V${BOTTEN}`} className="stroke-background" strokeWidth="2" />

@@ -471,6 +471,7 @@ export function hemifranText(hemifranAv: string | null, namn: string | null): st
 }
 
 /** Raderna som är kvar att ordna, och de som är köpta eller tas med hemifrån och ligger ihopfällda längst ner. */
-export function delaKlara<T extends Pick<Handlarad, 'klart' | 'hemifran'>>(rader: readonly T[]): { kvar: T[]; klara: T[] } {
-  return { kvar: rader.filter((r) => !arAvklarad(r)), klara: rader.filter(arAvklarad) }
+export function delaKlara<T extends Pick<Handlarad, 'klart' | 'hemifran'>>(rader: readonly T[], liggerKvar: (rad: T) => boolean = () => false): { kvar: T[]; klara: T[] } {
+  const klar = (r: T) => arAvklarad(r) && !liggerKvar(r)
+  return { kvar: rader.filter((r) => !klar(r)), klara: rader.filter(klar) }
 }

@@ -183,6 +183,21 @@
   }
 
   /* Långsam zoom på bilderna i startsidans bildspel. */
+  /* Siffran i Packa som byter, och Allt är packat när det sista bockas av. */
+  --animate-siffra-in: siffra-in 220ms ease-out;
+  @keyframes siffra-in {
+    from {
+      opacity: 0.2;
+      transform: translateY(0.3em);
+    }
+  }
+  --animate-klart-in: klart-in 420ms cubic-bezier(0.2, 1.4, 0.4, 1);
+  @keyframes klart-in {
+    from {
+      opacity: 0;
+      transform: scale(0.8);
+    }
+  }
   --animate-zoom-langsam: zoom-langsam 9s ease-out forwards;
   @keyframes zoom-langsam {
     from {
@@ -416,6 +431,21 @@ html[data-tema='mork'] {
     &:has(:focus-visible) {
       transform: scale(1.015);
     }
+  }
+}
+
+/*
+ * Text som stryks när den bockas av: strecket glider över texten, rad för rad. Läggs på ett inline-element, och
+ * data-struken sätts när det är avbockat. Skärmläsare får läget av kryssrutan.
+ */
+@utility stryks {
+  background: linear-gradient(currentColor, currentColor) 0 54% / 0% 1.5px no-repeat;
+  transition: background-size 300ms ease-out;
+  &[data-struken] {
+    background-size: 100% 1.5px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 }
 
@@ -976,6 +1006,14 @@ input::-ms-clear {
     opacity: 0;
     transform: translateX(calc(var(--hall) * 28px)) translateY(8px);
   }
+}
+/* Hela turen: i takt med leden som ritas på kartan (OPPNA_MS i Etappkartvy.tsx). */
+.hojdkurva-fram.hela {
+  animation-duration: 2300ms;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+}
+.hojdkurva-vantar {
+  visibility: hidden;
 }
 .hojdkurva-fram {
   animation: hojdkurva-fram 900ms cubic-bezier(0.4, 0, 0.2, 1) 200ms both;
