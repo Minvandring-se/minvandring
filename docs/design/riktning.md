@@ -162,7 +162,7 @@ Från designinventeringen i november 2026. Utseendet på komponenterna bestäms 
 - **Filtrera en lista:** runda knappar med `role="tab"`, som Kommande och Tidigare i Mina turer.
 - **Välja ett värde:** `Segmentval`, som Utseende och Visa i första hand. Det valda segmentet är fyllt i primary med vit text (mörk text i mörkt läge).
 - **Antal i en flik:** `FlikAntal`, en liten prick i hjortron. Aldrig ”(2)”. Mitt, Gemensamt och Hela gruppen i turens packlista är ett `Segmentval` utan antal, med en kort förklaring under.
-- **Sidomenyn:** en sidas delar står som flikar på sidan och inte i sidomenyn, så att de inte syns två gånger på dator.
+- **Menyn:** samma fem sidor i sidomenyn på dator och i bottenmenyn i mobil (`MENY` i `src/lib/meny.ts`). En sidas delar står som flikar på sidan (`Sidflikar`, `UNDERSIDOR`) och inte i menyn. En ny del av appen blir en flik eller en del av en sida, inte ett nytt val i menyn, och det som inte är byggt står inte i menyn.
 
 ### Knappar
 
@@ -178,7 +178,7 @@ Från designinventeringen i november 2026. Utseendet på komponenterna bestäms 
 
 - `Bricka`, alltid rund: grå (`gra`) för fakta (storlek, typ, kost, roll), rost (`rost`) för det man ska lägga märke till (avfärd, det som saknas), hjortron (`hjortron`) för det positiva (det man har, mest energi).
 - Den stora storleken (`stor`) finns bara i turens huvud och på turkortet.
-- ”Kommer snart” (`KommerSnartEtikett`) och ”Snart” (`Snart`) är egna, med streckad kant. ”Snart” används där det är trångt: menyer och flikar.
+- ”Kommer snart” (`KommerSnartEtikett`) och ”Snart” (`Snart`) är egna, med streckad kant. ”Snart” används där det är trångt, som flikar.
 - Granskningsmärket (`Granskad`) är en liten bricka med bock och texten ”Granskad”, sist i brickraden ovanför rubriken i detaljvyn och på produktkorten. Den högre nivån (stickprov) har fylld bakgrund, den lägre en ram i primärfärgen. Ett tryck visar nivån och datumet på en egen rad under brickorna. Brickan är liten, men tryckytan är 44 px hög. Inne i en annan knapp, som en rad i Mitt förråd, används `GranskadBricka` utan förklaring.
 
 ### Tomt läge, laddning och fel
@@ -248,4 +248,4 @@ Det som är öppet och det som är filtrerat står i adressen, så att bakåtkna
 - **”Hämtar …”** när något laddas.
 - **Fel när något inte gick att göra** säger vad och samma råd: ”Det gick inte att spara. Kontrollera uppkopplingen och försök igen.”
 - **”Skafferi” och ”förråd” med ”ditt”** i felmeddelanden och laddtexter, som ”dina turer” och ”dina recept”.
-- **”Kom ihåg till nästa tur”** i menyn och på sidan.
+- **”Kom ihåg till nästa tur”** på sidan, och ”Kom ihåg” på fliken i Mina turer.

@@ -1,7 +1,7 @@
 import { ImageIcon } from 'lucide-react'
 import { DAGBOK } from '@/lib/exempeldata'
 
-// Exemplen på sidorna i menyn som inte är byggda än. De visas inerta under "Kommer snart" (PlaneradSida).
+// Exemplen på sidorna som inte är byggda än. De visas inerta under "Kommer snart" (PlaneradSida).
 
 const kort = 'rounded-lg border border-border bg-card'
 

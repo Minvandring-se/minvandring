@@ -57,7 +57,7 @@ export function TurAnteckningar() {
 
       <Sektion rubrik="Kom ihåg till nästa tur">
         <div className="space-y-4">
-          <p className="max-w-prose text-muted-foreground">Bara du ser dina lärdomar. De samlas under Kom ihåg till nästa tur i menyn och visas i dina nästa turer.</p>
+          <p className="max-w-prose text-muted-foreground">Bara du ser dina lärdomar. De samlas under Kom ihåg i Mina turer och visas i dina nästa turer.</p>
           <LardomFormular key={tur.id} anvandarId={mittUserId} turId={tur.id} onSparad={lardomar.laddaOm} />
           {lardomar.lage.lage === 'fel' && <Laddfel vad="lärdomarna" onForsokIgen={lardomar.laddaOm} />}
           {lardomar.lage.lage === 'klar' && <Harifran turId={tur.id} lardomar={lardomar.lage.lardomar} onAndrad={lardomar.laddaOm} />}
