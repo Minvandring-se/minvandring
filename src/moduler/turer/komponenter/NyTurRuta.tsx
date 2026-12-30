@@ -42,7 +42,7 @@ function useTurerMedDeltagare(anvandarId: string | null): TurMedDeltagare[] {
 /**
  * Ny tur i en panel mitt på skärmen (Panel med mitten och stor): ett ark nerifrån i mobil, en ruta i mitten från md och
  * från lg en stor ruta lika stor som recepten, med vännerna i en egen kolumn. Bara
- * det viktigaste: vart man ska, när och vilka som ska med. Leden eller platsen ger turen ett namn, som går att ändra. Skapa
+ * det viktigaste: vad turen heter, vart man ska, när och vilka som ska med. Leden eller platsen fyller i ett namn om man inte har skrivit ett eget. Skapa
  * tur står i foten, och krysset stänger. Skapa tur skapar turen, lägger till vännerna som redigerare och öppnar etapperna,
  * med förslaget på dagar när man valde en led. Antalet dagar följer etapperna, och allt annat ställs in i turen efteråt. grupp är en grupp från adressen (?grupp=, Ny tur med gruppen på Vänner).
  */
@@ -71,7 +71,7 @@ interface Ifyllt {
   valdeVanner: boolean
 }
 
-/** Formuläret i rutan: platsen, namnet, När och vännerna, och Skapa tur i foten. */
+/** Formuläret i rutan: namnet, platsen, När och vännerna, och Skapa tur i foten. */
 export function NyTurInnehall({
   anvandarId,
   grupp = null,
@@ -182,6 +182,37 @@ export function NyTurInnehall({
     <form id={`${id}-formular`} onSubmit={skapa} noValidate>
       <div className={cn('grid grid-cols-1 gap-8', harVanner && 'lg:grid-cols-2 lg:gap-12')}>
         <div className="min-w-0 space-y-6">
+          <div className="space-y-1">
+            <label htmlFor={`${id}-namn`} className="block font-medium">
+              Vad heter turen?
+            </label>
+            <Input
+              id={`${id}-namn`}
+              data-autofokus
+              placeholder="Till exempel Sarek 2027"
+              maxLength={MAX_TURNAMN}
+              value={namn}
+              aria-invalid={falt?.falt === 'namn'}
+              aria-describedby={falt?.falt === 'namn' ? `${id}-namnfel` : plats && egetNamn === null ? `${id}-namnhjalp` : undefined}
+              onChange={(e) => {
+                // Töms fältet heter turen som platsen igen när man väljer en ny.
+                setEgetNamn(e.target.value === '' && !plats ? null : e.target.value)
+                if (falt?.falt === 'namn') setFalt(null)
+              }}
+              className="h-12 text-lg"
+            />
+            {falt?.falt === 'namn' && (
+              <p id={`${id}-namnfel`} className="text-sm text-destructive">
+                {falt.fel}
+              </p>
+            )}
+            {falt?.falt !== 'namn' && plats && egetNamn === null && (
+              <p id={`${id}-namnhjalp`} className="text-sm text-muted-foreground">
+                Vi har fyllt i ett förslag. Skriv över det om ni vill ha ett eget namn.
+              </p>
+            )}
+          </div>
+
           <fieldset
             className="min-w-0 space-y-3"
             // Enter i sökfältet söker, och ska inte skapa turen.
@@ -203,42 +234,13 @@ export function NyTurInnehall({
               </div>
             ) : (
               <>
-                <OrtSok doldEtikett autofokus onValjLed={valjLed} onValj={(p) => valjPlats({ sort: 'plats', namn: p.namn, var: p.lan })} />
+                <OrtSok doldEtikett onValjLed={valjLed} onValj={(p) => valjPlats({ sort: 'plats', namn: p.namn, var: p.lan })} />
                 {forslag.length > 0 && (
                   <Valchips etikett="Förslag på leder" val={forslag.map((l) => ({ nyckel: l.namn, namn: l.namn }))} vald="" onValj={(n) => valjLed(forslag.find((l) => l.namn === n)!)} />
                 )}
               </>
             )}
           </fieldset>
-
-          <div className="space-y-1">
-            <label htmlFor={`${id}-namn`} className="block font-medium">
-              Vad heter turen?
-            </label>
-            <Input
-              id={`${id}-namn`}
-              placeholder="Till exempel Sarek 2027"
-              maxLength={MAX_TURNAMN}
-              value={namn}
-              aria-invalid={falt?.falt === 'namn'}
-              aria-describedby={falt?.falt === 'namn' ? `${id}-namnfel` : plats && egetNamn === null ? `${id}-namnhjalp` : undefined}
-              onChange={(e) => {
-                // Töms fältet heter turen som platsen igen när man väljer en ny.
-                setEgetNamn(e.target.value === '' && !plats ? null : e.target.value)
-                if (falt?.falt === 'namn') setFalt(null)
-              }}
-            />
-            {falt?.falt === 'namn' && (
-              <p id={`${id}-namnfel`} className="text-sm text-destructive">
-                {falt.fel}
-              </p>
-            )}
-            {falt?.falt !== 'namn' && plats && egetNamn === null && (
-              <p id={`${id}-namnhjalp`} className="text-sm text-muted-foreground">
-                Vi har fyllt i ett förslag. Skriv över det om ni vill ha ett eget namn.
-              </p>
-            )}
-          </div>
 
           <fieldset className="space-y-1">
             <legend className="mb-2 font-medium">När? (frivilligt)</legend>
