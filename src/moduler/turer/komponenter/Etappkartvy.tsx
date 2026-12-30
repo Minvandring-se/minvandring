@@ -27,6 +27,8 @@ const SVEP_PX = 50
 const NARMAST_ZOOM = 15
 /** Så mycket får zoomen skilja sig från utsnittet innan kartan räknas som inzoomad. */
 const ZOOM_MARGINAL = 0.15
+/** Så länge efter att sidan har rullat räknas scrollhjulet fortfarande till sidan, i ms. */
+const RULLAR_MS = 200
 
 const latlng = ([lng, lat]: Punkt): L.LatLngTuple => [lat, lng]
 const xy = ({ x, y }: L.Point) => ({ x, y })
@@ -64,7 +66,8 @@ interface Forhand {
 /**
  * Kartan i etappvyn. Leden ritas upp när den öppnas, varje dag har en siffra där den slutar, och ett tryck på en dag
  * flyttar kartan dit och ritar dagen i hjortron. Terrängkartan visas från början, och den detaljerade går att välja.
- * Med ett finger rullar man sidan eller sveper till nästa dag, och med två zoomar man. Laddas bara när den visas.
+ * Med ett finger rullar man sidan eller sveper till nästa dag, och med två zoomar man. Scrollhjulet zoomar, utom i
+ * översikten. Laddas bara när den visas.
  */
 export function Etappkartvy({
   linjer,
@@ -304,6 +307,7 @@ export function Etappkartvy({
   const valj = useEffectEvent((dag: number | null) => onVald(dag))
   const valjStuga = useEffectEvent((id: string) => onForslag?.(id))
   const foreslar = useEffectEvent(() => forslag !== null)
+  const arLiten = useEffectEvent(() => liten)
   const bladdra = useEffectEvent((steg: 1 | -1) => {
     // Ett svep mitt i ett byte av stuga skulle stänga det.
     if (forslag) return
@@ -423,10 +427,18 @@ export function Etappkartvy({
     })
     k.on('mousemove', (e: L.LeafletMouseEvent) => el.classList.toggle('over-led', narmast(e.containerPoint) !== null))
 
-    // Scrollhjulet rullar sidan. Med Ctrl, eller två fingrar på styrplattan, zoomar det kartan.
-    const hjul = (e: WheelEvent) => {
-      if (!e.ctrlKey) e.stopPropagation()
+    // Scrollhjulet zoomar kartan. Sidan rullar vidare när kartan glider in under pekaren, och när man scrollar ut och
+    // redan ser hela turen, så att man inte fastnar. I översikten zoomar bara Ctrl eller ett nyp på styrplattan.
+    let rullade = -Infinity
+    const sidanRullar = () => {
+      rullade = performance.now()
     }
+    const hjul = (e: WheelEvent) => {
+      if (e.ctrlKey) return
+      const heltUte = e.deltaY > 0 && k.getZoom() <= k.getMinZoom() + 0.01
+      if (arLiten() || heltUte || performance.now() - rullade < RULLAR_MS) e.stopPropagation()
+    }
+    window.addEventListener('scroll', sidanRullar, { passive: true })
     el.addEventListener('wheel', hjul, { capture: true, passive: true })
 
     // Ett svep åt sidan med ett finger byter dag.
@@ -458,6 +470,7 @@ export function Etappkartvy({
       storlek.disconnect()
       syns.disconnect()
       tema.disconnect()
+      window.removeEventListener('scroll', sidanRullar)
       el.removeEventListener('wheel', hjul, { capture: true })
       el.removeEventListener('touchstart', ner)
       el.removeEventListener('touchend', upp)

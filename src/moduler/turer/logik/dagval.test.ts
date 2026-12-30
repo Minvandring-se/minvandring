@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dagrader, flestDagar, nattrader, sammaVagTillbaka, stannaKvar, utanVilodag, type Turandring } from '@/moduler/turer/logik/dagval'
+import { dagrader, flestDagar, laggInDag, nattrader, sammaVagTillbaka, stannaKvar, utanDag, type Turandring } from '@/moduler/turer/logik/dagval'
 import { arVila, etappdagar, etappsumma, etapprubrik, type Etappdag, type Etappvarden } from '@/moduler/turer/logik/etapper'
 import { medVilodagar, type Dagslinje, type Punkt } from '@/moduler/turer/logik/karta'
 import type { Etapp } from '@/lib/typer'
@@ -52,14 +52,14 @@ describe('stanna på samma ställe', () => {
     const nu = efter(dagar, kvar)
     expect(vagen(nu)).toEqual(['A till B', 'Stannar i B', 'B till C', null])
     expect(nu.map((d) => d.etapp?.bokad)).toEqual([true, false, false, undefined])
-    const igen = efter(nu, utanVilodag(nu, 2)!)
+    const igen = efter(nu, utanDag(nu, 2)!)
     expect(vagen(igen)).toEqual(['A till B', 'B till C', null, null])
-    expect(utanVilodag(dagar, 1)).toBeNull()
+    expect(utanDag(dagar, 1)).toBeNull()
   })
 
   it('tar bort den sista dagen man stannar, och då åker man hem dagen före', () => {
     const dar = efter(ut, stannaKvar(ut, 2, 2)!)
-    const a = utanVilodag(dar, 4)!
+    const a = utanDag(dar, 4)!
     expect(a).toMatchObject({ dagar: 3, taBort: [4] })
     expect(efter(dar, a).at(-1)!.etapp).toMatchObject({ till: 'Stugan', boende: 'ingen' })
   })
@@ -141,5 +141,62 @@ describe('välja hur man sover', () => {
 
   it('en dag som inte är planerad ger inget att spara', () => {
     expect(nattrader(etappdagar(1, []), 1, { boende: 'talt', bokad: false })).toEqual([])
+  })
+})
+
+describe('lägga in en dag var som helst', () => {
+  const dagar = etappdagar(3, [
+    etapp(1, { fran: 'A', till: 'B', km: 10, natt: 'B stuga', boende: 'stuga', bokad: true }),
+    etapp(2, { fran: 'B', till: 'C', km: 11, natt: 'C stuga', boende: 'stuga', bokad: true }),
+    etapp(3, { fran: 'C', till: 'D', km: 12, boende: 'ingen' }),
+  ])
+
+  it('lägger en tom dag mitt i, och dagarna efter flyttas', () => {
+    const a = laggInDag(dagar, 2, { sort: 'vidare' }, null)!
+    expect(a).toMatchObject({ dagar: 4, bokningar: [2], taBort: [2] })
+    const nu = efter(dagar, a)
+    expect(vagen(nu)).toEqual(['A till B', null, 'B till C', 'C till D'])
+    expect(nu.map((d) => d.etapp?.bokad)).toEqual([true, undefined, false, false])
+    // Och den går att ta bort igen.
+    const igen = efter(nu, utanDag(nu, 2)!)
+    expect(vagen(igen)).toEqual(['A till B', 'B till C', 'C till D'])
+  })
+
+  it('lägger en dag sist eller först', () => {
+    expect(laggInDag(dagar, 4, { sort: 'vidare' }, null)).toEqual({ rader: [], bokningar: [], dagar: 4, taBort: [] })
+    const nu = efter(dagar, laggInDag(dagar, 1, { sort: 'vila' }, null)!)
+    expect(vagen(nu)).toEqual(['Stannar i A', 'A till B', 'B till C', 'C till D'])
+    expect(nu[0].etapp).toMatchObject({ natt: 'A', boende: null })
+    // En tur utan etapper utgår från startpunkten, och en okänd plats går inte att vila på.
+    expect(laggInDag(etappdagar(1, []), 1, { sort: 'vila' }, ' Abisko ')!.rader[0].till).toBe('Abisko')
+    expect(laggInDag(etappdagar(2, []), 2, { sort: 'vila' }, 'Abisko')).toBeNull()
+  })
+
+  it('gör en dagstur från samma plats och sover på samma ställe', () => {
+    expect(laggInDag(dagar, 3, { sort: 'dagstur' }, null)).toBeNull()
+    const nu = efter(dagar, laggInDag(dagar, 3, { sort: 'dagstur', km: 8, mal: ' Toppen ' }, null)!)
+    expect(vagen(nu)).toEqual(['A till B', 'B till C', 'Dagstur från C', 'C till D'])
+    expect(nu[1].etapp?.bokad).toBe(true)
+    expect(nu[2].etapp).toMatchObject({ km: 8, natt: 'C stuga', boende: 'stuga', bokad: false, notering: 'Dagstur till Toppen' })
+    expect(etappsumma(nu)).toMatchObject({ km: 41, utanKm: 0 })
+    // Slutar dagen före någon annanstans följer dagsturen med.
+    const rader = dagrader(nu, 2, varden(nu[1].etapp, { till: 'E', natt: 'E stuga' }), null)
+    expect(rader.map((r) => [r.dag, r.fran, r.till, r.km])).toEqual([[2, 'B', 'E', 11], [3, 'E', 'E', 8], [4, 'E', 'D', null]])
+    // På kartan står dagen där man sover, och på vägen hem går man den inte om.
+    expect(medVilodagar([{ dag: nu[1], linje: LINJE }], nu).map((l) => [l.dag.dag, !!l.vila])).toEqual([[2, false], [3, true]])
+    expect(vagen(efter(nu, sammaVagTillbaka(nu)!)).slice(4)).toEqual(['D till C', 'C till B', 'B till A'])
+    expect(vagen(efter(nu, utanDag(nu, 3)!)).slice(0, 3)).toEqual(['A till B', 'B till C', 'C till D'])
+  })
+
+  it('vilar efter den sista dagen och åker hem därifrån, och stannar vid 30 dagar', () => {
+    const nu = efter(dagar, laggInDag(dagar, 4, { sort: 'vila' }, null)!)
+    expect(nu.map((d) => d.etapp?.boende)).toEqual(['stuga', 'stuga', null, 'ingen'])
+    expect(laggInDag(etappdagar(30, []), 3, { sort: 'vidare' }, null)).toBeNull()
+  })
+
+  it('tar bort en tom dag men inte en dag man går vidare', () => {
+    expect(utanDag(dagar, 2)).toBeNull()
+    expect(utanDag(etappdagar(4, dagar.map((d) => d.etapp!)), 4)).toEqual({ rader: [], bokningar: [], taBort: [], dagar: 3 })
+    expect(utanDag(etappdagar(1, []), 1)).toBeNull()
   })
 })
