@@ -143,7 +143,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Ladda ner turen som GPX, med ett spår per dag, höjder och en punkt där varje dag slutar | Byggd på Etapper (Ladda ner GPX, för alla i turen). I mobilen öppnas delningen när den går |
 | Dra en punkt när man ritar en dag: punkten flyttas dit man släpper den, med Ångra, och dagen intill följer med när de satt ihop | Byggd |
 | Hur ni bor i listan Alla dagar: stuga, tält eller annat, och om det är bokat | Byggd |
-| Mat per dag på översikten: vad det blir till frukost, lunch och middag, en rad per dag, där dagar utan mat är en enda rad och ett tryck öppnar måltiden | Byggd |
+| Maten i korthet på översikten: hur många måltider som är planerade, nästa att planera och en ruta per dag med frukost, lunch och middag, fylld för det som är klart. Ett tryck på en dag öppnar det som saknas där | Byggd |
 | Samma mat på fler dagar: en dag i matsedeln kopieras till tomma måltider på andra dagar, med Ångra | Byggd |
 | Äter hemma och Äter ute: en måltid man inte behöver ta med mat till räknas som klar, utan inköp, vikt och bärare | Byggd |
 | Turen i korthet överst i översikten: kartan med etapperna, och bredvid den sträckan, höjdkurvan, längsta dagen, högsta punkten, hur ni sover och nätter som inte är bokade eller har stängd stuga | Byggd, när någon dag har en linje. Ett tryck på en dag öppnar den på Etapper |
