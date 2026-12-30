@@ -1,5 +1,5 @@
 // Ta in en packlista: läser en inklistrad lista eller en CSV-fil och gör raderna till saker i förrådet. Tre sorter
-// förstås: en tabell med rubriker (kalkylark, LighterPack), en tabell utan rubriker och vanlig text med en sak per rad.
+// förstås: en tabell med rubriker (kalkylark, andra packappar), en tabell utan rubriker och vanlig text med en sak per rad.
 // Rena funktioner utan databas. Listan läses i webbläsaren och skickas aldrig någonstans.
 import { tolkaVikt } from '@/moduler/packning'
 import type { Typ } from '@/lib/typer'
@@ -180,7 +180,7 @@ function enhetIRubrik(rubrik: string): string | null {
 
 /**
  * Vikten i en cell, som text till viktfältet: hela gram, tom när den saknas, och cellen som den är när den inte går att
- * läsa, så att raden markeras. 0 betyder att vikten inte är ifylld, som LighterPack skriver det.
+ * läsa, så att raden markeras. 0 betyder att vikten inte är ifylld, som andra packappar skriver det.
  */
 export function lasVikt(cell: string, enhet: string | null): string {
   const t = litet(cell).replace(/^(ca|cirka|~|≈)\.?\s*/, '')

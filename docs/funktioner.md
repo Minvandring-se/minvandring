@@ -64,7 +64,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Utskrivbar packlista | Senare |
 | Packlistor och mallar | Finns: Spara som packlista och Från packlista under Packlistor i turens packning, och under Packlistor en egen sida per packlista med vikt och rader att ändra, Ny packlista och Gör till min egen för startmallarna |
 | Färdiga mallar från MinVandring | Finns: tre startmallar (Fjälltur sommar med tält, Stugtur i fjällen, Helg i skogen) under Packlistor och i Från packlista |
-| Ta in en lista i Mitt förråd: klistra in från ett kalkylark, LighterPack eller vanlig text, eller välj en CSV-fil. Appen läser namn, antal, vikt, kategori och var saken bärs, och man rättar innan något sparas | Finns |
+| Ta in en lista i Mitt förråd: klistra in från ett kalkylark, en annan packapp eller vanlig text, eller välj en CSV-fil. Appen läser namn, antal, vikt, kategori och var saken bärs, och man rättar innan något sparas | Finns |
 | Delade mallar | Senare |
 | Dela packlistan med länk | Senare |
 

@@ -6,7 +6,7 @@ const las = (text: string, forrad: { namn: string }[] = [], namn = 'Test') => la
 const kort = (text: string) => las(text).map((r) => [r.falt.namn, r.falt.antal, r.falt.vikt, r.falt.kategori])
 
 describe('lasLista', () => {
-  it('läser LighterPacks fil med antal, enhet, på kroppen och förbrukas', () => {
+  it('läser en annan packapps fil med antal, enhet, på kroppen och förbrukas', () => {
     const rader = las(
       [
         'Item Name,Category,desc,qty,weight,unit,url,price,worn,consumable',

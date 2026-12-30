@@ -432,7 +432,7 @@ export function Forrad() {
             <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-lg border border-border bg-card p-4 shadow-soft">
               <div className="min-w-0">
                 <h2 className="text-xl">Har du redan en packlista?</h2>
-                <p className="text-sm text-muted-foreground">Klistra in den från ett kalkylark eller LighterPack, så slipper du skriva in allt.</p>
+                <p className="text-sm text-muted-foreground">Klistra in den från ett kalkylark eller en annan app, så slipper du skriva in allt.</p>
               </div>
               <Button variant="outline" aria-haspopup="dialog" onClick={() => oppnaSok(undefined, undefined, true)}>
                 Ta in din lista

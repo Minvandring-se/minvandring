@@ -12,7 +12,7 @@ import { useApp } from '@/hooks/useApp'
 import { supabase } from '@/lib/supabase'
 
 /**
- * Ta in en lista: klistra in packlistan från ett kalkylark, LighterPack eller vanlig text, eller välj en CSV-fil. Raderna
+ * Ta in en lista: klistra in packlistan från ett kalkylark, en annan packapp eller vanlig text, eller välj en CSV-fil. Raderna
  * visas så att man kan rätta dem, och först när man trycker på Lägg till sparas de i förrådet. Listan läses i webbläsaren.
  */
 export function FranLista({
@@ -122,7 +122,7 @@ export function FranLista({
             Välj en CSV-fil
           </Button>
         </div>
-        <p className="text-sm text-muted-foreground">Från LighterPack: spara listan som CSV där och välj filen här.</p>
+        <p className="text-sm text-muted-foreground">Har du listan i en annan app? Spara den som CSV där och välj filen här.</p>
       </div>
     )
 
