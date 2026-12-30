@@ -13,7 +13,7 @@ import { packningsAdress } from '@/moduler/turer/logik/turdelar'
 import { cn } from '@/lib/utils'
 
 // Översiktens delar med turens riktiga siffror: din vikt, vikten per person och den gemensamma utrustningen. Maten
-// står i MatPerDag. Siffrorna räknas i src/moduler/turer/logik/oversikt.ts med samma funktioner som packlistan.
+// står i MatIKorthet. Siffrorna räknas i src/moduler/turer/logik/oversikt.ts med samma funktioner som packlistan.
 
 type Props = { className?: string }
 export type Lage<T> = { lage: 'laddar' } | { lage: 'fel'; laddaOm: () => void } | { lage: 'klar'; data: T }

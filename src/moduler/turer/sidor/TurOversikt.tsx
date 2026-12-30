@@ -18,7 +18,7 @@ import { etappdagar, etappsumma } from '@/moduler/turer/logik/etapper'
 import { lage as turlage, lokaltDatum } from '@/moduler/turer/logik/turlista'
 import { minaKvar } from '@/moduler/turer/logik/uppgifter'
 import { arPackvecka, nastaSteg } from '@/moduler/turer/logik/nastaSteg'
-import { MatPerDag } from '@/moduler/turer/komponenter/MatPerDag'
+import { MatIKorthet } from '@/moduler/turer/komponenter/MatIKorthet'
 import { DinVikt, GemensamUtrustning, ViktPerPerson } from '@/moduler/turer/komponenter/OversiktSiffror'
 import { KomIhagIOversikten } from '@/moduler/turer/komponenter/KomIhagIOversikten'
 import { useTur } from '@/moduler/turer/komponenter/turKontext'
@@ -44,8 +44,8 @@ function Del({ ordning, children }: { ordning: string; children: ReactNode }) {
 }
 
 /**
- * Turens översikt: Nästa steg överst, sedan deltagarna, Kom ihåg, omröstningarna, Att göra, etapperna (när de inte syns på kartan), vikten (din, per
- * person och den gemensamma utrustningen) och maten per dag. Bara turens egna uppgifter, inga exempel. Det som kommer
+ * Turens översikt: Nästa steg överst, sedan kartan och maten i korthet, deltagarna, Kom ihåg, omröstningarna, Att göra, etapperna (när de inte syns på kartan), och vikten (din, per
+ * person och den gemensamma utrustningen). Bara turens egna uppgifter, inga exempel. Det som kommer
  * står samlat längst ner under Det här kommer. En kolumn upp till xl, sedan två staplar.
  */
 export function TurOversikt() {
@@ -79,6 +79,7 @@ export function TurOversikt() {
       {/* Det gruppen behöver göra härnäst står först, före allt annat i turen. */}
       <NastaSteg steg={siffror.steg} />
       <OversiktKarta tur={tur} etapper={siffror.etapper} />
+      <MatIKorthet turId={tur.id} avresa={tur.avresa} kanAndra={kanAndra(minRoll)} lage={siffror.mat} />
       {/* En kolumn upp till xl (1280 px), med delarna i ordningen order-1 till order-10. Från xl två staplar: de breda
           delarna till vänster och de smala till höger, så att det aldrig blir hål när en del saknas eller är kort. */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3 xl:items-start">
@@ -115,9 +116,6 @@ export function TurOversikt() {
           </Del>
           <Del ordning="order-5">
             <EtapperIOversikten tur={tur} kanAndra={kanAndra(minRoll)} etapper={siffror.etapper} />
-          </Del>
-          <Del ordning="order-7">
-            <MatPerDag turId={tur.id} avresa={tur.avresa} lage={siffror.mat} />
           </Del>
           <Del ordning="order-9">
             <GemensamUtrustning turId={tur.id} lage={siffror.gemensam} namnFor={siffror.namnFor} />
@@ -227,7 +225,7 @@ function useSiffror() {
     const packfel = { lage: 'fel' as const, laddaOm: () => void pack.laddaOm() }
     const matlage =
       plan
-        ? { lage: 'klar' as const, data: { rader: matIOversikten(plan, dagar, personIds), status: matlaget ?? matstatus(dagar, []) } }
+        ? { lage: 'klar' as const, data: { dagar: matIOversikten(plan, dagar, personIds), status: matlaget ?? matstatus(dagar, []) } }
         : mat.lage.lage === 'fel'
           ? { lage: 'fel' as const, laddaOm: () => void mat.laddaOm() }
           : { lage: 'laddar' as const }
