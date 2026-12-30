@@ -98,7 +98,7 @@ Skandinavisk, lugn och naturnära, som en välgjord fjällkarta. Allt ska gå at
 - Grönt (`primary`) bär appen. Resten är neutralt.
 - Rost (`accent`), som ledkrysset på en fjälled, är för det man ska lägga märke till: det som saknas, nedräkningen, aktiv flik.
 - Dagvyns huvud är symmetriskt: föregående dag till vänster, nästa till höger, rubriken centrerad i mitten med etappen och etiketterna under. Vanliga dagar har årstidsbilden över hela bandet med en mörkgrön ton som är kraftigast bakom texten och svagare mot kanterna.
-- Rost i matsedeln står bara i en påbörjad dag. En dag utan någon rätt är neutral, så att en lång tur inte blir en vägg av rost.
+- Matsedeln och Mat per dag är en yta med en linje mellan dagarna, utan ramar runt måltiderna. En tom måltid är ett grått plus. Rost står bara i en påbörjad dag, och det vanliga (alla äter, alla delar) skrivs inte ut.
 - Reservdagen har en mörk skiffer-blågrå ton (`reserv`, med `reserv-foreground`, `reserv-muted`, `reserv-chip`, `reserv-etikett`, `reserv-soft` och `reserv-linje`): bandet i dagvyn utan bild, bandet bakom dagnamnet i rutnätet och rubriken i mobil, och streckade kanter och en blå yta på kolumnerna och rutorna. Den visar aldrig något i rost.
 - Hjortron (`hjortron`) är för möjligheter och det positiva: tips, vinster och att lägga till något. Den får också användas för sidans viktigaste siffra och för små markeringar: ikonen i huvudknappen (`hjortron-ikon`), det aktiva antalet i en flik och den korta linjen under en rubrik. Den används sparsamt, aldrig som text eller signal på ljusa ytor.
 - I praktiken är hjortron oftast bara två saker på en sida: siffran på den mörkgröna ytan (till exempel "12 måltider saknas" eller en förloppslist) och plustecknet i huvudknappen.

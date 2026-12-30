@@ -10,11 +10,11 @@ const knapp =
   'inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-card px-4 text-sm transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
 /** Så många delar visas innan resten fälls ihop bakom "+2 till". */
-const FORST = 2
+const FORST = 1
 
 /**
  * Matsedelns läge: hur många måltider som är planerade och det som behöver göras, det viktigaste först. Varje del leder
- * dit den löses: en måltid, inköpslistan, Packning eller kostbehoven. De två första visas, och resten fälls ut med
+ * dit den löses: en måltid, inköpslistan, Packning eller kostbehoven. Bara det viktigaste visas, och resten fälls ut med
  * "+2 till".
  */
 export function Statusrad({
@@ -28,7 +28,7 @@ export function Statusrad({
   packning: string
   /** Måltider planerade, eller null medan det räknas. */
   planerade: Matstatus | null
-  /** Något som sparar tid, till exempel att kopiera en färdig dag. Står sist med en hjortronfärgad ikon. */
+  /** Något som sparar tid, till exempel att kopiera en färdig dag. Står sist på raden på dator. I mobil finns samma knapp under dagen. */
   forslag?: { text: string; onValj: () => void } | null
   onMal: (mal: Statusmal) => void
 }) {
@@ -40,10 +40,10 @@ export function Statusrad({
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
       {visaPlanerade && (
         <p className="text-sm text-muted-foreground">
-          Måltider planerade{' '}
           <span className="font-semibold text-foreground tabular-nums">
             {planerade.planerade} av {planerade.totalt}
-          </span>
+          </span>{' '}
+          måltider planerade
         </p>
       )}
       {delar.length > 0 && (
@@ -81,8 +81,8 @@ export function Statusrad({
         </ul>
       )}
       {forslag && (
-        <button type="button" className={cn(knapp, 'font-medium')} onClick={forslag.onValj}>
-          <CopyPlus className="size-4 shrink-0 text-hjortron-ikon" aria-hidden />
+        <button type="button" className={cn(textknappStil, 'ml-auto max-lg:hidden')} onClick={forslag.onValj}>
+          <CopyPlus className="size-4 shrink-0" aria-hidden />
           {forslag.text}
         </button>
       )}

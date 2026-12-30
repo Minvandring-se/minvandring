@@ -75,15 +75,15 @@ describe('Maltidsruta', () => {
     expect(html).toContain('Oscar saknar lunch')
   })
 
-  it('har rostram när en huvudmåltid är tom, men inte ett mellanmål', () => {
+  it('säger Lägg till i rost när en huvudmåltid är tom, men inte ett mellanmål', () => {
     // En rätt samma dag, så att dagen är påbörjad.
     const annan = { maltider: [{ ...rad('m9', 'pase'), maltid: 'middag' as const }] }
-    expect(ruta(annan)).toContain('border-accent')
-    expect(ruta(annan, 'mellanmal')).not.toContain('border-accent')
+    expect(ruta(annan)).toContain('text-accent-strong')
+    expect(ruta(annan, 'mellanmal')).not.toContain('text-accent-strong')
     // En dag utan någon rätt är inte påbörjad, så dess tomma rutor är neutrala.
-    expect(ruta({ maltider: [{ ...rad('m9', 'pase'), dag: 2 }] })).not.toContain('border-accent')
+    expect(ruta({ maltider: [{ ...rad('m9', 'pase'), dag: 2 }] })).not.toContain('text-accent-strong')
     // I en tur utan rätter är den tomma rutan neutral.
-    expect(ruta({})).not.toContain('border-accent')
+    expect(ruta({})).not.toContain('text-accent-strong')
     expect(ruta({})).toContain('aria-label="Lägg till lunch dag 1"')
   })
 
@@ -93,10 +93,9 @@ describe('Maltidsruta', () => {
     expect(html).toContain('>Tom<')
   })
 
-  it('markerar en vald tom ruta utan den streckade ramen', () => {
+  it('markerar en vald tom ruta', () => {
     const html = renderToStaticMarkup(<Maltidsruta dag={dag1} maltid="lunch" data={grund} vald onOppna={inget} />)
     expect(html).toContain('ring-primary')
-    expect(html).not.toContain('border-dashed')
   })
 
   it('tonar ner det den valda personen inte äter, och säger att hen saknar mat', () => {
@@ -119,11 +118,11 @@ describe('Maltidsruta', () => {
     expect(html).toContain('title="Lisa bär"')
     const enAter = ruta({ maltider: [rad('m1', 'gryta')], atare: [{ maltid_id: 'm1', deltagare_id: 'l' }] })
     expect(enAter).toContain('title="Lisa äter"')
-    // Ätarna står före namnet och bärarens initial efter, utan ryggsäck. Ryggsäcken står bara för Alla delar.
+    // Ätarna står före namnet och bärarens initial efter, utan ryggsäck. Alla delar är det vanliga och står bara för skärmläsare.
     expect(enAter.indexOf('title="Lisa äter"')).toBeLessThan(enAter.indexOf('>Gryta<'))
     expect(html.indexOf('title="Lisa bär"')).toBeGreaterThan(html.indexOf('>Gryta<'))
     expect(html).not.toContain('lucide-backpack')
-    expect(ruta({ maltider: [{ ...rad('m1', 'gryta'), alla_delar: true }] })).toContain('lucide-backpack')
+    expect(ruta({ maltider: [{ ...rad('m1', 'gryta'), alla_delar: true }] })).not.toContain('title="Var och en')
     expect(ruta({ maltider: [rad('m1', 'gryta')] })).toContain('title="Ingen bär än"')
   })
 
@@ -133,10 +132,9 @@ describe('Maltidsruta', () => {
     expect(html.indexOf('>Gryta<')).toBeLessThan(html.indexOf('title="Lisa bär"'))
   })
 
-  it('ger reservdagens rutor streckad kant och den blågrå ytan, utan rost kostrad', () => {
+  it('visar inget i rost på en reservdag', () => {
     const [, reserv] = matdagar(1, 1)
     const html = renderToStaticMarkup(<Maltidsruta dag={reserv} maltid="lunch" data={{ ...grund, maltider: [{ ...rad('m1', 'pase'), dag: -1 }] }} onOppna={inget} />)
-    expect(html).toContain('border-dashed border-reserv-linje bg-reserv-soft')
     expect(html).toContain('Passar inte Oscar')
     expect(html).not.toContain('text-accent-strong')
   })

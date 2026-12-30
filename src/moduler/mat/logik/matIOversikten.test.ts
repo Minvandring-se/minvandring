@@ -19,7 +19,7 @@ describe('Mat per dag på översikten', () => {
   it('slår ihop dagar i följd utan mat och visar reservdagen bara med mat', () => {
     const rader = matIOversikten(plan([rad(1, 'lunch', 'g'), rad(1, 'lunch', 'b')]), matdagar(8, 1), ['a', 'b'])
     expect(rader).toHaveLength(2)
-    expect(rader[0]).toMatchObject({ typ: 'dag', minst: true })
+    expect(rader[0]).toMatchObject({ typ: 'dag' })
     expect(rader[0].typ === 'dag' && rader[0].maltider.map((m) => m.text)).toEqual([null, 'Gryta + 1 till', null])
     expect(rader[1].typ === 'tomma' && dagspann(rader[1].dagar)).toBe('Dag 2 till 8')
     expect(matIOversikten(plan([rad(-1, 'middag', 'g')]), matdagar(1, 1), ['a']).map((r) => r.typ)).toEqual(['tomma', 'dag'])

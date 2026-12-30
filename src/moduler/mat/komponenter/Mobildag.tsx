@@ -1,9 +1,8 @@
 import { SNACKS_OCH_FIKA } from '@/moduler/mat/logik/helaTuren'
 import { Fragment, type ReactNode } from 'react'
 import { Maltidsruta, type Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
-import { Dagsstatus } from '@/moduler/mat/komponenter/Matrutnat'
 import { MALTIDER, type Matdag } from '@/moduler/mat/logik/mat'
-import { dagsstatus, kortDatum, tomTur } from '@/moduler/mat/logik/matsedel'
+import { dagsstatus, kortDatum, tomDag } from '@/moduler/mat/logik/matsedel'
 import { useAktivFlikSynlig } from '@/hooks/useAktivFlikSynlig'
 import type { Maltid } from '@/lib/typer'
 import { CopyPlus } from 'lucide-react'
@@ -12,7 +11,7 @@ import { Bricka } from '@/components/ui/bricka'
 import { cn } from '@/lib/utils'
 
 /**
- * Matsedeln i mobil: en dag i taget, med en knapp per dag överst. En dag där något saknas har en rostprick. Med turen
+ * Matsedeln i mobil: en dag i taget, med en knapp per dag överst. En påbörjad dag där något saknas har en rostprick. Med turen
  * står knappen Snacks (Snacks och basvaror, ?dag=turen) efter vandringsdagarna och före reservdagarna, och när den är vald visas den i stället för
  * dagen. Under en vandringsdags måltider står Hela turen som ett smalt band.
  */
@@ -34,7 +33,7 @@ export function Mobildag({
   datum: (dag: Matdag) => string | null
   onDag: (dag: Matdag) => void
   onOppna: (dag: Matdag, maltid: Maltid) => void
-  /** Plusset i rutans hörn. */
+  /** En tom ruta: lägg till direkt. */
   onSnabbLagg?: (dag: Matdag, maltid: Maltid) => void
   /** Hela turen: om den är vald, hur den väljs och vad som visas då. */
   turen?: { vald: boolean; onValj: () => void; innehall: ReactNode }
@@ -67,7 +66,7 @@ export function Mobildag({
     <div className="space-y-4">
       <div ref={rad} role="group" aria-label="Välj dag" className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:-mx-6 sm:px-6">
         {dagar.map((d, i) => {
-          const status = d.reserv || tomTur(data) ? null : dagsstatus(d, data)
+          const status = d.reserv || tomDag(d, data) ? null : dagsstatus(d, data)
           const vald = !turenVald && d.dag === dag.dag
           return (
             <Fragment key={d.dag}>
@@ -117,14 +116,9 @@ export function Mobildag({
           <p className="text-sm text-reserv-muted">Äts bara om turen drar ut. Räknas inte i energin per dag, men ingår i inköpslistan och vikten.</p>
         </div>
       ) : (
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0 space-y-0.5">
-            <h2 className="text-xl first-letter:uppercase">{text ?? dag.namn}</h2>
-            <Dagsstatus dag={dag} data={data} />
-          </div>
-        </div>
+        <h2 className="text-xl first-letter:uppercase">{text ?? dag.namn}</h2>
       )}
-      <ul className="space-y-2.5">
+      <ul className={cn('divide-y rounded-ruta border', dag.reserv ? 'divide-reserv-linje border-dashed border-reserv-linje bg-reserv-soft' : 'divide-border border-border bg-card')}>
         {MALTIDER.map(({ nyckel }) => (
           <li key={nyckel}>
             <Maltidsruta dag={dag} maltid={nyckel} data={data} medMaltid onOppna={() => onOppna(dag, nyckel)} onSnabbLagg={onSnabbLagg && (() => onSnabbLagg(dag, nyckel))} />
