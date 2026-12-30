@@ -6,15 +6,18 @@ export interface Turtabell {
   visas: (nyckel: Record<string, unknown>) => boolean
 }
 
+/** Gör varje kanals namn unikt. Med samma namn ger Supabase tillbaka den kanal som redan lyssnar, och den går inte att ändra. */
+let nummer = 0
+
 /**
  * Lyssnar på när någon ändrar turen: nya och ändrade rader i turen, och borttagna rader som visas. Kopplas kanalen upp
  * igen efter ett avbrott meddelas det också, eftersom ändringar under avbrottet aldrig skickas. Ger funktionen som
- * slutar lyssna.
+ * slutar lyssna. Flera delar av en sida kan lyssna på samma tur samtidigt.
  */
 export function lyssnaPaTuren(namn: string, turId: string, tabeller: readonly Turtabell[], vidAndring: () => void): () => void {
   if (!supabase) return () => {}
   const klient = supabase
-  let kanal = klient.channel(`${namn}-${turId}`)
+  let kanal = klient.channel(`${namn}-${turId}-${++nummer}`)
   for (const { tabell, visas } of tabeller) {
     const filter = `tur_id=eq.${turId}`
     kanal = kanal
