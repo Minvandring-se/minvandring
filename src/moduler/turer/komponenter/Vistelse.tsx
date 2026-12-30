@@ -275,7 +275,11 @@ export function LaggTillDag({ dagar, efter, tur, onSpara }: { dagar: readonly Et
                   <label htmlFor={`${id}-km`} className="block text-sm font-medium">
                     Sträcka, km
                   </label>
-                  <Input id={`${id}-km`} inputMode="decimal" value={km} aria-invalid={!!kmFel} aria-describedby={kmFel ? `${id}-kmfel` : undefined} onChange={(e) => setKm(e.target.value)} />
+                  <Input id={`${id}-km`} inputMode="decimal" value={km} aria-invalid={!!kmFel} aria-describedby={kmFel ? `${id}-kmfel` : undefined} onChange={(e) => {
+                      setKm(e.target.value)
+                      setKmFel(null)
+                    }}
+                  />
                 </div>
                 {kmFel && (
                   <p id={`${id}-kmfel`} role="alert" className="col-span-2 font-semibold text-accent-strong">

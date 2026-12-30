@@ -351,6 +351,8 @@ export function Etappkartvy({
       zoom: 5,
       zoomSnap: 0.05,
       zoomDelta: 1,
+      // Ett hack på scrollhjulet zoomar ungefär ett halvt steg.
+      wheelPxPerZoomLevel: 160,
       maxZoom: NARMAST_ZOOM,
       maxBoundsViscosity: 1,
       dragging: !finger,
