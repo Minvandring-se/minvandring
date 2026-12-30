@@ -3,6 +3,10 @@ import { textlankStil } from '@/components/ui/knappStil'
 import { Nyckeltal } from '@/components/ui/nyckeltal'
 import { Panel } from '@/components/ui/panel'
 import { type Arstid, formateraPatroner, gasbehov, patronforslag, PRIMUS_G } from '@/moduler/mat'
+import { type Gasrad, gasdom, onodigGas } from '@/moduler/packning/logik/gaslage'
+import { listnamn, versionstext } from '@/moduler/utrustning'
+import { hallIhop } from '@/lib/texter'
+import type { PackradRad } from '@/lib/typer'
 import { formateraVikt } from '@/lib/viktformat'
 import { cn } from '@/lib/utils'
 
@@ -24,17 +28,56 @@ function Forslag({ personer, dagar, arstid }: { personer: number; dagar: number;
   )
 }
 
+/** Gasen i packlistan och om den räcker, med raderna att öppna. */
+function IPacklistan({ gas, annat, behov, jag, vinter, onOppnaRad }: { gas: readonly Gasrad[]; annat: boolean; behov: number; jag: boolean; vinter: boolean; onOppnaRad: (rad: PackradRad) => void }) {
+  const { dom, gram } = gasdom(gas, behov)
+  const over = onodigGas(gram, behov)
+  const text = {
+    ingen: annat ? 'Ingen gas i packlistan, men ett annat bränsle.' : 'Ingen gas i packlistan än.',
+    racker: `${formateraVikt(gram)} gas räcker ${vinter ? 'med snösmältning' : 'på sommaren'}.${over === null ? '' : ` Det är ${formateraVikt(over)} mer än förslaget.`}`,
+    for_lite: `${formateraVikt(gram)} gas, ${formateraVikt(behov - gram)} mindre än förslaget.${annat ? ' Det finns också ett annat bränsle, som inte räknas här.' : ''}`,
+    okand: `Det går inte att se hur stor ${gas.length === 1 ? 'patronen' : 'varje patron'} är. Öppna saken och välj vilken patron ${jag ? 'du' : 'ni'} har.`,
+  }[dom]
+  return (
+    <div>
+      <h3 className="text-base font-semibold">I packlistan</h3>
+      <p className={cn('text-sm', dom === 'for_lite' && !annat ? 'font-medium text-accent-strong' : 'text-muted-foreground')}>{text}</p>
+      {gas.length > 0 && (
+        <ul className="divide-y divide-border">
+          {gas.map(({ rad, gram: g }) => (
+            <li key={rad.id}>
+              <button
+                type="button"
+                onClick={() => onOppnaRad(rad)}
+                className="-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+              >
+                <span className="min-w-0 break-words">
+                  {rad.antal > 1 && `${rad.antal} × `}
+                  {hallIhop([listnamn(rad), versionstext(rad)].filter(Boolean).join(', '))}
+                </span>
+                <span className={cn('shrink-0 text-sm tabular-nums', g === null && 'text-muted-foreground')}>{g === null ? 'Storlek saknas' : `${formateraVikt(g)} gas`}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
 /**
  * Patronerna som räcker till turen enligt Primus riktlinje för en person med eget kök, på sommaren och med
  * snösmältning, räknat på personer och dagar med reservdagarna. En vintertur visar snösmältningen först.
+ * Under dem står gasen som ligger i packlistan och om den räcker.
  */
-export function Gasbehov({ personer, dagar, vinter = false, onStang }: { personer: number; dagar: number; vinter?: boolean; onStang: () => void }) {
+export function Gasbehov({ personer, dagar, vinter = false, gas, annat, onOppnaRad, onStang }: { personer: number; dagar: number; vinter?: boolean; gas: readonly Gasrad[]; annat: boolean; onOppnaRad: (rad: PackradRad) => void; onStang: () => void }) {
   const sommar = { etikett: 'Sommar', varde: <Forslag personer={personer} dagar={dagar} arstid="sommar" /> }
   const sno = { etikett: 'Med snösmältning', varde: <Forslag personer={personer} dagar={dagar} arstid="vinter" /> }
   return (
     <Panel etikett="Gas till köket" mitten liten onStang={onStang} rubrik={<h2 className="text-2xl">Gas till köket</h2>}>
       <div className="space-y-4 pb-2">
         <Nyckeltal varden={vinter ? [sno, sommar] : [sommar, sno]} />
+        <IPacklistan gas={gas} annat={annat} behov={gasbehov(personer, dagar, vinter ? 'vinter' : 'sommar')} jag={personer === 1} vinter={vinter} onOppnaRad={onOppnaRad} />
         <p className="text-sm text-muted-foreground">
           {personer === 1 ? '1 person' : `${personer} personer`} i {dagar === 1 ? '1 dag' : `${dagar} dagar`} med reservdagarna. Förslaget
           följer Primus riktlinje för en person med eget kök: {primusText('sommar')} på sommaren, och {primusText('vinter')} när man

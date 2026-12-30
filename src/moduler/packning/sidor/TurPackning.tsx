@@ -20,7 +20,7 @@ import { hamtaKoppling } from '@/moduler/packning/hookar/kopplingar'
 import { useBockar } from '@/moduler/packning/hookar/useBockar'
 import { alltidMedNyckel, antalAndringar, arBockad, bockfelText, medBockar } from '@/moduler/packning/logik/bockar'
 import { dagsAttPacka, LAGE_PARAM, lagesrad, lasPacklage, sparaPacklage, valtLage, type Packningslage } from '@/moduler/packning/logik/packlage'
-import { gaslage } from '@/moduler/packning/logik/gaslage'
+import { gasIPacklistan, gaslage } from '@/moduler/packning/logik/gaslage'
 import { packadtext } from '@/moduler/packning/logik/radandring'
 import { kanLamnas } from '@/moduler/packning/logik/viktgrans'
 import { privataVikter } from '@/moduler/packning/logik/alltidMed'
@@ -293,7 +293,8 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
   // Från xl står vikterna bredvid listan och behöver ingen panel.
   const bred = useMinBredd(80)
   const matinfo: { mat: Matlage; reservmat: boolean; utanBarare: readonly PackradRad[] } = { mat: matlage, reservmat: matplan !== null && harReservmat(matplan, dagar), utanBarare: ingenTarMed }
-  const gastext = gaslage(antalPersoner, dagar.length, vinter)
+  const packadGas = gasIPacklistan(rader, statusMap, deltagare)
+  const gasrad = gaslage(antalPersoner, dagar.length, vinter, packadGas.gas, packadGas.annat)
   const behover = utanNat ? null : behovstext(ingenTarMed.length, dubblett.length, kanAndra ? forslag : [])
   const barrad = matplan
     ? barlage(matplan, dagar)
@@ -301,7 +302,7 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
   // Utan vandringsdagar finns ingen matplan att bära.
   const merrader: Merrad[] = [
     ...(dagar.length > 0 ? [{ nyckel: 'maten', namn: 'Vem bär maten', ...barrad, onOppna: matplan || (mat.lage.lage === 'fel' && !utanNat) ? () => barmat.oppna('1') : undefined }] : []),
-    ...(gastext ? [{ nyckel: 'gas', namn: 'Gas till köket', text: gastext, onOppna: () => gas.oppna('1') }] : []),
+    ...(gasrad ? [{ nyckel: 'gas', namn: 'Gas till köket', ...gasrad, onOppna: () => gas.oppna('1') }] : []),
     ...(behover ? [{ nyckel: 'behov', namn: 'Det gruppen behöver', text: behover, varning: ingenTarMed.length > 0 || dubblett.length > 0, onOppna: visaBehov }] : []),
     ...(rader.length > 0 && mittId && !utanNat
       ? [{ nyckel: 'packlistor', namn: 'Packlistor', text: kanAndra ? 'Hämta en, eller spara den här' : 'Spara den här till nästa tur', onOppna: () => setPanel({ typ: 'packlistor' }) }]
@@ -437,7 +438,7 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
         </Panel>
       )}
 
-      {gas.id && lage === 'planera' && gastext && <Gasbehov personer={antalPersoner} dagar={dagar.length} vinter={vinter} onStang={gas.stang} />}
+      {gas.id && !oppenRad && lage === 'planera' && gasrad && <Gasbehov personer={antalPersoner} dagar={dagar.length} vinter={vinter} {...packadGas} onOppnaRad={oppnaRad} onStang={gas.stang} />}
 
       {oppenRad && valjer && Array.isArray(forrad.saker) && (
         <ValjSak
