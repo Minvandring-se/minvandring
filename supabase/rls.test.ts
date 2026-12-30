@@ -207,6 +207,7 @@ describe('funktionerna i public', () => {
     'public.fellista_mejlad(bigint, integer)',
     'public.kor_fellista()',
     'public.koppling_minns_saken()',
+    'public.hund_rostar_inte()',
   ]
   const forInloggade = [
     'public.ar_medlem(uuid)',
@@ -251,6 +252,10 @@ describe('funktionerna i public', () => {
     'public.visa_profilkost_i_tur(uuid)',
     'public.privat_vikt_i_tur(uuid)',
     'public.rapportera_fel(text, text, text, text, text)',
+    'public.skapa_omrostning(uuid, text, text, jsonb)',
+    'public.rosta(uuid, text)',
+    'public.avsluta_omrostning(uuid, uuid)',
+    'public.oppna_omrostning(uuid)',
   ]
 
   it('anon kan bara anropa förhandsvyn av en inbjudan och avregistreringen från mejl', async () => {
@@ -6647,6 +6652,229 @@ describe('att göra i turen', () => {
     // En borttagning skickar bara id, eftersom Realtime skickar borttagningar till alla som lyssnar.
     const r = await db.query<{ r: string }>(`select relreplident as r from pg_class where oid = 'public.uppgifter'::regclass`)
     expect(r.rows[0].r).toBe('d')
+  })
+})
+
+describe('omröstningar i turen', () => {
+  // Egna användare: Olga äger turen, Per är redigerare, Rita läsare och Sven är inte med.
+  const OLGA = '00000000-0000-0000-0000-0000000006b1'
+  const PER = '00000000-0000-0000-0000-0000000006b2'
+  const RITA = '00000000-0000-0000-0000-0000000006b3'
+  const SVEN = '00000000-0000-0000-0000-0000000006b4'
+  const DATUM = [
+    { avresa: '2027-07-01', hemkomst: '2027-07-05', dagar: 4 },
+    { avresa: '2027-08-01', hemkomst: '2027-08-05' },
+  ]
+  const PLATSER = [{ namn: ' Sarek ', kommentar: '' }, { namn: 'Padjelanta', kommentar: 'Stugor hela vägen' }]
+  const deltagare: Record<string, string> = {}
+  let tur: string
+  let datum: string
+  let alternativ: string[]
+
+  const skapa = (vem: string, sort: string, val: unknown, fraga = 'När går vi?', t = tur) =>
+    som(vem, (tx) => tx.query<{ id: string }>('select public.skapa_omrostning($1, $2, $3, $4) as id', [t, sort, fraga, JSON.stringify(val)])).then((r) => r.rows[0].id)
+  const rosta = (vem: string, a: string, svar: string | null) =>
+    som(vem, (tx) => tx.query<{ ok: boolean }>('select public.rosta($1, $2) as ok', [a, svar])).then((r) => r.rows[0].ok)
+  const avsluta = (vem: string, o: string, val: string | null) =>
+    som(vem, (tx) => tx.query<{ ok: boolean }>('select public.avsluta_omrostning($1, $2) as ok', [o, val])).then((r) => r.rows[0].ok)
+  const oppna = (vem: string, o: string) => som(vem, (tx) => tx.query<{ ok: boolean }>('select public.oppna_omrostning($1) as ok', [o])).then((r) => r.rows[0].ok)
+  const alternativen = async (o: string) =>
+    (await db.query<{ id: string }>('select id from public.omrostningsalternativ where omrostning_id = $1 order by sortering', [o])).rows.map((r) => r.id)
+  const svaren = async (a: string) =>
+    Object.fromEntries((await db.query<{ deltagare_id: string; svar: string }>('select deltagare_id, svar from public.omrostningssvar where alternativ_id = $1', [a])).rows.map((r) => [r.deltagare_id, r.svar]))
+
+  beforeAll(async () => {
+    await db.exec(`insert into auth.users (id, email) values ('${OLGA}', 'olga@exempel.se'), ('${PER}', 'per@exempel.se'), ('${RITA}', 'rita@exempel.se'), ('${SVEN}', 'sven@exempel.se');`)
+    tur = await skapaTur(OLGA, 'Rösttur')
+    const kod = await kodFor(tur)
+    for (const vem of [PER, RITA]) await som(vem, (tx) => tx.query('select public.ga_med($1)', [kod]))
+    for (const r of (await db.query<{ id: string; user_id: string }>('select id, user_id from public.deltagare where tur_id = $1', [tur])).rows) deltagare[r.user_id] = r.id
+    await som(OLGA, (tx) => tx.query(`update public.deltagare set roll = 'viewer' where id = $1`, [deltagare[RITA]]))
+    datum = await skapa(OLGA, 'datum', DATUM)
+    alternativ = await alternativen(datum)
+  })
+
+  it('ägare och redigerare skapar, men inte en läsare eller någon utanför', async () => {
+    const id = await skapa(PER, 'plats', PLATSER, ' Vart går vi? ')
+    expect((await db.query('select fraga, avslutad, valt from public.omrostningar where id = $1', [id])).rows).toEqual([{ fraga: 'Vart går vi?', avslutad: null, valt: null }])
+    expect((await db.query('select namn, kommentar from public.omrostningsalternativ where omrostning_id = $1 order by sortering', [id])).rows).toEqual([
+      { namn: 'Sarek', kommentar: null },
+      { namn: 'Padjelanta', kommentar: 'Stugor hela vägen' },
+    ])
+    for (const vem of [RITA, SVEN]) await forvantaFel(skapa(vem, 'plats', PLATSER))
+  })
+
+  it('stoppar fel antal alternativ, fel sort och ogiltiga datum, och sparar då ingenting', async () => {
+    const antal = async () => (await db.query('select 1 from public.omrostningar where tur_id = $1', [tur])).rows.length
+    const fore = await antal()
+    const fel: [string, unknown, string?][] = [
+      ['plats', [PLATSER[0]]],
+      ['plats', Array.from({ length: 9 }, (_, i) => ({ namn: `Led ${i}` }))],
+      ['plats', { namn: 'Sarek' }],
+      ['plats', null],
+      ['plats', [PLATSER[0], { namn: '  ' }]],
+      ['plats', DATUM],
+      ['datum', PLATSER],
+      ['datum', [DATUM[0], { avresa: '2027-08-05', hemkomst: '2027-08-01' }]],
+      ['datum', [DATUM[0], { avresa: '2027-08-01', hemkomst: '2027-08-02', dagar: 3 }]],
+      ['datum', [DATUM[0], { avresa: '2027-08-01' }]],
+      ['datum', [DATUM[0], { avresa: '2027-08-01', hemkomst: 'infinity' }]],
+      ['datum', [DATUM[0], { ...DATUM[1], dagar: 0 }]],
+      ['datum', [DATUM[0], { avresa: '2027-08-01', hemkomst: '2027-09-30', dagar: 31 }]],
+      ['datum', [DATUM[0], { ...DATUM[1], namn: 'Sarek' }]],
+      ['plats', [PLATSER[0], { namn: 'Sarek', avresa: '2027-08-01' }]],
+      ['plats', [PLATSER[0], { namn: 'a'.repeat(81) }]],
+      ['plats', [PLATSER[0], { namn: 'Sarek', kommentar: 'a'.repeat(201) }]],
+      ['annat', PLATSER],
+      ['plats', PLATSER, '  '],
+      ['plats', PLATSER, 'a'.repeat(121)],
+    ]
+    for (const [sort, val, fraga] of fel) await forvantaFel(skapa(OLGA, sort, val, fraga))
+    expect(await antal()).toBe(fore)
+    // Åtta alternativ går, och sorten eget.
+    expect(await alternativen(await skapa(OLGA, 'eget', Array.from({ length: 8 }, (_, i) => ({ namn: `Val ${i}` })), 'Stuga eller tält?'))).toHaveLength(8)
+  })
+
+  it('en tur har högst 30 omröstningar', async () => {
+    const t = await skapaTur(OLGA, 'Många frågor')
+    await db.query(`insert into public.omrostningar (tur_id, typ, fraga) select $1, 'eget', 'Fråga ' || n from generate_series(1, 29) n`, [t])
+    await skapa(OLGA, 'plats', PLATSER, 'Den trettionde', t)
+    await forvantaFel(skapa(OLGA, 'plats', PLATSER, 'En för mycket', t))
+  })
+
+  it('alla i turen, även en läsare, svarar för sig själva, ändrar sig och tar bort svaret', async () => {
+    expect(await rosta(RITA, alternativ[0], 'passar')).toBe(true)
+    expect(await rosta(RITA, alternativ[0], 'kanske')).toBe(true)
+    expect(await rosta(PER, alternativ[0], 'passar_inte')).toBe(true)
+    expect(await rosta(PER, alternativ[1], 'passar')).toBe(true)
+    expect(await svaren(alternativ[0])).toEqual({ [deltagare[RITA]]: 'kanske', [deltagare[PER]]: 'passar_inte' })
+    expect(await rosta(PER, alternativ[1], null)).toBe(true)
+    expect(await svaren(alternativ[1])).toEqual({})
+    await forvantaFel(rosta(PER, alternativ[1], 'ja'))
+    expect(await rosta(SVEN, alternativ[0], 'passar')).toBe(false)
+  })
+
+  it('alla i turen ser omröstningen och svaren, men inte den som inte är med', async () => {
+    for (const tabell of ['omrostningar', 'omrostningsalternativ', 'omrostningssvar']) {
+      const se = async (vem: string) => (await som(vem, (tx) => tx.query(`select 1 from public.${tabell} where tur_id = $1`, [tur]))).rows.length
+      for (const vem of [OLGA, PER, RITA]) expect(await se(vem), tabell).toBeGreaterThan(0)
+      expect(await se(SVEN), tabell).toBe(0)
+      await forvantaFel(somAnon((tx) => tx.query(`select 1 from public.${tabell}`)))
+    }
+  })
+
+  it('ingen, inte ens ägaren, skriver direkt i tabellerna', async () => {
+    const fragor = [
+      `insert into public.omrostningar (tur_id, typ, fraga) values ('${tur}', 'eget', 'Utan alternativ')`,
+      `update public.omrostningar set fraga = 'Ändrad' where id = '${datum}'`,
+      `insert into public.omrostningsalternativ (omrostning_id, tur_id, typ, avresa, hemkomst, sortering) values ('${datum}', '${tur}', 'datum', '2027-09-01', '2027-09-02', 3)`,
+      `update public.omrostningsalternativ set avresa = '2027-07-02' where id = '${alternativ[0]}'`,
+      `delete from public.omrostningsalternativ where id = '${alternativ[0]}'`,
+      `insert into public.omrostningssvar (alternativ_id, deltagare_id, tur_id, svar) values ('${alternativ[1]}', '${deltagare[RITA]}', '${tur}', 'passar')`,
+      `update public.omrostningssvar set svar = 'passar' where deltagare_id = '${deltagare[RITA]}'`,
+      `delete from public.omrostningssvar where deltagare_id = '${deltagare[RITA]}'`,
+    ]
+    for (const fraga of fragor) await forvantaFel(som(OLGA, (tx) => tx.query(fraga)))
+  })
+
+  it('ägare och redigerare avslutar med ett eget alternativ, och då går det inte att svara förrän den öppnas igen', async () => {
+    const annat = (await alternativen(await skapa(OLGA, 'plats', PLATSER)))[0]
+    for (const vem of [RITA, SVEN]) expect(await avsluta(vem, datum, alternativ[0])).toBe(false)
+    await forvantaFel(avsluta(OLGA, datum, annat))
+    expect(await avsluta(PER, datum, alternativ[0])).toBe(true)
+    const rad = async () => (await db.query<{ stangd: boolean; valt: string | null }>('select avslutad is not null as stangd, valt from public.omrostningar where id = $1', [datum])).rows[0]
+    expect(await rad()).toEqual({ stangd: true, valt: alternativ[0] })
+    const fore = await svaren(alternativ[0])
+    expect(await rosta(RITA, alternativ[0], 'passar')).toBe(false)
+    expect(await rosta(RITA, alternativ[0], null)).toBe(false)
+    expect(await svaren(alternativ[0])).toEqual(fore)
+    for (const vem of [RITA, SVEN]) expect(await oppna(vem, datum)).toBe(false)
+    expect(await oppna(OLGA, datum)).toBe(true)
+    expect(await rad()).toEqual({ stangd: false, valt: null })
+    expect(await rosta(RITA, alternativ[0], 'passar')).toBe(true)
+    // Valet går att ändra i en avslutad omröstning, utan att tiden den avslutades ändras.
+    await avsluta(OLGA, datum, alternativ[0])
+    await db.query(`update public.omrostningar set avslutad = '2027-01-01' where id = $1`, [datum])
+    await avsluta(OLGA, datum, alternativ[1])
+    expect((await db.query(`select avslutad = '2027-01-01' as samma, valt from public.omrostningar where id = $1`, [datum])).rows).toEqual([{ samma: true, valt: alternativ[1] }])
+    // Går också att avsluta utan att välja.
+    expect(await avsluta(OLGA, datum, null)).toBe(true)
+    expect(await oppna(OLGA, datum)).toBe(true)
+  })
+
+  it('bara ägare och redigerare tar bort, också en avslutad med valt alternativ, och allt i den försvinner', async () => {
+    const id = await skapa(OLGA, 'plats', PLATSER)
+    const [a] = await alternativen(id)
+    await rosta(RITA, a, 'passar')
+    await avsluta(OLGA, id, a)
+    const taBort = async (vem: string) => (await som(vem, (tx) => tx.query('delete from public.omrostningar where id = $1', [id]))).affectedRows
+    expect(await taBort(RITA)).toBe(0)
+    expect(await taBort(SVEN)).toBe(0)
+    expect(await taBort(PER)).toBe(1)
+    expect(await alternativen(id)).toEqual([])
+    expect(await svaren(a)).toEqual({})
+  })
+
+  it('en kopierad tur får inga omröstningar', async () => {
+    const kopia = (await som(OLGA, (tx) => tx.query<{ id: string }>('select public.kopiera_tur($1, $2, null) as id', [tur, 'Kopia']))).rows[0].id
+    expect((await db.query('select 1 from public.omrostningar where tur_id = $1', [kopia])).rows).toHaveLength(0)
+  })
+
+  it('en hund svarar inte, och svaren försvinner när en person blir hund', async () => {
+    const [a] = await alternativen(await skapa(OLGA, 'plats', PLATSER))
+    await rosta(PER, a, 'passar')
+    await som(OLGA, (tx) => tx.query(`update public.deltagare set typ = 'hund' where id = $1`, [deltagare[PER]]))
+    expect(await svaren(a)).toEqual({})
+    expect(await rosta(PER, a, 'passar')).toBe(false)
+    await som(OLGA, (tx) => tx.query(`update public.deltagare set typ = 'person' where id = $1`, [deltagare[PER]]))
+  })
+
+  it('den som tas bort ur turen förlorar åtkomsten och svaren, även i en avslutad omröstning', async () => {
+    await rosta(RITA, alternativ[0], 'passar')
+    await rosta(PER, alternativ[0], 'kanske')
+    await avsluta(OLGA, datum, alternativ[0])
+    await som(OLGA, (tx) => tx.query('delete from public.deltagare where id = $1', [deltagare[RITA]]))
+    expect(await svaren(alternativ[0])).toEqual({ [deltagare[PER]]: 'kanske' })
+    await oppna(OLGA, datum)
+    expect(await rosta(RITA, alternativ[0], 'passar')).toBe(false)
+    for (const tabell of ['omrostningar', 'omrostningsalternativ', 'omrostningssvar']) expect((await som(RITA, (tx) => tx.query(`select 1 from public.${tabell} where tur_id = $1`, [tur]))).rows, tabell).toHaveLength(0)
+  })
+
+  it('en borttagen redigerare kan inte längre skapa, avsluta, öppna eller ta bort', async () => {
+    const t = await skapaTur(OLGA, 'Kort tur')
+    const kod = await kodFor(t)
+    await som(RITA, (tx) => tx.query('select public.ga_med($1)', [kod]))
+    const id = await skapa(RITA, 'plats', PLATSER, 'Vart?', t)
+    await som(OLGA, (tx) => tx.query('delete from public.deltagare where tur_id = $1 and user_id = $2', [t, RITA]))
+    await forvantaFel(skapa(RITA, 'plats', PLATSER, 'Igen?', t))
+    expect(await avsluta(RITA, id, null)).toBe(false)
+    expect(await oppna(RITA, id)).toBe(false)
+    expect((await som(RITA, (tx) => tx.query('delete from public.omrostningar where id = $1', [id]))).affectedRows).toBe(0)
+  })
+
+  it('ett konto som är ensamt i en tur med ett valt alternativ går att radera', async () => {
+    const t = await skapaTur(SVEN, 'Svens tur')
+    const id = await skapa(SVEN, 'plats', PLATSER, 'Vart?', t)
+    const [a] = await alternativen(id)
+    await rosta(SVEN, a, 'passar')
+    await avsluta(SVEN, id, a)
+    await db.query('delete from auth.users where id = $1', [SVEN])
+    expect((await db.query('select 1 from public.omrostningar where id = $1', [id])).rows).toHaveLength(0)
+  })
+
+  it('svaren försvinner med kontot och allt försvinner med turen', async () => {
+    await db.query('delete from auth.users where id = $1', [PER])
+    expect(await svaren(alternativ[0])).toEqual({})
+    await avsluta(OLGA, datum, alternativ[0])
+    await som(OLGA, (tx) => tx.query('delete from public.turer where id = $1', [tur]))
+    for (const tabell of ['omrostningar', 'omrostningsalternativ', 'omrostningssvar']) expect((await db.query(`select 1 from public.${tabell} where tur_id = $1`, [tur])).rows, tabell).toHaveLength(0)
+  })
+
+  it('omröstningarna och svaren ligger i Realtime, och en borttagning skickar bara nyckeln', async () => {
+    const p = await db.query<{ t: string }>(`select tablename as t from pg_publication_tables where pubname = 'supabase_realtime' and tablename like 'omrostning%' order by 1`)
+    expect(p.rows.map((r) => r.t)).toEqual(['omrostningar', 'omrostningssvar'])
+    const r = await db.query<{ r: string }>(`select distinct relreplident as r from pg_class where relname in ('omrostningar', 'omrostningssvar')`)
+    expect(r.rows).toEqual([{ r: 'd' }])
   })
 })
 
