@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { arINorge, avrundaPunkt, dagklass, dagslinjer, platsfraga, ritfokus, startutkast, avstandKm, forvaldKalla, kartkallor, kmForLinje, linjeKm, omrade, tolkaLinje, type Punkt } from './karta'
+import { arINorge, avrundaPunkt, dagklass, dagslinjer, foljandeLinjer, kmMedLinje, platsfraga, ritfokus, startutkast, avstandKm, forvaldKalla, kartkallor, kmForLinje, linjeKm, omrade, tolkaLinje, type Punkt } from './karta'
 
 const ABISKO: Punkt = [18.7936, 68.3584]
 const ABISKOJAURE: Punkt = [18.5933, 68.2895]
@@ -128,5 +128,28 @@ describe('att börja rita en dag', () => {
     expect(platsfraga('  ', 'Nynäshamn', 'Sörmland')).toBe('Nynäshamn')
     expect(platsfraga(null, null, 'Sörmland')).toBe('Sörmland')
     expect(platsfraga(null, undefined, 'x')).toBeNull()
+  })
+})
+
+describe('ändra en ritad linje', () => {
+  const linje = (dag: number, ...punkter: Punkt[]) => ({ dag: { dag } as never, linje: punkter })
+  const tur = [linje(1, [17, 67], [17.1, 67]), linje(2, [17.1, 67], [17.2, 67]), linje(3, [17.3, 67], [17.4, 67])]
+
+  it('flyttar med dagen efter när sovplatsen flyttas, och dagen före när starten flyttas', () => {
+    expect(foljandeLinjer(tur, 1, [[17, 67], [17.1, 67.01]])).toEqual([{ dag: 2, linje: [[17.1, 67.01], [17.2, 67]] }])
+    expect(foljandeLinjer(tur, 2, [[17.1, 67.01], [17.2, 67]])).toEqual([{ dag: 1, linje: [[17, 67], [17.1, 67.01]] }])
+  })
+
+  it('rör inte dagar som inte satt ihop, eller när ändarna är kvar', () => {
+    expect(foljandeLinjer(tur, 2, [[17.1, 67], [17.25, 67]])).toEqual([])
+    expect(foljandeLinjer(tur, 1, [[17, 67], [17.05, 67.1], [17.1, 67]])).toEqual([])
+    expect(foljandeLinjer(tur, 4, [[17.4, 67], [17.5, 67]])).toEqual([])
+  })
+
+  it('räknar om km som kom från linjen men behåller det man skrev själv', () => {
+    const [gammal, ny]: Punkt[][] = [[[17, 67], [17.1, 67]], [[17, 67], [17.2, 67]]]
+    expect(kmMedLinje(ny, null, null)).toBe(kmForLinje(ny))
+    expect(kmMedLinje(ny, kmForLinje(gammal), gammal)).toBe(kmForLinje(ny))
+    expect(kmMedLinje(ny, 12, gammal)).toBeUndefined()
   })
 })
