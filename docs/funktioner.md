@@ -138,6 +138,8 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Planera efter leden: ett förslag dag för dag med var man sover, för leder från en punkt till en annan och för rundor | Byggd (`/tur/:id/etapper?led=`, knappen när en led är markerad): man väljer var man börjar och slutar, stuga, tält eller blandat och antal dagar, byter sovplats per dag och använder förslaget. Båtar, bussar och regler för tältning är inlagda för Kungsleden, Padjelantaleden, Höga Kusten-leden och Södra Kungsleden. 25 rundor, som Jämtlandstriangeln, går att dela på dagar varvet runt |
 | GPX-import till etapperna: leden fördelas på dagarna, filen laddas aldrig upp | Byggd |
 | Ladda ner turen som GPX, med ett spår per dag, höjder och en punkt där varje dag slutar | Byggd på Etapper (Ladda ner GPX, för alla i turen). I mobilen öppnas delningen när den går |
+| Dra en punkt när man ritar en dag: punkten flyttas dit man släpper den, med Ångra, och dagen intill följer med när de satt ihop | Byggd |
+| Hur ni bor i listan Alla dagar: stuga, tält eller annat, och om det är bokat | Byggd |
 | Mat per dag på översikten: vad det blir till frukost, lunch och middag, en rad per dag, där dagar utan mat är en enda rad och ett tryck öppnar måltiden | Byggd |
 | Samma mat på fler dagar: en dag i matsedeln kopieras till tomma måltider på andra dagar, med Ångra | Byggd |
 | Äter hemma och Äter ute: en måltid man inte behöver ta med mat till räknas som klar, utan inköp, vikt och bärare | Byggd |

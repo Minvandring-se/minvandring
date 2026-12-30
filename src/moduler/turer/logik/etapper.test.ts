@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { arPlanerad, etappandring, etappdagar, etappfalt, etapprubrik, etappsumma, kmFran, kmText, nattText, tolkaEtapp, type Etappfalt } from './etapper'
+import { boenderad, arPlanerad, etappandring, etappdagar, etappfalt, etapprubrik, etappsumma, kmFran, kmText, nattText, tolkaEtapp, type Etappfalt } from './etapper'
 import type { Etapp } from '@/lib/typer'
 
 function etapp(dag: number, ovrigt: Partial<Etapp> = {}): Etapp {
@@ -129,5 +129,22 @@ describe('Ingen övernattning', () => {
     expect(tolkat.ok && tolkat.varden).toMatchObject({ boende: 'ingen', bokad: false, natt: null })
     const summa = etappsumma(etappdagar(2, [etapp(1, { boende: 'stuga', bokad: false }), etapp(2, { boende: 'ingen' })]))
     expect(summa.obokade).toEqual([1])
+  })
+})
+
+describe('boenderad', () => {
+  const e = (boende: 'stuga' | 'talt' | 'annat' | 'ingen' | null, bokad = false, natt: string | null = null) => ({ boende, bokad, natt, till: 'Någonstans' })
+  it('säger hur man bor och om det är bokat', () => {
+    expect(boenderad(e('stuga', true), false)).toBe('Stuga, bokad')
+    expect(boenderad(e('stuga'), false)).toBe('Stuga, inte bokad')
+    expect(boenderad({ ...e('stuga'), natt: 'Stáloluokta Fjällstuga', till: 'Stáloluokta' }, false)).toBe('Stuga, går inte att boka')
+    expect(boenderad(e('talt'), false)).toBe('Tält')
+    expect(boenderad(e('annat', false, 'Hos Anna'), false)).toBe('Hos Anna, inte bokad')
+  })
+  it('säger till när boendet inte är valt, men inte sista dagen eller utan övernattning', () => {
+    expect(boenderad(e(null), false)).toBe('Boende inte valt')
+    expect(boenderad(e(null), true)).toBeNull()
+    expect(boenderad(e('ingen'), false)).toBeNull()
+    expect(boenderad(null, false)).toBeNull()
   })
 })

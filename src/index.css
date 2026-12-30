@@ -600,6 +600,20 @@ input::-ms-clear {
   fill: var(--kartdag, var(--color-kartlinje));
   fill-opacity: 1;
 }
+.etapppunkt-grepp {
+  fill-opacity: 0;
+}
+.leaflet-container.karta-ritar .etapppunkt-grepp {
+  cursor: grab;
+}
+.leaflet-container.karta-drar,
+.leaflet-container.karta-drar .leaflet-interactive.etapppunkt-grepp {
+  cursor: grabbing;
+}
+/* Kartan slutar dra medan man flyttar en punkt, och då får webbläsaren inte börja rulla sidan i stället. */
+.leaflet-container.karta-ritar.karta-ritar {
+  touch-action: none;
+}
 .kartdag-1 {
   --kartdag: var(--color-kartdag-1);
 }

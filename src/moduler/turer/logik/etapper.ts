@@ -46,6 +46,18 @@ export const BOKNINGSTEXT: Record<Bokningslage, string> = {
   'gar-inte': 'Går inte att boka i förväg',
 }
 
+/**
+ * Hur man bor, kort till listan med alla dagar: "Stuga, bokad", "Tält" eller namnet på ett annat boende. Utan val står
+ * det att det saknas, utom sista dagen då man åker hem. null när det inte finns något att säga.
+ */
+export function boenderad(e: Pick<Etapp, 'boende' | 'bokad' | 'natt' | 'till'> | null, sista: boolean): string | null {
+  if (!e || e.boende === 'ingen') return null
+  if (!e.boende) return sista ? null : 'Boende inte valt'
+  const namn = e.boende === 'annat' ? (e.natt ?? 'Annat boende') : e.boende === 'talt' ? 'Tält' : 'Stuga'
+  const lage = bokningslage(e)
+  return lage ? `${namn}, ${lage === 'gar-inte' ? 'går inte att boka' : BOKNINGSTEXT[lage].toLowerCase()}` : namn
+}
+
 export interface Etappfalt {
   fran: string
   till: string

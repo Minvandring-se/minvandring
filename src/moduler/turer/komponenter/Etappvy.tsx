@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowRight, ArrowUpDown, ExternalLink, House, Pencil, Plus, Route } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react'
+import { Ikon } from '@/components/ikoner/Ikon'
 import { Skelett } from '@/components/app/Laddar'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
@@ -17,7 +18,7 @@ import { Hojdmeter } from '@/moduler/turer/komponenter/Hojdmeter'
 import { useBytStuga } from '@/moduler/turer/hookar/useBytStuga'
 import { useHojdprofiler } from '@/moduler/turer/hookar/useHojdprofiler'
 import { garAttByta, nastaDag, vandTuren, type Bytesrad } from '@/moduler/turer/logik/bytstuga'
-import { arPlanerad, arVila, bokningslage, etapprubrik, kmFran, kmText, type Etappdag, type Etappsumma } from '@/moduler/turer/logik/etapper'
+import { arPlanerad, arVila, boenderad, bokningslage, etapprubrik, kmFran, kmText, type Etappdag, type Etappsumma } from '@/moduler/turer/logik/etapper'
 import { dagstext } from '@/moduler/turer/logik/dagstext'
 import { helaTuren, kurvskala, lasMerOm, punktITuren, punktPaDagen, turrubrik, turstracka, turtext } from '@/moduler/turer/logik/etappvy'
 import type { Dagslinje, Punkt } from '@/moduler/turer/logik/karta'
@@ -310,6 +311,7 @@ export function Etappvy({
             <Rad
               key={d.dag}
               dag={d}
+              sista={!dagar.some((x) => x.dag > d.dag && !x.efterTuren)}
               vald={d.dag === vald}
               profil={profiler.get(d.dag) ?? null}
               skala={skala}
@@ -528,8 +530,9 @@ function Dagpanel({
   )
 }
 
-function Rad({ dag, vald, profil, skala, onVald }: { dag: Etappdag; vald: boolean; profil: Hojdprofil | null; skala: { lagst: number; hogst: number } | null; onVald: () => void }) {
+function Rad({ dag, sista, vald, profil, skala, onVald }: { dag: Etappdag; sista: boolean; vald: boolean; profil: Hojdprofil | null; skala: { lagst: number; hogst: number } | null; onVald: () => void }) {
   const km = kmFran(dag.etapp?.km)
+  const boende = boenderad(dag.etapp, sista)
   return (
     <li className="border-t border-border">
       <button
@@ -542,7 +545,15 @@ function Rad({ dag, vald, profil, skala, onVald }: { dag: Etappdag; vald: boolea
         )}
       >
         <span className={cn('grid size-9 place-items-center rounded-full font-semibold transition-colors', vald ? 'bg-hjortron text-yta-stark' : 'bg-primary text-primary-foreground')}>{dag.dag}</span>
-        <span className="font-semibold break-words">{etapprubrik(dag.etapp) ?? (arPlanerad(dag.etapp) ? 'Utan plats' : 'Inte planerad')}</span>
+        <span className="min-w-0">
+          <span className="block font-semibold break-words">{etapprubrik(dag.etapp) ?? (arPlanerad(dag.etapp) ? 'Utan plats' : 'Inte planerad')}</span>
+          {boende && (
+            <span className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground">
+              {dag.etapp?.boende && <Ikon namn={dag.etapp.boende === 'talt' ? 'talt' : 'hem'} storlek={16} />}
+              <span className="min-w-0 break-words">{boende}</span>
+            </span>
+          )}
+        </span>
         <span className={cn(TAL, 'text-right text-lg lg:col-start-4 lg:text-xl')}>{km !== null && kmText(km)}</span>
         {profil && skala && (
           <>
