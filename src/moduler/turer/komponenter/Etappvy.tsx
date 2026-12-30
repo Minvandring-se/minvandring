@@ -19,10 +19,10 @@ import { useHojdprofiler } from '@/moduler/turer/hookar/useHojdprofiler'
 import { garAttByta, nastaDag, vandTuren, type Bytesrad } from '@/moduler/turer/logik/bytstuga'
 import { arPlanerad, arVila, bokningslage, etapprubrik, kmFran, kmText, type Etappdag, type Etappsumma } from '@/moduler/turer/logik/etapper'
 import { dagstext } from '@/moduler/turer/logik/dagstext'
-import { kurvskala, lasMerOm, punktPaDagen, turrubrik, turstracka, turtext } from '@/moduler/turer/logik/etappvy'
+import { helaTuren, kurvskala, lasMerOm, punktITuren, punktPaDagen, turrubrik, turstracka, turtext } from '@/moduler/turer/logik/etappvy'
 import type { Dagslinje, Punkt } from '@/moduler/turer/logik/karta'
 import { stugtext } from '@/moduler/turer/logik/ledfakta'
-import { helaProfilen, hojdText, type Hojdprofil } from '@/moduler/turer/logik/ledhojd'
+import { hojdText, type Hojdprofil } from '@/moduler/turer/logik/ledhojd'
 import { stangdaNatter } from '@/moduler/turer/logik/stugtider'
 import { dagensDatum } from '@/lib/datum'
 import { uppraknade } from '@/lib/texter'
@@ -127,10 +127,7 @@ export function Etappvy({
 
   const namn = useCallback((dag: number) => dagar.find((d) => d.dag === dag)?.etapp?.till ?? null, [dagar])
   const medProfil = useMemo(() => linjer.filter((l) => profiler.has(l.dag.dag)), [linjer, profiler])
-  // Saknar någon dag höjder skulle summan bli för låg, så då visas inga höjdmeter för hela turen.
-  const planerade = dagar.filter((d) => !d.efterTuren && arPlanerad(d.etapp) && !arVila(d.etapp))
-  const delar = planerade.flatMap((d) => profiler.get(d.dag) ?? [])
-  const hela = delar.length > 1 && delar.length === planerade.length ? helaProfilen(delar) : null
+  const hela = helaTuren(dagar, profiler)
   const skala = useMemo(() => {
     const alla = [...profiler.values()]
     return alla.length > 0 ? kurvskala({ lagst: Math.min(...alla.map((p) => p.lagst)), hogst: Math.max(...alla.map((p) => p.hogst)) }) : null
@@ -144,13 +141,7 @@ export function Etappvy({
       const l = linjer.find((l) => l.dag.dag === vald)
       return l ? punktPaDagen(l, andel) : null
     }
-    let kvar = andel * medProfil.reduce((s, l) => s + profiler.get(l.dag.dag)!.langd, 0)
-    for (const l of medProfil) {
-      const { langd } = profiler.get(l.dag.dag)!
-      if (kvar <= langd || l === medProfil.at(-1)) return punktPaDagen(l, kvar / langd)
-      kvar -= langd
-    }
-    return null
+    return punktITuren(medProfil, profiler, andel)
   })()
 
   const lasMer = lasMerOm(dagar)
@@ -275,11 +266,11 @@ export function Etappvy({
               </div>
               <div className="mt-4 flex flex-wrap items-baseline gap-x-7 gap-y-1">
                 <p className={cn(TAL, 'w-full text-4xl lg:text-5xl')}>{summa.km > 0 ? kmText(summa.km) : 'Ingen sträcka än'}</p>
-                {hela && <Hojdmeter profil={hela} />}
+                {hela && <Hojdmeter profil={hela.profil} />}
               </div>
               {hela && (
                 <div>
-                  <Hojdkurva profil={hela} dagar={planerade.map((d, i) => ({ dag: d.dag, langd: delar[i].langd }))} onAndel={setAndel} />
+                  <Hojdkurva profil={hela.profil} dagar={hela.dagar} onAndel={setAndel} />
                 </div>
               )}
               <p className="mt-3 text-pretty">{turtext(linjer, profiler, summa.langsta)}</p>
