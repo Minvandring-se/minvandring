@@ -116,7 +116,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Grupper: spara vänner som en grupp, ny tur med gruppen och gruppen i en tur | Finns |
 | Mejl och påminnelser | Nästa, i steg enligt planen för notiser |
 | Att göra med ansvarig och datum | Finns: Att göra i gruppen på turens översikt, med förslag, och egna uppgifter under Att göra på Hem |
-| Omröstning om datum och led | Senare |
+| Omröstningar om datum, led eller något eget | Finns på turens översikt: alla med konto svarar Passar, Kanske eller Passar inte, och datumen som valdes går att lägga in i turen. Notiser och mejl om omröstningar kommer senare |
 | Senaste i gruppen | Senare |
 | Delade kostnader | Senare |
 

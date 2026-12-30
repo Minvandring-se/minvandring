@@ -10,6 +10,7 @@ import { KATEGORIER } from '../src/moduler/utrustning/logik/forrad'
 import { AVDELNINGAR, ENHETER } from '../src/moduler/mat/logik/handla'
 import { ALLERGENER, TAL_INTE } from '../src/moduler/mat/logik/kost'
 import { AMNEN } from '../src/moduler/komihag/logik/lardomar'
+import { OMROSTNINGSTYPER, SVARSVAL } from '../src/moduler/turer/logik/omrostning'
 import { MEJLVAL } from '../src/moduler/konto/logik/mejl'
 import { MODELLVAL, NIVAER } from '../src/moduler/konto/logik/omdig'
 import { ALLTID_MED_TYPER } from '../src/moduler/packning/logik/alltidMed'
@@ -6868,6 +6869,13 @@ describe('omröstningar i turen', () => {
     await avsluta(OLGA, datum, alternativ[0])
     await som(OLGA, (tx) => tx.query('delete from public.turer where id = $1', [tur]))
     for (const tabell of ['omrostningar', 'omrostningsalternativ', 'omrostningssvar']) expect((await db.query(`select 1 from public.${tabell} where tur_id = $1`, [tur])).rows, tabell).toHaveLength(0)
+  })
+
+  it('sorterna och svaren i databasen är desamma som i appen', async () => {
+    const nycklar = async (villkor: string) =>
+      [...(await db.query<{ def: string }>('select pg_get_constraintdef(oid) as def from pg_constraint where conname = $1', [villkor])).rows[0].def.matchAll(/'([a-z_]+)'::text/g)].map((m) => m[1])
+    expect(await nycklar('omrostningar_typ_check')).toEqual(OMROSTNINGSTYPER.map((t) => t.varde))
+    expect(await nycklar('omrostningssvar_svar_check')).toEqual(SVARSVAL.map((s) => s.varde))
   })
 
   it('omröstningarna och svaren ligger i Realtime, och en borttagning skickar bara nyckeln', async () => {

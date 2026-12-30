@@ -64,10 +64,9 @@ export function delFranSokvag(sokvag: string | undefined): Turdel {
 
 /** Det som kommer i turen men inte är byggt än, för delen Det här kommer längst ner på översikten. */
 export const KOMMANDE: readonly { namn: string; text: string }[] = [
-  // Gruppen är inte med: Att göra finns redan på översikten, och omröstningar och det senaste står för sig nedan.
+  // Gruppen är inte med: Att göra och omröstningarna finns redan på översikten, och det senaste står för sig nedan.
   ...TURDELAR.filter((d) => !d.byggd && d.del !== 'gruppen').map((d) => ({ namn: d.namn, text: d.blir })),
   { namn: 'Resan dit och hem', text: 'Tåg, bussar och biljetter till och från leden.' },
-  { namn: 'Omröstning', text: 'Rösta om datum, led eller om ni ska sova i stuga eller tält.' },
   { namn: 'Senaste i gruppen', text: 'Det senaste som hänt i turen, till exempel vem som bockat av något.' },
   { namn: 'Dela packlistan', text: 'Dela packlistan med en länk och importera från andra listor.' },
   { namn: 'Efter turen', text: 'Dagbok, bilder och vad ni använde.' },

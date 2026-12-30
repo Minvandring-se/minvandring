@@ -17,11 +17,14 @@ import type { Tur } from '@/lib/typer'
 export function AndraTurPanel({
   tur,
   baraDatum = false,
+  forslag,
   onSparad,
   onStang,
 }: {
   tur: Tur
   baraDatum?: boolean
+  /** Datumen som är ifyllda från början i stället för turens, till exempel de som valdes i en omröstning. */
+  forslag?: Nar
   onSparad: (tur: Tur) => void
   onStang: () => void
 }) {
@@ -31,7 +34,7 @@ export function AndraTurPanel({
   const [startpunkt, setStartpunkt] = useState(tur.startpunkt ?? '')
   const [reservdagar, setReservdagar] = useState(String(tur.reservdagar))
   // Vandringsdagarna står som i turen. Töms fältet blir de lika många som resans dagar.
-  const [nar, setNar] = useState<Nar>(() => narFranTur(tur))
+  const [nar, setNar] = useState<Nar>(() => forslag ?? narFranTur(tur))
   const [narfel, setNarfel] = useState<Narfel | null>(null)
   const [sparar, setSparar] = useState(false)
   const [fel, setFel] = useState('')

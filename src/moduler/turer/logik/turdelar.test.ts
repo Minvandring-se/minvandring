@@ -48,6 +48,7 @@ describe('flikarna och det som kommer', () => {
     const kommande = KOMMANDE.map((k) => k.namn)
     expect(kommande).not.toContain('Höjdprofil')
     expect(kommande).not.toContain('Gruppen')
+    expect(kommande).not.toContain('Omröstning')
     // Kartan med GPX, färdplanen och Kopiera turen finns redan och ska inte lovas igen.
     expect(KOMMANDE.map((k) => `${k.namn} ${k.text}`).join(' ')).not.toMatch(/GPX|En färdplan|kopiera/i)
     expect(kommande.some((n) => BYGGDA_TURDELAR.some((d) => d.namn === n))).toBe(false)

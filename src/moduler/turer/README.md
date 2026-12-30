@@ -10,13 +10,14 @@ Turen själv: Mina turer, att skapa en tur, turens ram med flikarna, översikten
 
 ## Tabeller och funktioner i databasen
 
-`turer`, `deltagare` (med `roll`), `etapper`, `uppgifter`, `omrostningar` (med `omrostningsalternativ` och `omrostningssvar`, bara i databasen än), `anteckningar` och `inbjudningar`. Funktionerna `ga_med`, `inbjudan`, `inbjudan_forhandsvy` (den enda som `anon` når), `ny_inbjudningskod` och `bocka_uppgift`. Behörigheten bygger på `ar_medlem`, `kan_andra` och `ar_agare`.
+`turer`, `deltagare` (med `roll`), `etapper`, `uppgifter`, `omrostningar` (med `omrostningsalternativ` och `omrostningssvar`), `anteckningar` och `inbjudningar`. Funktionerna `ga_med`, `inbjudan`, `inbjudan_forhandsvy` (den enda som `anon` når), `ny_inbjudningskod` `bocka_uppgift`, `skapa_omrostning`, `rosta`, `avsluta_omrostning` och `oppna_omrostning`. Behörigheten bygger på `ar_medlem`, `kan_andra` och `ar_agare`.
 
 ## Det viktigaste
 
 - `logik/roller.ts`: `kanAndra` och `kanAndraKostbehov`, vad varje roll får göra i appen. RLS bestämmer det på riktigt.
 - `logik/turlista.ts`: `delaUppTurer`, `datumIntervall`, `kortNedrakning` och `lokaltDatum`.
 - `logik/etapper.ts`, `logik/uppgifter.ts` och `logik/anteckningar.ts`: reglerna för etapperna, Att göra och anteckningarna.
+- `logik/omrostning.ts`, `hookar/useOmrostningar.ts`, `komponenter/Omrostningar.tsx` och `komponenter/NyOmrostningPanel.tsx`: omröstningarna på översikten. Använd datumen i turen öppnar `AndraTurPanel` med datumen ifyllda (`forslag`), så att inget i turen ändras utan att man sparar.
 - `hookar/sokPlats.ts` och `logik/platssok.ts`: orten (dagens Från, startpunkten eller destinationen) som kartan zoomar till när man börjar rita en dag utan linjer. Webbläsaren frågar Photon (Komoot, OpenStreetMap-data) direkt, och svaren sparas i webbläsaren.
 - `komponenter/OrtSok.tsx`: sökfältet under kartan. Visar förslag medan man skriver: först lederna ur `public/osm/leder.json`, direkt, och sedan upp till fem orter med länet till höger (400 ms efter sista tangenttrycket, minst tre tecken). Kartan zoomar till det man väljer. Ritar man sedan en dag utan linjer börjar kartan där.
 - `logik/vader.ts`, `hookar/useVader.ts` och `komponenter/VaderIEtapper.tsx`: vädret på Etapper för dagarna inom prognosen, där ni sover. Prognosen hämtas från MET Norway av Edge Function `supabase/functions/vader`, som skickar den User-Agent MET kräver och bara svarar inloggade.
