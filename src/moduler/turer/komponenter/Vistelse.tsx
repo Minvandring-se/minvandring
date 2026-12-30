@@ -136,7 +136,7 @@ export function TaBortDag({ dagar, dag, tur, onSpara }: { dagar: readonly Etappd
   const { sparar, fel, spara, nollstall } = useSpara(onSpara, () => setOppen(false))
   const andring = utanDag(dagar, dag.dag)
   const nya = andring?.dagar
-  const varning = useDagvarning(tur, oppen && nya !== undefined, { dagar: nya ?? tur.dagar ?? 0, reservdagar: tur.reservdagar })
+  const varning = useDagvarning(tur, oppen && nya !== undefined, { dagar: nya ?? tur.dagar ?? 0, reservdagar: tur.reservdagar }, true)
   if (!andring) return null
   const vila = arVila(dag.etapp)
   return (

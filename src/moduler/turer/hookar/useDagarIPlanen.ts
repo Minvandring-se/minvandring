@@ -29,8 +29,8 @@ export function useDagarIPlanen(turId: string, aktiv: boolean) {
   return aktiv ? dagar : null
 }
 
-/** Varningen när måltider eller etapper hamnar på dagar som inte längre finns. Hämtar planen bara när aktiv. */
-export function useDagvarning(tur: Tur, aktiv: boolean, efter: Dagar) {
+/** Varningen när måltider eller etapper hamnar på dagar som inte längre finns. Hämtar planen bara när aktiv. etapperFlyttas: etapperna följer med till sina nya dagar. */
+export function useDagvarning(tur: Tur, aktiv: boolean, efter: Dagar, etapperFlyttas = false) {
   const plan = useDagarIPlanen(tur.id, aktiv)
-  return plan ? dagvarning(hamnarUtanfor(tur, efter, plan.maltider, plan.etapper)) : null
+  return plan ? dagvarning(hamnarUtanfor(tur, efter, plan.maltider, etapperFlyttas ? [] : plan.etapper)) : null
 }
