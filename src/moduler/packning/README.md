@@ -4,7 +4,7 @@ Packlistan i turen och vikten, och Packlistor: egna mallar och MinVandrings fär
 
 ## Sidor
 
-- `/tur/:id/packning`: packlistan i turen (`TurPackning`) i två lägen (`logik/packlage.ts`, Packa öppnas av sig självt från två dagar före avresan). Planera (`PlaneraVy`) har startvikten och listan med vem som bär vad, i smala kategoriband (`Kategoriband`, också i Packa och Lägg till utrustning). Raderna under listan (`Merrader`) säger läget och öppnar resten i en panel: Vem bär maten (`VemBarMaten` från mat, `?barmat=1`), Gas till köket (`Gasbehov`, `?gas=1`, texten i `logik/gaslage.ts`), Det gruppen behöver (`Gruppbehov`, `?saknas=1`) och Packlistor (`Packlistval`). Packa (`PackaVy`) har bockarna för det man själv ska packa.
+- `/tur/:id/packning`: packlistan i turen (`TurPackning`) i två lägen (`logik/packlage.ts`, Packa öppnas av sig självt från två dagar före avresan). Planera (`PlaneraVy`) har startvikten och listan med vem som bär vad, i smala kategoriband (`Kategoriband`, också i Packa och Lägg till utrustning). Raderna under listan (`Merrader`) säger läget och öppnar resten i en panel: Vem bär maten (`VemBarMaten` från mat, `?barmat=1`), Gas till köket (`Gasbehov`, `?gas=1`, i `logik/gaslage.ts`: gasen i packlistan mot Primus förslag, med storleken ur katalogen eller namnet, aldrig gissad), Det gruppen behöver (`Gruppbehov`, `?saknas=1`) och Packlistor (`Packlistval`). Packa (`PackaVy`) har bockarna för det man själv ska packa.
 - `/packlistor`: Packlistor (`Packlistor`), ens egna mallar och MinVandrings listor.
 - `/packlistor/:id` och `/packlistor/minvandring/:id`: en lista (`Packlista`).
 
