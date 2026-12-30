@@ -12,6 +12,9 @@ import type { Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
 import { Matsedel } from '@/moduler/mat/komponenter/Matsedel'
 import { Matsummering } from '@/moduler/mat/komponenter/Matsummering'
 import { AndraRatt } from '@/moduler/mat/komponenter/AndraRatt'
+import { KopieraDag } from '@/moduler/mat/komponenter/KopieraDag'
+import { Angra } from '@/moduler/mat/komponenter/Dagvy'
+import { fyllsI, kanFa, kopieradDag } from '@/moduler/mat/logik/kopieraDag'
 import { RadPanel } from '@/moduler/mat/komponenter/RadPanel'
 import { Statusrad } from '@/moduler/mat/komponenter/Statusrad'
 import { Personfilter } from '@/moduler/mat/komponenter/Personfilter'
@@ -19,7 +22,7 @@ import { useTur, kanAndra as rollKanAndra, kanAndraKostbehov, turdelAdress } fro
 import { Delval } from '@/components/ui/delval'
 import { knappStil } from '@/components/ui/knappStil'
 import { useTurensSkafferi } from '@/moduler/mat/hookar/useTurensSkafferi'
-import { andraHandvara, aterstallRad, aterstallTurrad, bockaHandvara, bockaInkop, laggTillHandvara, taBortHandvara, laggIHelaTuren, sattAtare, sattAvdelning, sattBarare, sparaKostbehov, taBortKostbehov, taBortUrMaltid, useMatplan, type Matplan } from '@/moduler/mat/hookar/useMatplan'
+import { andraHandvara, aterstallRad, aterstallTurrad, bockaHandvara, bockaInkop, laggTillHandvara, taBortHandvara, laggIHelaTuren, laggInKopierade, taBortRader, sattAtare, sattAvdelning, sattBarare, sparaKostbehov, taBortKostbehov, taBortUrMaltid, useMatplan, type Matplan } from '@/moduler/mat/hookar/useMatplan'
 import type { Varuandring } from '@/moduler/mat/komponenter/Varupanel'
 import { HelaTuren } from '@/moduler/mat/komponenter/HelaTuren'
 import { LaggTillHelaTuren } from '@/moduler/mat/komponenter/LaggTillHelaTuren'
@@ -29,7 +32,7 @@ import { useDetaljParam } from '@/hooks/useDetaljParam'
 import type { Kostinfo } from '@/moduler/mat/logik/kost'
 import { kostinfoForVara } from '@/moduler/mat/logik/varukatalog'
 import { kostForNamngivetLivsmedel } from '@/moduler/mat/logik/livsmedelsgrupper'
-import { atareFor, bararval, dagarUtanforTuren, dagssummor, MALTIDER, maltidsrutaId, matdagar, matstatus, matsummering, platsText, rattPerPortion, ratterSomSaknar, saknadeMaltider, saknasPerPerson, turlage, type Matdag as Dag, type Matstatus } from '@/moduler/mat/logik/mat'
+import { atareFor, bararval, dagarUtanforTuren, dagssummor, HUVUDMALTIDER, MALTIDER, maltidsrutaId, matdagar, matstatus, matsummering, platsText, rattPerPortion, ratterSomSaknar, saknadeMaltider, saknasPerPerson, turlage, type Matdag as Dag, type Matstatus } from '@/moduler/mat/logik/mat'
 import { barradUtanBarare, kortaNamn, kortnamn, kortDatum, tolkaVisa, rutnyckel, statusdelar, turkost, utfallningsnyckel, type Personbehov, type Statusmal } from '@/moduler/mat/logik/matsedel'
 import { dagensDatum } from '@/lib/datum'
 import { handlingslista, inkopsraknare, matviktPerBarare, onodigaKop, type Handlarad } from '@/moduler/mat/logik/handlingslista'
@@ -138,6 +141,11 @@ function Matplanvy({ plan, dagar, laddaOm, planerade }: { plan: Matplan; dagar: 
     el?.querySelector<HTMLElement>('button[data-egna-kostbehov], [data-egna-kostbehov] button')?.focus({ preventScroll: true })
   }, [visaKost])
 
+  // Dagen som kopieras till fler dagar, och det som kopierades senast, för Ångra.
+  const [kopierar, setKopierar] = useState<Dag | null>(null)
+  const [kopierade, setKopierade] = useState<{ ids: string[]; text: string } | null>(null)
+  const [angrarKopia, setAngrarKopia] = useState(false)
+
   const mittSkafferi = useTurensSkafferi(tur, plan, mittUserId)
   const jag = deltagare.find((d) => d.user_id === mittUserId)
   const minProfilkost = useProfilkost(mittUserId, jag?.id ?? null)
@@ -220,6 +228,37 @@ function Matplanvy({ plan, dagar, laddaOm, planerade }: { plan: Matplan; dagar: 
     await laddaOm()
     setAterstallerTur(false)
     if (ok) setBorttagenTur(null)
+  }
+
+  const kopieunderlag = { maltider: plan.maltider, atare: plan.atare, ratter: ratter.ratter }
+  const onKopiera = (dag: Dag) => (kanAndra && kanFa(dag.dag, dagar, kopieunderlag).length > 0 ? () => setKopierar(dag) : null)
+  // Den senaste dagen med både frukost, lunch och middag föreslås när minst två dagar har allt tomt.
+  const fardigDag = kanAndra
+    ? dagar.findLast((d) => !d.reserv && dagar.filter((x) => !x.reserv && HUVUDMALTIDER.every((m) => fyllsI(d.dag, x.dag, kopieunderlag).includes(m))).length > 1)
+    : undefined
+
+  async function kopiera(fran: Dag, till: number[]): Promise<boolean> {
+    const rader = kopieradDag(fran.dag, till, kopieunderlag, () => crypto.randomUUID())
+    if (!(await laggInKopierade(tur.id, rader))) {
+      await laddaOm()
+      return false
+    }
+    await laddaOm()
+    setFel(null)
+    setBesked(null)
+    setKopierar(null)
+    setKopierade({ ids: rader.map((r) => r.id), text: `Maten från ${fran.namn.toLowerCase()} ligger nu också på ${till.length === 1 ? '1 dag' : `${till.length} dagar`} till.` })
+    return true
+  }
+
+  async function angraKopia() {
+    if (!kopierade) return
+    setAngrarKopia(true)
+    const ok = await taBortRader(kopierade.ids)
+    setFel(ok ? null : 'Det gick inte att ångra. Kontrollera uppkopplingen och försök igen.')
+    await laddaOm()
+    setAngrarKopia(false)
+    if (ok) setKopierade(null)
   }
 
   async function aterstall(rad: Maltidsrad, atare: readonly string[]): Promise<boolean> {
@@ -388,8 +427,11 @@ function Matplanvy({ plan, dagar, laddaOm, planerade }: { plan: Matplan; dagar: 
             )}
             packning={vemBarMatenAdress(turdelAdress(tur.id, 'packning'))}
             planerade={planerade}
+            forslag={fardigDag && !kopierade ? { text: `Samma mat som ${fardigDag.namn.toLowerCase()} på fler dagar`, onValj: () => setKopierar(fardigDag) } : null}
             onMal={gaTill}
           />
+
+          <div role="status" className="empty:hidden">{kopierade && <Angra namn="" text={kopierade.text} onAngra={() => void angraKopia()} sparar={angrarKopia} />}</div>
 
           <Matsedel
             dagar={dagar}
@@ -401,6 +443,7 @@ function Matplanvy({ plan, dagar, laddaOm, planerade }: { plan: Matplan; dagar: 
             atgarder={{
               onLaggTill: (dag, maltid, sok) => {
                 setBesked(null)
+                setKopierade(null)
                 setValjer({ dag, maltid, sok })
               },
               onTaBort: taBort,
@@ -408,6 +451,7 @@ function Matplanvy({ plan, dagar, laddaOm, planerade }: { plan: Matplan; dagar: 
               onAndraRatt: setAndrarRatt,
             }}
             onAterstall={aterstall}
+            onKopiera={onKopiera}
             energi={(dag) => {
               const s = summor.find((x) => x.dag.dag === dag.dag)
               return s ? { kcal: s.naring.kcal, minst: s.naring.ofullstandig } : null
@@ -473,6 +517,17 @@ function Matplanvy({ plan, dagar, laddaOm, planerade }: { plan: Matplan; dagar: 
             />
           </div>
         </>
+      )}
+
+      {kopierar && (
+        <KopieraDag
+          dag={kopierar}
+          dagar={dagar}
+          data={data}
+          datum={(d) => (datum(d) ? kortDatum(datum(d)!) : null)}
+          onSpara={(till) => kopiera(kopierar, till)}
+          onStang={() => setKopierar(null)}
+        />
       )}
 
       {andrar && andrar.length > 0 && (

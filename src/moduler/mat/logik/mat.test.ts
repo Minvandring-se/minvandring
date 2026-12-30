@@ -341,7 +341,7 @@ describe('summeringen', () => {
   })
 
   it('är noll utan dagar', () => {
-    expect(matsummering([])).toEqual({ snittKcal: 0, lagsta: null, snittProteinG: 0, saknadeMaltider: 0, ofullstandig: false })
+    expect(matsummering([])).toEqual({ snittKcal: 0, helaDagar: 0, lagsta: null, snittProteinG: 0, saknadeMaltider: 0, ofullstandig: false })
   })
 })
 

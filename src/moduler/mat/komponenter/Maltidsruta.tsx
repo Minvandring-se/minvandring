@@ -6,7 +6,7 @@ import { IkonKnapp } from '@/components/ui/ikonKnapp'
 import type { ReactNode } from 'react'
 import { MALTIDSIKON } from '@/moduler/mat/komponenter/maltidsikon'
 import { bararText, HUVUDMALTIDER, MALTIDER, maltidsord, maltidsrutaId, type Matdag } from '@/moduler/mat/logik/mat'
-import { atesAv, korttext, rutinnehall, saknarMat, tomTur, type Person, type Underlag } from '@/moduler/mat/logik/matsedel'
+import { atesAv, korttext, rutinnehall, saknarMat, tomDag, tomTur, type Person, type Underlag } from '@/moduler/mat/logik/matsedel'
 import type { Maltid } from '@/lib/typer'
 import { uppraknade } from '@/lib/texter'
 import { cn } from '@/lib/utils'
@@ -53,12 +53,14 @@ export function Maltidsruta({
   const namnen = MALTIDER.find((m) => m.nyckel === maltid)!.etikett
   const vad = `${maltidsord(maltid)} ${dag.namn.toLowerCase()}`
   const saknar = saknarMat(maltid, alla, atare, ids).filter((p) => !visa || p === visa)
-  // En tom frukost, lunch eller middag är rost, utom när turen inte har någon rätt alls än.
-  const viktig = HUVUDMALTIDER.includes(maltid) && !dag.reserv && !tomTur(data)
+  // En tom frukost, lunch eller middag är rost när dagen är påbörjad. En dag utan någon rätt är neutral och lägre, så att
+  // en lång tur inte blir en vägg av rost.
+  const tomDagen = tomDag(dag, data)
+  const viktig = HUVUDMALTIDER.includes(maltid) && !dag.reserv && !tomTur(data) && !tomDagen
   const namnFor = (id: string) => personer.find((p: Person) => p.id === id)?.namn ?? 'En tidigare deltagare'
   const ram = cn(
     'flex h-full w-full rounded-ruta border p-3 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
-    medMaltid ? 'min-h-20 items-center gap-3' : 'min-h-28 flex-col gap-1.5',
+    medMaltid ? 'min-h-20 items-center gap-3' : cn('flex-col gap-1.5', tomDagen ? 'min-h-16 justify-center' : 'min-h-24'),
     vald && 'border-transparent bg-primary-soft ring-2 ring-primary',
   )
   const plus = data.kanAndra && onSnabbLagg
@@ -95,7 +97,7 @@ export function Maltidsruta({
         onClick={plus ? onSnabbLagg : onOppna}
         aria-pressed={plus ? undefined : vald}
         aria-label={data.kanAndra ? `Lägg till ${vad}` : `${namnen} ${dag.namn.toLowerCase()}, tom`}
-        className={cn(ram, !vald && 'border-dashed', !vald && (viktig ? 'border-accent' : dag.reserv ? 'border-reserv-linje bg-reserv-soft' : 'border-border'))}
+        className={cn(ram, !vald && 'border-dashed', !vald && (viktig ? 'border-accent' : dag.reserv ? 'border-reserv-linje bg-reserv-soft' : tomDagen && HUVUDMALTIDER.includes(maltid) ? 'border-muted-foreground/40' : 'border-border'))}
       >
         {ikon}
         {data.kanAndra ? (
@@ -140,7 +142,7 @@ export function Maltidsruta({
                 <Atare visning={r.visning} namnFor={namnFor} farger={farger} />
               </span>
             )
-            const bararen = (
+            const bararen = !r.annanstans && (
               <span className={cn('flex min-h-[18px] shrink-0 items-center', r.nedtonad && 'grayscale')}>
                 <Barare barare={r.barare} utanBarare={r.utanBarare} namnFor={namnFor} farger={farger} />
               </span>
@@ -170,7 +172,7 @@ export function Maltidsruta({
                 <span className="sr-only">
                   {visaAtare && `, ${atesAv(r.atareIds, ids, namnFor)}`}
                   {r.nedtonad && visa && `, äts inte av ${namnFor(visa)}`}
-                  {`, ${bararText(r.barare, namnFor) ?? 'ingen bär än'}`}.
+                  {!r.annanstans && `, ${bararText(r.barare, namnFor) ?? 'ingen bär än'}`}.
                 </span>
               </span>
             )

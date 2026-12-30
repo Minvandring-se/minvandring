@@ -43,10 +43,3 @@ export function gemensamUtrustning(rader: readonly PackradRad[]): GemensamSak[] 
     .map((r) => ({ id: r.id, namn: r.namn, viktG: r.vikt_g === null ? null : r.antal * r.vikt_g, barsAv: r.bars_av }))
     .sort((a, b) => (b.viktG ?? -1) - (a.viktG ?? -1) || a.namn.localeCompare(b.namn, 'sv'))
 }
-
-/** En lista delad i bitar om högst `storlek`, till exempel turens dagar i veckor om sju. */
-export function iBitar<T>(lista: readonly T[], storlek: number): T[][] {
-  const bitar: T[][] = []
-  for (let i = 0; i < lista.length; i += storlek) bitar.push(lista.slice(i, i + storlek))
-  return bitar
-}

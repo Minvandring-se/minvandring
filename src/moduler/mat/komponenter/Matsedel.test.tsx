@@ -76,10 +76,12 @@ describe('Maltidsruta', () => {
   })
 
   it('har rostram när en huvudmåltid är tom, men inte ett mellanmål', () => {
-    // En rätt någon annanstans i turen, så att turen inte är helt tom.
-    const annan = { maltider: [{ ...rad('m9', 'pase'), dag: 2 }] }
+    // En rätt samma dag, så att dagen är påbörjad.
+    const annan = { maltider: [{ ...rad('m9', 'pase'), maltid: 'middag' as const }] }
     expect(ruta(annan)).toContain('border-accent')
     expect(ruta(annan, 'mellanmal')).not.toContain('border-accent')
+    // En dag utan någon rätt är inte påbörjad, så dess tomma rutor är neutrala.
+    expect(ruta({ maltider: [{ ...rad('m9', 'pase'), dag: 2 }] })).not.toContain('border-accent')
     // I en tur utan rätter är den tomma rutan neutral.
     expect(ruta({})).not.toContain('border-accent')
     expect(ruta({})).toContain('aria-label="Lägg till lunch dag 1"')

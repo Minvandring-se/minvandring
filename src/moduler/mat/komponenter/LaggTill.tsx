@@ -35,7 +35,7 @@ import {
   type Flik,
   type Forslag,
 } from '@/moduler/mat/logik/laggtill'
-import { formateraKcal, namnUnder, naringForRader, portionText, svensktNamn, TOM_INGREDIENS, tolkaRattformular, type Ingrediensfalt, type Matdag, type Naring, type TolkadIngrediens } from '@/moduler/mat/logik/mat'
+import { ATS_ANNANSTANS, formateraKcal, namnUnder, naringForRader, portionText, svensktNamn, TOM_INGREDIENS, tolkaRattformular, type Ingrediensfalt, type Matdag, type Naring, type TolkadIngrediens } from '@/moduler/mat/logik/mat'
 import { rattTillRader, receptTillRader } from '@/moduler/mat/logik/recept'
 import { receptPerPortion } from '@/moduler/mat/logik/receptkatalog'
 import { bokadText, datumrad } from '@/moduler/mat/logik/skafferi'
@@ -119,6 +119,7 @@ export function LaggTill({
   farger,
   jag,
   finnsRedan,
+  onAnnanstans,
   onLaggTill,
   onSparaRatt,
   onTaBortRatt,
@@ -151,6 +152,8 @@ export function LaggTill({
   jag: string | null
   /** "Finns redan på frukost dag 2. Lägg till ändå?" när det valda redan ligger i måltiden någon av dagarna. */
   finnsRedan: (val: Forslag, dagar: readonly number[]) => string | null
+  /** Måltiden äts hemma eller ute, så att den inte är tom. Saknas när måltiden redan har mat eller är ett mellanmål. */
+  onAnnanstans?: (namn: string) => Promise<boolean>
   /** Lägger det valda i måltiden. rader är ingredienserna för en ny egen rätt. Svarar om det gick. */
   onLaggTill: (val: Forslag, vem: Vem, dagar: readonly number[], rader: TolkadIngrediens[]) => Promise<boolean>
   /** Sparar en ändrad egen rätt. */
@@ -420,6 +423,34 @@ export function LaggTill({
             setAntal(SIDA)
           }}
         />
+        {!s && onAnnanstans && (
+          <section aria-labelledby={`${id}-annanstans`} className="flex flex-wrap items-center gap-2">
+            <h3 id={`${id}-annanstans`} className="font-sans text-sm font-normal text-muted-foreground max-sm:w-full">
+              Ingen mat med er?
+            </h3>
+              {ATS_ANNANSTANS.map((namn) => (
+                <Button
+                  key={namn}
+                  variant="outline"
+                  disabled={sparar}
+                  onClick={async () => {
+                    setFel(null)
+                    setSparar(true)
+                    const ok = await onAnnanstans(namn)
+                    setSparar(false)
+                    if (!ok) setFel('Det gick inte att spara. Kontrollera uppkopplingen och försök igen.')
+                  }}
+                >
+                  {namn}
+                </Button>
+              ))}
+            {fel && (
+              <p role="alert" className="w-full text-sm text-destructive">
+                {fel}
+              </p>
+            )}
+          </section>
+        )}
         {katalog === 'fel' && <Laddfel vad="matkatalogen" onForsokIgen={forsokIgen} />}
         {s ? (
           <>

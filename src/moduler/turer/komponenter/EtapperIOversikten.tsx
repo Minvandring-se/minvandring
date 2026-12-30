@@ -5,6 +5,7 @@ import { Laddfel } from '@/components/app/Laddfel'
 import { knappStil } from '@/components/ui/knappStil'
 import { Sektion } from '@/components/ui/sektion'
 import type { useEtapper } from '@/moduler/turer/hookar/useEtapper'
+import { useTurlinjer } from '@/moduler/turer/hookar/useTurrutt'
 import { dagensDatum } from '@/lib/datum'
 import { arPlanerad, bokningslage, BOKNINGSTEXT, etappdagar, etapprubrik, etappsumma, kmFran, kmText, nattText } from '@/moduler/turer/logik/etapper'
 import { turdelAdress } from '@/moduler/turer/logik/turdelar'
@@ -14,7 +15,8 @@ import { cn } from '@/lib/utils'
 const LANK = 'inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring transition-colors hover:text-primary-hover'
 
 /**
- * Dagsetapperna i översikten: de planerade dagarna i korthet och länken till fliken Etapper. Översikten hämtar
+ * Dagsetapperna i översikten när ingen dag går att visa på kartan: de planerade dagarna i korthet och länken till
+ * fliken Etapper. Med en karta visar Turen i korthet dem i stället (OversiktKarta). Översikten hämtar
  * etapperna en gång (useEtapper) och delar dem med Nästa steg, eftersom kanalen i Realtime bara får finnas en gång.
  */
 export function EtapperIOversikten({ tur, kanAndra, etapper, className }: { tur: Tur; kanAndra: boolean; etapper: ReturnType<typeof useEtapper>; className?: string }) {
@@ -24,6 +26,9 @@ export function EtapperIOversikten({ tur, kanAndra, etapper, className }: { tur:
   const dagar = useMemo(() => (rader ? etappdagar(tur.dagar, rader).filter((d) => !d.efterTuren) : []), [tur.dagar, rader])
   const planerade = dagar.filter((d) => arPlanerad(d.etapp))
   const summa = etappsumma(dagar)
+  const { linjer, laddar } = useTurlinjer(dagar)
+  // Turen i korthet visar redan dagarna på kartan.
+  if (laddar || linjer.length > 0) return null
 
   return (
     <Sektion

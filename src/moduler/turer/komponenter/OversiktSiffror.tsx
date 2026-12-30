@@ -3,28 +3,27 @@ import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { TomtLage } from '@/components/app/TomtLage'
 import { Framsteg } from '@/components/ui/framsteg'
-import { knappStil, textlankStil } from '@/components/ui/knappStil'
+import { textlankStil } from '@/components/ui/knappStil'
 import { Nyckeltal } from '@/components/ui/nyckeltal'
 import { Sektion } from '@/components/ui/sektion'
 import { formateraVikt, kategoriFor } from '@/moduler/utrustning'
 import { vikterSaknas, viktMedLuckor } from '@/moduler/packning'
-import { HUVUDMALTIDER, inkopsadress, MALTIDER, type Dagssumma } from '@/moduler/mat'
-import { iBitar, type Deltagarvikt, type GemensamSak } from '@/moduler/turer/logik/oversikt'
-import { packningsAdress, turdelAdress } from '@/moduler/turer/logik/turdelar'
+import { type Deltagarvikt, type GemensamSak } from '@/moduler/turer/logik/oversikt'
+import { packningsAdress } from '@/moduler/turer/logik/turdelar'
 import { cn } from '@/lib/utils'
 
-// Översiktens delar med turens riktiga siffror: din vikt, vikten per person, den gemensamma utrustningen och maten
-// per dag. Siffrorna räknas i src/moduler/turer/logik/oversikt.ts med samma funktioner som packlistan och matplanen.
+// Översiktens delar med turens riktiga siffror: din vikt, vikten per person och den gemensamma utrustningen. Maten
+// står i MatPerDag. Siffrorna räknas i src/moduler/turer/logik/oversikt.ts med samma funktioner som packlistan.
 
 type Props = { className?: string }
-type Lage<T> = { lage: 'laddar' } | { lage: 'fel'; laddaOm: () => void } | { lage: 'klar'; data: T }
+export type Lage<T> = { lage: 'laddar' } | { lage: 'fel'; laddaOm: () => void } | { lage: 'klar'; data: T }
 
 /** Färgerna i stapeln för de tyngsta kategorierna. Resten slås ihop till Övrigt i den sista färgen. */
 const FARGER = ['bg-primary', 'bg-illustration', 'bg-illustration/70', 'bg-illustration/40', 'bg-illustration/20'] as const
 
 const lankKlass = cn(textlankStil, 'text-sm')
 
-function Hamtar({ text }: { text: string }) {
+export function Hamtar({ text }: { text: string }) {
   return (
     <Laddar text={text} className="space-y-3">
       <Skelett className="h-8 w-32" />
@@ -173,112 +172,5 @@ export function GemensamUtrustning({
           </ul>
         ))}
     </Sektion>
-  )
-}
-
-/**
- * Matplanen dag för dag: frukost, lunch och middag som rutor, där det som saknas har ett plus i rost, och energin per
- * person och dag. Dagarna står i veckor om sju, så att rutnätet inte blir bredare än skärmen.
- */
-export function MatPerDag({ turId, lage, className }: Props & { turId: string; lage: Lage<readonly Dagssumma[]> }) {
-  const mat = turdelAdress(turId, 'mat')
-  return (
-    <Sektion rubrik="Mat per dag" atgard={<Link to={mat} className={lankKlass}>Matplanen</Link>} className={className}>
-      {lage.lage === 'laddar' && <Hamtar text="Hämtar matplanen" />}
-      {lage.lage === 'fel' && <Laddfel vad="matplanen" onForsokIgen={lage.laddaOm} />}
-      {lage.lage === 'klar' &&
-        (lage.data.length === 0 ? (
-          <TomtLage kompakt text="Ange antalet vandringsdagar, så kan ni planera maten dag för dag." />
-        ) : (
-          <div className="space-y-4">
-            {iBitar(lage.data, 7).map((vecka) => (
-              <Vecka key={vecka[0].dag.namn} dagar={vecka} />
-            ))}
-            <p className="text-sm text-muted-foreground">
-              Energin är snittet per person och dag, efter vem som äter vad.
-              {lage.data.some((d) => d.naring.ofullstandig) && (
-                <span className="font-medium text-accent-strong"> Uppgifter saknas för någon rätt, så dagar med * kan ha mer energi än det står.</span>
-              )}
-            </p>
-            <Link to={inkopsadress(turId)} className={knappStil({ variant: 'outline' })}>
-              Inköpslista
-            </Link>
-          </div>
-        ))}
-    </Sektion>
-  )
-}
-
-function Vecka({ dagar }: { dagar: readonly Dagssumma[] }) {
-  const kolumner = { gridTemplateColumns: `var(--etikett) repeat(${dagar.length}, minmax(0, 1fr))` }
-  return (
-    <div style={kolumner} className="grid gap-1 text-xs [--etikett:3.75rem] sm:gap-1.5 sm:text-sm sm:[--etikett:5rem]">
-      <span />
-      {dagar.map((d) => (
-        <span key={d.dag.namn} className="text-center text-muted-foreground">
-          <span className="max-sm:hidden">{d.dag.reserv ? d.dag.namn.replace('Reservdag', 'Reserv') : d.dag.namn}</span>
-          <span className="sm:hidden">{d.dag.reserv ? `R${d.dag.namn.replace(/\D/g, '')}` : d.dag.dag}</span>
-        </span>
-      ))}
-      {HUVUDMALTIDER.map((maltid) => (
-        <Maltidsrad key={maltid} etikett={MALTIDER.find((m) => m.nyckel === maltid)!.etikett} dagar={dagar} saknas={(d) => d.saknas.includes(maltid)} />
-      ))}
-      {/* I mobil ryms inte fyrsiffriga tal, så där står energin i tusen kcal. */}
-      <span className="self-center leading-tight">
-        <span className="max-sm:hidden">Kcal</span>
-        <span className="sm:hidden">Tusen kcal</span>
-      </span>
-      {dagar.map((d) => {
-        const kcal = Math.round(d.naring.kcal)
-        return (
-          <span key={d.dag.namn} className="self-center text-center font-semibold tabular-nums">
-            {kcal === 0 ? (
-              <>
-                <span aria-hidden>–</span>
-                <span className="sr-only">Ingen energi</span>
-              </>
-            ) : (
-              <>
-                {d.naring.ofullstandig && <span className="sr-only">minst </span>}
-                <span className="max-sm:hidden">{kcal.toLocaleString('sv-SE')}</span>
-                <span className="sm:hidden">{(kcal / 1000).toLocaleString('sv-SE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</span>
-                {d.naring.ofullstandig && <span aria-hidden className="text-accent-strong">*</span>}
-              </>
-            )}
-          </span>
-        )
-      })}
-    </div>
-  )
-}
-
-function Maltidsrad({ etikett, dagar, saknas }: { etikett: string; dagar: readonly Dagssumma[]; saknas: (d: Dagssumma) => boolean }) {
-  return (
-    <>
-      <span className="self-center">{etikett}</span>
-      {dagar.map((d) =>
-        // Reservdagen räknas inte som saknad, så den är bara tom.
-        saknas(d) && d.dag.reserv ? (
-          <span key={d.dag.namn} className="h-8 rounded-md border border-dashed border-border">
-            <span className="sr-only">
-              {etikett} inte planerad {d.dag.namn.toLowerCase()}
-            </span>
-          </span>
-        ) : saknas(d) ? (
-          <span key={d.dag.namn} className="flex h-8 items-center justify-center rounded-md border-2 border-dashed border-accent font-bold text-accent-strong">
-            <span aria-hidden>+</span>
-            <span className="sr-only">
-              {etikett} saknas {d.dag.namn.toLowerCase()}
-            </span>
-          </span>
-        ) : (
-          <span key={d.dag.namn} className="h-8 rounded-md bg-primary-soft">
-            <span className="sr-only">
-              {etikett} planerad {d.dag.namn.toLowerCase()}
-            </span>
-          </span>
-        ),
-      )}
-    </>
   )
 }

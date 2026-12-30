@@ -186,6 +186,18 @@ export function rattPerPortion(ratt: Ratt, data: Matdata): Naring {
   return summa
 }
 
+/**
+ * Måltiden äts någon annanstans, till exempel frukosten hemma innan man åker eller middagen på en stuga med servering.
+ * Den sparas som en egen rätt med ett av namnen och utan ingredienser, så att måltiden inte längre är tom men inget
+ * köps, bärs eller räknas.
+ */
+export const ATS_ANNANSTANS = ['Äter hemma', 'Äter ute'] as const
+
+/** Sant för en rätt som betyder att måltiden äts någon annanstans. */
+export function atsAnnanstans(ratt: Pick<Ratt, 'namn' | 'matprodukt_id'> | undefined): boolean {
+  return !!ratt && !ratt.matprodukt_id && ATS_ANNANSTANS.some((n) => n.toLowerCase() === ratt.namn.trim().toLowerCase())
+}
+
 /** Måltiderna som ligger inom turens dagar. Rader på dagar som har tagits bort räknas inte. */
 function inomTuren(data: Matdata, dagar: readonly Matdag[]): Maltidsrad[] {
   const finns = new Set(dagar.map((d) => d.dag))
@@ -292,6 +304,8 @@ export interface Dagssumma {
   naring: Naring
   /** Huvudmåltider utan någon rätt. */
   saknas: Maltid[]
+  /** Någon huvudmåltid äts bara någon annanstans, så att energin inte är hela dagens. */
+  annanstans: boolean
 }
 
 /** Nyckeln när turen saknar personer: då räknas dagen som för en person som äter allt. */
@@ -315,7 +329,11 @@ export function dagssummor(data: Matdata, dagar: readonly Matdag[], personer: re
         if (forut) perPerson.set(p, plus(forut, perPortion.get(m.ratt_id)!))
       }
     }
-    return { dag, perPerson, naring: snitt([...perPerson.values()]), saknas: HUVUDMALTIDER.filter((maltid) => !har.has(`${dag.dag}:${maltid}`)) }
+    const annanstans = HUVUDMALTIDER.some((maltid) => {
+      const rader = data.maltider.filter((m) => m.dag === dag.dag && m.maltid === maltid && ratter.has(m.ratt_id))
+      return rader.length > 0 && rader.every((m) => atsAnnanstans(ratter.get(m.ratt_id)))
+    })
+    return { dag, perPerson, naring: snitt([...perPerson.values()]), saknas: HUVUDMALTIDER.filter((maltid) => !har.has(`${dag.dag}:${maltid}`)), annanstans }
   })
 }
 
@@ -667,7 +685,7 @@ export function ratterSomSaknar(data: Matdata, dagar: readonly Matdag[]): Saknad
   const varor = new Map(data.varor.map((v) => [v.id, v]))
   const ut: Saknade = { energi: [], protein: [], vikt: [] }
   for (const ratt of data.ratter) {
-    if (!anvanda.has(ratt.id)) continue
+    if (!anvanda.has(ratt.id) || atsAnnanstans(ratt)) continue
     const portion = rattPerPortion(ratt, data)
     if (ratt.matprodukt_id) {
       const pase = data.pasar.get(ratt.matprodukt_id)
@@ -686,8 +704,10 @@ export function ratterSomSaknar(data: Matdata, dagar: readonly Matdag[]): Saknad
 }
 
 export interface Matsummering {
-  /** Snittet per person och dag, för dagar som har någon mat. */
+  /** Snittet per person och dag, för de hela dagarna, eller för alla dagar med mat när ingen dag är hel. */
   snittKcal: number
+  /** Hur många dagar som har både frukost, lunch och middag. En halv dag skulle dra ner snittet. */
+  helaDagar: number
   /**
    * Den person och dag som får minst energi, bland dagar med mat. olika är sant när personerna den dagen äter olika
    * mycket, så att det är värt att visa vem. null utan mat.
@@ -699,12 +719,15 @@ export interface Matsummering {
 }
 
 /**
- * Översikten i matplanen. Snittet och den lägsta dagen räknas per person, efter vem som äter raderna. Reservdagarna
+ * Översikten i matplanen. Snittet och den lägsta dagen räknas per person, efter vem som äter raderna, och på de hela
+ * dagarna så länge det finns någon. Reservdagarna
  * räknas inte, eftersom maten där bara äts om turen drar ut.
  */
 export function matsummering(alla: readonly Dagssumma[]): Matsummering {
   const summor = alla.filter((s) => !s.dag.reserv)
-  const medMat = summor.filter((s) => [...s.perPerson.values()].some((n) => n.gram > 0))
+  const nagonMat = summor.filter((s) => [...s.perPerson.values()].some((n) => n.gram > 0))
+  const hela = nagonMat.filter((s) => s.saknas.length === 0 && !s.annanstans)
+  const medMat = hela.length > 0 ? hela : nagonMat
   const varden = medMat.flatMap((s) => [...s.perPerson.values()])
   const medel = (f: (n: Naring) => number) => (varden.length ? varden.reduce((t, n) => t + f(n), 0) / varden.length : 0)
   let lagsta: Matsummering['lagsta'] = null
@@ -715,10 +738,11 @@ export function matsummering(alla: readonly Dagssumma[]): Matsummering {
   }
   return {
     snittKcal: medel((n) => n.kcal),
+    helaDagar: hela.length,
     lagsta,
     snittProteinG: medel((n) => n.proteinG),
     saknadeMaltider: summor.reduce((t, s) => t + s.saknas.length, 0),
-    ofullstandig: summor.some((s) => s.naring.ofullstandig),
+    ofullstandig: medMat.some((s) => s.naring.ofullstandig),
   }
 }
 

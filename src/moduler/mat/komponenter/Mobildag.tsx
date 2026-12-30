@@ -6,6 +6,8 @@ import { MALTIDER, type Matdag } from '@/moduler/mat/logik/mat'
 import { dagsstatus, kortDatum, tomTur } from '@/moduler/mat/logik/matsedel'
 import { useAktivFlikSynlig } from '@/hooks/useAktivFlikSynlig'
 import type { Maltid } from '@/lib/typer'
+import { CopyPlus } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { Bricka } from '@/components/ui/bricka'
 import { cn } from '@/lib/utils'
 
@@ -24,6 +26,7 @@ export function Mobildag({
   onSnabbLagg,
   turen,
   band,
+  onKopiera,
 }: {
   dagar: readonly Matdag[]
   dag: Matdag
@@ -37,6 +40,8 @@ export function Mobildag({
   turen?: { vald: boolean; onValj: () => void; innehall: ReactNode }
   /** Hela turen som ett smalt band under måltiderna, på vandringsdagarna. */
   band?: ReactNode
+  /** Kopierar dagen till fler dagar. null när det inte finns något att kopiera eller ingen dag att kopiera till. */
+  onKopiera?: (() => void) | null
 }) {
   const turenVald = !!turen?.vald
   const rad = useAktivFlikSynlig<HTMLDivElement>(turenVald ? 'turen' : String(dag.dag))
@@ -126,6 +131,12 @@ export function Mobildag({
           </li>
         ))}
       </ul>
+      {onKopiera && (
+          <Button variant="outline" onClick={onKopiera}>
+            <CopyPlus className="size-4 text-hjortron-ikon" aria-hidden />
+            Samma mat på fler dagar
+          </Button>
+      )}
       {!dag.reserv && band}
       </>
       )}

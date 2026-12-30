@@ -222,7 +222,7 @@ describe('statusen', () => {
   })
 
   it('leder till den första måltiden som är tom', () => {
-    expect(statusdelar([dag1, dag2], underlag(...fullDag(1)), inget, () => null)[0]).toEqual({ nyckel: 'tomma', text: '3 måltider tomma', mal: { typ: 'maltid', dag: 2, maltid: 'frukost' } })
+    expect(statusdelar([dag1, dag2], underlag(...fullDag(1)), inget, () => null)[0]).toEqual({ nyckel: 'tomma', text: 'Planera frukost dag 2', mal: { typ: 'maltid', dag: 2, maltid: 'frukost' } })
   })
 })
 

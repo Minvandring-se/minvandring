@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { gemensamUtrustning, iBitar, viktPerDeltagare } from './oversikt'
+import { gemensamUtrustning, viktPerDeltagare } from './oversikt'
 import type { PackradRad } from '@/lib/typer'
 
 const rad = (r: Partial<PackradRad>): PackradRad => ({
@@ -53,12 +53,5 @@ describe('viktPerDeltagare', () => {
       { kategori: 'sova', vikt: 1000 },
     ])
     expect(vikter.get('erik')!.vikt).toMatchObject({ bas: 1000, forbrukas: 300, mat: 0, start: 1300 })
-  })
-})
-
-describe('iBitar', () => {
-  it('delar turens dagar i veckor', () => {
-    expect(iBitar([1, 2, 3, 4, 5, 6, 7, 8, 9], 7)).toEqual([[1, 2, 3, 4, 5, 6, 7], [8, 9]])
-    expect(iBitar([], 7)).toEqual([])
   })
 })

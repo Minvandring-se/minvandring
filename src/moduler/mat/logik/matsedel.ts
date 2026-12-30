@@ -1,7 +1,7 @@
 // Matsedeln på turens flik Mat: vad som står i en ruta, vem som saknar mat, kostvarningarna för dem som äter och
 // statusen per dag. Rena funktioner utan databas.
 import { varningar, varningarForRatt, type Behov, type Kostinfo, type Varning } from './kost'
-import { atareFor, bararval, HUVUDMALTIDER, maltidsord, vemBarVad, type Barrad, type Matdag, type Matdata } from './mat'
+import { atareFor, atsAnnanstans, bararval, HUVUDMALTIDER, maltidsord, vemBarVad, type Barrad, type Matdag, type Matdata } from './mat'
 import { SNACKS_OCH_FIKA } from './helaTuren'
 import { KORTA_MANADER, MANADER } from '@/lib/datum'
 import { uppraknade } from '@/lib/texter'
@@ -190,6 +190,8 @@ export interface Rutrad {
   barare: string[]
   /** Någon rad med rätten har ingen som bär den. */
   utanBarare: boolean
+  /** Måltiden äts någon annanstans, så att det inte finns något att bära. */
+  annanstans: boolean
 }
 
 export interface Ruta {
@@ -239,6 +241,7 @@ export function rutinnehall(
       maltider: rs,
       barare: [...personer.filter((p) => bar.has(p)), ...[...bar].filter((b) => !personer.includes(b))],
       utanBarare: rs.some((r) => !bararval(r)),
+      annanstans: atsAnnanstans(uppslag.ratter.get(rattId)),
     }
   })
   // Två rader med samma namn (till exempel två påsar Kyckling tikka masala) får sitt märke under namnet.
@@ -436,6 +439,11 @@ export function tomTur(u: Pick<Underlag, 'maltider' | 'uppslag'>): boolean {
   return !u.maltider.some((m) => u.uppslag.ratter.has(m.ratt_id))
 }
 
+/** Sant när dagen inte har någon rätt i någon måltid. Då är den inte påbörjad, och inget i den visas som ett fel. */
+export function tomDag(dag: Matdag, u: Pick<Underlag, 'maltider' | 'uppslag'>): boolean {
+  return !u.maltider.some((m) => m.dag === dag.dag && u.uppslag.ratter.has(m.ratt_id))
+}
+
 /** Raden under dagens namn: "Alla har mat", eller det viktigaste som saknas. */
 export function dagsstatus(dag: Matdag, u: Underlag): { klar: boolean; text: string } {
   const l = dagslage(dag, u)
@@ -477,7 +485,7 @@ export function statusdelar(
     ut.push(
       tomTur(u)
         ? { nyckel: 'tomma', text: tomma.length === 1 ? '1 måltid att planera' : `${tomma.length} måltider att planera`, mal: { typ: 'maltid', dag: tomma[0].dag.dag, maltid: tomma[0].maltid }, neutral: true }
-        : { nyckel: 'tomma', text: tomma.length === 1 ? '1 måltid tom' : `${tomma.length} måltider tomma`, mal: { typ: 'maltid', dag: tomma[0].dag.dag, maltid: tomma[0].maltid } },
+        : { nyckel: 'tomma', text: `Planera ${maltidsord(tomma[0].maltid)} ${tomma[0].dag.namn.toLowerCase()}`, mal: { typ: 'maltid', dag: tomma[0].dag.dag, maltid: tomma[0].maltid } },
     )
 
   const saknar = lagen.flatMap((l) => l.saknar.map((s) => ({ ...s, dag: l.dag })))

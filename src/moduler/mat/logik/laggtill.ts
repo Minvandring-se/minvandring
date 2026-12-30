@@ -1,6 +1,6 @@
 // Lägg till i en måltid: förslagen under fältet "Vad blir det?". Rena funktioner utan databas.
 import { varningar, type Behov } from './kost'
-import { ALLA_DELAR, PASAR_TILL, paseMatchar, pasnamn } from './mat'
+import { ALLA_DELAR, atsAnnanstans, PASAR_TILL, paseMatchar, pasnamn } from './mat'
 import type { Katalogrecept } from './receptkatalog'
 import { rangordnaVaror, varunamnFor, type Katalogforslag } from './varukatalog'
 import { tolkaTal, type TolkadIngrediens } from './mat'
@@ -72,7 +72,7 @@ export function traffpoang(text: string, sok: string): number {
   return n === null ? 0 : 5 - n
 }
 
-const egnaRatter = (ratter: readonly Ratt[]) => ratter.filter((r) => !r.matprodukt_id)
+const egnaRatter = (ratter: readonly Ratt[]) => ratter.filter((r) => !r.matprodukt_id && !atsAnnanstans(r))
 
 type PaseForslag = Extract<Forslag, { typ: 'pase' }>
 
@@ -205,12 +205,15 @@ export function forslagUtanSok(k: Kallor): Forslagsgrupp[] {
         return paseForslag(perId.get(id)!, k)
       })
   const namn = (id: string) => (perId.get(id)?.svenskt_namn ?? perId.get(id)?.namn ?? '')
+  // Påsarna för måltiden först, så att en lunch inte börjar med gröt. Sorteringen är stabil.
+  const passar = (id: string) => (PASAR_TILL[k.maltid].includes(perId.get(id)?.maltid ?? 'mellanmal') ? 0 : 1)
+  const forMaltiden = (ids: Iterable<string>) => [...ids].sort((a, b) => passar(a) - passar(b))
   const iNamnordning = (ids: Iterable<string>) => [...ids].sort((a, b) => namn(a).localeCompare(namn(b), 'sv'))
   const grupper: Forslagsgrupp[] = [
-    { rubrik: 'Mitt skafferi', forslag: [...k.ratterHemma.map((r): Forslag => ({ typ: 'hemma', nyckel: `hemma:${r.id}`, ratt: r })), ...pasar(iNamnordning(k.hemma.keys()))] },
+    { rubrik: 'Mitt skafferi', forslag: [...k.ratterHemma.map((r): Forslag => ({ typ: 'hemma', nyckel: `hemma:${r.id}`, ratt: r })), ...pasar(forMaltiden(iNamnordning(k.hemma.keys())))] },
     { rubrik: 'Turens egna rätter', forslag: egnaRatter(k.ratter).map((r): Forslag => ({ typ: 'egen', nyckel: `egen:${r.id}`, ratt: r })) },
-    { rubrik: 'Favoriter', forslag: pasar(iNamnordning(k.favoriter)) },
-    { rubrik: 'Senast använda', forslag: pasar(k.senast) },
+    { rubrik: 'Favoriter', forslag: pasar(forMaltiden(iNamnordning(k.favoriter))) },
+    { rubrik: 'Senast använda', forslag: pasar(forMaltiden(k.senast)) },
   ]
   return grupper.filter((g) => g.forslag.length > 0)
 }
