@@ -5,6 +5,7 @@ import { TomtLage } from '@/components/app/TomtLage'
 import { Framsteg } from '@/components/ui/framsteg'
 import { textlankStil } from '@/components/ui/knappStil'
 import { Nyckeltal } from '@/components/ui/nyckeltal'
+import { useSyns } from '@/hooks/useSyns'
 import { Sektion } from '@/components/ui/sektion'
 import { formateraVikt, kategoriFor } from '@/moduler/utrustning'
 import { vikterSaknas, viktMedLuckor } from '@/moduler/packning'
@@ -59,6 +60,7 @@ export function DinVikt({ turId, lage, matnot, className }: Props & { turId: str
 function DinViktInnehall({ vikt, matnot }: { vikt: Deltagarvikt; matnot: string | null }) {
   const delar = stapeldelar(vikt.kategorier)
   const bas = delar.reduce((s, d) => s + d.vikt, 0)
+  const [stapel, syns] = useSyns<HTMLDivElement>()
   return (
     <div className="space-y-4">
       <div>
@@ -70,7 +72,7 @@ function DinViktInnehall({ vikt, matnot }: { vikt: Deltagarvikt; matnot: string 
       </div>
       {bas > 0 && (
         <>
-          <div className="flex h-3 gap-0.5 overflow-hidden rounded-full" aria-hidden>
+          <div ref={stapel} className={cn('flex h-3 gap-0.5 overflow-hidden rounded-full transition-[clip-path] duration-700 ease-out motion-reduce:transition-none', syns ? '[clip-path:inset(0)]' : '[clip-path:inset(0_100%_0_0)]')} aria-hidden>
             {delar.map((d, i) => (
               <span key={d.namn} className={FARGER[i]} style={{ width: `${(d.vikt / bas) * 100}%` }} />
             ))}
@@ -127,15 +129,16 @@ export function ViktPerPerson({ lage, matnot, className }: Props & { lage: Lage<
 
 function PersonStaplar({ personer, matnot }: { personer: readonly Personstapel[]; matnot: string | null }) {
   const tyngst = Math.max(...personer.map((p) => p.startG))
+  const [staplar, syns] = useSyns<HTMLDivElement>()
   return (
-    <div className="space-y-3.5">
+    <div ref={staplar} className="space-y-3.5">
       {personer.map((p, i) => (
         <div key={p.id} className="space-y-1.5">
           <div className="flex justify-between gap-3 text-sm">
             <span className="min-w-0 break-words">{p.namn}</span>
             <span className="shrink-0 text-right font-semibold tabular-nums">{p.startG === 0 && p.saknas > 0 ? vikterSaknas(p.saknas) : viktMedLuckor(p.startG, p.saknas, formateraVikt)}</span>
           </div>
-          <Framsteg varde={tyngst > 0 ? p.startG / tyngst : 0} etikett={`Startvikt för ${p.namn}`} fargKlass={['bg-primary', 'bg-illustration', 'bg-illustration/50'][Math.min(i, 2)]} />
+          <Framsteg varde={syns && tyngst > 0 ? p.startG / tyngst : 0} etikett={`Startvikt för ${p.namn}`} fargKlass={['bg-primary', 'bg-illustration', 'bg-illustration/50'][Math.min(i, 2)]} />
         </div>
       ))}
       <p className="text-sm text-muted-foreground">{matnot ?? `Startvikten med den gemensamma utrustningen och maten man bär${personer.some((p) => p.andelG > 0) ? ', och en del av maten som ingen bär än' : ''}.`}</p>

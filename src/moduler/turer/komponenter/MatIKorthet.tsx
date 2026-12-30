@@ -2,6 +2,7 @@ import { ArrowRight, Check } from 'lucide-react'
 import { Link } from 'react-router'
 import { Laddfel } from '@/components/app/Laddfel'
 import { knappStil, textlankStil } from '@/components/ui/knappStil'
+import { useSyns } from '@/hooks/useSyns'
 import { arKlar, dagtext, inkopsadress, kortDatum, MALTIDER, maltidsAdress, type Matstatus, type Oversiktsdag } from '@/moduler/mat'
 import { TAL } from '@/moduler/turer/komponenter/etappstil'
 import { Hamtar, type Lage } from '@/moduler/turer/komponenter/OversiktSiffror'
@@ -37,6 +38,7 @@ export function MatIKorthet({ turId, avresa, kanAndra, lage }: { turId: string; 
 }
 
 function Innehall({ turId, avresa, kanAndra, dagar, status }: { turId: string; avresa: string | null; kanAndra: boolean; dagar: readonly Oversiktsdag[]; status: Matstatus }) {
+  const [rutor, syns] = useSyns<HTMLOListElement>()
   const nasta = kanAndra ? status.forsta : null
   return (
     <div className="mt-3 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,5fr)] lg:gap-10">
@@ -60,9 +62,9 @@ function Innehall({ turId, avresa, kanAndra, dagar, status }: { turId: string; a
         </div>
       </div>
       <div className="min-w-0 space-y-3">
-        <ol className="grid grid-cols-[repeat(auto-fit,minmax(3.25rem,1fr))] gap-x-2 gap-y-4" style={{ maxWidth: `${dagar.length * 9}rem` }}>
-          {dagar.map((d) => (
-            <Dag key={d.dag.dag} turId={turId} avresa={avresa} dag={d} />
+        <ol ref={rutor} className="grid grid-cols-[repeat(auto-fit,minmax(3.25rem,1fr))] gap-x-2 gap-y-4" style={{ maxWidth: `${dagar.length * 9}rem` }}>
+          {dagar.map((d, i) => (
+            <Dag key={d.dag.dag} nr={i} syns={syns} turId={turId} avresa={avresa} dag={d} />
           ))}
         </ol>
         <p aria-hidden className={cn('text-sm text-muted-foreground', dagar.length <= FA_DAGAR && 'lg:hidden')}>
@@ -73,7 +75,8 @@ function Innehall({ turId, avresa, kanAndra, dagar, status }: { turId: string; a
   )
 }
 
-function Dag({ turId, avresa, dag }: { turId: string; avresa: string | null; dag: Oversiktsdag }) {
+/** nr är dagens plats i raden. Det som är klart fylls dag för dag första gången maten syns. */
+function Dag({ turId, avresa, dag, nr, syns }: { nr: number; syns: boolean; turId: string; avresa: string | null; dag: Oversiktsdag }) {
   const datum = dag.dag.reserv ? null : dagensDatum(avresa, dag.dag.dag)
   const text = dagtext(dag, etikett)
   // Trycket öppnar det som saknas först, annars dagens frukost.
@@ -89,11 +92,15 @@ function Dag({ turId, avresa, dag }: { turId: string; avresa: string | null; dag
         <span className="block text-sm font-semibold whitespace-nowrap group-hover:underline">{dag.dag.reserv ? 'Reserv' : dag.dag.namn}</span>
         {datum && <span className="block text-xs text-muted-foreground first-letter:uppercase">{kortDatum(datum, false)}</span>}
         <span className="mt-1.5 grid gap-1">
-          {dag.maltider.map((m) => {
+          {dag.maltider.map((m, i) => {
             const klar = arKlar(m)
             const namn = etikett(m.maltid)
             return (
-              <span key={m.maltid} className={cn('flex h-7 items-center justify-center gap-1 rounded-md text-xs font-medium sm:h-8', klar ? 'bg-primary text-primary-foreground' : 'bg-card text-muted-foreground')}>
+              <span
+                key={m.maltid}
+                style={{ transitionDelay: klar ? `${Math.min(nr, 9) * 60 + i * 40}ms` : undefined }}
+                className={cn('flex h-7 items-center justify-center gap-1 rounded-md text-xs font-medium transition-colors duration-300 motion-reduce:transition-none sm:h-8', klar && syns ? 'bg-primary text-primary-foreground' : 'bg-card text-muted-foreground')}
+              >
                 {klar && <Check className="hidden size-3.5 @[4.75rem]:block" aria-hidden />}
                 <span className="@[4rem]:hidden">{namn[0]}</span>
                 <span className="hidden @[4rem]:inline">{namn}</span>

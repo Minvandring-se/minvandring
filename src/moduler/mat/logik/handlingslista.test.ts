@@ -356,6 +356,8 @@ describe('köpt och hemifrån', () => {
     const { kvar, klara } = delaKlara(rader)
     expect(kvar).toEqual([rader[1], rader[4]])
     expect(klara).toEqual([rader[0], rader[2], rader[3]])
+    // Det som just bockades av ligger kvar på sin plats en stund.
+    expect(delaKlara(rader, (r) => r === rader[0])).toEqual({ kvar: [rader[0], rader[1], rader[4]], klara: [rader[2], rader[3]] })
   })
 
   it('säger vem som tar med varan hemifrån', () => {
