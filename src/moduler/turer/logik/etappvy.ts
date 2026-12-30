@@ -4,7 +4,9 @@ import { arPlanerad, arVila, kmText, type Etappdag, type Etappsumma } from '@/mo
 import { avstandKm, kmLangs, omrade, type Dagslinje, type Punkt } from '@/moduler/turer/logik/karta'
 import { LEDFAKTA } from '@/moduler/turer/logik/ledfakta'
 import { ledtext } from '@/moduler/turer/logik/ledtexter'
-import type { Hojdprofil } from '@/moduler/turer/logik/ledhojd'
+import { helaProfilen, type Hojdprofil } from '@/moduler/turer/logik/ledhojd'
+import { uppraknade } from '@/lib/texter'
+import type { Boende } from '@/lib/typer'
 
 /** Punkten en bit in på dagens linje, där andel går från 0 till 1. */
 export function punktPaDagen({ linje, lage, vag }: Pick<Dagslinje, 'linje' | 'lage' | 'vag'>, andel: number): Punkt {
@@ -207,4 +209,38 @@ export function terrangruta(rutor: ReadonlySet<string>, z: number, x: number, y:
     if (rutor.has(nyckel)) return { nyckel, delar, dx: x % delar, dy: y % delar }
   }
   return null
+}
+
+/** Höjdkurvan för hela turen. null när någon dag saknar höjder, eftersom summan då skulle bli för låg. */
+export function helaTuren(dagar: readonly Etappdag[], profiler: ReadonlyMap<number, Hojdprofil>): { profil: Hojdprofil; dagar: { dag: number; langd: number }[] } | null {
+  const planerade = dagar.filter((d) => !d.efterTuren && arPlanerad(d.etapp) && !arVila(d.etapp))
+  const delar = planerade.flatMap((d) => profiler.get(d.dag) ?? [])
+  if (delar.length < 2 || delar.length !== planerade.length) return null
+  const profil = helaProfilen(delar)
+  return profil && { profil, dagar: planerade.map((d, i) => ({ dag: d.dag, langd: delar[i].langd })) }
+}
+
+/** Punkten på kartan så långt in i hela turen, 0 till 1. linjer är dagarna som har en höjdkurva. */
+export function punktITuren(linjer: readonly Dagslinje[], profiler: ReadonlyMap<number, Hojdprofil>, andel: number): Punkt | null {
+  const langder = linjer.map((l) => profiler.get(l.dag.dag)?.langd ?? 0)
+  let kvar = andel * langder.reduce((s, l) => s + l, 0)
+  for (const [i, l] of linjer.entries()) {
+    if (kvar <= langder[i] || i === linjer.length - 1) return punktPaDagen(l, langder[i] > 0 ? kvar / langder[i] : 0)
+    kvar -= langder[i]
+  }
+  return null
+}
+
+/** Dagen med turens högsta punkt, och höjden. */
+export function hogstaDagen(profiler: ReadonlyMap<number, Hojdprofil>): { dag: number; hojd: number } | null {
+  let bast: { dag: number; hojd: number } | null = null
+  for (const [dag, { hogst }] of profiler) if (!bast || hogst > bast.hojd) bast = { dag, hojd: hogst }
+  return bast
+}
+
+/** Hur man sover, till exempel "5 nätter i stuga och 2 i tält". Tomt boende räknas inte. null när inget är valt. */
+export function boendetext(dagar: readonly Etappdag[]): string | null {
+  const antal = (b: Boende) => dagar.filter((d) => !d.efterTuren && d.etapp?.boende === b).length
+  const delar = ([['stuga', 'i stuga'], ['talt', 'i tält'], ['annat', 'i annat boende']] as const).flatMap(([b, text]) => (antal(b) > 0 ? [{ n: antal(b), text }] : []))
+  return delar.length > 0 ? uppraknade(delar.map(({ n, text }, i) => `${n}${i === 0 ? (n === 1 ? ' natt' : ' nätter') : ''} ${text}`)) : null
 }

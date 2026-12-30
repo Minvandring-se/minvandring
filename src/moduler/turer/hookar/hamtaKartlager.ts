@@ -1,6 +1,6 @@
 import { arHojdfil, hojdfil, type Hojdfil } from '@/moduler/turer/logik/ledhojd'
 import { arNatfil, type Natfil } from '@/moduler/turer/logik/lednat'
-import { arAndar, arKartnamn, arPlatslista, type Kartnamn, type Platspost } from '@/moduler/turer/logik/platsnamn'
+import { arAndar, arKartnamn, arOrtlista, arPlatslista, type Kartnamn, type Namnpost, type Platspost } from '@/moduler/turer/logik/platsnamn'
 import type { Andnamn } from '@/moduler/turer/logik/ledplan'
 import { arLagerfil, arLagerindex, arLedlista, type Lagerfil, type Ledpost } from '@/moduler/turer/logik/kartlager'
 
@@ -69,7 +69,14 @@ export async function hamtaAndnamn(led: string): Promise<Andnamn[]> {
   return Object.hasOwn(fil.andar, led) ? fil.andar[led].map(([namn, lng, lat]) => ({ namn, punkt: [lng, lat] })) : []
 }
 
-/** Sjöarna och topparna i en ruta. Rutor långt från lederna har inga namn, och då blir det ett fel. */
+/** Städerna och byarna i hela landet, för kartan när man har zoomat ut. */
+export async function hamtaOrter(): Promise<Namnpost[]> {
+  const fil = await hamta('namn/orter.json')
+  if (!arOrtlista(fil)) throw new Error('Orterna har fel form')
+  return fil.orter
+}
+
+/** Sjöarna, topparna och orterna i en ruta. Rutor i havet har inga namn, och då blir det ett fel. */
 export async function hamtaKartnamn(ruta: string): Promise<Kartnamn> {
   const fil = await hamta(`namn/karta/${ruta}.json`)
   if (!arKartnamn(fil)) throw new Error('Kartnamnen har fel form')

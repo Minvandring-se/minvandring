@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Etapp } from '@/lib/typer'
 import { bokningslage, etappdagar, etappsumma } from '@/moduler/turer/logik/etapper'
-import type { Punkt } from '@/moduler/turer/logik/karta'
-import { kurva, kurvskala, lasMerOm, namnsidor, punktPaDagen, terrangpalett, terrangruta, turrubrik, turstracka, mercator, perioder, utsnitt } from '@/moduler/turer/logik/etappvy'
+import type { Dagslinje, Punkt } from '@/moduler/turer/logik/karta'
+import { boendetext, helaTuren, hogstaDagen, kurva, kurvskala, lasMerOm, namnsidor, punktITuren, punktPaDagen, terrangpalett, terrangruta, turrubrik, turstracka, mercator, perioder, utsnitt } from '@/moduler/turer/logik/etappvy'
 
 const etapp = (dag: number, v: Partial<Etapp> = {}): Etapp => ({
   id: String(dag), tur_id: 't', dag, fran: null, till: null, km: null, natt: null, boende: null, bokad: false, notering: null, linje: null, led: null, ...v,
@@ -81,5 +81,34 @@ describe('utsnittet för bilden av turen', () => {
     expect(a.x).toBeCloseTo(100)
     expect(b.x).toBeCloseTo(600)
     expect(a.y + b.y).toBeCloseTo(460)
+  })
+})
+
+describe('turen i korthet', () => {
+  const profil = (hogst: number, langd: number) => ({ hojder: [100, hogst], langd, upp: hogst - 100, ner: 0, lagst: 100, hogst })
+  const dagar = etappdagar(3, [
+    etapp(1, { fran: 'A', till: 'B', km: 10, boende: 'stuga' }),
+    etapp(2, { fran: 'B', till: 'C', km: 30, boende: 'talt' }),
+    etapp(3, { fran: 'C', till: 'C', boende: 'talt' }),
+  ])
+  const profiler = new Map([[1, profil(300, 10)], [2, profil(900, 30)]])
+
+  it('räknar hela turen, men bara när alla dagar man går har höjder', () => {
+    expect(helaTuren(dagar, profiler)?.dagar).toEqual([{ dag: 1, langd: 10 }, { dag: 2, langd: 30 }])
+    expect(helaTuren(dagar, new Map([[1, profil(300, 10)]]))).toBeNull()
+    expect(hogstaDagen(profiler)).toEqual({ dag: 2, hojd: 900 })
+    expect(hogstaDagen(new Map())).toBeNull()
+  })
+
+  it('hittar punkten på rätt dag', () => {
+    const linjer = dagar.slice(0, 2).map((dag, i): Dagslinje => ({ dag, linje: [[i, 0], [i + 1, 0]] }))
+    expect(punktITuren(linjer, profiler, 0.125)).toEqual([0.5, 0])
+    expect(punktITuren(linjer, profiler, 0.625)).toEqual([1.5, 0])
+    expect(punktITuren([], profiler, 0.5)).toBeNull()
+  })
+
+  it('säger hur man sover', () => {
+    expect(boendetext(dagar)).toBe('1 natt i stuga och 2 i tält')
+    expect(boendetext(etappdagar(2, []))).toBeNull()
   })
 })

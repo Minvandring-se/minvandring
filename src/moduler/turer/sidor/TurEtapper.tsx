@@ -139,6 +139,17 @@ export function TurEtapper() {
 
   const sparaAndring = ({ rader, ...resten }: Turandring, text: string) => sparaRader(rader, text, false, resten)
 
+  /** Sparar hur man sover. Ett tryck går att trycka tillbaka, så Ångra visas bara när text säger något. */
+  const sparaNatt = async (rader: Bytesrad[], text: string | null): Promise<string | null> => {
+    if (text !== null || rader.length > 1) return sparaRader(rader, text ?? 'Nätterna är ändrade.')
+    const [r] = rader
+    if (!r) return null
+    const { natt, boende, bokad } = r
+    if (!(await sparaEtapp(tur.id, r.dag, { ...(natt !== (dagar.find((d) => d.dag === r.dag)?.etapp?.natt ?? null) && { natt }), boende, bokad }))) return EJ_SPARAT
+    await laddaOm()
+    return null
+  }
+
   /** Sparar dagen, och dagarna efter som hänger ihop med den. */
   const spara = async (dag: number, varden: Etappvarden, val: Vagval | null): Promise<string | null> => {
     const rader = dagrader(dagar, dag, varden, val)
@@ -195,6 +206,7 @@ export function TurEtapper() {
           onTaBort={taBort}
           onSparaRader={sparaRader}
           onSparaAndring={sparaAndring}
+          onSparaNatt={sparaNatt}
         />
         {vader}
         {angra.text && <Angrarad text={angra.text} sekunder={angra.sekunder} onAngra={angra.angra} />}

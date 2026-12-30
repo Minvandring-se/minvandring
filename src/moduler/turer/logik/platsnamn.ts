@@ -9,12 +9,13 @@ export type Platstyp = keyof typeof PLATSTYPER
 /** [ort, hela namnet eller tomt när det är detsamma, typ, longitud, latitud] */
 export type Platspost = [ort: string, namn: string, typ: Platstyp, lng: number, lat: number]
 
-/** [namn, longitud, latitud, sjöns bredd i km eller toppens höjd i meter] */
+/** [namn, longitud, latitud, sjöns bredd i km, toppens höjd i meter eller ortens storlek (4 stad till 1 gård)] */
 export type Namnpost = [namn: string, lng: number, lat: number, matt: number]
 
 export interface Kartnamn {
   sjoar: Namnpost[]
   toppar: Namnpost[]
+  orter?: Namnpost[]
 }
 
 export interface Platsnamn {
@@ -37,6 +38,11 @@ export function arAndar(v: unknown): v is { andar: Record<string, [string, numbe
 export function arKartnamn(v: unknown): v is Kartnamn {
   const k = v as Kartnamn | null
   return typeof k === 'object' && k !== null && Array.isArray(k.sjoar) && Array.isArray(k.toppar)
+}
+
+export function arOrtlista(v: unknown): v is { orter: Namnpost[] } {
+  const l = (v as { orter?: unknown } | null)?.orter
+  return Array.isArray(l) && l.every((o) => Array.isArray(o) && typeof o[0] === 'string' && Number.isFinite(o[1]) && Number.isFinite(o[2]))
 }
 
 export const tolkaPlats = ([ort, namn, typ, lng, lat]: Platspost): Platsnamn => ({ ort, namn: namn || ort, typ, punkt: [lng, lat] })
@@ -79,38 +85,58 @@ export function sokPlatsnamn(platser: readonly Platspost[], text: string, nara: 
 
 export interface Namnmarke {
   text: string
-  sort: 'sjo' | 'topp'
+  sort: 'sjo' | 'topp' | 'ort' | 'by' | 'stuga'
   punkt: Punkt
+  /** Namnet står ovanför punkten, eftersom en stuga ligger där. */
+  lyft?: true
 }
 
 /** Så mycket plats ett namn tar på kartan, ungefär, i px. */
 const BOKSTAV_PX = 6.5
 const RAD_PX = 26
 const FLEST_NAMN = 9
+/** Så långt under sitt märke står stugans namn, i px. */
+const UNDER_PX = 22
+/** Zoomen där orter av varje storlek får sitt namn: gårdar, byar, mindre städer och städer. */
+const ORTZOOM = [99, 11.5, 9, 7, 5]
+const STUGZOOM = 9
+const TOPPZOOM = 10
 
 /**
- * Namnen som får plats i rutan: de största sjöarna och högsta topparna först, och aldrig två på varandra. En sjö måste
- * synas ordentligt på kartan för att få sitt namn.
+ * Namnen som får plats i rutan: orterna och stugorna, sedan de största sjöarna och högsta topparna, och aldrig två på
+ * varandra. En sjö måste synas ordentligt på kartan för att få sitt namn.
  */
-export function gallraNamn(filer: readonly Kartnamn[], px: (p: Punkt) => { x: number; y: number }, ruta: { bredd: number; hojd: number }, zoom: number, upptaget: readonly { x: number; y: number; halv: number }[] = []): Namnmarke[] {
+export function gallraNamn(filer: readonly Kartnamn[], px: (p: Punkt) => { x: number; y: number }, ruta: { bredd: number; hojd: number }, zoom: number, upptaget: readonly { x: number; y: number; halv: number }[] = [], { stugor = [], flest = FLEST_NAMN }: { stugor?: readonly Platsnamn[]; flest?: number } = {}): Namnmarke[] {
   // Km per bildpunkt mitt i Sverige.
   const kmPx = 70 / 2 ** zoom
+  const orter = filer.flatMap((f) => (f.orter ?? []).filter(([, , , storlek]) => zoom >= (ORTZOOM[storlek] ?? 99)))
   const alla = [
+    ...orter.map((n) => ({ n, sort: n[3] > 1 ? ('ort' as const) : ('by' as const), vikt: n[3] > 1 ? n[3] * 1e6 : 500 })),
+    ...(zoom >= STUGZOOM ? stugor.map((s) => ({ n: [s.ort, ...s.punkt, 0] as Namnpost, sort: 'stuga' as const, vikt: 1e5 })) : []),
     ...filer.flatMap((f) => f.sjoar.filter(([, , , km]) => km / kmPx > 28).map((n) => ({ n, sort: 'sjo' as const, vikt: n[3] * 300 }))),
-    ...filer.flatMap((f) => f.toppar.map((n) => ({ n, sort: 'topp' as const, vikt: n[3] }))),
+    ...filer.flatMap((f) => (zoom >= TOPPZOOM ? f.toppar : []).map((n) => ({ n, sort: 'topp' as const, vikt: n[3] }))),
   ].sort((a, b) => b.vikt - a.vikt)
   const ut: Namnmarke[] = []
-  const tagna = [...upptaget]
+  const stugpunkter = zoom >= STUGZOOM ? stugor.map((s) => px(s.punkt)) : []
+  const tagna: { x: number; y: number; halv: number }[] = []
   for (const { n: [hela, lng, lat], sort } of alla) {
     // Många ställen har ett norskt och ett samiskt namn. Det första räcker.
     const text = hela.split(' - ')[0]
-    const { x, y } = px([lng, lat])
+    // Heter stugan som orten räcker det med ortens namn.
+    if (sort === 'stuga' && ut.some((n) => n.text === text)) continue
+    const mitt = px([lng, lat])
+    const { x } = mitt
     const halv = (text.length * BOKSTAV_PX) / 2 + 6
+    // Under stugans märke, och ovanför när en ort ligger vid en stuga.
+    const lyft = sort === 'ort' && stugpunkter.some((s) => Math.abs(s.y - mitt.y) < 22 && Math.abs(s.x - x) < halv + 14)
+    const y = mitt.y + (sort === 'stuga' ? UNDER_PX : lyft ? -UNDER_PX : 0)
     if (x < halv || x > ruta.bredd - halv || y < 14 || y > ruta.hojd - 40) continue
-    if (tagna.some((t) => Math.abs(t.y - y) < RAD_PX && Math.abs(t.x - x) < t.halv + halv)) continue
+    // Orterna och stugorna är det man letar efter, så de får stå på leden.
+    const iVagen = sort === 'ort' || sort === 'stuga' ? tagna : [...upptaget, ...tagna]
+    if (iVagen.some((t) => Math.abs(t.y - y) < RAD_PX && Math.abs(t.x - x) < t.halv + halv)) continue
     tagna.push({ x, y, halv })
-    ut.push({ text, sort, punkt: [lng, lat] })
-    if (ut.length === FLEST_NAMN) break
+    ut.push({ text, sort, punkt: [lng, lat], ...(lyft && { lyft }) })
+    if (ut.length === flest) break
   }
   return ut
 }

@@ -13,6 +13,7 @@ interface Stugtid {
 const STF = 'https://www.swedishtouristassociation.com/'
 const KUNGSLEDEN_NORRA: Stugtid['oppet'] = [['2027-02-19', '2027-04-18'], ['2027-06-18', '2027-09-19']]
 const TEUSAJAURE: Stugtid['oppet'] = [['2027-02-26', '2027-04-18'], ['2027-06-24', '2027-09-19']]
+const TARRADALEN: Stugtid['oppet'] = [['2027-02-26', '2027-04-18'], ['2027-06-24', '2027-09-05']]
 
 export const STUGTIDER: readonly Stugtid[] = [
   { stuga: 'Abiskojaure', oppet: KUNGSLEDEN_NORRA, adress: `${STF}facilities/stf-abiskojaure-mountain-cabin/` },
@@ -21,6 +22,9 @@ export const STUGTIDER: readonly Stugtid[] = [
   { stuga: 'Singi', oppet: KUNGSLEDEN_NORRA, adress: `${STF}facilities/stf-singi-mountain-cabin/` },
   { stuga: 'Kaitumjaure', oppet: TEUSAJAURE, adress: `${STF}kaitumjaure` },
   { stuga: 'Teusajaure', oppet: TEUSAJAURE, adress: `${STF}facilities/stf-teusajaure-mountain-cabin` },
+  { stuga: 'Tarrekaise', oppet: TARRADALEN, adress: `${STF}tarrekaise` },
+  { stuga: 'Njunjes', oppet: TARRADALEN, adress: `${STF}njunjes` },
+  { stuga: 'Såmmarlappa', oppet: TARRADALEN, adress: `${STF}sammarlappa` },
   { stuga: 'Kutjaure', oppet: [['2027-03-27', '2027-04-25'], ['2027-07-02', '2027-09-05']], adress: `${STF}facilities/stf-kutjaure-mountain-cabin/` },
   { stuga: 'Storulvån', oppet: [['2027-02-25', '2027-04-18'], ['2027-06-24', '2027-10-03']], adress: `${STF}facilities/stf-storulvan-mountain-station/` },
   { stuga: 'Sylarna', oppet: [['2027-03-05', '2027-04-18'], ['2027-07-15', '2027-09-26']], adress: `${STF}facilities/stf-sylarna-mountain-station/` },
@@ -42,6 +46,8 @@ export interface Stangt {
 /** Om stugan man sover i är stängd natten efter dagen. null när den är öppen eller när vi inte vet. */
 export function stangdStuga(avresa: string | null, { dag, etapp, efterTuren }: Etappdag): Stangt | null {
   if (!avresa || efterTuren || !etapp || !kanBokas(etapp.boende)) return null
+  // Annat boende är ett eget ställe, så där räknas bara namnet man har skrivit.
+  if (etapp.boende === 'annat' && !etapp.natt) return null
   const namn = (etapp.natt ?? etapp.till ?? '').replace(/^STF\s+/i, '').toLowerCase()
   const tid = STUGTIDER.find((t) => namn.startsWith(t.stuga.toLowerCase()))
   const natt = datumFor(avresa, dag)
