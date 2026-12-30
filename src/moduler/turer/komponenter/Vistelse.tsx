@@ -1,10 +1,13 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { CalendarMinus, CalendarPlus, Minus, Plus, Undo2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Segmentval, type Segment } from '@/components/ui/segmentval'
+import { Select } from '@/components/ui/select'
 import { useDagvarning } from '@/moduler/turer/hookar/useDagarIPlanen'
-import { flestDagar, sammaVagTillbaka, stannaKvar, utanVilodag, type Turandring } from '@/moduler/turer/logik/dagval'
-import { arPlanerad, type Etappdag } from '@/moduler/turer/logik/etapper'
+import { flestDagar, laggInDag, platsenFore, sammaVagTillbaka, stannaKvar, utanDag, type Dagsort, type Turandring } from '@/moduler/turer/logik/dagval'
+import { arPlanerad, arVila, etappfalt, MAX_TEXT, nyDag, tolkaEtapp, type Etappdag } from '@/moduler/turer/logik/etapper'
 import { nyaTurdagar } from '@/moduler/turer/logik/ledplan'
 import { dagensDatum, datumText } from '@/lib/datum'
 import { uppraknade } from '@/lib/texter'
@@ -14,6 +17,8 @@ import type { Tur } from '@/lib/typer'
 export type SparaTurandring = (andring: Turandring, text: string) => Promise<string | null>
 
 const dagtext = (n: number) => (n === 1 ? '1 dag' : `${n} dagar`)
+
+const antalNu = (dagar: readonly Etappdag[]) => dagar.filter((d) => !d.efterTuren).length
 
 function useSpara(onSpara: SparaTurandring, klar: () => void) {
   const [sparar, setSparar] = useState(false)
@@ -107,7 +112,7 @@ export function StannaKvar({ dagar, dag, tur, onSpara }: { dagar: readonly Etapp
                   {vidare && `, ${vidare}`}.
                 </p>
               )}
-              <Foljder tur={tur} dagar={tur.dagar ?? 0} nya={andring.dagar} bokningar={andring.bokningar} flyttas={flyttas} />
+              <Foljder tur={tur} dagar={antalNu(dagar)} nya={andring.dagar} bokningar={andring.bokningar} flyttas={flyttas} />
             </div>
             <Fel text={fel} />
             <div className="flex flex-wrap gap-2">
@@ -125,14 +130,15 @@ export function StannaKvar({ dagar, dag, tur, onSpara }: { dagar: readonly Etapp
   )
 }
 
-/** Tar bort en dag man stannar kvar. Dagarna efter flyttas en dag tidigare. */
-export function TaBortVilodag({ dagar, dag, tur, onSpara }: { dagar: readonly Etappdag[]; dag: Etappdag; tur: Tur; onSpara: SparaTurandring }) {
+/** Tar bort en vilodag, en dagstur eller en dag utan något planerat. Dagarna efter flyttas en dag tidigare. */
+export function TaBortDag({ dagar, dag, tur, onSpara }: { dagar: readonly Etappdag[]; dag: Etappdag; tur: Tur; onSpara: SparaTurandring }) {
   const [oppen, setOppen] = useState(false)
   const { sparar, fel, spara, nollstall } = useSpara(onSpara, () => setOppen(false))
-  const andring = utanVilodag(dagar, dag.dag)
+  const andring = utanDag(dagar, dag.dag)
   const nya = andring?.dagar
-  const varning = useDagvarning(tur, oppen && nya !== undefined, { dagar: nya ?? tur.dagar ?? 0, reservdagar: tur.reservdagar })
+  const varning = useDagvarning(tur, oppen && nya !== undefined, { dagar: nya ?? tur.dagar ?? 0, reservdagar: tur.reservdagar }, true)
   if (!andring) return null
+  const vila = arVila(dag.etapp)
   return (
     <>
       <Button
@@ -148,14 +154,14 @@ export function TaBortVilodag({ dagar, dag, tur, onSpara }: { dagar: readonly Et
       {oppen && (
         <Dialog etikett={`Ta bort dag ${dag.dag}`} onStang={() => setOppen(false)} className="w-[min(100%-2rem,28rem)]">
           <div className="space-y-4 rounded-yta bg-card p-5">
-            <h2 className="text-xl break-words">Stanna en dag mindre i {dag.etapp?.till}?</h2>
+            <h2 className="text-xl break-words">{vila ? `Stanna en dag mindre i ${dag.etapp?.till}?` : `Ta bort dag ${dag.dag}?`}</h2>
             <div className="space-y-2 text-pretty">
-              <Foljder tur={tur} dagar={tur.dagar ?? 0} nya={nya} bokningar={andring.bokningar} flyttas={dagar.some((d) => !d.efterTuren && d.dag > dag.dag && arPlanerad(d.etapp))} />
+              <Foljder tur={tur} dagar={antalNu(dagar)} nya={nya} bokningar={andring.bokningar} flyttas={dagar.some((d) => !d.efterTuren && d.dag > dag.dag && arPlanerad(d.etapp))} />
               {varning && <p>{varning}</p>}
             </div>
             <Fel text={fel} />
             <div className="flex flex-wrap gap-2">
-              <Button disabled={sparar} onClick={() => spara(andring, `Ni stannar en dag mindre i ${dag.etapp?.till}.`)}>
+              <Button disabled={sparar} onClick={() => spara(andring, vila ? `Ni stannar en dag mindre i ${dag.etapp?.till}.` : `Dag ${dag.dag} är borttagen.`)}>
                 {sparar ? 'Sparar …' : 'Ta bort dagen'}
               </Button>
               <Button variant="outline" disabled={sparar} onClick={() => setOppen(false)}>
@@ -163,6 +169,149 @@ export function TaBortVilodag({ dagar, dag, tur, onSpara }: { dagar: readonly Et
               </Button>
             </div>
           </div>
+        </Dialog>
+      )}
+    </>
+  )
+}
+
+const SORTER: readonly Segment<Dagsort>[] = [
+  { varde: 'vidare', namn: 'Går vidare' },
+  { varde: 'vila', namn: 'Vilar' },
+  { varde: 'dagstur', namn: 'Dagstur' },
+]
+
+/** Lägger in en dag var som helst i turen: en dag att planera, en vilodag eller en dagstur från samma plats. */
+export function LaggTillDag({ dagar, efter, tur, onSpara }: { dagar: readonly Etappdag[]; /** Dagen som är öppen, som den nya hamnar efter från början. */ efter: number | null; tur: Tur; onSpara: SparaTurandring }) {
+  const id = useId()
+  const [oppen, setOppen] = useState(false)
+  const antal = antalNu(dagar)
+  const [plats, setPlats] = useState(antal + 1)
+  const [valt, setValt] = useState<Dagsort>('vidare')
+  const [km, setKm] = useState('')
+  const [mal, setMal] = useState('')
+  const [kmFel, setKmFel] = useState<string | null>(null)
+  const { sparar, fel, spara, nollstall } = useSpara(onSpara, () => setOppen(false))
+  if (!nyDag(dagar)) return null
+  const har = platsenFore(dagar, plats, tur.startpunkt)
+  const sort = har ? valt : 'vidare'
+  const flyttar = laggInDag(dagar, plats, { sort: 'vidare' }, null)
+  const datum = dagensDatum(tur.avresa, plats)
+
+  function laggIn() {
+    let langd: number | null = null
+    if (sort === 'dagstur') {
+      const svar = tolkaEtapp({ ...etappfalt(null, null), km })
+      if (!svar.ok || svar.varden.km === null) return setKmFel(svar.ok ? 'Skriv ungefär hur långt ni går.' : svar.fel)
+      langd = svar.varden.km
+    }
+    setKmFel(null)
+    const andring = laggInDag(dagar, plats, { sort, km: langd, mal }, tur.startpunkt)
+    if (andring) void spara(andring, sort === 'vila' ? `Dag ${plats} är en vilodag i ${har}.` : sort === 'dagstur' ? `Dag ${plats} är en dagstur från ${har}.` : `Dag ${plats} är tillagd.`)
+  }
+
+  return (
+    <>
+      <Button
+        variant="outline"
+        onClick={() => {
+          setPlats(efter !== null && efter <= antal ? efter + 1 : antal + 1)
+          setValt('vidare')
+          setKm('')
+          setMal('')
+          setKmFel(null)
+          nollstall()
+          setOppen(true)
+        }}
+      >
+        <Plus className="size-4" aria-hidden />
+        Lägg till en dag
+      </Button>
+      {oppen && (
+        <Dialog etikett="Lägg till en dag" onStang={() => setOppen(false)} className="w-[min(100%-2rem,28rem)]">
+          <form
+            noValidate
+            className="space-y-4 rounded-yta bg-card p-5"
+            onSubmit={(e) => {
+              e.preventDefault()
+              laggIn()
+            }}
+          >
+            <h2 className="text-xl">Lägg till en dag</h2>
+            <div className="space-y-1">
+              <label htmlFor={`${id}-plats`} className="block font-medium">
+                Var i turen?
+              </label>
+              <Select id={`${id}-plats`} value={plats} onChange={(e) => setPlats(Number(e.target.value))}>
+                <option value={1}>Först i turen</option>
+                {Array.from({ length: antal }, (_, i) => {
+                  const till = dagar[i]?.etapp?.till
+                  return (
+                    <option key={i} value={i + 2}>
+                      {i + 1 === antal ? 'Sist, efter' : 'Efter'} dag {i + 1}
+                      {till && `, ${till}`}
+                    </option>
+                  )
+                })}
+              </Select>
+            </div>
+            {har && (
+              <div className="space-y-2">
+                <p id={`${id}-sort`} className="font-medium">
+                  Vad gör ni den dagen?
+                </p>
+                <Segmentval aria-labelledby={`${id}-sort`} segment={SORTER} vald={sort} onValj={setValt} />
+              </div>
+            )}
+            {sort === 'dagstur' && (
+              <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-3">
+                <div className="space-y-1">
+                  <label htmlFor={`${id}-mal`} className="block text-sm font-medium">
+                    Vart? (frivilligt)
+                  </label>
+                  <Input id={`${id}-mal`} maxLength={MAX_TEXT} value={mal} onChange={(e) => setMal(e.target.value)} />
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor={`${id}-km`} className="block text-sm font-medium">
+                    Sträcka, km
+                  </label>
+                  <Input
+                    id={`${id}-km`}
+                    inputMode="decimal"
+                    value={km}
+                    aria-invalid={!!kmFel}
+                    aria-describedby={kmFel ? `${id}-kmfel` : undefined}
+                    onChange={(e) => {
+                      setKm(e.target.value)
+                      setKmFel(null)
+                    }}
+                  />
+                </div>
+                {kmFel && (
+                  <p id={`${id}-kmfel`} role="alert" className="col-span-2 font-semibold text-accent-strong">
+                    {kmFel}
+                  </p>
+                )}
+              </div>
+            )}
+            <div className="space-y-2 text-pretty">
+              <p>
+                Det blir dag {plats}
+                {datum && `, ${datum}`}.{' '}
+                {sort === 'vidare' ? 'Ni planerar den sen.' : sort === 'vila' ? `Ni stannar i ${har} hela dagen.` : `Ni går ut från ${har} och sover där igen.`}
+              </p>
+              <Foljder tur={tur} dagar={antal} nya={antal + 1} bokningar={flyttar?.bokningar ?? []} flyttas={plats <= antal} />
+            </div>
+            <Fel text={fel} />
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" disabled={sparar}>
+                {sparar ? 'Sparar …' : 'Lägg till dagen'}
+              </Button>
+              <Button variant="outline" disabled={sparar} onClick={() => setOppen(false)}>
+                Avbryt
+              </Button>
+            </div>
+          </form>
         </Dialog>
       )}
     </>
@@ -197,7 +346,7 @@ export function SammaVagTillbaka({ dagar, tur, onSpara }: { dagar: readonly Etap
               <p>
                 Vi lägger till {dagtext(antal)} hem till {hem}, efter den sista planerade dagen. Nätterna på vägen hem är inte bokade.
               </p>
-              <Foljder tur={tur} dagar={tur.dagar ?? 0} nya={andring.dagar} bokningar={[]} flyttas={false} />
+              <Foljder tur={tur} dagar={antalNu(dagar)} nya={andring.dagar} bokningar={[]} flyttas={false} />
             </div>
             <Fel text={fel} />
             <div className="flex flex-wrap gap-2">

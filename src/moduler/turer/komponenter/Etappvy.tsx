@@ -8,7 +8,7 @@ import { textlankStil } from '@/components/ui/knappStil'
 import { useDetaljParam } from '@/hooks/useDetaljParam'
 import { useFokusTillbaka } from '@/hooks/useFokusTillbaka'
 import { BytStugaPanel } from '@/moduler/turer/komponenter/BytStugaPanel'
-import { SammaVagTillbaka, StannaKvar, TaBortVilodag, type SparaTurandring } from '@/moduler/turer/komponenter/Vistelse'
+import { SammaVagTillbaka, StannaKvar, TaBortDag, type SparaTurandring } from '@/moduler/turer/komponenter/Vistelse'
 import { Sovruta, type SparaNatt } from '@/moduler/turer/komponenter/Sovruta'
 import { EtappFormular } from '@/moduler/turer/komponenter/EtappFormular'
 import { TAL } from '@/moduler/turer/komponenter/etappstil'
@@ -18,8 +18,9 @@ import { Hojdmeter } from '@/moduler/turer/komponenter/Hojdmeter'
 import { useBytStuga } from '@/moduler/turer/hookar/useBytStuga'
 import { useHojdprofiler } from '@/moduler/turer/hookar/useHojdprofiler'
 import { garAttByta, nastaDag, vandTuren, type Bytesrad } from '@/moduler/turer/logik/bytstuga'
-import { arPlanerad, arVila, boenderad, bokningslage, etapprubrik, kmFran, kmText, type Etappdag, type Etappsumma } from '@/moduler/turer/logik/etapper'
+import { arDagstur, arPlanerad, arVila, boenderad, bokningslage, etapprubrik, kmFran, kmText, type Etappdag, type Etappsumma } from '@/moduler/turer/logik/etapper'
 import { dagstext } from '@/moduler/turer/logik/dagstext'
+import { utanDag } from '@/moduler/turer/logik/dagval'
 import { helaTuren, kurvskala, lasMerOm, punktITuren, punktPaDagen, turrubrik, turstracka, turtext } from '@/moduler/turer/logik/etappvy'
 import type { Dagslinje, Punkt } from '@/moduler/turer/logik/karta'
 import { stugtext } from '@/moduler/turer/logik/ledfakta'
@@ -69,7 +70,7 @@ export function Etappvy({
   onSparaAndring: SparaTurandring
   /** Sparar hur man sover. text visas med Ångra när något behöver sägas. */
   onSparaNatt: SparaNatt
-  /** Knappen som gör turen en dag längre, efter den sista dagen. */
+  /** Knappen som lägger in en dag i turen. */
   nyDag: ReactNode
 }) {
   const param = useDetaljParam('dag')
@@ -466,7 +467,7 @@ function Dagpanel({
             {dag.efterTuren && ', efter turens sista vandringsdag'}
           </p>
           <h2 className="mt-0.5 text-[1.9rem] leading-[1.08] break-words lg:text-[2.5rem]">{etapp?.till ?? etapp?.fran ?? (planerad ? 'Utan plats' : 'Inte planerad')}</h2>
-          {vila ? <p className="mt-0.5 text-muted-foreground">Ni stannar här hela dagen</p> : etapp?.till && etapp.fran && <p className="mt-0.5 text-muted-foreground">från {etapp.fran}</p>}
+          {vila ? <p className="mt-0.5 text-muted-foreground">Ni stannar här hela dagen</p> : arDagstur(etapp) ? <p className="mt-0.5 text-muted-foreground">Dagstur härifrån</p> : etapp?.till && etapp.fran && <p className="mt-0.5 text-muted-foreground">från {etapp.fran}</p>}
         </div>
         {pilar}
       </div>
@@ -517,7 +518,7 @@ function Dagpanel({
                 {etapp ? 'Ändra dagen' : 'Planera dagen'}
               </Button>
             )}
-            {kanAndra && (vila ? <TaBortVilodag dagar={dagar} dag={dag} tur={tur} onSpara={onSparaAndring} /> : <StannaKvar dagar={dagar} dag={dag} tur={tur} onSpara={onSparaAndring} />)}
+            {kanAndra && (utanDag(dagar, dag.dag) ? <TaBortDag dagar={dagar} dag={dag} tur={tur} onSpara={onSparaAndring} /> : <StannaKvar dagar={dagar} dag={dag} tur={tur} onSpara={onSparaAndring} />)}
             {linje && egen ? (
               <a href={egen.lasMer.adress} target="_blank" rel="noopener noreferrer" className={textlankStil}>
                 Läs mer om sträckan hos {egen.lasMer.namn}

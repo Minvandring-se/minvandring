@@ -30,7 +30,7 @@ Turen själv: Mina turer, att skapa en tur, turens ram med flikarna, översikten
 - `logik/ledvag.ts`, `logik/ledplan.ts`, `logik/ledfakta.ts`, `hookar/useLedplan.ts` och `komponenter/Ledplanering.tsx`: Planera efter leden. `ledvag` lägger ihop ledens bitar ur kartlagret till en väg från ena änden till den andra, med stugorna och tältplatserna efter hur långt de ligger. `ledplan` delar en sträcka på dagar och gör raderna som sparas. `ledfakta` är det som är skrivet för hand med källa: ändarnas namn, båtar och bussar, och områden med egna regler för tältning. Turen sparar bara namn, km, boende och ledens namn (`etapper.led`), och `useLedlinjer` räknar fram dagarnas linjer när kartan visas (Etapper, översikten, färdplanen och vädret).
 - `komponenter/ValjLed.tsx`: Var ska ni gå?, det första man ser på Etapper när inga dagar är ifyllda.
 - `komponenter/Platsfalt.tsx`, `hookar/usePlatsforslag.ts` och `logik/platsnamn.ts`: förslagen i Från och Till.
-- `logik/dagval.ts` och `komponenter/Vistelse.tsx`: Stanna här, Ta bort dagen och Gå samma väg tillbaka.
+- `logik/dagval.ts` och `komponenter/Vistelse.tsx`: Lägg till en dag, Stanna här, Ta bort dagen och Gå samma väg tillbaka.
 - `logik/hojdrutor.ts` och `hookar/hamtaHojdrutor.ts`: höjderna för ritade dagar och GPX.
 - `komponenter/OversiktKarta.tsx`: samma karta överst i översikten (`Etappkartvy` med `liten`). Ett tryck på en dag öppnar den på Etapper.
 - `komponenter/Ruttbild.tsx`: kartan och höjdkurvan som bild, för utskriften och färdplanen. Alltid i ljusa färger. `hookar/useTurrutt.ts` hämtar dagarna och höjderna.

@@ -79,7 +79,9 @@ Kartan där man söker leder, ritar och läser in GPX (`Kartvy.tsx`) visar samma
 
 ## Vilodagar och samma väg tillbaka
 
-En dag som slutar där den börjar (samma Från och Till, 0 km) är en dag man stannar (`arVila` i `logik/etapper.ts`). Stanna här och Gå samma väg tillbaka lägger in dagarna, flyttar resten av turen och ändrar hemkomsten, allt med Ångra (`logik/dagval.ts`). Det går också på ritade dagar och GPX.
+En dag som slutar där den börjar (samma Från och Till, 0 km) är en dag man stannar (`arVila` i `logik/etapper.ts`). Stanna här och Gå samma väg tillbaka lägger in dagarna, flyttar resten av turen och ändrar hemkomsten, allt med Ångra (`logik/dagval.ts`). Det går också på ritade dagar och GPX. En dagstur har samma Från och Till men en sträcka (`arDagstur`), och står på kartan där man sover tills den ritas. Lägg till en dag lägger in en dag, vilodag eller dagstur var som helst (`laggInDag`).
+
+Scrollhjulet zoomar etappkartan. Sidan rullar vidare när kartan glider in under pekaren och när man redan ser hela turen, och i översikten rullar hjulet alltid sidan.
 
 ## Stängda stugor
 

@@ -17,7 +17,7 @@ import { useDetaljParam } from '@/hooks/useDetaljParam'
 import { useTurlinjer } from '@/moduler/turer/hookar/useTurrutt'
 import { EtappFormular } from '@/moduler/turer/komponenter/EtappFormular'
 import { Etappvy } from '@/moduler/turer/komponenter/Etappvy'
-import { SammaVagTillbaka, StannaKvar, TaBortVilodag, type SparaTurandring } from '@/moduler/turer/komponenter/Vistelse'
+import { LaggTillDag, SammaVagTillbaka, StannaKvar, TaBortDag, type SparaTurandring } from '@/moduler/turer/komponenter/Vistelse'
 import { Ledplanering } from '@/moduler/turer/komponenter/Ledplanering'
 import { ValjLed, type Planval } from '@/moduler/turer/komponenter/ValjLed'
 import { hamtaLeder } from '@/moduler/turer/hookar/hamtaKartlager'
@@ -25,10 +25,9 @@ import type { Plats } from '@/moduler/turer/hookar/sokPlats'
 import type { Ledpost } from '@/moduler/turer/logik/kartlager'
 import type { Dagslinje } from '@/moduler/turer/logik/karta'
 import { hamtaEtapper, sparaEtapp, sparaEtapper, sparaLinje, sparaTurdagar, sparaTurplatser, taBortDagar, taBortEtapp, useEtapper } from '@/moduler/turer/hookar/useEtapper'
-import { dagensDatum, datumText } from '@/lib/datum'
+import { dagensDatum } from '@/lib/datum'
 import {
   antalDagar,
-  arVila,
   dagarMedNyDag,
   bokningslage,
   BOKNINGSTEXT,
@@ -39,13 +38,12 @@ import {
   kmFran,
   kmText,
   nattText,
-  nyDag,
   type Etappdag,
   type Etappsumma,
   type Etappvarden,
 } from '@/moduler/turer/logik/etapper'
 import { raderNu, tomRad, vandaPlatser, type Bytesrad } from '@/moduler/turer/logik/bytstuga'
-import { dagrader, type Turandring, type Vagval } from '@/moduler/turer/logik/dagval'
+import { dagrader, utanDag, type Turandring, type Vagval } from '@/moduler/turer/logik/dagval'
 import { nyaTurdagar } from '@/moduler/turer/logik/ledplan'
 import { kanAndra as rollKanAndra } from '@/moduler/turer/logik/roller'
 import type { Tur } from '@/lib/typer'
@@ -64,6 +62,7 @@ export function TurEtapper() {
   const kanAndra = rollKanAndra(minRoll)
   const [oppen, setOppen] = useState<number | null>(null)
   const ledparam = useDetaljParam('led')
+  const dagparam = useDetaljParam('dag')
   // Hur man valde att börja på en tur utan etapper. null visar frågan Var ska ni gå?
   const [borjar, setBorjar] = useState<{ satt: Planval; led?: Ledpost; plats?: Plats } | null>(null)
   // Ökar när ett förslag har använts, så att kartan börjar om och visar de nya dagarna.
@@ -83,7 +82,6 @@ export function TurEtapper() {
   )
 
   const angra = useAngra()
-  const [dagfel, setDagfel] = useState<string | null>(null)
   /** Sparar flera dagar på en gång: ett byte av stuga, en vänd tur eller dagar som flyttas. Det går att ångra. */
   const sparaRader = async (rader: Bytesrad[], text: string, vander = false, { dagar: antal, taBort: bort = [] }: Partial<Turandring> = {}): Promise<string | null> => {
     const fore = raderNu(dagar, rader)
@@ -162,29 +160,7 @@ export function TurEtapper() {
     return ny !== null
   }
 
-  const extra = nyDag(dagar)
-  const laggTillDag = kanAndra && extra && (
-    <Button
-      variant="outline"
-      onClick={async () => {
-        const { hemkomst } = nyaTurdagar(tur, extra.dag)
-        setDagfel(await sparaRader([], `Dag ${extra.dag} är tillagd.${hemkomst ? ` Hemkomsten flyttas till ${datumText(hemkomst)}.` : ''}`, false, { dagar: extra.dag }))
-      }}
-    >
-      <Plus className="size-4" aria-hidden />
-      Lägg till en dag
-    </Button>
-  )
-  const nyDagrad = laggTillDag && (
-    <div className="space-y-2">
-      {laggTillDag}
-      {dagfel && (
-        <p role="alert" className="text-sm font-semibold text-accent-strong">
-          {dagfel}
-        </p>
-      )}
-    </div>
-  )
+  const nyDagrad = kanAndra && <LaggTillDag dagar={dagar} efter={dagar.find((d) => !d.efterTuren && String(d.dag) === dagparam.id)?.dag ?? null} tur={tur} onSpara={sparaAndring} />
 
   /** Sparar dagen, och dagarna efter som hänger ihop med den. */
   const spara = async (dag: number, varden: Etappvarden, val: Vagval | null): Promise<string | null> => {
@@ -472,7 +448,7 @@ function Dag({
                 {etapp ? <Pencil className="size-4" aria-hidden /> : <Plus className="size-4" aria-hidden />}
                 {etapp ? 'Ändra' : 'Planera dagen'}
               </Button>
-              {arVila(etapp) ? <TaBortVilodag dagar={dagar} dag={dag} tur={tur} onSpara={onSparaAndring} /> : <StannaKvar dagar={dagar} dag={dag} tur={tur} onSpara={onSparaAndring} />}
+              {utanDag(dagar, dag.dag) ? <TaBortDag dagar={dagar} dag={dag} tur={tur} onSpara={onSparaAndring} /> : <StannaKvar dagar={dagar} dag={dag} tur={tur} onSpara={onSparaAndring} />}
             </div>
           )
         )}

@@ -1,6 +1,6 @@
 // Ändra en planerad tur i etappvyn: byta stugan där en dag slutar, med vägen dit och vidare, och vända hela turen.
 // Rena funktioner utan karta och databas.
-import { arPlanerad, arVila, kmFran, MAX_KM, MAX_NOTERING, MAX_TEXT, type Etappdag } from '@/moduler/turer/logik/etapper'
+import { arPlanerad, kmFran, MAX_KM, MAX_NOTERING, MAX_TEXT, stannarKvar, type Etappdag } from '@/moduler/turer/logik/etapper'
 import { avstandKm, type Dagslinje, type Punkt } from '@/moduler/turer/logik/karta'
 import { avstandFran, platsMedNamn, platsVid, vagMellan, type Nat, type Natplats, type Vag } from '@/moduler/turer/logik/lednat'
 import type { Etapp, Tur } from '@/lib/typer'
@@ -29,12 +29,12 @@ export interface Bytesval {
   val: Stugval[]
 }
 
-/** Dagarna man stannar kvar där dagen slutar, direkt efter den. */
+/** Dagarna man stannar kvar, eller gör en dagstur, där dagen slutar, direkt efter den. */
 export function vilodagarEfter(dagar: readonly Etappdag[], dag: number): Etappdag[] {
   const ut: Etappdag[] = []
   for (let n = dag + 1; ; n++) {
     const d = dagar.find((d) => d.dag === n)
-    if (!d || d.efterTuren || !arVila(d.etapp)) return ut
+    if (!d || d.efterTuren || !stannarKvar(d.etapp)) return ut
     ut.push(d)
   }
 }
@@ -48,7 +48,7 @@ export function nastaDag(dagar: readonly Etappdag[], dag: number): Etappdag | nu
 /** Om dagens slut går att byta: dagen finns på kartan och varken den eller nästa dag är ritad för hand. */
 export function garAttByta(dagar: readonly Etappdag[], linjer: readonly Dagslinje[], dag: number): boolean {
   const d = dagar.find((d) => d.dag === dag)
-  return !!d?.etapp?.till && !d.efterTuren && !arVila(d.etapp) && !d.etapp.linje && !nastaDag(dagar, dag)?.etapp?.linje && linjer.some((l) => l.dag.dag === dag)
+  return !!d?.etapp?.till && !d.efterTuren && !stannarKvar(d.etapp) && !d.etapp.linje && !nastaDag(dagar, dag)?.etapp?.linje && linjer.some((l) => l.dag.dag === dag)
 }
 
 function platsFor(nat: Nat, namn: string | null | undefined, punkt: Punkt): Natplats {
