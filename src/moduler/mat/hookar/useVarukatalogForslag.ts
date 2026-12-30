@@ -3,7 +3,7 @@ import { supabase } from '@/lib/supabase'
 import { rangordnaVaror, varumonster, type Katalogforslag } from '@/moduler/mat/logik/varukatalog'
 import type { Varusort } from '@/lib/typer'
 
-const KOLUMNER = 'id, marke, namn, kategori, forpackning_g, portion_g, kcal_per_100g, protein_per_100g, vegetarisk, vegansk, glutenfri, laktosfri, allergener, spar, sort'
+const KOLUMNER = 'id, marke, namn, kategori, forpackning_g, portion_g, kcal_per_100g, protein_per_100g, vegetarisk, vegansk, glutenfri, laktosfri, allergener, spar, fler_allergener, sort'
 
 /**
  * Förslag ur varukatalogen för det man har skrivit, efter en kort paus i skrivandet. Databasen söker på det längsta

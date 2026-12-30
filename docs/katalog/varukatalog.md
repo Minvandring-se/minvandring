@@ -32,7 +32,8 @@ Samma ordning som Astras filer, med `sort` sist (efter migreringen `varukatalog_
 | `vatten_ml` | nej | Vattnet för hela förpackningen. |
 | `tillagning` | nej | Fri text, högst 500 tecken. |
 | `vegetarisk`, `vegansk`, `glutenfri`, `laktosfri` | nej | `ja`, `nej` eller tom cell. Tom betyder okänt. |
-| `allergener`, `spar` | nej | Kommaseparerade nycklar som i matkatalogen. Tom cell betyder okänt, `inga` betyder ingen av de 14. |
+| `allergener`, `spar` | nej | Kommaseparerade nycklar som i matkatalogen. Tom cell betyder okänt, `inga` betyder ingen av de 14. Ett `spar` är `inga` bara när källan uttryckligen skriver att det inte finns några spår. Säger källan ingenting är cellen tom. |
+| `fler_allergener` | nej | `baljvaxter`, `bovete` och `pinjenotter` ur ingredienslistan, som i `matkatalog.md`. |
 | `haller_utan_kyl` | nej | `ja`, `nej` eller tom. |
 | `ean` | nej | 8 till 14 siffror. Samma EAN får inte förekomma två gånger. |
 | `pris_sek_ca`, `pris_kalla` | nej | Pris och butikens sida. |

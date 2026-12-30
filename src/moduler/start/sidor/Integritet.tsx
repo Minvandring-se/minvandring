@@ -75,7 +75,7 @@ export function Integritet() {
             skickades.
           </li>
           <li>
-            Dina kostbehov och allergier, om du själv anger dem under Mat i en tur eller på din profil under Inställningar. Det är
+            Dina kostbehov och allergier, även det du skriver med egna ord, om du själv anger dem under Mat i en tur eller på din profil under Inställningar. Det är
             frivilligt, och bara du kan ange dina. De sparas för en tur i taget eller en gång på profilen, tillsammans med när du
             samtyckte.
           </li>

@@ -19,7 +19,7 @@ import { VemAterOchBar, type Person } from '@/moduler/mat/komponenter/VemAterOch
 import { useMatkatalog } from '@/moduler/mat/hookar/useMatplan'
 import type { Receptlage } from '@/moduler/mat/hookar/useRecept'
 import { useReceptkatalog } from '@/moduler/mat/hookar/useReceptkatalog'
-import type { Behov } from '@/moduler/mat/logik/kost'
+import { egnaBehov, type Behov } from '@/moduler/mat/logik/kost'
 import {
   antalIFlikar,
   FLIKAR,
@@ -481,6 +481,7 @@ export function LaggTill({
         {behov.some((b) => b.utan.length > 0) && (
           <p className="text-sm text-muted-foreground">Här märks bara det som säkert inte passar. Läs alltid på förpackningen.</p>
         )}
+        {egnaBehov(behov) && <p className="text-sm text-muted-foreground">{egnaBehov(behov)}</p>}
       </div>
     </Panel>
   )

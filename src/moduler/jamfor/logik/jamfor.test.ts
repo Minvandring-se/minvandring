@@ -42,6 +42,7 @@ const pase = (id: string, andra: Partial<Matprodukt> = {}): Matprodukt => ({
   glutenfri: null,
   laktosfri: null,
   allergener: [],
+  fler_allergener: [],
   spar: null,
   pris_sek_ca: null,
   pris_kalla: null,
@@ -188,14 +189,14 @@ describe('butiksvaror och livsmedel', () => {
   it('visar näringen per 100 g, mest energi och mest protein, och hoppar över det ingen har', () => {
     const tom = { kcal: null, protein: null, fett: null, kolhydrater: null, fiber: null, socker: null, salt: null, vatten: null }
     const rader = naringsjamforelse(
-      { naring: { ...tom, kcal: 370, protein: 13, fett: 7 }, allergener: ['gluten'] },
-      { naring: { ...tom, kcal: 420, protein: 9 }, allergener: null },
+      { naring: { ...tom, kcal: 370, protein: 13, fett: 7 }, allergener: ['gluten'], fler_allergener: ['baljvaxter'] },
+      { naring: { ...tom, kcal: 420, protein: 9 }, allergener: null, fler_allergener: null },
     )
     expect(rader.map((r) => r.etikett)).toEqual(['Energi per 100 g', 'Protein per 100 g', 'Fett per 100 g', 'Allergener'])
     expect(rader[0].basta).toEqual({ kolumn: 1, marke: 'Mest energi' })
     expect(rader[1].basta).toEqual({ kolumn: 0, marke: 'Mest protein' })
     expect(rader[2].varden[1]).toBe(INTE_ANGETT)
-    expect(rader[3].varden).toEqual(['Gluten', INTE_ANGETT])
+    expect(rader[3].varden).toEqual(['Gluten och baljväxter', INTE_ANGETT])
   })
 })
 

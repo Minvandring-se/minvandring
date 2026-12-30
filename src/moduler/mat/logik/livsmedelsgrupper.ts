@@ -1,6 +1,6 @@
 // Livsmedlens grupper: vilka som är maträtter, och allergenerna för enkla råvaror. Rena funktioner utan databas.
 // Reglerna står också i docs/katalog/livsmedel.md. Ändra båda ställena samtidigt.
-import type { Allergen, Kostinfo } from './kost'
+import type { Allergen, FlerAllergen, Kostinfo } from './kost'
 
 /**
  * Grupperna i Livsmedelsverkets indelning som är färdiga rätter, inte råvaror. De kommer efter råvarorna när man
@@ -68,8 +68,11 @@ const ENKLA = [
 const SAMMANSATT =
   /panerad|pastej|korv|pudding|bröd|kebab|marinerad|soppa|sås|gratäng|fyllning|färdig|smaksatt|kryddad|choklad|glass|kaka|kex|müsli|granola|gröt|margarin|gryta|sauté|stuvad|sufflé|palt|lasagne(?!plattor)|deg\b|sushi(?!ris)|masala|tikka|hemlagad|blandning(?!.*(\s|^)(vete|råg|korn|havre))|mix|grönsaksbas|buljong|fond\b|burgare|hasselback|saffransris|krokar|chips|leverbiff|grönsaksbiff|rödbetsbiff/
 
-/** Pålägg kan innehålla mjölkprotein. Bara för kött och fågel, så att Champinjon skivad förblir enkel. */
-const PALAGG = /skivad|tunna skivor/
+/**
+ * Pålägg och andra charkvaror kan innehålla mjölkprotein, soja eller druvsocker med mera. Bara för kött och fågel, så
+ * att Champinjon skivad förblir enkel. "Tillagad" och "stekt" räknas som rent kött.
+ */
+const PALAGG = /skivad|tunna skivor|bacon|kassler|rökt|rimmad/
 
 /**
  * Livsmedel i Livsmedelsverkets råvarugrupper där allergenerna är kända trots att de är sammansatta. Listan tar med
@@ -144,7 +147,7 @@ export function allergenerForLivsmedel(namn: string, grupp: string | null): Alle
   if (kand) return [...kand.allergener]
   if (!ENKLA.includes(grupp)) return null
   if (SAMMANSATT.test(n) || MED_NAGOT.test(n)) return null
-  if ((grupp === 'Rött kött' || grupp === 'Fågel') && PALAGG.test(n)) return null
+  if ((grupp === 'Rött kött' || grupp === 'Fågel' || grupp === 'Innanmat och inälvsmat') && PALAGG.test(n)) return null
   if (grupp === 'Frukt och bär' && /torkad|torkade|torkat/.test(n)) return null
   if (/rödkål/.test(n) && /tillagad/.test(n)) return null
   if (grupp === 'Nöt, frö eller kärna' && /blandade/.test(n)) return null
@@ -165,6 +168,39 @@ export function allergenerForLivsmedel(namn: string, grupp: string | null): Alle
   }
   const ordning: readonly Allergen[] = ['gluten', 'kraftdjur', 'agg', 'fisk', 'jordnotter', 'soja', 'mjolk', 'notter', 'selleri', 'senap', 'sesam', 'svaveldioxid', 'lupin', 'blotdjur']
   return ordning.filter((a) => ut.has(a))
+}
+
+const BALJVAXTER = /(?<!hj|kron|jord)ärt(?!skock)|(?<!kaffe|kakao|vanilj|soja)bön|haricot|lins(?!frö)|hummus|falafel|glasnudl|alfalfa/
+const PINJENOTTER = /pinje/
+
+/**
+ * Baljväxter (ärter, linser och bönor), bovete och pinjenötter i ett livsmedel, efter namnet och gruppen. null när
+ * allergenerna är okända eller livsmedlet är sammansatt: då kan det innehålla vad som helst. Soja, jordnötter och lupin
+ * står för sig bland de 14 och räknas inte som baljväxter här.
+ */
+export function flerAllergenerForLivsmedel(namn: string, grupp: string | null): FlerAllergen[] | null {
+  const n = namn.toLowerCase()
+  // Blandade nötter kan ha pinjenötter, och de andra i listan är sammansatta.
+  if (allergenerForLivsmedel(namn, grupp) === null || KANDA.some((k) => k.grupp === grupp && k.namn.test(n) && !/^Nöt eller frö/.test(k.grupp))) return null
+  // Glutenfri pasta görs ofta på bland annat ärter eller linser. Bara den som är hel på majs är känd.
+  if (/glutenfri/.test(n) && !/100%/.test(n)) return null
+  // Raffinerad olja räknas som för de 14.
+  if (grupp === 'Vegetabiliskt fett och olja') return []
+  const ut: FlerAllergen[] = []
+  if (BALJVAXTER.test(n) || (grupp === 'Baljväxter' && !/soja/.test(n))) ut.push('baljvaxter')
+  if (/bovete/.test(n)) ut.push('bovete')
+  if (PINJENOTTER.test(n)) ut.push('pinjenotter')
+  return ut
+}
+
+/**
+ * Det namnet säger om en ingrediens som annars är okänd, till exempel "Torkade ärter" eller "Linssoppa". Ger en varning
+ * för det, och allt annat är fortfarande okänt. null när namnet inte säger något.
+ */
+export function kostForNamn(namn: string): Kostinfo | null {
+  const n = namn.toLowerCase()
+  const fler: FlerAllergen[] = [...(BALJVAXTER.test(n) ? ['baljvaxter' as const] : []), ...(/bovete/.test(n) ? ['bovete' as const] : []), ...(PINJENOTTER.test(n) ? ['pinjenotter' as const] : [])]
+  return fler.length ? { vegetarisk: null, vegansk: null, glutenfri: null, laktosfri: null, allergener: null, fler_allergener: fler, delvis: true } : null
 }
 
 // ─── Huvudgrupper och kost i matkatalogen ────────────────────────────────────
@@ -356,7 +392,7 @@ export function kostForLivsmedel(namn: string, grupp: string | null, allergener:
  * pekar på. Bara det livsmedlet innehåller är känt (delvis), eftersom varan inte är kopplad. Med laktosfri (laktosfri
  * mjölk) finns ingen laktos, men fortfarande mjölk. null när livsmedlets allergener är okända.
  */
-export function kostForNamngivetLivsmedel(l: { namn: string; grupp: string | null; allergener: readonly Allergen[] | null; laktosfri?: boolean }): Kostinfo | null {
-  if (l.allergener === null) return null
-  return { ...kostForLivsmedel(l.namn, l.grupp, l.allergener), allergener: l.allergener, delvis: true, ...(l.laktosfri ? { laktos: false } : {}) }
+export function kostForNamngivetLivsmedel(l: { namn: string; grupp: string | null; allergener: readonly Allergen[] | null; fler_allergener?: readonly FlerAllergen[] | null; laktosfri?: boolean }): Kostinfo | null {
+  if (l.allergener === null) return kostForNamn(l.namn)
+  return { ...kostForLivsmedel(l.namn, l.grupp, l.allergener), allergener: l.allergener, fler_allergener: l.fler_allergener, delvis: true, ...(l.laktosfri ? { laktos: false } : {}) }
 }

@@ -3,7 +3,7 @@
 // Rena funktioner: text in, resultat ut. Skriptet scripts/varukatalog.mjs läser filerna och skriver migreringen.
 // Formatet beskrivs i docs/katalog/varukatalog.md.
 import { lasCsv } from '@/lib/csv'
-import { tolkaAllergener } from './matkatalogimport'
+import { tolkaAllergener, tolkaFlerAllergener } from './matkatalogimport'
 import type { Varukatalogvara, Varukategori, Varusort } from '@/lib/typer'
 
 /** Kolumnerna i den ordning Astra levererar dem. */
@@ -28,6 +28,7 @@ export const VARUKOLUMNER = [
   'laktosfri',
   'allergener',
   'spar',
+  'fler_allergener',
   'haller_utan_kyl',
   'ean',
   'pris_sek_ca',
@@ -133,6 +134,7 @@ export function tolkaVarurad(rad: number, falt: Record<string, string>): Varurad
 
   const allergener = ta(tolkaAllergener(falt.allergener ?? '', 'allergener'), null)
   const spar = ta(tolkaAllergener(falt.spar ?? '', 'spar'), null)
+  const flerAllergener = ta(tolkaFlerAllergener(falt.fler_allergener ?? ''), null)
   const vegetarisk = ta(janej(falt.vegetarisk ?? '', 'vegetarisk'), null)
   const vegansk = ta(janej(falt.vegansk ?? '', 'vegansk'), null)
   if (vegansk === true && vegetarisk === false) fel.push('vegansk: ja men vegetarisk: nej')
@@ -169,6 +171,7 @@ export function tolkaVarurad(rad: number, falt: Record<string, string>): Varurad
     laktosfri: ta(janej(falt.laktosfri ?? '', 'laktosfri'), null),
     allergener,
     spar,
+    fler_allergener: flerAllergener,
     haller_utan_kyl: ta(janej(falt.haller_utan_kyl ?? '', 'haller_utan_kyl'), null),
     ean: ean || null,
     pris_sek_ca: varde('pris_sek_ca', 100000),
@@ -255,6 +258,7 @@ const TABELLKOLUMNER = [
   'laktosfri',
   'allergener',
   'spar',
+  'fler_allergener',
   'haller_utan_kyl',
   'ean',
   'pris_sek_ca',

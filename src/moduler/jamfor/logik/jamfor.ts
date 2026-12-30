@@ -4,7 +4,7 @@
  * jämförelsen visar och vilket värde som är bäst på en rad. Komponenterna i src/components/jamfor bara visar.
  */
 import { formateraVikt, kategoriFor, underkategoriFor, egenskaperFor, visaEgenskaper } from '@/moduler/utrustning'
-import { formateraKcal, kcalPer100g, allergentext, formateraNaring, NARINGSETIKETT, NARINGSORDNING, type Naring100, type Allergen } from '@/moduler/mat'
+import { formateraKcal, kcalPer100g, allergentext, formateraNaring, NARINGSETIKETT, NARINGSORDNING, type Naring100, type Allergen, type FlerAllergen } from '@/moduler/mat'
 import type { Katalogprodukt, Matprodukt } from '@/lib/typer'
 
 /** Högst så många saker jämförs åt gången. */
@@ -198,6 +198,7 @@ export function pasrader(a: Matprodukt, b: Matprodukt): Jamforrad[] {
 export interface Naringsdata {
   naring: Naring100
   allergener: readonly Allergen[] | null
+  fler_allergener: readonly FlerAllergen[] | null
 }
 
 /**
@@ -207,6 +208,8 @@ export interface Naringsdata {
  */
 export function naringsjamforelse(a: Naringsdata, b: Naringsdata): Jamforrad[] {
   const marke: Partial<Record<keyof Naring100, string>> = { kcal: 'Mest energi', protein: 'Mest protein' }
+  const allergener = (n: Naringsdata) =>
+    n.allergener === null ? null : allergentext({ allergener: [...n.allergener], fler_allergener: n.fler_allergener && [...n.fler_allergener] })
   const rader: Jamforrad[] = []
   for (const k of NARINGSORDNING) {
     const va = a.naring[k]
@@ -216,6 +219,6 @@ export function naringsjamforelse(a: Naringsdata, b: Naringsdata): Jamforrad[] {
     const m = marke[k]
     rader.push(rad(etikett, va === null ? null : formateraNaring(k, va), vb === null ? null : formateraNaring(k, vb), m ? { a: va, b: vb, riktning: 'hogst', marke: m } : undefined))
   }
-  rader.push(rad('Allergener', a.allergener === null ? null : allergentext({ allergener: [...a.allergener] }), b.allergener === null ? null : allergentext({ allergener: [...b.allergener] })))
+  rader.push(rad('Allergener', allergener(a), allergener(b)))
   return rader
 }

@@ -27,6 +27,7 @@ function rad(andra: Partial<Record<(typeof MATKOLUMNER)[number], string>> = {}):
     laktosfri: 'ja',
     allergener: 'soja, selleri',
     spar: 'sesam',
+    fler_allergener: 'baljvaxter',
     pris_sek_ca: '129',
     pris_kalla: 'https://butik.exempel.se/gryta',
     kalla: 'https://testmat.exempel.se/gryta',
@@ -64,6 +65,7 @@ describe('importeraMatkatalog', () => {
         laktosfri: true,
         allergener: ['soja', 'selleri'],
         spar: ['sesam'],
+        fler_allergener: ['baljvaxter'],
         pris_sek_ca: 129,
         pris_kalla: 'https://butik.exempel.se/gryta',
         kalla: 'https://testmat.exempel.se/gryta',
@@ -176,7 +178,7 @@ describe('matSeedSql och matrapport', () => {
     const sql = matSeedSql(godkandaPasar(importeraMatkatalog(fil(rad({ namn: "Kock's gryta", allergener: 'inga', spar: '' })))), ['supabase/katalog/mat/test.csv'])
     expect(sql).toContain(`insert into public.matprodukter (${MATKOLUMNER.join(', ')}) values`)
     expect(sql).toContain("'Kock''s gryta'")
-    expect(sql).toContain("'{}'::text[], null, 129")
+    expect(sql).toContain("'{}'::text[], null, array['baljvaxter']::text[], 129")
     expect(sql).toContain('on conflict (lower(marke), lower(namn)) do update set')
   })
 

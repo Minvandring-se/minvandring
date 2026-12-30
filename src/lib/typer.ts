@@ -23,8 +23,19 @@ export const ALLERGENER = [
 ] as const
 export type Allergen = (typeof ALLERGENER)[number]['nyckel']
 
-/** Det en person kan välja att den inte tål: allergenerna och laktos (kostbehov.utan). */
-export type TalInte = Allergen | 'laktos'
+/**
+ * Vanliga allergier som inte finns bland EU:s 14, så tillverkaren behöver inte märka ut dem. Samma som domänen
+ * public.fler_allergener_lista. Baljväxter är ärter, linser och bönor. Soja, jordnötter och lupin står för sig.
+ */
+export const FLER_ALLERGENER = [
+  { nyckel: 'baljvaxter', etikett: 'Baljväxter' },
+  { nyckel: 'bovete', etikett: 'Bovete' },
+  { nyckel: 'pinjenotter', etikett: 'Pinjenötter' },
+] as const
+export type FlerAllergen = (typeof FLER_ALLERGENER)[number]['nyckel']
+
+/** Det en person kan välja att den inte tål: allergenerna, laktos och de tre till (kostbehov.utan). */
+export type TalInte = Allergen | FlerAllergen | 'laktos'
 
 /** Rollerna i en tur (se roller i modulen turer). */
 export type Roll = 'owner' | 'editor' | 'viewer'
@@ -243,6 +254,8 @@ export interface Matprodukt {
   allergener: Allergen[] | null
   /** Kan innehålla spår av. */
   spar: Allergen[] | null
+  /** Baljväxter, bovete och pinjenötter bland ingredienserna. null: ingredienserna är inte lästa. */
+  fler_allergener: FlerAllergen[] | null
   pris_sek_ca: number | null
   /** Butikens produktsida när priset kommer från en butik. */
   pris_kalla: string | null
@@ -280,6 +293,8 @@ export interface Varukatalogvara {
   allergener: Allergen[] | null
   /** Kan innehålla spår av. */
   spar: Allergen[] | null
+  /** Baljväxter, bovete och pinjenötter bland ingredienserna. null: ingredienserna är inte lästa. */
+  fler_allergener: FlerAllergen[] | null
   haller_utan_kyl: boolean | null
   ean: string | null
   pris_sek_ca: number | null
@@ -446,6 +461,8 @@ export interface Kostbehov {
   vegansk: boolean
   /** Det personen inte tål, med laktos. Glutenfri och laktosfri finns kvar i tabellen men används inte. */
   utan: TalInte[]
+  /** Något eget personen inte tål, högst 80 tecken. Visas för deltagarna, men appen kan inte varna för det. */
+  annat: string | null
   /** När personen samtyckte till att uppgifterna sparas och visas för deltagarna i turen. */
   samtycke_tid: string
   /** Kostbehoven kommer från personens profil, eftersom turen inte har någon egen rad (kostbehov_i_tur). */
@@ -473,6 +490,8 @@ export interface Livsmedel {
   version: string | null
   /** EU:s 14 allergener för enkla råvaror. null: okänt. Tom: ingen av dem. */
   allergener: Allergen[] | null
+  /** Baljväxter, bovete och pinjenötter. null: okänt. */
+  fler_allergener: FlerAllergen[] | null
 }
 
 /** Ett recept i MinVandrings receptkatalog. Fylls bara via migreringar från supabase/katalog/recept/. */

@@ -8,8 +8,8 @@ import { supabase } from '@/lib/supabase'
 import type { Livsmedel, Varukatalogvara } from '@/lib/typer'
 import { rangordnaVaror, varumonster } from '@/moduler/mat/logik/varukatalog'
 
-const VARUKOLUMNER = 'id, marke, namn, kategori, kcal_per_100g, protein_per_100g, vegetarisk, vegansk, glutenfri, laktosfri, allergener, spar'
-const LIVSMEDELSKOLUMNER = 'nummer, namn, grupp, tillstand, kcal_per_100g, protein_per_100g, vatten_per_100g, allergener'
+const VARUKOLUMNER = 'id, marke, namn, kategori, kcal_per_100g, protein_per_100g, vegetarisk, vegansk, glutenfri, laktosfri, allergener, spar, fler_allergener'
+const LIVSMEDELSKOLUMNER = 'nummer, namn, grupp, tillstand, kcal_per_100g, protein_per_100g, vatten_per_100g, allergener, fler_allergener'
 
 export type Hamtat<T> = T | null | 'fel'
 

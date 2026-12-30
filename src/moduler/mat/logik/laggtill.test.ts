@@ -36,6 +36,7 @@ const pase = (id: string, namn: string, extra: Partial<Matprodukt> = {}): Matpro
     glutenfri: true,
     laktosfri: true,
     allergener: [],
+    fler_allergener: [],
     spar: [],
     ...extra,
   }) as Matprodukt
@@ -147,6 +148,7 @@ const bullens = {
   glutenfri: true,
   laktosfri: true,
   allergener: [],
+  fler_allergener: [],
   spar: [],
   sort: null,
 } as Katalogforslag
