@@ -1,6 +1,6 @@
 // Matkatalogen: filter och sortering som står i adressen, sökning bland påsarna och det som visas på korten
 // och i panelen. Rena funktioner utan databas.
-import { ALLERGENER, allergenetikett, arAllergen, KOSTVAL, passarFilter, type Allergen, type Kostinfo, type Kostval } from './kost'
+import { allergenetikett, FLER_ALLERGENER, KOSTVAL, MATALLERGENER, passarFilter, type Kostinfo, type Kostval, type Matallergen } from './kost'
 import { huvudgruppFor, kostForLivsmedel } from './livsmedelsgrupper'
 import { kcalPer100g, paseMatchar, pasnamn } from './mat'
 import type { Katalogmaltid, Livsmedel, Matprodukt, Varukatalogvara } from '@/lib/typer'
@@ -29,7 +29,7 @@ export interface Katalogfilter {
   maltid: Katalogmaltid | ''
   marke: string
   val: Kostval[]
-  utan: Allergen[]
+  utan: Matallergen[]
   sortering: Sortering
 }
 
@@ -52,7 +52,7 @@ export function filterFranAdress(p: URLSearchParams): Katalogfilter {
     marke: (p.get('marke') ?? '').trim().slice(0, MAX_MARKE),
     // I samma ordning som knapparna, så att adressen blir densamma oavsett i vilken ordning man trycker.
     val: KOSTVAL.map((k) => k.nyckel).filter((k) => kost.has(k)),
-    utan: ALLERGENER.map((a) => a.nyckel).filter((a) => utan.has(a) && arAllergen(a)),
+    utan: MATALLERGENER.map((a) => a.nyckel).filter((a) => utan.has(a)),
     sortering: SORTERINGAR.some((s) => s.nyckel === sortering) ? (sortering as Sortering) : 'energi',
   }
 }
@@ -161,11 +161,15 @@ export function naringstabell(p: Matprodukt): Naringsrad[] {
   ]
 }
 
-/** Allergenerna som de står i panelen. */
-export function allergentext(p: Pick<Matprodukt, 'allergener'>): string {
-  if (p.allergener === null) return 'Okänt'
-  if (p.allergener.length === 0) return 'Ingen av de 14 allergenerna'
-  return uppraknade(p.allergener.map((a, i) => (i === 0 ? allergenetikett(a) : allergenetikett(a).toLowerCase())))
+/** Står efter allergenerna när ingredienserna inte är lästa, så att det inte ser ut som att de tre till saknas. */
+const FLER_OKANDA = `${uppraknade(FLER_ALLERGENER.map((a, i) => (i === 0 ? a.etikett : a.etikett.toLowerCase())))}: okänt.`
+
+/** Allergenerna som de står i panelen, med baljväxter, bovete och pinjenötter sist. */
+export function allergentext(p: Pick<Matprodukt, 'allergener' | 'fler_allergener'>): string {
+  const alla: Matallergen[] = [...(p.allergener ?? []), ...(p.fler_allergener ?? [])]
+  const text = uppraknade(alla.map((a, i) => (i === 0 ? allergenetikett(a) : allergenetikett(a).toLowerCase())))
+  if (p.allergener === null) return text ? `${text}. Resten är okänt.` : 'Okänt'
+  return `${text || 'Ingen av de 14 allergenerna'}${p.fler_allergener === null ? `. ${FLER_OKANDA}` : ''}`
 }
 
 /** Spåren som de står i panelen: "Okänt" när uppgiften saknas, och null när påsen inte har några spår. */
@@ -251,14 +255,14 @@ export interface Naringskort {
 
 export type Varukort = Pick<
   Varukatalogvara,
-  'id' | 'marke' | 'namn' | 'kategori' | 'kcal_per_100g' | 'protein_per_100g' | 'vegetarisk' | 'vegansk' | 'glutenfri' | 'laktosfri' | 'allergener' | 'spar'
+  'id' | 'marke' | 'namn' | 'kategori' | 'kcal_per_100g' | 'protein_per_100g' | 'vegetarisk' | 'vegansk' | 'glutenfri' | 'laktosfri' | 'allergener' | 'spar' | 'fler_allergener'
 >
 
 export function kortForVara(v: Varukort): Naringskort {
   return { id: v.id, marke: v.marke, namn: v.namn, grupp: KATEGORIETIKETT[v.kategori], nyckel: v.kategori, kcal: v.kcal_per_100g, protein: v.protein_per_100g, vatten: null, kost: kostinfoForVara(v) }
 }
 
-export type Livsmedelskort = Pick<Livsmedel, 'nummer' | 'namn' | 'grupp' | 'tillstand' | 'kcal_per_100g' | 'protein_per_100g' | 'allergener'> &
+export type Livsmedelskort = Pick<Livsmedel, 'nummer' | 'namn' | 'grupp' | 'tillstand' | 'kcal_per_100g' | 'protein_per_100g' | 'allergener' | 'fler_allergener'> &
   Partial<Pick<Livsmedel, 'vatten_per_100g'>>
 
 export function kortForLivsmedel(l: Livsmedelskort): Naringskort {
@@ -271,7 +275,7 @@ export function kortForLivsmedel(l: Livsmedelskort): Naringskort {
     kcal: l.kcal_per_100g,
     protein: l.protein_per_100g === null ? null : Number(l.protein_per_100g),
     vatten: l.vatten_per_100g === null || l.vatten_per_100g === undefined ? null : Number(l.vatten_per_100g),
-    kost: { ...kostForLivsmedel(l.namn, l.grupp, l.allergener), allergener: l.allergener },
+    kost: { ...kostForLivsmedel(l.namn, l.grupp, l.allergener), allergener: l.allergener, fler_allergener: l.fler_allergener },
   }
 }
 

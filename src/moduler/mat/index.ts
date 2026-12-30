@@ -36,7 +36,7 @@ export type { Arstid } from './logik/bransle'
 // Används av packning, turer.
 export { matviktPerDeltagare } from './logik/handlingslista'
 // Används av jamfor.
-export type { Allergen } from './logik/kost'
+export type { Allergen, FlerAllergen } from './logik/kost'
 // Används av turer (utskriften).
 export { kostrad } from './logik/kost'
 export { SNACKS_OCH_FIKA } from './logik/helaTuren'

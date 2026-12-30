@@ -470,7 +470,7 @@ function Passok({ lista, utan, onValj, onAvbryt }: { lista: Matprodukt[]; utan: 
 
 /** Det som jämförs för en rad ur varukatalogen eller livsmedelsdatabasen. */
 function naringsdata(r: Naringsrad): Naringsdata {
-  return r.del === 'varor' ? { naring: naringForVara(r.rad), allergener: r.rad.allergener } : { naring: naringForLivsmedel(r.rad), allergener: r.rad.allergener }
+  return r.del === 'varor' ? { naring: naringForVara(r.rad), allergener: r.rad.allergener, fler_allergener: r.rad.fler_allergener } : { naring: naringForLivsmedel(r.rad), allergener: r.rad.allergener, fler_allergener: r.rad.fler_allergener }
 }
 
 /** Två butiksvaror eller två livsmedel: näringen per 100 g och allergenerna. Foten har Favorit under varje kolumn. */

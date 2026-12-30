@@ -10,7 +10,7 @@ import { PasNamn } from '@/moduler/mat/komponenter/PasNamn'
 import { Button } from '@/components/ui/button'
 import { SokFalt } from '@/components/ui/sokfalt'
 import { useMatkatalog } from '@/moduler/mat/hookar/useMatplan'
-import { filterForGruppen, passarFilter, TOMT_FILTER, varningar, type Behov, type Kostfilter } from '@/moduler/mat/logik/kost'
+import { egnaBehov, filterForGruppen, passarFilter, TOMT_FILTER, varningar, type Behov, type Kostfilter } from '@/moduler/mat/logik/kost'
 import { filterknappText, formateraKcal, kcalPer100g, namnUnder, PASAR_TILL, pasdetaljer, paseMatchar, pasnamn, svensktNamn } from '@/moduler/mat/logik/mat'
 import { bokadText, skafferietForst, type Utgang } from '@/moduler/mat/logik/skafferi'
 import type { Maltid, Matprodukt } from '@/lib/typer'
@@ -145,6 +145,7 @@ export function Pasar({
       <div id={`${id}-filter`} hidden={!visaFilter} className="space-y-3 rounded-ruta bg-muted/60 p-3">
         <Kostfilterval filter={filter} onAndra={setFilter} />
         {behov.length > 0 && <p className="text-sm text-muted-foreground">Filtret följer gruppens kostbehov. Okänt räknas inte som att påsen passar.</p>}
+        {egnaBehov(behov) && <p className="text-sm text-muted-foreground">{egnaBehov(behov)}</p>}
         <label className="flex min-h-11 items-center gap-3 text-sm">
           <input type="checkbox" checked={allaMaltider} onChange={(e) => setAllaMaltider(e.target.checked)} className="size-5 accent-primary" />
           Visa påsar för alla måltider

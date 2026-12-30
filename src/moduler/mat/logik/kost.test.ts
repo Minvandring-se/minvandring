@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { arAllergen, laktos, TAL_INTE, filterForGruppen, filterText, kostetiketter, kostkalla, kostrad, passarFilter, skalForPerson, varningar, varningarForRatt, type Behov, type Kostinfo } from './kost'
+import { arAllergen, egnaBehov, laktos, rensaAnnat, TAL_INTE, filterForGruppen, filterText, kostetiketter, kostkalla, kostrad, passarFilter, skalForPerson, varningar, varningarForRatt, type Behov, type Kostinfo } from './kost'
 
 const kand: Kostinfo = { vegetarisk: true, vegansk: false, glutenfri: true, laktosfri: true, allergener: ['soja', 'selleri'], spar: [] }
 const okand: Kostinfo = { vegetarisk: null, vegansk: null, glutenfri: null, laktosfri: null, allergener: null }
@@ -264,5 +264,48 @@ describe('kostetiketter', () => {
   it('ger en etikett per val, och vegansk räcker utan vegetarisk', () => {
     expect(kostetiketter({ vegetarisk: true, vegansk: true, utan: ['gluten', 'laktos'] })).toEqual(['Vegansk', 'Tål inte gluten', 'Tål inte laktos'])
     expect(kostetiketter({ vegetarisk: false, vegansk: false, utan: [] })).toEqual([])
+  })
+})
+
+describe('baljväxter, bovete och pinjenötter', () => {
+  const last: Kostinfo = { ...kand, fler_allergener: ['baljvaxter'] }
+  const oro = [behov('Anna', { utan: ['baljvaxter', 'bovete'] })]
+
+  it('är okända för sig, även när de 14 är kända', () => {
+    expect(passarFilter(kand, { val: [], utan: ['bovete'] })).toBe(false)
+    expect(passarFilter(last, { val: [], utan: ['bovete'] })).toBe(true)
+    expect(passarFilter(last, { val: [], utan: ['baljvaxter'] })).toBe(false)
+    expect(varningar(kand, [behov('Anna', { utan: ['bovete'] })])).toEqual([{ text: 'Okänt om den innehåller bovete, gäller Anna', okand: true }])
+  })
+
+  it('varnar för det som finns, och spåren är alltid okända eftersom de inte behöver märkas ut', () => {
+    expect(varningar(last, oro).map((v) => v.text)).toEqual(['Innehåller baljväxter, passar inte Anna', 'Kan innehålla spår av bovete (uppgift saknas), gäller Anna'])
+  })
+
+  it('är kända i en rätt bara när de är kända för alla ingredienser', () => {
+    expect(varningarForRatt([last, { ...kand, fler_allergener: [] }], oro).map((v) => v.text)).toEqual(['Innehåller baljväxter, passar inte Anna', 'Kan innehålla spår av bovete (uppgift saknas), gäller Anna'])
+    expect(varningarForRatt([last, kand], oro).map((v) => v.text)).toEqual(['Innehåller baljväxter, passar inte Anna', 'Okänt om alla ingredienser är utan bovete, gäller Anna'])
+  })
+
+  it('varnar för namnet på en okänd ingrediens utan att räkna resten som känt', () => {
+    const linser: Kostinfo = { ...okand, fler_allergener: ['baljvaxter'], delvis: true }
+    expect(varningarForRatt([linser], [behov('Anna', { utan: ['baljvaxter', 'notter'] })]).map((v) => v.text)).toEqual([
+      'Innehåller baljväxter, passar inte Anna',
+      'Okänt om alla ingredienser är utan nötter, gäller Anna',
+    ])
+  })
+})
+
+describe('något eget man inte tål', () => {
+  it('sparas utan mellanslag runt om, och tomt blir null', () => {
+    expect(rensaAnnat('  kiwi ')).toBe('kiwi')
+    expect(rensaAnnat('   ')).toBeNull()
+    expect(rensaAnnat('x'.repeat(100))).toHaveLength(80)
+  })
+
+  it('visas som en etikett, och appen säger att den inte kan varna för det', () => {
+    expect(kostetiketter({ vegetarisk: false, vegansk: false, utan: [], annat: 'kiwi' })).toEqual(['Tål inte: kiwi'])
+    expect(egnaBehov([behov('Anna')])).toBeNull()
+    expect(egnaBehov([behov('Anna', { annat: 'kiwi' }), behov('Bo', { annat: 'paprika' })])).toBe('Appen kan inte varna för allt. Kolla själva på förpackningen: kiwi (Anna), paprika (Bo).')
   })
 })

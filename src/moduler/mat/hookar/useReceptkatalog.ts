@@ -6,8 +6,8 @@ import type { Ingrediens, Kostbehov, Ratt, Vara } from '@/lib/typer'
 
 const KOLUMNER = `id, namn, maltid, portioner, kok_kravs, torkning_hemma, beskrivning, mangder, inspirerat_av, inspirerat_av_url, status, bild,
   ingredienser:receptkatalog_ingredienser(ordning, ingrediens, mangd, enhet, packas, kommentar, gram, livsmedel_nummer, varukatalog_id,
-    livsmedel(namn, grupp, allergener, kcal_per_100g, protein_per_100g),
-    varukatalog(vegetarisk, vegansk, glutenfri, laktosfri, allergener, spar, kcal_per_100g, protein_per_100g)),
+    livsmedel(namn, grupp, allergener, fler_allergener, kcal_per_100g, protein_per_100g),
+    varukatalog(vegetarisk, vegansk, glutenfri, laktosfri, allergener, spar, fler_allergener, kcal_per_100g, protein_per_100g)),
   steg:receptkatalog_steg(steg_nr, var, steg, tid_min)`
 
 const tal = (v: unknown) => (v === null || v === undefined ? null : Number(v))

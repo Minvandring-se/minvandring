@@ -8,7 +8,7 @@ import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { KATEGORIER } from '../src/moduler/utrustning/logik/forrad'
 import { AVDELNINGAR, ENHETER } from '../src/moduler/mat/logik/handla'
-import { ALLERGENER, TAL_INTE } from '../src/moduler/mat/logik/kost'
+import { ALLERGENER, FLER_ALLERGENER, TAL_INTE } from '../src/moduler/mat/logik/kost'
 import { AMNEN } from '../src/moduler/komihag/logik/lardomar'
 import { OMROSTNINGSTYPER, SVARSVAL } from '../src/moduler/turer/logik/omrostning'
 import { MEJLVAL } from '../src/moduler/konto/logik/mejl'
@@ -1971,21 +1971,21 @@ describe('matplanen', () => {
       const csv = (kcal: string, svenskt = 'Viltgryta') =>
         [
           MATKOLUMNER.join(';'),
-          `Seedmat;Gryta;"Viltgryta;8021";${svenskt};lunch_middag;frystorkad;150;2;${kcal};24,5;;;450;varmt;8;ja;ja;ja;;inga;sesam;129;https://butik.exempel.se/g;https://seedmat.exempel.se/g;2026-11-24`,
-          'Seedmat;Müsli;;;frukost;;100;;400;;;;;inget;;;;;;;;;;https://seedmat.exempel.se/m;',
+          `Seedmat;Gryta;"Viltgryta;8021";${svenskt};lunch_middag;frystorkad;150;2;${kcal};24,5;;;450;varmt;8;ja;ja;ja;;inga;sesam;baljvaxter;129;https://butik.exempel.se/g;https://seedmat.exempel.se/g;2026-11-24`,
+          'Seedmat;Müsli;;;frukost;;100;;400;;;;;inget;;;;;;;;;;;https://seedmat.exempel.se/m;',
         ].join('\n')
       const korSeed = (kcal: string, svenskt?: string) => db.exec(matSeedSql(godkandaPasar(importeraMatkatalog(csv(kcal, svenskt))), ['test.csv']))
       await korSeed('600')
       await korSeed('640', 'Gryta med vilt')
       const r = await som(LASARE, (tx) =>
-        tx.query<{ namn: string; andra_namn: string[]; svenskt_namn: string | null; kcal: number; protein_g: string; allergener: string[] | null; spar: string[]; pris_kalla: string | null; portioner: number }>(
-          `select namn, andra_namn, svenskt_namn, kcal, protein_g, allergener, spar, pris_kalla, portioner from public.matprodukter where marke = 'Seedmat' order by namn`,
+        tx.query<{ namn: string; andra_namn: string[]; svenskt_namn: string | null; kcal: number; protein_g: string; allergener: string[] | null; spar: string[]; fler_allergener: string[] | null; pris_kalla: string | null; portioner: number }>(
+          `select namn, andra_namn, svenskt_namn, kcal, protein_g, allergener, spar, fler_allergener, pris_kalla, portioner from public.matprodukter where marke = 'Seedmat' order by namn`,
         ),
       )
       expect(r.rows).toEqual([
         // Siffror tas bort ur andra namn.
-        { namn: 'Gryta', andra_namn: ['Viltgryta'], svenskt_namn: 'Gryta med vilt', kcal: 640, protein_g: '24.5', allergener: [], spar: ['sesam'], pris_kalla: 'https://butik.exempel.se/g', portioner: 2 },
-        { namn: 'Müsli', andra_namn: [], svenskt_namn: null, kcal: 400, protein_g: null, allergener: null, spar: null, pris_kalla: null, portioner: 1 },
+        { namn: 'Gryta', andra_namn: ['Viltgryta'], svenskt_namn: 'Gryta med vilt', kcal: 640, protein_g: '24.5', allergener: [], spar: ['sesam'], fler_allergener: ['baljvaxter'], pris_kalla: 'https://butik.exempel.se/g', portioner: 2 },
+        { namn: 'Müsli', andra_namn: [], svenskt_namn: null, kcal: 400, protein_g: null, allergener: null, spar: null, fler_allergener: null, pris_kalla: null, portioner: 1 },
       ])
     })
 
@@ -2008,6 +2008,14 @@ describe('matplanen', () => {
       )
       const nycklar = [...r.rows[0].def.matchAll(/'([a-z]+)'/g)].map((m) => m[1])
       expect(nycklar.sort()).toEqual(ALLERGENER.map((a) => a.nyckel).sort())
+    })
+
+    it('baljväxter, bovete och pinjenötter i databasen är samma som FLER_ALLERGENER', async () => {
+      const r = await db.query<{ def: string }>(
+        `select pg_get_constraintdef(oid) as def from pg_constraint where contypid = 'public.fler_allergener_lista'::regtype`,
+      )
+      const nycklar = [...r.rows[0].def.matchAll(/'([a-z]+)'/g)].map((m) => m[1])
+      expect(nycklar.sort()).toEqual(FLER_ALLERGENER.map((a) => a.nyckel).sort())
     })
 
     it('det en person inte tål i databasen är samma som TAL_INTE i kost.ts, allergenerna och laktos', async () => {
@@ -7588,6 +7596,25 @@ describe('kostbehov på profilen', () => {
     expect(await iTur(KAJ, tT)).toEqual([{ deltagare_id: kiaT, vegetarisk: true, utan: ['notter'], fran_profil: true }])
     expect(await iTur(KIM, tT)).toEqual([])
     expect(await kanAnropa('anon', 'public.kostbehov_i_tur(uuid)')).toBe(false)
+  })
+
+  it('har ett eget fält och de tre nya valen, som följer samma regler som resten', async () => {
+    const annat = async (vem: string, tur: string) =>
+      (await som(vem, (tx) => tx.query<{ annat: string | null; utan: string[] }>('select annat, utan from public.kostbehov_i_tur($1)', [tur]))).rows
+    await som(KIA, (tx) => tx.query(`update public.profilkostbehov set annat = 'kiwi', utan = '{notter,baljvaxter,bovete,pinjenotter}'`))
+    expect(await annat(KAJ, tT)).toEqual([{ annat: 'kiwi', utan: ['notter', 'baljvaxter', 'bovete', 'pinjenotter'] }])
+    expect(await annat(KIM, tT)).toEqual([])
+    // Turens egen rad går före, också för det egna fältet.
+    await som(KIA, (tx) => tx.query(`insert into public.kostbehov (deltagare_id, annat) values ($1, 'paprika')`, [kiaT]))
+    expect(await annat(KAJ, tT)).toEqual([{ annat: 'paprika', utan: [] }])
+    const andrade = await som(KAJ, (tx) => tx.query(`update public.kostbehov set annat = 'x' where deltagare_id = $1`, [kiaT]))
+    expect(andrade.affectedRows).toBe(0)
+    for (const fel of ['', ' kiwi', 'x'.repeat(81)]) {
+      await forvantaFel(som(KIA, (tx) => tx.query('update public.profilkostbehov set annat = $1', [fel])))
+      await forvantaFel(som(KIA, (tx) => tx.query('update public.kostbehov set annat = $1 where deltagare_id = $2', [fel, kiaT])))
+    }
+    await som(KIA, (tx) => tx.query('delete from public.kostbehov where deltagare_id = $1', [kiaT]))
+    await som(KIA, (tx) => tx.query(`update public.profilkostbehov set annat = null, utan = '{notter}'`))
   })
 
   it('kan döljas i en tur, bara av personen själv, och syns fortfarande i en annan tur', async () => {

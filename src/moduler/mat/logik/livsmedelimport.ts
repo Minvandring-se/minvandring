@@ -2,7 +2,7 @@
 // Rena funktioner: från API:ets svar till CSV-rader, och från CSV:n till kontrollerade rader och seed-SQL.
 // Skriptet scripts/livsmedel.mjs hämtar och skriver filerna. Formatet beskrivs i docs/katalog/livsmedel.md.
 import { lasCsv } from '@/lib/csv'
-import { allergenerForLivsmedel } from './livsmedelsgrupper'
+import { allergenerForLivsmedel, flerAllergenerForLivsmedel } from './livsmedelsgrupper'
 import { tillstandFranNamn, type Livsmedel, type Tillstand } from './livsmedel'
 
 /**
@@ -139,8 +139,7 @@ const sql = (v: string | number | null) => (v === null ? 'null' : typeof v === '
 const DB_KOLUMNER = ['nummer', 'namn', 'grupp', 'tillstand', ...NARINGSVARDEN.map((n) => n.db), 'version'] as const
 
 /** Allergenerna som SQL: en lista, en tom lista eller null för okänt. Räknas ut ur namn och grupp. */
-function allergenSql(r: Livsmedelsrad): string {
-  const a = allergenerForLivsmedel(r.namn, r.grupp)
+function allergenSql(a: readonly string[] | null): string {
   if (a === null) return 'null'
   return a.length === 0 ? "'{}'" : `array[${a.map((x) => `'${x}'`).join(', ')}]`
 }
@@ -157,10 +156,10 @@ export function livsmedelSeedSql(rader: readonly Livsmedelsrad[], kallfil: strin
   if (rader.length === 0) return [...huvud, '-- Inga livsmedel.', ''].join('\n')
   return [
     ...huvud,
-    `insert into public.livsmedel (${[...DB_KOLUMNER, 'allergener'].join(', ')}) values`,
-    rader.map((r) => `  (${[...DB_KOLUMNER.map((k) => sql(r[k])), allergenSql(r)].join(', ')})`).join(',\n'),
+    `insert into public.livsmedel (${[...DB_KOLUMNER, 'allergener', 'fler_allergener'].join(', ')}) values`,
+    rader.map((r) => `  (${[...DB_KOLUMNER.map((k) => sql(r[k])), allergenSql(allergenerForLivsmedel(r.namn, r.grupp)), allergenSql(flerAllergenerForLivsmedel(r.namn, r.grupp))].join(', ')})`).join(',\n'),
     'on conflict (nummer) do update set',
-    `${[...DB_KOLUMNER, 'allergener']
+    `${[...DB_KOLUMNER, 'allergener', 'fler_allergener']
       .filter((k) => k !== 'nummer')
       .map((k) => `  ${k} = excluded.${k}`)
       .join(',\n')};`,

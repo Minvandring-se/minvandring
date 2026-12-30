@@ -486,6 +486,7 @@ describe('pasdetaljer', () => {
     glutenfri: null,
     laktosfri: null,
     allergener: ['soja', 'selleri'],
+    fler_allergener: [],
     spar: ['sesam'],
     pris_sek_ca: null,
     pris_kalla: null,

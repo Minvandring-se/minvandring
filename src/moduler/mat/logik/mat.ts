@@ -813,9 +813,10 @@ export function pasdetaljer(p: Matprodukt): string[] {
     if (p.tillagning_min) delar.push(`${p.tillagning_min} min`)
     ut.push(delar.join(', '))
   }
+  const kanda = [...(p.allergener ?? []), ...(p.fler_allergener ?? [])]
+  if (kanda.length) ut.push(`Innehåller ${uppraknade(kanda.map((a) => allergenetikett(a).toLowerCase()))}`)
   if (p.allergener === null) ut.push('Allergenerna är okända')
-  else if (p.allergener.length === 0) ut.push('Ingen av de 14 allergenerna')
-  else ut.push(`Innehåller ${uppraknade(p.allergener.map((a) => allergenetikett(a).toLowerCase()))}`)
+  else if (kanda.length === 0) ut.push('Ingen av de 14 allergenerna')
   if (p.spar === null) ut.push('Spår: okänt')
   else if (p.spar.length) ut.push(`Kan innehålla spår av ${uppraknade(p.spar.map((a) => allergenetikett(a).toLowerCase()))}`)
   return ut

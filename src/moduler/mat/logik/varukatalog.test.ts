@@ -12,13 +12,14 @@ describe('varunamnFor', () => {
 
 describe('kostinfoForVara', () => {
   it('tar allergener, spår och kostval, och okänt stannar okänt', () => {
-    expect(kostinfoForVara({ vegetarisk: true, vegansk: null, glutenfri: false, laktosfri: true, allergener: null, spar: ['notter'] })).toEqual({
+    expect(kostinfoForVara({ vegetarisk: true, vegansk: null, glutenfri: false, laktosfri: true, allergener: null, spar: ['notter'], fler_allergener: ['bovete'] })).toEqual({
       vegetarisk: true,
       vegansk: null,
       glutenfri: false,
       laktosfri: true,
       allergener: null,
       spar: ['notter'],
+      fler_allergener: ['bovete'],
     })
   })
 })

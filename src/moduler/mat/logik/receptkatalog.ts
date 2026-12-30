@@ -1,7 +1,7 @@
 // MinVandrings recept i appen: kost och allergener räknade från ingredienserna, kopian till en tur eller till ens
 // egna recept, och det som visas. Rena funktioner utan databas.
-import { ALLERGENER, KOSTVAL, type Allergen, type Kostinfo, type Kostval } from './kost'
-import { kostForLivsmedel } from './livsmedelsgrupper'
+import { ALLERGENER, FLER_ALLERGENER, KOSTVAL, MATALLERGENER, type Allergen, type Matallergen, type Kostinfo, type Kostval } from './kost'
+import { kostForLivsmedel, kostForNamn } from './livsmedelsgrupper'
 import type { Enhet } from './handla'
 import { gramFor, MAX_VARUNAMN, type TolkadIngrediens } from './mat'
 import type { Livsmedel, Receptkatalogingrediens, Receptkatalogrecept, Receptkatalogsteg, Varukatalogvara } from '@/lib/typer'
@@ -17,8 +17,8 @@ export const RECEPTMALTID_ETIKETT: Record<Receptkatalogrecept['maltid'], string>
 
 /** En ingrediens med livsmedlet eller märkesvaran den är kopplad till, som databasen lämnar den. */
 export type Katalogingrediens = Omit<Receptkatalogingrediens, 'recept_id'> & {
-  livsmedel: Pick<Livsmedel, 'namn' | 'grupp' | 'allergener' | 'kcal_per_100g' | 'protein_per_100g'> | null
-  varukatalog: Pick<Varukatalogvara, 'vegetarisk' | 'vegansk' | 'glutenfri' | 'laktosfri' | 'allergener' | 'spar' | 'kcal_per_100g' | 'protein_per_100g'> | null
+  livsmedel: Pick<Livsmedel, 'namn' | 'grupp' | 'allergener' | 'fler_allergener' | 'kcal_per_100g' | 'protein_per_100g'> | null
+  varukatalog: Pick<Varukatalogvara, 'vegetarisk' | 'vegansk' | 'glutenfri' | 'laktosfri' | 'allergener' | 'spar' | 'fler_allergener' | 'kcal_per_100g' | 'protein_per_100g'> | null
 }
 
 /** Ett recept i katalogen med ingredienser och steg. */
@@ -28,10 +28,10 @@ export type Katalogrecept = Receptkatalogrecept & {
 }
 
 /** Det som är känt om en ingrediens. null när den saknar koppling, och då är den okänd. */
-export function kostForIngrediens(i: Pick<Katalogingrediens, 'livsmedel' | 'varukatalog'>): Kostinfo | null {
+export function kostForIngrediens(i: Pick<Katalogingrediens, 'livsmedel' | 'varukatalog' | 'ingrediens'>): Kostinfo | null {
   if (i.varukatalog) return kostinfoForVara(i.varukatalog)
-  if (i.livsmedel) return { ...kostForLivsmedel(i.livsmedel.namn, i.livsmedel.grupp, i.livsmedel.allergener), allergener: i.livsmedel.allergener }
-  return null
+  if (i.livsmedel) return { ...kostForLivsmedel(i.livsmedel.namn, i.livsmedel.grupp, i.livsmedel.allergener), allergener: i.livsmedel.allergener, fler_allergener: i.livsmedel.fler_allergener }
+  return kostForNamn(i.ingrediens)
 }
 
 /** Ingredienserna som räknas för kost och allergener. Vatten på plats räknas inte. */
@@ -48,20 +48,23 @@ export function kostForRecept(delar: readonly (Kostinfo | null)[]): Kostinfo {
   const val = (k: Kostval): boolean | null => (delar.some((d) => d?.[k] === false) ? false : delar.length > 0 && delar.every((d) => d?.[k] === true) ? true : null)
   const kanda = delar.every((d) => d !== null && d.allergener !== null)
   const alla = new Set<Allergen>(delar.flatMap((d) => d?.allergener ?? []))
+  const fler = new Set(delar.flatMap((d) => d?.fler_allergener ?? []))
   return {
     vegetarisk: val('vegetarisk'),
     vegansk: val('vegansk'),
     glutenfri: val('glutenfri'),
     laktosfri: val('laktosfri'),
     allergener: kanda ? ALLERGENER.map((a) => a.nyckel).filter((a) => alla.has(a)) : null,
+    fler_allergener: delar.every((d) => d?.fler_allergener && !d.delvis) ? FLER_ALLERGENER.map((a) => a.nyckel).filter((a) => fler.has(a)) : null,
     spar: kanda && delar.every((d) => d?.spar) ? [...new Set(delar.flatMap((d) => d?.spar ?? []))] : null,
   }
 }
 
 /** Allergenerna som det kända receptet innehåller, och om några ingredienser är okända. */
-export function allergenrad(recept: Pick<Katalogrecept, 'ingredienser'>): { innehaller: Allergen[]; okanda: number } {
+export function allergenrad(recept: Pick<Katalogrecept, 'ingredienser'>): { innehaller: Matallergen[]; okanda: number } {
   const delar = kostdelar(recept)
-  const innehaller = ALLERGENER.map((a) => a.nyckel).filter((a) => delar.some((d) => d?.allergener?.includes(a)))
+  const finns = new Set<Matallergen>(delar.flatMap((d) => [...(d?.allergener ?? []), ...(d?.fler_allergener ?? [])]))
+  const innehaller = MATALLERGENER.map((a) => a.nyckel).filter((a) => finns.has(a))
   return { innehaller, okanda: delar.filter((d) => d === null || d.allergener === null).length }
 }
 
