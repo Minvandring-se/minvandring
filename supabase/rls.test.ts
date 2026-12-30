@@ -209,6 +209,8 @@ describe('funktionerna i public', () => {
     'public.kor_fellista()',
     'public.koppling_minns_saken()',
     'public.hund_rostar_inte()',
+    'public.notis_omrostning()',
+    'public.notis_omrostning_bort()',
   ]
   const forInloggade = [
     'public.ar_medlem(uuid)',
@@ -6703,6 +6705,59 @@ describe('omröstningar i turen', () => {
       { namn: 'Padjelanta', kommentar: 'Stugor hela vägen' },
     ])
     for (const vem of [RITA, SVEN]) await forvantaFel(skapa(vem, 'plats', PLATSER))
+  })
+
+  it('alla andra med konto i turen, även en läsare, får en notis utan mejl, som försvinner med omröstningen', async () => {
+    const id = await skapa(PER, 'plats', PLATSER, 'Stuga eller tält?')
+    const om = async () =>
+      (await db.query<{ user_id: string }>('select user_id, typ, text, lank, fran_user_id, mejl from public.notiser where nyckel = $1 order by user_id', [`omrostning:${id}`])).rows
+    const namn = (await db.query<{ namn: string }>('select public.profilnamn($1) as namn', [PER])).rows[0].namn
+    const notis = { typ: 'omrostning', text: `${namn} vill att ni röstar i Rösttur: Stuga eller tält?`, lank: `/tur/${tur}#omrostningar`, fran_user_id: PER, mejl: null }
+    expect(await om()).toEqual([OLGA, RITA].map((user_id) => ({ user_id, ...notis })))
+    // Bara mottagaren själv ser den.
+    expect((await som(RITA, (tx) => tx.query('select 1 from public.notiser where nyckel = $1', [`omrostning:${id}`]))).rows).toHaveLength(1)
+    expect((await som(SVEN, (tx) => tx.query('select 1 from public.notiser where nyckel = $1', [`omrostning:${id}`]))).rows).toHaveLength(0)
+    // En annan omröstning samma dag ger en egen notis, och de påverkar inte varandra.
+    const annan = await skapa(PER, 'plats', PLATSER)
+    await som(OLGA, (tx) => tx.query('delete from public.omrostningar where id = $1', [annan]))
+    expect(await om()).toHaveLength(2)
+    await som(OLGA, (tx) => tx.query('delete from public.omrostningar where id = $1', [id]))
+    expect(await om()).toHaveLength(0)
+  })
+
+  it('högst fem notiser per dygn från samma person, i alla turer tillsammans, och omröstningen skapas ändå', async () => {
+    await db.query(`delete from public.notiser where typ = 'omrostning'`)
+    const antal = async () => (await db.query(`select 1 from public.notiser where typ = 'omrostning' and user_id = $1`, [RITA])).rows.length
+    const andra = await skapaTur(OLGA, 'A'.repeat(80))
+    const kod = await kodFor(andra)
+    await som(RITA, (tx) => tx.query('select public.ga_med($1)', [kod]))
+    for (let i = 0; i < 3; i++) await skapa(OLGA, 'plats', PLATSER, `Fråga ${i}`)
+    // Långa namn och frågor ryms.
+    for (let i = 0; i < 3; i++) expect(await skapa(OLGA, 'plats', PLATSER, 'f'.repeat(120), andra)).toBeTruthy()
+    expect(await antal()).toBe(5)
+    // En annan person når fram, och nästa dygn också samma person.
+    await skapa(PER, 'plats', PLATSER)
+    expect(await antal()).toBe(6)
+    await db.query(`update public.notiser set skapad = now() - interval '25 hours' where typ = 'omrostning'`)
+    await skapa(OLGA, 'plats', PLATSER)
+    expect(await antal()).toBe(7)
+    // Den som tas bort ur turen förlorar notiserna om den och får inga nya.
+    await som(OLGA, (tx) => tx.query('delete from public.deltagare where tur_id = $1 and user_id = $2', [andra, RITA]))
+    await skapa(OLGA, 'plats', PLATSER, 'Efteråt', andra)
+    expect((await db.query('select 1 from public.notiser where tur_id = $1 and user_id = $2', [andra, RITA])).rows).toHaveLength(0)
+  })
+
+  it('en deltagare utan konto och en hund med konto får ingen notis, och turen går att radera med notiser kvar', async () => {
+    const t = await skapaTur(OLGA, 'Med hund')
+    const kod = await kodFor(t)
+    for (const vem of [PER, RITA]) await som(vem, (tx) => tx.query('select public.ga_med($1)', [kod]))
+    await db.query(`update public.deltagare set typ = 'hund' where tur_id = $1 and user_id = $2`, [t, PER])
+    await som(OLGA, (tx) => tx.query(`insert into public.deltagare (tur_id, namn) values ($1, 'Utan konto')`, [t]))
+    await db.query(`delete from public.notiser where typ = 'omrostning'`)
+    await skapa(OLGA, 'plats', PLATSER, 'Vart?', t)
+    expect((await db.query(`select user_id from public.notiser where typ = 'omrostning'`)).rows).toEqual([{ user_id: RITA }])
+    await som(OLGA, (tx) => tx.query('delete from public.turer where id = $1', [t]))
+    expect((await db.query(`select 1 from public.notiser where tur_id = $1`, [t])).rows).toHaveLength(0)
   })
 
   it('stoppar fel antal alternativ, fel sort och ogiltiga datum, och sparar då ingenting', async () => {
