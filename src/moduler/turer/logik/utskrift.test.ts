@@ -138,6 +138,7 @@ describe('matPerDag', () => {
 
   it('skriver bärare och ätare', () => {
     expect(matradText({ namn: 'x', antal: 1, barsAv: 'Anna', allaDelar: false, atare: null })).toBe('Bär: Anna')
+    expect(matradText({ namn: 'Äter hemma', antal: 1, barsAv: null, allaDelar: false, atare: null })).toBe('')
     expect(matradText({ namn: 'x', antal: 1, barsAv: null, allaDelar: false, atare: ['Bo'] })).toBe('Ingen bär än · Äter: Bo')
   })
 

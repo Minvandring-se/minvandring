@@ -6,7 +6,7 @@ import { Initial } from '@/moduler/mat/komponenter/Initial'
 import { Kostkort, Kostvarningar } from '@/moduler/mat/komponenter/Kostvarningar'
 import type { Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
 import { knappStil } from '@/components/ui/knappStil'
-import { ALLA_DELAR, atareFor, formateraKcal, kcalPer100g, orimligPortion, type Naring } from '@/moduler/mat/logik/mat'
+import { ALLA_DELAR, atareFor, atsAnnanstans, formateraKcal, kcalPer100g, orimligPortion, type Naring } from '@/moduler/mat/logik/mat'
 import { atarvisning, atesAv, kortnamn, radkost, varningarForRad } from '@/moduler/mat/logik/matsedel'
 import type { Maltidsrad } from '@/lib/typer'
 import { uppraknade } from '@/lib/texter'
@@ -97,6 +97,8 @@ export function Rattrad({
   const [rad] = rader
   const ratt = uppslag.ratter.get(rad.ratt_id)
   if (!ratt) return null
+  // Det som äts hemma eller ute har inget att bära, köpa eller räkna.
+  const annanstans = atsAnnanstans(ratt)
   const pase = ratt.matprodukt_id ? uppslag.pasar.get(ratt.matprodukt_id) : undefined
   const vilka = atareFor(rad.id, atare, ids)
   const antal = vilka.length * rader.length
@@ -144,10 +146,10 @@ export function Rattrad({
     <span className="sr-only">
       {personer.length > 1 && `, ${atesAv(vilka, ids, namnFor)}, ${antal} ${antal === 1 ? 'portion' : 'portioner'}`}
       {nedtonad && visa && `, äts inte av ${namnFor(visa)}`}
-      {rad.alla_delar ? ', var och en bär sin del' : barare ? `, ${barare} bär` : ', ingen bär än'}
+      {annanstans ? '' : rad.alla_delar ? ', var och en bär sin del' : barare ? `, ${barare} bär` : ', ingen bär än'}
     </span>
   )
-  const bararen = (
+  const bararen = !annanstans && (
     <span className={cn('flex shrink-0', nedtonad && 'grayscale')}>
       <Barare barare={rad.alla_delar ? [ALLA_DELAR] : rad.bars_av ? [rad.bars_av] : []} namnFor={namnFor} farger={farger} storlek="stor" />
     </span>
@@ -189,8 +191,8 @@ export function Rattrad({
           <Kostvarningar varningar={varningar} />
           {portion && orimligPortion(portion) && <p className="text-sm font-medium text-accent-strong">Ovanligt stor portion. Kontrollera mängderna.</p>}
           <Vemrad etikett="Äter" varde={aterText} onAndra={kanAndra ? () => onVem(rader) : undefined} andraEtikett={`vem som äter ${ratt.namn}`} />
-          <Vemrad etikett="Bär" varde={barare ?? 'Ingen bär än'} initial={initial} onAndra={kanAndra ? () => onVem(rader) : undefined} andraEtikett={`vem som bär ${ratt.namn}`} />
-          <details className="group text-sm">
+          {!annanstans && <Vemrad etikett="Bär" varde={barare ?? 'Ingen bär än'} initial={initial} onAndra={kanAndra ? () => onVem(rader) : undefined} andraEtikett={`vem som bär ${ratt.namn}`} />}
+          {!annanstans && <details className="group text-sm">
             <summary className="flex min-h-11 cursor-pointer items-center gap-1.5 rounded-knapp text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
               <ChevronDown className="size-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden />
               Detaljer
@@ -203,8 +205,8 @@ export function Rattrad({
               {per100 !== null && <p>{per100} kcal per 100 g</p>}
               {ingredienser.length > 0 && <p className="break-words">Ingredienser: {ingredienser.join(', ')}</p>}
             </div>
-          </details>
-          {kanAndra && !pase && onAndraRatt && (
+          </details>}
+          {kanAndra && !pase && !annanstans && onAndraRatt && (
             <button type="button" onClick={() => onAndraRatt(rader)} className={cn(knappStil({ variant: 'outline' }), 'mr-2 px-3')}>
               {ingredienser.length > 0 ? <Pencil className="size-4" aria-hidden /> : <Plus className="size-4 text-hjortron-ikon" aria-hidden />}
               {ingredienser.length > 0 ? 'Ändra rätten' : 'Lägg till ingredienser'}

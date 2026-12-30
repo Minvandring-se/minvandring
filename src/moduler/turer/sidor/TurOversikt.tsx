@@ -18,12 +18,13 @@ import { etappdagar, etappsumma } from '@/moduler/turer/logik/etapper'
 import { lage as turlage, lokaltDatum } from '@/moduler/turer/logik/turlista'
 import { minaKvar } from '@/moduler/turer/logik/uppgifter'
 import { arPackvecka, nastaSteg } from '@/moduler/turer/logik/nastaSteg'
-import { DinVikt, GemensamUtrustning, MatPerDag, ViktPerPerson } from '@/moduler/turer/komponenter/OversiktSiffror'
+import { MatPerDag } from '@/moduler/turer/komponenter/MatPerDag'
+import { DinVikt, GemensamUtrustning, ViktPerPerson } from '@/moduler/turer/komponenter/OversiktSiffror'
 import { KomIhagIOversikten } from '@/moduler/turer/komponenter/KomIhagIOversikten'
 import { useTur } from '@/moduler/turer/komponenter/turKontext'
 import { KopieraTur } from '@/moduler/turer/komponenter/KopieraTur'
 import { Button } from '@/components/ui/button'
-import { useMatplan, matviktPerDeltagare, dagssummor, matdagar, matstatus } from '@/moduler/mat'
+import { useMatplan, matIOversikten, matviktPerDeltagare, matdagar, matstatus } from '@/moduler/mat'
 import { packat, privataVikter, statusKarta, useAlltidMed, useAlltidMedITur, usePacklista, utanBarare, type Matbord } from '@/moduler/packning'
 import { useProfilbilder } from '@/moduler/konto'
 import { gemensamUtrustning, viktPerDeltagare } from '@/moduler/turer/logik/oversikt'
@@ -43,7 +44,7 @@ function Del({ ordning, children }: { ordning: string; children: ReactNode }) {
 }
 
 /**
- * Turens översikt: Nästa steg överst, sedan deltagarna, Kom ihåg, omröstningarna, Att göra, etapperna, vikten (din, per
+ * Turens översikt: Nästa steg överst, sedan deltagarna, Kom ihåg, omröstningarna, Att göra, etapperna (när de inte syns på kartan), vikten (din, per
  * person och den gemensamma utrustningen) och maten per dag. Bara turens egna uppgifter, inga exempel. Det som kommer
  * står samlat längst ner under Det här kommer. En kolumn upp till xl, sedan två staplar.
  */
@@ -116,7 +117,7 @@ export function TurOversikt() {
             <EtapperIOversikten tur={tur} kanAndra={kanAndra(minRoll)} etapper={siffror.etapper} />
           </Del>
           <Del ordning="order-7">
-            <MatPerDag turId={tur.id} lage={siffror.mat} />
+            <MatPerDag turId={tur.id} avresa={tur.avresa} lage={siffror.mat} />
           </Del>
           <Del ordning="order-9">
             <GemensamUtrustning turId={tur.id} lage={siffror.gemensam} namnFor={siffror.namnFor} />
@@ -194,6 +195,10 @@ function useSiffror() {
       if (alltidMed.lage.lage !== 'klar' || alltidMedITur.lage.lage !== 'klar') return lista
       return { packat: lista.packat + alltidMedITur.lage.data.packade.size, totalt: lista.totalt + alltidMed.lage.data.length }
     }
+    const personIds = personer.map((d) => d.id)
+    // Samma räkning som på fliken Mat: en måltid är planerad när alla som deltar har mat i den.
+    const plan = mat.lage.lage === 'klar' ? mat.lage.plan : null
+    const matlaget = plan && dagar.length > 0 ? matstatus(dagar, plan.maltider.filter((m) => plan.ratter.some((r) => r.id === m.ratt_id)), { atare: plan.atare, personer: personIds }) : null
     const steg = laddar
       ? null
       : nastaSteg({
@@ -212,7 +217,7 @@ function useSiffror() {
               : null,
           packrader: pack.lage.lage === 'klar' ? pack.lage.lista.rader.length : null,
           utanBarare: pack.lage.lage === 'klar' ? utanBarare(pack.lage.lista.rader).map((r) => r.namn) : null,
-          mat: mat.lage.lage === 'klar' && dagar.length > 0 ? matstatus(dagar, mat.lage.plan.maltider.filter((m) => mat.lage.lage === 'klar' && mat.lage.plan.ratter.some((r) => r.id === m.ratt_id))) : null,
+          mat: matlaget,
           minaUppgifter: uppgifter.lage.lage === 'klar' ? minaKvar(uppgifter.lage.uppgifter, mittDeltagarId) : 0,
           dagarKvar: tur.avresa ? dagarFran(idag, tur.avresa) : null,
           packning: minPackning(),
@@ -221,8 +226,8 @@ function useSiffror() {
     const namnFor = (id: string) => namn.get(id)
     const packfel = { lage: 'fel' as const, laddaOm: () => void pack.laddaOm() }
     const matlage =
-      mat.lage.lage === 'klar'
-        ? { lage: 'klar' as const, data: dagssummor(mat.lage.plan, dagar, deltagare.filter((d) => d.typ === 'person').map((d) => d.id)) }
+      plan
+        ? { lage: 'klar' as const, data: { rader: matIOversikten(plan, dagar, personIds), status: matlaget ?? matstatus(dagar, []) } }
         : mat.lage.lage === 'fel'
           ? { lage: 'fel' as const, laddaOm: () => void mat.laddaOm() }
           : { lage: 'laddar' as const }

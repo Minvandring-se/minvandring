@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight } from 'lucide-react'
+import { ChevronDown, ChevronRight, CopyPlus } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import type { Statusdel, Statusmal } from '@/moduler/mat/logik/matsedel'
@@ -21,12 +21,15 @@ export function Statusrad({
   delar,
   packning,
   planerade,
+  forslag = null,
   onMal,
 }: {
   delar: readonly Statusdel[]
   packning: string
   /** Måltider planerade, eller null medan det räknas. */
   planerade: Matstatus | null
+  /** Något som sparar tid, till exempel att kopiera en färdig dag. Står sist med en hjortronfärgad ikon. */
+  forslag?: { text: string; onValj: () => void } | null
   onMal: (mal: Statusmal) => void
 }) {
   const [alla, setAlla] = useState(false)
@@ -76,6 +79,12 @@ export function Statusrad({
             </li>
           )}
         </ul>
+      )}
+      {forslag && (
+        <button type="button" className={cn(knapp, 'font-medium')} onClick={forslag.onValj}>
+          <CopyPlus className="size-4 shrink-0 text-hjortron-ikon" aria-hidden />
+          {forslag.text}
+        </button>
       )}
     </div>
   )

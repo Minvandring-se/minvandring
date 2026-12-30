@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, ChevronRight, Undo2 } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, CopyPlus, Undo2 } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Maltidskolumn, type Maltidsatgarder } from '@/moduler/mat/komponenter/Maltidskolumn'
 import type { Matsedelsdata } from '@/moduler/mat/komponenter/Maltidsruta'
@@ -58,6 +58,7 @@ export function Dagvy({
   onUtfall,
   fot,
   band,
+  onKopiera,
   energi = null,
   meddelande = '',
   aterfokus,
@@ -80,6 +81,8 @@ export function Dagvy({
   fot?: ReactNode
   /** Hela turen som ett smalt band under måltiderna, på vandringsdagarna. */
   band?: ReactNode
+  /** Kopierar dagen till fler dagar. null när det inte finns något att kopiera eller ingen dag att kopiera till. */
+  onKopiera?: (() => void) | null
   /** Energin per person för dagen, i snitt. minst när någon rätt saknar energi. */
   energi?: { kcal: number; minst: boolean } | null
   /** Läses upp av skärmläsare, till exempel att en rätt togs bort. */
@@ -216,6 +219,14 @@ export function Dagvy({
           />
         ))}
       </div>
+      {onKopiera && (
+        <div>
+          <Button variant="outline" onClick={onKopiera}>
+            <CopyPlus className="size-4 text-hjortron-ikon" aria-hidden />
+            Samma mat på fler dagar
+          </Button>
+        </div>
+      )}
       {!dag.reserv && band}
       </div>
     </Panel>

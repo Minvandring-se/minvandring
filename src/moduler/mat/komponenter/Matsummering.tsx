@@ -45,8 +45,7 @@ export function Matsummering({
       <summary className="flex min-h-14 cursor-pointer items-center gap-3 rounded-ruta px-4 py-3 transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-5 [&::-webkit-details-marker]:hidden">
         <span className="shrink-0 text-base font-semibold">Summering</span>
         <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
-          {summering.ofullstandig ? 'minst ' : ''}
-          {formateraKcal(snittKcal)} per person och dag
+          {snittKcal > 0 ? `${summering.ofullstandig || summering.helaDagar === 0 ? 'minst ' : ''}${formateraKcal(snittKcal)} per person och dag` : 'Ingen energi än'}
         </span>
         <ChevronDown className="size-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
       </summary>
@@ -54,7 +53,7 @@ export function Matsummering({
       <Nyckeltal
         tvaKolumnerIMobil
         varden={[
-          { etikett: 'Energi per person och dag', varde: `${summering.ofullstandig ? 'minst ' : ''}${formateraKcal(snittKcal)}` },
+          { etikett: 'Energi per person och dag', varde: `${summering.ofullstandig || summering.helaDagar === 0 ? 'minst ' : ''}${formateraKcal(snittKcal)}` },
           {
             etikett: 'Minst energi en dag',
             varde: (
@@ -72,6 +71,13 @@ export function Matsummering({
           { etikett: 'Matvikt', varde: formateraVikt(totaltG) },
         ]}
       />
+      {snittKcal > 0 && (
+        <p className="text-sm text-muted-foreground">
+          {summering.helaDagar > 0
+            ? `Energi och protein räknas på ${summering.helaDagar === 1 ? 'den dag' : `de ${summering.helaDagar} dagar`} som har både frukost, lunch och middag.`
+            : 'Ingen dag har både frukost, lunch och middag än, så siffrorna är låga.'}
+        </p>
+      )}
       {turtext && <p className="text-sm text-muted-foreground first-letter:uppercase">{turtext}. {SNACKS_OCH_FIKA} räknas inte på någon dag.</p>}
       {saknadeMaltider > 0 && (
         <p className="font-medium text-accent-strong">

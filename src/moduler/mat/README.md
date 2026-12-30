@@ -22,6 +22,12 @@ Alla delar (`maltider.alla_delar`, `ALLA_DELAR` och `barandelar` i `logik/mat.ts
 
 ## Det viktigaste
 
+- `logik/kopieraDag.ts` och `komponenter/KopieraDag.tsx`: Samma mat på fler dagar. Bara tomma måltider fylls i, med samma bärare och ätare, och `laggInKopierade` lägger in allt på en gång. Nås från dagvyn, dagen i mobil och ett förslag i statusraden när en dag är färdig.
+- Äter hemma och Äter ute (`ATS_ANNANSTANS` och `atsAnnanstans` i `logik/mat.ts`): en egen rätt med just det namnet och utan ingredienser. Måltiden räknas som planerad men har ingen bärare, saknar aldrig vikt eller energi, kopieras inte med dagen, och dagen räknas inte som hel i energisnittet.
+- Energisnittet (`matsummering`) räknas på dagar med både frukost, lunch och middag när det finns någon.
+- En dag utan någon rätt (`tomDag`) är inte påbörjad: rutorna är lägre och neutrala. Det som saknas i en påbörjad dag står i rost.
+- `logik/matIOversikten.ts`: raderna i Mat per dag på turens översikt, som ritas i `turer/komponenter/MatPerDag.tsx`.
+
 - `logik/mat.ts`: måltiderna, matdagarna (`matdagar`), dagssummorna (`dagssummor`) och `matstatus`.
 - Lägg till (`komponenter/LaggTill.tsx`): fältet Vad blir det? med förslag (`forslag` och `forslagUtanSok` i `logik/laggtill.ts`), där det man har skrivit alltid står först som en egen rätt. Steg 2 har Vem äter och Vem bär (`VemAterOchBar`, samma som i `RadPanel`), Samma på fler dagar (`FleraDagar`) och ingredienser för en ny egen rätt. `LaggTillRatt` sparar dag för dag, och dubblettfrågan gäller bara samma måltid (`dubbletterPaDagar`). Påslistan med kostfilter för sidan Skafferi ligger i `komponenter/Pasar.tsx`.
 - Ny och ändrad egen rätt: `Ingredienslista` (en rad per ingrediens med sökfält, mängd och enhet, och näringen under) i steg 2 i Lägg till, i `RattPanel` (Ändra rätten, från pennan i Lägg till och från Lägg till ingredienser eller Ändra rätten i dagvyn via `AndraRatt`) och i receptformuläret (`EgenRattFormular`). Mängderna skrivs för dem som äter och sparas per portion (`tolkaRattformular` och `raderTillFalt` med portioner, avrundning i `avrundadMangd`).

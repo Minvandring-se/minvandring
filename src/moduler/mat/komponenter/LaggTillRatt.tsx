@@ -5,7 +5,7 @@ import { laggIMaltid, radForNyRatt, rattForPase, sattAtare, sattBarare, sparaEge
 import { sparaRecept, useRecept } from '@/moduler/mat/hookar/useRecept'
 import type { Behov } from '@/moduler/mat/logik/kost'
 import type { Forslag } from '@/moduler/mat/logik/laggtill'
-import { dubblettText, dubbletterPaDagar, maltidsord, type Matdag as Dag, type Naring, type TolkadIngrediens } from '@/moduler/mat/logik/mat'
+import { atsAnnanstans, dubblettText, HUVUDMALTIDER, dubbletterPaDagar, maltidsord, type Matdag as Dag, type Naring, type TolkadIngrediens } from '@/moduler/mat/logik/mat'
 import { kortDatum } from '@/moduler/mat/logik/matsedel'
 import { receptbesked, receptMedNamn, receptTillRader, valForRecept } from '@/moduler/mat/logik/recept'
 import { receptPerPortion } from '@/moduler/mat/logik/receptkatalog'
@@ -84,13 +84,17 @@ export function LaggTillRatt({
         return v.typ === 'befintlig' ? v.rattId : null
       }
       case 'fritext':
+        // Äter hemma och Äter ute är samma rätt i hela turen.
+        return atsAnnanstans({ namn: f.namn, matprodukt_id: null }) ? (plan.ratter.find((r) => atsAnnanstans(r) && r.namn.toLowerCase() === f.namn.toLowerCase())?.id ?? null) : null
       case 'butik':
         // En butiksvara jämförs med turens rätter när mängden är känd, i laggTill.
         return null
     }
   }
 
-  async function laggTill(f: Forslag, vem: Vem, valda: readonly number[], rader: TolkadIngrediens[]): Promise<boolean> {
+  async function laggTill(f: Forslag, valdaVem: Vem, valda: readonly number[], rader: TolkadIngrediens[]): Promise<boolean> {
+    // Det som äts hemma eller ute har ingen bärare.
+    const vem = f.typ === 'fritext' && atsAnnanstans({ namn: f.namn, matprodukt_id: null }) ? { ...valdaVem, barsAv: null } : valdaVem
     let besked: string | null = null
     // Rader vars bärare inte kunde sättas direkt, för att spara_egen_ratt skapade dem.
     const utanBarare: string[] = []
@@ -170,6 +174,11 @@ export function LaggTillRatt({
         return id ? dubblettText(dubbletterPaDagar(plan.maltider, dagar, id, maltid, valda)) : null
       }}
       onLaggTill={laggTill}
+      onAnnanstans={
+        HUVUDMALTIDER.includes(maltid) && !valjer.dag.reserv && !plan.maltider.some((m) => m.dag === valjer.dag.dag && m.maltid === maltid)
+          ? (namn) => laggTill({ typ: 'fritext', nyckel: 'fritext', namn }, { barsAv: null, atare: [] }, [valjer.dag.dag], [])
+          : undefined
+      }
       onSparaRatt={async (rattId, namn, rader) => {
         const id = await sparaEgenRatt(tur.id, rattId, namn, rader)
         if (id) await laddaOm()

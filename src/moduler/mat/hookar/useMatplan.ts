@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useHamtad } from '@/hooks/useHamtad'
 import { barkolumner, bararval, dagIDatabasen, iHelaTuren, ingredienserTillDatabasen, paDagar, pasnamn, turkolumner, turlage, type TolkadIngrediens, type Turlage } from '@/moduler/mat/logik/mat'
+import type { Kopierad } from '@/moduler/mat/logik/kopieraDag'
 import { supabase } from '@/lib/supabase'
 import { laddaVanligaIngredienser } from '@/moduler/mat/hookar/useVanligaIngredienser'
 import { vanligMedNamn } from '@/moduler/mat/logik/vanligaIngredienser'
@@ -245,6 +246,29 @@ export async function sattAtare(turId: string, maltidIds: readonly string[], ata
   if (atare.length === 0) return true
   const rader = maltidIds.flatMap((maltid_id) => atare.map((deltagare_id) => ({ tur_id: turId, maltid_id, deltagare_id })))
   const { error } = await supabase.from('maltid_atare').insert(rader)
+  return !error
+}
+
+/**
+ * Lägger in raderna från en kopierad dag (kopieradDag), alla på en gång. Går ätarna inte att spara tas raderna bort
+ * igen, så att ingen får mat som inte var tänkt för hen.
+ */
+export async function laggInKopierade(turId: string, rader: readonly Kopierad[]): Promise<boolean> {
+  if (!supabase || rader.length === 0) return false
+  const { error } = await supabase.from('maltider').insert(rader.map(({ atare: _a, dag, ...r }) => ({ ...r, tur_id: turId, ...dagIDatabasen(dag) })))
+  if (error) return false
+  const atare = rader.flatMap((r) => r.atare.map((deltagare_id) => ({ tur_id: turId, maltid_id: r.id, deltagare_id })))
+  if (atare.length === 0) return true
+  const svar = await supabase.from('maltid_atare').insert(atare)
+  if (!svar.error) return true
+  await taBortRader(rader.map((r) => r.id))
+  return false
+}
+
+/** Tar bort flera rader ur måltiderna, för Ångra efter en kopierad dag. Rader som redan är borta räknas som klara. */
+export async function taBortRader(ids: readonly string[]): Promise<boolean> {
+  if (!supabase) return false
+  const { error } = await supabase.from('maltider').delete().in('id', ids)
   return !error
 }
 

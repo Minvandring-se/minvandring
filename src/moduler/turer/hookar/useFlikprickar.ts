@@ -14,18 +14,20 @@ import type { DeltagareRad, Etapp, Tur } from '@/lib/typer'
 /** Det som stegen räknas på, hämtat utan realtid och bara med de kolumner som behövs. null när något inte gick att hämta. */
 async function hamta(turId: string, mittId: string | null, packvecka: boolean) {
   if (!supabase) return null
-  const [etapper, packrader, maltider, uppgifter, packning] = await Promise.all([
+  const [etapper, packrader, maltider, atare, uppgifter, packning] = await Promise.all([
     supabase.from('etapper').select('id, tur_id, dag, fran, till, km, natt, boende, bokad, notering').eq('tur_id', turId),
     supabase.from('packrader').select('id, namn, gemensam, med, alla, bars_av').eq('tur_id', turId),
-    supabase.from('maltider').select('dag, reservdag, maltid').eq('tur_id', turId),
+    supabase.from('maltider').select('id, dag, reservdag, maltid').eq('tur_id', turId),
+    supabase.from('maltid_atare').select('maltid_id, deltagare_id').eq('tur_id', turId),
     supabase.from('uppgifter').select('ansvarig, klar').eq('tur_id', turId),
     packvecka && mittId ? hamtaBockar(turId, mittId) : null,
   ])
-  if (etapper.error || packrader.error || maltider.error || uppgifter.error) return null
+  if (etapper.error || packrader.error || maltider.error || atare.error || uppgifter.error) return null
   return {
     etapper: (etapper.data as Omit<Etapp, 'linje' | 'led'>[]).map((e): Etapp => ({ ...e, linje: null, led: null })),
     packrader: packrader.data as { id: string; namn: string; gemensam: boolean; med: boolean; alla: boolean; bars_av: string | null }[],
-    maltider: paDagar(maltider.data as { dag: number | null; reservdag: boolean; maltid: string }[]),
+    maltider: paDagar(maltider.data as { id: string; dag: number | null; reservdag: boolean; maltid: string }[]),
+    atare: atare.data as { maltid_id: string; deltagare_id: string }[],
     uppgifter: uppgifter.data as { ansvarig: string | null; klar: boolean }[],
     packning,
   }
@@ -79,7 +81,7 @@ export function useFlikprickar(tur: Tur, deltagare: readonly DeltagareRad[], min
     etapper: { antal: etapper.planerade, obokadeNatter: etapper.obokade.length },
     packrader: data.packrader.length,
     utanBarare: utanBarare(data.packrader).map((r) => r.namn),
-    mat: dagar.length > 0 ? matstatus(dagar, data.maltider) : null,
+    mat: dagar.length > 0 ? matstatus(dagar, data.maltider, { atare: data.atare, personer: personer.map((d) => d.id) }) : null,
     minaUppgifter: minaKvar(data.uppgifter, mittId),
     dagarKvar: tur.avresa ? dagarFran(idag, tur.avresa) : null,
     packning: lista && data.packning ? { packat: lista.packat + data.packning.egna.packat, totalt: lista.totalt + data.packning.egna.totalt } : null,

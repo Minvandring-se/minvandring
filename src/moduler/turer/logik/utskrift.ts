@@ -1,5 +1,5 @@
 // Turen som utskrift eller PDF: en daterad kopia av etapperna, maten per dag, vem som bär vad och packlistan.
-import { kostrad, MALTIDER, svensktNamn, type Kostrad } from '@/moduler/mat'
+import { atsAnnanstans, kostrad, MALTIDER, svensktNamn, type Kostrad } from '@/moduler/mat'
 import { vikterSaknas, type Startvikt } from '@/moduler/packning'
 import { formateraVikt } from '@/lib/viktformat'
 import { dagensDatum, MANADER } from '@/lib/datum'
@@ -156,7 +156,8 @@ export function matPerDag(
 
 /** "Bär: Anna · Äter: Anna, Bo", "Var och en bär sin del" eller "Ingen bär än". Ätarna står bara med när inte alla äter. */
 export function matradText(r: Matrad): string {
-  const delar = [r.allaDelar ? 'Var och en bär sin del' : r.barsAv ? `Bär: ${r.barsAv}` : 'Ingen bär än']
+  // Det som äts hemma eller ute har inget att bära.
+  const delar = atsAnnanstans({ namn: r.namn, matprodukt_id: null }) ? [] : [r.allaDelar ? 'Var och en bär sin del' : r.barsAv ? `Bär: ${r.barsAv}` : 'Ingen bär än']
   if (r.atare) delar.push(`Äter: ${r.atare.join(', ')}`)
   return delar.join(' · ')
 }

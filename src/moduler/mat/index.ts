@@ -45,8 +45,12 @@ export { KostbehovRad } from './komponenter/KostbehovRad'
 // Används av jamfor.
 export { monsterForDatabasen } from './logik/livsmedel'
 // Används av jamfor, packning, start, turer.
-export { dagssummor, ensamAtareText, formateraKcal, harReservmat, HUVUDMALTIDER, inkopsadress, kcalPer100g, MALTIDER, maltidsAdress, maltidsord, matdagar, maltiderUtanforTuren, matstatus, paDagar, pasnamn, svensktNamn } from './logik/mat'
+export { atsAnnanstans, dagssummor, ensamAtareText, formateraKcal, harReservmat, HUVUDMALTIDER, inkopsadress, kcalPer100g, MALTIDER, maltidsAdress, maltidsord, matdagar, maltiderUtanforTuren, matstatus, paDagar, pasnamn, svensktNamn } from './logik/mat'
 export type { Dagssumma, Matstatus } from './logik/mat'
+// Används av turer (översikten).
+export { dagspann, matIOversikten } from './logik/matIOversikten'
+export type { Oversiktsmaltid, Oversiktsrad } from './logik/matIOversikten'
+export { kortDatum } from './logik/matsedel'
 // Används av jamfor.
 export { allergentext } from './logik/matkatalog'
 // Används av jamfor.

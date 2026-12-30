@@ -43,6 +43,7 @@ export function Matsedel({
   energi,
   helaTuren,
   turband,
+  onKopiera,
 }: {
   dagar: readonly Matdag[]
   data: Matsedelsdata
@@ -61,6 +62,8 @@ export function Matsedel({
   helaTuren?: (utanRubrik: boolean) => ReactNode
   /** Hela turen som bandet under dagens måltider, i dagvyn och i mobil. */
   turband?: Turband
+  /** Öppnar valet att kopiera dagen till fler dagar, eller null när det inte går. */
+  onKopiera?: (dag: Matdag) => (() => void) | null
 }) {
   const dator = useMinBredd(64)
   const [sok, setSok] = useSearchParams()
@@ -171,6 +174,7 @@ export function Matsedel({
             onOppna={(d, maltid) => oppnaDag(rutnyckel(d.dag, maltid))}
             onSnabbLagg={(d, maltid) => atgarder.onLaggTill(d, maltid)}
             band={band}
+            onKopiera={onKopiera?.(valdDag)}
           />
         </div>
         {blad && (
@@ -279,6 +283,7 @@ export function Matsedel({
               />
             )
           }
+          onKopiera={onKopiera?.(oppen.dag)}
           energi={energi(oppen.dag)}
           meddelande={meddelande}
           aterfokus={aterfokus}
