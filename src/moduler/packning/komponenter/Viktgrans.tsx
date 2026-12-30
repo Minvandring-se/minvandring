@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
+import { Framsteg } from '@/components/ui/framsteg'
 import { Input } from '@/components/ui/input'
 import type { Personvikt } from '@/moduler/packning/komponenter/ViktPanel'
 import { granstext, gransText, overGrans, tolkaGrans } from '@/moduler/packning/logik/viktgrans'
@@ -23,7 +24,7 @@ export function Viktgrans({ person, ofullstandig, onSatt }: { person: Personvikt
     const ok = await onSatt!(person.id, kg)
     setSparar(false)
     if (ok) setText(null)
-    else setFel('Det gick inte att spara gränsen. Kontrollera uppkopplingen och försök igen.')
+    else setFel('Det gick inte att spara maxvikten. Kontrollera uppkopplingen och försök igen.')
   }
 
   function spara(e: FormEvent) {
@@ -44,7 +45,7 @@ export function Viktgrans({ person, ofullstandig, onSatt }: { person: Personvikt
           <span>kg</span>
         </div>
         <p id={`${id}-hjalp`} className="text-sm text-muted-foreground">
-          Jämförs med startvikten, alltså utan vatten. Alla i turen ser gränsen.
+          Jämförs med startvikten, alltså utan vatten. Alla i turen ser maxvikten.
         </p>
         {fel && (
           <p role="alert" className="text-sm text-destructive">
@@ -57,7 +58,7 @@ export function Viktgrans({ person, ofullstandig, onSatt }: { person: Personvikt
           </Button>
           {grans !== null && (
             <Button variant="outline" disabled={sparar} onClick={() => void satt(null)}>
-              Ta bort gränsen
+              Ta bort maxvikten
             </Button>
           )}
           <Button
@@ -74,23 +75,33 @@ export function Viktgrans({ person, ofullstandig, onSatt }: { person: Personvikt
       </form>
     )
 
-  if (grans === null && !kanSatta) return null
-  const status = grans === null ? null : granstext(person.vikt.start, grans, person.jag ? 'din' : 'sin', ofullstandig)
-  return (
-    <div className="flex min-h-11 items-center justify-between gap-3">
-      {status === null ? (
-        <p className="min-w-0 text-sm text-muted-foreground">Appen kan säga till när ryggsäcken blir för tung.</p>
-      ) : (
-        <p className="min-w-0">
-          <span className={cn('block', overGrans(person.vikt.start, grans) > 0 && 'font-medium text-accent-strong')}>{status.charAt(0).toUpperCase() + status.slice(1)}</span>
-          <span className="block text-sm text-muted-foreground">Gränsen är {gransText(grans!)} kg</span>
+  if (grans === null)
+    return kanSatta ? (
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1">
+        <p className="min-w-0 flex-1 basis-44">
+          <span className="block font-medium">{person.jag ? 'Hur mycket vill du bära?' : 'Maxvikt'}</span>
+          <span className="block text-sm text-muted-foreground">Appen säger till när ryggsäcken blir för tung.</span>
         </p>
-      )}
-      {kanSatta && (
-        <Button variant="ghost" className="-mr-2 shrink-0 text-primary" onClick={() => setText(grans === null ? '' : gransText(grans))}>
-          {grans === null ? 'Sätt en gräns' : 'Ändra'}
+        <Button variant="outline" className="shrink-0" onClick={() => setText('')}>
+          Sätt maxvikt
         </Button>
-      )}
+      </div>
+    ) : null
+
+  const start = person.vikt.start
+  const over = overGrans(start, grans) > 0
+  return (
+    <div className="space-y-1 pb-1">
+      <div className="flex min-h-11 items-center justify-between gap-3">
+        <p className="min-w-0 font-medium">Maxvikt {gransText(grans)} kg</p>
+        {kanSatta && (
+          <Button variant="ghost" className="-mr-2 shrink-0 text-primary" onClick={() => setText(gransText(grans))}>
+            Ändra
+          </Button>
+        )}
+      </div>
+      <Framsteg varde={start / (grans * 1000)} etikett={`Startvikten av maxvikten${person.jag ? '' : ` för ${person.namn}`}`} fargKlass={over ? 'bg-accent' : undefined} />
+      <p className={cn('text-sm first-letter:uppercase', over ? 'font-medium text-accent-strong' : 'text-muted-foreground')}>{granstext(start, grans, person.jag ? 'din' : 'sin', ofullstandig)}</p>
     </div>
   )
 }

@@ -8,7 +8,7 @@ import { Nyckeltal } from '@/components/ui/nyckeltal'
 import { useSyns } from '@/hooks/useSyns'
 import { Sektion } from '@/components/ui/sektion'
 import { formateraVikt, kategoriFor } from '@/moduler/utrustning'
-import { overGrans, vikterSaknas, viktMedLuckor } from '@/moduler/packning'
+import { granstext, overGrans, vikterSaknas, viktMedLuckor } from '@/moduler/packning'
 import { type Deltagarvikt, type GemensamSak } from '@/moduler/turer/logik/oversikt'
 import { packningsAdress } from '@/moduler/turer/logik/turdelar'
 import { cn } from '@/lib/utils'
@@ -41,7 +41,7 @@ function stapeldelar(kategorier: readonly { kategori: string; vikt: number }[]) 
 }
 
 /** Din startvikt överst, basvikten per kategori som en stapel och basvikt, förbrukning och mat som nyckeltal. */
-export function DinVikt({ turId, lage, matnot, className }: Props & { turId: string; lage: Lage<Deltagarvikt | null>; matnot: string | null }) {
+export function DinVikt({ turId, lage, gransKg, matnot, className }: Props & { turId: string; lage: Lage<Deltagarvikt | null>; gransKg: number | null; matnot: string | null }) {
   return (
     <Sektion rubrik="Din vikt" atgard={<Link to={packningsAdress(turId, 'planera')} className={lankKlass}>Packlistan</Link>} className={className}>
       {lage.lage === 'laddar' && <Hamtar text="Hämtar din vikt" />}
@@ -51,13 +51,13 @@ export function DinVikt({ turId, lage, matnot, className }: Props & { turId: str
       ) : lage.data.vikt.start === 0 && !matnot ? (
         <TomtLage kompakt text="Din vikt räknas när du har valt dina egna saker. Börja med det som brukar väga mest." />
       ) : (
-        <DinViktInnehall vikt={lage.data} matnot={matnot} />
+        <DinViktInnehall turId={turId} vikt={lage.data} gransKg={gransKg} matnot={matnot} />
       ))}
     </Sektion>
   )
 }
 
-function DinViktInnehall({ vikt, matnot }: { vikt: Deltagarvikt; matnot: string | null }) {
+function DinViktInnehall({ turId, vikt, gransKg, matnot }: { turId: string; vikt: Deltagarvikt; gransKg: number | null; matnot: string | null }) {
   const delar = stapeldelar(vikt.kategorier)
   const bas = delar.reduce((s, d) => s + d.vikt, 0)
   const [stapel, syns] = useSyns<HTMLDivElement>()
@@ -69,6 +69,15 @@ function DinViktInnehall({ vikt, matnot }: { vikt: Deltagarvikt; matnot: string 
         {vikt.vikt.saknas > 0 && <p className="text-sm font-medium text-accent-strong">{vikterSaknas(vikt.vikt.saknas)}</p>}
         {matnot && <p className="text-sm font-medium text-accent-strong">{matnot}</p>}
         {vikt.vikt.matAndel > 0 && <p className="text-sm text-muted-foreground">Varav din del av maten som ingen bär än, {formateraVikt(vikt.vikt.matAndel)}</p>}
+        {gransKg === null ? (
+          <Link to={packningsAdress(turId, 'planera')} className={cn(lankKlass, 'inline-flex min-h-11 items-center')}>
+            Sätt din maxvikt
+          </Link>
+        ) : (
+          <p className={cn('text-sm first-letter:uppercase', overGrans(vikt.vikt.start, gransKg) > 0 ? 'font-medium text-accent-strong' : 'text-muted-foreground')}>
+            {granstext(vikt.vikt.start, gransKg, 'din', vikt.vikt.saknas > 0 || matnot !== null)}
+          </p>
+        )}
       </div>
       {bas > 0 && (
         <>
@@ -144,7 +153,7 @@ function PersonStaplar({ personer, matnot }: { personer: readonly Personstapel[]
           {p.gransKg != null && overGrans(p.startG, p.gransKg) > 0 && (
             <p className="text-sm font-medium text-accent-strong">
               {matnot || p.saknas > 0 ? 'Minst ' : ''}
-              {formateraVikt(overGrans(p.startG, p.gransKg))} över gränsen på {formateraVikt(p.gransKg * 1000)}
+              {formateraVikt(overGrans(p.startG, p.gransKg))} över maxvikten på {formateraVikt(p.gransKg * 1000)}
             </p>
           )}
         </div>

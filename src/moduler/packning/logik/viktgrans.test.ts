@@ -20,14 +20,14 @@ describe('gränsen mot startvikten', () => {
     expect([overGrans(14000, 14), overGrans(14001, 14), overGrans(15200, 14), overGrans(15200, null), overGrans(15200, undefined)]).toEqual([0, 1, 1200, 0, 0])
   })
   it('säger över, kvar och precis på', () => {
-    expect(granstext(15200, 14, 'din', false)).toBe('1,2 kg över din gräns')
-    expect(granstext(11200, 14, 'sin', false)).toBe('2,8 kg kvar till sin gräns')
-    expect(granstext(14000, 14, 'din', false)).toBe('precis på din gräns')
+    expect(granstext(15200, 14, 'din', false)).toBe('1,2 kg över din maxvikt')
+    expect(granstext(11200, 14, 'sin', false)).toBe('2,8 kg kvar till sin maxvikt')
+    expect(granstext(14000, 14, 'din', false)).toBe('precis på din maxvikt')
   })
   it('lovar inte mer än den vet när vikter saknas', () => {
-    expect(granstext(15200, 14, 'din', true)).toBe('minst 1,2 kg över din gräns')
-    expect(granstext(11200, 14, 'din', true)).toBe('högst 2,8 kg kvar till din gräns')
-    expect(granstext(14000, 14, 'din', true)).toBe('minst på din gräns')
+    expect(granstext(15200, 14, 'din', true)).toBe('minst 1,2 kg över din maxvikt')
+    expect(granstext(11200, 14, 'din', true)).toBe('högst 2,8 kg kvar till din maxvikt')
+    expect(granstext(14000, 14, 'din', true)).toBe('minst på din maxvikt')
   })
 })
 
