@@ -227,6 +227,7 @@ describe('funktionerna i public', () => {
     'public.slapp_ratt(uuid)',
     'public.ta_med_gemensam(uuid, boolean)',
     'public.bocka_uppgift(uuid, boolean)',
+    'public.satt_viktgrans(uuid, numeric)',
     'public.ar_van(uuid)',
     'public.ser_profil(uuid)',
     'public.skicka_vanforfragan(text)',
@@ -517,7 +518,7 @@ describe('ändra deltagare', () => {
     roll: string
     user_id: string | null
     sortering: number
-    max_barvikt_kg: string
+    max_barvikt_kg: string | null
     matandel: string | null
     hundmat_per_dag_g: number | null
   }
@@ -591,6 +592,39 @@ describe('ändra deltagare', () => {
     expect(await rad(platshallare)).toMatchObject({ namn: 'Pichi P', matandel: '0.500' })
   })
 
+  it('ingen gräns för bärvikten finns från början, och den måste vara rimlig', async () => {
+    const id = await skapaTur(A, 'Ny tur utan gräns')
+    const r = await db.query<{ max_barvikt_kg: string | null }>('select max_barvikt_kg from public.deltagare where tur_id = $1', [id])
+    expect(r.rows).toEqual([{ max_barvikt_kg: null }])
+    const satt = (kg: number) => som(A, (tx) => tx.query('select public.satt_viktgrans($1, $2)', [agare, kg]))
+    for (const kg of [0, 0.9, 100.1]) await expect(satt(kg)).rejects.toThrow(/deltagare_max_barvikt_rimlig/)
+    for (const kg of [1, 100]) await satt(kg)
+    expect((await rad(agare)).max_barvikt_kg).toBe('100.0')
+  })
+
+  it('var och en, även en läsare, sätter sin egen gräns, och de som får ändra sätter den för rader utan konto', async () => {
+    const satt = async (vem: string, id: string, kg: number | null) => (await som(vem, (tx) => tx.query<{ ok: boolean }>('select public.satt_viktgrans($1, $2) as ok', [id, kg]))).rows[0].ok
+    const far = [[A, agare], [B, lasare], [C, redigerare], [C, hund], [A, platshallare]] as const
+    for (const [vem, id] of far) {
+      const fore = await rad(id)
+      expect(await satt(vem, id, 14.5)).toBe(true)
+      // Bara gränsen ändras.
+      expect(await rad(id)).toEqual({ ...fore, max_barvikt_kg: '14.5' })
+    }
+    // Funktionen sätter den aldrig för någon annan med konto, läsaren inte för hunden, och E är inte med i turen.
+    const farInte = [[A, lasare], [C, agare], [C, annanRedigerare], [B, redigerare], [B, hund], [E, hund], [E, agare]] as const
+    for (const [vem, id] of farInte) {
+      const fore = await rad(id)
+      expect(await satt(vem, id, 3)).toBe(false)
+      expect(await rad(id)).toEqual(fore)
+    }
+    // Alla i turen ser gränsen, men inte den som står utanför.
+    const ser = async (vem: string) => (await som(vem, (tx) => tx.query<{ max_barvikt_kg: string }>('select max_barvikt_kg from public.deltagare where id = $1', [agare]))).rows
+    expect([await ser(B), await ser(E)]).toEqual([[{ max_barvikt_kg: '14.5' }], []])
+    expect(await satt(B, lasare, null)).toBe(true)
+    expect((await rad(lasare)).max_barvikt_kg).toBeNull()
+  })
+
   it('redigeraren kan inte ändra ägarens rad, och inte ägarens roll', async () => {
     await forvantaOrord(C, agare)
     await forvantaSammaRoll(C, agare, 'viewer')
@@ -626,6 +660,9 @@ describe('ändra deltagare', () => {
     await som(A, (tx) => tx.query(`update public.deltagare set roll = 'owner' where id = $1`, [platsagare]))
 
     await forvantaOrord(C, platsagare)
+    // Funktionen för viktgränsen går förbi policyn, så den kontrollerar rollen själv.
+    const g = await som(C, (tx) => tx.query<{ ok: boolean }>('select public.satt_viktgrans($1, 9) as ok', [platsagare]))
+    expect(g.rows[0].ok).toBe(false)
     await forvantaSammaRoll(C, platsagare, 'editor')
 
     await som(A, (tx) => tx.query(`update public.deltagare set namn = 'Platsägaren' where id = $1`, [platsagare]))
@@ -710,6 +747,8 @@ describe('ändra deltagare', () => {
   it('en borttagen redigerare kan inte längre ändra hunden', async () => {
     await som(A, (tx) => tx.query('delete from public.deltagare where id = $1', [redigerare]))
     await forvantaOrord(C, hund)
+    const g = await som(C, (tx) => tx.query<{ ok: boolean }>('select public.satt_viktgrans($1, 9) as ok', [hund]))
+    expect(g.rows[0].ok).toBe(false)
   })
 })
 
@@ -7470,6 +7509,25 @@ describe('migreringen för kostbehov på profilen, mot befintliga deltagare', ()
     expect(await las(A)).toEqual([])
     expect(await somI<{ v: boolean }>(B, `select public.visa_profilkost_i_tur('${T}') v`)).toEqual([{ v: true }])
     expect(await las(A)).toEqual([{ fran_profil: true }])
+  })
+})
+
+describe('migreringen för viktgränsen, mot befintliga deltagare', () => {
+  const fil = fs.readdirSync(path.join(import.meta.dirname, 'migrations')).find((f) => f.endsWith('_viktgrans.sql'))!
+  let gammal: PGlite
+
+  beforeAll(async () => {
+    gammal = await nyDatabas((f) => f < fil)
+    await gammal.exec(`
+      insert into public.turer (id, namn) values ('${B}', 'Gammal tur');
+      insert into public.deltagare (tur_id, namn, max_barvikt_kg) values ('${B}', 'Anna', default), ('${B}', 'Bo', 12.5);
+    `)
+    await korMigreringar(gammal, (f) => f >= fil)
+  })
+
+  it('tar bort de automatiska 20 kilona men behåller en gräns som någon har satt', async () => {
+    const r = await gammal.query(`select namn, max_barvikt_kg from public.deltagare where namn in ('Anna', 'Bo') order by namn`)
+    expect(r.rows).toEqual([{ namn: 'Anna', max_barvikt_kg: null }, { namn: 'Bo', max_barvikt_kg: '12.5' }])
   })
 })
 

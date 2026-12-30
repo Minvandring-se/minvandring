@@ -241,7 +241,7 @@ function useSiffror() {
     const vikter = viktPerDeltagare(pack.lage.lista.rader, pack.lage.lista.status, deltagare, matvikt, privat)
     const perPerson = deltagare
       .filter((d) => d.typ === 'person' || (vikter.get(d.id)?.vikt.start ?? 0) > 0)
-      .map((d) => ({ id: d.id, namn: d.id === mittId ? `${d.namn} (du)` : d.namn, startG: vikter.get(d.id)?.vikt.start ?? 0, saknas: vikter.get(d.id)?.vikt.saknas ?? 0, andelG: vikter.get(d.id)?.vikt.matAndel ?? 0 }))
+      .map((d) => ({ id: d.id, namn: d.id === mittId ? `${d.namn} (du)` : d.namn, startG: vikter.get(d.id)?.vikt.start ?? 0, saknas: vikter.get(d.id)?.vikt.saknas ?? 0, andelG: vikter.get(d.id)?.vikt.matAndel ?? 0, gransKg: d.max_barvikt_kg }))
     return {
       matnot: mat.lage.lage === 'klar' ? null : mat.lage.lage === 'fel' ? 'Maten är inte med, den gick inte att hämta.' : 'Maten är inte med än, den hämtas.',
       dinVikt: { lage: 'klar' as const, data: mittId ? (vikter.get(mittId) ?? null) : null },

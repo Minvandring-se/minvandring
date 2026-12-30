@@ -26,7 +26,7 @@ import { ProfilkostVisas, visaProfilkostITur } from '@/moduler/mat'
 /** Deltagarna i turen, eller null om de inte gick att hämta. */
 async function hamtaDeltagare(id: string | undefined): Promise<DeltagareRad[] | null> {
   if (!supabase || !id) return null
-  const { data, error } = await supabase.from('deltagare').select('id, namn, typ, roll, user_id').eq('tur_id', id).order('sortering')
+  const { data, error } = await supabase.from('deltagare').select('id, namn, typ, roll, user_id, max_barvikt_kg').eq('tur_id', id).order('sortering')
   return error ? null : ((data as DeltagareRad[]) ?? [])
 }
 

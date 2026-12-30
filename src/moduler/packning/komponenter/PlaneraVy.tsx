@@ -51,6 +51,7 @@ export function PlaneraVy({
   onOppnaRad,
   onVisaBehov,
   onVisaVikt,
+  onSattGrans,
   bred,
   matinfo,
   merrader,
@@ -77,6 +78,7 @@ export function PlaneraVy({
   onOppnaRad: (rad: PackradRad) => void
   onVisaBehov: () => void
   onVisaVikt: () => void
+  onSattGrans: (id: string, kg: number | null) => Promise<boolean>
   /** Så bred skärm att vikterna får plats bredvid listan. */
   bred: boolean
   matinfo: { mat: Matlage; reservmat: boolean; utanBarare: readonly PackradRad[] }
@@ -221,7 +223,7 @@ export function PlaneraVy({
             <h2 className={baraBorja ? 'sr-only' : 'pb-3 text-xl'}>Startvikt</h2>
             <div className="space-y-5">
               {borja.length > 0 && <BorjaMedTyngsta rader={borja} onOppna={onOppnaRad} />}
-              {!baraBorja && <Viktuppgifter personer={personvikter} {...matinfo} onOppnaRad={onOppnaRad} />}
+              {!baraBorja && <Viktuppgifter personer={personvikter} {...matinfo} onOppnaRad={onOppnaRad} onSattGrans={onSattGrans} />}
             </div>
           </aside>
         )}

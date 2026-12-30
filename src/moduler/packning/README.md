@@ -20,6 +20,7 @@ Packlistan i turen och vikten, och Packlistor: egna mallar och MinVandrings fär
 - `logik/packmallar.ts`: att spara och använda en mall (`tolkaMallnamn`, `mallraderFranForrad`).
 - `logik/startmallar.ts`: MinVandrings färdiga listor (`STARTMALLAR`, `startmallTillPackrader`).
 - `logik/alltidMed.ts`: Alltid med, `privataVikter` och `medPrivatVikt`. Listan under Inställningar är `komponenter/AlltidMedLista.tsx`, och gruppen i packlistan `komponenter/AlltidMedIPacklistan.tsx`.
+- Viktgränsen: `logik/viktgrans.ts` och `komponenter/Viktgrans.tsx`. Var och en sätter sin egen gräns i kilo (`deltagare.max_barvikt_kg`, `satt_viktgrans`), och alla i turen ser den. Är någon över den säger Planera, viktpanelen och översikten det, och panelen visar det gemensamma som någon annan kan ta.
 - `logik/viktfalt.ts`: `tolkaVikt`, att läsa en vikt som skrivs in.
 - `komponenter/Packsummering.tsx` och `komponenter/ViktPanel.tsx`: startvikten överst i Planera, på samma rad som Lägg till, och delarna, det tyngsta (`tyngst` i `logik/vikt.ts`) och basvikten per kategori. Från xl står det bredvid listan.
 - Version och storlek (`versionstext` och `listnamn` från utrustning) visas under namnet i Planera, i väljaren och i panelerna. `iPacklistan` jämför produkten när både saken och raden har en.

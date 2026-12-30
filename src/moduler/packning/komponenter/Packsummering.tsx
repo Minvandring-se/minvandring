@@ -2,6 +2,7 @@ import { ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { formateraVikt } from '@/moduler/utrustning'
 import { vikterSaknas } from '@/moduler/packning/logik/vikt'
+import { granstext, overGrans } from '@/moduler/packning/logik/viktgrans'
 import type { Matlage, Personvikt } from '@/moduler/packning/komponenter/ViktPanel'
 
 /**
@@ -31,6 +32,9 @@ export function Packsummering({ person, mat, onOppna }: { person: Personvikt; ma
           </>
         )}
       </span>
+      {person.grans != null && overGrans(vikt.start, person.grans) > 0 && (
+        <span className="block text-sm font-medium text-accent-strong first-letter:uppercase">{granstext(vikt.start, person.grans, person.jag ? 'din' : 'sin', luckor.length > 0)}</span>
+      )}
     </button>
   )
 }
