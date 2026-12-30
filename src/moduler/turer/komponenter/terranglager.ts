@@ -7,15 +7,18 @@ import { HOGST, LAGST, hamtaIndex, palett, ritaTerrangruta } from '@/moduler/tur
  */
 class Terranglager extends L.GridLayer {
   private rutor: ReadonlySet<string>
-  private farger = palett(document.documentElement)
+  private farger: Uint8Array
+  private el: Element
 
-  constructor(rutor: ReadonlySet<string>) {
+  constructor(rutor: ReadonlySet<string>, el: Element) {
     super({ tileSize: 256, minZoom: 0, maxNativeZoom: HOGST, minNativeZoom: LAGST, maxZoom: 18, keepBuffer: 3 })
     this.rutor = rutor
+    this.el = el
+    this.farger = palett(el)
   }
 
   farga() {
-    this.farger = palett(document.documentElement)
+    this.farger = palett(this.el)
     this.redraw()
   }
 
@@ -30,14 +33,14 @@ class Terranglager extends L.GridLayer {
   }
 }
 
-/** Lägger terrängkartan på kartan och färgar om den när läget byts mellan ljust och mörkt. Svaret tar bort den. */
-export function visaTerrang(karta: L.Map, onFel: () => void): () => void {
+/** Lägger terrängkartan på kartan och färgar om den när läget byts mellan ljust och mörkt. el är det vars färger gäller. Svaret tar bort den. */
+export function visaTerrang(karta: L.Map, onFel: () => void, el: Element = document.documentElement): () => void {
   let lager: Terranglager | null = null
   let borta = false
   hamtaIndex().then(
     (rutor) => {
       if (borta) return
-      lager = new Terranglager(rutor)
+      lager = new Terranglager(rutor, el)
       lager.addTo(karta)
     },
     () => {

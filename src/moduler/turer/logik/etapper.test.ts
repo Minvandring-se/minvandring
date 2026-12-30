@@ -111,6 +111,7 @@ describe('texter', () => {
     expect(nattText(etapp(1, { natt: 'Sälka fjällstuga', boende: 'stuga' }))).toBe('Natt: Sälka fjällstuga')
     expect(nattText(etapp(1, { boende: 'annat' }))).toBe('Natt: annat boende')
     expect(nattText(etapp(1, { boende: 'talt' }))).toBe('Natt: tält')
+    expect(nattText(etapp(1, { boende: 'talt', natt: 'Sälka fjällstuga' }))).toBe('Natt: Sälka fjällstuga (tält)')
     expect(nattText(etapp(1, { boende: 'ingen' }))).toBe('Ingen övernattning')
     expect(nattText(etapp(1, { boende: 'ingen', natt: 'Hemma' }))).toBe('Ingen övernattning')
     expect(kmText(12.5)).toBe('12,5 km')

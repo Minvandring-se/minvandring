@@ -73,7 +73,9 @@ python scripts/osm/namn.py <mapp>
 npm run kartnamn -- <mapp>
 ```
 
-Datan är OpenStreetMap via Overture Maps (ODbL).
+Datan är OpenStreetMap via Overture Maps (ODbL). Rutorna i `namn/karta` har sjöarna, topparna och orterna i hela Sverige och Norge, och `namn/orter.json` de större orterna för kartan när man har zoomat ut.
+
+Kartan där man söker leder, ritar och läser in GPX (`Kartvy.tsx`) visar samma terrängkarta som etappvyn, med namn på orter, stugor, sjöar och toppar (`gallraNamn` i `logik/platsnamn.ts`). Detaljerad är Thunderforest eller Kartverket, med vägar och stigar. Den är alltid ljus.
 
 ## Vilodagar och samma väg tillbaka
 

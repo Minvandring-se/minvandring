@@ -1,6 +1,8 @@
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { useEffect, useRef, useState } from 'react'
+import { visaKartnamn } from '@/moduler/turer/komponenter/kartnamn'
+import { visaTerrang } from '@/moduler/turer/komponenter/terranglager'
 import { skapaKartlager, type Kartlager } from '@/moduler/turer/komponenter/kartlagret'
 import { lagerVidZoom, ZOOM_RUTOR, type Lagertyp, type Ledpost } from '@/moduler/turer/logik/kartlager'
 import { avrundaPunkt, dagklass, omrade, type Dagslinje, type Kartkalla, type Punkt } from '@/moduler/turer/logik/karta'
@@ -10,6 +12,7 @@ import { cn } from '@/lib/utils'
 const START: L.LatLngTuple = [65.5, 15.5]
 const START_ZOOM = 5
 
+const TERRANG_KALLOR = ['Leder, sjöar och namn © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', 'Höjder <a href="/kallor">Copernicus</a>']
 const OSM_KALLA = 'Leder och platser © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
 
 function latlng(p: Punkt): L.LatLngTuple {
@@ -37,7 +40,8 @@ export function Kartvy({
   etikett = 'Karta över etapperna',
 }: {
   linjer: readonly Dagslinje[]
-  kalla: Kartkalla
+  /** Den detaljerade kartan, eller null för terrängkartan. */
+  kalla: Kartkalla | null
   /** Dagen som ritas. Dess sparade linje döljs, och utkastet visas i stället. */
   ritar?: number | null
   utkast?: readonly Punkt[]
@@ -78,8 +82,9 @@ export function Kartvy({
   useEffect(() => {
     if (!behallare.current) return
     // Mjukare zoom med scrollhjulet och styrplattan: ett halvt steg i taget.
-    const k = L.map(behallare.current, { center: START, zoom: START_ZOOM, zoomSnap: 0.5, zoomDelta: 0.5, wheelPxPerZoomLevel: 90 })
-    k.attributionControl.setPrefix('<a href="https://leafletjs.com/">Leaflet</a>')
+    const k = L.map(behallare.current, { center: START, zoom: START_ZOOM, minZoom: 4, zoomSnap: 0.5, zoomDelta: 0.5, wheelPxPerZoomLevel: 90, zoomControl: false })
+    L.control.zoom({ position: 'topright', zoomInTitle: 'Zooma in', zoomOutTitle: 'Zooma ut' }).addTo(k)
+    k.attributionControl.setPrefix(false)
     linjelager.current = L.layerGroup().addTo(k)
     k.on('zoomend', () => setZoom(k.getZoom()))
     k.on('click', (e: L.LeafletMouseEvent) => {
@@ -103,6 +108,14 @@ export function Kartvy({
     const k = karta.current
     if (!k) return
     setKartfel(false)
+    if (!kalla) {
+      for (const t of TERRANG_KALLOR) k.attributionControl.addAttribution(t)
+      const bort = visaTerrang(k, () => setKartfel(true), k.getContainer())
+      return () => {
+        bort()
+        for (const t of TERRANG_KALLOR) k.attributionControl?.removeAttribution(t)
+      }
+    }
     let fel = 0
     let laddade = 0
     const t = L.tileLayer(kalla.url, { attribution: kalla.attribution, maxZoom: kalla.maxZoom, referrerPolicy: 'origin' })
@@ -176,9 +189,20 @@ export function Kartvy({
   useEffect(() => {
     osm.current?.markera(led)
   }, [led])
+  // Namnen står på båda kartorna. Den detaljerade har egna, men i fjällen är de få och små.
+  const namnlage = useRef({ linjer, stugor: false })
+  const visarStugor = lager?.has('stugor') ?? false
+  useEffect(() => {
+    namnlage.current = { linjer, stugor: visarStugor }
+  }, [linjer, visarStugor])
+  useEffect(() => {
+    const k = karta.current
+    if (!k) return
+    return visaKartnamn(k, () => ({ punkter: namnlage.current.linjer.flatMap((l) => l.linje), marken: [] }), { orter: true, stugor: () => namnlage.current.stugor })
+  }, [visarStugor])
   const visarOsm = !!lager && (lager.size > 0 || led !== null)
-  // Thunderforests karta bygger på OpenStreetMap och anger redan källan.
-  const behoverKalla = (visarOsm || linjer.some((l) => l.efterLed)) && !kalla.attribution.includes('openstreetmap.org')
+  // Terrängkartan och Thunderforests karta anger redan OpenStreetMap.
+  const behoverKalla = (visarOsm || linjer.some((l) => l.efterLed)) && !!kalla && !kalla.attribution.includes('openstreetmap.org')
   useEffect(() => {
     const k = karta.current
     if (!k || !behoverKalla) return
@@ -204,7 +228,7 @@ export function Kartvy({
       {/* Leaflet lägger egna klasser på kartans ruta. Den inre rutan har därför en fast className som React aldrig skriver
           om, och storleken sitter på den yttre, som kan ändras, till exempel när kartan blir högre medan man ritar. */}
       <div role="region" aria-label={etikett} className={cn('relative isolate overflow-hidden rounded-ruta border border-border', className)}>
-        <div ref={behallare} className="absolute inset-0" />
+        <div ref={behallare} className="ritkarta absolute inset-0" />
       </div>
       {visarOsm && lagerVidZoom(lager, zoom).size < lager.size && (
         <p className="text-sm text-muted-foreground">

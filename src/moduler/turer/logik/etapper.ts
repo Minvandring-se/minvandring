@@ -191,7 +191,7 @@ export function etapprubrik(e: Etapp | null): string | null {
 export function nattText(e: Etapp | null): string | null {
   if (!e) return null
   if (e.boende === 'ingen') return 'Ingen övernattning'
-  if (e.natt) return `Natt: ${e.natt}`
+  if (e.natt) return `Natt: ${e.natt}${e.boende === 'talt' ? ' (tält)' : ''}`
   if (e.boende === 'annat') return 'Natt: annat boende'
   const boende = BOENDEN.find((b) => b.nyckel === e.boende)?.etikett.toLowerCase()
   return boende ? `Natt: ${boende}` : null
