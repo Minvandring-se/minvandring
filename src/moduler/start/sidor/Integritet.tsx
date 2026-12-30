@@ -60,8 +60,8 @@ export function Integritet() {
             annat i ditt Google-konto.
           </li>
           <li>
-            Dina turer och det ni lägger in i dem: deltagare, etapper och rutt, packning, mat och inköp, uppgifter att göra och
-            anteckningar.
+            Dina turer och det ni lägger in i dem: deltagare, etapper och rutt, packning, mat och inköp, uppgifter att göra,
+            omröstningar med era svar och anteckningar.
           </li>
           <li>
             Det du sparar åt dig själv: Mitt förråd, dina kök, packlistor, recept, skafferi, favoriter, lärdomar, påminnelser och
@@ -176,8 +176,8 @@ export function Integritet() {
           Då försvinner kontot och allt som bara är ditt, till exempel Mitt förråd, dina recept och dina kostbehov.
         </p>
         <p>
-          Turer där ingen annan har ett konto raderas också. Är någon annan med konto med i turen finns den kvar för gruppen, men du
-          och dina anteckningar tas bort ur den. Var du ensam ägare blir en av de andra ägare. Det du har lagt in i gruppens
+          Turer där ingen annan har ett konto raderas också. Är någon annan med konto med i turen finns den kvar för gruppen, men du,
+          dina anteckningar och dina svar i omröstningar tas bort ur den. Var du ensam ägare blir en av de andra ägare. Det du har lagt in i gruppens
           packlista och matplan finns kvar, men inte att det var du.
         </p>
         <p>

@@ -9,6 +9,7 @@ import { AttGoraITuren } from '@/moduler/turer/komponenter/AttGoraITuren'
 import { EtapperIOversikten } from '@/moduler/turer/komponenter/EtapperIOversikten'
 import { MinaPaminnelser } from '@/moduler/turer/komponenter/MinaPaminnelser'
 import { DetHarKommer } from '@/moduler/turer/komponenter/DetHarKommer'
+import { Omrostningar } from '@/moduler/turer/komponenter/Omrostningar'
 import { NastaSteg } from '@/moduler/turer/komponenter/NastaSteg'
 import { useEtapper } from '@/moduler/turer/hookar/useEtapper'
 import { useUppgifter } from '@/moduler/turer/hookar/useUppgifter'
@@ -41,7 +42,7 @@ function Del({ ordning, children }: { ordning: string; children: ReactNode }) {
 }
 
 /**
- * Turens översikt: Nästa steg överst, sedan deltagarna, Kom ihåg, Att göra, etapperna, vikten (din, per
+ * Turens översikt: Nästa steg överst, sedan deltagarna, Kom ihåg, omröstningarna, Att göra, etapperna, vikten (din, per
  * person och den gemensamma utrustningen) och maten per dag. Bara turens egna uppgifter, inga exempel. Det som kommer
  * står samlat längst ner under Det här kommer. En kolumn upp till xl, sedan två staplar.
  */
@@ -94,6 +95,10 @@ export function TurOversikt() {
               }}
             />
           </div>
+          {/* Samma plats som Att göra i mobil, strax före. */}
+          <Del ordning="order-3">
+            <Omrostningar />
+          </Del>
           <div id="att-gora" className="order-3 scroll-mt-4 xl:order-none">
             <AttGoraITuren
               turId={tur.id}
