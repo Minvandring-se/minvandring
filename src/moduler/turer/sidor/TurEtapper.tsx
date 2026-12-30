@@ -1,6 +1,6 @@
 import { ArrowLeft, Pencil, Plus } from 'lucide-react'
 import { Ikon } from '@/components/ikoner/Ikon'
-import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useMemo, useRef, useState, type ComponentProps } from 'react'
 import { useAngra } from '@/hooks/useAngra'
 import { useFokusTillbaka } from '@/hooks/useFokusTillbaka'
 import { Link } from 'react-router'
@@ -18,13 +18,20 @@ import { useDetaljParam } from '@/hooks/useDetaljParam'
 import { useLedlinjerLage } from '@/moduler/turer/hookar/useLedplan'
 import { EtappFormular } from '@/moduler/turer/komponenter/EtappFormular'
 import { Etappvy } from '@/moduler/turer/komponenter/Etappvy'
+import { SammaVagTillbaka, StannaKvar, TaBortVilodag, type SparaTurandring } from '@/moduler/turer/komponenter/Vistelse'
 import { Ledplanering } from '@/moduler/turer/komponenter/Ledplanering'
-import { allaDagslinjer, dagslinjer } from '@/moduler/turer/logik/karta'
-import { hamtaEtapper, sparaEtapp, sparaEtapper, sparaLinje, sparaTurplatser, taBortEtapp, useEtapper } from '@/moduler/turer/hookar/useEtapper'
+import { ValjLed, type Planval } from '@/moduler/turer/komponenter/ValjLed'
+import { hamtaLeder } from '@/moduler/turer/hookar/hamtaKartlager'
+import type { Plats } from '@/moduler/turer/hookar/sokPlats'
+import type { Ledpost } from '@/moduler/turer/logik/kartlager'
+import { allaDagslinjer, dagslinjer, medVilodagar, type Dagslinje } from '@/moduler/turer/logik/karta'
+import { hamtaEtapper, sparaEtapp, sparaEtapper, sparaLinje, sparaTurdagar, sparaTurplatser, taBortDagar, taBortEtapp, useEtapper } from '@/moduler/turer/hookar/useEtapper'
 import { dagensDatum } from '@/lib/datum'
 import {
+  arVila,
   bokningslage,
   BOKNINGSTEXT,
+  etappandring,
   etappdagar,
   etapprubrik,
   etappsumma,
@@ -33,11 +40,14 @@ import {
   nattText,
   type Etappdag,
   type Etappsumma,
+  type Etappvarden,
 } from '@/moduler/turer/logik/etapper'
-import { raderNu, vandaPlatser, type Bytesrad } from '@/moduler/turer/logik/bytstuga'
+import { raderNu, tomRad, vandaPlatser, type Bytesrad } from '@/moduler/turer/logik/bytstuga'
+import { dagrader, type Turandring, type Vagval } from '@/moduler/turer/logik/dagval'
+import { nyaTurdagar } from '@/moduler/turer/logik/ledplan'
 import { kanAndra as rollKanAndra } from '@/moduler/turer/logik/roller'
 import { turdelAdress } from '@/moduler/turer/logik/turdelar'
-import type { Etapp } from '@/lib/typer'
+import type { Tur } from '@/lib/typer'
 import { cn } from '@/lib/utils'
 import { uppraknade } from '@/lib/texter'
 
@@ -53,22 +63,16 @@ export function TurEtapper() {
   const kanAndra = rollKanAndra(minRoll)
   const [oppen, setOppen] = useState<number | null>(null)
   const ledparam = useDetaljParam('led')
+  // Hur man valde att börja på en tur utan etapper. null visar frågan Var ska ni gå?
+  const [borjar, setBorjar] = useState<{ satt: Planval; led?: Ledpost; plats?: Plats } | null>(null)
   // Ökar när ett förslag har använts, så att kartan börjar om och visar de nya dagarna.
   const [forslagNr, setForslagNr] = useState(0)
   const etapper = lage.lage === 'klar' ? lage.etapper : null
   const dagar = useMemo(() => (etapper ? etappdagar(tur.dagar, etapper) : []), [tur.dagar, etapper])
   const { linjer: ledlinjer, laddar: ledernaLaddar } = useLedlinjerLage(dagar)
-  const linjer = useMemo(() => allaDagslinjer(dagslinjer(dagar), ledlinjer), [dagar, ledlinjer])
+  const linjer = useMemo(() => medVilodagar(allaDagslinjer(dagslinjer(dagar), ledlinjer), dagar), [dagar, ledlinjer])
   // Etappvyn visas när någon dag har en linje. Ändra rutten öppnar kartan där man söker leder, ritar och läser in GPX.
   const [andrarRutten, setAndrarRutten] = useState(false)
-  const spara = useCallback(
-    async (dag: number, varden: Parameters<typeof sparaEtapp>[2]) => {
-      const ok = await sparaEtapp(tur.id, dag, varden)
-      if (ok) await laddaOm()
-      return ok
-    },
-    [tur.id, laddaOm],
-  )
   const taBort = useCallback(
     async (id: string) => {
       const ok = await taBortEtapp(id)
@@ -79,17 +83,32 @@ export function TurEtapper() {
   )
 
   const angra = useAngra()
-  /** Sparar ett byte av stuga eller en vänd tur, som sedan går att ångra. */
-  const sparaRader = async (rader: Bytesrad[], text: string, vander = false): Promise<string | null> => {
+  /** Sparar flera dagar på en gång: ett byte av stuga, en vänd tur eller dagar som flyttas. Det går att ångra. */
+  const sparaRader = async (rader: Bytesrad[], text: string, vander = false, { dagar: antal, taBort: bort = [] }: Partial<Turandring> = {}): Promise<string | null> => {
     const fore = raderNu(dagar, rader)
     // Någon annan kan ha ändrat dagarna medan bytet var öppet, och det ska inte skrivas över.
     const senaste = await hamtaEtapper(tur.id)
     if (!senaste) return EJ_SPARAT
-    if (JSON.stringify(raderNu(etappdagar(tur.dagar, senaste), rader)) !== JSON.stringify(fore)) {
+    const borta = raderNu(dagar, bort.map(tomRad))
+    const nu = etappdagar(tur.dagar, senaste)
+    if (JSON.stringify([raderNu(nu, rader), raderNu(nu, bort.map(tomRad))]) !== JSON.stringify([fore, borta])) {
       await laddaOm()
-      return 'Någon annan har ändrat etapperna. Titta på dem igen innan ni byter.'
+      return 'Någon annan har ändrat etapperna. Titta på dem och försök igen.'
     }
-    if (!(await sparaEtapper(tur.id, rader))) return EJ_SPARAT
+    const forut = { dagar: tur.dagar ?? 0, ...(tur.hemkomst && { hemkomst: tur.hemkomst }) }
+    const andrat = antal !== undefined && antal !== tur.dagar ? nyaTurdagar(tur, antal) : null
+    if (!(await sparaEtapper(tur.id, rader)) || !(await taBortDagar(tur.id, bort))) {
+      await laddaOm()
+      return EJ_SPARAT
+    }
+    if (andrat) {
+      const ny = await sparaTurdagar(tur.id, andrat)
+      if (!ny) {
+        await tillbaka(rader, [...fore, ...borta])
+        return EJ_SPARAT
+      }
+      setTur(ny)
+    }
     const platser = vander ? vandaPlatser(tur, rader) : {}
     if (Object.keys(platser).length > 0) {
       const ny = await sparaTurplatser(tur.id, platser)
@@ -97,13 +116,39 @@ export function TurEtapper() {
     }
     await laddaOm()
     angra.visa(text, async () => {
-      await sparaEtapper(tur.id, fore)
+      if (andrat) {
+        const ny = await sparaTurdagar(tur.id, forut)
+        if (ny) setTur(ny)
+      }
+      await tillbaka(rader, [...fore, ...borta])
       if (Object.keys(platser).length > 0) {
         const ny = await sparaTurplatser(tur.id, { startpunkt: tur.startpunkt, destination: tur.destination })
         if (ny) setTur(ny)
       }
       await laddaOm()
     })
+    return null
+  }
+
+  /** Lägger tillbaka dagarna som de var. Dagar som inte fanns förut tas bort igen. */
+  const tillbaka = async (rader: readonly Bytesrad[], fore: readonly Bytesrad[]) => {
+    const fanns = new Set(dagar.flatMap((d) => (d.etapp ? [d.dag] : [])))
+    await sparaEtapper(tur.id, fore.filter((r) => fanns.has(r.dag)))
+    await taBortDagar(tur.id, rader.map((r) => r.dag).filter((d) => !fanns.has(d)))
+    await laddaOm()
+  }
+
+  const sparaAndring = ({ rader, ...resten }: Turandring, text: string) => sparaRader(rader, text, false, resten)
+
+  /** Sparar dagen, och dagarna efter som hänger ihop med den. */
+  const spara = async (dag: number, varden: Etappvarden, val: Vagval | null): Promise<string | null> => {
+    const rader = dagrader(dagar, dag, varden, val)
+    if (rader.length > 1) return sparaRader(rader, `Dag ${dag} är ändrad, och ${rader.length === 2 ? 'nästa dag' : 'dagarna efter'} följer med.`)
+    const etapp = dagar.find((d) => d.dag === dag)?.etapp ?? null
+    const [{ led, notering }] = rader
+    const ok = await sparaEtapp(tur.id, dag, { ...etappandring({ ...varden, notering }, etapp), ...(led !== (etapp?.led ?? null) && { led }) })
+    if (!ok) return EJ_SPARAT
+    await laddaOm()
     return null
   }
 
@@ -150,6 +195,7 @@ export function TurEtapper() {
           onSpara={spara}
           onTaBort={taBort}
           onSparaRader={sparaRader}
+          onSparaAndring={sparaAndring}
         />
         {vader}
         {angra.text && <Angrarad text={angra.text} sekunder={angra.sekunder} onAngra={angra.angra} />}
@@ -157,8 +203,45 @@ export function TurEtapper() {
     )
   }
 
+  const ledplanering = ledparam.id && kanAndra && (
+    <Ledplanering
+      led={ledparam.id}
+      tur={tur}
+      etapper={lage.etapper}
+      onSparad={async (ny) => {
+        if (ny) setTur(ny)
+        await laddaOm()
+        setForslagNr((n) => n + 1)
+        setAndrarRutten(false)
+      }}
+      onAndrad={laddaOm}
+      onKarta={async () => {
+        const led = (await hamtaLeder().catch(() => [])).find((l) => l.namn === ledparam.id)
+        setBorjar({ satt: 'karta', led })
+        setForslagNr((n) => n + 1)
+        ledparam.stang()
+      }}
+      onStang={ledparam.stang}
+    />
+  )
+  const tom = linjer.length === 0 && summa.planerade === 0
+  if (tom && kanAndra && !borjar) {
+    return (
+      <>
+        <ValjLed destination={tur.destination} onLed={(l) => ledparam.oppna(l.namn)} onPlats={(plats) => setBorjar({ satt: 'karta', plats })} onVal={(satt) => setBorjar({ satt })} />
+        {ledplanering}
+      </>
+    )
+  }
+
   return (
     <div className="space-y-5">
+      {tom && borjar && (
+        <button type="button" className={textknappStil} onClick={() => setBorjar(null)}>
+          <ArrowLeft className="size-4" aria-hidden />
+          Välj ett annat sätt
+        </button>
+      )}
       {linjer.length > 0 && (
         <button type="button" className={textknappStil} onClick={() => setAndrarRutten(false)}>
           <ArrowLeft className="size-4" aria-hidden />
@@ -166,18 +249,19 @@ export function TurEtapper() {
         </button>
       )}
       {!kanAndra && <p className="text-muted-foreground">Du är läsare. Ägare och redigerare planerar etapperna.</p>}
-      <Summering summa={summa} dagar={tur.dagar} />
-      <Suspense fallback={<Skelett className="h-80 rounded-yta sm:h-[26rem]" />}>
+      {!tom && <Summering summa={summa} dagar={tur.dagar} />}
+      {!(tom && borjar?.satt === 'sjalv') && <Suspense fallback={<Skelett className="h-80 rounded-yta sm:h-[26rem]" />}>
         <EtappKarta
           key={forslagNr}
+          borja={tom && borjar ? { led: borjar.led, plats: borjar.plats, ...(borjar.satt === 'rita' && { rita: true }), ...(borjar.satt === 'gpx' && { gpx: true }) } : null}
           dagar={dagar}
           ledlinjer={ledlinjer}
           onPlanera={(led) => ledparam.oppna(led)}
           kanAndra={kanAndra}
           startpunkt={tur.startpunkt}
           destination={tur.destination}
-          onSparaLinje={async (dag, linje, km) => {
-            const ok = await sparaLinje(tur.id, dag, linje, km)
+          onSparaLinje={async (dag, linje, varden) => {
+            const ok = await sparaLinje(tur.id, dag, linje, varden)
             if (ok) {
               // Man ritar ofta flera dagar i rad, så kartan ligger kvar tills man själv går tillbaka.
               setAndrarRutten(true)
@@ -186,30 +270,19 @@ export function TurEtapper() {
             return ok
           }}
         />
-      </Suspense>
+      </Suspense>}
       {vader}
-      {ledparam.id && kanAndra && (
-        <Ledplanering
-          led={ledparam.id}
-          tur={tur}
-          etapper={lage.etapper}
-          onSparad={async (ny) => {
-            if (ny) setTur(ny)
-            await laddaOm()
-            setForslagNr((n) => n + 1)
-            setAndrarRutten(false)
-          }}
-          onAndrad={laddaOm}
-          onStang={ledparam.stang}
-        />
-      )}
-      <Sektion rubrik="Dag för dag">
+      {ledplanering}
+      {!(tom && borjar && borjar.satt !== 'sjalv') && <Sektion rubrik="Dag för dag" atgard={kanAndra && <SammaVagTillbaka dagar={dagar} tur={tur} onSpara={sparaAndring} />}>
         <ol>
           {dagar.map((d, i) => (
             <Dag
               key={d.dag}
               dag={d}
-              igar={i > 0 ? dagar[i - 1].etapp : null}
+              dagar={dagar}
+              linjer={linjer}
+              tur={tur}
+              onSparaAndring={sparaAndring}
               start={d.dag === 1 ? tur.startpunkt : null}
               sista={i === dagar.length - 1}
               datum={d.efterTuren ? null : dagensDatum(tur.avresa, d.dag)}
@@ -217,10 +290,14 @@ export function TurEtapper() {
               oppen={oppen === d.dag}
               onOppna={() => setOppen(d.dag)}
               onStang={() => setOppen(null)}
-              onSpara={async (varden) => {
-                const ok = await spara(d.dag, varden)
-                if (ok) setOppen(null)
-                return ok
+              onSpara={async (varden, val) => {
+                const fel = await spara(d.dag, varden, val)
+                if (fel === null) {
+                  // Man planerar ofta flera dagar i rad, så listan ligger kvar även när dagen syns på kartan.
+                  setAndrarRutten(true)
+                  setOppen(null)
+                }
+                return fel
               }}
               onTaBort={async (id) => {
                 const ok = await taBort(id)
@@ -230,7 +307,7 @@ export function TurEtapper() {
             />
           ))}
         </ol>
-      </Sektion>
+      </Sektion>}
     </div>
   )
 }
@@ -266,7 +343,10 @@ function lista(tal: readonly number[]): string {
 
 function Dag({
   dag,
-  igar,
+  dagar,
+  linjer,
+  tur,
+  onSparaAndring,
   start,
   sista,
   datum,
@@ -278,7 +358,10 @@ function Dag({
   onTaBort,
 }: {
   dag: Etappdag
-  igar: Etapp | null
+  dagar: readonly Etappdag[]
+  linjer: readonly Dagslinje[]
+  tur: Tur
+  onSparaAndring: SparaTurandring
   /** Turens startpunkt, på dag 1. */
   start: string | null
   sista: boolean
@@ -287,7 +370,7 @@ function Dag({
   oppen: boolean
   onOppna: () => void
   onStang: () => void
-  onSpara: (varden: Parameters<typeof sparaEtapp>[2]) => Promise<boolean>
+  onSpara: ComponentProps<typeof EtappFormular>['onSpara']
   onTaBort: (id: string) => Promise<boolean>
 }) {
   const { etapp } = dag
@@ -341,13 +424,16 @@ function Dag({
           </p>
         )}
         {oppen ? (
-          <EtappFormular dag={dag} igar={igar} start={start} onSpara={onSpara} onTaBort={onTaBort} onAvbryt={onStang} />
+          <EtappFormular dag={dag} dagar={dagar} linjer={linjer} start={start} onSpara={onSpara} onTaBort={onTaBort} onAvbryt={onStang} />
         ) : (
           kanAndra && (
-            <Button ref={knapp} variant="outline" onClick={onOppna} aria-label={etapp ? `Ändra dag ${dag.dag}` : `Planera dag ${dag.dag}`}>
-              {etapp ? <Pencil className="size-4" aria-hidden /> : <Plus className="size-4" aria-hidden />}
-              {etapp ? 'Ändra' : 'Planera dagen'}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button ref={knapp} variant="outline" onClick={onOppna} aria-label={etapp ? `Ändra dag ${dag.dag}` : `Planera dag ${dag.dag}`}>
+                {etapp ? <Pencil className="size-4" aria-hidden /> : <Plus className="size-4" aria-hidden />}
+                {etapp ? 'Ändra' : 'Planera dagen'}
+              </Button>
+              {arVila(etapp) ? <TaBortVilodag dagar={dagar} dag={dag} tur={tur} onSpara={onSparaAndring} /> : <StannaKvar dagar={dagar} dag={dag} tur={tur} onSpara={onSparaAndring} />}
+            </div>
           )
         )}
       </div>

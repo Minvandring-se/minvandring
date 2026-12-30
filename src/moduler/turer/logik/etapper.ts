@@ -142,6 +142,11 @@ export function arPlanerad(e: Etapp | null): boolean {
   return !!e && !!(e.fran || e.till || kmFran(e.km) !== null || e.natt || e.boende || e.notering)
 }
 
+/** Man stannar kvar hela dagen: samma plats morgon och kväll, och ingen sträcka. */
+export function arVila(e: Pick<Etapp, 'fran' | 'till' | 'km' | 'linje'> | null): boolean {
+  return !!e?.fran && !!e.till && e.fran.trim().toLowerCase() === e.till.trim().toLowerCase() && kmFran(e.km) === null && !e.linje
+}
+
 export interface Etappsumma {
   /** Kilometer för de dagar som har en sträcka. */
   km: number
@@ -169,7 +174,7 @@ export function etappsumma(dagar: readonly Etappdag[]): Etappsumma {
     km: Math.round(km * 10) / 10,
     langsta,
     planerade: iTuren.filter((d) => arPlanerad(d.etapp)).length,
-    utanKm: iTuren.filter((d) => kmFran(d.etapp?.km) === null).length,
+    utanKm: iTuren.filter((d) => kmFran(d.etapp?.km) === null && !arVila(d.etapp)).length,
     obokade: iTuren.filter((d) => bokningslage(d.etapp) === 'inte-bokad').map((d) => d.dag),
   }
 }
@@ -177,6 +182,7 @@ export function etappsumma(dagar: readonly Etappdag[]): Etappsumma {
 /** Rubriken för en dag: "Abisko till Abiskojaure", bara ena platsen, eller null när ingen plats är ifylld. */
 export function etapprubrik(e: Etapp | null): string | null {
   if (!e) return null
+  if (arVila(e)) return `Stannar i ${e.till}`
   if (e.fran && e.till) return `${e.fran} till ${e.till}`
   return e.till ? `Till ${e.till}` : e.fran ? `Från ${e.fran}` : null
 }

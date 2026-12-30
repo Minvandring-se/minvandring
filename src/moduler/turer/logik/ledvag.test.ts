@@ -8,6 +8,7 @@ import {
   bytsUt,
   etapprader,
   foreslaNatter,
+  helaLeden,
   forvaldaDagar,
   ledlinjerForDagar,
   nyaTurdagar,
@@ -15,9 +16,11 @@ import {
   plandagar,
   saknadeLagen,
   skapaLedplan,
+  slutstallen,
   startstallen,
   strackKm,
   valForNatt,
+  varvetFran,
   type Ledplan,
   type Stracka,
 } from '@/moduler/turer/logik/ledplan'
@@ -70,9 +73,15 @@ describe('vägen längs leden', () => {
     expect(v.glapp[0].langd).toBeCloseTo(5, 1)
   })
 
-  it('ger null för en runda och för en led som saknas', () => {
+  it('går en runda två varv, så att man kan börja var som helst och gå åt båda hållen', () => {
     const runda = [p(0, 0), p(0, 10), p(10, 10), p(10, 0), p(0, 0)]
-    expect(ledvag(fil([runda]), 'Leden')).toBeNull()
+    const v = ledvag(fil([runda]), 'Leden')!
+    expect(v.varv).toBeCloseTo(40, 0)
+    expect(v.langd).toBeCloseTo(80, 0)
+    expect(v.linje[0]).toEqual(v.linje.at(-1))
+  })
+
+  it('ger null för en led som saknas', () => {
     expect(ledvag(fil([rak(0, 5)]), 'En annan led')).toBeNull()
   })
 
@@ -275,6 +284,42 @@ describe('texterna och höjderna för en dag', () => {
       const { texter, slut } = planFor(namn)
       expect(texter, namn).toHaveLength(LEDFAKTA[namn].texter!.length)
       expect(texter.every((t) => t.tillPos > t.franPos && t.fran !== t.till && t.tillPos <= slut)).toBe(true)
+    }
+  })
+})
+
+describe('rundor', () => {
+  const plan = planFor('Jämtlandstriangeln')
+  const stalle = (ort: string) => startstallen(plan).find((s) => s.ort === ort)!
+
+  it('delar Jämtlandstriangeln på tre dagar, från Storulvån och runt', () => {
+    const v = varvetFran(plan, stalle('Storulvån'), 1)
+    expect(strackKm(v)).toBeGreaterThan(40)
+    expect(strackKm(v)).toBeLessThan(55)
+    const natter = foreslaNatter(plan, v, 3, 'stuga')
+    expect(natter.map((n) => n.ort).sort()).toEqual(['Blåhammaren', 'Sylarna'])
+    // Åt andra hållet är det samma väg baklänges.
+    const bak = varvetFran(plan, stalle('Storulvån'), -1)
+    expect(strackKm(bak)).toBeCloseTo(strackKm(v), 5)
+    expect(foreslaNatter(plan, bak, 3, 'stuga').map((n) => n.ort)).toEqual(natter.map((n) => n.ort).reverse())
+  })
+
+  it('går att sluta på alla andra ställen, och sist runt till starten', () => {
+    const slut = slutstallen(plan, stalle('Storulvån'), 1)
+    expect(slut.at(-1)!.ort).toBe('Storulvån')
+    expect(slut.map((s) => s.ort)).toEqual(expect.arrayContaining(['Blåhammaren', 'Sylarna']))
+    expect(helaLeden(plan)).toEqual(varvetFran(plan, stalle('Storulvån'), 1))
+    expect(helaLeden(plan, 'sylarna').slut.ort).toBe('Sylarna')
+  })
+
+  it('hittar dagarna på kartan igen när de är sparade', () => {
+    for (const riktning of [1, -1] as const) {
+      const v = varvetFran(plan, stalle('Storulvån'), riktning)
+      const dagar = plandagar(plan, v, foreslaNatter(plan, v, 3, 'stuga'))
+      const etapper = etapprader(plan, dagar, []).map((r) => ({ id: String(r.dag), tur_id: 't', ...r }) as Etapp)
+      const linjer = ledlinjerForDagar(plan, etapper.map((e) => ({ dag: e.dag, etapp: e, efterTuren: false })))
+      expect(linjer.map((l) => l.gissad)).toEqual([undefined, undefined, undefined])
+      expect(linjer.at(-1)!.linje.at(-1)).toEqual(linjer[0].linje[0])
     }
   })
 })

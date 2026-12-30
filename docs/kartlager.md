@@ -41,10 +41,11 @@ Formatet står i `src/moduler/turer/logik/kartlager.ts` och görs av `kartlageri
 
 ## Planera efter leden
 
-Appen räknar fram en leds väg ur filerna när man trycker på Planera efter leden (`src/moduler/turer/logik/ledvag.ts`). Av 260 leder i listan går 187 från en punkt till en annan och kan delas på dagar. Resten är rundor eller har många grenar.
+Appen räknar fram en leds väg ur filerna när man trycker på Planera efter leden (`src/moduler/turer/logik/ledvag.ts`). Av 260 leder i listan går 187 från en punkt till en annan och kan delas på dagar. Dessutom går 25 rundor att dela på dagar, till exempel Jämtlandstriangeln. Resten är så korta att de går på en dag eller har många grenar.
 
 - Bitarna läggs ihop till den längsta vägen utan omvägar. Glapp under 500 m lagas. Större glapp räknas inte in i avståndet, och dagen får en text om att kartan saknar en bit.
 - Stugor, tältplatser och vindskydd inom 800 m från leden är sovplatser. Raststugor och rastskydd (`shelter_type=basic_hut`, eller med det i namnet) är till för pauser och nödfall och föreslås aldrig.
+- En runda läggs ihop varvet runt (`varv` i `ledvag.ts`). Stugor som ligger på ett stickspår upp till 5 km från rundan nås fram och tillbaka, som Sylarna på Jämtlandstriangeln. Var man börjar är turens startpunkt eller `BORJAR_I` i `ledfakta.ts`.
 - `src/moduler/turer/logik/ledfakta.ts` har det kartan inte vet, med källa: ändarnas namn, båtar och bussar, och områden där man bara får tälta på anvisade platser. En ny led läggs till där när den har jämförts med en officiell källa.
 - Efter `npm run kartlager`: kör `npm test`. `ledvag.test.ts` säger till om en stuga som `ledfakta.ts` pekar på har försvunnit eller bytt namn, eller om avstånden skiljer mer än 3 km från källorna.
 
@@ -62,6 +63,26 @@ I etappvyn byter man stugan där en dag slutar (`src/moduler/turer/logik/bytstug
 
 Jämfört 2026-12-29: Låddejåhkå till Kutjaure blir 17,0 km (Naturkartan 17,0 och ut.no 17,2) och Kutjaure till Vaisaluokta 17,0 km (Naturkartan 18,0 och ut.no 15,3). Höjdmetrarna blir ungefär 240 och 300 mot 319 och 347 på ut.no, så de är ungefärliga.
 
+## Förslag på platser i Från och Till
+
+När man ändrar en dag föreslår fälten stugor, stationer och orter (`logik/platsnamn.ts`, `hookar/usePlatsforslag.ts`). De som går att nå längs lederna från där dagen börjar kommer först, med km. Namnen ligger i `public/osm/namn/platser.json`, och namnen på sjöar och toppar på kartan i `public/osm/namn/karta`. `npm run kartlager` rör dem inte. Så görs de om:
+
+```
+pip install pyarrow shapely
+python scripts/osm/namn.py <mapp>
+npm run kartnamn -- <mapp>
+```
+
+Datan är OpenStreetMap via Overture Maps (ODbL).
+
+## Vilodagar och samma väg tillbaka
+
+En dag som slutar där den börjar (samma Från och Till, 0 km) är en dag man stannar (`arVila` i `logik/etapper.ts`). Stanna här och Gå samma väg tillbaka lägger in dagarna, flyttar resten av turen och ändrar hemkomsten, allt med Ångra (`logik/dagval.ts`). Det går också på ritade dagar och GPX.
+
+## Stängda stugor
+
+`logik/stugtider.ts` har öppettiderna för STF:s fjällstationer och stugor på de vanligaste lederna, med källa och dagen de kontrollerades. Etappvyn varnar när natten är utanför dem. Tiderna gäller ett år i taget: gör om dem när STF har lagt ut nästa år. En natt ett år som saknas ger ingen varning.
+
 ## Texterna i etappvyn
 
 1. Kungsleden, Padjelantaleden och vägen via Kutjaure har egna texter för varje sträcka, i `src/moduler/turer/logik/ledfakta.ts`.
@@ -70,18 +91,22 @@ Jämfört 2026-12-29: Låddejåhkå till Kutjaure blir 17,0 km (Naturkartan 17,0
 
 ## Höjderna och terrängkartan
 
-Höjdkurvorna i etappvyn ligger i `public/osm/hojd`, en fil per led som går att dela på dagar, med höjden var 100:e meter. Höjderna för alla leder i nätet ligger i `public/osm/nat`, en fil per ruta med samma ordning på linjerna som i `rutor`. Terrängkartan ligger i `public/terrang`: gråskala i 512 px, hela Sverige och Norge till zoom 8 och runt lederna på zoom 9, tillsammans ungefär 15 MB. Appen färgar den med `--color-terrang-*` i `src/index.css`, så nya färger kräver inga nya filer. Allt är uträknat ur Copernicus DEM GLO-30, och appen hämtar aldrig något därifrån.
+Höjdkurvorna i etappvyn ligger i `public/osm/hojd`, en fil per led som går att dela på dagar, med höjden var 100:e meter. Höjderna för alla leder i nätet ligger i `public/osm/nat`, en fil per ruta med samma ordning på linjerna som i `rutor`. Terrängkartan ligger i `public/terrang`: gråskala i 512 px, hela Sverige och Norge till zoom 8 och runt lederna på zoom 9 och 10, tillsammans ungefär 44 MB. Appen hämtar bara rutorna som syns. Appen färgar den med `--color-terrang-*` i `src/index.css`, så nya färger kräver inga nya filer. Allt är uträknat ur Copernicus DEM GLO-30, och sjöarna är från Copernicus och OpenStreetMap. Copernicus egen karta över vatten saknar mer än hälften av sjöarna med namn, även stora som Pieskehaure och Gjende, så `sjoar.py` fyller på dem.
 
 Gör om dem efter `npm run kartlager`. Annars visas ingen höjdkurva för en led vars längd har ändrats:
 
 ```
-pip install numpy scipy pillow tifffile imagecodecs
+pip install numpy scipy pillow tifffile imagecodecs pyarrow shapely
 npm run ledhojder -- punkter <mapp>
 python scripts/terrang/terrang.py <mapp>
+python scripts/terrang/sjoar.py <mapp>
+python scripts/terrang/terrang.py <mapp> rita
 npm run ledhojder -- skriv <mapp>
 ```
 
-Mappen ska ligga utanför repot och behöver ungefär 8 GB. Det tar runt tio minuter. Ska bara bilderna göras om: lägg till `rita` sist på tredje raden. Ska bara nätet göras om: lägg till `nat`.
+Mappen ska ligga utanför repot och behöver ungefär 8 GB. Det tar runt tio minuter. Ska bara bilderna göras om räcker raden med `rita`. Ska bara nätet göras om: lägg till `nat` i stället. Ska bara nya leder få höjder: `npm run ledhojder -- punkter <mapp> nya`, `terrang.py <mapp> leder` och `npm run ledhojder -- skriv <mapp> nya`.
+
+Ritade dagar och GPX, också helt utanför led, får sina höjder när kartan öppnas (`logik/hojdrutor.ts`): webbläsaren hämtar höjdrutor från Mapzens Terrain Tiles genom vår egen adress `/hojdrutor` (`vercel.json`, och `vite.config.ts` lokalt), så att besökarens adress aldrig når dem. Höjderna sparas inte i databasen.
 
 Höjderna jämnas ut över 250 m, och skillnader under 5 m räknas inte som upp eller ner. Antalet höjdmeter beror mycket på hur man räknar, så appen kallar dem ungefärliga. Kontrollerat 2026-12-29: högsta punkten på Padjelantaleden blir 953 m, och STF anger 960 m.
 
@@ -89,7 +114,7 @@ Texterna om ledernas delar står i `ledfakta.ts`. De är skrivna av oss efter ST
 
 ## Licensen
 
-Höjderna och terrängkartan bygger på Copernicus WorldDEM-30. De är gratis att använda, men källtexten och friskrivningen på sidan Källor måste stå kvar, liksom Copernicus på kartan.
+Höjderna och terrängkartan bygger på Copernicus WorldDEM-30. De är gratis att använda, men källtexten och friskrivningen på sidan Källor måste stå kvar, liksom Copernicus på kartan. Sjöarna i terrängkartan är från OpenStreetMap, som också ska stå på kartan.
 
 
 Datan är © OpenStreetMap-bidragsgivarna och används under ODbL 1.0 (https://www.openstreetmap.org/copyright).

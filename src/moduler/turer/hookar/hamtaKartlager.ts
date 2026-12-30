@@ -1,5 +1,7 @@
 import { arHojdfil, hojdfil, type Hojdfil } from '@/moduler/turer/logik/ledhojd'
 import { arNatfil, type Natfil } from '@/moduler/turer/logik/lednat'
+import { arAndar, arKartnamn, arPlatslista, type Kartnamn, type Platspost } from '@/moduler/turer/logik/platsnamn'
+import type { Andnamn } from '@/moduler/turer/logik/ledplan'
 import { arLagerfil, arLagerindex, arLedlista, type Lagerfil, type Ledpost } from '@/moduler/turer/logik/kartlager'
 
 // Filerna i public/osm. Varje fil hämtas en gång per sidladdning. Ett fel sparas inte, så att filen hämtas igen nästa
@@ -50,5 +52,26 @@ export async function hamtaNatfil(namn: string): Promise<Natfil> {
 export async function hamtaHojder(led: string): Promise<Hojdfil> {
   const fil = await hamta(`hojd/${hojdfil(led)}`)
   if (!arHojdfil(fil) || fil.led !== led) throw new Error('Höjderna har fel form')
+  return fil
+}
+
+/** Platserna man får förslag på när man skriver var en dag börjar och slutar. */
+export async function hamtaPlatser(): Promise<Platspost[]> {
+  const lista = await hamta('namn/platser.json')
+  if (!arPlatslista(lista)) throw new Error('Platslistan har fel form')
+  return lista.platser
+}
+
+/** Orterna vid en leds ändar. Tomt när ingen ort ligger där. */
+export async function hamtaAndnamn(led: string): Promise<Andnamn[]> {
+  const fil = await hamta('namn/andar.json')
+  if (!arAndar(fil)) throw new Error('Ändarna har fel form')
+  return Object.hasOwn(fil.andar, led) ? fil.andar[led].map(([namn, lng, lat]) => ({ namn, punkt: [lng, lat] })) : []
+}
+
+/** Sjöarna och topparna i en ruta. Rutor långt från lederna har inga namn, och då blir det ett fel. */
+export async function hamtaKartnamn(ruta: string): Promise<Kartnamn> {
+  const fil = await hamta(`namn/karta/${ruta}.json`)
+  if (!arKartnamn(fil)) throw new Error('Kartnamnen har fel form')
   return fil
 }

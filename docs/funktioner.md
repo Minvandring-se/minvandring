@@ -135,11 +135,14 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Funktion | Status |
 |---|---|
 | Etapperna på kartan: rita dagens linje, km från linjen | Byggd (Norge i detalj, Sverige med Thunderforest-nyckel) |
-| Planera efter leden: ett förslag dag för dag med var man sover, för leder som går från en punkt till en annan | Byggd (`/tur/:id/etapper?led=`, knappen när en led är markerad): man väljer var man börjar och slutar, stuga, tält eller blandat och antal dagar, byter sovplats per dag och använder förslaget. Båtar, bussar och regler för tältning är inlagda för Kungsleden, Padjelantaleden, Höga Kusten-leden och Södra Kungsleden. Rundor, som Jämtlandstriangeln, går inte att dela upp |
+| Planera efter leden: ett förslag dag för dag med var man sover, för leder från en punkt till en annan och för rundor | Byggd (`/tur/:id/etapper?led=`, knappen när en led är markerad): man väljer var man börjar och slutar, stuga, tält eller blandat och antal dagar, byter sovplats per dag och använder förslaget. Båtar, bussar och regler för tältning är inlagda för Kungsleden, Padjelantaleden, Höga Kusten-leden och Södra Kungsleden. 25 rundor, som Jämtlandstriangeln, går att dela på dagar varvet runt |
 | GPX-import till etapperna: leden fördelas på dagarna, filen laddas aldrig upp | Byggd |
 | Leder och platser på kartan: sök en led och se den markerad, stugor, vindskydd, tältplatser, vatten, eldplatser och mer ur OpenStreetMap för Sverige och Norge | Byggd på Etapper |
 | Byta stuga eller slutmål på en dag och vända hela turen | Byggd på Etapper, för den som får ändra turen. Föreslår stugor inom 35 km längs lederna och visar sträcka, höjdmeter och nästa dag innan man byter. Går att ångra. Gäller dagar som är planerade efter en led, inte ritade dagar och GPX |
-| Etapperna på kartan med höjdkurva: leden ritas upp, tryck på en dag och se sträcka, höjdmeter, en kort text och var man sover | Byggd på Etapper när någon dag har en linje (`?dag=`). Höjder finns för dagar som är planerade efter en led som går att dela på dagar (187 leder), egna texter för varje sträcka på Kungsleden och Padjelantaleden, en text om hela leden för 68 till, och annars en text som räknas ut ur höjderna. Höjder för ritade dagar och GPX: efter lanseringen |
+| Etapperna på kartan med höjdkurva: leden ritas upp, tryck på en dag och se sträcka, höjdmeter, en kort text och var man sover | Byggd på Etapper när någon dag har en linje (`?dag=`). Höjder finns för dagar som är planerade efter en led som går att dela på dagar (212 leder) och för ritade dagar och GPX, även helt utanför led, egna texter för varje sträcka på Kungsleden och Padjelantaleden, en text om hela leden för 68 till, och annars en text som räknas ut ur höjderna. Varnar när en fjällstation eller stuga från STF är stängd (`stugtider.ts`, tiderna för 2027) |
+| Börja planera etapperna: ett sökfält för led eller plats, välj på kartan, fyll i själv med km, rita eller GPX | Byggd på Etapper när inga dagar är ifyllda |
+| Förslag på stugor och platser i Från och Till, med km längs lederna | Byggd i formuläret för en dag. Nästa dag följer med när man byter slutmål |
+| Stanna flera dagar på samma ställe och gå samma väg tillbaka | Byggd på Etapper, även för ritade dagar. Hemkomsten flyttas, och det går att ångra |
 | Hundinformation | Senare |
 | Leddatabas med svenska leder | Idé |
 

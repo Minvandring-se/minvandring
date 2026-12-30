@@ -214,6 +214,14 @@ export function sokLeder(leder: readonly Ledpost[], sok: string, max = 5): Ledpo
     .map((t) => t.led)
 }
 
+const KANDA_LEDER = ['Kungsleden', 'Padjelantaleden', 'Jämtlandstriangeln', 'Höga Kusten-leden', 'Bohusleden']
+
+/** Lederna man får förslag på när turen är tom: först den som turens destination liknar, sedan några kända. */
+export function ledforslag(leder: readonly Ledpost[], destination: string | null): Ledpost[] {
+  const egen = destination?.trim() ? sokLeder(leder, destination, 1) : []
+  return [...egen, ...KANDA_LEDER.flatMap((n) => leder.filter((l) => l.namn === n && l !== egen[0]))].slice(0, KANDA_LEDER.length)
+}
+
 export function landText(land: readonly string[]): string {
   return land.map((l) => (l === 'NO' ? 'Norge' : 'Sverige')).join(' och ')
 }

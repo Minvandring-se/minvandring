@@ -1,6 +1,6 @@
 // Kartan över etapperna: linjernas längd, kontroll av det som kommer från databasen och kartkällorna. Rena
 // funktioner utan karta och databas.
-import { MAX_KM, type Etappdag } from '@/moduler/turer/logik/etapper'
+import { arVila, MAX_KM, type Etappdag } from '@/moduler/turer/logik/etapper'
 import type { Hojdprofil } from '@/moduler/turer/logik/ledhojd'
 
 /** En punkt som [longitud, latitud], samma ordning som GeoJSON och databasen. */
@@ -134,10 +134,12 @@ export interface Dagslinje {
   /** Linjen är räknad ur kartlagret (OpenStreetMap) och inte ritad i turen. Då ska källan stå på kartan. */
   efterLed?: true
   lage?: Dagslage
-  /** Platsen finns inte på leden, så slutet är räknat ur kilometrarna. */
-  gissad?: true
+  /** km: platsen finns inte på leden, så slutet är räknat ur kilometrarna. namn: platsen finns, men kilometrarna säger något annat. */
+  gissad?: 'km' | 'namn'
   /** Dagen går längs lederna i nätet (lednat.ts) och har sin egen höjdkurva. */
   vag?: { profil: Hojdprofil | null; km: number[] }
+  /** Man stannar kvar på samma ställe hela dagen. Linjen är bara stället. */
+  vila?: true
 }
 
 /** Dagarna som har en ritad linje, i dagarnas ordning. */
@@ -152,6 +154,19 @@ export function dagslinjer(dagar: readonly Etappdag[]): Dagslinje[] {
 export function allaDagslinjer(ritade: readonly Dagslinje[], efterLed: readonly Dagslinje[]): Dagslinje[] {
   const dagar = new Set(ritade.map((l) => l.dag.dag))
   return [...ritade, ...efterLed.filter((l) => !dagar.has(l.dag.dag))].sort((a, b) => a.dag.dag - b.dag.dag)
+}
+
+/** Linjerna med dagarna man stannar kvar, som bara är stället där den förra dagen slutade eller nästa dag börjar. */
+export function medVilodagar(linjer: readonly Dagslinje[], dagar: readonly Etappdag[]): Dagslinje[] {
+  const ut = [...linjer]
+  for (const [i, dag] of dagar.entries()) {
+    if (dag.efterTuren || !arVila(dag.etapp)) continue
+    const forra = ut.find((l) => l.dag.dag === dagar[i - 1]?.dag)
+    const nasta = dagar.slice(i + 1).find((d) => !arVila(d.etapp))
+    const punkt = forra ? forra.linje[forra.linje.length - 1] : linjer.find((l) => l.dag.dag === nasta?.dag)?.linje[0]
+    if (punkt) ut.push({ dag, linje: [punkt, punkt], vila: true })
+  }
+  return ut.sort((a, b) => a.dag.dag - b.dag.dag)
 }
 
 /** Området som rymmer alla linjer, som [[sydligast, västligast], [nordligast, östligast]], eller null. */

@@ -2,7 +2,7 @@ import L from 'leaflet'
 import { terrangpalett, terrangruta, type Rgb } from '@/moduler/turer/logik/etappvy'
 
 const LAGST = 4
-const HOGST = 9
+const HOGST = 10
 
 let index: Promise<ReadonlySet<string>> | null = null
 
@@ -44,7 +44,7 @@ function palett(): Uint8Array {
 
 /**
  * Terrängkartan ur Copernicus höjder, i appens färger. Rutorna är gråskala och färgas här med --color-terrang-*, så att
- * de följer ljust och mörkt läge. Runt lederna finns rutor till zoom 9, och resten av landet visas förstorat därifrån.
+ * de följer ljust och mörkt läge. Runt lederna finns rutor till zoom 10, och resten av landet visas förstorat därifrån.
  */
 class Terranglager extends L.GridLayer {
   private rutor: ReadonlySet<string>

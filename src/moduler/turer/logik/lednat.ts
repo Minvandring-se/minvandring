@@ -1,7 +1,7 @@
 // Nätet av alla leder i kartans rutor: kortaste vägen längs markerade leder mellan två stugor, också när den byter led
 // på vägen. Används för att byta stuga i etappvyn och för dagar som lämnar leden de är planerade efter. Som i ledvag
 // sparas aldrig linjen i turen (se Licensen i docs/kartlager.md). Rena funktioner utan karta och nät.
-import { kmFran, type Etappdag } from '@/moduler/turer/logik/etapper'
+import { arVila, kmFran, type Etappdag } from '@/moduler/turer/logik/etapper'
 import { avstandKm, kmLangs, type Dagslinje, type Punkt } from '@/moduler/turer/logik/karta'
 import { kartplatser, packaUppLinje, RUTA_LAT, RUTA_LNG, type Lagerfil } from '@/moduler/turer/logik/kartlager'
 import { stugtext } from '@/moduler/turer/logik/ledfakta'
@@ -149,7 +149,7 @@ const samma = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLo
 
 /** Ställena på leden med en plan och stugorna på kartan. Samma plats kommer bara med en gång. */
 function byggPlatser(rutor: readonly { ruta: string; fil: Lagerfil }[], planer: readonly Ledplan[], graf: ReadonlyMap<string, Nod>): Natplats[] {
-  const rutnat = new Rutnat(graf)
+  const rutnat = rutnatFor(graf)
   const platser: (Natplats & { lagen: Map<Ledplan, number> })[] = []
   const laggTill = (ort: string, namn: string, sort: Natplats['sort'], punkt: Punkt, lage?: [Ledplan, number]) => {
     const finns = platser.find((p) => {
@@ -206,9 +206,19 @@ export function platsMedNamn(nat: Nat, namn: string | null | undefined, nara: Pu
   return heter.sort((a, b) => avstandKm(a.punkt, nara) - avstandKm(b.punkt, nara))[0] ?? null
 }
 
+const rutnaten = new WeakMap<Nat['graf'], Rutnat>()
+
+function rutnatFor(graf: Nat['graf']): Rutnat {
+  const finns = rutnaten.get(graf)
+  if (finns) return finns
+  const nytt = new Rutnat(graf)
+  rutnaten.set(graf, nytt)
+  return nytt
+}
+
 /** En punkt på kartan som en plats, till exempel där en ritad dag slutar. */
-export function platsVid(nat: Nat, ort: string, punkt: Punkt): Natplats {
-  return { ort, namn: ort, sort: 'annat', punkt, nod: new Rutnat(nat.graf).narmast(punkt, MAX_FRAN_LED_KM)?.k ?? null, lagen: new Map() }
+export function platsVid(nat: Nat, ort: string, punkt: Punkt, namn = ort, sort: Natplats['sort'] = 'annat'): Natplats {
+  return { ort, namn, sort, punkt, nod: rutnatFor(nat.graf).narmast(punkt, MAX_FRAN_LED_KM)?.k ?? null, lagen: new Map() }
 }
 
 /** Avståndet längs lederna från en plats till alla punkter inom max km, och vägen dit. */
@@ -301,16 +311,17 @@ const stammer = (vag: Vag, km: number | null) => km === null || Math.abs(vag.lan
 
 /**
  * Linjerna för dagarna som inte går att lägga ut längs sin egen led, ur namnen i etapperna. nara är en punkt på turen,
- * för att välja rätt när flera platser heter likadant. En dag utan väg, eller där kilometrarna säger något annat, hoppas över.
+ * för att välja rätt när flera platser heter likadant. En dag utan väg, eller där kilometrarna säger något annat, hoppas över. Dagarna i ocksa
+ * tas med vad kilometrarna än säger, eftersom de annars bara får en gissning efter kilometrarna.
  */
-export function natlinjerForDagar(nat: Nat, dagar: readonly Etappdag[], nara: Punkt | null): Dagslinje[] {
+export function natlinjerForDagar(nat: Nat, dagar: readonly Etappdag[], nara: Punkt | null, ocksa: ReadonlySet<number> = new Set()): Dagslinje[] {
   return dagar.flatMap((dag) => {
     const { etapp } = dag
-    if (!etapp?.led || etapp.linje) return []
+    if (!etapp?.led || etapp.linje || arVila(etapp)) return []
     const fran = platsMedNamn(nat, etapp.fran, nara)
     const till = platsMedNamn(nat, etapp.till, fran?.punkt ?? nara) ?? platsMedNamn(nat, etapp.natt, fran?.punkt ?? nara)
     const vag = fran && till && vagMellan(nat, fran, till)
-    if (!vag || !stammer(vag, kmFran(etapp.km))) return []
+    if (!vag || (!ocksa.has(dag.dag) && !stammer(vag, kmFran(etapp.km)))) return []
     return [{ dag, linje: vag.linje, efterLed: true as const, vag: { profil: vag.profil, km: vag.km } }]
   })
 }

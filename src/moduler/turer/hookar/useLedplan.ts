@@ -1,10 +1,11 @@
 import { useEffect, useEffectEvent, useMemo, useState } from 'react'
-import { hamtaHojder, hamtaLeder, hamtaNatfil, hamtaRuta, hamtaRutor } from '@/moduler/turer/hookar/hamtaKartlager'
-import type { Etappdag } from '@/moduler/turer/logik/etapper'
+import { hamtaAndnamn, hamtaHojder, hamtaLeder, hamtaNatfil, hamtaPlatser, hamtaRuta, hamtaRutor } from '@/moduler/turer/hookar/hamtaKartlager'
+import { arVila, type Etappdag } from '@/moduler/turer/logik/etapper'
 import type { Dagslinje, Punkt } from '@/moduler/turer/logik/karta'
 import { packaUppHojder } from '@/moduler/turer/logik/ledhojd'
-import { byggNat, natlinjerForDagar, platsMedNamn, rutorRunt, type Nat } from '@/moduler/turer/logik/lednat'
-import { ledlinjerForDagar, skapaLedplan, type Ledplan } from '@/moduler/turer/logik/ledplan'
+import { byggNat, natlinjerForDagar, rutorRunt, type Nat } from '@/moduler/turer/logik/lednat'
+import { ledlinjerForDagar, skapaLedplan, startstallen, type Ledplan } from '@/moduler/turer/logik/ledplan'
+import { platsSomHeter } from '@/moduler/turer/logik/platsnamn'
 import { ledvag } from '@/moduler/turer/logik/ledvag'
 
 /** saknas: ingen led heter så. delas-inte: leden går i en runda eller har flera vägar, så den går inte att dela på dagar. */
@@ -16,9 +17,12 @@ const rakna = new Map<string, Promise<Ledplanlage>>()
 async function hamta(namn: string): Promise<Ledplanlage> {
   const led = (await hamtaLeder()).find((l) => l.namn === namn)
   if (!led) return { lage: 'saknas' }
-  const filer = await Promise.all(led.rutor.map(async (ruta) => ({ ruta, fil: await hamtaRuta(ruta) })))
+  // Går namnen på ändarna inte att hämta heter de efter väderstrecken.
+  const [filer, andar] = await Promise.all([Promise.all(led.rutor.map(async (ruta) => ({ ruta, fil: await hamtaRuta(ruta) }))), hamtaAndnamn(namn).catch(() => [])])
   const vag = ledvag(filer, namn)
-  return vag ? { lage: 'klar', plan: skapaLedplan(namn, vag) } : { lage: 'delas-inte' }
+  const plan = vag && skapaLedplan(namn, vag, andar)
+  // En runda utan ett enda namngivet ställe har ingenstans att börja.
+  return plan && startstallen(plan).length > 0 ? { lage: 'klar', plan } : { lage: 'delas-inte' }
 }
 
 function hamtaLedplan(namn: string): Promise<Ledplanlage> {
@@ -91,24 +95,20 @@ async function raknaLinjer(dagar: readonly Etappdag[]): Promise<Dagslinje[]> {
   const lagen = await Promise.all(leder.map((n) => hamtaLedplan(n).catch((): Ledplanlage => ({ lage: 'fel' }))))
   const efterLed = lagen.flatMap((s) => (s.lage === 'klar' ? ledlinjerForDagar(s.plan, dagar) : []))
   const klara = new Set(efterLed.filter((l) => !l.gissad).map((l) => l.dag.dag))
-  const kvar = dagar.filter((d) => d.etapp?.led && !d.etapp.linje && !klara.has(d.dag))
+  const kvar = dagar.filter((d) => d.etapp?.led && !d.etapp.linje && !arVila(d.etapp) && !klara.has(d.dag))
   if (kvar.length === 0) return efterLed
   // En gissad dag visas ändå när nätet inte går att hämta eller inte har någon väg.
   const iNatet = await (async () => {
-    const saker = efterLed.filter((l) => !l.gissad)
-    const fran = saker.length > 0 ? saker : efterLed
-    let punkter = fran.flatMap((l) => [l.linje[0], l.linje[l.linje.length - 1]])
+    let punkter = efterLed.flatMap((l) => [l.linje[0], l.linje[l.linje.length - 1]])
     if (punkter.length === 0) {
-      // Ingen dag ligger på sin led. Då letar vi efter platserna längs hela leden.
-      const poster = (await hamtaLeder()).filter((l) => leder.includes(l.namn))
-      const rutor = [...new Set(poster.flatMap((l) => l.rutor))]
-      const nat = byggNat(await Promise.all(rutor.map(async (ruta) => ({ ruta, fil: await hamtaRuta(ruta), nat: null }))))
+      // Ingen dag ligger på sin led. Då letar vi efter platserna med namnet.
+      const platser = await hamtaPlatser()
       punkter = kvar.flatMap((d) => [d.etapp?.fran, d.etapp?.till].flatMap((n) => {
-        const plats = platsMedNamn(nat, n, null)
+        const plats = n ? platsSomHeter(platser, n, null) : null
         return plats ? [plats.punkt] : []
       }))
     }
-    return punkter.length > 0 ? natlinjerForDagar(await hamtaNat(punkter, leder), kvar, punkter[0]) : []
+    return punkter.length > 0 ? natlinjerForDagar(await hamtaNat(punkter, leder), kvar, punkter[0], new Set(efterLed.filter((l) => l.gissad === 'km').map((l) => l.dag.dag))) : []
   })().catch(() => [])
   const funna = new Set(iNatet.map((l) => l.dag.dag))
   return [...efterLed.filter((l) => !funna.has(l.dag.dag)), ...iNatet]

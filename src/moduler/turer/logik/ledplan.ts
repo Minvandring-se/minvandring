@@ -1,10 +1,10 @@
 // Planera efter en led: delar upp en sträcka av leden på dagar, efter var man helst sover. Bygger på vägen ur
 // kartlagret (ledvag.ts) och det som är skrivet för hand om lederna (ledfakta.ts). I turen sparas bara namn, km,
 // boende och ledens namn. Linjen på kartan räknas fram igen av ledlinjer. Rena funktioner utan databas och nät.
-import { arPlanerad, kmFran, kmText, MAX_KM, MAX_TEXT, type Etappdag } from '@/moduler/turer/logik/etapper'
-import { BORJAN, LEDFAKTA, SLUT, type Lage, type Omrade } from '@/moduler/turer/logik/ledfakta'
+import { arPlanerad, arVila, kmFran, kmText, MAX_KM, MAX_TEXT, type Etappdag } from '@/moduler/turer/logik/etapper'
+import { BORJAN, BORJAR_I, LEDFAKTA, SLUT, type Lage, type Omrade } from '@/moduler/turer/logik/ledfakta'
 import type { Ledvag } from '@/moduler/turer/logik/ledvag'
-import type { Dagslage, Dagslinje, Punkt } from '@/moduler/turer/logik/karta'
+import { avstandKm, type Dagslage, type Dagslinje, type Punkt } from '@/moduler/turer/logik/karta'
 import type { Boende, Etapp, Tur } from '@/lib/typer'
 
 export type Sovval = 'stuga' | 'talt' | 'blandat'
@@ -12,7 +12,7 @@ export type Sovval = 'stuga' | 'talt' | 'blandat'
 /** Turens dagar går till 30, som i databasen. */
 export const MAX_DAGAR = 30
 /** Det man får veta om en led som går i en runda eller har många grenar. */
-export const DELAS_INTE = 'Leden går i en runda eller har flera vägar, så den går inte att dela upp på dagar åt er. Fyll i dagarna själva under Dag för dag.'
+export const DELAS_INTE = 'Leden har flera vägar, så den går inte att dela upp på dagar åt er. Skriv var ni börjar och slutar varje dag, så hittar appen vägen emellan.'
 /** Så långt från en plats kan man vara och ändå vara "vid" den. */
 const VID_KM = 1
 
@@ -49,6 +49,8 @@ export interface Ledplan {
   omraden: { omrade: Omrade; fran: number; till: number }[]
   /** Texterna om ledens delar, från det lägsta läget till det högsta. */
   texter: { fran: string; till: string; franPos: number; tillPos: number; text: string }[]
+  /** Leden är en runda som är så här lång, och linjen är två varv. */
+  varv?: number
   /** Linjen går från kartdatans slut till dess början. */
   vand: boolean
   /** En mening om hur säkra avstånden är. */
@@ -66,6 +68,12 @@ export function ortnamn(namn: string): string {
   if (!kort) return namn
   // "Sylarnas Fjällstation" ligger vid Sylarna.
   return /s\s+\S+$/.test(namn) ? kort.replace(/(n|na)s$/, '$1') : kort
+}
+
+/** Namnet på orten vid en av ledens ändar, ur public/osm/namn. */
+export interface Andnamn {
+  namn: string
+  punkt: Punkt
 }
 
 /** Engelska ord i kartdatans namn på svenska. Ett namn som bara säger vad det är räknas som inget namn. */
@@ -108,7 +116,7 @@ function narmaste(kanda: readonly { ort: string; pos: number; fast: boolean }[],
 }
 
 /** Ledens väg med platserna att sova på, båtarna och områdena med egna regler. */
-export function skapaLedplan(led: string, vag: Ledvag): Ledplan {
+export function skapaLedplan(led: string, vag: Ledvag, andnamn: readonly Andnamn[] = []): Ledplan {
   const fakta = Object.hasOwn(LEDFAKTA, led) ? LEDFAKTA[led] : undefined
   const vand = !!fakta?.vand
   const vandPos = (km: number) => (vand ? vag.langd - km : km)
@@ -156,14 +164,19 @@ export function skapaLedplan(led: string, vag: Ledvag): Ledplan {
   const namnPaAnde = (pos: number, egen: string | undefined, vaderstreck: string) => {
     if (egen) return egen
     const nara = namngivna.map((p) => ({ namn: ortnamn(p.namn!), d: Math.abs(p.pos - pos) })).sort((a, b) => a.d - b.d)[0]
-    return nara && nara.d <= 2 ? nara.namn : vaderstreck
+    if (nara && nara.d <= 2) return nara.namn
+    const punkt = pos === vandPos(0) ? vag.linje[0] : vag.linje[vag.linje.length - 1]
+    // En ort med eget namn intill änden, om kartan inte har ändrats sedan namnen togs fram.
+    return andnamn.find((a) => avstandKm(a.punkt, punkt) < 0.5)?.namn ?? vaderstreck
   }
   const [forst, sist] = [vag.linje[0], vag.linje[vag.linje.length - 1]]
   const lodrat = Math.abs(forst[1] - sist[1]) * 2 >= Math.abs(forst[0] - sist[0])
   const strackNamn = lodrat ? ['Ledens norra ände', 'Ledens södra ände'] : ['Ledens västra ände', 'Ledens östra ände']
   const namn = [namnPaAnde(vandPos(0), fakta?.borjan, strackNamn[0]), namnPaAnde(vandPos(vag.langd), fakta?.slut, strackNamn[1])]
   if (vand) namn.reverse()
-  const andar: Omit<Ledstalle, 'id' | 'km'>[] = [
+  if (namn[0] === namn[1]) namn.splice(0, 2, ...(vand ? strackNamn.toReversed() : strackNamn))
+  // En runda har inga ändar.
+  const andar: Omit<Ledstalle, 'id' | 'km'>[] = vag.varv ? [] : [
     { sort: 'ande', namn: namn[0], ort: namn[0], pos: 0 },
     { sort: 'ande', namn: namn[1], ort: namn[1], pos: vag.langd },
   ]
@@ -173,7 +186,7 @@ export function skapaLedplan(led: string, vag: Ledvag): Ledplan {
     pos: vand ? vag.km.toReversed().map(vandPos) : vag.km,
     slut: vag.langd,
     gangKm,
-    stallen: [andar[0], ...kandidater.sort((a, b) => a.pos - b.pos), andar[1]].map((k, i) => ({ ...k, id: String(i), km: gangKm(k.pos) })),
+    stallen: [...andar.slice(0, 1), ...kandidater.sort((a, b) => a.pos - b.pos), ...andar.slice(1)].map((k, i) => ({ ...k, id: String(i), km: gangKm(k.pos) })),
     hinder: [
       ...transporter.map((t) => ({ pos: (t.fran + t.till) / 2, text: t.sak.text, lank: t.sak.lank })),
       ...vag.glapp
@@ -187,6 +200,7 @@ export function skapaLedplan(led: string, vag: Ledvag): Ledplan {
       return { fran: ort(forst, fran), till: ort(sist, till), franPos: fran, tillPos: till, text: sak.text }
     }),
     vand,
+    ...(vag.varv && { varv: vag.varv }),
     avstandstext: !fakta
       ? 'Avstånden är uträknade ur kartan och inte jämförda med någon annan källa.'
       : fakta.baraLangden
@@ -199,14 +213,51 @@ export function skapaLedplan(led: string, vag: Ledvag): Ledplan {
 /** Ställena man kan börja och sluta på: ändarna och det som har ett eget namn. */
 export function startstallen(plan: Ledplan): Ledstalle[] {
   const ut: Ledstalle[] = []
+  // I en runda räcker det första varvet.
+  const { varv } = plan
   // Ändarna och stugorna först, så att de går före en tältplats eller ett vindskydd på samma ställe.
   const ordning = (s: Ledstalle) => (s.sort === 'ande' ? 0 : s.sort === 'annat' || s.sort === 'stuga' ? 1 : 2)
   for (const s of plan.stallen.toSorted((a, b) => ordning(a) - ordning(b))) {
+    if (varv && s.pos >= varv - 0.01) continue
     if (/^(Tältplats|Vindskydd) /.test(s.namn)) continue
     if (ut.some((u) => (u.ort === s.ort && Math.abs(u.pos - s.pos) < 3) || (ordning(s) === 2 && Math.abs(u.pos - s.pos) < VID_KM))) continue
     ut.push(s)
   }
   return ut.sort((a, b) => a.pos - b.pos)
+}
+
+/** Samma ställe ett varv bort i en runda, eller stället självt. */
+function varvet(plan: Ledplan, s: Ledstalle, bortom: number): Ledstalle {
+  return plan.stallen.find((x) => x.namn === s.namn && x.sort === s.sort && Math.abs(x.pos - s.pos - bortom) < 0.01) ?? s
+}
+
+/** Hela leden: från ena änden till den andra, eller ett varv runt från turens startpunkt eller där de flesta börjar. */
+export function helaLeden(plan: Ledplan, startpunkt: string | null = null): Stracka {
+  const stallen = startstallen(plan)
+  const vid = [startpunkt, BORJAR_I[plan.led]].flatMap((n) => stallen.filter((s) => !!n && s.ort.toLowerCase() === n.trim().toLowerCase()))
+  return plan.varv ? varvetFran(plan, vid[0] ?? stallen[0], 1) : { start: stallen[0], slut: stallen[stallen.length - 1] }
+}
+
+/** Ett helt varv från ett ställe, åt det håll man går. */
+export function varvetFran(plan: Ledplan, start: Ledstalle, riktning: 1 | -1): Stracka {
+  const varv = plan.varv ?? 0
+  const forsta = start.pos >= varv ? varvet(plan, start, -varv) : start
+  const andra = varvet(plan, forsta, varv)
+  return riktning === 1 ? { start: forsta, slut: andra } : { start: andra, slut: forsta }
+}
+
+/** Ställena man kan sluta på när man går från start. I en runda är det sista stället starten igen, efter ett helt varv. */
+export function slutstallen(plan: Ledplan, start: Ledstalle, riktning: 1 | -1): Ledstalle[] {
+  const { varv } = plan
+  if (!varv) return startstallen(plan)
+  const [fran, runt] = [start, varvetFran(plan, start, riktning).slut]
+  return [
+    ...startstallen(plan)
+      .flatMap((s) => [s, varvet(plan, s, varv)])
+      .filter((s) => mellan(s.pos, fran.pos, runt.pos) && s.ort !== start.ort)
+      .sort((a, b) => (a.pos - b.pos) * riktning),
+    runt,
+  ]
 }
 
 /** Sträckan man valde, i den riktning man går. */
@@ -461,8 +512,8 @@ export function passerarMellan(plan: Ledplan, fran: number, till: number): strin
 }
 
 /**
- * Linjerna på kartan för dagarna som är planerade efter leden, ur namnen och kilometrarna i etapperna. En dag vars
- * plats inte finns på leden hamnar så långt från dagens början som kilometrarna säger. En dag som inte går att lägga
+ * Linjerna på kartan för dagarna som är planerade efter leden, ur namnen och kilometrarna i etapperna. Namnen går
+ * före kilometrarna. En dag vars plats inte finns på leden hamnar så långt från dagens början som kilometrarna säger. En dag som inte går att lägga
  * ut hoppas över. Linjerna visas bara och får aldrig sparas i turen.
  */
 export function ledlinjerForDagar(plan: Ledplan, dagar: readonly Etappdag[]): Dagslinje[] {
@@ -476,11 +527,14 @@ export function ledlinjerForDagar(plan: Ledplan, dagar: readonly Etappdag[]): Da
     let forra: { till: string | null; pos: number } | null = null
     for (const d of dagar) {
       const e = d.etapp
+      // Nästa dag börjar där man var innan man stannade kvar.
+      if (arVila(e)) continue
       if (!e || e.led !== plan.led || e.linje) {
         forra = null
         continue
       }
-      const start: number | undefined = forra && forra.till === e.fran ? forra.pos : lagen(e.fran)[0]
+      // I en runda finns varje ställe två gånger, och då börjar man så att det finns led kvar åt det håll man går.
+      const start: number | undefined = forra && forra.till === e.fran ? forra.pos : lagen(e.fran).at(riktning === 1 || !plan.varv ? 0 : -1)
       if (start === undefined) {
         forra = null
         continue
@@ -490,7 +544,8 @@ export function ledlinjerForDagar(plan: Ledplan, dagar: readonly Etappdag[]): Da
       const framfor: number[] = [...lagen(e.till), ...lagen(e.natt)].filter((p) => (p - start) * riktning > 0)
       const narmast: number | undefined = framfor.sort((a, b) => Math.abs(a - (vantat ?? start)) - Math.abs(b - (vantat ?? start)))[0]
       const stammer: boolean = narmast !== undefined && (km === null || Math.abs(Math.abs(plan.gangKm(narmast) - plan.gangKm(start)) - km) <= Math.max(3, km * 0.3))
-      const slut: number | null = stammer ? narmast : vantat
+      // En plats på leden går före kilometrarna. Annars flyttar ett enda felskrivet tal alla dagar efter.
+      const slut: number | null = narmast ?? vantat
       if (slut === null) {
         forra = null
         continue
@@ -499,7 +554,7 @@ export function ledlinjerForDagar(plan: Ledplan, dagar: readonly Etappdag[]): Da
       const { linje, km: punktKm } = bitAvPlan(plan, start, slut)
       const vagKm = (pos: number) => (plan.vand ? plan.slut - pos : pos)
       const lage: Dagslage = { led: plan.led, langd: plan.slut, fran: vagKm(start), till: vagKm(slut), km: punktKm, texter: texterMellan(plan, start, slut), passerar: passerarMellan(plan, start, slut) }
-      if (linje.length >= 2) linjer.push({ dag: d, linje, efterLed: true, lage, ...(!stammer && { gissad: true as const }) })
+      if (linje.length >= 2) linjer.push({ dag: d, linje, efterLed: true, lage, ...(!stammer && { gissad: narmast === undefined ? ('km' as const) : ('namn' as const) }) })
       forra = { till: e.till, pos: slut }
     }
     return { linjer, traffar }

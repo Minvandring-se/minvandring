@@ -31,8 +31,8 @@ try {
   if (ledlista.length < 100 || rutor.size < 100) throw new Error(`För lite data: ${ledlista.length} leder att söka på och ${rutor.size} rutor. Inget skrevs.`)
 
   const kalla = { kalla: '© OpenStreetMap-bidragsgivarna', licens: 'ODbL 1.0, https://www.openstreetmap.org/copyright' }
-  // Höjderna i hojd och nat görs av npm run ledhojder och ligger kvar.
-  for (const namn of fs.existsSync(ut) ? fs.readdirSync(ut) : []) if (namn !== 'hojd' && namn !== 'nat') fs.rmSync(path.join(ut, namn), { recursive: true, force: true })
+  // Höjderna (hojd och nat, npm run ledhojder) och namnen (namn, npm run kartnamn) görs för sig och ligger kvar.
+  for (const namn of fs.existsSync(ut) ? fs.readdirSync(ut) : []) if (!['hojd', 'nat', 'namn'].includes(namn)) fs.rmSync(path.join(ut, namn), { recursive: true, force: true })
   fs.mkdirSync(path.join(ut, 'rutor'), { recursive: true })
   const storlekar = []
   const skriv = (fil, innehall) => {

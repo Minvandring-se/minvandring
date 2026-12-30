@@ -1,0 +1,56 @@
+// När STF:s stugor och fjällstationer är öppna, så att appen säger till om en natt hamnar när det är stängt. Skrivna för
+// hand från STF:s sida om varje stuga, kontrollerade 2026-12-30. Bara år som står här ger en varning, och en stuga som
+// saknas ger aldrig någon. Fyll på med nya år när STF har publicerat dem, aldrig med en gissning.
+import { arVila, kanBokas, type Etappdag } from '@/moduler/turer/logik/etapper'
+
+interface Stugtid {
+  stuga: string
+  /** Första och sista dagen, år-månad-dag. */
+  oppet: readonly [string, string][]
+  adress: string
+}
+
+const STF = 'https://www.swedishtouristassociation.com/'
+const KUNGSLEDEN_NORRA: Stugtid['oppet'] = [['2027-02-19', '2027-04-18'], ['2027-06-18', '2027-09-19']]
+const TEUSAJAURE: Stugtid['oppet'] = [['2027-02-26', '2027-04-18'], ['2027-06-24', '2027-09-19']]
+
+export const STUGTIDER: readonly Stugtid[] = [
+  { stuga: 'Abiskojaure', oppet: KUNGSLEDEN_NORRA, adress: `${STF}facilities/stf-abiskojaure-mountain-cabin/` },
+  { stuga: 'Alesjaure', oppet: KUNGSLEDEN_NORRA, adress: `${STF}alesjaure` },
+  { stuga: 'Sälka', oppet: KUNGSLEDEN_NORRA, adress: `${STF}facilities/stf-salka-mountain-cabin/` },
+  { stuga: 'Singi', oppet: KUNGSLEDEN_NORRA, adress: `${STF}facilities/stf-singi-mountain-cabin/` },
+  { stuga: 'Kaitumjaure', oppet: TEUSAJAURE, adress: `${STF}kaitumjaure` },
+  { stuga: 'Teusajaure', oppet: TEUSAJAURE, adress: `${STF}facilities/stf-teusajaure-mountain-cabin` },
+  { stuga: 'Kutjaure', oppet: [['2027-03-27', '2027-04-25'], ['2027-07-02', '2027-09-05']], adress: `${STF}facilities/stf-kutjaure-mountain-cabin/` },
+  { stuga: 'Storulvån', oppet: [['2027-02-25', '2027-04-18'], ['2027-06-24', '2027-10-03']], adress: `${STF}facilities/stf-storulvan-mountain-station/` },
+  { stuga: 'Sylarna', oppet: [['2027-03-05', '2027-04-18'], ['2027-07-15', '2027-09-26']], adress: `${STF}facilities/stf-sylarna-mountain-station/` },
+  { stuga: 'Blåhammaren', oppet: [['2027-03-05', '2027-04-18'], ['2027-07-01', '2027-09-26']], adress: `${STF}facilities/stf-blahammaren/` },
+]
+
+function datumFor(avresa: string, dag: number): string {
+  const [ar, manad, d] = avresa.split('-').map(Number)
+  return new Date(Date.UTC(ar, manad - 1, d + dag - 1)).toISOString().slice(0, 10)
+}
+
+export interface Stangt {
+  stuga: string
+  /** Dagen den öppnar efter natten, samma år. null när den inte öppnar mer det året. */
+  oppnar: string | null
+  adress: string
+}
+
+/** Om stugan man sover i är stängd natten efter dagen. null när den är öppen eller när vi inte vet. */
+export function stangdStuga(avresa: string | null, { dag, etapp, efterTuren }: Etappdag): Stangt | null {
+  if (!avresa || efterTuren || !etapp || !kanBokas(etapp.boende)) return null
+  const namn = (etapp.natt ?? etapp.till ?? '').replace(/^STF\s+/i, '').toLowerCase()
+  const tid = STUGTIDER.find((t) => namn.startsWith(t.stuga.toLowerCase()))
+  const natt = datumFor(avresa, dag)
+  const iAr = tid?.oppet.filter(([fran]) => fran.slice(0, 4) === natt.slice(0, 4)) ?? []
+  if (!tid || iAr.length === 0 || iAr.some(([fran, till]) => fran <= natt && natt <= till)) return null
+  return { stuga: tid.stuga, oppnar: iAr.find(([fran]) => fran > natt)?.[0] ?? null, adress: tid.adress }
+}
+
+/** Dagarna vars natt hamnar i en stängd stuga, en gång för varje vistelse. */
+export function stangdaNatter(avresa: string | null, dagar: readonly Etappdag[]): number[] {
+  return dagar.filter((d) => !arVila(d.etapp) && stangdStuga(avresa, d)).map((d) => d.dag)
+}

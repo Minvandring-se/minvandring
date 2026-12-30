@@ -5,10 +5,11 @@
     python scripts/terrang/terrang.py <mapp>
     npm run ledhojder -- skriv <mapp>
 
-Hämtar höjdrutorna (ungefär 5 GB, men högst fyra åt gången på disken), skriver <mapp>/hojder.json och gör om
+Hämtar höjdrutorna och Copernicus karta över sjöar, åar och hav (ungefär 5 GB, men högst fyra åt gången på disken), skriver <mapp>/hojder.json och gör om
 public/terrang. Terrängkartan är gråskala: vatten är 0 och land 100 till 255, och appen sätter färgerna.
 Arbetsgången och licensen står i docs/kartlager.md. Med rita sist görs bara kartrutorna om, ur det som redan är hämtat.
-Med nat sist görs bara höjderna för alla leder i rutorna (<mapp>/nathojder.json), utan terrängkartan.
+Med nat sist görs bara höjderna för alla leder i rutorna (<mapp>/nathojder.json), utan terrängkartan. Med leder sist
+görs bara höjderna för lederna i punkter.json (<mapp>/hojder.json), till exempel dem som ledhojder punkter <mapp> nya tog med.
 """
 import json, math, os, shutil, sys, tempfile, urllib.error, urllib.request
 from collections import defaultdict
@@ -21,18 +22,46 @@ from scipy.ndimage import binary_opening, gaussian_filter, label, map_coordinate
 MAPP = sys.argv[1]
 UT = os.path.join(os.path.dirname(__file__), '..', '..', 'public', 'terrang')
 VAST, OST, SYD, NORR = 4, 32, 54, 72
-N = 1800  # mosaikens rutor per grad
+NLAT, NLNG = 3600, 1800  # mosaikens rutor per grad
 HINK = 'https://copernicus-dem-30m.s3.amazonaws.com'
 RUTA = 512
-LAGST, HELA, HOGST = 4, 8, 9  # hela landet till och med HELA, runt lederna på HOGST
-NARA_KM = 13
+LAGST, HELA, HOGST = 4, 8, 10  # hela landet till och med HELA, runt lederna däröver
+NARA_KM = {9: 13, 10: 5}
+MINSTA = 5  # så många gånger halveras mosaiken som mest
 
 
 def mosaik(namn, typ, form, lage='r+'):
     return np.memmap(os.path.join(MAPP, namn), typ, lage, shape=form)
 
 
-FORM = ((NORR - SYD) * N, (OST - VAST) * N)
+FORM = ((NORR - SYD) * NLAT, (OST - VAST) * NLNG)
+
+
+def hamta(adress, fil):
+    for forsok in range(4):
+        try:
+            with urllib.request.urlopen(adress, timeout=60) as r, open(fil, 'wb') as f:
+                shutil.copyfileobj(r, f)
+            return True
+        except urllib.error.HTTPError as e:
+            if e.code == 404:  # bara hav
+                return False
+            if forsok == 3:
+                raise
+        except OSError:
+            if forsok == 3:
+                raise
+
+
+def i_bredd(a):
+    """Raderna i mosaikens bredd. Söder om 60 grader är rutorna 2400 breda, och annars 1800."""
+    b = a.shape[1]
+    if b == NLNG:
+        return a
+    x = (np.arange(NLNG) + .5) * b / NLNG - .5
+    v = np.clip(np.floor(x).astype(int), 0, b - 2)
+    t = np.clip(x - v, 0, 1).astype(np.float32)
+    return a[:, v] * (1 - t) + a[:, v + 1] * t
 
 
 def hojdruta(arg):
@@ -42,24 +71,15 @@ def hojdruta(arg):
     fd, fil = tempfile.mkstemp(suffix='.tif', dir=MAPP)
     os.close(fd)
     try:
-        for forsok in range(4):
-            try:
-                with urllib.request.urlopen(f'{HINK}/{n}/{n}.tif', timeout=60) as r, open(fil, 'wb') as f:
-                    shutil.copyfileobj(r, f)
-                break
-            except urllib.error.HTTPError as e:
-                if e.code == 404:  # bara hav
-                    return False, [(i, 0.0, 1.0) for i, _, _ in punkter]
-                if forsok == 3:
-                    raise
-            except OSError:
-                if forsok == 3:
-                    raise
+        if not hamta(f'{HINK}/{n}/{n}.tif', fil):
+            return False, [(i, 0.0, 1.0) for i, _, _ in punkter]
         z = tifffile.imread(fil).astype(np.float32)
+        # 1 är hav, 2 sjö och 3 å.
+        yta = tifffile.imread(fil).astype(np.float32) > 0 if med_mosaik and hamta(f'{HINK}/{n}/AUXFILES/{n[:-3]}WBM.tif', fil) else None
     finally:
         os.remove(fil)
     h, b = z.shape
-    # Sjöar och hav är helt plana i höjdmodellen.
+    # Var lederna går över vatten räknas ur de helt plana ytorna, eftersom kartan över vatten också har med åar.
     ojamn = uniform_filter(np.abs(z - np.roll(z, 1, 1)) + np.abs(z - np.roll(z, 1, 0)), 5)
     vatten = binary_opening(ojamn < .02, iterations=2)
     nr, _ = label(vatten)
@@ -73,23 +93,17 @@ def hojdruta(arg):
         svar = list(zip(i, map_coordinates(z, lagen, order=1, mode='nearest').tolist(), map_coordinates(vatten, lagen, order=1, mode='nearest').tolist()))
     if not med_mosaik:
         return True, svar
-    if b != N:  # söder om 60 grader är rutorna 2400 breda
-        x = (np.arange(N) + .5) * b / N - .5
-        a = np.clip(np.floor(x).astype(int), 0, b - 2)
-        t = np.clip(x - a, 0, 1).astype(np.float32)
-        z = z[:, a] * (1 - t) + z[:, a + 1] * t
-        vatten = vatten[:, a] * (1 - t) + vatten[:, a + 1] * t
-    z = z.reshape(N, -1, N).mean(1)
-    vatten = vatten.reshape(N, -1, N).mean(1)
-    r, k = (NORR - 1 - lat) * N, (lng - VAST) * N
-    mosaik('hojd.dat', np.int16, FORM)[r:r + N, k:k + N] = np.round(z * 10)
-    mosaik('vatten.dat', np.uint8, FORM)[r:r + N, k:k + N] = np.round(vatten * 255)
+    vatten = i_bredd(vatten if yta is None else yta.astype(np.float32))
+    z = i_bredd(z)
+    r, k = (NORR - 1 - lat) * NLAT, (lng - VAST) * NLNG
+    mosaik('hojd.dat', np.int16, FORM)[r:r + NLAT, k:k + NLNG] = np.round(z * 10)
+    mosaik('vatten.dat', np.uint8, FORM)[r:r + NLAT, k:k + NLNG] = np.round(vatten * 255)
     return True, svar
 
 
 def gra(z, x, y):
     """En kartruta i web mercator som gråskala, eller None när den bara är hav."""
-    steg = max(0, HOGST - z)  # halverad mosaik per zoomnivå, så att små rutor inte blir korniga
+    steg = min(MINSTA, HOGST - z)  # halverad mosaik per zoomnivå, så att små rutor inte blir korniga
     f, kant = 2 ** steg, 8
     n = RUTA * 2 ** z
     px = (np.arange(-kant, RUTA + kant) + .5 + x * RUTA) / n
@@ -99,7 +113,7 @@ def gra(z, x, y):
     if lat[0] < SYD or lat[-1] > NORR or lng[-1] < VAST or lng[0] > OST:
         return None
     form = (FORM[0] // f, FORM[1] // f)
-    r, k = (NORR - lat) * N / f - .5, (lng - VAST) * N / f - .5
+    r, k = (NORR - lat) * NLAT / f - .5, (lng - VAST) * NLNG / f - .5
     r0, r1 = max(0, int(r[0]) - 1), min(form[0], int(r[-1]) + 3)
     k0, k1 = max(0, int(k[0]) - 1), min(form[1], int(k[-1]) + 3)
     if r1 <= r0 or k1 <= k0:
@@ -114,7 +128,7 @@ def gra(z, x, y):
     m = 40075016 * math.cos(math.radians(lat.mean())) / n
     dy, dx = np.gradient(gaussian_filter(hojd, .8), m)
     # Lutningen överdrivs mer ju längre ut man zoomar, annars blir fjällen platta.
-    lut = np.arctan(1.7 * 1.35 ** steg * np.hypot(dx, dy))
+    lut = np.arctan(1.7 * 1.35 ** max(0, 9 - z) * np.hypot(dx, dy))
     ljus = math.radians(45)
     # Ljuset kommer från nordväst.
     vinkel = np.arctan2(dy, -dx) - math.radians(135)
@@ -129,7 +143,7 @@ def gra(z, x, y):
         a[(g > .5) | (hojd < 5)] = 0
         return 1 - a * styrka
 
-    if z == HOGST:
+    if z > HELA:
         v = v * kurvor(100, .9, .16)
     if z >= HELA:
         v = v * kurvor(500, 1.1, .2)
@@ -187,7 +201,8 @@ if __name__ == '__main__':
     data = json.load(open(os.path.join(MAPP, 'punkter.json'), encoding='utf8'))
     leder = data['leder']
     if 'rita' not in sys.argv:
-        bara_nat = 'nat' in sys.argv
+        bara_leder = 'leder' in sys.argv
+        bara_nat = 'nat' in sys.argv or bara_leder
         for namn, typ in () if bara_nat else (('hojd', np.int16), ('vatten', np.uint8)):
             m = mosaik(f'{namn}.dat', typ, FORM, 'w+')
             if namn == 'vatten':
@@ -211,15 +226,18 @@ if __name__ == '__main__':
                     vatten[i][j] = v
                 if n % 50 == 0:
                     print(n, 'av', len(jobb), flush=True)
-        if not bara_nat:
+        if not bara_nat or bara_leder:
             ut = [{'led': l['led'], 'langd': l['langd'], 'hojder': jamna(h)} for l, h in zip(leder, hojder)]
             json.dump(ut, open(os.path.join(MAPP, 'hojder.json'), 'w', encoding='utf8'), ensure_ascii=False)
+        if bara_leder:
+            print(len(leder), 'leder', flush=True)
+            sys.exit()
         nat = [{'hojder': jamna(h), 'vatten': over_vatten(v)} for h, v in zip(hojder[len(leder):], vatten[len(leder):])]
         json.dump(nat, open(os.path.join(MAPP, 'nathojder.json'), 'w', encoding='utf8'))
         print(antal, 'höjdrutor,', len(leder), 'leder,', len(nat), 'bitar', flush=True)
         if bara_nat:
             sys.exit()
-    for s in range(1, HOGST - LAGST + 1):
+    for s in range(1, MINSTA + 1):
         halvera(s)
     shutil.rmtree(UT, ignore_errors=True)
     jobb = []
@@ -227,10 +245,11 @@ if __name__ == '__main__':
         (x0, y0), (x1, y1) = ruta(z, VAST, NORR - .01), ruta(z, OST, SYD)
         jobb += [(z, x, y) for x in range(x0, x1 + 1) for y in range(y0, y1 + 1)]
     nara = set()
-    for lng, lat in data['narhet']:
-        dy, dx = NARA_KM / 111.3, NARA_KM / 111.3 / math.cos(math.radians(lat))
-        (x0, y0), (x1, y1) = ruta(HOGST, lng - dx, lat + dy), ruta(HOGST, lng + dx, lat - dy)
-        nara |= {(HOGST, x, y) for x in range(x0, x1 + 1) for y in range(y0, y1 + 1)}
+    for z, km in NARA_KM.items():
+        for lng, lat in data['narhet']:
+            dy, dx = km / 111.3, km / 111.3 / math.cos(math.radians(lat))
+            (x0, y0), (x1, y1) = ruta(z, lng - dx, lat + dy), ruta(z, lng + dx, lat - dy)
+            nara |= {(z, x, y) for x in range(x0, x1 + 1) for y in range(y0, y1 + 1)}
     with Pool(os.cpu_count()) as p:
         klara = [r for r in p.imap_unordered(rita, jobb + sorted(nara), chunksize=4) if r]
     finns = defaultdict(list)

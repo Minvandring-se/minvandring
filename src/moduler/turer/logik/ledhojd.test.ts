@@ -51,7 +51,7 @@ describe('höjderna längs lederna', () => {
 
   it('har bara kartrutor som finns i terrängkartans index', () => {
     const { rutor } = JSON.parse(filer['/public/terrang/index.json']) as { rutor: Record<string, string[]> }
-    expect(Object.keys(rutor)).toEqual(['4', '5', '6', '7', '8', '9'])
+    expect(Object.keys(rutor)).toEqual(['4', '5', '6', '7', '8', '9', '10'])
     expect(Object.entries(rutor).flatMap(([z, l]) => l.map((r) => `/public/terrang/${z}/${r}.webp`)).sort()).toEqual(Object.keys(terrangrutor).sort())
   })
 })
