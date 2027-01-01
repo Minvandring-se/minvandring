@@ -273,6 +273,14 @@ export async function sparaIForradet(varden: SakVarden, rad: { id: string; tur_i
   return true
 }
 
+/** Sparar nya saker i ens förråd, alla eller ingen. Id:na är bestämda i förväg, så ett nytt försök lägger inte dit dem igen. */
+export async function sparaNyaSaker(saker: readonly Forradssak[]): Promise<boolean> {
+  if (!supabase) return false
+  const rader = saker.map(({ id, produkt_id, namn, kategori, underkategori, antal, vikt_g, typ, notering, storlek }) => ({ id, produkt_id, namn, kategori, underkategori, antal, vikt_g, typ, notering, storlek: storlek ?? null }))
+  const { error } = await supabase.from('forradssaker').upsert(rader)
+  return !error
+}
+
 /**
  * Sparar radens ändring och ger min sak i förrådet samma namn och vikt. Förrådet först: databasen behåller kopplingen när
  * raden heter som saken. Kopplingen sparas om sist, så att raden räknas som orörd nästa gång turen kopieras.

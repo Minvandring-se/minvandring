@@ -230,8 +230,9 @@ function Mallvy({ mall, laddaOm }: { mall: Packmall; laddaOm: () => Promise<void
           onForsokIgen={forrad.forsokIgen}
           onStang={() => setPanel(false)}
           mal={{
-            onLaggTill: async (saker, bars) => {
-              const ok = await gor(() => laggTillMallrader(mallraderFranForrad(mall.id, saker, rader, bars.som)))
+            onLaggTill: async (saker, bars, utanForrad) => {
+              const medId = saker.map((s) => (utanForrad.has(s.id) ? { ...s, id: undefined } : s))
+              const ok = await gor(() => laggTillMallrader(mallraderFranForrad(mall.id, medId, rader, bars.som)))
               if (ok) setPanel(false)
               return ok
             },

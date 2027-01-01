@@ -274,8 +274,8 @@ Första svaret, från Andreas 22 december 2026: skillnaden mellan Planera och Pa
 
 **Mål:** En ingång till en ny lista, och en väljare för förråd och katalog.
 
-- [ ] **5.1** En gemensam väljare med sök, kategorier och flerval. Förrådet först, katalogen sedan.
-- [ ] **5.2** Spara också i Mitt förråd, förvalt för saker ur katalogen.
+- [x] **5.1** En gemensam väljare med sök, kategorier och flerval. Förrådet först, katalogen sedan.
+- [x] **5.2** Spara också i Mitt förråd, förvalt för saker ur katalogen.
 - [ ] **5.3** Börja packlistan: tidigare tur, sparad lista, färdig lista eller själv.
 - [ ] **5.4** Fyll i behoven ur förrådet: en sak fylls i, flera ger "Välj bland 3".
 - [ ] **5.5** Packlistor heter Sparade listor i menyn och på sidorna. Adressen `/packlistor` behålls.

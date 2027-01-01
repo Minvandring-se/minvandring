@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { sparaKopplingar } from '@/moduler/packning/hookar/kopplingar'
-import { hamtaPacklista } from '@/moduler/packning/hookar/usePacklista'
+import { hamtaPacklista, sparaNyaSaker } from '@/moduler/packning/hookar/usePacklista'
 import { attSpara, forstaValen, kopplingarFor, kvittotext, sakforslag, type Andring, type Forhandsval, type Sakforslag, type Sparplan, type Turlista, type Valen } from '@/moduler/packning/logik/tillPacklistan'
 import { supabase } from '@/lib/supabase'
+import type { Koppling } from '@/moduler/packning/logik/sakensTurer'
 import type { DeltagareRad, Forradssak, PackradRad } from '@/lib/typer'
 
 /** Turen sakerna ska till, och min egen rad i den. */
@@ -78,12 +79,13 @@ async function sparaNya(rader: Sparplan['nya']['rader']): Promise<Sparsvar> {
 /**
  * Sparar planen: raderna som ändras, sedan de nya raderna och sist mina egna modeller. Kopplingen till min sak sparas efter
  * raden, eftersom databasen tar bort den när raden blir en annan sak. Allt går att skicka igen utan dubbletter, eftersom
- * de nya raderna har sina id från början.
+ * de nya raderna har sina id från början. Sakerna i utanForrad finns inte i förrådet och får ingen koppling.
  */
-async function sparaPlan(plan: Sparplan, turId: string): Promise<Sparsvar> {
+export async function sparaPlan(plan: Sparplan, turId: string, utanForrad: ReadonlySet<string>): Promise<Sparsvar> {
   if (!supabase) return 'fel'
+  const koppla = (kopplingar: readonly Koppling[]) => sparaKopplingar(kopplingar.filter((k) => !utanForrad.has(k.sak_id)))
   const svar = await Promise.all(plan.andringar.map(sparaAndring))
-  const kopplade = await sparaKopplingar(kopplingarFor({ andringar: plan.andringar.filter((_, i) => svar[i] === 'ok'), modeller: [] }, turId))
+  const kopplade = await koppla(kopplingarFor({ andringar: plan.andringar.filter((_, i) => svar[i] === 'ok'), modeller: [] }, turId))
   if (svar.includes('fel')) return 'fel'
   if (svar.includes('andrad')) return 'andrad'
   if (!kopplade) return 'fel'
@@ -91,7 +93,7 @@ async function sparaPlan(plan: Sparplan, turId: string): Promise<Sparsvar> {
   if (nya === 'fel') return 'fel'
   if (nya === 'andrad') {
     // Raderna är mina, så nästa förslag ska känna igen dem.
-    await sparaKopplingar(plan.nya.kopplingar)
+    await koppla(plan.nya.kopplingar)
     return 'andrad'
   }
   const modeller = [...plan.modeller.map((m) => m.modell), ...plan.nya.modeller].map((m) => ({ ...m, behovs_inte: false }))
@@ -101,13 +103,19 @@ async function sparaPlan(plan: Sparplan, turId: string): Promise<Sparsvar> {
     if (error) return error.code === RADEN_SAKNAS ? 'andrad' : 'fel'
   }
   // Utan kopplingen känns saken inte igen nästa gång, så då är det inte klart.
-  return (await sparaKopplingar([...kopplingarFor({ andringar: [], modeller: plan.modeller }, turId), ...plan.nya.kopplingar])) ? 'ok' : 'fel'
+  return (await koppla([...kopplingarFor({ andringar: [], modeller: plan.modeller }, turId), ...plan.nya.kopplingar])) ? 'ok' : 'fel'
 }
 
 export type Packplanlage =
   | { lage: 'laddar' }
   | { lage: 'fel' }
   | { lage: 'klar'; lista: Turlista; forslag: Sakforslag[]; valen: Valen }
+
+/** Sakerna som valdes ur katalogen, och om de också ska sparas i Mitt förråd. */
+export interface UrKatalogen {
+  saker: readonly Forradssak[]
+  iForradet: boolean
+}
 
 export interface Packplan {
   lage: Packplanlage
@@ -117,8 +125,11 @@ export interface Packplan {
   setValen: (valen: Valen) => void
   /** Hämtar turens packlista och räknar ut förslagen igen. */
   hamtaOm: () => void
-  /** Sparar och ger texten om det som hände, eller null när det inte gick. */
-  spara: () => Promise<string | null>
+  /**
+   * Sparar och ger texten om det som hände, eller null när det inte gick. Saker ur katalogen sparas i förrådet först, med
+   * antalet man tar med, så att raderna kan minnas dem.
+   */
+  spara: (urKatalogen?: UrKatalogen) => Promise<string | null>
 }
 
 /**
@@ -163,7 +174,7 @@ export function useTillPacklistan(saker: readonly Forradssak[], tur: Maltur | nu
     }
   }, [hamta])
 
-  async function spara(): Promise<string | null> {
+  async function spara(urKatalogen?: UrKatalogen): Promise<string | null> {
     if (lage.lage !== 'klar' || sparar) return null
     const plan = attSpara(lage.forslag, lage.valen, lage.lista, (sakId) => {
       const id = ider.current.get(sakId) ?? crypto.randomUUID()
@@ -172,7 +183,10 @@ export function useTillPacklistan(saker: readonly Forradssak[], tur: Maltur | nu
     })
     setFel(null)
     setSparar(true)
-    const svar = await sparaPlan(plan, lage.lista.turId)
+    const nya = urKatalogen?.saker ?? []
+    const iForradet = urKatalogen?.iForradet ?? false
+    const sparade = !iForradet || nya.length === 0 || (await sparaNyaSaker(nya.map((s) => ({ ...s, antal: lage.valen.get(s.id)?.antal ?? s.antal }))))
+    const svar = sparade ? await sparaPlan(plan, lage.lista.turId, new Set(iForradet ? [] : nya.map((s) => s.id))) : 'fel'
     setSparar(false)
     if (svar === 'ok') return kvittotext(plan)
     if (svar === 'fel') setFel('Det gick inte att spara allt. Kontrollera uppkopplingen och försök igen. Inget läggs till två gånger.')
