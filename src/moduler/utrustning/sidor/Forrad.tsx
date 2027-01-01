@@ -11,7 +11,7 @@ import { Detaljlista } from '@/moduler/utrustning/komponenter/Detaljlista'
 import { borttagenText, hamtaTurfraga, liggerI, skiljerText, turerAttUppdatera, UppdateraTurer, useSakernasTurer, type SakITur, type Turfraga } from '@/moduler/packning'
 import { datumIntervall, packningsAdress } from '@/moduler/turer'
 import { Granskad } from '@/moduler/utrustning/komponenter/Granskad'
-import { Kategoridel } from '@/moduler/utrustning/komponenter/Kategoridel'
+import { Kategoridel, Kolumnrubriker } from '@/moduler/utrustning/komponenter/Kategoridel'
 import type { Radhjalp } from '@/moduler/utrustning/komponenter/Sakrader'
 import { Viktsumma } from '@/moduler/utrustning/komponenter/Viktsumma'
 import { LaggIPacklista, type Tillagda } from '@/moduler/utrustning/komponenter/LaggIPacklista'
@@ -63,8 +63,8 @@ import {
   doljsAvFiltret,
   filtrera,
   kategoriringar,
-  lasStangda,
-  sparaStangda,
+  lasOppna,
+  sparaOppna,
   harFilter,
   underkategorivalIForradet,
   utanFilter,
@@ -114,8 +114,8 @@ const plats = (nyckel: string) => KATEGORIER.findIndex((k) => k.nyckel === nycke
 const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
 /**
- * Mitt förråd: hela vikten och sökningen överst, kategorierna som ringar som hoppar i listan, och sedan alla saker,
- * en del per kategori från kant till kant. Ordning, filter, Viktöversikt och Markera flera ligger bakom ikonen vid
+ * Mitt förråd: hela vikten och sökningen överst, kategorierna som ringar som hoppar i listan, och sedan
+ * sakerna i ett kort per kategori, som är stängda från start. Ordning, filter, Viktöversikt och Markera flera ligger bakom ikonen vid
  * sökfältet. När något är markerat visas en fast rad längst ner med antal, vikt, Ta bort och Välj packlista. Det som
  * saknas av det tunga står längst ner. Bara man själv ser sitt förråd.
  */
@@ -138,8 +138,10 @@ export function Forrad() {
   // Markeringsläget: kryssrutorna och raden längst ner. Att markera en sak på annat sätt, som ett helt kök, slår också på det.
   const [markeringslage, setMarkeringslage] = useState(false)
   const markera = useRef<HTMLButtonElement>(null)
-  // Kategorierna man har minimerat. Sparas på enheten.
-  const [stangda, setStangda] = useState(() => lasStangda(() => window.localStorage))
+  // Korten som är öppna i hela förrådet. Sparas på enheten.
+  const [oppna, setOppna] = useState(() => lasOppna(() => window.localStorage))
+  // Korten man har stängt bland träffarna i en viss sökning eller ett filter. En ny sökning visar alla igen.
+  const [bland, setBland] = useState<{ for: string; stangda: ReadonlySet<string> }>({ for: '', stangda: new Set() })
 
   // Räknas upp när något har sparats eller tagits bort, så att listan hämtas igen.
   const [omgang, setOmgang] = useState(0)
@@ -243,25 +245,27 @@ export function Forrad() {
     // Knappen man startade med är tillbaka först efter omritningen.
     window.requestAnimationFrame(() => markera.current?.focus({ preventScroll: true }))
   }
-  // Egna kök står efter kategorin Kök när hela förrådet eller Kök visas och man har köksutrustning eller kök.
+  // Egna kök står före kategorin Kök när hela förrådet eller Kök visas och man har köksutrustning eller kök.
   const medEgnaKok = (heltForrad || val.kategori === 'kok') && (kokLista.length > 0 || alla.some((s) => s.kategori === 'kok'))
   const delar: (Kategorigrupp | 'egna-kok')[] = summeraForrad(visade).grupper.toSorted((a, b) => plats(a.kategori.nyckel) - plats(b.kategori.nyckel))
   if (medEgnaKok) {
-    const efterKok = delar.findLastIndex((d) => d !== 'egna-kok' && plats(d.kategori.nyckel) <= plats('kok'))
-    delar.splice(efterKok + 1, 0, 'egna-kok')
+    const kok = delar.findIndex((d) => d !== 'egna-kok' && plats(d.kategori.nyckel) >= plats('kok'))
+    delar.splice(kok < 0 ? delar.length : kok, 0, 'egna-kok')
   }
   // Streckade ringar: de tunga sakerna och det nästan alla har, men bara när hela förrådet visas.
-  // Bland träffarna i en sökning eller ett filter är allt framme och går inte att minimera.
-  const delnycklar = delar.map((d) => (d === 'egna-kok' ? d : d.kategori.nyckel))
-  const allaStangda = delnycklar.every((n) => stangda.has(n))
-  const andraStangda = (nya: ReadonlySet<string>) => {
-    setStangda(nya)
-    sparaStangda(() => window.localStorage, nya)
+  const delnycklar: string[] = delar.map((d) => (d === 'egna-kok' ? d : d.kategori.nyckel))
+  // En sökning eller ett filter visar alltid träffarna, också i en kategori som annars är stängd.
+  const sokning = JSON.stringify(adressFranVal(val))
+  const blandStangda: ReadonlySet<string> = bland.for === sokning ? bland.stangda : new Set()
+  const arOppen = (nyckel: string) => (heltForrad ? oppna.has(nyckel) : !blandStangda.has(nyckel))
+  const vaxlaKort = (nycklar: readonly string[]) => {
+    if (!heltForrad) return setBland({ for: sokning, stangda: vaxlaAlla(blandStangda, nycklar) })
+    const nya = vaxlaAlla(oppna, nycklar)
+    setOppna(nya)
+    sparaOppna(() => window.localStorage, nya)
   }
-  const oppning = (nyckel: string) => ({
-    oppen: !heltForrad || !stangda.has(nyckel),
-    onVaxlaOppen: heltForrad ? () => andraStangda(vaxlaAlla(stangda, [nyckel])) : undefined,
-  })
+  const allaOppna = delnycklar.every(arOppen)
+  const oppning = (nyckel: string) => ({ oppen: arOppen(nyckel), onVaxlaOppen: () => vaxlaKort([nyckel]) })
   const ringar = kategoriringar(visade, [...saknade.map((s) => s.kategori), ...fler.map((k) => k.nyckel)])
 
   return (
@@ -280,8 +284,8 @@ export function Forrad() {
             onLaggTill={() => oppnaSok()}
             minimera={
               heltForrad && delar.length > 1 ? (
-                <button type="button" onClick={() => andraStangda(new Set(allaStangda ? [] : delnycklar))} className={cn(textlankStil, 'text-sm')}>
-                  {allaStangda ? 'Öppna alla' : 'Minimera alla'}
+                <button type="button" onClick={() => vaxlaKort(delnycklar)} className={cn(textlankStil, 'text-sm')}>
+                  {allaOppna ? 'Stäng alla' : 'Öppna alla'}
                 </button>
               ) : undefined
             }
@@ -487,27 +491,29 @@ export function Forrad() {
             </Innehall>
           ) : (
             <>
-              {ringar.length > 1 && <Kategoriringar ringar={ringar} onOppna={(k) => stangda.has(k) && andraStangda(vaxlaAlla(stangda, [k]))} onLaggTill={(k) => oppnaSok(k)} />}
-              <div className={cn(delar.length > 1 && 'md:grid md:grid-cols-2')}>
-                {delar.map((del, i) =>
-                  del === 'egna-kok' ? (
-                    <EgnaKokDel
-                      key="egna-kok"
-                      kok={kokLista}
-                      saker={alla}
-                      plats={i}
-                      {...oppning(del)}
-                      markerar={visaRad}
-                      valda={valda}
-                      onVaxla={radhjalp.onVaxla}
-                      onVisa={(kokId) => detaljKok.oppna(kokId)}
-                      onBygg={() => setOppet({ kok: 'ny' })}
-                    />
-                  ) : (
-                    <Kategoridel key={del.kategori.nyckel} grupp={del} sortering={val.sortering} plats={i} ensam={delar.length === 1} {...oppning(del.kategori.nyckel)} {...radhjalp} />
-                  ),
-                )}
-              </div>
+              {ringar.length > 1 && <Kategoriringar ringar={ringar} onOppna={(k) => !arOppen(k) && vaxlaKort([k])} onLaggTill={(k) => oppnaSok(k)} />}
+              <Innehall>
+                <div className="@container space-y-2.5">
+                  <Kolumnrubriker />
+                  {delar.map((del) =>
+                    del === 'egna-kok' ? (
+                      <EgnaKokDel
+                        key="egna-kok"
+                        kok={kokLista}
+                        saker={alla}
+                        {...oppning(del)}
+                        markerar={visaRad}
+                        valda={valda}
+                        onVaxla={radhjalp.onVaxla}
+                        onVisa={(kokId) => detaljKok.oppna(kokId)}
+                        onBygg={() => setOppet({ kok: 'ny' })}
+                      />
+                    ) : (
+                      <Kategoridel key={del.kategori.nyckel} grupp={del} sortering={val.sortering} {...oppning(del.kategori.nyckel)} {...radhjalp} />
+                    ),
+                  )}
+                </div>
+              </Innehall>
             </>
           )}
           {/* Kategorierna som saknas står som streckade ringar överst. */}

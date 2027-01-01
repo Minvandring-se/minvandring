@@ -12,10 +12,10 @@ const EGEN_SKROLL = ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const
 
 /**
  * Kategorierna som ringar på en rad, som Fyll på ditt förråd på Hem. Hel ring är en kategori man har saker i: den öppnar
- * kategorin och lägger den överst, och raden följer med när man skrollar och visar var man är. Streckad ring i rost saknar saker och öppnar Lägg till
+ * kortet och lägger det överst, och raden följer med när man skrollar och visar var man är. Streckad ring i rost saknar saker och öppnar Lägg till
  * utrustning. Raden går att svepa i sidled.
  */
-export function Kategoriringar({ ringar, onOppna, onLaggTill }: { ringar: readonly Kategoriring[]; /** Öppnar kategorin om den är minimerad. */ onOppna: (k: KategoriNyckel) => void; onLaggTill: (k: KategoriNyckel) => void }) {
+export function Kategoriringar({ ringar, onOppna, onLaggTill }: { ringar: readonly Kategoriring[]; /** Öppnar kategorin om den är stängd. */ onOppna: (k: KategoriNyckel) => void; onLaggTill: (k: KategoriNyckel) => void }) {
   const rad = useRef<HTMLUListElement>(null)
   // Ringen man tryckte på är markerad tills man skrollar själv, också när sidan tar slut innan rubriken når raden.
   const tryckt = useRef(false)
@@ -32,14 +32,9 @@ export function Kategoriringar({ ringar, onOppna, onLaggTill }: { ringar: readon
       if (tryckt.current) return
       const kant = (rad.current?.getBoundingClientRect().bottom ?? 0) + 48
       let sista: string | null = null
-      let sistaTopp = -Infinity
       for (const n of nycklar.split(' ')) {
         const topp = document.getElementById(kategorihuvud(n))?.getBoundingClientRect().top
-        // På dator står två delar bredvid varandra. Då är man i den vänstra.
-        if (topp !== undefined && topp <= kant && topp > sistaTopp + 2) {
-          sista = n
-          sistaTopp = topp
-        }
+        if (topp !== undefined && topp <= kant) sista = n
       }
       setAktiv(sista)
     }
@@ -66,7 +61,7 @@ export function Kategoriringar({ ringar, onOppna, onLaggTill }: { ringar: readon
   }, [vald])
 
   function hoppa(nyckel: KategoriNyckel) {
-    // Kategorin ska vara utfälld innan platsen räknas.
+    // Kortet ska vara utfällt innan platsen räknas.
     flushSync(() => {
       onOppna(nyckel)
       setAktiv(nyckel)

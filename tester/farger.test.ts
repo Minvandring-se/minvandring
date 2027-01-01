@@ -56,6 +56,9 @@ const PAR: [text: string, yta: string, krav: number][] = [
   ['accent', 'background', 3],
   ['ring', 'background', 3],
   ['ring', 'card', 3],
+  // Kortens huvuden i Mitt förråd: antalet och "1 vikt saknas".
+  ['muted-foreground', 'primary-soft', 4.5],
+  ['accent-strong', 'primary-soft', 4.5],
   // Initialen i deltagarens färg, och färgen som syns mot ytan.
   ['person-foreground', 'person-a', 4.5],
   ['person-a', 'card', 3],
