@@ -7,8 +7,8 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <!-- Webbläsarens färg runt sidan, samma som bakgrunden i ljust och mörkt läge (TEMAFARG i src/moduler/konto/logik/tema.ts). -->
-    <meta name="theme-color" content="#f7f8f5" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0e1512" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#14212b" media="(prefers-color-scheme: dark)" />
     <script>
       {
         // Ljust eller mörkt läge innan React startar, så att sidan inte blinkar. Samma nyckel och logik som i src/moduler/konto/logik/tema.ts.
@@ -21,7 +21,7 @@
         }
         if (val === 'ljus' || val === 'mork') {
           document.documentElement.setAttribute('data-tema', val)
-          const farg = val === 'mork' ? '#0e1512' : '#f7f8f5'
+          const farg = val === 'mork' ? '#14212b' : '#ffffff'
           for (const meta of document.querySelectorAll('meta[name="theme-color"]')) meta.setAttribute('content', farg)
         }
       }
@@ -36,7 +36,7 @@
     <meta property="og:image" content="https://www.minvandring.se/og-bild.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="MinVandrings logotyp och texten Planera. Packa. Upplev. på mörkgrön bakgrund." />
+    <meta property="og:image:alt" content="MinVandrings logotyp och texten Planera. Packa. Upplev. på mörkblå bakgrund." />
     <meta name="twitter:card" content="summary_large_image" />
     <script>
       {

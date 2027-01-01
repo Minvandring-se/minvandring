@@ -7,7 +7,7 @@ type Variant = 'yta' | 'stark' | 'accent' | 'hjortron'
 const VARIANT: Record<Variant, string> = {
   // Vit yta med tunn kant på den nästan vita bakgrunden. Det vanliga.
   yta: 'border border-border bg-card text-card-foreground',
-  // Den mörkgröna ytan, för en eller två saker per sida.
+  // Den mörkblå ytan, för en eller två saker per sida.
   stark: 'bg-yta-stark text-yta-stark-foreground',
   // Rostens mjuka ton, för det man ska komma ihåg.
   accent: 'border border-accent/25 bg-accent-soft text-foreground',

@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 
 /** Stjärnan: fylld i hjortron när saken är en favorit. */
 export function Favoritstjarna({ favorit, className }: { favorit: boolean; className?: string }) {
-  return <Star className={cn('size-5 shrink-0', favorit ? 'fill-hjortron text-hjortron-ikon' : 'text-current', className)} aria-hidden />
+  return <Star className={cn('size-5 shrink-0', favorit ? 'fill-accent text-accent' : 'text-current', className)} aria-hidden />
 }
 
 /**

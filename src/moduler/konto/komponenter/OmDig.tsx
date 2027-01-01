@@ -64,7 +64,7 @@ export function OmDig() {
         )}
       </div>
       <Button variant="outline" onClick={() => setOppen(true)}>
-        {rader.length === 0 && <Plus className="size-4 text-hjortron-ikon" aria-hidden />}
+        {rader.length === 0 && <Plus className="size-4" aria-hidden />}
         {rader.length === 0 ? 'Lägg till' : 'Ändra'}
       </Button>
       {oppen && (

@@ -16,7 +16,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Funktion | Status |
 |---|---|
 | Skapa, ändra och se turer | Finns |
-| Nästa steg först på turens översikt, i ett mörkgrönt band med stora rader: packa ryggsäcken (först från sju dagar före till och med avresedagen, tills allt man själv ska packa är bockat), välj datum (en liten ruta med avresa, hemkomst och vandringsdagar, bara för ägare och redigerare), Ska fler med? Bjud in gruppen (bara när man är ensam och turen saknar etapper och packrader), planera första etappen, obokade nätter, gemensamt som ingen bär, nästa måltid och ens egna uppgifter | Finns. Logiken står i `src/moduler/turer/logik/nastaSteg.ts` |
+| Nästa steg först på turens översikt, i ett mörkblått band med stora rader: packa ryggsäcken (först från sju dagar före till och med avresedagen, tills allt man själv ska packa är bockat), välj datum (en liten ruta med avresa, hemkomst och vandringsdagar, bara för ägare och redigerare), Ska fler med? Bjud in gruppen (bara när man är ensam och turen saknar etapper och packrader), planera första etappen, obokade nätter, gemensamt som ingen bär, nästa måltid och ens egna uppgifter | Finns. Logiken står i `src/moduler/turer/logik/nastaSteg.ts` |
 | Ny tur börjar med namnet och Var ska ni gå?: en led eller plats ur sökningen fyller i ett namn med årtalet om man inte har skrivit ett eget. Sedan datumen eller bara antalet dagar (frivilligt) och vännerna som brickor, med grupperna och de senaste turerna att välja på en gång. Efter en led öppnas förslaget dag för dag direkt, efter en plats Etapper och annars översikten (`turnamn` och `forstaSidan` i `src/moduler/turer/logik/nytur.ts`) | Finns |
 | Vandringsdagarna följer etapperna: etapper går att lägga in utan datum och antal dagar. Ett förslag efter en led, en ritad dag, en GPX-fil eller Lägg till en dag bestämmer hur lång turen blir. En ny dag kan läggas var som helst i turen, som en dag att planera, en vilodag eller en dagstur från samma plats (`laggInDag` i `src/moduler/turer/logik/dagval.ts`). Appen frågar bara när något redan är planerat eller hemkomsten flyttas (`antalDagar`, `dagarMedNyDag` och `nyDag` i `src/moduler/turer/logik/etapper.ts`) | Finns |
 | Zooma in i terrängen på Etapper och i översikten: från zoom 12 ritas kartan skarp ur höjdrutorna, med höjdkurvor var 50:e, 20:e och 10:e meter ju närmare man kommer (`src/moduler/turer/logik/finterrang.ts`). Utzoomningen stannar vid hela turen, och Hela turen går tillbaka dit. Inzoomad drar ett finger kartan, annars rullar det sidan | Finns |
@@ -124,7 +124,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Lägg till vänner i en tur, och vänner eller samma vänner som i en tidigare tur när en ny tur skapas | Finns |
 | Grupper: spara vänner som en grupp, ny tur med gruppen och gruppen i en tur | Finns |
 | Mejl och påminnelser | Nästa, i steg enligt planen för notiser |
-| Att göra med ansvarig och datum | Finns: Att göra i gruppen på turens översikt, med förslag, och egna uppgifter under Att göra på Hem |
+| Att göra med ansvarig och datum | Finns: Att göra i gruppen på turens översikt, med förslag |
 | Omröstningar om datum, led eller något eget | Finns på turens översikt: alla med konto svarar Passar, Kanske eller Passar inte, och datumen som valdes går att lägga in i turen. De andra i turen får en notis i klockan när någon skapar en omröstning. Mejl om omröstningar kommer senare |
 | Senaste i gruppen | Senare |
 | Delade kostnader | Senare |
@@ -179,7 +179,9 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Funktion | Status |
 |---|---|
 | Mobil först och datorvy | Finns |
-| Meny med fem sidor, samma i sidomenyn på dator och i bottenmenyn i mobil: Hem, Mina turer, Matplanering, Mitt förråd och Vänner. Kom ihåg är en flik i Mina turer, och Packlistor och Katalog är flikar i Mitt förråd. Inställningar nås från profilbilden | Finns |
+| Hem: nästa tur med dagar kvar, Hitta din nästa vandring med sökning och foton, Fyll på ditt förråd med sex saker i grunden, veckans led, veckans recept och Vem går du med | Finns |
+| Hitta: 27 leder i fjäll, kust och skog med längd, dagar och höjdkurva, och val för hur länge man vill vara ute. Ett tryck öppnar Ny tur med leden ifylld | Finns |
+| Meny med fem sidor, Hem, Mina turer, Matplanering, Mitt förråd och Vänner, och Ny tur: ett plus i mitten i mobil (där Vänner är en ikon högst upp) och överst i sidomenyn på dator. Kom ihåg är en flik i Mina turer, och Packlistor och Katalog är flikar i Mitt förråd. Inställningar nås från profilbilden | Finns |
 | Fungerar som app på telefonen (PWA) | Finns |
 | Ljust och mörkt läge, val under Inställningar som sparas på kontot | Finns |
 | Inställningar i en kolumn: profilkortet (namn och bild), mejl, utseende, logga ut på den här enheten eller överallt. Sidan Profil finns inte längre, `/profil` leder hit | Finns |

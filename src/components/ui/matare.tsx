@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 /**
  * En ring som visar en andel, med text i mitten. Värdet är mellan 0 och 1.
  * Ringen är dekor. Värdet läses upp som text, och etiketten säger vad det gäller.
- * stark används på den mörkgröna ytan, där ringen och texten behöver ljusa färger.
+ * stark används på den mörkblå ytan, där ringen och texten behöver ljusa färger.
  */
 export function Matare({
   varde,

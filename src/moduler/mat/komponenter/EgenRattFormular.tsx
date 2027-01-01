@@ -152,7 +152,7 @@ export function EgenRattFormular({
               requestAnimationFrame(() => document.getElementById(`${id}-vara-0`)?.focus())
             }}
           >
-            <Plus className="size-4 text-hjortron-ikon" aria-hidden />
+            <Plus className="size-4" aria-hidden />
             {typ === 'ratt' ? 'Lägg till ingredienser för inköpslistan' : 'Lägg till ingredienser'}
           </Button>
           <p className="text-sm text-muted-foreground">
@@ -193,7 +193,7 @@ export function EgenRattFormular({
             <p className="text-sm">{t.raderaFraga}</p>
           )}
           <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="ghost" className="text-destructive" disabled={sparar} onClick={taBort}>
+            <Button type="button" variant="ta-bort" disabled={sparar} onClick={taBort}>
               {sakerPa ? t.raderaJa : t.radera}
             </Button>
             {sakerPa && (

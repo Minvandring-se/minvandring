@@ -45,7 +45,7 @@ export function Packlistestart({ turId, mittId, flera, onKlar, onTom }: { turId:
       )}
       <Listor rubrik="MinVandrings packlistor" listor={STARTMALLAR.map((m) => ({ id: m.id, namn: m.namn, text: m.beskrivning, onValj: () => setVald({ start: m }) }))} />
       <Button variant="outline" className="w-full" onClick={onTom}>
-        <Plus className="size-4 text-hjortron-ikon" aria-hidden />
+        <Plus className="size-4" aria-hidden />
         Börja tomt och lägg till själv
       </Button>
       {vald && <Forhandsvisning vald={vald} turId={turId} mittId={mittId} onKlar={onKlar} onStang={() => setVald(null)} />}

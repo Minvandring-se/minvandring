@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils'
 
 /**
  * Etiketten för en del som inte är byggd än. Streckad kant, så att den inte ser ut som en knapp.
- * På den mörkgröna ytan (stark) är den ljus.
+ * På den mörkblå ytan (stark) är den ljus.
  */
 export function KommerSnartEtikett({ stark = false, className }: { stark?: boolean; className?: string }) {
   return (
@@ -32,7 +32,7 @@ export function KommerSnart({
   className,
 }: {
   text: string
-  /** På den mörkgröna ytan. */
+  /** På den mörkblå ytan. */
   stark?: boolean
   /**
    * Visar meningen ovanför exemplet också för seende. För en del bland riktiga delar, där exemplet annars kan tas för

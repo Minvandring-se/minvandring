@@ -89,10 +89,11 @@ export function Utrustningskatalog() {
   useSidtitel('Utrustningskatalog')
   const { modellval } = useApp()
   const id = useId()
-  const [text, setText] = useState('')
   // Kategorin och sorten står i adressen, så att valet finns kvar när sidan laddas om eller länken delas.
   const [parametrar, setParametrar] = useSearchParams()
   const { kategori, underkategori } = katalogvalFranAdress(parametrar)
+  // Det man redan har sökt på, när man kommer från Hem (?sok=).
+  const [text, setText] = useState(() => parametrar.get('sok') ?? '')
   const [marke, setMarke] = useState('')
   const [sortering, setSortering] = useState<Sortering>('traff')
   const [antal, setAntal] = useState<number | null>(null)
@@ -546,7 +547,7 @@ function Produktpanel({
       fot={
         <div className="flex flex-wrap items-center gap-2">
           <Button className="flex-1 sm:flex-none" onClick={() => onLaggTill(vald)}>
-            <Plus className="size-4 text-hjortron-ikon" aria-hidden />
+            <Plus className="size-4" aria-hidden />
             Lägg i Mitt förråd
           </Button>
           <JamforKnapp sak={produktTillSak(vald)} />

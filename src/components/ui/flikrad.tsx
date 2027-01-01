@@ -54,12 +54,12 @@ export function Flikrad({
   if (segment)
     return (
       <nav ref={rad} aria-label={etikett} className={cn('relative min-w-0 overflow-x-auto [scrollbar-width:none]', className)}>
-        <ul ref={lista} className="relative isolate flex w-max gap-0.5 rounded-md bg-muted p-1">
-          {/* Den fyllda markeringen glider till fliken man väljer. */}
+        <ul ref={lista} className="relative isolate flex w-max min-w-full gap-0.5 border-b border-border">
+          {/* Den rostfärgade linjen glider till fliken man väljer. */}
           {markor && (
             <li
               aria-hidden
-              className="absolute inset-y-1 left-0 -z-10 rounded-[0.625rem] bg-primary shadow-soft transition-[translate,width] duration-300 ease-out motion-reduce:transition-none"
+              className="absolute bottom-0 left-0 h-[3px] bg-accent transition-[translate,width] duration-300 ease-out motion-reduce:transition-none"
               style={{ translate: `${markor.x}px`, width: markor.bredd }}
             />
           )}
@@ -71,7 +71,7 @@ export function Flikrad({
                 aria-current={aktiv === f.nyckel ? 'page' : undefined}
                 className={cn(
                   'flex min-h-11 items-center gap-2 rounded-[0.625rem] px-2.5 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
-                  aktiv === f.nyckel ? cn('font-semibold text-primary-foreground', !markor && 'bg-primary shadow-soft') : 'text-muted-foreground hover:bg-card hover:text-foreground',
+                  aktiv === f.nyckel ? cn('font-bold text-foreground', !markor && 'shadow-[inset_0_-3px_var(--color-accent)]') : 'text-muted-foreground hover:text-foreground',
                 )}
               >
                 {f.ikon}

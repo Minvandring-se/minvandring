@@ -168,11 +168,11 @@ export function EtappFormular({
         </Button>
         {dag.etapp &&
           (tomFraga ? (
-            <Button type="button" variant="ghost" className="text-destructive" disabled={sparar} onClick={tom}>
+            <Button type="button" variant="ta-bort" disabled={sparar} onClick={tom}>
               Ja, töm dagen
             </Button>
           ) : (
-            <Button type="button" variant="ghost" className="text-destructive" onClick={() => setTomFraga(true)}>
+            <Button type="button" variant="ta-bort" onClick={() => setTomFraga(true)}>
               Töm dagen
             </Button>
           ))}

@@ -12,7 +12,7 @@ export interface Del<T extends string> {
 
 /**
  * Ett val i två eller tre delar, till exempel Påsar, Märkesvaror och Livsmedel. Delarna är lika breda och den valda
- * är markerad i grönt. Knappar med aria-pressed, eftersom valet byter innehåll på samma sida.
+ * är markerad i blått. Knappar med aria-pressed, eftersom valet byter innehåll på samma sida.
  */
 export function Delval<T extends string>({
   etikett,

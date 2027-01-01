@@ -94,7 +94,7 @@ export function Skafferi() {
         text="Påsarna och rätterna du har hemma, dina favoriter och dina recept. Bara du ser ditt skafferi."
         knappar={
           <Button disabled={laddar || gickInte} onClick={() => setLaggTill({ typ: 'pase' })}>
-            <Plus className="size-4 text-hjortron-ikon" aria-hidden />
+            <Plus className="size-4" aria-hidden />
             Lägg till
           </Button>
         }

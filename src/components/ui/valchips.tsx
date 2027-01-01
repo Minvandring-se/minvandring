@@ -29,7 +29,7 @@ export function Valchips({
   val: readonly Valchip[]
   vald: string
   onValj: (nyckel: string) => void
-  /** Ett val under ett annat: mindre knappar på en ljusgrön yta, så att raden ser ut att höra till valet ovanför. */
+  /** Ett val under ett annat: mindre knappar på en ljusblå yta, så att raden ser ut att höra till valet ovanför. */
   liten?: boolean
 }) {
   const knappar: Valchip[] = alla === undefined ? [...val] : [{ nyckel: '', namn: alla }, ...val]
@@ -56,8 +56,8 @@ export function Valchips({
                     ? 'border-primary bg-card font-semibold text-foreground'
                     : 'border-transparent text-muted-foreground hover:bg-card hover:text-foreground'
                   : aktiv
-                    ? 'border-primary bg-primary font-semibold text-primary-foreground'
-                    : 'border-border bg-card text-foreground hover:bg-muted',
+                    ? 'border-primary bg-primary-soft font-bold text-foreground'
+                    : 'border-kontroll bg-background text-foreground hover:bg-muted',
               )}
             >
               {v.ikon && <span className="flex [&>*]:text-current!">{v.ikon}</span>}

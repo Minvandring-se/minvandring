@@ -7,10 +7,10 @@ import { cn } from '@/lib/utils'
 import type { Steg } from '@/moduler/turer/logik/nastaSteg'
 
 /**
- * Turens riktiga nästa steg, först på översikten (nastaSteg): ett mörkgrönt band, sidans enda, med höjdkurvorna och
+ * Turens riktiga nästa steg, först på översikten (nastaSteg): ett mörkblått band, sidans enda, med höjdkurvorna och
  * stora rader. Varje steg är en länk dit man gör det. Välj datum öppnar rutan med datumen där man står, så att
  * bakåtknappen stänger den. null medan packlistan, matplanen, etapperna och uppgifterna hämtas. När inget är kvar
- * krymper bandet till en smal rad med en grön bock.
+ * krymper bandet till en smal rad med en bock.
  */
 export function NastaSteg({ steg, className }: { steg: readonly Steg[] | null; className?: string }) {
   const id = useId()

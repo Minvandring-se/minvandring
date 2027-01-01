@@ -158,7 +158,7 @@ function PlaneraKnapp({ className = '' }: { className?: string }) {
   return (
     <Link
       to="/skapa-konto"
-      className={`inline-flex h-14 items-center gap-3 rounded-lg bg-card px-8 font-heading text-lg font-semibold text-primary shadow-soft transition-colors hover:bg-background ${fokusPaBild} ${className}`}
+      className={`inline-flex h-14 items-center gap-3 rounded-knapp bg-pa-bild px-8 font-heading text-lg font-bold text-yta-stark shadow-soft transition-colors [text-shadow:none] hover:bg-pa-bild/90 ${fokusPaBild} ${className}`}
     >
       Planera en vandring
       <ArrowRight className="size-5" aria-hidden />

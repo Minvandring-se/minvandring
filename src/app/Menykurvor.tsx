@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 /**
  * Svaga höjdkurvor längst ner i sidomenyn på dator, enligt skissen i Claude outputs/design-skisser/hojdkurvor/.
  * Kurvorna sitter i nedre delen och tonar ut uppåt (masken), så att de inte hamnar bakom menyvalen. Färgen är
- * primary med 7 % styrka: mörkgrön i ljust läge och ljusgrön i mörkt läge. Ligger bakom menyns innehåll (-z-10).
+ * primary med 7 % styrka: mörkblå i ljust läge och ljusblå i mörkt läge. Ligger bakom menyns innehåll (-z-10).
  */
 export function Menykurvor({ className }: { className?: string }) {
   const id = useId()

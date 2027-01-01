@@ -208,7 +208,7 @@ export function Rattrad({
           </details>}
           {kanAndra && !pase && !annanstans && onAndraRatt && (
             <button type="button" onClick={() => onAndraRatt(rader)} className={cn(knappStil({ variant: 'outline' }), 'mr-2 px-3')}>
-              {ingredienser.length > 0 ? <Pencil className="size-4" aria-hidden /> : <Plus className="size-4 text-hjortron-ikon" aria-hidden />}
+              {ingredienser.length > 0 ? <Pencil className="size-4" aria-hidden /> : <Plus className="size-4" aria-hidden />}
               {ingredienser.length > 0 ? 'Ändra rätten' : 'Lägg till ingredienser'}
               <span className="sr-only"> {ingredienser.length > 0 ? ratt.namn : `till ${ratt.namn}`}</span>
             </button>

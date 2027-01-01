@@ -296,7 +296,7 @@ function Receptfot({ recept, startTur, onTurPersoner }: { recept: Katalogrecept;
               // Knappen försvinner när valet fälls ut, så fokus flyttas till valet av tur.
               requestAnimationFrame(() => document.getElementById(`${id}-tur`)?.focus())
             }}>
-            <Plus className="size-4 text-hjortron-ikon" aria-hidden />
+            <Plus className="size-4" aria-hidden />
             Lägg i en tur
           </Button>
         )}

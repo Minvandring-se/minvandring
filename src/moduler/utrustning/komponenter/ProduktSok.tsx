@@ -316,7 +316,7 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
           onClick={() => onEgen(text.trim(), kategori || undefined, (kategori && underkategori) || undefined)}
           className="mb-2 flex min-h-14 w-full items-center gap-3 rounded-md border border-dashed border-muted-foreground/70 px-4 py-2 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
-          <Plus className="size-5 shrink-0 text-hjortron-ikon" aria-hidden />
+          <Plus className="size-5 shrink-0" aria-hidden />
           <span className="min-w-0">
             <span className="block font-medium">Skapa egen produkt</span>
             <span className="block text-sm text-muted-foreground">Finns den inte i katalogen? Lägg in den själv.</span>
@@ -498,7 +498,7 @@ function Snabbval({ saknade, onSaknad, onKategori }: { saknade: readonly SaknadG
             {saknade.map((s) => (
               <li key={s.grupp}>
                 <button type="button" onClick={() => onSaknad(s)} className={cn(knapp, 'border-dashed')}>
-                  <Plus className="size-4 text-hjortron-ikon" aria-hidden />
+                  <Plus className="size-4" aria-hidden />
                   {underkategoriFor(s.kategori, s.underkategori)?.etikett ?? kategoriFor(s.kategori).etikett}
                 </button>
               </li>

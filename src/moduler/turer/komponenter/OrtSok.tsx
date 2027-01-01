@@ -18,7 +18,7 @@ const forslagsrad =
  * Sök en led, en ort eller en plats och välj bland förslagen medan man skriver, med landet eller länet till höger.
  * Lederna söks i appens egen lista och visas direkt och först. Orterna kommer från Photon.
  */
-export function OrtSok({ onValj, onValjLed, doldEtikett = false }: { doldEtikett?: boolean; onValj: (plats: Plats) => void; onValjLed: (led: Ledpost) => void }) {
+export function OrtSok({ onValj, onValjLed, doldEtikett = false, lugn = false, placeholder = doldEtikett ? 'Sök led, stuga eller ort' : 'Till exempel Kungsleden' }: { doldEtikett?: boolean; /** Hjälptexten med källan visas först när man har börjat skriva. */ lugn?: boolean; placeholder?: string; onValj: (plats: Plats) => void; onValjLed: (led: Ledpost) => void }) {
   const [text, setText] = useState('')
   const [lage, setLage] = useState<Lage>({ lage: 'tom' })
   const [leder, setLeder] = useState<Ledpost[]>([])
@@ -86,12 +86,12 @@ export function OrtSok({ onValj, onValjLed, doldEtikett = false }: { doldEtikett
         varde={text}
         onAndra={andra}
         onKlar={direkt}
-        placeholder={doldEtikett ? 'Sök led, stuga eller ort' : 'Till exempel Kungsleden'}
-        hjalp="Förslagen kommer medan du skriver. Från OpenStreetMap, orterna via Photon."
+        placeholder={placeholder}
+        hjalp={lugn && !text ? undefined : 'Förslagen kommer medan du skriver. Från OpenStreetMap, orterna via Photon.'}
       />
       <div aria-live="polite" className="space-y-2">
         {leder.length + platser.length > 0 && (
-          <ul className="divide-y divide-border rounded-ruta border border-border" aria-label="Förslag">
+          <ul className="divide-y divide-border rounded-ruta border border-border bg-background" aria-label="Förslag">
             {leder.map((l) => (
               <li key={`led-${l.namn}`}>
                 <button

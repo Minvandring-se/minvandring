@@ -222,7 +222,7 @@ function Pasfot({ pase, skafferi, laddaOm }: { pase: Matprodukt; skafferi: Skaff
       <div className="flex flex-wrap items-center gap-2">
         {!laggTill && (
           <Button id={`lagg-i-skafferiet-${pase.id}`} className="flex-1 sm:flex-none" disabled={sparar || !egna} onClick={() => setLaggTill(true)}>
-            <Plus className="size-4 text-hjortron-ikon" aria-hidden />
+            <Plus className="size-4" aria-hidden />
             Lägg i skafferiet
           </Button>
         )}

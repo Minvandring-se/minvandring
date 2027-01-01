@@ -5,17 +5,17 @@ Det man ser först: startsidan för den som inte är inloggad, Hem efter inloggn
 ## Sidor
 
 - `/`: startsidan (`Start`) med bildspelet och stigen.
-- `/hem`: Hem (`Hem`), med nästa tur, Att göra, den senaste lärdomen, ett tips och vänlänken.
+- `/hem`: Hem (`Hem`), med nästa tur, Hitta din nästa vandring, grunden i förrådet, veckans recept och vännerna.
 - `/integritet`: integritetspolicyn (`Integritet`).
-- `/hitta-vandring`: den planerade kartan (`HittaVandring`). Andra planerade sidor visas med exempel (`PlaneradSida`, innehållet i `src/lib/exempeldata.ts`).
+- `/hitta-vandring`: leder i fjäll, kust och skog (`HittaVandring`). Ett tryck öppnar Ny tur med leden ifylld. Lederna står i `src/moduler/turer/logik/ledforslag.ts`. Planerade sidor visas med exempel (`PlaneradSida`, innehållet i `src/lib/exempeldata.ts`).
 
 ## Tabeller i databasen
 
-Läser `turer`, `deltagare`, `uppgifter`, `packrader`, `packstatus` och `maltider` för Hem. Skriver inget.
+Läser `turer` och `deltagare` för Hem. Förrådet, recepten och vännerna hämtas av sina egna moduler. Skriver inget.
 
 ## Det viktigaste
 
-- `logik/hem.ts`: vad Hem visar (`attGora`, `bandNedrakning`, `veckansRecept`, `TIPS_FOR_ARSTID`).
+- `logik/hem.ts`: vad Hem visar (`hemruta` för den rostfärgade rutan och `veckans` för veckans led och recept).
 - `hookar/useHem.ts`: hämtar det Hem behöver.
-- `komponenter/HemVy.tsx`: Hem.
+- `komponenter/HemVy.tsx`: Hem, byggd av band, med `Rostruta` och `Landskapsbild`.
 - `komponenter/stig/`: stigen och animationen på startsidan.

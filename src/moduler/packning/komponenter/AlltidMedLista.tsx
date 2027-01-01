@@ -36,7 +36,7 @@ export function AlltidMedLista() {
         </div>
         {saker.length === 0 && (
           <Button variant="outline" onClick={() => setPanel('ny')}>
-            <Plus className="size-4 text-hjortron-ikon" aria-hidden />
+            <Plus className="size-4" aria-hidden />
             Lägg till
           </Button>
         )}
@@ -63,7 +63,7 @@ export function AlltidMedLista() {
           <li className="py-1.5">
             {kanLaggaTill ? (
               <Button variant="ghost" className="-ml-2 text-primary" onClick={() => setPanel('ny')}>
-                <Plus className="size-4 text-hjortron-ikon" aria-hidden />
+                <Plus className="size-4" aria-hidden />
                 Lägg till
               </Button>
             ) : (
