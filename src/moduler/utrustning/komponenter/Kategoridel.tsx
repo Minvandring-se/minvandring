@@ -24,7 +24,7 @@ export function Kolumnrubriker() {
 /**
  * En kategori i listan: ett kort med ikonen, namnet, antalet och vikten, som fäller ihop och ut sakerna under. Vikten
  * syns också när den är stängd. Sakerna grupperas efter sort (kläderna efter plaggtyp, annat efter underkategori), och
- * varje grupp har en underrubrik i mörkblått med ett rostfärgat streck framför. Alla underrubriker ser likadana
+ * varje grupp har en underrubrik i mörkblått med en tunn grå linje under. Alla underrubriker ser likadana
  * ut. En grupp med flera saker visar antal och vikt, en med en enda sak bara namnet.
  */
 export function Kategoridel({
@@ -62,9 +62,9 @@ export function Kategoridel({
           <div key={g.nyckel}>
             <h3
               id={`${id}-${g.nyckel}`}
-              className={cn(radkolumner, 'pt-3.5 pb-1 text-base leading-snug font-semibold tracking-normal text-primary')}
+              className={cn(radkolumner, 'relative pt-3.5 pb-1.5 text-base leading-snug font-semibold tracking-normal text-primary after:absolute after:inset-x-3.5 after:bottom-0 after:h-px after:bg-border')}
             >
-              <span className="col-[1/-3] min-w-0 border-l-3 border-accent pl-2">
+              <span className="col-[1/-3] min-w-0">
                 {g.etikett}
                 {summering && <span className="text-sm font-normal whitespace-nowrap text-muted-foreground tabular-nums"> ({g.saker.length})</span>}
               </span>
