@@ -42,10 +42,10 @@ export function turdelAdress(turId: string, del: Turdel): string {
   return sokvag ? `/tur/${turId}/${sokvag}` : `/tur/${turId}`
 }
 
-/** Parametern på översikten som öppnar de tre frågorna efter turen. */
+/** Parametern på översikten som öppnar frågorna efter turen. */
 export const EFTERAT_PARAM = 'efterat'
 
-/** Adressen till de tre frågorna efter turen, till exempel från Hem. */
+/** Adressen till frågorna efter turen, till exempel från Hem. */
 export function efteratAdress(turId: string): string {
   return `${turdelAdress(turId, 'oversikt')}?${EFTERAT_PARAM}=1`
 }
