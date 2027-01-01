@@ -24,6 +24,6 @@ Mitt förråd, ens egna saker med vikt, och Utrustningskatalogen med MinVandring
 - `logik/produktmatch.ts`, `hookar/hamtaKatalogforslag.ts` och `komponenter/BytTillProdukt.tsx`: Välj märke och modell till en rad i listan eller en egen sak i förrådet. Namnen i en lista jämförs i webbläsaren, och bara märkena som hittas skickas till databasen, eftersom en lista kan innehålla mediciner.
 - `logik/forradTillTur.ts`: att lägga saker i en tur (`turerAttPackaI`, `packraderTillTur`).
 - `logik/katalogimport.ts` och `logik/granskning.ts`: läser katalogens CSV-filer, och granskningsnivåerna.
-- `komponenter/Kategoridel.tsx`, `EgnaKokDel.tsx`, `Sakrader.tsx` och `Sakrad.tsx`: förrådets lista. `Listkort.tsx` och `Listrad.tsx` är kortet och raden de delar, med kolumnerna i `radkolumner`. `logik/forradslista.ts` avgör underrubrikerna, vilka kategorier som är öppna och standardläget (`komponenter/Kategorilagesval.tsx`, i Inställningar och under filtret, sparat på enheten), och `logik/forradsrad.ts` namnet och varianten på raden.
-- `komponenter/kategorifarg.ts`: kategoriernas färger, som står i `src/index.css`.
+- `komponenter/Forradstopp.tsx`, `Forradsval.tsx` och `Kategoriringar.tsx`: vikten och sökningen överst, panelen Visa och sortera och ringarna som hoppar i listan.
+- `komponenter/Kategoridel.tsx`, `EgnaKokDel.tsx`, `Sakrader.tsx` och `Sakrad.tsx`: förrådets lista. `Listkort.tsx` och `Listrad.tsx` är kortet och raden de delar, med kolumnerna i `radkolumner`. `logik/forradslista.ts` avgör ringarna, vilka kort som är öppna och filtren i adressen, och `logik/forradsrad.ts` namnet och varianten på raden.
 - `komponenter/SakPanel.tsx`: panelen för en sak, som andra moduler också visar.

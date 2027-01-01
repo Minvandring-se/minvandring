@@ -1,17 +1,18 @@
 import { ChevronDown } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { kategorifarg } from '@/moduler/utrustning/komponenter/kategorifarg'
+import { kategorihuvud } from '@/moduler/utrustning/komponenter/kategorihuvud'
 import { Kategoriikon } from '@/moduler/utrustning/komponenter/Kategoriikon'
 import type { KategoriNyckel } from '@/moduler/utrustning/logik/forrad'
 import { namnMedSlut } from '@/moduler/utrustning/logik/forradsrad'
 import { cn } from '@/lib/utils'
 
 /**
- * Ett kort i förrådets lista, för en kategori eller Egna kök: ett huvud i kategorins färg med ikon, namn, antal, vikt och pil, som fäller
- * ihop och ut innehållet. På de smalaste skärmarna står vikten under namnet. Rubriken har id:t `${id}-rubrik`.
+ * Ett kort i förrådets lista, för en kategori eller Egna kök: ett ljusblått huvud med ikon,
+ * namn, antal, vikt och pil, som fäller ihop och ut innehållet. På de smalaste skärmarna står vikten under namnet.
+ * Rubriken har id:t kategorihuvud(nyckel), som ringarna överst hoppar till.
  */
 export function Listkort({
-  id,
+  nyckel,
   ikon,
   etikett,
   antal,
@@ -20,7 +21,7 @@ export function Listkort({
   onVaxla,
   children,
 }: {
-  id: string
+  nyckel: string
   ikon: KategoriNyckel
   etikett: string
   /** Texten i parentesen efter namnet, "(8)". */
@@ -30,23 +31,20 @@ export function Listkort({
   onVaxla: () => void
   children: ReactNode
 }) {
-  const farg = kategorifarg(ikon)
+  const id = kategorihuvud(nyckel)
   const { borjan, slut } = namnMedSlut(etikett)
   return (
-    <section aria-labelledby={`${id}-rubrik`} className="overflow-hidden rounded-lg border border-border bg-card">
-      <h2 id={`${id}-rubrik`} className="font-sans text-[0.96875rem] leading-snug tracking-normal">
+    <section aria-labelledby={id} className="overflow-hidden rounded-lg border border-border bg-card">
+      <h2 id={id} tabIndex={-1} className="scroll-mt-6 text-[0.96875rem] leading-snug tracking-normal">
         <button
           type="button"
           aria-expanded={oppen}
           aria-controls={`${id}-saker`}
           onClick={onVaxla}
-          className={cn(
-            'grid min-h-13 w-full cursor-pointer grid-cols-[1.875rem_minmax(0,1fr)_auto_1.375rem] items-center gap-x-1.5 py-2 pr-3 pl-2.5 text-left text-primary transition-[filter] hover:brightness-[0.97] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-[359px]:grid-cols-[1.875rem_minmax(0,1fr)_1.375rem] mork:hover:brightness-115 @4xl:min-h-12',
-            farg.yta,
-          )}
+          className="grid bg-primary-soft min-h-13 w-full cursor-pointer grid-cols-[1.875rem_minmax(0,1fr)_auto_1.375rem] items-center gap-x-1.5 py-2 pr-3 pl-2.5 text-left text-primary transition-[filter] hover:brightness-[0.97] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-[359px]:grid-cols-[1.875rem_minmax(0,1fr)_1.375rem] mork:hover:brightness-115 @4xl:min-h-12"
         >
-          <span className={cn('flex size-7.5 items-center justify-center rounded-full max-[359px]:row-span-2', farg.marke)}>
-            <Kategoriikon kategori={ikon} storlek={17} className="text-katmarke-ikon" />
+          <span className="flex size-7.5 items-center justify-center rounded-full bg-primary max-[359px]:row-span-2">
+            <Kategoriikon kategori={ikon} storlek={17} className="text-primary-foreground" />
           </span>
           <span className={cn('min-w-0 text-[0.9375rem] font-semibold', !vikt && 'max-[359px]:row-span-2')}>
             {borjan}

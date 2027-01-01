@@ -4,11 +4,9 @@
 // Används av jamfor, packning.
 export { Kategoriikon } from './komponenter/Kategoriikon'
 // Används av packning.
-export { kategorifarg } from './komponenter/kategorifarg'
 // Används av jamfor.
 export { KOLUMNER } from './komponenter/PassarMed'
 // Används av konto.
-export { Kategorilagesval } from './komponenter/Kategorilagesval'
 // Används av jamfor.
 export { SakPanel } from './komponenter/SakPanel'
 // Används av packning.

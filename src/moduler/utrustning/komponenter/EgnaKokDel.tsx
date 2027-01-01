@@ -1,5 +1,4 @@
 import { Plus } from 'lucide-react'
-import { useId } from 'react'
 import { Listkort } from '@/moduler/utrustning/komponenter/Listkort'
 import { dampad, Listrad, radlinje } from '@/moduler/utrustning/komponenter/Listrad'
 import type { Radhjalp } from '@/moduler/utrustning/komponenter/Sakrader'
@@ -31,10 +30,9 @@ export function EgnaKokDel({
   onVisa: (kokId: string) => void
   onBygg: () => void
 } & Pick<Radhjalp, 'markerar' | 'valda' | 'onVaxla'>) {
-  const id = useId()
   return (
     <Listkort
-      id={id}
+      nyckel="egna-kok"
       ikon="kok"
       etikett="Egna kök"
       antal={`(${kok.length})`}
@@ -46,7 +44,7 @@ export function EgnaKokDel({
           Bygg ett kök av brännaren, kokkärlen och bränslet i förrådet. Då ser du vad allt väger tillsammans och kan ta med hela köket i en packlista.
         </p>
       ) : (
-        <ul aria-labelledby={`${id}-rubrik`}>
+        <ul>
           {kok.map((k) => {
             const delar = kokssaker(k, saker)
             return (

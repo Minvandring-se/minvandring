@@ -10,7 +10,7 @@ import { summaMedLuckor } from '@/moduler/packning/logik/packlista'
 export function AlltidMedIPacklistan({ saker }: { saker: readonly AlltidMedSak[] }) {
   return (
     <div className="break-inside-avoid">
-      <Kategoriband kategori="ovrigt" ikon={<Lock className="size-4 shrink-0" aria-hidden />} hoger={summaMedLuckor(saker.map((s) => s.vikt_g))}>
+      <Kategoriband ikon={<Lock className="size-4 shrink-0" aria-hidden />} hoger={summaMedLuckor(saker.map((s) => s.vikt_g))}>
         Alltid med, bara du ser dem
       </Kategoriband>
       <ul className="mx-4 divide-y divide-border sm:mx-6">
