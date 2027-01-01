@@ -3,6 +3,7 @@ import { arNatfil, type Natfil } from '@/moduler/turer/logik/lednat'
 import { arAndar, arKartnamn, arOrtlista, arPlatslista, type Kartnamn, type Namnpost, type Platspost } from '@/moduler/turer/logik/platsnamn'
 import type { Andnamn } from '@/moduler/turer/logik/ledplan'
 import { arHittalista, type Hittapost } from '@/moduler/turer/logik/hittaleder'
+import { forslagMedEgnaStugor, rutaMedEgnaStugor } from '@/moduler/turer/logik/egnastugor'
 import { rutfil } from '@/moduler/turer/logik/ledvag'
 import { arLagerfil, arLagerindex, arLedlista, type Lagerfil, type Ledpost } from '@/moduler/turer/logik/kartlager'
 
@@ -52,7 +53,7 @@ export async function hamtaHittaleder(): Promise<Hittapost[]> {
 export async function hamtaRuta(namn: string): Promise<Lagerfil> {
   const fil = await hamta(rutfil(namn))
   if (!arLagerfil(fil)) throw new Error('Kartlagret har fel form')
-  return fil
+  return rutaMedEgnaStugor(namn, fil)
 }
 
 /** Höjderna och båtarna för lederna i en ruta. */
@@ -73,7 +74,7 @@ export async function hamtaHojder(led: string): Promise<Hojdfil> {
 export async function hamtaPlatser(): Promise<Platspost[]> {
   const lista = await hamta('namn/platser.json')
   if (!arPlatslista(lista)) throw new Error('Platslistan har fel form')
-  return lista.platser
+  return forslagMedEgnaStugor(lista.platser)
 }
 
 /** Orterna vid en leds ändar. Tomt när ingen ort ligger där. De lokala lederna har sina orter i listan. */

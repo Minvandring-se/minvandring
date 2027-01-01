@@ -6,15 +6,15 @@ import type { Hittapost } from '@/moduler/turer/logik/hittaleder'
 import type { Stracka } from '@/moduler/turer/logik/ledplan'
 import { MAX_FRAN_LEDEN_KM, type Ledvag } from '@/moduler/turer/logik/ledvag'
 
-/** Kortare än så här är en promenad och ingen tur. */
+/** Kortare än så här är en promenad och ingen tur. De korta leder som ska med ändå står i KORTA i scripts/osm/slingor.py. */
 export const MINSTA_KM = 3.5
 
 /**
  * De som ska med. En led som består av andra leder går före sina delar: går den att planera behövs inte delarna. Gör den
  * inte det finns den inte i listan, och då är det delarna som blir egna leder. far är alla leder den ingår i.
  */
-export function valjSlingor(leder: readonly { id: number; far: readonly number[]; km: number }[]): Set<number> {
-  const langa = leder.filter((l) => l.km >= MINSTA_KM)
+export function valjSlingor(leder: readonly { id: number; far: readonly number[]; km: number; kort?: boolean }[]): Set<number> {
+  const langa = leder.filter((l) => l.kort || l.km >= MINSTA_KM)
   const finns = new Set(langa.map((l) => l.id))
   return new Set(langa.filter((l) => !l.far.some((f) => finns.has(f))).map((l) => l.id))
 }
