@@ -53,6 +53,11 @@ describe('filerna', () => {
     const fil = { leder: [], linjer: [], platser: [['stuga', 1840000, 6810000, 'Alesjaure'], ['rymdbas', 1, 1], ['toString', 1, 1]] as never }
     expect(kartplatser('18_136', fil).map((p) => [p.id, p.namn, p.punkt])).toEqual([['18_136/0', 'Alesjaure', [18.4, 68.1]]])
   })
+
+  it('visar inget vad öster om Vaisaluokta, där det är en bro', () => {
+    const fil = { leder: [], linjer: [], platser: [['vad', 1707050, 6760314], ['vad', 1712892, 6718720]] as never }
+    expect(kartplatser('17_135', fil).map((p) => p.id)).toEqual(['17_135/1'])
+  })
 })
 
 describe('vad som visas', () => {

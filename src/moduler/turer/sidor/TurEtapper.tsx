@@ -57,7 +57,7 @@ const EJ_SPARAT = 'Det gick inte att spara. Kontrollera uppkopplingen och förs�
 
 /** Dagsetapperna: summeringen och dag för dag var ni går, hur långt och var ni sover. Ägare och redigerare ändrar. */
 export function TurEtapper() {
-  const { tur, minRoll, setTur } = useTur()
+  const { tur, deltagare, minRoll, setTur } = useTur()
   const { lage, laddaOm } = useEtapper(tur.id)
   const kanAndra = rollKanAndra(minRoll)
   const [oppen, setOppen] = useState<number | null>(null)
@@ -199,6 +199,7 @@ export function TurEtapper() {
           linjer={linjer}
           summa={summa}
           kanAndra={kanAndra}
+          harHund={deltagare.some((d) => d.typ === 'hund')}
           onAndraRutten={() => {
             setOppen(null)
             setRitaDag(null)
@@ -217,6 +218,7 @@ export function TurEtapper() {
           onSparaRader={sparaRader}
           onSparaAndring={sparaAndring}
           onSparaNatt={sparaNatt}
+          angra={angra.text ? { text: angra.text, sekunder: angra.sekunder, onAngra: angra.angra } : null}
           nyDag={nyDagrad}
         />
         {vader}

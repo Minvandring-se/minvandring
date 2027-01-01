@@ -234,10 +234,16 @@ export function landText(land: readonly string[]): string {
   return land.map((l) => (l === 'NO' ? 'Norge' : 'Sverige')).join(' och ')
 }
 
+/**
+ * Vadställen i OpenStreetMap där det finns en bro. Öster om Vaisaluokta har samma stig en bro 100 m bort, och
+ * Länsstyrelsens beskrivning av leden till Akka (Naturkartan, 2027-01-01) nämner en hängbro men inget vad.
+ */
+const BRO_INTE_VAD = new Set(['1707050,6760314'])
+
 /** Platserna i en ruta. En sort som appen inte känner till, till exempel ur en nyare fil, hoppas över. */
 export function kartplatser(ruta: string, fil: Lagerfil): Kartplats[] {
   return fil.platser.flatMap(([sort, lng, lat, namn, fakta], i) =>
-    Object.hasOwn(PLATSSORTER, sort) ? [{ id: `${ruta}/${i}`, sort, punkt: [lng / SKALA, lat / SKALA] as Punkt, namn: namn || null, fakta: fakta ?? {} }] : [],
+    Object.hasOwn(PLATSSORTER, sort) && !(sort === 'vad' && BRO_INTE_VAD.has(`${lng},${lat}`)) ? [{ id: `${ruta}/${i}`, sort, punkt: [lng / SKALA, lat / SKALA] as Punkt, namn: namn || null, fakta: fakta ?? {} }] : [],
   )
 }
 

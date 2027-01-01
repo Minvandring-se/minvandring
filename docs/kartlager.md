@@ -160,9 +160,35 @@ Höjderna jämnas ut över 250 m, och skillnader under 5 m räknas inte som upp 
 
 Texterna om ledernas delar står i `ledfakta.ts`. De är skrivna av oss efter STF:s sidor, aldrig kopierade, och går att läsa åt båda hållen.
 
+## Hund i nationalparker
+
+När en hund är med på turen säger Etapper och 3D till om en dag går minst 1 km inne i en nationalpark där hund är förbjuden 1 maj till 31 december. Gränserna ligger i `public/osm/hundparker.json` och görs med `python3 scripts/osm/hundparker.py` (Overture Maps, förenklade). Reglerna är skrivna för hand i `logik/hundregler.ts` från Naturvårdsverkets föreskrifter (NFS 2013:10, ändrad genom NFS 2023:15). Gå igenom dem en gång om året. Parker utanför fjällen är inte med.
+
+## Visa i 3D
+
+Knappen Visa i 3D på Etapper visar turen på en karta i 3D (`komponenter/Visa3D.tsx`, `karta3d.ts`, `logik/kart3d.ts`). Där går det att lägga in en stuga som turen inte stannar vid (`stugforslag`) och byta en där den stannar (`bytesforslag`, högst tre, samma regler som Byt stuga på den vanliga kartan). Sök stuga hittar stugorna i området också utan de samiska tecknen (`sokStugor`). Allt annat ändras på den vanliga kartan. Den är ritad direkt i WebGL 2, utan nytt paket.
+
+- Knappen syns när hela turen ligger i ett område med ett kartpaket (`OMRADEN_3D`): runt Padjelantaleden, med Vaimok, Kutjaure och Ritsem, och runt Jämtlandstriangeln, med Helags och Storerikvollen. Går en dag utanför visas bara den vanliga kartan.
+- Paketen ligger i `public/3d` och hämtas först när man trycker. Telefonen hämtar ungefär 1,2 MB för Jämtlandstriangeln och 2 MB för Padjelantaleden, och stora skärmar 1,4 och 2,6 MB.
+- Runt området ligger omlandet (`omland.bin` och `omland.webp`): samma landskap fast grövre, 13 eller 20 mil åt varje håll, så att kartan inte tar slut. Höjderna är från Copernicus, och bilden och vattnet från ESA WorldCover. Bilden är årets medelvärde, så skriptet byter vårsnön mot barmark och anpassar färgerna till området. Vid kanten går det ena över i det andra i skuggaren (`karta3dSkuggare.ts`), och längst bort försvinner landet i diset.
+- Man drar för att flytta, som på den vanliga kartan, och zoomar mot det man pekar på. Höger musknapp, skift eller två fingrar vrider och lutar, och två tryck zoomar in.
+- Man väljer dag i raden i panelen eller genom att trycka på leden. Trycker man på en stuga flyger kartan dit, och Visa turen härifrån åker längs leden från den och vidare genom dagarna efter. Följ leden för hela turen går också vidare dag för dag, men för en vald dag stannar den när dagen är slut.
+- Trycker man på en stuga står det när den är öppen (`logik/stugtider.ts`), vad som finns där och en länk till dess sida (`logik/stugfakta.ts`, skrivet för hand efter källan). En stuga utan egen text får det som kartdatan vet. Uppgifterna kollas om varje år tillsammans med öppettiderna.
+- På skärmar från 64 rem ligger rutan om stugan till höger om den på kartan, som en pratbubbla som följer med när man flyttar kartan (`placeraBubbla` i `karta3d.ts`). Krysset stänger rutan och låter kartan ligga kvar. På mindre skärmar ligger samma innehåll i panelen längst ner. Kartan vrids så att vägarna till en stuga inte hamnar under rutan (`passa`).
+- Stannar turen inte vid stugan visas högst tre sätt att gå dit (`stugforslag` i `logik/stugaitur.ts`): var man lämnar turen, stugorna på vägen och var man är tillbaka. Vägen räknas i nätet av leder, högst 35 km per dag. Turen kan också börja eller sluta på ett annat ställe som båten går till (`ANDRA_ANDAR`), så att man kan gå via Kutjaure till Vaisaluokta i stället för till Änonjálmme. Alla förslag ritas samtidigt, med var sitt nummer och sin färg (`--color-forslag-a` till `-c`), och bredvid varandra där de går samma väg. Man väljer ett i listan eller på kartan och ser då längd, höjdmeter, höjdkurva och varje dag. Förslaget läggs in med en knapp av den som får ändra turen, och det går att ångra. Dagar man har ritat själv och vilodagar ersätts aldrig. Finns ingen led dit får man rita egen väg på den vanliga kartan.
+- Broar, vadställen, båtar, vindskydd, tältplatser, vatten, eldplatser, rastplatser och utsiktsplatser nära turen visas för dagen man har valt (`passerar3D`), med en ikon på håll och namnet när man har zoomat in. Broarna och båtarna ligger i `namn.json` och kommer från Overture Maps (OpenStreetMap), och resten från `public/osm/rutor`. Alla broar och vadställen finns inte i OpenStreetMap, så texten säger vad kartan visar. Ett vadställe som i själva verket är en bro tas bort i `BRO_INTE_VAD` (`logik/kartlager.ts`), med källan bredvid. Ta inte bort ett vad bara för att det ligger en bro i närheten.
+- Områdets höjder är från Copernicus, sjöarna från terrängkartan, namnen ur `public/osm/namn/karta` och bilden från Sentinel-2. Färgerna är `--color-karta3d-*` i `src/index.css`.
+
+Så görs ett paket, på några minuter. Ett nytt område läggs till i `OMRADEN` i skriptet och i `OMRADEN_3D`, med en klar sommardag utan moln och snö:
+
+```
+pip install numpy pillow rasterio pyarrow shapely
+python scripts/terrang/kart3d.py <mapp> [nyckel]
+```
+
 ## Licensen
 
-Höjderna och terrängkartan bygger på Copernicus WorldDEM-30. De är gratis att använda, men källtexten och friskrivningen på sidan Källor måste stå kvar, liksom Copernicus på kartan. Sjöarna i terrängkartan är från OpenStreetMap, som också ska stå på kartan.
+Satellitbilderna i 3D är Copernicus Sentinel-2, gratis med källan "Contains modified Copernicus Sentinel data" och årtalen på sidan Källor. Omlandet är från ESA WorldCover (CC BY 4.0), som också har sin källtext där. Höjderna och terrängkartan bygger på Copernicus WorldDEM-30. De är gratis att använda, men källtexten och friskrivningen på sidan Källor måste stå kvar, liksom Copernicus på kartan. Sjöarna i terrängkartan är från OpenStreetMap, som också ska stå på kartan.
 
 
 Datan är © OpenStreetMap-bidragsgivarna och används under ODbL 1.0 (https://www.openstreetmap.org/copyright).
