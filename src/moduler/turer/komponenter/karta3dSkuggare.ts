@@ -51,6 +51,19 @@ void main(){vec4 p=vy*vec4(a,1.),f=vy*vec4(fore,1.),e=vy*vec4(efter,1.);km=s.y;v
   punkt: `in float km;out vec4 ut;uniform vec4 farg;uniform vec2 streck;void main(){if(streck.x>0.&&mod(km,streck.x)>streck.y)discard;ut=farg;}`,
 }
 
+/**
+ * Vattendragen: varje bit mellan två punkter är en remsa. Punkterna är x, y, z och storleken, som är 0 på den första i varje
+ * vattendrag. Små bäckar tonas bort på håll, och alla vid områdets kant.
+ */
+export const VATTEN = {
+  horn: `layout(location=0) in vec4 a;layout(location=1) in vec4 b;uniform mat4 vy;uniform vec2 ruta,matt;uniform vec3 oga;uniform float skala,lyft,bredd,racker;out float syns;
+void main(){vec4 p=vy*vec4(a.xyz,1.),q=vy*vec4(b.xyz,1.);if(b.w<.5||min(p.w,q.w)<.05){gl_Position=vec4(0.,0.,2.,1.);return;}
+bool slut=gl_VertexID>1;vec3 w=slut?b.xyz:a.xyz;float bort=distance(w,oga);vec2 d=(q.xy/q.w-p.xy/p.w)*ruta;float l=length(d);d=l>1e-4?d/l:vec2(1.,0.);
+vec2 k=matt*.5-abs(w.xz);syns=smoothstep(0.,3.,min(k.x,k.y))*(1.-smoothstep(racker*.55,racker,bort));
+vec4 r=slut?q:p;r.xy+=vec2(-d.y,d.x)*(float(gl_VertexID%2)*2.-1.)*bredd*mix(1.,.55,smoothstep(racker*.1,racker*.7,bort))*skala/ruta*r.w;r.z-=lyft*r.w/max(r.w,1.);gl_Position=r;}`,
+  punkt: `in float syns;out vec4 ut;uniform vec3 farg;void main(){if(syns<.02)discard;ut=vec4(farg,syns);}`,
+}
+
 /** Husen och tälten. */
 export const MODELL = {
   horn: `layout(location=0) in vec3 a;layout(location=1) in vec3 n;layout(location=2) in vec3 f;uniform mat4 vy;uniform vec4 plats;out vec3 c;

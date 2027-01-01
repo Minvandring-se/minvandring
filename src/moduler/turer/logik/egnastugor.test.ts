@@ -21,6 +21,9 @@ describe('egna stugor', () => {
     const [kebnekaise, akka] = forslagMedEgnaStugor([['Kebnekaise Restaurant', '', 'stuga', 18.6, 67.87], ['Akka', '', 'stuga', 17.4, 67.6]])
     expect(kebnekaise).toEqual(['Kebnekaise', 'Kebnekaise Fjällstation', 'stuga', 18.6, 67.87])
     expect(akka[0]).toBe('Akka')
+    const [abisko] = rutaMedEgnaStugor('18_136', { platser: [['stuga', 1877789, 6835957, 'Abiskojåkka Fjällstuga', {}]] } as unknown as Lagerfil).platser
+    expect(abisko[3]).toBe('STF Abisko Turiststation')
+    expect(abisko[4]?.baddar).toBe('377')
   })
 
   it('läggs till i sin ruta och byter ut stugan utan namn på samma ställe', () => {

@@ -77,7 +77,7 @@ export function Kallor() {
         <p lang="en" className="text-sm text-muted-foreground">
           Contains modified Copernicus Sentinel data 2018–2026.
         </p>
-        <p>Landskapet längre bort i Visa i 3D kommer från ESA WorldCover (CC BY 4.0). Vi har anpassat färgerna och tagit bort vårsnön. Broarna och båtarna kommer från OpenStreetMap via Overture Maps.</p>
+        <p>Landskapet längre bort i Visa i 3D kommer från ESA WorldCover (CC BY 4.0). Vi har anpassat färgerna och tagit bort vårsnön. Topparna, vattendragen, broarna och båtarna kommer från OpenStreetMap via Overture Maps.</p>
         <p lang="en" className="text-sm text-muted-foreground">
           © ESA WorldCover project / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium.
         </p>

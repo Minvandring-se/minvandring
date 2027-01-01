@@ -1,11 +1,13 @@
 import { byggKartan, hamtaFil, type Bestallning, type Kartan, type Landskap } from '@/moduler/turer/hookar/bygg3d'
 import { arNamn3D, slaIhopNamn, type Namn3D } from '@/moduler/turer/logik/kart3d'
-import { bildfiler, hojdfiler, mattKm, namnfiler, type Fonster, type Omrade3D } from '@/moduler/turer/logik/rutor3d'
+import { bildfiler, hojdfiler, mattKm, namnfiler, vattenfiler, type Fonster, type Omrade3D } from '@/moduler/turer/logik/rutor3d'
+import { tolkaVattendrag, type Vattendrag } from '@/moduler/turer/logik/vattendrag3d'
 
 /** Kartan runt en tur, färdig att ritas. */
 export interface Paket3D extends Landskap, Namn3D {
   /** Landskapet utanför, grövre. */
   omland: Landskap
+  vattendrag: Vattendrag[]
 }
 
 /** Sätter ihop kartan i en worker. Går den inte att starta görs det på sidan i stället. */
@@ -30,10 +32,12 @@ export async function hamta3d(omrade: Omrade3D, skarp: boolean, signal: AbortSig
     const { bredd, hojd } = mattKm(f, omrade)
     return { yta: { bredd: f.bredd, hojd: f.hojd, ram: f.ram }, breddKm: bredd, hojdKm: hojd, hojder: hojdfiler(f), bild: bildfiler(f, skarp) }
   }
-  const [kartan, namn] = await Promise.all([
+  const [kartan, namn, vatten] = await Promise.all([
     bygg({ omrade: bestall(omrade), omland: bestall(omrade.omland) }, signal),
     Promise.all(namnfiler(omrade).map((adress) => hamtaFil(adress, signal).then((r) => r.json() as Promise<unknown>))),
+    // Utan vattendragen går kartan fortfarande att använda.
+    Promise.all(vattenfiler(omrade).map((adress) => hamtaFil(adress, signal).then(async (r) => tolkaVattendrag(await r.json())))).catch(() => []),
   ])
   if (!namn.every(arNamn3D)) throw new Error('Namnen på kartan har fel form')
-  return { ...kartan.omrade, omland: kartan.omland, ...slaIhopNamn(namn, omrade.ram) }
+  return { ...kartan.omrade, omland: kartan.omland, vattendrag: vatten.flat(), ...slaIhopNamn(namn, omrade.ram) }
 }

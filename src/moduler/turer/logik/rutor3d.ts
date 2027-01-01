@@ -22,6 +22,8 @@ export const NIVAER: readonly Niva[] = [
 export const OMLANDSNIVA = 3
 /** Rutorna med namn är lika stora som de på nivå 2. */
 const NAMNNIVA = 2
+/** Och rutorna med vattendrag som de på nivå 1. */
+const VATTENNIVA = 1
 
 /** En rektangel i nätet: höjdvärdena från x till x + bredd och från y till y + hojd, räknade från nordväst. */
 export interface Fonster {
@@ -164,9 +166,11 @@ export function bildfiler(f: Fonster, skarp: boolean, lista: Rutlista = finns): 
   return { skala, filer }
 }
 
+const filerna = (mapp: string, niva: number, f: Fonster, lista: Rutlista) => rutorI(niva, f.ram).flatMap(([k, r]) => (lista[mapp]?.[`${k}_${r}`] ? [adress(mapp, `${k}_${r}`, lista[mapp][`${k}_${r}`], 'json')] : []))
 /** Filerna med namn, broar och båtar. */
-export const namnfiler = (f: Fonster, lista: Rutlista = finns): string[] =>
-  rutorI(NAMNNIVA, f.ram).flatMap(([k, r]) => (lista.namn?.[`${k}_${r}`] ? [adress('namn', `${k}_${r}`, lista.namn[`${k}_${r}`], 'json')] : []))
+export const namnfiler = (f: Fonster, lista: Rutlista = finns): string[] => filerna('namn', NAMNNIVA, f, lista)
+/** Filerna med älvar och bäckar. */
+export const vattenfiler = (f: Fonster, lista: Rutlista = finns): string[] => filerna('vatten', VATTENNIVA, f, lista)
 
 /** Fönstrets mått och mitt i km från områdets mitt, där kartan har sitt origo. */
 export function mattKm(f: Fonster, { ram }: Fonster): { bredd: number; hojd: number; mitt: [number, number] } {

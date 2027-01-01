@@ -4,6 +4,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 import { arNamn3D } from '../src/moduler/turer/logik/kart3d'
+import { tolkaVattendrag } from '../src/moduler/turer/logik/vattendrag3d'
 import { NIVAER, rutorI, type Rutlista } from '../src/moduler/turer/logik/rutor3d'
 import { packaUppTerrang } from '../src/moduler/turer/logik/terrang3d'
 
@@ -37,16 +38,25 @@ describe('kartrutorna i public/3d', () => {
     expect(Math.abs(medel(rutaVid(3, 16.5, 67.5).hojder) - medel(rutaVid(2, 16.5, 67.5).hojder))).toBeLessThan(15)
   })
 
+  it('har älvar och bäckar som går att läsa, och Rapaälven är stor', () => {
+    const drag = readdirSync('public/3d/vatten').flatMap((fil) => tolkaVattendrag(JSON.parse(readFileSync(`public/3d/vatten/${fil}`, 'utf8'))))
+    expect(drag.length).toBeGreaterThan(10_000)
+    expect(drag.find((d) => /^Ráhpaädno|^Rapa/.test(d.namn))?.storlek).toBe(3)
+  })
+
   it('har namn som går att läsa', () => {
     for (const fil of readdirSync('public/3d/namn')) expect(arNamn3D(JSON.parse(readFileSync(`public/3d/namn/${fil}`, 'utf8'))), fil).toBe(true)
+    const toppar = (ruta: string) => (JSON.parse(readFileSync(`public/3d/namn/${ruta}.json`, 'utf8')) as { toppar: [string, number, number, number][] }).toppar.map((t) => t[0])
+    expect(toppar('8_67')).toEqual(expect.arrayContaining(['Áhkká', 'Sarektjåhkkå']))
+    expect(toppar('8_67').length).toBeGreaterThan(100)
   })
 })
 
 it('har en fil för varje ruta i listan och de grövre rutorna runt varje skarp', () => {
   const alla = JSON.parse(readFileSync('src/moduler/turer/logik/rutor3d.json', 'utf8')) as Rutlista
   for (const [mapp, rutor] of Object.entries(alla)) {
-    for (const ruta of Object.keys(rutor)) for (const typ of mapp === 'namn' ? ['json'] : ['bin', 'webp']) expect(existsSync(`public/3d/${mapp}/${ruta}.${typ}`), `${mapp}/${ruta}`).toBe(true)
-    expect(readdirSync(`public/3d/${mapp}`).length).toBe(Object.keys(rutor).length * (mapp === 'namn' ? 1 : 2))
+    for (const ruta of Object.keys(rutor)) for (const typ of mapp === 'namn' || mapp === 'vatten' ? ['json'] : ['bin', 'webp']) expect(existsSync(`public/3d/${mapp}/${ruta}.${typ}`), `${mapp}/${ruta}`).toBe(true)
+    expect(readdirSync(`public/3d/${mapp}`).length).toBe(Object.keys(rutor).length * (mapp === 'namn' || mapp === 'vatten' ? 1 : 2))
   }
   for (const ruta of Object.keys(alla[0])) {
     const [k, r] = ruta.split('_').map(Number)

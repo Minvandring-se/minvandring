@@ -1,4 +1,4 @@
-"""Gör kartrutorna för Visa i 3D i public/3d: höjderna, sjöarna, satellitbilden, namnen, broarna och båtarna.
+"""Gör kartrutorna för Visa i 3D i public/3d: höjderna, sjöarna, satellitbilden, namnen, vattendragen, broarna och båtarna.
 
     pip install numpy pillow rasterio pyarrow shapely mgrs
     python scripts/terrang/kart3d.py <mapp> <område> [<område> ...]
@@ -10,7 +10,7 @@ rutorna runt turen, så turer kan gå mellan områden. Rutor som redan finns rö
 --prova kontrollerar alla rutor och hämtar inget.
 
 Mappen ska ligga utanför repot och behåller det som har hämtats. Källorna är Copernicus höjdmodell och Sentinel-2 i de öppna
-arkiven på AWS, ESA WorldCover (omlandets bild och vatten) och Overture Maps (OpenStreetMap, broarna och båtarna).
+arkiven på AWS, ESA WorldCover (omlandets bild och vatten) och Overture Maps (OpenStreetMap, topparna, vattendragen, broarna och båtarna).
 
 Rutan <nivå>/<kolumn>_<rad>.bin är gzip. Uppackad har den en byte per värde i tre lager: de låga och de höga åtta bitarna av
 höjdernas skillnad mot grannarna (i halvmeter, zigzag), och sedan vattnet (0 till 255). Bilden intill är dubbelt så skarp.
@@ -359,21 +359,31 @@ def overfarter(ram):
     return {'broar': sorted(broar), 'batar': sorted(batar)}
 
 
+def overture(typ, ram, villkor, **kolumner):
+    """Rader ur Overture Maps (OpenStreetMap) som rör ramen, med namnet och formen."""
+    import pyarrow.compute as pc
+    import pyarrow.dataset as ds
+    import pyarrow.fs as fs
+    import shapely
+
+    f, (v, s, o, n) = pc.field, ram
+    d = ds.dataset(f'overturemaps-us-west-2/release/{OVERTURE}/theme=base/type={typ}', filesystem=fs.S3FileSystem(anonymous=True, region='us-west-2'), format='parquet')
+    inom = (f('bbox', 'xmin') < o) & (f('bbox', 'xmax') > v) & (f('bbox', 'ymin') < n) & (f('bbox', 'ymax') > s)
+    rader = d.to_table(filter=inom & villkor(f), columns={'namn': f('names', 'primary'), 'form': f('geometry'), **{k: f(v) for k, v in kolumner.items()}}).to_pylist()
+    return [{**r, 'namn': re.split(r' ?[/;] ?', r['namn'] or '')[0], 'form': shapely.from_wkb(r['form'])} for r in rader]
+
+
 def namn(ram):
-    """Topparna och sjöarna ur public/osm/namn/karta, de största först."""
+    """Alla toppar som har ett namn, den högsta först, och de största sjöarna ur public/osm/namn/karta. Höjden är 0 när den saknas."""
     v, s, o, n = ram
-    toppar, sjoar = {}, {}
+    lng_km = 111.32 * math.cos(math.radians((s + n) / 2))
+    sjoar = {}
     for a in range(math.floor(v), math.floor(o) + 1):
         for b in range(math.floor(s * 2), math.floor(n * 2) + 1):
             fil = REPO / f'public/osm/namn/karta/{a}_{b}.json'
-            if not fil.exists():
-                continue
-            k = json.loads(fil.read_text('utf8'))
-            for lista, ut in ((k['toppar'], toppar), (k['sjoar'], sjoar)):
-                for rad in lista:
-                    if v <= rad[1] < o and s <= rad[2] < n and rad[3] > ut.get(rad[0], [0, 0, 0, 0])[3]:
-                        ut[rad[0]] = rad
-    lng_km = 111.32 * math.cos(math.radians((s + n) / 2))
+            for rad in json.loads(fil.read_text('utf8'))['sjoar'] if fil.exists() else []:
+                if v <= rad[1] < o and s <= rad[2] < n and rad[3] > sjoar.get(rad[0], [0, 0, 0, 0])[3]:
+                    sjoar[rad[0]] = rad
 
     def glesa(rader, km, antal):
         ut = []
@@ -382,8 +392,63 @@ def namn(ram):
                 ut.append(r)
         return ut
 
-    # Glest utspridda toppar, så att också de lägre runt leden får namn.
-    return {'toppar': glesa([r for r in toppar.values() if r[3] >= 700], 3.5, 110), 'sjoar': glesa(sjoar.values(), 2, 50)}
+    toppar = [
+        [r['namn'], round(r['form'].x, 4), round(r['form'].y, 4), round(r['hojd'] or 0)]
+        for r in overture('land', ram, lambda f: f('class').isin(['peak', 'hill']), hojd='elevation')
+        if r['namn'] and r['form'].geom_type == 'Point' and v <= r['form'].x < o and s <= r['form'].y < n
+    ]
+    # Samma topp kan stå två gånger, och då räcker den högsta.
+    enkla = []
+    for t in sorted(toppar, key=lambda t: (-t[3], t[0])):
+        if not any(u[0] == t[0] and math.hypot((t[1] - u[1]) * lng_km, (t[2] - u[2]) * 111.32) < 2 for u in enkla):
+            enkla.append(t)
+    return {'toppar': enkla, 'sjoar': glesa(sjoar.values(), 2, 50)}
+
+
+def vattendrag(ruta, rutor):
+    """
+    Älvarna, jokkarna och bäckarna i en ruta på nivå 2, uppdelade på rutorna på nivå 1. Varje rad är
+    [storlek, namn, longitud, latitud, steg, steg ...] i tiotusendels grader. Storleken är 3 för älvar och stora jokkar, 2 för
+    de större bäckarna och 1 för resten.
+    """
+    import shapely
+    from shapely import affinity
+
+    v, s, o, n = rutram(2, *ruta)
+    k = math.cos(math.radians((s + n) / 2))
+    # Lite utanför, så att det som rinner in också räknas.
+    rader = [r for r in overture('water', (v - 0.3, s - 0.15, o + 0.3, n + 0.15), lambda f: f('class').isin(['river', 'stream']), klass='class') if r['form'].geom_type == 'LineString']
+    vid = {}
+    for i, r in enumerate(rader):
+        r['plan'] = affinity.scale(r['form'], xfact=k * 111.32, yfact=111.32, origin=(0, 0))
+        r['punkter'] = [(round(x, 6), round(y, 6)) for x, y in r['form'].coords]
+        for p in set(r['punkter']):
+            vid.setdefault(p, []).append(i)
+    # Linjerna går medströms. Ett vattendrag är så stort som allt som rinner ut i det.
+    till = {i: [j for j in vid[r['punkter'][-1]] if j != i and rader[j]['punkter'][-1] != r['punkter'][-1]] for i, r in enumerate(rader)}
+    summa = [0.0] * len(rader)
+    for i, r in enumerate(rader):
+        sedda, ko = {i}, [i]
+        while ko:
+            j = ko.pop()
+            summa[j] += r['plan'].length
+            nya = [x for x in till[j] if x not in sedda]
+            sedda.update(nya)
+            ko += nya
+    ut = {q: [] for q in rutor}
+    for r, km in zip(rader, summa):
+        storlek = 3 if r['klass'] == 'river' else 2 if km > 12 or (r['namn'] and km > 4) else 1
+        linje = affinity.scale(r['plan'].simplify(0.015), xfact=1 / (k * 111.32), yfact=1 / 111.32, origin=(0, 0))
+        for q in rutor:
+            bitar = shapely.intersection(linje, shapely.box(*rutram(1, *q)))
+            for bit in shapely.get_parts(bitar):
+                if bit.geom_type != 'LineString' or bit.is_empty:
+                    continue
+                p = [(round(x * 1e4), round(y * 1e4)) for x, y in bit.coords]
+                p = [a for i, a in enumerate(p) if i == 0 or a != p[i - 1]]
+                if len(p) > 1:
+                    ut[q].append([storlek, r['namn'], *p[0], *(d for a, b in zip(p, p[1:]) for d in (b[0] - a[0], b[1] - a[1]))])
+    return {q: sorted(l, key=lambda l: -l[0]) for q, l in ut.items()}
 
 
 def skarpa(mapp, nyckel, om_igen):
@@ -468,8 +533,14 @@ def index():
     marke = lambda filer: hashlib.sha1(b''.join(f.read_bytes() for f in filer)).hexdigest()[:6]
     for n in range(len(NIVAER)):
         ut[str(n)] = {p.stem: marke([p, p.with_suffix('.webp')]) for p in sorted((UT / str(n)).glob('*.bin'))}
-    ut['namn'] = {p.stem: marke([p]) for p in sorted((UT / 'namn').glob('*.json'))}
+    for mapp in ('namn', 'vatten'):
+        ut[mapp] = {p.stem: marke([p]) for p in sorted((UT / mapp).glob('*.json'))}
     INDEX.write_text(json.dumps(ut, indent=1) + '\n', 'utf8')
+
+
+def skriv_json(mapp, ruta, innehall):
+    (UT / mapp).mkdir(parents=True, exist_ok=True)
+    (UT / mapp / f'{ruta[0]}_{ruta[1]}.json').write_text(json.dumps({'kalla': '© OpenStreetMap', 'licens': 'ODbL 1.0', **innehall}, ensure_ascii=False, separators=(',', ':')), 'utf8')
 
 
 def main():
@@ -491,12 +562,12 @@ def main():
         for n in (1, 2):
             for r in rutor_i(n, ram):
                 grova(n, r)
-        (UT / 'namn').mkdir(parents=True, exist_ok=True)
+        # Namnen och vattendragen tar bara några sekunder, och görs alltid om.
         for r in rutor_i(2, ram):
-            f = UT / 'namn' / f'{r[0]}_{r[1]}.json'
-            if om_igen or not f.exists():
-                rr = rutram(2, *r)
-                f.write_text(json.dumps({'kalla': '© OpenStreetMap', 'licens': 'ODbL 1.0', **namn(rr), **overfarter(rr)}, ensure_ascii=False, separators=(',', ':')), 'utf8')
+            rr = rutram(2, *r)
+            skriv_json('namn', r, {**namn(rr), **overfarter(rr)})
+            for q, vatten_ in vattendrag(r, [q for q in rutor_i(1, rr) if fil(1, q, 'bin').exists()]).items():
+                skriv_json('vatten', q, {'vatten': vatten_})
         print(nyckel, 'klart', flush=True)
     index()
     sys.exit(0 if prova() else 1)
