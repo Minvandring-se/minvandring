@@ -24,6 +24,7 @@
     "ledhojder": "node scripts/ledhojder.mjs",
     "slingor": "node scripts/slingor.mjs",
     "hitta": "node scripts/hitta.mjs",
+    "etapper": "node scripts/etapper.mjs",
     "kartnamn": "node scripts/kartnamn.mjs"
   },
   "dependencies": {

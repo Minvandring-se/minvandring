@@ -5,6 +5,7 @@ import { arAndar, arKartnamn, arOrtlista, arPlatslista, type Kartnamn, type Namn
 import type { Andnamn } from '@/moduler/turer/logik/ledplan'
 import { arHittalista, type Hittapost } from '@/moduler/turer/logik/hittaleder'
 import { forslagMedEgnaStugor, rutaMedEgnaStugor } from '@/moduler/turer/logik/egnastugor'
+import { arEtappfil, type Etappfil } from '@/moduler/turer/logik/ledetapper'
 import { rutfil } from '@/moduler/turer/logik/ledvag'
 import { arLagerfil, arLagerindex, arLedlista, type Lagerfil, type Ledpost } from '@/moduler/turer/logik/kartlager'
 
@@ -48,6 +49,13 @@ export async function hamtaHittaleder(): Promise<Hittapost[]> {
   const lista = await hamta('hitta.json')
   if (!arHittalista(lista)) throw new Error('Listan till Hitta har fel form')
   return lista.leder
+}
+
+/** Ledernas egna etapper. */
+export async function hamtaLedetapper(): Promise<Etappfil> {
+  const fil = await hamta('etapper.json')
+  if (!arEtappfil(fil)) throw new Error('Etapperna har fel form')
+  return fil
 }
 
 /** En ruta, till exempel 18_136, eller filen med en lokal led. */
