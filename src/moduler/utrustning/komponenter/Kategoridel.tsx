@@ -1,4 +1,5 @@
-import { useId } from 'react'
+import { useId, type ReactNode } from 'react'
+import { underrubrik } from '@/moduler/utrustning/komponenter/kategorihuvud'
 import { Listkort } from '@/moduler/utrustning/komponenter/Listkort'
 import { radkolumner } from '@/moduler/utrustning/komponenter/Listrad'
 import { Sakrader, type Radhjalp } from '@/moduler/utrustning/komponenter/Sakrader'
@@ -25,19 +26,22 @@ export function Kolumnrubriker() {
  * En kategori i listan: ett kort med ikonen, namnet, antalet och vikten, som fäller ihop och ut sakerna under. Vikten
  * syns också när den är stängd. Sakerna grupperas efter sort (kläderna efter plaggtyp, annat efter underkategori), och
  * varje grupp har en underrubrik i mörkblått med en tunn grå linje under. Alla underrubriker ser likadana
- * ut. En grupp med flera saker visar antal och vikt, en med en enda sak bara namnet.
+ * ut. En grupp med flera saker visar antal och vikt, en med en enda sak bara namnet. forst är en egen del före grupperna,
+ * som Anpassade kök i Kök.
  */
 export function Kategoridel({
   grupp,
   sortering,
   oppen,
   onVaxlaOppen,
+  forst,
   ...radhjalp
 }: {
   grupp: Kategorigrupp
   sortering: Listval['sortering']
   oppen: boolean
   onVaxlaOppen: () => void
+  forst?: ReactNode
 } & Radhjalp) {
   const id = useId()
   const { kategori } = grupp
@@ -52,17 +56,18 @@ export function Kategoridel({
       ikon={kategori.nyckel as KategoriNyckel}
       etikett={kategori.etikett}
       antal={antal}
-      vikt={<Viktsumma saker={grupp.saker} />}
+      vikt={grupp.saker.length > 0 && <Viktsumma saker={grupp.saker} />}
       oppen={oppen}
       onVaxla={onVaxlaOppen}
     >
+      {forst}
       {grupper.map((g) => {
         const summering = visaSummering(g.saker.length)
         return (
           <div key={g.nyckel}>
             <h3
               id={`${id}-${g.nyckel}`}
-              className={cn(radkolumner, 'relative pt-3.5 pb-1.5 text-base leading-snug font-semibold tracking-normal text-primary after:absolute after:inset-x-3.5 after:bottom-0 after:h-px after:bg-border')}
+              className={cn(radkolumner, underrubrik)}
             >
               <span className="col-[1/-3] min-w-0">
                 {g.etikett}

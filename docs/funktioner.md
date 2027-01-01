@@ -40,7 +40,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Förrådet: Grunden, översikt, sök, kategori, sortering, lista och rutnät | Finns |
 | Mitt förråds lista: hela vikten överst, kategorierna som ringar som hoppar i listan, sakerna i ett kort per kategori som öppnas och stängs, med underkategorierna som underrubriker, vikter som saknas med ett tryck, och Markera flera för att lägga saker i en packlista eller ta bort dem med Ångra | Finns |
 | Skapa egen produkt i förrådet: namn, sort (föreslås från namnet), vikt och de egenskaper som hör till sorten, till exempel mAh för en powerbank. Allt utom namn och kategori är frivilligt. Bara man själv ser den | Finns |
-| Egna kök i förrådet: kök med eget namn av saker ur förrådet (samma sak i flera kök), vikten för hela köket, och köket i packlistan där delar går att bocka ur för turen | Finns |
+| Anpassade kök, en underkategori i Kök i förrådet: kök med eget namn av saker ur förrådet (samma sak i flera kök), vikten för hela köket, och köket i packlistan där delar går att bocka ur för turen | Finns |
 | Önskelista, utlånat och pensionerat i förrådet | Senare |
 | Köpt, skick, turer och pris per natt för en sak | Senare |
 | Utrustningskatalog: sök (även på vardagsord som regnjacka), kategorifilter och sortering med lättast först (`/utrustning`) | Finns |
