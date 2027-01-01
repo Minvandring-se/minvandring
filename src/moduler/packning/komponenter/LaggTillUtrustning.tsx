@@ -137,7 +137,7 @@ export function LaggTillUtrustning({
               <div className="-mt-4">
                 {kokMedDelar.length > 0 && !sok.trim() && (
                   <section aria-labelledby={`${id}-egna-kok`}>
-                    <Kategoriband id={`${id}-egna-kok`} kategori="kok" className="-mx-5 px-5 sm:-mx-6">
+                    <Kategoriband id={`${id}-egna-kok`} className="-mx-5 px-5 sm:-mx-6">
                       Egna kök
                     </Kategoriband>
                     <p className="pt-2 text-sm text-muted-foreground">Välj ett kök, så väljs en av varje del. Ändra sedan delarna nedanför.</p>
@@ -175,7 +175,7 @@ export function LaggTillUtrustning({
                 )}
                 {sakerPerKategori(lista).map((g) => (
                   <section key={g.nyckel} aria-labelledby={`${id}-${g.nyckel}`}>
-                    <Kategoriband id={`${id}-${g.nyckel}`} kategori={g.nyckel} className="-mx-5 px-5 sm:-mx-6">
+                    <Kategoriband id={`${id}-${g.nyckel}`} className="-mx-5 px-5 sm:-mx-6">
                       {g.etikett}
                     </Kategoriband>
                     <ul className="divide-y divide-border">
