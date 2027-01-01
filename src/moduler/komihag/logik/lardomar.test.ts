@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { AMNEN, amnesEtikett, arAmne, delaUpp, franText, perAmne, tolkaLardom, type Lardom } from './lardomar'
+import { AMNEN, amnesEtikett, arAmne, delaUpp, franText, tolkaLardom, type Lardom } from './lardomar'
 
 const lardom = (id: string, amne: Lardom['amne'], skapad: string, tur_id: string | null = null): Lardom => ({
   id,
@@ -24,13 +24,6 @@ describe('lärdomar', () => {
     expect(tolkaLardom('   ')).toEqual({ fel: 'Skriv vad du vill komma ihåg.' })
     expect(tolkaLardom('x'.repeat(301))).toEqual({ fel: 'Lärdomen får vara högst 300 tecken. Korta ner den.' })
     expect(tolkaLardom('x'.repeat(300))).toEqual({ text: 'x'.repeat(300) })
-  })
-
-  it('grupperar efter ämne i ämnenas ordning, nyast först, och hoppar över tomma ämnen', () => {
-    const grupper = perAmne([lardom('a', 'sova', '2026-01-01'), lardom('b', 'packning', '2026-01-01'), lardom('c', 'sova', '2026-02-01')])
-    expect(grupper.map((g) => g.amne)).toEqual(['packning', 'sova'])
-    expect(grupper[1].lardomar.map((l) => l.id)).toEqual(['c', 'a'])
-    expect(grupper[1].etikett).toBe('Sova')
   })
 
   it('delar upp i den här turen och tidigare turer', () => {

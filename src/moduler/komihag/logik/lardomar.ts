@@ -23,6 +23,8 @@ export interface Lardom {
   amne: Amne
   text: string
   skapad: string
+  /** Turens datum. null när lärdomen saknar tur, eller när man inte längre är med i turen. */
+  turer?: { avresa: string | null; hemkomst: string | null } | null
 }
 
 export function arAmne(varde: string): varde is Amne {
@@ -39,15 +41,6 @@ export function tolkaLardom(text: string): { text: string } | { fel: string } {
   if (!t) return { fel: 'Skriv vad du vill komma ihåg.' }
   if (t.length > MAX_LARDOM) return { fel: `Lärdomen får vara högst ${MAX_LARDOM} tecken. Korta ner den.` }
   return { text: t }
-}
-
-/** Lärdomarna per ämne i ämnenas ordning, nyast först inom ämnet. Ämnen utan lärdomar tas inte med. */
-export function perAmne(lardomar: readonly Lardom[]): { amne: Amne; etikett: string; lardomar: Lardom[] }[] {
-  return AMNEN.map((a) => ({
-    amne: a.nyckel,
-    etikett: a.etikett,
-    lardomar: lardomar.filter((l) => l.amne === a.nyckel).sort((x, y) => y.skapad.localeCompare(x.skapad)),
-  })).filter((g) => g.lardomar.length > 0)
 }
 
 /** Lärdomarna från turen och från andra turer, var för sig. */

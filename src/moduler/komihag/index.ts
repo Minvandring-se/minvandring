@@ -11,4 +11,5 @@ export { LardomFormular } from './komponenter/LardomFormular'
 export { Lardomsrad } from './komponenter/Lardomsrad'
 // Används av turer.
 export { delaUpp, franText, MAX_LARDOM } from './logik/lardomar'
+export { arBetyg, arSvar, INLEDNING } from './logik/svar'
 export type { Amne } from './logik/lardomar'
