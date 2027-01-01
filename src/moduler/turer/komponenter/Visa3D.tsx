@@ -7,6 +7,7 @@ import { Dialog } from '@/components/ui/dialog'
 import { IkonKnapp } from '@/components/ui/ikonKnapp'
 import { textknappStil } from '@/components/ui/knappStil'
 import type { Tur } from '@/lib/typer'
+import { useMinBredd } from '@/hooks/useMinBredd'
 import { cn } from '@/lib/utils'
 import { hamta3d } from '@/moduler/turer/hookar/hamta3d'
 import { hamtaPlatser, hamtaRuta, hamtaRutor } from '@/moduler/turer/hookar/hamtaKartlager'
@@ -71,6 +72,7 @@ export function Visa3D({
 }) {
   const ruta = useRef<HTMLDivElement>(null)
   const panel = useRef<HTMLDivElement>(null)
+  const bubbla = useRef<HTMLDivElement>(null)
   const verktyg = useRef<HTMLDivElement>(null)
   const rubrik = useRef<HTMLDivElement>(null)
   const markor = useRef<HTMLSpanElement>(null)
@@ -90,8 +92,10 @@ export function Visa3D({
   const [lagret, setLagret] = useState<readonly Kartplats[]>([])
   /** Stugan man har tryckt på. */
   const [stalle, setStalle] = useState<Stalle3D | null>(null)
-  /** Ett förslag som visas på kartan. Då får det hela rutan. */
-  const [forhand, setForhand] = useState(false)
+  /** Förslaget på väg dit man har valt, i listan eller på kartan. Då får det hela rutan. */
+  const [forslag, setForslag] = useState<number | null>(null)
+  /** På breda skärmar ligger det om stugan i en ruta bredvid den på kartan, och annars i panelen längst ner. */
+  const bred = useMinBredd(64)
   const dagrad = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -114,16 +118,17 @@ export function Visa3D({
             stallen,
             passerar: langs,
             hinder: () => [panel.current, verktyg.current, rubrik.current].filter((e) => e !== null),
+            bubbla: () => bubbla.current,
             onAndel: (andel) => {
               setFoljer(andel !== null)
               if (markor.current) markor.current.style.left = `${(andel ?? 0) * 100}%`
             },
             onStalle: (s) => {
               setStalle(s)
-              setForhand(false)
+              setForslag(null)
               setHjalp(false)
-              karta.current?.visaStalle(s)
             },
+            onForslag: setForslag,
             onFoljer: (d) => {
               valdNu.current = d
               setVald(d)
@@ -163,6 +168,23 @@ export function Visa3D({
     }
   }, [turen, forsok])
 
+  // Först när rutan om stället finns vet kartan hur mycket plats den tar.
+  useEffect(() => {
+    if (stalle) karta.current?.visaStalle(stalle)
+  }, [stalle])
+  useEffect(() => {
+    karta.current?.valjForslag(forslag)
+    ;(bubbla.current ?? panel.current)?.scrollTo({ top: 0 })
+  }, [forslag])
+  // Rutan växer när vägarna har räknats ut och när man väljer en av dem.
+  useEffect(() => {
+    const el = bubbla.current
+    if (!el) return
+    const storlek = new ResizeObserver(() => karta.current?.matt())
+    storlek.observe(el)
+    return () => storlek.disconnect()
+  }, [stalle, bred])
+
   // Dagarna med en linje, och hela turen först.
   const val: (number | null)[] = [null, ...linjer.map((l) => l.dag.dag)]
   function valj(dag: number | null) {
@@ -186,6 +208,46 @@ export function Visa3D({
   const langs = vald === null ? [] : passerarPaDagen(passerar, vald)
   const vidare = stalle && dagFran(linjer, stalle)
   const ikartan = stalle && (lagret.find((p) => (p.sort === 'stuga' || p.sort === 'obemannad') && p.namn && avstandKm(p.punkt, stalle.punkt) < 0.5) ?? null)
+
+  const omStallet = stalle && (
+    <div aria-live="polite">
+      <div className="flex items-start gap-2">
+        <h3 className="mt-1 min-w-0 flex-1 text-xl leading-tight break-words">{stalle.namn}</h3>
+        {bred && (
+          <IkonKnapp etikett={`Stäng ${stalle.namn}`} className="-mt-1 -mr-2" onClick={() => valj(vald)}>
+            <X className="size-5" aria-hidden />
+          </IkonKnapp>
+        )}
+      </div>
+      {forslag === null && (
+        <p className="mt-1 text-pretty text-muted-foreground">
+          {stalletext(linjer, stalle)}
+          {stalle.dagar.length > 0 && vidare === null && ' Det är slutet på turen.'}
+        </p>
+      )}
+      {vidare !== null && (
+        <Button className="mt-3 w-full px-3" onClick={() => karta.current?.folj(vidare, true)}>
+          <Play className="size-4" aria-hidden />
+          Visa turen härifrån
+        </Button>
+      )}
+      {forslag === null && <Stuginfo stalle={stalle} ikartan={ikartan} avresa={tur.avresa} />}
+      {stalle.sort === 'stuga' && stalle.dagar.length === 0 && (
+        <GaHit
+          key={stalle.punkt.join()}
+          stalle={stalle}
+          tur={tur}
+          dagar={dagar}
+          linjer={linjer}
+          vald={forslag}
+          onValj={setForslag}
+          onForslag={(alla) => karta.current?.forslag(alla.map((f) => f.dagar.map((d) => d.vag.linje)))}
+          onSpara={onSpara}
+          onRita={onRita}
+        />
+      )}
+    </div>
+  )
 
   return (
     <Dialog etikett="Turen i 3D" fokusPaDialogen onStang={onStang} className="m-0 h-dvh max-h-none w-full max-w-none overflow-hidden rounded-none bg-background">
@@ -261,7 +323,7 @@ export function Visa3D({
 
         <section
           ref={panel}
-          aria-label={stalle ? stalle.namn : vald === null ? 'Hela turen' : `Dag ${vald}`}
+          aria-label={stalle && !bred ? stalle.namn : stalle ? 'Dagarna' : vald === null ? 'Hela turen' : `Dag ${vald}`}
           className={cn('absolute inset-x-2 bottom-[calc(1.75rem+env(safe-area-inset-bottom))] max-h-[56dvh] overflow-y-auto rounded-yta bg-background px-4 pt-1.5 pb-3 shadow-lyft sm:max-h-[calc(100dvh-10rem)] sm:right-auto sm:left-4 sm:w-128 lg:left-6', !klar && 'invisible')}
         >
           <div ref={dagrad} role="group" aria-label="Välj dag" className="relative -mx-4 flex gap-0.5 overflow-x-auto px-4 pt-1.5 pb-1 [scrollbar-width:none] sm:flex-wrap">
@@ -292,39 +354,8 @@ export function Visa3D({
               </button>
             </div>
           )}
-          {stalle ? (
-            <div aria-live="polite">
-              <h3 className="mt-1 text-xl leading-tight break-words">{stalle.namn}</h3>
-              <p className={cn('mt-1 text-pretty text-muted-foreground', forhand && 'hidden')}>
-                {stalletext(linjer, stalle)}
-                {stalle.dagar.length > 0 && vidare === null && ' Det är slutet på turen.'}
-              </p>
-              {vidare !== null && (
-                <Button className="mt-3 w-full px-3" onClick={() => karta.current?.folj(vidare, true)}>
-                  <Play className="size-4" aria-hidden />
-                  Visa turen härifrån
-                </Button>
-              )}
-              {!forhand && <Stuginfo stalle={stalle} ikartan={ikartan} avresa={tur.avresa} />}
-              {stalle.sort === 'stuga' && stalle.dagar.length === 0 && (
-                <GaHit
-                  key={stalle.punkt.join()}
-                  stalle={stalle}
-                  tur={tur}
-                  dagar={dagar}
-                  linjer={linjer}
-                  onVisa={(f) => {
-                    setForhand(!!f)
-                    panel.current?.scrollTo({ top: 0 })
-                    if (f) karta.current?.forslag(f.dagar.map((d) => d.vag.linje))
-                    else karta.current?.visaStalle(stalle)
-                  }}
-                  onSpara={onSpara}
-                  onRita={onRita}
-                />
-              )}
-            </div>
-          ) : (
+          {stalle && !bred && omStallet}
+          {!stalle && (
             <>
           {vald !== null && <p className="text-sm text-muted-foreground">Dag {vald} av {dagar.filter((d) => !d.efterTuren).length}</p>}
           <h3 className="text-xl leading-tight break-words">{vald === null ? turstracka(dagar) : (etapprubrik(dag?.etapp ?? null) ?? 'Utan plats')}</h3>
@@ -372,6 +403,11 @@ export function Visa3D({
             </>
           )}
         </section>
+        {stalle && bred && (
+          <section key={stalle.punkt.join()} ref={bubbla} aria-label={stalle.namn} className="karta3d-bubbla w-104 overflow-y-auto rounded-yta bg-background px-4 pt-3 pb-3 shadow-lyft">
+            {omStallet}
+          </section>
+        )}
         <p className="absolute inset-x-0 bottom-0 truncate bg-background/85 px-4 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] text-sm text-muted-foreground lg:px-6">
           Copernicus, <span className="hidden sm:inline">ESA WorldCover, </span>©{' '}
           <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline">

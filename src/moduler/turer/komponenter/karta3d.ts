@@ -18,6 +18,11 @@ const NARMAST_KM = 1.8
 const TEXT_KM = 14
 /** Kameran måste vara närmare än så för att visa stugorna som turen inte går förbi. */
 const RUNT_KM = 60
+/** Förslagen ligger bredvid varandra där de går samma väg, så många bildpunkter isär. */
+const ISAR = 6
+/** Så långt från stugan ligger rutan om den, och så långt når pratbubblans spets, i bildpunkter. */
+const SPETS = 46
+const MAX_SPETS = 260
 const FLYGTID_MS = 1300
 /** Så lång tid tar en km av leden när man följer den. */
 const MS_PER_KM = 1100
@@ -25,7 +30,7 @@ const MS_PER_KM = 1100
 const OVANFOR = 0.025
 
 type Trippel = [number, number, number]
-type Kamera = { x: number; y: number; z: number; vrid: number; lut: number; av: number }
+type Kamera = { x: number; y: number; z: number; vrid: number; lut: number; av: number; dx: number; dy: number }
 
 const FARGER = {
   skog: '--color-karta3d-skog',
@@ -38,13 +43,15 @@ const FARGER = {
   topp: '--color-karta3d-himmel',
   led: '--color-etapp-led',
   ledkant: '--color-etapp-kant',
-  forslag: '--color-primary',
+  forslag0: '--color-forslag-a',
+  forslag1: '--color-forslag-b',
+  forslag2: '--color-forslag-c',
 } as const
 
 interface Skylt {
   el: HTMLElement
-  /** topp, sjo och passerar är bara namn. */
-  sort: Stalle3D['sort'] | 'topp' | 'sjo' | 'passerar'
+  /** topp, sjo och passerar är bara namn, och forslag är numret på en väg. */
+  sort: Stalle3D['sort'] | 'topp' | 'sjo' | 'passerar' | 'forslag'
   x: number
   y: number
   z: number
@@ -59,6 +66,12 @@ interface Skylt {
   hojd: number
   viktig: boolean | null
   stalle: Stalle3D | null
+  /** Vägen som numret hör till. */
+  nr?: number
+  /** Ställen på vägen där numret kan stå, de bästa först. */
+  platser?: Trippel[]
+  /** Man sover här i något av förslagen. */
+  iForslag?: boolean
 }
 
 interface Dagsled {
@@ -75,8 +88,10 @@ export interface Karta3D {
   visa: (dag: number | null) => void
   /** Flyger fram till ett ställe. */
   visaStalle: (stalle: Stalle3D) => void
-  /** Ritar vägarna i ett förslag och flyger ut så att de syns. null tar bort dem. */
-  forslag: (linjer: readonly (readonly Punkt[])[] | null) => void
+  /** Ritar förslagen på vägar till stället man har valt, var sin färg och ett nummer, och flyger så att alla syns. */
+  forslag: (vagar: readonly (readonly (readonly Punkt[])[])[]) => void
+  /** Gör en av vägarna tydligare än de andra, och med null är alla lika tydliga. */
+  valjForslag: (nr: number | null) => void
   /**
    * Åker längs dagen, och med vidare också dagarna efter. onAndel får hur långt man har kommit på dagen (0 till 1), och
    * null när det är slut eller avbrutet.
@@ -123,11 +138,12 @@ export function klarar3d(): boolean {
 
 /**
  * Ritar kartan i rutan. Rutan får en duk och ett lager med skyltar, och stang tar bort dem. hinder är det som täcker
- * kartan: den första (panelen) flyttar också mitten till den fria ytan.
+ * kartan: den första (panelen) flyttar också mitten till den fria ytan, och den
+ * andra är knapparna och den tredje rubriken. bubbla är rutan om stället man har valt, som ligger bredvid det på kartan.
  */
 export function skapaKarta3d(
   ruta: HTMLElement,
-  { omrade, paket, linjer, stallen, passerar, hinder, onAndel, onDag, onFoljer, onStalle, onFel }: { omrade: Omrade3D; paket: Paket3D; linjer: readonly Dagslinje[]; stallen: readonly Stalle3D[]; passerar: readonly Passerar3D[]; hinder: () => HTMLElement[]; onAndel: (andel: number | null) => void; onDag: (dag: number) => void; onFoljer: (dag: number) => void; onStalle: (stalle: Stalle3D) => void; onFel: () => void },
+  { omrade, paket, linjer, stallen, passerar, hinder, bubbla, onAndel, onDag, onFoljer, onStalle, onForslag, onFel }: { omrade: Omrade3D; paket: Paket3D; linjer: readonly Dagslinje[]; stallen: readonly Stalle3D[]; passerar: readonly Passerar3D[]; hinder: () => HTMLElement[]; bubbla: () => HTMLElement | null; onAndel: (andel: number | null) => void; onDag: (dag: number) => void; onFoljer: (dag: number) => void; onStalle: (stalle: Stalle3D) => void; onForslag: (nr: number) => void; onFel: () => void },
 ): Karta3D {
   const duk = document.createElement('canvas')
   duk.className = 'karta3d-duk'
@@ -372,14 +388,22 @@ export function skapaKarta3d(
   prickEl.className = 'karta3d-prick'
   prickEl.hidden = true
   skyltlager.append(prickEl)
+  // Pratbubblans spets, från rutan till stugan.
+  const spets = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  spets.setAttribute('class', 'karta3d-spets')
+  const spetsform = spets.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'path'))
+  skyltlager.append(spets)
 
   // Det som ändras.
-  const kam: Kamera = { x: 0, y: 0, z: 0, vrid: 0.35, lut: 0.9, av: LANGST_KM }
+  const kam: Kamera = { x: 0, y: 0, z: 0, vrid: 0.35, lut: 0.9, av: LANGST_KM, dx: 0, dy: 0 }
   let flyg: { fran: Kamera; till: Kamera; start: number } | null = null
   let gang: { dag: Dagsled; vidare: boolean; start: number; fran: Kamera; plats: Trippel } | null = null
   let vald: number | null = null
   let valtStalle: Stalle3D | null = null
-  let forslaget: ReturnType<typeof remsan>[] = []
+  let forslagen: ReturnType<typeof remsan>[][] = []
+  let valtForslag: number | null = null
+  /** Från stället till rutan om det, i bildpunkter. */
+  let bubbelavstand = SPETS
   let nara = false
   let satellit = false
   let farger = lasFarger()
@@ -411,10 +435,18 @@ export function skapaKarta3d(
     })
     panel = tackt[0] ?? null
     for (const s of skyltar) s.viktig = null
+    if (!bubbla()) {
+      Object.assign(kam, mitten())
+      if (flyg) Object.assign(flyg.till, mitten())
+    }
     begar()
   }
 
   const smal = () => bredd <= 820
+  /** Panelen och på telefonen knapparna täcker en del av kartan, så mitten flyttas till den fria ytan. */
+  const mitten = () => ({ dx: panel && !smal() ? (panel[2] / bredd) * 0.72 : -0.13, dy: panel && smal() ? ((hojd - panel[1]) / hojd) * 0.86 : 0 })
+  /** Där rutan om stället får ligga: från vänster, uppifrån, till höger och nerifrån. */
+  const bubbelyta = () => [16, (tackt[2]?.[3] ?? 0) + 12, (tackt[1]?.[0] ?? bredd) - 12, (panel?.[1] ?? hojd) - 12] as const
 
   function raknaVy() {
     const s = Math.sin(kam.lut)
@@ -427,9 +459,7 @@ export function skapaKarta3d(
     const [nara, bort] = [Math.max(0.05, kam.av * 0.03), kam.av * 3 + UT]
     const f = 1 / Math.tan(SYNFALT / 2)
     const q = bredd < hojd ? Math.max(0.72, (bredd / hojd) * 1.25) : 1
-    // Panelen och på telefonen knapparna täcker en del av kartan, så mitten flyttas till den fria ytan.
-    const dx = panel && !smal() ? (panel[2] / bredd) * 0.72 : -0.13
-    const dy = panel && smal() ? ((hojd - panel[1]) / hojd) * 0.86 : 0
+    const { dx, dy } = kam
     blick = { x, y, z, a: (f * q * hojd) / bredd, b: f * q, dx, dy }
     // prettier-ignore
     const proj = new Float32Array([(f * q * hojd) / bredd, 0, 0, 0, 0, f * q, 0, 0, -dx, -dy, (bort + nara) / (nara - bort), -1, 0, 0, (2 * bort * nara) / (nara - bort), 0])
@@ -509,10 +539,11 @@ export function skapaKarta3d(
     gl.uniformMatrix4fv(led.u('vy'), false, vy)
     gl.uniform2f(led.u('ruta'), w, h)
     const lyft = Math.min(0.004, 0.05 / kam.av)
-    const remsa = (d: Pick<Dagsled, 'vao' | 'punkter'>, tjock: number, farg: Trippel, synlighet: number, streck: number, narmare: number) => {
+    const remsa = (d: Pick<Dagsled, 'vao' | 'punkter'>, tjock: number, farg: Trippel, synlighet: number, streck: number, narmare: number, sid = 0) => {
       gl.bindVertexArray(d.vao)
       gl.uniform1f(led.u('bredd'), tjock * skala)
       gl.uniform1f(led.u('lyft'), narmare)
+      gl.uniform1f(led.u('sid'), sid * skala)
       gl.uniform4f(led.u('farg'), ...farg, synlighet)
       gl.uniform2f(led.u('streck'), streck, streck * 0.62)
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, d.punkter.length * 2)
@@ -523,21 +554,26 @@ export function skapaKarta3d(
     const ordning = dennaDag ? [...gar.filter((d) => d !== dennaDag), dennaDag] : gar
     // Det som ligger bakom ett berg syns svagt.
     gl.depthFunc(gl.GREATER)
-    for (const d of forslaget) remsa(d, 3, farger.forslag, 0.4, 0, lyft)
-    for (const d of ordning) if (!forslaget.length && (!dennaDag || d === dennaDag)) remsa(d, 3, farger.led, 0.4, 0, lyft)
+    const vagar = forslagen.map((delar, nr) => ({ delar, nr, farg: farger[`forslag${nr as 0 | 1 | 2}`], sid: nr === valtForslag ? 0 : [0, ISAR, -ISAR][nr] }))
+    // Den valda ritas sist, så att den ligger överst.
+    vagar.sort((a, b) => Number(a.nr === valtForslag) - Number(b.nr === valtForslag))
+    for (const { delar, farg, sid } of vagar) for (const d of delar) remsa(d, 4, farg, 0.7, 0, lyft, sid)
+    for (const d of ordning) if (!vagar.length && (!dennaDag || d === dennaDag)) remsa(d, 3, farger.led, 0.4, 0, lyft)
     gl.depthFunc(gl.LEQUAL)
     for (const d of ordning) {
-      if (forslaget.length || (dennaDag && d !== dennaDag)) {
+      if (vagar.length || (dennaDag && d !== dennaDag)) {
         remsa(d, 4, farger.led, 1, Math.max(0.35, kam.av * 0.018), lyft)
         continue
       }
       remsa(d, dennaDag ? 11 : 8, farger.ledkant, 0.95, 0, lyft)
       remsa(d, dennaDag ? 6.5 : 4.5, farger.led, 1, 0, lyft * 1.3)
     }
-    for (const d of forslaget) {
-      remsa(d, 11, farger.ledkant, 0.95, 0, lyft * 1.3)
-      remsa(d, 6.5, farger.forslag, 1, 0, lyft * 1.6)
+    const ritaVagar = (nagra: typeof vagar, kant: number, tjock: number) => {
+      for (const { delar, sid } of nagra) for (const d of delar) remsa(d, kant, farger.ledkant, 0.95, 0, lyft * 1.3, sid)
+      for (const { delar, farg, sid } of nagra) for (const d of delar) remsa(d, tjock, farg, 1, 0, lyft * 1.6, sid)
     }
+    ritaVagar(vagar.filter((v) => v.nr !== valtForslag), valtForslag === null ? 9 : 5.5, valtForslag === null ? 5.5 : 3.5)
+    ritaVagar(vagar.filter((v) => v.nr === valtForslag), 13, 8)
     gl.depthMask(true)
     gl.disable(gl.BLEND)
 
@@ -546,7 +582,7 @@ export function skapaKarta3d(
     for (const s of skyltar) {
       if (s.sort !== 'stuga' && s.sort !== 'talt') continue
       const bort = Math.hypot(s.x - oga[0], s.y - oga[1], s.z - oga[2])
-      if (!s.vidLeden && !visarRunt(bort)) {
+      if (!s.vidLeden && !s.iForslag && !visarRunt(bort)) {
         s.storlek = 0
         continue
       }
@@ -578,6 +614,28 @@ export function skapaKarta3d(
   const start = narmast(linjer[0]?.linje[0])
   const slut = narmast(linjer[linjer.length - 1]?.linje.at(-1))
 
+  /** Lägger rutan om stället till höger om det, med spetsen mot stugan. Svarar med ytan den täcker. */
+  function placeraBubbla(): [number, number, number, number] | null {
+    const el = bubbla()
+    const s = valtStalle && skyltar.find((x) => x.stalle === valtStalle)
+    spets.style.display = 'none'
+    if (!el || !s) return null
+    const [vanster, topp, hoger, botten] = bubbelyta()
+    const [b, h] = [el.offsetWidth, el.offsetHeight]
+    const [x, y, w] = paSkarmen(s.x, s.y + s.storlek * 0.5, s.z)
+    const [l, t] = [klam(x + bubbelavstand, vanster, Math.max(vanster, hoger - b)), klam(y - h * 0.4, topp, Math.max(topp, botten - h))]
+    el.style.maxHeight = `${Math.round(botten - topp)}px`
+    el.style.transform = `translate(${l.toFixed(1)}px,${t.toFixed(1)}px)`
+    el.style.visibility = 'visible'
+    const langd = l - x
+    if (w > 0 && langd > 16 && langd < MAX_SPETS) {
+      const fast = klam(y, t + 30, t + h - 30)
+      spets.style.display = ''
+      spetsform.setAttribute('d', `M${x + 13} ${y}L${l + 2} ${fast - 13}V${fast + 13}Z`)
+    }
+    return [l, t, l + b, t + h]
+  }
+
   /** Visar skyltarna som får plats, de viktigaste först. Vid stugorna syns alltid huset, också när namnet inte ryms. */
   function placeraSkyltar() {
     if (nara !== kam.av < TEXT_KM) {
@@ -586,7 +644,9 @@ export function skapaKarta3d(
       for (const s of skyltar) if (s.sort === 'passerar') s.viktig = null
     }
     const upptaget = [...tackt]
-    const vikt = (s: Skylt) => (s.sort === 'topp' ? 4 : s.sort === 'sjo' ? 5 : s.sort === 'passerar' ? 3 : arViktig(s) ? 0 : s.vidLeden ? 1 : 2)
+    const bubblan = placeraBubbla()
+    if (bubblan) upptaget.push(bubblan)
+    const vikt = (s: Skylt) => (s.sort === 'topp' ? 4 : s.sort === 'sjo' ? 5 : s.sort === 'passerar' ? 3 : s.sort === 'forslag' || arViktig(s) ? 0 : s.vidLeden || s.iForslag ? 1 : 2)
     for (const s of [...skyltar].sort((a, b) => vikt(a) - vikt(b) || b.matt - a.matt)) {
       const v = vikt(s)
       const naramn = arNamn(s)
@@ -595,6 +655,16 @@ export function skapaKarta3d(
         s.el.classList.toggle('vald', v === 0)
         s.bredd = s.el.offsetWidth
         s.hojd = s.el.offsetHeight
+      }
+      // Numret på ett förslag flyttas längs vägen tills det får plats, och står sedan kvar där så länge det går.
+      if (s.platser) {
+        const far = ([a, b, c]: Trippel) => {
+          const [px, py, pw] = paSkarmen(a, b + 0.02, c)
+          const q = [px - s.bredd / 2 - 4, py - s.hojd - 3, px + s.bredd / 2 + 4, py - 1]
+          return pw > 0 && q[0] > 2 && q[2] < bredd - 2 && q[1] > 6 && py < hojd - 8 && !upptaget.some((u) => q[0] < u[2] && q[2] > u[0] && q[1] < u[3] && q[3] > u[1])
+        }
+        const plats = far([s.x, s.y, s.z]) ? null : s.platser.find(far)
+        if (plats) [s.x, s.y, s.z] = plats
       }
       const topp = s.y + (s.storlek ? s.storlek * 1.4 : 0.02)
       const [x, y, w] = paSkarmen(s.x, topp, s.z)
@@ -632,8 +702,14 @@ export function skapaKarta3d(
   }
 
   function taBortForslag() {
-    for (const d of forslaget) gl.deleteVertexArray(d.vao)
-    forslaget = []
+    for (const d of forslagen.flat()) gl.deleteVertexArray(d.vao)
+    forslagen = []
+    valtForslag = null
+    for (const s of skyltar) s.iForslag = false
+    for (const s of skyltar.filter((x) => x.sort === 'forslag')) {
+      s.el.remove()
+      skyltar.splice(skyltar.indexOf(s), 1)
+    }
   }
   /** Mitten av punkterna och hur långt det är tvärs över dem. */
   function utstrackning(p: readonly Dagsled['punkter'][number][]) {
@@ -642,40 +718,108 @@ export function skapaKarta3d(
     const [x, z] = [(minX + maxX) / 2, (minZ + maxZ) / 2]
     return { x, z, y: markhojd(x, z), vid: Math.hypot(maxX - minX, maxZ - minZ) }
   }
-  function forslag(linjer: readonly (readonly Punkt[])[] | null) {
+  /**
+   * Kameran som visar alla punkterna på den fria ytan. Kartan vrids bara om vägarna då syns större, eller om de annars
+   * hamnar under rutan till höger om stället.
+   */
+  function passa(punkter: readonly Trippel[], stalle: Trippel): Kamera {
+    const nu = { ...kam }
+    const el = bubbla()
+    const [vanster, topp, hoger, botten] = bubbelyta()
+    const yta = [vanster + 36, topp + 44, hoger - (el ? el.offsetWidth + SPETS : 0) - 20, botten - 16]
+    const [cx, cy] = [(yta[0] + yta[2]) / 2, (yta[1] + yta[3]) / 2]
+    const sida = el ? { dx: (cx / bredd) * 2 - 1, dy: 1 - (cy / hojd) * 2 } : mitten()
+    const [xs, zs] = [punkter.map((p) => p[0]), punkter.map((p) => p[2])]
+    const mitt = [xs, zs].map((l) => (Math.min(...l) + Math.max(...l)) / 2)
+    let bast = { pris: Infinity, kamera: nu }
+    for (let i = -11; i <= 12; i++) {
+      const vridning = (i * Math.PI) / 12
+      Object.assign(kam, { x: mitt[0], z: mitt[1], y: markhojd(mitt[0], mitt[1]), vrid: nu.vrid + vridning, lut: 0.72, av: 70, ...sida })
+      let kvar = 0
+      for (let varv = 0; varv < 5; varv++) {
+        raknaVy()
+        const p = punkter.map((q) => paSkarmen(...q))
+        const [px, py] = [p.map((q) => q[0]), p.map((q) => q[1])]
+        const [minX, maxX, minY, maxY] = [Math.min(...px), Math.max(...px), Math.min(...py), Math.max(...py)]
+        kvar = (maxX - paSkarmen(...stalle)[0]) / (yta[2] - yta[0])
+        const mal = markUnder((minX + maxX) / 2 + ((sida.dx + 1) / 2) * bredd - cx, (minY + maxY) / 2 + ((1 - sida.dy) / 2) * hojd - cy)
+        if (mal) Object.assign(kam, { x: mal[0], z: mal[1], y: markhojd(...mal) })
+        kam.av = klam(kam.av * Math.max((maxX - minX) / (yta[2] - yta[0]), (maxY - minY) / (yta[3] - yta[1])), 6, LANGST_KM)
+      }
+      const pris = Math.log2(kam.av) + (el ? kvar * 1.5 : 0) + Math.abs(vridning) * 0.12
+      if (pris < bast.pris) bast = { pris, kamera: { ...kam } }
+    }
+    Object.assign(kam, bast.kamera)
+    raknaVy()
+    if (el) bubbelavstand = Math.max(SPETS, yta[2] + 20 + SPETS - paSkarmen(...stalle)[0])
+    Object.assign(kam, nu)
+    return bast.kamera
+  }
+  /** Där numret kan stå: helst mitt på den del av vägen som de andra inte går, och annars så nära det som möjligt. */
+  function nummerplatser(nr: number): Trippel[] {
+    const glest = (delar: ReturnType<typeof remsan>[]) => delar.flatMap((d) => d.punkter.filter((_, i) => i % 15 === 0))
+    const andra = forslagen.flatMap((delar, i) => (i === nr ? [] : glest(delar)))
+    const punkter = glest(forslagen[nr]).map(([x, y, z]) => ({ plats: [x, y, z] as Trippel, langd: andra.reduce((l, a) => Math.min(l, Math.hypot(a[0] - x, a[2] - z)), 1e9) }))
+    const langst = Math.max(...punkter.map((p) => p.langd))
+    const egna = punkter.filter((p) => p.langd >= Math.min(1, langst * 0.6))
+    const bast = egna[Math.floor(egna.length / 2)].plats
+    const avstand = ([x, , z]: Trippel) => Math.hypot(x - bast[0], z - bast[2])
+    return [egna, punkter.filter((p) => !egna.includes(p))].flatMap((l) => l.map((p) => p.plats).sort((a, b) => avstand(a) - avstand(b)))
+  }
+  function forslag(vagar: readonly (readonly (readonly Punkt[])[])[]) {
     slutaFolja()
     taBortForslag()
-    if (linjer) {
-      forslaget = linjer.map(remsan)
-      gl.bindVertexArray(null)
-      const { vid, ...mitt } = utstrackning(forslaget.flatMap((d) => d.punkter))
-      flygTill({ ...mitt, av: vid * (smal() ? 2.9 : 1.9) + 4, lut: 0.95 })
-    }
+    if (!valtStalle || vagar.length === 0) return begar()
+    forslagen = vagar.map((linjer) => linjer.map(remsan))
+    gl.bindVertexArray(null)
+    const natter = forslagen.flat().flatMap((d) => [d.punkter[0], d.punkter[d.punkter.length - 1]])
+    for (const s of skyltar) s.iForslag = s.stalle !== null && natter.some(([a, , b]) => Math.hypot(a - s.x, b - s.z) < 0.8)
+    forslagen.forEach((_, nr) => {
+      const platser = nummerplatser(nr)
+      skylt(String(nr + 1), 'forslag', platser[0][0], platser[0][2], { vidLeden: true, nr, platser })
+      skyltar[skyltar.length - 1].el.classList.add(`nr${nr}`)
+    })
+    matt()
+    const [x, z] = plan(valtStalle.punkt)
+    const stalle: Trippel = [x, markhojd(x, z), z]
+    flygTill(passa([stalle, ...forslagen.flat().flatMap((d) => d.punkter.filter((_, i) => i % 25 === 0).map(([a, b, c]): Trippel => [a, b, c]))], stalle))
+  }
+  function valjForslag(nr: number | null) {
+    valtForslag = nr
+    for (const s of skyltar) if (s.nr !== undefined) s.el.classList.toggle('svag', nr !== null && s.nr !== nr)
     begar()
   }
   function visaStalle(stalle: Stalle3D) {
     slutaFolja()
     taBortForslag()
     valtStalle = stalle
-    const [x, z] = plan(stalle.punkt)
-    flygTill({ x, z, y: markhojd(x, z), av: Math.min(kam.av, smal() ? 11 : 8), lut: klam(kam.lut, 0.95, 1.2) })
     for (const s of skyltar) s.viktig = null
+    matt()
+    const [x, z] = plan(stalle.punkt)
+    const el = bubbla()
+    bubbelavstand = SPETS
+    // Stället och rutan till höger om det ligger tillsammans mitt på kartan.
+    const sida = el ? { dx: klam((bredd - el.offsetWidth) / bredd - 1, -0.75, 0), dy: 0.05 } : mitten()
+    // Går turen inte hit syns snart vägarna dit, och då behöver man inte flyga ända fram först.
+    const av = stalle.dagar.length ? Math.min(kam.av, smal() ? 11 : 8) : Math.min(kam.av, 26)
+    flygTill({ x, z, y: markhojd(x, z), av, lut: klam(kam.lut, 0.95, 1.2), ...sida })
   }
   function visa(dag: number | null) {
     slutaFolja()
     taBortForslag()
     vald = dag
     valtStalle = null
+    const sida = mitten()
     const d = dagar.find((x) => x.dag === dag)
     const p = (d ? [d] : dagar).flatMap((x) => x.punkter)
     const { vid, ...mitt } = utstrackning(p)
     const [forst, sist] = [p[0], p[p.length - 1]]
-    if (d?.vila) flygTill({ ...mitt, av: 9, lut: 1.1 })
+    if (d?.vila) flygTill({ ...mitt, ...sida, av: 9, lut: 1.1 })
     else if (d) {
       // Går dagen runt och slutar där den börjar finns ingen riktning att titta åt.
       const rikt = Math.hypot(forst[0] - sist[0], forst[2] - sist[2]) > 1 ? Math.atan2(forst[0] - sist[0], forst[2] - sist[2]) + 0.55 : kam.vrid
-      flygTill({ ...mitt, av: vid * (smal() ? 2.9 : 1.8) + 4, lut: 1.13, vrid: rikt })
-    } else flygTill({ ...mitt, av: vid * (smal() ? 2.75 : 2.05) + 3, lut: vid > 50 ? 0.84 : 0.98, vrid: 0.42 })
+      flygTill({ ...mitt, ...sida, av: vid * (smal() ? 2.9 : 1.8) + 4, lut: 1.13, vrid: rikt })
+    } else flygTill({ ...mitt, ...sida, av: vid * (smal() ? 2.75 : 2.05) + 3, lut: vid > 50 ? 0.84 : 0.98, vrid: 0.42 })
     for (const s of skyltar) s.viktig = null
   }
 
@@ -739,7 +883,7 @@ export function skapaKarta3d(
       // Blicken går längs vägen några kilometer fram, så att den inte rycker i varje krök.
       const [a, b] = [punktPa(d, Math.max(0, km - 1.6)), punktPa(d, Math.min(d.langd, km + 2.4))]
       const [x, y, z] = [0, 1, 2].map((i) => (a[i] + b[i] + gang!.plats[i]) / 3)
-      const mal = { x, y, z, lut: 1.16, av: smal() ? 11 : 8.5 }
+      const mal = { x, y, z, lut: 1.16, av: smal() ? 11 : 8.5, ...mitten() }
       const e = lugn ? 1 : mjuk(klam((nu - gang.start) / 1800, 0, 1))
       for (const k of Object.keys(mal) as (keyof typeof mal)[]) kam[k] = fran[k] + (mal[k] - fran[k]) * e
       // Med "minska rörelse" vrider sig inte kartan.
@@ -857,6 +1001,25 @@ export function skapaKarta3d(
     }
     return bast?.stalle ?? null
   }
+  /** Förslaget vars väg eller nummer man tryckte på. Går flera samma väg byter man mellan dem med ett tryck till. */
+  function forslagVid(x: number, y: number): number | null {
+    let bast = { nr: null as number | null, langd: 24 }
+    forslagen.forEach((delar, nr) => {
+      const s = skyltar.find((k) => k.nr === nr)
+      const [el, r] = [s?.el.getBoundingClientRect(), duk.getBoundingClientRect()]
+      const paNumret = s?.el.style.visibility === 'visible' && el && Math.hypot(el.left + el.width / 2 - r.left - x, el.top + 16 - r.top - y) < 24
+      let langd = paNumret ? -1 : Infinity
+      for (const d of delar) {
+        for (let i = 0; i < d.punkter.length; i += 2) {
+          const [a, b, w] = paSkarmen(d.punkter[i][0], d.punkter[i][1], d.punkter[i][2])
+          if (w > 0) langd = Math.min(langd, Math.hypot(a - x, b - y))
+        }
+      }
+      if (nr === valtForslag) langd += 8
+      if (langd < bast.langd) bast = { nr, langd }
+    })
+    return bast.nr
+  }
   /** Dagen vars led går närmast ett tryck, eller null när man tryckte bredvid. */
   function dagVid(x: number, y: number): number | null {
     let bast = { dag: null as number | null, langd: 26 }
@@ -878,8 +1041,10 @@ export function skapaKarta3d(
     tryck = null
     const [x, y] = iRutan(e.clientX, e.clientY)
     const stalle = stalleVid(x, y)
-    const dag = stalle ? null : dagVid(x, y)
+    const vag = stalle ? null : forslagVid(x, y)
+    const dag = stalle || vag !== null ? null : dagVid(x, y)
     if (stalle) onStalle(stalle)
+    else if (vag !== null) onForslag(vag)
     else if (dag !== null && dag !== vald) onDag(dag)
   }
   /** Två tryck på marken zoomar in dit. */
@@ -947,6 +1112,7 @@ export function skapaKarta3d(
     visa,
     visaStalle,
     forslag,
+    valjForslag,
     folj,
     stanna: avbryt,
     zooma(faktor) {

@@ -6,7 +6,7 @@ import { packaUppHojder, type Hojdfil } from '@/moduler/turer/logik/ledhojd'
 import { byggNat, natlinjerForDagar, type Natfil } from '@/moduler/turer/logik/lednat'
 import { ledlinjerForDagar, skapaLedplan } from '@/moduler/turer/logik/ledplan'
 import { ledvag } from '@/moduler/turer/logik/ledvag'
-import { dagskillnad, forslagsnamn, stugforslag, type Stugforslag } from '@/moduler/turer/logik/stugaitur'
+import { dagskillnad, forslagsnamn, forslagsprofil, stugforslag, svart, type Stugforslag } from '@/moduler/turer/logik/stugaitur'
 import type { Etapp } from '@/lib/typer'
 
 const filer = import.meta.glob<string>(['/public/osm/leder.json', '/public/osm/rutor/1[67]_13[345].json', '/public/osm/nat/1[67]_13[345].json', '/public/osm/hojd/padjelantaleden.json'], { query: '?raw', import: 'default', eager: true })
@@ -98,6 +98,17 @@ describe('gå till en stuga som turen inte går till', () => {
     const ritad = tur({ 4: { linje: [vid('Darreluoppal'), vid('Duottar')] } })
     const linjer = [...linjerFor(tur())].map((l) => ({ ...l, dag: ritad[l.dag.dag - 1] }))
     for (const f of stugforslag(nat, ritad, linjer, vid('Pieskehaure'), kanda)) expect(f.ersatter).not.toContain(4)
+  })
+
+  it('visar höjdmeter och långa dagar så att förslagen går att jämföra', () => {
+    const [forst] = forslagTill('Pieskehaure')
+    const profil = forslagsprofil(forst)!
+    expect(profil.upp).toBe(forst.dagar.reduce((s, d) => s + d.vag.profil!.upp, 0))
+    expect(svart(forst)).toMatch(/^1\s\d{3} m upp och 2 långa dagar$/)
+    // Saknas höjderna för en dag visas ingen summa, som annars skulle bli för låg.
+    const utan = { dagar: forst.dagar.map((d, i) => (i ? d : { ...d, vag: { ...d.vag, profil: null } })) }
+    expect(forslagsprofil(utan)).toBeNull()
+    expect(svart(utan)).toBe('2 långa dagar')
   })
 
   it('har inget förslag för en stuga där turen redan stannar', () => {

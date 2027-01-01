@@ -1,5 +1,5 @@
 import { ArrowLeft, ChevronRight, ExternalLink, PencilLine } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { Laddar } from '@/components/app/Laddar'
 import { Bricka } from '@/components/ui/bricka'
 import { Button } from '@/components/ui/button'
@@ -8,14 +8,18 @@ import { cn } from '@/lib/utils'
 import type { Tur } from '@/lib/typer'
 import { useStugforslag, type Egenvag } from '@/moduler/turer/hookar/useStugforslag'
 import { TAL } from '@/moduler/turer/komponenter/etappstil'
+import { Minikurva } from '@/moduler/turer/komponenter/Hojdkurva'
+import { Hojdmeter } from '@/moduler/turer/komponenter/Hojdmeter'
 import { Ledtriangel } from '@/moduler/turer/komponenter/UtanforLed'
 import { Foljder, type SparaTurandring } from '@/moduler/turer/komponenter/Vistelse'
 import { LANG_DAG_KM } from '@/moduler/turer/logik/bytstuga'
 import { kmText, type Etappdag } from '@/moduler/turer/logik/etapper'
+import { kurvskala } from '@/moduler/turer/logik/etappvy'
 import type { Stalle3D } from '@/moduler/turer/logik/kart3d'
 import type { Dagslinje } from '@/moduler/turer/logik/karta'
 import type { Kartplats } from '@/moduler/turer/logik/kartlager'
-import { dagskillnad, forslagsnamn, type Stugforslag } from '@/moduler/turer/logik/stugaitur'
+import { hojdText } from '@/moduler/turer/logik/ledhojd'
+import { dagskillnad, forslagsnamn, forslagsprofil, svart, type Stugforslag } from '@/moduler/turer/logik/stugaitur'
 import { oppettider, stugfakta } from '@/moduler/turer/logik/stugfakta'
 
 const avrundad = (km: number) => kmText(Math.round(km * 10) / 10).replace(' ', '\u00a0')
@@ -40,13 +44,24 @@ export function Stuginfo({ stalle, ikartan, avresa }: { stalle: Stalle3D; ikarta
   )
 }
 
+/** Förslagets nummer i samma färg som vägen på kartan. */
+function Nummer({ nr }: { nr: number }) {
+  return (
+    <span aria-hidden className={cn('grid size-7 shrink-0 place-items-center rounded-full bg-(--vag) text-sm font-bold text-background', `nr${nr}`)}>
+      {nr + 1}
+    </span>
+  )
+}
+
 /** Hur man kan gå till en stuga som turen inte stannar vid, och knappen som lägger in det i turen. */
 export function GaHit({
   stalle,
   tur,
   dagar,
   linjer,
-  onVisa,
+  vald: nr,
+  onValj,
+  onForslag,
   onSpara,
   onRita,
 }: {
@@ -54,33 +69,62 @@ export function GaHit({
   tur: Tur
   dagar: readonly Etappdag[]
   linjer: readonly Dagslinje[]
-  /** Visar förslaget på kartan, eller tar bort det med null. */
-  onVisa: (forslag: Stugforslag | null) => void
+  /** Numret på förslaget man har valt i listan eller på kartan, från 0. */
+  vald: number | null
+  onValj: (nr: number | null) => void
+  /** Ritar förslagen på kartan, när de har räknats ut. */
+  onForslag: (forslag: readonly Stugforslag[]) => void
   /** null för den som bara får titta. */
   onSpara: SparaTurandring | null
   onRita: ((egen: Egenvag) => void) | null
 }) {
   const svar = useStugforslag(dagar, linjer, stalle.punkt)
-  const [vald, setVald] = useState<Stugforslag | null>(null)
   const [sparar, setSparar] = useState(false)
   const [fel, setFel] = useState<string | null>(null)
   const antal = dagar.filter((d) => !d.efterTuren).length
-  function valj(forslag: Stugforslag | null) {
-    setVald(forslag)
-    setFel(null)
-    onVisa(forslag)
-  }
+  const rita = useEffectEvent(onForslag)
+  useEffect(() => {
+    if (svar.lage === 'klar') rita(svar.forslag)
+  }, [svar])
 
   if (svar.lage === 'laddar') return <Laddar text="Letar efter vägen hit" className="mt-3"><p className="text-muted-foreground">Letar efter vägen hit …</p></Laddar>
   if (svar.lage === 'fel') return <p role="status" className="mt-3">Det gick inte att räkna ut vägen hit. Kontrollera uppkopplingen och försök igen.</p>
+  const vald = nr === null || svar.forslag.length <= nr ? null : svar.forslag[nr]
   if (vald) {
+    const profil = forslagsprofil(vald)
     return (
       <div className="-mt-1">
-        <button type="button" className={textknappStil} onClick={() => valj(null)}>
-          <ArrowLeft className="size-4" aria-hidden />
-          Tillbaka
-        </button>
+        <div className="flex items-center justify-between gap-2">
+          <button type="button" className={textknappStil} onClick={() => onValj(null)}>
+            <ArrowLeft className="size-4" aria-hidden />
+            Alla förslag
+          </button>
+          {svar.forslag.length > 1 && (
+            <div role="group" aria-label="Byt förslag" className="flex">
+              {svar.forslag.map((f, i) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  aria-pressed={i === nr}
+                  aria-label={`Förslag ${i + 1}, ${forslagsnamn(f)}`}
+                  onClick={() => {
+                    setFel(null)
+                    onValj(i)
+                  }}
+                  className={cn('grid size-11 place-items-center rounded-knapp transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring', i === nr && 'bg-primary-soft')}
+                >
+                  <Nummer nr={i} />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         <h4 className="text-lg font-semibold leading-tight">{forslagsnamn(vald)}</h4>
+        <div className="mt-1 flex flex-wrap items-baseline gap-x-4">
+          <p className={cn(TAL, 'text-3xl')}>{avrundad(vald.dagar.reduce((s, d) => s + d.vag.langd, 0))}</p>
+          {profil && <Hojdmeter profil={profil} />}
+        </div>
+        {profil && <Minikurva profil={profil} skala={kurvskala(profil)} className="mt-1 h-10 w-full" />}
         <ol aria-label="Dagarna i förslaget" className="mt-1">
           {vald.dagar.map(({ fran, till, vag }, i) => (
             <li key={i} className="border-t border-border py-2 first:border-t-0">
@@ -93,6 +137,11 @@ export function GaHit({
                 </span>
                 <span className={cn(TAL, 'shrink-0 text-lg')}>{avrundad(vag.langd)}</span>
               </div>
+              {vag.profil && (
+                <p className="text-sm text-muted-foreground">
+                  {hojdText(vag.profil.upp)} upp, {hojdText(vag.profil.ner)} ner
+                </p>
+              )}
               {vag.langd > LANG_DAG_KM && <Bricka ton="rost">Lång dag</Bricka>}
               {[...vag.texter.map((t) => t.text), ...vag.hinder.map((h) => h.text)].map((text) => (
                 <p key={text} className="mt-0.5 text-sm text-pretty text-muted-foreground">
@@ -114,18 +163,20 @@ export function GaHit({
           </p>
         )}
         {onSpara && (
-          <Button
-            className="sticky bottom-0 mt-3 w-full px-3 shadow-lyft"
-            disabled={sparar}
-            onClick={async () => {
-              setSparar(true)
-              setFel(null)
-              setFel(await onSpara(vald.andring, `Ni går nu till ${vald.mal.ort}.`))
-              setSparar(false)
-            }}
-          >
-            {sparar ? 'Sparar …' : 'Lägg in i turen'}
-          </Button>
+          <div className="sticky -bottom-3 -mx-4 bg-background px-4 pt-3 pb-3">
+            <Button
+              className="w-full px-3"
+              disabled={sparar}
+              onClick={async () => {
+                setSparar(true)
+                setFel(null)
+                setFel(await onSpara(vald.andring, `Ni går nu till ${vald.mal.ort}.`))
+                setSparar(false)
+              }}
+            >
+              {sparar ? 'Sparar …' : 'Lägg in i turen'}
+            </Button>
+          </div>
         )}
       </div>
     )
@@ -138,16 +189,18 @@ export function GaHit({
           Så kan ni gå hit
         </h4>
         <ul className="mt-1 border-b border-border">
-          {forslag.map((f) => (
+          {forslag.map((f, i) => (
             <li key={f.id} className="border-t border-border">
               <button
                 type="button"
-                onClick={() => valj(f)}
+                onClick={() => onValj(i)}
                 className="flex min-h-14 w-full items-center gap-3 px-1 py-2 text-left transition-colors hover:bg-primary-soft/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
               >
+                <Nummer nr={i} />
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold text-pretty">{forslagsnamn(f)}</span>
                   <span className="block text-sm text-muted-foreground">{dagskillnad(f)}</span>
+                  {svart(f) && <span className="block text-sm text-muted-foreground">{svart(f)}</span>}
                 </span>
                 <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
               </button>

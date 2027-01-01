@@ -4,6 +4,7 @@ import { avstandKm, type Dagslinje, type Punkt } from '@/moduler/turer/logik/kar
 import { bytesrad, dagensPlatser, etappkm, LANG_DAG_KM, ledFor, MAX_DAG_KM, nyNotering, tomRad, type Bytesrad } from '@/moduler/turer/logik/bytstuga'
 import type { Turandring } from '@/moduler/turer/logik/dagval'
 import { MAX_TEXT, stannarKvar, type Etappdag } from '@/moduler/turer/logik/etapper'
+import { helaProfilen, hojdText, type Hojdprofil } from '@/moduler/turer/logik/ledhojd'
 import { avstandFran, vagMellan, type Nat, type Natplats, type Vag } from '@/moduler/turer/logik/lednat'
 import { MAX_DAGAR } from '@/moduler/turer/logik/ledplan'
 
@@ -220,4 +221,17 @@ export function dagskillnad({ dagar, fler }: Pick<Stugforslag, 'dagar' | 'fler'>
   const d = (n: number) => `${n} ${n === 1 ? 'dag' : 'dagar'}`
   const km = Math.round(dagar.reduce((s, e) => s + e.vag.langd, 0))
   return `${d(dagar.length)}, ${km} km. Turen blir ${fler === 0 ? 'lika lång' : `${d(Math.abs(fler))} ${fler > 0 ? 'längre' : 'kortare'}`}.`
+}
+
+/** Höjdkurvan för hela förslaget, eller null när höjderna saknas för någon dag. */
+export function forslagsprofil({ dagar }: Pick<Stugforslag, 'dagar'>): Hojdprofil | null {
+  const profiler = dagar.flatMap((d) => d.vag.profil ?? [])
+  return profiler.length === dagar.length ? helaProfilen(profiler) : null
+}
+
+/** Det som skiljer förslagen åt utom längden, till exempel "2 600 m upp och 2 långa dagar". Tomt när inget är känt. */
+export function svart(forslag: Pick<Stugforslag, 'dagar'>): string {
+  const profil = forslagsprofil(forslag)
+  const langa = forslag.dagar.filter((d) => d.vag.langd > LANG_DAG_KM).length
+  return [profil && `${hojdText(profil.upp)} upp`, langa > 0 && `${langa} ${langa === 1 ? 'lång dag' : 'långa dagar'}`].filter(Boolean).join(' och ')
 }

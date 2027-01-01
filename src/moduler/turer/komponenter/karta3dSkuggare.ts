@@ -46,8 +46,8 @@ export const HIMMEL = {
 
 /** Leden: en remsa som är lika bred på skärmen hur långt bort den än är. */
 export const LED = {
-  horn: `layout(location=0) in vec3 a;layout(location=1) in vec3 fore;layout(location=2) in vec3 efter;layout(location=3) in vec2 s;uniform mat4 vy;uniform vec2 ruta;uniform float bredd,lyft;out float km;
-void main(){vec4 p=vy*vec4(a,1.),f=vy*vec4(fore,1.),e=vy*vec4(efter,1.);km=s.y;vec2 d=(e.xy/max(e.w,.01)-f.xy/max(f.w,.01))*ruta;float l=length(d);d=l>1e-4?d/l:vec2(1.,0.);p.xy+=vec2(-d.y,d.x)*s.x*bredd/ruta*p.w;p.z-=lyft*p.w/max(p.w,1.);gl_Position=p;}`,
+  horn: `layout(location=0) in vec3 a;layout(location=1) in vec3 fore;layout(location=2) in vec3 efter;layout(location=3) in vec2 s;uniform mat4 vy;uniform vec2 ruta;uniform float bredd,lyft,sid;out float km;
+void main(){vec4 p=vy*vec4(a,1.),f=vy*vec4(fore,1.),e=vy*vec4(efter,1.);km=s.y;vec2 d=(e.xy/max(e.w,.01)-f.xy/max(f.w,.01))*ruta;float l=length(d);d=l>1e-4?d/l:vec2(1.,0.);p.xy+=vec2(-d.y,d.x)*(s.x*bredd+sid*2.)/ruta*p.w;p.z-=lyft*p.w/max(p.w,1.);gl_Position=p;}`,
   punkt: `in float km;out vec4 ut;uniform vec4 farg;uniform vec2 streck;void main(){if(streck.x>0.&&mod(km,streck.x)>streck.y)discard;ut=farg;}`,
 }
 
