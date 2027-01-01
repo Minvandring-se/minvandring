@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { sparaKopplingar } from '@/moduler/packning/hookar/kopplingar'
 import { hamtaPacklista } from '@/moduler/packning/hookar/usePacklista'
-import { attSpara, forstaValen, kopplingarFor, kvittotext, sakforslag, type Andring, type Sakforslag, type Sparplan, type Turlista, type Valen } from '@/moduler/packning/logik/tillPacklistan'
+import { attSpara, forstaValen, kopplingarFor, kvittotext, sakforslag, type Andring, type Forhandsval, type Sakforslag, type Sparplan, type Turlista, type Valen } from '@/moduler/packning/logik/tillPacklistan'
 import { supabase } from '@/lib/supabase'
 import type { DeltagareRad, Forradssak, PackradRad } from '@/lib/typer'
 
@@ -123,18 +123,18 @@ export interface Packplan {
 
 /**
  * Saker ur förrådet på väg till en turs packlista: hämtar listan, räknar ut vad som händer med varje sak och sparar det man
- * har valt. Visas med Packplanrader. Utan tur händer inget.
+ * har valt. Visas med Packplanrader. Utan tur händer inget. Har man redan valt antal eller rad utgår förslagen från det.
  */
-export function useTillPacklistan(saker: readonly Forradssak[], tur: Maltur | null): Packplan {
+export function useTillPacklistan(saker: readonly Forradssak[], tur: Maltur | null, forhandsval?: Forhandsval): Packplan {
   const [lage, setLage] = useState<Packplanlage>({ lage: 'laddar' })
   const [sparar, setSparar] = useState(false)
   const [fel, setFel] = useState<string | null>(null)
   // De nya radernas id. De är samma tills det är sparat, så att ett nytt försök inte ger två rader.
   const ider = useRef(new Map<string, string>())
   const senaste = useRef(0)
-  const sakerna = useRef(saker)
+  const valt = useRef({ saker, forhandsval })
   useEffect(() => {
-    sakerna.current = saker
+    valt.current = { saker, forhandsval }
   })
   const turId = tur?.turId
   const deltagareId = tur?.deltagareId
@@ -147,7 +147,7 @@ export function useTillPacklistan(saker: readonly Forradssak[], tur: Maltur | nu
     if (nummer !== senaste.current) return
     if (!lista) return setLage({ lage: 'fel' })
     ider.current = new Map()
-    const forslag = sakforslag(sakerna.current, lista)
+    const forslag = sakforslag(valt.current.saker, lista, valt.current.forhandsval)
     setLage({ lage: 'klar', lista, forslag, valen: forstaValen(forslag, lista) })
   }, [turId, deltagareId])
 

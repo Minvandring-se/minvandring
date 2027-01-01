@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bytesval, byteTill, harSak, kanByta, skillnadstext, type Byte } from './byt'
+import { bytesval, byteTill, harSak, kanByta, kanFylla, skillnadstext, type Byte } from './byt'
 import { viktrader } from './packlista'
 import { startvikter } from './vikt'
 import type { Forradssak, PackradRad, PackstatusRad } from '@/lib/typer'
@@ -52,6 +52,27 @@ describe('alternativen att byta till', () => {
     // En sak som heter som behovet är ändå ett alternativ.
     expect(v.map((x) => x.sak.id)).toEqual(['t', 'enan'])
     expect(v[1]).toMatchObject({ skillnad: null, startvikt: { gram: 6900, saknas: 0 } })
+  })
+})
+
+describe('att välja sin sak till det gruppen behöver', () => {
+  const behov = rad({ namn: 'Brännare', kategori: 'kok', underkategori: 'brannare', produkt_id: null, vikt_g: null, bars_av: null, gemensam: true })
+  it('går på en rad utan sak som ingen tar med, för ägare och redigerare', () => {
+    expect(kanFylla(behov, 'jag', true)).toBe(true)
+    expect(kanFylla(behov, 'jag', false)).toBe(false)
+    expect(kanFylla(behov, null, true)).toBe(false)
+  })
+  it('går inte när raden har en sak, någon tar med den eller alla har var sin', () => {
+    expect(kanFylla({ ...behov, vikt_g: 300 }, 'jag', true)).toBe(false)
+    expect(kanFylla({ ...behov, produkt_id: 'p' }, 'jag', true)).toBe(false)
+    expect(kanFylla({ ...behov, bars_av: 'elis' }, 'jag', true)).toBe(false)
+    expect(kanFylla({ ...behov, bars_av: 'jag' }, 'jag', true)).toBe(false)
+    expect(kanFylla({ ...behov, alla: true, gemensam: false }, 'jag', true)).toBe(false)
+  })
+  it('appens gasförslag är ett behov fast det har en vikt, men en egen gasrad med vikt är en sak', () => {
+    const gas = { ...behov, namn: 'Gas, 2 × 230 g', underkategori: 'bransle', vikt_g: 780 }
+    expect(kanFylla(gas, 'jag', true)).toBe(true)
+    expect(kanFylla({ ...gas, namn: 'Min gas' }, 'jag', true)).toBe(false)
   })
 })
 

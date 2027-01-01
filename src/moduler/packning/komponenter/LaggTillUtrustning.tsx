@@ -4,18 +4,22 @@ import { TomtLage } from '@/components/app/TomtLage'
 import { Antalsval } from '@/components/ui/antalsval'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { textlankStil } from '@/components/ui/knappStil'
 import { Panel } from '@/components/ui/panel'
 import { Segmentval } from '@/components/ui/segmentval'
 import { SokFalt } from '@/components/ui/sokfalt'
 import { Select } from '@/components/ui/select'
-import { useId, useState } from 'react'
-import { faltFran, KATEGORIER, kategoriFor, medKategori, medUnderkategori, tolkaSak, TYPVAL, typEfterVal, underkategorierFor, type SakVarden, anvandsIText, kokssaker, listnamn, matcharSok, useEgnaKok, versionstext } from '@/moduler/utrustning'
+import { useEffect, useId, useRef, useState } from 'react'
+import { faltFran, KATEGORIER, kategoriFor, medKategori, medUnderkategori, tolkaSak, TYPVAL, typEfterVal, underkategorierFor, type SakVarden, anvandsIText, kokssaker, listnamn, matcharSok, patrontext, useEgnaKok, versionstext } from '@/moduler/utrustning'
+import { useTillPacklistan, type Maltur } from '@/moduler/packning/hookar/useTillPacklistan'
 import { Kategoriband } from '@/moduler/packning/komponenter/Kategoriband'
+import { Packplanfot, Packplanrader } from '@/moduler/packning/komponenter/Packplan'
 import type { Bars } from '@/moduler/packning/logik/packlista'
 import { MAX_PACKANTAL } from '@/moduler/packning/logik/radandring'
-import { laggTillText, medAntal, medKok, sakerPerKategori, sakvikttext, valdaSaker, type Valda } from '@/moduler/packning/logik/valdaSaker'
+import { laggTillText, medAntal, medKok, sakerPerKategori, sakvikttext, urvalstext, valdaSaker, type Valda } from '@/moduler/packning/logik/valdaSaker'
 import { hallIhop } from '@/lib/texter'
 import type { Forradssak } from '@/lib/typer'
+import { cn } from '@/lib/utils'
 
 type Vem = 'jag' | 'gemensam' | 'alla'
 
@@ -25,19 +29,24 @@ const VEM: readonly { varde: Vem; namn: string; forklaring: string }[] = [
   { varde: 'alla', namn: 'Alla var sin', forklaring: 'Var och en väljer sin egen, till exempel sovsäck.' },
 ]
 
-/** Bandet över varje kategori i väljaren går ut till panelens kanter. */
+/**
+ * Vart sakerna ska. I en tur ser man vad som händer med varje sak innan något sparas, och väljer där vem som tar med den
+ * (samma förhandsvisning som från Mitt förråd). I en av ens egna packlistor gäller Vem tar med det? allt på en gång.
+ */
+type Lagtill =
+  | { tur: Maltur & { namn: string }; /** Tar emot texten om det som hände. */ onKlar: (text: string) => void }
+  | { /** Sakerna med antalet man valde, som kan vara ett annat än i förrådet. */ onLaggTill: (saker: Forradssak[], bars: Bars) => Promise<boolean> }
 
 /**
- * Lägg till utrustning i turens packlista: saker ur ens förråd eller en ny egen sak. Ett tryck på plus tar med en, och
- * fler tryck tar med fler. Vem som tar med det väljs längst ner och gäller allt man lägger till på en gång. Saken
- * kopieras in i turen, så att en ändring i förrådet inte ändrar turen.
+ * Lägg till utrustning i en packlista: saker ur ens förråd eller en ny egen sak. Ett tryck på plus tar med en, och fler
+ * tryck tar med fler. Saken kopieras in, så att en ändring i förrådet inte ändrar listan.
  */
 export function LaggTillUtrustning({
   saker,
   mittId,
   iListan = new Set(),
   onForsokIgen,
-  onLaggTill,
+  mal,
   onNySak,
   onStang,
 }: {
@@ -46,8 +55,7 @@ export function LaggTillUtrustning({
   /** Sakerna i förrådet som redan finns i turens packlista. De går att välja, men märks. */
   iListan?: ReadonlySet<string>
   onForsokIgen: () => void
-  /** Sakerna med antalet man valde, som kan vara ett annat än i förrådet. */
-  onLaggTill: (saker: Forradssak[], bars: Bars) => Promise<boolean>
+  mal: Lagtill
   /** Sparar en ny egen sak i packlistan, och med sparaIForradet också i Mitt förråd. */
   onNySak: (varden: SakVarden, bars: Bars, sparaIForradet: boolean) => Promise<boolean>
   onStang: () => void
@@ -60,16 +68,38 @@ export function LaggTillUtrustning({
   const [sparaIForradet, setSparaIForradet] = useState(false)
   const [fel, setFel] = useState<string | null>(null)
   const [sparar, setSparar] = useState(false)
+  /** Sakerna på väg in i turen, som de var när man gick vidare. null medan man väljer. */
+  const [granskas, setGranskas] = useState<Forradssak[] | null>(null)
   const id = useId()
+  const rubrik = useRef<HTMLHeadingElement>(null)
+  const toppen = useRef<HTMLDivElement>(null)
+  const tur = 'tur' in mal ? mal.tur : null
+  const plan = useTillPacklistan(granskas ?? [], granskas ? tur : null, { antal: valda })
   const bars: Bars = vem === 'alla' ? { som: 'alla' } : { som: vem, id: mittId }
 
   const allaSaker = Array.isArray(saker) ? saker : []
   const { kok } = useEgnaKok()
   const kokLista = Array.isArray(kok) ? kok : []
-  // Ett kök väljer en av varje del, och en del går sedan att ta bort för just den här turen.
+  // Ett kök väljer alla sina delar, och en del går sedan att ta bort för just den här turen.
   const kokMedDelar = kokLista.map((k) => ({ kok: k, delar: kokssaker(k, allaSaker) })).filter((k) => k.delar.length > 0)
   const lista = allaSaker.filter((s) => matcharSok(s, sok))
   const attLaggaTill = valdaSaker(allaSaker, valda)
+
+  const steg = granskas ? 'granska' : lage
+  const forraSteget = useRef(steg)
+  useEffect(() => {
+    if (forraSteget.current === steg) return
+    forraSteget.current = steg
+    // Knappen man tryckte på är borta, så fokus går till stegets rubrik. I Ny egen sak går det till namnet.
+    if (steg !== 'ny') rubrik.current?.focus({ preventScroll: true })
+    // Väljaren kan vara lång, så förhandsvisningen börjar alltid överst.
+    if (steg === 'granska') toppen.current?.scrollIntoView({ block: 'nearest' })
+  }, [steg])
+
+  async function sparaITuren() {
+    const text = await plan.spara()
+    if (text !== null && 'tur' in mal) mal.onKlar(text)
+  }
 
   async function spara() {
     setFel(null)
@@ -83,8 +113,9 @@ export function LaggTillUtrustning({
       setSparar(true)
       ok = await onNySak(tolkad.varden, bars, sparaIForradet)
     } else {
+      if ('tur' in mal) return setGranskas(allaSaker.filter((s) => valda.has(s.id)))
       setSparar(true)
-      ok = await onLaggTill(attLaggaTill, bars)
+      ok = await mal.onLaggTill(attLaggaTill, bars)
     }
     setSparar(false)
     if (!ok) setFel('Det gick inte att spara. Kontrollera uppkopplingen och försök igen.')
@@ -94,33 +125,60 @@ export function LaggTillUtrustning({
     <Panel
       etikett="Lägg till utrustning"
       onStang={onStang}
-      rubrik={<h2 className="text-2xl">{lage === 'ny' ? 'Ny egen sak' : 'Lägg till utrustning'}</h2>}
-      underRubrik={lage === 'forrad' && <SokFalt etikett="Sök i ditt förråd" doldEtikett varde={sok} onAndra={setSok} placeholder="Sök i ditt förråd" className="pt-2" />}
+      rubrik={
+        <h2 ref={rubrik} tabIndex={-1} className="text-2xl break-words outline-none">
+          {granskas && tur ? `Lägg till i ${tur.namn}` : lage === 'ny' ? 'Ny egen sak' : 'Lägg till utrustning'}
+        </h2>
+      }
+      underRubrik={lage === 'forrad' && !granskas && <SokFalt etikett="Sök i ditt förråd" doldEtikett varde={sok} onAndra={setSok} placeholder="Sök i ditt förråd" className="pt-2" />}
       fot={
-        <div className="space-y-3">
-          <div className="space-y-1.5">
-            <p id={`${id}-vem`} className="text-sm font-semibold">
-              Vem tar med det?
+        granskas && tur ? (
+          <Packplanfot plan={plan} namn={tur.namn} onSpara={() => void sparaITuren()} onStang={onStang} />
+        ) : tur && lage === 'forrad' ? (
+          <div className="flex items-center justify-between gap-4">
+            <p aria-live="polite" className="min-w-0 text-sm tabular-nums">
+              {attLaggaTill.length === 0 ? <span className="text-muted-foreground">Välj det du vill ta med</span> : <span className="font-medium">{hallIhop(urvalstext(attLaggaTill))}</span>}
             </p>
-            <Segmentval aria-labelledby={`${id}-vem`} segment={VEM} vald={vem} onValj={setVem} />
-            {/* På låga skärmar behövs platsen till listan, men skärmläsare läser alltid förklaringen. */}
-            <p aria-live="polite" className="text-sm text-muted-foreground [@media(max-height:43rem)]:sr-only">
-              {VEM.find((v) => v.varde === vem)!.forklaring}
-            </p>
+            <Button size="lg" className="shrink-0" onClick={() => void spara()} disabled={attLaggaTill.length === 0}>
+              Nästa
+            </Button>
           </div>
-          {fel && (
-            <p role="alert" className="text-sm text-destructive">
-              {fel}
-            </p>
-          )}
-          <Button size="lg" className="w-full tabular-nums" onClick={spara} disabled={sparar || (lage === 'forrad' && attLaggaTill.length === 0)}>
-            {sparar ? 'Sparar …' : lage === 'ny' ? 'Spara' : hallIhop(laggTillText(attLaggaTill))}
-          </Button>
-        </div>
+        ) : (
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <p id={`${id}-vem`} className="text-sm font-semibold">
+                Vem tar med det?
+              </p>
+              <Segmentval aria-labelledby={`${id}-vem`} segment={VEM} vald={vem} onValj={setVem} />
+              {/* På låga skärmar behövs platsen till listan, men skärmläsare läser alltid förklaringen. */}
+              <p aria-live="polite" className="text-sm text-muted-foreground [@media(max-height:43rem)]:sr-only">
+                {VEM.find((v) => v.varde === vem)!.forklaring}
+              </p>
+            </div>
+            {fel && (
+              <p role="alert" className="text-sm text-destructive">
+                {fel}
+              </p>
+            )}
+            <Button size="lg" className="w-full tabular-nums" onClick={spara} disabled={sparar || (lage === 'forrad' && attLaggaTill.length === 0)}>
+              {sparar ? 'Sparar …' : lage === 'ny' ? 'Spara' : hallIhop(laggTillText(attLaggaTill))}
+            </Button>
+          </div>
+        )
       }
     >
       <div>
-        {lage === 'forrad' ? (
+        {granskas ? (
+          <>
+            <div ref={toppen} className="mb-4 flex scroll-mt-4 items-center justify-between gap-3 rounded-ruta bg-muted px-4 py-2">
+              <p className="min-w-0 font-medium">Ur ditt förråd</p>
+              <button type="button" disabled={plan.sparar} onClick={() => setGranskas(null)} className={cn(textlankStil, 'shrink-0')}>
+                Ändra valet
+              </button>
+            </div>
+            <Packplanrader plan={plan} />
+          </>
+        ) : lage === 'forrad' ? (
           <div className="space-y-4">
             {saker === null && (
               <Laddar text="Hämtar ditt förråd" className="space-y-2">
@@ -140,7 +198,7 @@ export function LaggTillUtrustning({
                     <Kategoriband id={`${id}-egna-kok`} className="-mx-5 px-5 sm:-mx-6">
                       Anpassade kök
                     </Kategoriband>
-                    <p className="pt-2 text-sm text-muted-foreground">Välj ett kök, så väljs en av varje del. Ändra sedan delarna nedanför.</p>
+                    <p className="pt-2 text-sm text-muted-foreground">Välj ett kök, så väljs allt som ingår. Ändra sedan delarna nedanför.</p>
                     <ul className="divide-y divide-border">
                       {kokMedDelar.map(({ kok: k, delar }) => {
                         const antalValda = delar.filter((d) => valda.has(d.id)).length
@@ -182,6 +240,7 @@ export function LaggTillUtrustning({
                       {g.saker.map((s) => {
                         const antal = valda.get(s.id) ?? 0
                         const version = versionstext(s)
+                        const patron = patrontext(s)
                         const iKok = anvandsIText(s.id, kokLista)
                         return (
                           <li key={s.id} className="flex min-h-14 items-center gap-3 py-1.5">
@@ -191,6 +250,7 @@ export function LaggTillUtrustning({
                                 {version && <span className="font-normal text-muted-foreground"> {version}</span>}
                               </span>
                               <span className="block text-sm text-muted-foreground tabular-nums">{hallIhop(sakvikttext(s, antal))}</span>
+                              {patron && <span className="block text-sm text-muted-foreground">{hallIhop(patron)}</span>}
                               {iListan.has(s.id) && <span className="block text-sm font-medium text-primary">Finns i listan</span>}
                               {iKok && <span className="block text-sm text-muted-foreground">{iKok}</span>}
                             </span>

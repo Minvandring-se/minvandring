@@ -280,3 +280,78 @@ describe('antal, gemensamt och vikter', () => {
     expect(vemBarText(utan[0], medVal(utan[1], utan[0][0], { vem: 'ingen' }, l), l)).toBe('')
   })
 })
+
+describe('ett eget kök till turen', () => {
+  const gas = sak('gas', 'Primus Power Gas', 'kok', 'bransle', { produkt_id: 'p-gas', vikt_g: 390, antal: 2, typ: 'forbrukas' })
+  const koket = [vega, kastruller, gas]
+  const behoven = [rad('r2', 'Brännare', 'kok', 'brannare'), rad('r3', 'Gas', 'kok', 'bransle', { typ: 'forbrukas' })]
+  const totalt = (l: Turlista) => {
+    const v = packvikter(viktrader(l.rader, l.status), l.deltagare.map((d) => ({ id: d.id, typ: d.typ, matandel: null })))
+    return [...v.values()].reduce((n, x) => n + x.bas + x.forbrukas, 0)
+  }
+
+  it('en del som redan är med räknas inte en gång till, oavsett vem som bär den', () => {
+    const medVega = lista([rad('r2', 'Optimus Vega', 'kok', 'brannare', { produkt_id: 'p-vega', vikt_g: 178, bars_av: 'kompis' }), behoven[1]], { kopplingar: new Map([['r2', 'vega']]) })
+    const [f, v] = start(koket, medVega)
+    expect(mal(v, 'vega')).toEqual({ typ: 'finns', radId: 'r2' })
+    const efter = spara(medVega, f, v)
+    expect(efter.rader.filter((r) => r.namn === 'Optimus Vega')).toHaveLength(1)
+    expect(efter.rader.find((r) => r.id === 'r2')!.bars_av).toBe('kompis')
+    // Brännaren, tre kastruller och två patroner, en gång var.
+    expect(totalt(efter)).toBe(178 + 3 * 60 + 2 * 390)
+  })
+
+  it('samma kök en gång till, eller ett annat kök med samma brännare, ger ingen ny vikt', () => {
+    const tur = lista(behoven)
+    const efter = spara(tur, ...start(koket, tur))
+    const [f, v] = start(koket, efter)
+    expect(f.some((x) => harAndring(x, v.get(x.sak.id)!))).toBe(false)
+    const panna = sak('panna', 'Stekpanna', 'kok', 'stekpanna', { vikt_g: 250 })
+    expect(totalt(spara(efter, ...start([vega, panna], efter), (id) => `annat-${id}`))).toBe(totalt(efter) + 250)
+  })
+
+  it('blir detsamma från packlistan som från Mitt förråd', () => {
+    const tur = lista(behoven)
+    const f = sakforslag(koket, tur, { antal: new Map(koket.map((s) => [s.id, s.antal])) })
+    expect(spara(tur, f, forstaValen(f, tur)).rader).toEqual(spara(tur, ...start(koket, tur)).rader)
+  })
+})
+
+describe('det man redan har valt i packlistan', () => {
+  it('antalet man valde gäller, på en öppen rad och på en ny', () => {
+    const tur = lista([rad('r1', 'Kastrull', 'kok', 'kastrull', { antal: 2 })])
+    const f = sakforslag([kastruller], tur, { antal: new Map([['kastrull', 1]]) })
+    const v = forstaValen(f, tur)
+    expect(v.get('kastrull')).toMatchObject({ mal: { typ: 'fyll', radId: 'r1' }, antal: 1 })
+    expect(medMal(v, f[0], { typ: 'ny' }, tur).get('kastrull')!.antal).toBe(1)
+  })
+
+  it('är saken redan med står radens antal kvar tills man ändrar det', () => {
+    const tur = lista([rad('r1', 'Trangia Pot Micro 0.5 L', 'kok', 'kastrull', { produkt_id: 'p-pot', vikt_g: 60, antal: 2, bars_av: 'jag' })])
+    const f = sakforslag([kastruller], tur, { antal: new Map([['kastrull', 1]]) })
+    const v = forstaValen(f, tur)
+    expect(v.get('kastrull')).toMatchObject({ mal: { typ: 'finns', radId: 'r1' }, antal: 2 })
+    expect(harAndring(f[0], v.get('kastrull')!)).toBe(false)
+  })
+
+  it('raden man valde går före alla andra, också för en annan sort', () => {
+    const tur = lista([rad('r1', 'Brännare', 'kok', 'brannare'), rad('r2', 'Kök', 'kok', 'komplett_kok'), rad('r3', 'Kåsa', 'kok', 'kasa')])
+    const f = sakforslag([vega], tur, { radId: 'r2' })
+    expect(mal(forstaValen(f, tur), 'vega')).toEqual({ typ: 'fyll', radId: 'r2' })
+    const g = sakforslag([vega], tur, { radId: 'r3' })
+    expect(mal(forstaValen(g, tur), 'vega')).toEqual({ typ: 'fyll', radId: 'r3' })
+  })
+
+  it('har någon annan fyllt raden under tiden skrivs den inte över', () => {
+    const tur = lista([rad('r1', 'Kompis kök', 'kok', 'brannare', { vikt_g: 300, bars_av: 'kompis' })])
+    const f = sakforslag([vega], tur, { radId: 'r1' })
+    expect(f[0].passar).toEqual([])
+    expect(attSpara(f, forstaValen(f, tur), tur, nyttId).andringar).toEqual([])
+  })
+
+  it('är saken redan med på en annan rad blir den inte dubbel utan att man säger det', () => {
+    const tur = lista([rad('r1', 'Brännare', 'kok', 'brannare'), rad('r2', 'Optimus Vega', 'kok', 'brannare', { produkt_id: 'p-vega', vikt_g: 178, bars_av: 'jag' })])
+    const f = sakforslag([vega], tur, { radId: 'r1' })
+    expect(mal(forstaValen(f, tur), 'vega')).toEqual({ typ: 'finns', radId: 'r2' })
+  })
+})

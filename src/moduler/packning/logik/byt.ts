@@ -19,9 +19,20 @@ export function kanByta(rad: Pick<PackradRad, 'alla' | 'bars_av'>, mittId: strin
   return rad.alla || (kanAndra && rad.bars_av === mittId)
 }
 
+/**
+ * En gemensam rad som ingen tar med och som bara är ett behov, till exempel "Brännare". Ägare och redigerare kan välja sin
+ * egen sak till den direkt. Har raden redan en sak tar man med den som den är.
+ */
+export function kanFylla(rad: PackradRad, mittId: string | null, kanAndra: boolean): boolean {
+  return mittId !== null && kanAndra && rad.med && !rad.alla && rad.bars_av === null && !harSak(rad, undefined)
+}
+
+/** Appens eget gasförslag, "Gas, 2 × 230 g". Det har en vikt men är fortfarande ett behov. */
+export const arGasforslag = (rad: Pick<PackradRad, 'namn' | 'underkategori' | 'produkt_id'>) => rad.underkategori === 'bransle' && rad.produkt_id === null && /^Gas, \d/.test(rad.namn)
+
 /** Har raden en riktig sak, eller är den bara ett behov som "Tält" utan vikt och modell? */
 export function harSak(rad: PackradRad, min: PackstatusRad | undefined): boolean {
-  return rad.alla ? !!min?.namn : rad.produkt_id !== null || rad.vikt_g !== null
+  return rad.alla ? !!min?.namn : rad.produkt_id !== null || (rad.vikt_g !== null && !arGasforslag(rad))
 }
 
 /**

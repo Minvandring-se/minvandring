@@ -15,7 +15,9 @@ import { Packsummering } from '@/moduler/packning/komponenter/Packsummering'
 import { Viktgrans } from '@/moduler/packning/komponenter/Viktgrans'
 import { Viktuppgifter, type Matlage, type Personvikt } from '@/moduler/packning/komponenter/ViktPanel'
 import { Saknasrad } from '@/moduler/packning/komponenter/Saknasrad'
+import { PACKLISTRUBRIK_ID } from '@/moduler/packning/logik/radandring'
 import type { AlltidMedSak } from '@/moduler/packning/logik/alltidMed'
+import { kanFylla } from '@/moduler/packning/logik/byt'
 import { antalstext, attPacka, bandvikt, behoverInte, borjaMed, filtrera, minaVal, perKategori, tolkaPackordning, tyngstForst, type Packfilter, type Packordning, type Saknas } from '@/moduler/packning/logik/packlista'
 import type { DeltagareRad, PackradRad, PackstatusRad } from '@/lib/typer'
 import { cn } from '@/lib/utils'
@@ -106,7 +108,7 @@ export function PlaneraVy({
   const baraBorja = borja.length > 0 && personvikter.every((p) => p.vikt.start === 0)
 
   const packrad = (r: PackradRad, className?: string) => (
-    <Packrad key={r.id} rad={r} mittId={mittId} status={status} namn={namn} bararMitt={filter === 'min'} onOppna={() => onOppnaRad(r)} className={className} />
+    <Packrad key={r.id} rad={r} mittId={mittId} status={status} namn={namn} bararMitt={filter === 'min'} kanFyllas={kanFylla(r, mittId, kanAndra)} onOppna={() => onOppnaRad(r)} className={className} />
   )
 
   const laggTill = kanAndra && mittId && (
@@ -145,7 +147,9 @@ export function PlaneraVy({
       <div className={cn('flex items-start gap-5', bred && '3xl:gap-6')}>
         <div className="min-w-0 flex-1 space-y-4 sm:space-y-5">
           <section aria-label="Packlistan" className="@container overflow-hidden rounded-yta border border-border bg-card">
-            <h2 className="sr-only">Packlistan</h2>
+            <h2 id={PACKLISTRUBRIK_ID} tabIndex={-1} className="sr-only">
+              Packlistan
+            </h2>
             {rader.length > 0 && (
               <div className="space-y-1 px-3 pt-3 pb-2 sm:px-6 sm:pt-4">
                 {(!ensam || (bred && laggTill)) && (
@@ -170,7 +174,7 @@ export function PlaneraVy({
 
             {bjudInLista && <MinListaInbjudan onOppna={() => onOppna({ typ: 'min-lista' })} />}
 
-            {saknas && !bjudInLista && <Saknasrad saknas={saknas} kanTaMed={mittId !== null} sparar={sparar} onTaMed={onTaMed} onVisa={onVisaBehov} />}
+            {saknas && !bjudInLista && <Saknasrad saknas={saknas} kanTaMed={mittId !== null} kanFyllas={(r) => kanFylla(r, mittId, kanAndra)} sparar={sparar} onTaMed={onTaMed} onValj={onOppnaRad} onVisa={onVisaBehov} />}
 
             {rader.length === 0 && agare && laggTill ? (
               <Packlistestart turId={turId} mittId={mittId} flera={!ensam} onKlar={onBorjat} onTom={() => onOppna({ typ: 'lagg-till' })} />

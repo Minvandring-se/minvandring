@@ -1,7 +1,7 @@
 // Saker ur mitt förråd till en turs packlista: fyller saken en öppen rad, blir den en ny rad eller är den redan med? Allt
 // räknas ut och visas innan något sparas. En rad som redan har en sak skrivs aldrig över. Rena funktioner utan databas.
 import { nyaRader, type NyaRader } from '@/moduler/packning/logik/behov'
-import { harSak, type Modell } from '@/moduler/packning/logik/byt'
+import { arGasforslag, harSak, type Modell } from '@/moduler/packning/logik/byt'
 import { likaNamn, plagg } from '@/moduler/packning/logik/minLista'
 import { FORSLAG_GEMENSAMT, iPacklistan, sammaSort, statusnyckel, vantarPaMig, viktrader, type Bars } from '@/moduler/packning/logik/packlista'
 import { ALLA, INGEN, MAX_PACKANTAL, type Vem } from '@/moduler/packning/logik/radandring'
@@ -25,7 +25,7 @@ export interface Turlista {
 }
 
 /** Hur säkert en öppen rad passar saken. Bara det säkraste väljs åt en, och ett kanske får man alltid svara på själv. */
-type Passning = 'samma-namn' | 'samma-sort' | 'kanske'
+type Passning = 'vald' | 'samma-namn' | 'samma-sort' | 'kanske'
 
 export interface Traff {
   rad: PackradRad
@@ -43,6 +43,16 @@ export interface Sakforslag {
   passar: Traff[]
   /** Någon annans rad med samma sak. Den är inte min, så den räknas inte som att saken är med. */
   hosAndra: PackradRad | null
+  /** Antalet man redan har valt att ta med, eller null när man har valt saken utan antal. */
+  valtAntal: number | null
+}
+
+/** Det man har valt innan förslagen räknas ut. */
+export interface Forhandsval {
+  /** Antalet per sak, från Lägg till utrustning i packlistan. */
+  antal?: ReadonlyMap<string, number>
+  /** Raden man valde saken till, från raden i packlistan. Den går före alla andra, om den fortfarande är öppen. */
+  radId?: string
 }
 
 /** Vart saken ska: till en öppen rad, till en egen rad, eller kvar där den redan ligger. */
@@ -91,9 +101,6 @@ const behovsnamnen = enGang(
 /** Sorter som en person brukar bära åt gruppen i MinVandrings packlistor, till exempel brännare och tält. */
 const deladeSorter = enGang(() => new Set(STARTMALLAR.flatMap((m) => m.rader.filter((r) => r.vem === 'gemensam').map((r): string => r.underkategori))))
 
-/** Appens eget gasförslag, "Gas, 2 × 230 g". Det har en vikt men är fortfarande ett behov. */
-const arGasforslag = (r: PackradRad) => r.underkategori === 'bransle' && r.produkt_id === null && /^Gas, \d/.test(r.namn)
-
 const ordI = (namn: string) => likaNamn(namn).split(/[^\p{L}\p{N}]+/u).filter((o) => o.length >= 4)
 
 /** Har namnen något ord gemensamt, som "Tandborste" och "Tandborste och tandkräm"? */
@@ -110,7 +117,6 @@ function arOppen(r: PackradRad, lista: Turlista, status: ReadonlyMap<string, Pac
   if (!r.med || lista.kopplingar.has(r.id)) return false
   if (r.alla) return vantarPaMig(r, status, lista.mittId)
   if (r.bars_av !== null && r.bars_av !== lista.mittId) return false
-  if (arGasforslag(r)) return true
   // Det jag redan har packat är en riktig sak, även utan vikt.
   return !harSak(r, undefined) && !(r.bars_av === lista.mittId && status.get(statusnyckel(r.id, lista.mittId))?.packad)
 }
@@ -130,7 +136,7 @@ function passningFor(sak: Forradssak, rad: PackradRad): Passning | null {
   return rad.alla || (behovsnamnen().has(likaNamn(rad.namn)) && !arGasforslag(rad)) ? 'samma-sort' : 'kanske'
 }
 
-const SAKERHET: Record<Passning, number> = { 'samma-namn': 0, 'samma-sort': 1, kanske: 2 }
+const SAKERHET: Record<Passning, number> = { vald: 0, 'samma-namn': 1, 'samma-sort': 2, kanske: 3 }
 
 /** Raderna där min sak redan ligger: kopplingen säger det säkert. Äldre rader saknar den, och då räcker samma sak hos mig eller ingen. */
 function raderMedSaken(sak: Forradssak, lista: Turlista, rader: readonly PackradRad[], status: ReadonlyMap<string, PackstatusRad>): PackradRad[] {
@@ -146,7 +152,7 @@ function raderMedSaken(sak: Forradssak, lista: Turlista, rader: readonly Packrad
 }
 
 /** Vad som kan hända med varje sak i turens packlista. */
-export function sakforslag(saker: readonly Forradssak[], lista: Turlista): Sakforslag[] {
+export function sakforslag(saker: readonly Forradssak[], lista: Turlista, { antal, radId }: Forhandsval = {}): Sakforslag[] {
   const status = new Map(lista.status.map((s) => [statusnyckel(s.packrad_id, s.deltagare_id), s]))
   const rader = [...lista.rader].sort((a, b) => a.sortering - b.sortering || a.namn.localeCompare(b.namn, 'sv') || a.id.localeCompare(b.id))
   const oppna = rader.filter((r) => arOppen(r, lista, status))
@@ -155,12 +161,12 @@ export function sakforslag(saker: readonly Forradssak[], lista: Turlista): Sakfo
     const finns = mina[0] ?? null
     const passar = oppna
       .flatMap((rad): Traff[] => {
-        const passning = passningFor(sak, rad)
+        const passning = rad.id === radId ? 'vald' : passningFor(sak, rad)
         return passning ? [{ rad, passning }] : []
       })
       .sort((a, b) => SAKERHET[a.passning] - SAKERHET[b.passning])
     const hosAndra = rader.find((r) => !r.alla && !mina.includes(r) && r.bars_av !== null && r.bars_av !== lista.mittId && harSak(r, undefined) && iPacklistan([sak], [r]).size > 0)
-    return { sak, finns, antalMed: mina.reduce((n, r) => n + r.antal, 0), passar, hosAndra: hosAndra ?? null }
+    return { sak, finns, antalMed: mina.reduce((n, r) => n + r.antal, 0), passar, hosAndra: hosAndra ?? null, valtAntal: antal?.get(sak.id) ?? null }
   })
 }
 
@@ -169,11 +175,12 @@ export function sakforslag(saker: readonly Forradssak[], lista: Turlista): Sakfo
 const rimligt = (antal: number) => Math.min(MAX_PACKANTAL, Math.max(1, Math.round(antal)))
 
 /** Radens antal, vem som bär den och om den är gemensam när saken får ett nytt mål. Man kan ändra allt efteråt. */
-export function valFor({ sak, finns, antalMed, passar }: Sakforslag, mal: Mal | null, lista: Turlista): Val {
+export function valFor({ sak, finns, antalMed, passar, valtAntal }: Sakforslag, mal: Mal | null, lista: Turlista): Val {
   const rad = mal?.typ === 'finns' ? finns : mal?.typ === 'fyll' ? (passar.find((t) => t.rad.id === mal.radId)?.rad ?? null) : null
   if (mal?.typ === 'finns' && rad) return { mal, antal: rimligt(rad.antal), vem: rad.alla ? ALLA : (rad.bars_av ?? INGEN), gemensam: rad.gemensam }
-  // Gruppens rad kan be om färre än jag har, till exempel två par strumpor. Ligger några redan med tar en ny rad resten.
-  const antal = rimligt(rad && rad.antal > 1 ? Math.min(rad.antal, sak.antal) : finns && !rad ? sak.antal - antalMed : sak.antal)
+  // Har man valt ett antal gäller det. Annars kan gruppens rad be om färre än jag har, till exempel två par strumpor, och
+  // ligger några redan med tar en ny rad resten.
+  const antal = rimligt(valtAntal !== null ? valtAntal : rad && rad.antal > 1 ? Math.min(rad.antal, sak.antal) : finns && !rad ? sak.antal - antalMed : sak.antal)
   if (rad?.alla) return { mal, antal: rimligt(rad.antal), vem: ALLA, gemensam: false }
   const ensam = lista.deltagare.length <= 1
   return { mal, antal, vem: lista.mittId, gemensam: rad ? rad.gemensam : !ensam && sak.underkategori !== null && deladeSorter().has(sak.underkategori) }

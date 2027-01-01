@@ -1,4 +1,4 @@
-import { Pencil, Plus, Trash2, X } from 'lucide-react'
+import { ListChecks, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
 import { TomtLage } from '@/components/app/TomtLage'
 import { Button } from '@/components/ui/button'
@@ -10,7 +10,9 @@ import { Kategoriikon } from '@/moduler/utrustning/komponenter/Kategoriikon'
 import { Kryssruta, Ungefar } from '@/moduler/utrustning/komponenter/Kryssruta'
 import { laggIKok, sparaKok, taBortKok, taUrKok } from '@/moduler/utrustning/hookar/useEgnaKok'
 import { formateraVikt, underkategoriFor } from '@/moduler/utrustning/logik/forrad'
+import { patrontext } from '@/moduler/utrustning/logik/forradsrad'
 import { kokfel, kokkandidater, kokMedSak, kokssaker, koketsVikt, kontrolleraKoknamn, KOKDELAR_MAX, KOKNAMN_MAX, type Kok } from '@/moduler/utrustning/logik/egnaKok'
+import { hallIhop } from '@/lib/texter'
 import type { Forradssak } from '@/lib/typer'
 
 const FEL = 'Det gick inte att ta saken ur köket. Kontrollera uppkopplingen och försök igen.'
@@ -31,13 +33,20 @@ function sakvikt(s: Forradssak) {
   return s.vikt_g === null ? 'Ingen vikt' : formateraVikt(s.vikt_g * s.antal)
 }
 
+/** Det som förklarar vikten till höger: "60 g per styck" eller "230 g gas, hela patronen 390 g". */
+function styckvikt(d: Forradssak) {
+  return patrontext(d) ?? (d.antal > 1 && d.vikt_g !== null ? `${formateraVikt(d.vikt_g)} per styck` : null)
+}
+
 /**
  * Ett kök i detaljvyn: namnet, vikten, delarna med Ta ur köket, och köksutrustningen i förrådet som kan läggas till.
- * Det som enligt katalogen passar brännaren kommer först. Allt sparas direkt. Sakerna finns kvar i förrådet.
+ * Det som enligt katalogen passar brännaren kommer först. Allt sparas direkt. Sakerna finns kvar i förrådet. Ta med på
+ * tur öppnar samma panel som för andra saker, med alla delar.
  */
 export function KokVy({
   kok,
   saker,
+  onTaMed,
   onAndra,
   onAndrad,
   onBorttaget,
@@ -46,6 +55,8 @@ export function KokVy({
 }: {
   kok: Kok
   saker: readonly Forradssak[]
+  /** Lägger kökets delar i en tur eller en packlista. */
+  onTaMed: () => void
   onAndra: () => void
   onAndrad: () => void
   onBorttaget: () => void
@@ -90,7 +101,13 @@ export function KokVy({
       ]}
       fot={
         <div className="flex flex-wrap items-center gap-2">
-          <Button className="flex-1 sm:flex-none" onClick={onAndra}>
+          {delar.length > 0 && (
+            <Button className="w-full sm:w-auto" onClick={onTaMed}>
+              <ListChecks className="size-4" aria-hidden />
+              Ta med på tur
+            </Button>
+          )}
+          <Button variant={delar.length > 0 ? 'outline' : undefined} className="flex-1 sm:flex-none" onClick={onAndra}>
             <Pencil className="size-4" aria-hidden />
             Ändra
           </Button>
@@ -114,8 +131,9 @@ export function KokVy({
                 <li key={d.id} className="flex min-h-11 items-center gap-3 px-3 py-1">
                   <span className="min-w-0 flex-1 text-sm break-words">
                     {d.namn}
-                    {d.antal > 1 && <span className="text-muted-foreground"> × {d.antal}</span>}
+                    {d.antal > 1 && <span className="whitespace-nowrap">, {d.antal} st</span>}
                     <span className="block text-muted-foreground">{underkategoriFor('kok', d.underkategori)?.etikett ?? 'Kök'}</span>
+                    {styckvikt(d) && <span className="block text-muted-foreground">{hallIhop(styckvikt(d)!)}</span>}
                   </span>
                   <span className="shrink-0 text-sm tabular-nums">{sakvikt(d)}</span>
                   <IkonKnapp etikett={`Ta ${d.namn} ur köket`} disabled={sparar !== null} onClick={() => void andra(d.id, false)}>
@@ -125,7 +143,9 @@ export function KokVy({
               ))}
             </ul>
           )}
-          <p className="text-sm text-muted-foreground">Delarna finns kvar på sina platser i förrådet, och samma sak kan ingå i flera kök.</p>
+          <p className="text-sm text-muted-foreground">
+            {delar.some((d) => d.antal > 1) && 'Vikten gäller allt i köket. På en tur väljer du hur många du tar med. '}Delarna finns kvar på sina platser i förrådet, och samma sak kan ingå i flera kök.
+          </p>
         </section>
 
         {passar.length + ovriga.length > 0 ? (

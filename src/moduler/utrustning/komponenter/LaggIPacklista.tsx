@@ -9,6 +9,7 @@ import { Panel } from '@/components/ui/panel'
 import { laggTillMallrader, MALLNAMN_MAX, mallraderFranForrad, Packplanfot, Packplanrader, sakerText, skapaMall, tolkaMallnamn, usePackmallar, useTillPacklistan, type Mallvem } from '@/moduler/packning'
 import { lokaltDatum } from '@/moduler/turer'
 import { givenTur, turdatum, turerAttPackaI, type MinTur } from '@/moduler/utrustning/logik/forradTillTur'
+import { antalDelar } from '@/moduler/utrustning/logik/egnaKok'
 import { listnamn } from '@/moduler/utrustning/logik/forradsrad'
 import { supabase } from '@/lib/supabase'
 import type { Forradssak } from '@/lib/typer'
@@ -35,7 +36,7 @@ async function hamtaMinaTurer(): Promise<MinTur[] | null> {
 /** Hur sakerna packas i en av ens egna packlistor, som när man lägger till utrustning där. I en tur väljer man per sak. */
 const SATT: readonly { varde: Mallvem; text: string; forklaring: string }[] = [
   { varde: 'jag', text: 'Jag', forklaring: 'Dina egna saker, som du tar med' },
-  { varde: 'gemensam', text: 'Gemensam', forklaring: 'Till exempel tält eller kök. En person bär den åt gruppen.' },
+  { varde: 'gemensam', text: 'Gemensamt', forklaring: 'Till exempel tält eller kök. En person bär den åt gruppen.' },
   { varde: 'alla', text: 'Alla har var sin', forklaring: 'Var och en väljer sin egen, till exempel sovsäck' },
 ]
 
@@ -53,9 +54,10 @@ const SPARFEL = 'Det gick inte att lägga till sakerna. Kontrollera uppkopplinge
 /**
  * Lägger saker ur förrådet i en tur man planerar, i en av ens packlistor eller i en ny. Först väljer man vart. Har man bara
  * en kommande tur är den redan vald. I en tur ser man sedan vad som händer med varje sak innan något sparas (Packplanrader).
- * Bara turer där man får ändra packlistan visas. En ny packlista får samma namnkontroll som på Packlistor.
+ * Bara turer där man får ändra packlistan visas. En ny packlista får samma namnkontroll som på Packlistor. Kommer sakerna
+ * från ett eget kök står kökets namn överst.
  */
-export function LaggIPacklista({ saker, aterfokus, onKlar, onStang }: { saker: readonly Forradssak[]; /** Vart fokus går när panelen stängs, null för dit det var. */ aterfokus?: () => HTMLElement | null; onKlar: (t: Tillagda) => void; onStang: () => void }) {
+export function LaggIPacklista({ saker, kok, aterfokus, onKlar, onStang }: { saker: readonly Forradssak[]; /** Namnet på köket som sakerna är delar av. */ kok?: string; /** Vart fokus går när panelen stängs, null för dit det var. */ aterfokus?: () => HTMLElement | null; onKlar: (t: Tillagda) => void; onStang: () => void }) {
   const id = useId()
   const { lage, laddaOm } = usePackmallar()
   const [turer, setTurer] = useState<MinTur[] | null | 'fel'>(null)
@@ -88,19 +90,20 @@ export function LaggIPacklista({ saker, aterfokus, onKlar, onStang }: { saker: r
     if (text !== null) onKlar({ tur: true, text: `Klart i ${steg.tur.namn}. ${text}`, lank: `/tur/${steg.tur.turId}/packning?lage=planera` })
   }
 
+  const titel = kok ? `Ta med ${kok}` : 'Lägg till i packlista'
   const malet = steg.typ === 'tur' ? { namn: steg.tur.namn, under: turdatum(steg.tur, lokaltDatum()) } : steg.typ === 'mall' ? { namn: steg.mall.id ? steg.mall.namn : 'Ny packlista', under: 'Din egen packlista' } : null
 
   return (
     <Panel
-      etikett="Lägg till i packlista"
+      etikett={titel}
       onStang={onStang}
       aterfokus={aterfokus}
       rubrik={
         <div className="space-y-1">
-          <h2 ref={rubrik} tabIndex={-1} className="text-2xl outline-none">
-            Lägg till i packlista
+          <h2 ref={rubrik} tabIndex={-1} className="text-2xl break-words outline-none">
+            {titel}
           </h2>
-          <p className="text-sm break-words text-muted-foreground">{valda.length === 1 ? listnamn(valda[0]) : `${sakerText(valda.length)} från ditt förråd`}</p>
+          <p className="text-sm break-words text-muted-foreground">{kok ? antalDelar(valda.length) : valda.length === 1 ? listnamn(valda[0]) : `${sakerText(valda.length)} från ditt förråd`}</p>
         </div>
       }
       fot={

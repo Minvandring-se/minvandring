@@ -11,7 +11,7 @@ import { behovsnamn } from '@/moduler/packning/logik/behov'
 import { sakerText } from '@/moduler/packning/logik/packmallar'
 import { ALLA, INGEN, MAX_PACKANTAL } from '@/moduler/packning/logik/radandring'
 import { harAndring, ledigaRader, medMal, medVal, vemBarText, type Mal, type Sakforslag, type Turlista, type Val, type Valen } from '@/moduler/packning/logik/tillPacklistan'
-import { formateraVikt, kategoriFor, listnamn, versionstext } from '@/moduler/utrustning'
+import { arPar, formateraVikt, kategoriFor, listnamn, patrontext, versionUtanGas } from '@/moduler/utrustning'
 import type { PackradRad } from '@/lib/typer'
 import { hallIhop } from '@/lib/texter'
 import { cn } from '@/lib/utils'
@@ -45,7 +45,7 @@ export function Packplanrader({ plan }: { plan: Packplan }) {
 }
 
 /** Foten: vem som bär vad, det som är kvar att svara på och knappen. */
-export function Packplanfot({ plan, namn, onSpara, onStang }: { plan: Packplan; /** Turens namn. */ namn: string; onSpara: () => void; onStang: () => void }) {
+export function Packplanfot({ plan, namn, knapp, onSpara, onStang }: { plan: Packplan; /** Turens namn. */ namn: string; /** Knappens text när en enda sak fyller en rad. */ knapp?: string; onSpara: () => void; onStang: () => void }) {
   const { lage } = plan
   const klar = lage.lage === 'klar' ? lage : null
   const attValja = klar?.forslag.filter((f) => klar.valen.get(f.sak.id)?.mal === null) ?? []
@@ -53,7 +53,7 @@ export function Packplanfot({ plan, namn, onSpara, onStang }: { plan: Packplan; 
   const antal = andrade.length
   // Är saken redan med ändras bara antalet eller vem som bär den, och inget läggs till.
   const redanMed = andrade.filter((f) => klar?.valen.get(f.sak.id)?.mal?.typ === 'finns').length
-  const spara = antal > 0 && redanMed === antal ? (antal === 1 ? 'Spara ändringen' : 'Spara ändringarna') : redanMed > 0 ? `Spara i ${namn}` : antal > 0 ? `Lägg till ${sakerText(antal)} i ${namn}` : `Lägg till i ${namn}`
+  const spara = antal > 0 && redanMed === antal ? (antal === 1 ? 'Spara ändringen' : 'Spara ändringarna') : redanMed > 0 ? `Spara i ${namn}` : knapp ? knapp : antal > 0 ? `Lägg till ${sakerText(antal)} i ${namn}` : `Lägg till i ${namn}`
   const alltMed = klar !== null && antal === 0 && attValja.length === 0
   const vemBar = klar ? vemBarText(klar.forslag, klar.valen, klar.lista) : ''
   return (
@@ -83,7 +83,9 @@ function Sakrad({ forslag: f, val, valen, lista, sparar, onValen }: { forslag: S
   const id = useId()
   const { sak, finns } = f
   const namn = listnamn(sak)
-  const version = versionstext(sak)
+  const version = versionUtanGas(sak)
+  // Gasen och hela patronen är olika tal, så båda står här. Annars vikten per styck när man tar med flera.
+  const styckvikt = patrontext(sak) ?? (val.antal > 1 && sak.vikt_g !== null ? `${formateraVikt(sak.vikt_g)} per ${arPar(sak.underkategori) ? 'par' : 'styck'}` : null)
   // Måste man välja står valen kvar medan man ändrar sig.
   const [vill, setOppen] = useState(val.mal === null)
   const oppen = vill || val.mal === null
@@ -111,6 +113,7 @@ function Sakrad({ forslag: f, val, valen, lista, sparar, onValen }: { forslag: S
         <h3 id={`${id}-namn`} className="min-w-0 text-lg leading-snug break-words">
           {hallIhop(namn)}
           {version && <span className="block text-sm font-normal text-muted-foreground">{version}</span>}
+          {styckvikt && <span className="block text-sm font-normal text-muted-foreground">{hallIhop(styckvikt)}</span>}
         </h3>
         <p className="shrink-0 tabular-nums">{sak.vikt_g === null ? <span className="text-sm text-muted-foreground">Ingen vikt</span> : formateraVikt(val.antal * sak.vikt_g)}</p>
       </div>

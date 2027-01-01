@@ -36,6 +36,7 @@ export function RadPanel({
   onSpara,
   packat,
   byt,
+  aterfokus,
   onTaMed,
   onTaBort,
   onStang,
@@ -62,6 +63,7 @@ export function RadPanel({
   packat: string | null
   /** Listan med det man kan byta till, när man får byta. */
   byt: ReactNode
+  aterfokus: () => HTMLElement | null
   onTaMed: (ta: boolean) => void
   onTaBort: () => void
   onStang: () => void
@@ -82,6 +84,7 @@ export function RadPanel({
     <Panel
       etikett={rad.namn}
       andrat={andrat}
+      aterfokus={aterfokus}
       onStang={onStang}
       rubrik={
         <div>

@@ -22,7 +22,7 @@ import { Forradsval } from '@/moduler/utrustning/komponenter/Forradsval'
 import { Kategoriringar } from '@/moduler/utrustning/komponenter/Kategoriringar'
 import { SakPanel } from '@/moduler/utrustning/komponenter/SakPanel'
 import { JamforKnapp, Jamforlist, produktTillSak, type Jamforsak } from '@/moduler/jamfor'
-import { DetaljVy, FinnsHos } from '@/components/ui/detaljvy'
+import { DETALJ_ATTRIBUT, DetaljVy, FinnsHos } from '@/components/ui/detaljvy'
 import { textlankStil } from '@/components/ui/knappStil'
 import { Button } from '@/components/ui/button'
 import { IkonKnapp } from '@/components/ui/ikonKnapp'
@@ -73,7 +73,7 @@ import {
   valjKategori,
   type Listval,
 } from '@/moduler/utrustning/logik/forradslista'
-import { anvandsIText, type Kok } from '@/moduler/utrustning/logik/egnaKok'
+import { anvandsIText, kokssaker, type Kok } from '@/moduler/utrustning/logik/egnaKok'
 import { useEgnaKok } from '@/moduler/utrustning/hookar/useEgnaKok'
 import { EgnaKokDel } from '@/moduler/utrustning/komponenter/EgnaKokDel'
 import { kanVaraIKatalogen } from '@/moduler/utrustning/logik/produktmatch'
@@ -83,6 +83,7 @@ import { egenskapsfalt } from '@/moduler/utrustning/logik/egenProdukt'
 import { granskning } from '@/moduler/utrustning/logik/granskning'
 import { felrapportLank } from '@/lib/kontakt'
 import { Angrarad } from '@/components/app/Angrarad'
+import { Kvittorad } from '@/components/app/Kvittorad'
 import { fastRad } from '@/components/app/fastRad'
 import { listnamn, raddelar } from '@/moduler/utrustning/logik/forradsrad'
 import { sakerText } from '@/moduler/packning'
@@ -95,14 +96,14 @@ import { utrustningsbild } from '@/lib/kategoribilder'
 
 /**
  * Vad som är öppet: sökningen i katalogen (dialogen Lägg till utrustning), formuläret för en egen sak,
- * formuläret för en sak som ändras, viktöversikten eller valet av packlista för de markerade sakerna eller en enda sak.
+ * formuläret för en sak som ändras, viktöversikten eller valet av packlista för de markerade sakerna, en enda sak eller ett kök.
  */
 type Oppet =
   | { sok: true; kategori?: KategoriNyckel; underkategori?: UnderkategoriNyckel; lista?: boolean }
   | { ny: Forval }
   | { sakId: string; falt?: 'vikt' }
   | { oversikt: true }
-  | { packlista: 'valda' | { sakId: string } }
+  | { packlista: 'valda' | { sakId: string } | { kokId: string } }
   /** Välj märke och modell till en egen sak. */
   | { koppla: string }
   /** Bygg ett kök, eller ändra köket med id. */
@@ -183,7 +184,23 @@ export function Forrad() {
   const markerade = alla.filter((s) => valda.has(s.id))
   const valt = valdaSummor(alla, valda)
   const packlista = oppet !== null && 'packlista' in oppet ? oppet.packlista : null
-  const tillPacklistan = packlista === null ? [] : packlista === 'valda' ? markerade : alla.filter((s) => s.id === packlista.sakId)
+  const packkok = packlista !== null && packlista !== 'valda' && 'kokId' in packlista ? kokLista.find((k) => k.id === packlista.kokId) : undefined
+  const tillPacklistan = attPacka()
+
+  /** Raden i listan för saken eller köket på väg till en packlista. */
+  function raden(): HTMLElement | null {
+    if (packlista === null || packlista === 'valda') return null
+    const id = 'kokId' in packlista ? packlista.kokId : packlista.sakId
+    return document.querySelector(`[${DETALJ_ATTRIBUT}="${CSS.escape(id)}"]`)
+  }
+
+  /** Sakerna på väg till en packlista: de markerade, delarna i ett eget kök eller en enda sak. */
+  function attPacka(): Forradssak[] {
+    if (packlista === null) return []
+    if (packlista === 'valda') return markerade
+    if ('sakId' in packlista) return alla.filter((s) => s.id === packlista.sakId)
+    return packkok ? kokssaker(packkok, alla) : []
+  }
 
   // Sök, kategori och sortering sparas i adressen, så att de finns kvar vid omladdning.
   const [parametrar, setParametrar] = useSearchParams()
@@ -394,8 +411,9 @@ export function Forrad() {
       {tillPacklistan.length > 0 && (
         <LaggIPacklista
           saker={tillPacklistan}
-          // Knappen som öppnade panelen är borta efteråt, så fokus går till kvittot.
-          aterfokus={() => kvittolank.current}
+          kok={packkok?.namn}
+          // Knappen som öppnade panelen är borta efteråt, så fokus går till kvittot, eller till sakens eller kökets rad.
+          aterfokus={() => kvittolank.current ?? raden()}
           onStang={() => setOppet(null)}
           onKlar={(t) => {
             setOppet(null)
@@ -575,6 +593,11 @@ export function Forrad() {
         <KokVy
           kok={visatKok}
           saker={alla}
+          onTaMed={() => {
+            detaljKok.stang()
+            setIPacklista(null)
+            setOppet({ packlista: { kokId: visatKok.id } })
+          }}
           onAndra={() => {
             detaljKok.stang()
             setOppet({ kok: visatKok.id })
@@ -623,14 +646,7 @@ export function Forrad() {
       {!visaRad && bort.vantar.length > 0 && <Angrarad text={borttagenText(bort.vantar, sakernasTurer)} sekunder={bort.sekunder} onAngra={bort.angra} />}
       {/* Längst ner på skärmen, eftersom saken kan ligga långt ner i listan. */}
       {uppdaterad && !iPacklista && !visaRad && !turfraga && bort.vantar.length === 0 && (
-        <div className={fastRad}>
-          <p role="status" className="min-w-0 flex-1 text-sm font-medium break-words">
-            {uppdaterad}
-          </p>
-          <IkonKnapp etikett="Stäng" onClick={() => setUppdaterad(null)}>
-            <X className="size-4" aria-hidden />
-          </IkonKnapp>
-        </div>
+        <Kvittorad text={uppdaterad} onStang={() => setUppdaterad(null)} />
       )}
       {iPacklista && !visaRad && bort.vantar.length === 0 && (
         <div className={cn(fastRad, 'flex-nowrap items-start sm:items-center')}>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { laggTillText, medAntal, medKok, sakerPerKategori, sakvikttext, valdaSaker } from './valdaSaker'
+import { laggTillText, medAntal, medKok, sakerPerKategori, sakvikttext, urvalstext, valdaSaker } from './valdaSaker'
 import { nyaRader } from './behov'
 import type { Forradssak } from '@/lib/typer'
 
@@ -16,11 +16,18 @@ describe('antalet per sak', () => {
     expect(medAntal(en, 'gas', 5000).get('gas')).toBe(999)
   })
 
-  it('ett kök väljs med en av varje del, och en del som redan är vald behåller sitt antal', () => {
+  it('ett kök väljs med så många man har av varje del, och en del som redan är vald behåller sitt antal', () => {
     const delar = [sak('gas', { antal: 3 }), sak('brannare')]
+    expect([...medKok(new Map(), delar, true)]).toEqual([['gas', 3], ['brannare', 1]])
     const valda = medKok(new Map([['gas', 2]]), delar, true)
     expect([...valda]).toEqual([['gas', 2], ['brannare', 1]])
     expect(medKok(valda, delar, false).size).toBe(0)
+  })
+
+  it('två kök som delar på en brännare väljer den en gång', () => {
+    const brannare = sak('brannare')
+    const valda = medKok(medKok(new Map(), [brannare, sak('gas', { antal: 2 })], true), [brannare, sak('panna')], true)
+    expect([...valda]).toEqual([['brannare', 1], ['gas', 2], ['panna', 1]])
   })
 
   it('är antalet man valde och inte det man har i förrådet, också i turens rader', () => {
@@ -47,6 +54,13 @@ describe('texterna', () => {
     expect(laggTillText([{ vikt_g: 199, antal: 2 }, { vikt_g: 75, antal: 2 }])).toBe('Lägg till 4 saker · 548 g')
     expect(laggTillText([{ vikt_g: 199, antal: 2 }, { vikt_g: null, antal: 1 }])).toBe('Lägg till 3 saker · minst 398 g')
     expect(laggTillText([{ vikt_g: null, antal: 2 }])).toBe('Lägg till 2 saker')
+  })
+})
+
+describe('det man har valt till en tur', () => {
+  it('räknar en sak med flera exemplar en gång, med hela vikten', () => {
+    expect(urvalstext([{ vikt_g: 60, antal: 3 }])).toBe('1 sak · 180 g')
+    expect(urvalstext([{ vikt_g: 60, antal: 3 }, { vikt_g: null, antal: 1 }])).toBe('2 saker · minst 180 g')
   })
 })
 

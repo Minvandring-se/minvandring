@@ -1,5 +1,6 @@
 // Det man väljer ur förrådet i Lägg till utrustning: hur många av varje sak, och texterna om det. Rena funktioner utan databas.
 import { formateraVikt, KATEGORIER, kategoriFor, underkategorierFor } from '@/moduler/utrustning'
+import { sakerText } from '@/moduler/packning/logik/packmallar'
 import { MAX_PACKANTAL } from '@/moduler/packning/logik/radandring'
 import type { Forradssak } from '@/lib/typer'
 
@@ -14,12 +15,15 @@ export function medAntal(valda: Valda, sakId: string, antal: number): Valda {
   return ny
 }
 
-/** Ett eget kök väljs med en av varje del. En del som redan är vald behåller sitt antal. */
-export function medKok(valda: Valda, delar: readonly Pick<Forradssak, 'id'>[], ja: boolean): Valda {
+/**
+ * Ett eget kök väljs med alla delar, lika många som man har av dem, precis som när köket väljs i Mitt förråd. En del som
+ * redan är vald behåller sitt antal, så en del i två kök räknas en gång.
+ */
+export function medKok(valda: Valda, delar: readonly Pick<Forradssak, 'id' | 'antal'>[], ja: boolean): Valda {
   const ny = new Map(valda)
-  for (const { id } of delar) {
+  for (const { id, antal } of delar) {
     if (!ja) ny.delete(id)
-    else if (!ny.has(id)) ny.set(id, 1)
+    else if (!ny.has(id)) ny.set(id, Math.min(MAX_PACKANTAL, Math.max(1, antal)))
   }
   return ny
 }
@@ -40,15 +44,23 @@ export function sakvikttext(sak: Pick<Forradssak, 'vikt_g' | 'antal'>, valt: num
   return valt > 1 ? `${valt} × ${vikt} = ${formateraVikt(valt * sak.vikt_g)}` : `${vikt}${har}`
 }
 
-/** Huvudknappen: "Lägg till 4 saker · 548 g". Saknas någon vikt står det minst, och utan en enda vikt bara antalet. */
-export function laggTillText(saker: readonly Pick<Forradssak, 'vikt_g' | 'antal'>[]): string {
-  const antal = saker.reduce((n, s) => n + s.antal, 0)
-  if (antal === 0) return 'Lägg till'
+type Vald = Pick<Forradssak, 'vikt_g' | 'antal'>
+
+/** Vikten sist i en text, " · 548 g". Saknas någon vikt står det minst, och utan en enda vikt är den tom. */
+function viktdel(saker: readonly Vald[]): string {
   const medVikt = saker.filter((s) => s.vikt_g !== null)
   const gram = medVikt.reduce((n, s) => n + s.antal * s.vikt_g!, 0)
-  const vikt = medVikt.length === 0 ? '' : ` · ${medVikt.length < saker.length ? 'minst ' : ''}${formateraVikt(gram)}`
-  return `Lägg till ${antal} ${antal === 1 ? 'sak' : 'saker'}${vikt}`
+  return medVikt.length === 0 ? '' : ` · ${medVikt.length < saker.length ? 'minst ' : ''}${formateraVikt(gram)}`
 }
+
+/** Huvudknappen i en egen packlista: "Lägg till 4 saker · 548 g". Den räknar varje exemplar. */
+export function laggTillText(saker: readonly Vald[]): string {
+  const antal = saker.reduce((n, s) => n + s.antal, 0)
+  return antal === 0 ? 'Lägg till' : `Lägg till ${antal} ${antal === 1 ? 'sak' : 'saker'}${viktdel(saker)}`
+}
+
+/** Det man har valt till en tur: "2 saker · 548 g". En sak med flera exemplar räknas en gång, som i nästa steg. */
+export const urvalstext = (saker: readonly Vald[]) => `${sakerText(saker.length)}${viktdel(saker)}`
 
 /**
  * Förrådets saker per kategori, i samma ordning som i Mitt förråd. Inom kategorin står de efter sort och sedan namn, så
