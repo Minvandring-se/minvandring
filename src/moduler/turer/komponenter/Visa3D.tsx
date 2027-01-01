@@ -129,6 +129,27 @@ export function Visa3D({
     else igen()
   })
 
+  // Dagarna med en linje, och hela turen först.
+  const val: (number | null)[] = [null, ...linjer.map((l) => l.dag.dag)]
+  function valj(dag: number | null) {
+    setVald(dag)
+    setStalle(null)
+    setSok(null)
+    valdNu.current = dag
+    karta.current?.visa(dag)
+  }
+  /** Stänger rutan om stället, och kartan ligger kvar där man är. */
+  function stangStalle() {
+    setStalle(null)
+    setForslag(null)
+    setByter(null)
+    karta.current?.slappStalle()
+  }
+  /** Ett tryck bredvid allt på kartan stänger stugan, men aldrig ett förslag man läser. */
+  const tom = useEffectEvent(() => {
+    if (stalle && forslag === null && byter === null) stangStalle()
+  })
+
   useEffect(() => {
     const el = ruta.current
     if (!el || !klarar3d()) return
@@ -220,26 +241,6 @@ export function Visa3D({
     return () => storlek.disconnect()
   }, [stalle, bred])
 
-  // Dagarna med en linje, och hela turen först.
-  const val: (number | null)[] = [null, ...linjer.map((l) => l.dag.dag)]
-  function valj(dag: number | null) {
-    setVald(dag)
-    setStalle(null)
-    setSok(null)
-    valdNu.current = dag
-    karta.current?.visa(dag)
-  }
-  /** Stänger rutan om stället, och kartan ligger kvar där man är. */
-  function stangStalle() {
-    setStalle(null)
-    setForslag(null)
-    setByter(null)
-    karta.current?.slappStalle()
-  }
-  /** Ett tryck bredvid allt på kartan stänger stugan, men aldrig ett förslag man läser. */
-  const tom = useEffectEvent(() => {
-    if (stalle && forslag === null && byter === null) stangStalle()
-  })
   // Esc stänger det innersta först, och hela 3D-kartan när inget annat är öppet.
   const esc = useEffectEvent((e: KeyboardEvent) => {
     if (e.key !== 'Escape' || (!stalle && sok === null)) return
