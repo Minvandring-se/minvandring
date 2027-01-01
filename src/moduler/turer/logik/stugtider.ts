@@ -97,6 +97,12 @@ export function stangdStuga(avresa: string | null, { dag, etapp, efterTuren }: E
   return { stuga: tid.stuga, oppnar: iAr.find(([fran]) => fran > natt)?.[0] ?? null, adress: tid.adress }
 }
 
+/** Om vi har tider för stugan det år man sover där. Annars vet vi inte om den är öppen. */
+export function harStugtid(avresa: string, { dag, etapp }: Etappdag): boolean {
+  const ar = datumFor(avresa, dag).slice(0, 4)
+  return !!stugtid(etapp?.natt ?? etapp?.till ?? '')?.oppet.some(([fran]) => fran.startsWith(ar))
+}
+
 /** Dagarna vars natt hamnar i en stängd stuga, en gång för varje vistelse. */
 export function stangdaNatter(avresa: string | null, dagar: readonly Etappdag[]): number[] {
   return dagar.filter((d) => !arVila(d.etapp) && stangdStuga(avresa, d)).map((d) => d.dag)

@@ -1,5 +1,6 @@
 // Ledens etapper i Ny tur och i planeringen: de riktiga ur public/osm/etapper.json, eller vårt eget förslag när leden
 // inte har några som vi kan visa. Rena funktioner utan nät.
+import type { Etappdag } from '@/moduler/turer/logik/etapper'
 import type { Dagslinje } from '@/moduler/turer/logik/karta'
 import { LEDFORSLAG } from '@/moduler/turer/logik/ledforslag'
 import { bitAvPlan, egetTaltstalle, foreslaNatter, forvaldaDagar, helaLeden, MAX_DAGAR, plandagar, strackKm, type Ledplan, type Ledstalle, type Plandag, type Sovval, type Stracka } from '@/moduler/turer/logik/ledplan'
@@ -87,7 +88,12 @@ function stoppMellan(plan: Ledplan, fran: number, till: number, medStarten: bool
 const hinderMellan = (plan: Ledplan, a: number, b: number) =>
   plan.hinder.filter((h) => h.pos > Math.min(a, b) && h.pos <= Math.max(a, b) && !h.text.startsWith('Kartan saknar')).map((h) => h.text)
 
-const somLinje = (plan: Ledplan, i: number, fran: number, till: number): Dagslinje => ({ dag: { dag: i + 1, etapp: null, efterTuren: false }, linje: bitAvPlan(plan, fran, till).linje, efterLed: true })
+/** En etapp som en dag på kartan, med läget på leden så att den får sin höjdkurva. */
+function somLinje(plan: Ledplan, i: number, fran: number, till: number): Dagslinje {
+  const { linje, km } = bitAvPlan(plan, fran, till)
+  const vagKm = (pos: number) => (plan.vand ? plan.slut - pos : pos)
+  return { dag: { dag: i + 1, etapp: null, efterTuren: false }, linje, efterLed: true, lage: { led: plan.led, langd: plan.slut, fran: vagKm(fran), till: vagKm(till), km, texter: [] } }
+}
 
 function radnamn(fran: string | null, till: string | null, nr: string): string {
   // "Stentjärnarna till tältplats vid Stora Härsjön".
@@ -161,6 +167,15 @@ export function etapperForDel(plan: Ledplan, stracka: Stracka, fil: Etappfil | n
   const ledens = natterUrEtapper(plan, stracka, egna)
   const natter = ledens ?? foreslaNatter(plan, stracka, forvaldaDagar(strackKm(stracka), null), vanligSovval(plan))
   return { sort: ledens ? 'ledens' : 'forslag', ...dagslista(plan, plandagar(plan, stracka, natter)), stopp: [], kalla: ledens ? (egna?.kalla ?? null) : null, finns: null }
+}
+
+/** Etapperna som dagar i en tur, så att leden går att visa i 3D innan turen finns. */
+export function somDagar(lista: Etapplista, led: string): { dagar: Etappdag[]; linjer: Dagslinje[] } {
+  const dagar = lista.rader.map(({ till, km }, i): Etappdag => {
+    const etapp = { id: `etapp-${i + 1}`, tur_id: '', dag: i + 1, fran: i ? lista.rader[i - 1].till : lista.start, till, km, natt: null, boende: null, bokad: false, notering: null, linje: null, led }
+    return { dag: i + 1, etapp, efterTuren: false }
+  })
+  return { dagar, linjer: lista.linjer.map((l, i) => ({ ...l, dag: dagar[i] })) }
 }
 
 /** De viktigaste ställena när alla inte får plats: stugorna först och de namnlösa sist, i ledens ordning. En för mycket visas hellre än "1 till". */

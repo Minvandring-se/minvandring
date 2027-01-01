@@ -3,7 +3,7 @@ import { rutaMedEgnaStugor } from '@/moduler/turer/logik/egnastugor'
 import type { Etappdag } from '@/moduler/turer/logik/etapper'
 import { kedja, tolkaEtappnamn } from '@/moduler/turer/logik/etappimport'
 import type { Ledpost } from '@/moduler/turer/logik/kartlager'
-import { arEtappfil, etapplista, natterUrEtapper, vanligSovval, type Etappfil } from '@/moduler/turer/logik/ledetapper'
+import { arEtappfil, etapplista, natterUrEtapper, somDagar, vanligSovval, type Etappfil } from '@/moduler/turer/logik/ledetapper'
 import { etapprader, helaLeden, ledlinjerForDagar, plandagar, skapaLedplan, type Ledplan } from '@/moduler/turer/logik/ledplan'
 import { ledvag, rutfil } from '@/moduler/turer/logik/ledvag'
 
@@ -122,5 +122,17 @@ describe('etappernas namn i kartdatan', () => {
   it('lägger sträckor utan nummer efter varandra', () => {
     const s = (fran: string, till: string) => ({ fran, till })
     expect(kedja([s('C', 'B'), s('C', 'D'), s('A', 'B')])).toEqual([s('A', 'B'), s('B', 'C'), s('C', 'D')].map((x) => x))
+  })
+})
+
+describe('somDagar', () => {
+  it('gör etapperna till dagar som 3D kan visa, med läget på leden för höjdkurvan', () => {
+    const { dagar, linjer } = somDagar(etapplista('Jämtlandstriangeln', plan('Jämtlandstriangeln'), fil)!, 'Jämtlandstriangeln')
+    expect(linjer.length).toBe(dagar.length)
+    for (const [i, l] of linjer.entries()) {
+      expect(l.dag).toBe(dagar[i])
+      expect(Math.abs(Math.abs(l.lage!.till - l.lage!.fran) - l.lage!.km.at(-1)!)).toBeLessThan(0.3)
+      if (i) expect(dagar[i].etapp!.fran).toBe(dagar[i - 1].etapp!.till)
+    }
   })
 })

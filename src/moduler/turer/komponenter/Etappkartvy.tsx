@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { IkonKnapp } from '@/components/ui/ikonKnapp'
 import { visaKartnamn } from '@/moduler/turer/komponenter/kartnamn'
 import { visaTerrang } from '@/moduler/turer/komponenter/terranglager'
-import { bredvid, dagmarken, mercator, namnsidor, perioder } from '@/moduler/turer/logik/etappvy'
+import { bredvid, dagmarken, SAMMA_STALLE_KM, mercator, namnsidor, perioder } from '@/moduler/turer/logik/etappvy'
 import { avstandKm, forvaldKalla, kartkallor, omrade, type Dagslinje, type Punkt } from '@/moduler/turer/logik/karta'
 import { ikonDom } from '@/components/ikoner/ikonDom'
 import { LAGERIKONER } from '@/moduler/turer/komponenter/lagerikoner'
@@ -61,6 +61,15 @@ function merc(linje: readonly Punkt[]): Float64Array {
   return ny
 }
 
+/** Leaflet ger markörerna fokus men inget tryck från tangentbordet. */
+function medTangenter(el: HTMLElement, m: L.Marker) {
+  el.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return
+    e.preventDefault()
+    m.fire('click')
+  })
+}
+
 const arLugn = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 interface Bild {
@@ -102,6 +111,7 @@ export function Etappkartvy({
   liten = false,
   andar = null,
   avLeden = false,
+  on3D = null,
   className,
 }: {
   linjer: readonly Dagslinje[]
@@ -124,6 +134,8 @@ export function Etappkartvy({
   andar?: readonly { punkt: Punkt; text: string | null }[] | null
   /** Linjerna är ledens etapper och inte en turs dagar, så texterna säger leden och etapp. Ritas utan rörelse. */
   avLeden?: boolean
+  /** Öppnar kartan i 3D, när den finns här. */
+  on3D?: (() => void) | null
   className?: string
 }) {
   const behallare = useRef<HTMLDivElement>(null)
@@ -306,7 +318,7 @@ export function Etappkartvy({
         // Slutar en dag vid en stuga man kan byta till står namnet bara en gång.
         ...alla.map(({ punkt }, i) => ({ ...xy(px(punkt)), bredd: i < markor.current.length && stugor.current.some((s) => avstandKm(s.punkt, punkt) < 1) ? 0 : (namnen[i]?.offsetWidth ?? 0) })),
         // Knapparna uppe till höger är också upptagna.
-        ...(liten ? [25, 60] : [25, 60, 95, 130]).map((y) => ({ x: b - 34, y, bredd: 0 })),
+        ...(liten ? [25, 60] : on3D ? [25, 60, 95, 130, 180] : [25, 60, 95, 130]).map((y) => ({ x: b - 34, y, bredd: 0 })),
       ],
       bild.current.linjer.flatMap((l) => l.linje.map(px)),
       b,
@@ -600,7 +612,37 @@ export function Etappkartvy({
     bild.current.linjer = linjer
     const lista = andar ? andar.map((a) => ({ dag: 0, dagar: [0], ...a })) : dagmarken(linjer, start, namn)
     const grupp = L.layerGroup().addTo(k)
+    const ord = avLeden ? 'etapp' : 'dag'
+    // Börjar och slutar turen på samma ställe ligger starten under siffran, och då frågar siffran vad man menar.
+    const malet = andar || liten ? undefined : lista.find((m) => m.dag > 0 && avstandKm(m.punkt, lista[0].punkt) < SAMMA_STALLE_KM)
+    const [forsta, sista] = [linjer[0].dag.dag, linjer[linjer.length - 1].dag.dag]
+    /** Valen där turen börjar och slutar: "Start · dag 1" och "Mål · dag 4", och dagar som slutar här på vägen. */
+    const fraga = (dagar: readonly number[]) => {
+      const ruta = document.createElement('div')
+      ruta.setAttribute('role', 'group')
+      ruta.setAttribute('aria-label', avLeden ? 'Leden börjar och slutar här' : 'Turen börjar och slutar här')
+      const val = [{ dag: forsta, text: `Start · ${ord} ${forsta}` }, ...dagar.filter((d) => d !== forsta).map((d) => ({ dag: d, text: d === sista ? `Mål · ${ord} ${d}` : `${avLeden ? 'Etapp' : 'Dag'} ${d} slutar här` }))]
+      for (const v of val) {
+        const knapp = document.createElement('button')
+        knapp.type = 'button'
+        knapp.textContent = v.text
+        knapp.addEventListener('click', () => {
+          k.closePopup()
+          valj(v.dag)
+        })
+        ruta.append(knapp)
+      }
+      // Esc stänger bara valen, och fokus går tillbaka till siffran.
+      ruta.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return
+        e.stopPropagation()
+        k.closePopup()
+        markor.current.find((m) => m.dagar === dagar)?.el.focus()
+      })
+      return ruta
+    }
     markor.current = lista.map(({ dag, dagar, punkt, text }) => {
+      const delar = malet !== undefined && dagar === malet.dagar && dagar.some((d) => d !== forsta)
       const siffra = document.createElement('i')
       if (dag > 0) siffra.textContent = perioder(dagar)
       const innehall = document.createElement('div')
@@ -612,19 +654,33 @@ export function Etappkartvy({
       }
       const m = L.marker(latlng(punkt), {
         icon: L.divIcon({ className: cn('etappmarke', dag === 0 && 'start', dagar.length > 1 && 'flera'), html: innehall, iconSize: [44, 44] }),
-        keyboard: !andar,
-        interactive: !andar,
+        keyboard: !andar && !(malet && dag === 0),
+        interactive: !andar && !(malet && dag === 0),
         riseOnHover: true,
         zIndexOffset: dag === 0 ? -500 : dag * 10,
       })
         .on('click', () => {
+          if (delar) {
+            const ruta = L.popup({ className: 'etappval', closeButton: false, autoPan: false }).setLatLng(latlng(punkt)).setContent(fraga(dagar))
+            k.openPopup(ruta)
+            // Ovanför siffran, eller under den när den ligger högt upp, och aldrig utanför kartan eller på knapparna.
+            const el = ruta.getElement()!
+            const [{ x, y }, bredd, hojd] = [k.latLngToContainerPoint(latlng(punkt)), el.offsetWidth, el.offsetHeight]
+            const mitt = Math.min(Math.max(x, 12 + bredd / 2), k.getSize().x - 64 - bredd / 2)
+            ruta.options.offset = [mitt - x, y - hojd > 24 ? -4 : hojd + 36]
+            ruta.update()
+            el.querySelector('button')?.focus({ preventScroll: true })
+            return
+          }
           // Ett tryck till visar nästa dag på samma ställe.
           const nu = bild.current.vald === null ? -1 : dagar.indexOf(bild.current.vald)
           valj(dag === 0 ? linjer[0].dag.dag : dagar[(nu + 1) % dagar.length])
         })
         .addTo(grupp)
       const el = m.getElement()!
-      if (!andar) el.setAttribute('aria-label', dag === 0 ? `Start${text ? ` i ${text}` : ''}. Visa ${avLeden ? 'etapp' : 'dag'} ${linjer[0].dag.dag}` : `Visa ${avLeden ? 'etapp' : 'dag'} ${perioder(dagar)}${text ? `, till ${text}` : ''}`)
+      medTangenter(el, m)
+      if (delar) el.setAttribute('aria-haspopup', 'true')
+      if (!andar) el.setAttribute('aria-label', delar ? `${avLeden ? 'Leden' : 'Turen'} börjar och slutar här${text ? `, i ${text}` : ''}. Välj ${ord} ${forsta} eller ${sista}` : dag === 0 ? `Start${text ? ` i ${text}` : ''}. Visa ${avLeden ? 'etapp' : 'dag'} ${linjer[0].dag.dag}` : `Visa ${avLeden ? 'etapp' : 'dag'} ${perioder(dagar)}${text ? `, till ${text}` : ''}`)
       return { dag, dagar, el, punkt }
     })
     placeraOm()
@@ -633,7 +689,7 @@ export function Etappkartvy({
       grupp.remove()
       markor.current = []
     }
-  }, [linjer, namn, start, andar, avLeden])
+  }, [linjer, namn, start, andar, avLeden, liten])
 
   // Stugorna man kan byta till.
   useEffect(() => {
@@ -651,6 +707,7 @@ export function Etappkartvy({
         .on('click', () => valjStuga(id))
         .addTo(grupp)
       const el = m.getElement()!
+      medTangenter(el, m)
       el.setAttribute('aria-label', `Visa vägen till ${ort}`)
       return { id, el, punkt }
     })
@@ -725,6 +782,11 @@ export function Etappkartvy({
           >
             <Layers className="size-5" aria-hidden />
           </IkonKnapp>
+      )}
+      {on3D && (
+        <IkonKnapp yta="paBild" etikett="Visa i 3D" title="Visa i 3D" className={cn('absolute right-2.5 z-[1000] rounded-knapp font-bold', liten ? 'top-[6.75rem]' : 'top-[10rem]')} onClick={on3D}>
+          <span aria-hidden>3D</span>
+        </IkonKnapp>
       )}
       {fel && (
         <p role="status" className="absolute inset-x-3 bottom-12 z-[1000] rounded-knapp bg-card p-3 text-sm font-semibold text-accent-strong shadow-soft">

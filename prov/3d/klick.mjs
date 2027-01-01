@@ -19,11 +19,12 @@ const webblasare = await chromium.launch({
   args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 })
 
-async function oppna([bredd, hojd], fraga, { trasig } = {}) {
+async function oppna([bredd, hojd], fraga, { trasig, utan3d, direkt = true } = {}) {
   const mobil = bredd < 700
   const kontext = await webblasare.newContext({ viewport: { width: bredd, height: hojd }, screen: { width: bredd, height: hojd }, isMobile: mobil, hasTouch: mobil, serviceWorkers: 'block' })
   const sida = await kontext.newPage()
-  sida.setDefaultTimeout(20_000)
+  sida.setDefaultTimeout(process.argv.includes('--kort') ? 7000 : 20_000)
+  if (utan3d) await sida.addInitScript(() => { delete window.WebGL2RenderingContext })
   const fel = []
   const filer = []
   sida.on('pageerror', (e) => fel.push(e.message))
@@ -40,7 +41,7 @@ async function oppna([bredd, hojd], fraga, { trasig } = {}) {
   })
   await sida.goto(`http://localhost/?${new URLSearchParams(fraga)}`)
   const karta = sida.locator('dialog')
-  await sida.getByRole('button', { name: 'Visa i 3D' }).first().click()
+  if (direkt) await sida.getByRole('button', { name: 'Visa i 3D' }).first().click()
   const klar = () => karta.getByRole('group', { name: 'Välj dag' }).waitFor()
   const knapp = (namn, exakt = false) => karta.getByRole('button', { name: namn, exact: exakt })
   return {
@@ -86,7 +87,11 @@ async function leden([storlek, led, stuga]) {
   await s.knapp(`Stäng ${stuga}`).click()
   await s.knapp('Följ leden').click()
   await vanta(900)
-  await s.knapp('Stanna').click()
+  await s.knapp('Pausa').click()
+  await s.knapp('Fortsätt').waitFor()
+  assert.match(await s.karta.innerText(), /km från start, .* högt, .* kvar/)
+  await s.knapp('Börja om').click()
+  await s.knapp('Pausa').waitFor()
   return s
 }
 
@@ -94,6 +99,92 @@ const PROV = {
   'Padjelantaleden i mobilen': () => leden([MOBIL, 'Padjelantaleden', 'Kisuris']),
   'Jämtlandstriangeln på datorn': () => leden([DATOR, 'Jämtlandstriangeln', 'Sylarna']),
   'Abisko till Nikkaluokta i mobilen': () => leden([MOBIL, 'Dag Hammarskjöldsleden', 'Alesjaure']),
+  async 'dagen är densamma i 3D och på kartan, och krysset, Esc och bakåt går dit man var'() {
+    const s = await oppna(MOBIL, { led: 'Jämtlandstriangeln' }, { direkt: false })
+    const adress = (vill) => s.sida.waitForFunction((v) => document.querySelector('[data-adress]').dataset.adress === v, vill)
+    const valt = async (vill) => {
+      await s.karta.waitFor({ state: 'detached' })
+      await adress(vill)
+      await s.sida.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Visa i 3D' || document.activeElement?.textContent === 'Visa i 3D')
+    }
+    const i3d = s.sida.getByRole('button', { name: 'Visa i 3D' }).first()
+    await s.sida.getByRole('button', { name: /^4/ }).last().click()
+    await i3d.click()
+    await s.klar()
+    await s.knapp('Dag 2', true).click()
+    await adress('?dag=2&vy=3d')
+    await s.knapp('Stäng 3D').click()
+    await valt('?dag=2')
+    await i3d.click()
+    await s.klar()
+    await s.sida.keyboard.press('Escape')
+    await valt('?dag=2')
+    await i3d.click()
+    await s.klar()
+    await s.knapp('Dag 3', true).click()
+    await s.sida.locator('[data-bakat]').evaluate((e) => e.click())
+    await valt('?dag=3')
+    await i3d.click()
+    await s.klar()
+    await s.knapp('Hela turen').click()
+    await adress('?vy=3d')
+    await s.knapp('Stäng 3D').click()
+    await valt('')
+    return s
+  },
+  async 'utan WebGL är dagen kvar'() {
+    const s = await oppna(MOBIL, { led: 'Jämtlandstriangeln', adress: '?dag=3' }, { utan3d: true })
+    await s.knapp('Till kartan').click()
+    await s.karta.waitFor({ state: 'detached' })
+    assert.equal(await s.sida.locator('[data-adress]').getAttribute('data-adress'), '?dag=3')
+    return s
+  },
+  async 'Enter visar träffen, och kurvan och broarna visar platsen på kartan'() {
+    const s = await oppna(DATOR, { led: 'Padjelantaleden', avresa: '2027-01-10' })
+    await s.klar()
+    await s.knapp('Sök').click()
+    await s.sida.keyboard.type('stadd')
+    await s.sida.keyboard.press('ArrowDown')
+    await s.sida.keyboard.press('Enter')
+    await s.knapp(/^Stäng St/).waitFor()
+    await s.sida.keyboard.press('Escape')
+    await s.sok('Njun', 'Njunjes')
+    await s.karta.getByText(/Stugan är stängd när ni sover här/).waitFor()
+    await s.knapp('Stäng Njunjes').click()
+    await s.knapp('Dag 2', true).click()
+    await s.karta.getByRole('slider').focus()
+    await s.sida.keyboard.press('ArrowRight')
+    await s.karta.getByText(/km från start, .* högt/).waitFor()
+    await s.karta.locator('.karta3d-prick:not([hidden])').waitFor()
+    await s.karta.getByRole('list', { name: 'Det kartan visar längs dagen' }).getByRole('button').first().click()
+    await s.knapp(/km från start$/).first().click()
+    await vanta(1200)
+    return s
+  },
+  async 'en runda frågar om start eller mål'() {
+    const s = await oppna(MOBIL, { led: 'Jämtlandstriangeln' }, { direkt: false })
+    const siffran = s.sida.getByRole('button', { name: /börjar och slutar här/ })
+    await vanta(2600)
+    await siffran.click()
+    await s.sida.getByRole('button', { name: 'Start · dag 1' }).waitFor()
+    await s.sida.keyboard.press('Escape')
+    await s.sida.keyboard.press('Enter')
+    if (process.argv.includes('--bilder')) await s.sida.screenshot({ path: path.join(bilder, 'runda.png') })
+    await s.sida.getByRole('button', { name: 'Mål · dag 4' }).click()
+    assert.equal(await s.sida.locator('[data-adress]').getAttribute('data-adress'), '?dag=4')
+    return s
+  },
+  async 'en led i 3D innan turen finns'() {
+    const s = await oppna(MOBIL, { valj: 'Jämtlandstriangeln' }, { direkt: false })
+    await s.sida.getByRole('button', { name: 'Se leden i 3D' }).click()
+    await s.klar()
+    await s.knapp('Etapp 2', true).click()
+    await vanta(1500)
+    await s.sok('Blåh', 'Blåhammaren')
+    await s.knapp(/^Följ etapp/).waitFor()
+    await s.knapp('Stäng Blåhammaren').click()
+    return s
+  },
   async 'lägga in en stuga utanför turen'() {
     const s = await oppna(DATOR, { led: 'Padjelantaleden' })
     await s.klar()
@@ -164,7 +255,9 @@ const PROV = {
 fs.mkdirSync(bilder, { recursive: true })
 let trasiga = 0
 // Två åt gången, så att det går fort utan att webbläsaren blir långsam.
-const ko = Object.entries(PROV)
+// npm run prov3d -- --bara=runda kör bara dem som heter så.
+const bara = process.argv.find((a) => a.startsWith('--bara='))?.slice(7)
+const ko = Object.entries(PROV).filter(([namn]) => !bara || new RegExp(bara).test(namn))
 async function kor() {
   for (let prov = ko.shift(); prov; prov = ko.shift()) {
     const [namn, gor] = prov
