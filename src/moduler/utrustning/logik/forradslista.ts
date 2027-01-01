@@ -219,18 +219,15 @@ export function underkategorivalIForradet(saker: readonly Forradssak[], kategori
     .map((u) => ({ nyckel: u.nyckel, etikett: u.etikett, antal: antal[u.nyckel] ?? 0 }))
 }
 
-/** En underrubrik visar antal och sammanlagd vikt bara när gruppen har flera saker. Med en sak står det redan på raden. */
-export function visaSummering(antal: number): boolean {
-  return antal >= 2
-}
-
-export interface Kategoriring {
-  nyckel: KategoriNyckel
+export interface Kategoriknapp {
+  /** Tom text är Allt. */
+  nyckel: KategoriNyckel | ''
   etikett: string
-  /** Namnet under ringen, kort nog för en rad. */
+  /** Namnet i mobil, kort nog för en rad att dra i sidled. */
   kort: string
-  /** false: inga saker än, och ringen är streckad. */
-  finns: boolean
+  antal: number
+  /** Inga saker i kategorin än. Ringen är streckad. */
+  saknas: boolean
 }
 
 const KORTA_NAMN: Partial<Record<KategoriNyckel, string>> = {
@@ -241,34 +238,22 @@ const KORTA_NAMN: Partial<Record<KategoriNyckel, string>> = {
   medicin: 'Medicin',
 }
 
-/** Ringarna i förrådet, i samma ordning som listan: kategorierna som har saker, och de i saknas som inte har några. */
-export function kategoriringar(saker: readonly Forradssak[], saknas: readonly KategoriNyckel[] = []): Kategoriring[] {
-  const antal = antalPerKategori(saker)
-  return KATEGORIER.filter((k) => antal[k.nyckel] || saknas.includes(k.nyckel)).map((k) => ({
-    nyckel: k.nyckel,
-    etikett: k.etikett,
-    kort: KORTA_NAMN[k.nyckel] ?? k.etikett,
-    finns: !!antal[k.nyckel],
-  }))
-}
-
-const OPPNA = 'minvandring-forrad-oppna'
-
-/** Kategorierna som är öppna på den här enheten. Alla är stängda från start, eller när lagringen inte går att nå. */
-export function lasOppna(lagring: () => Pick<Storage, 'getItem'>): ReadonlySet<string> {
-  try {
-    const sparat: unknown = JSON.parse(lagring().getItem(OPPNA) ?? '[]')
-    return new Set(Array.isArray(sparat) ? sparat.filter((n) => typeof n === 'string') : [])
-  } catch {
-    return new Set()
-  }
-}
-
-/** Sparar vilka som är öppna. Går det inte, till exempel i privat läge, gäller valet tills man laddar om. */
-export function sparaOppna(lagring: () => Pick<Storage, 'setItem'>, oppna: ReadonlySet<string>): void {
-  try {
-    lagring().setItem(OPPNA, JSON.stringify([...oppna]))
-  } catch {
-    // Valet gäller ändå på sidan.
-  }
+/**
+ * Kategorierna som ringar, i listans ordning: Allt, de som har saker, den valda och de i saknas som är tomma. Antalen är
+ * träffarna för sökningen, så att man ser var de finns.
+ */
+export function kategoriknappar(saker: readonly Forradssak[], val: Filter, saknas: readonly KategoriNyckel[] = []): Kategoriknapp[] {
+  const traffar = filtrera(saker, { ...val, kategori: '', underkategori: '' })
+  const har = antalPerKategori(saker)
+  const antal = antalPerKategori(traffar)
+  return [
+    { nyckel: '', etikett: 'Allt', kort: 'Allt', antal: traffar.length, saknas: false },
+    ...KATEGORIER.filter((k) => har[k.nyckel] || k.nyckel === val.kategori || saknas.includes(k.nyckel)).map((k) => ({
+      nyckel: k.nyckel,
+      etikett: k.etikett,
+      kort: KORTA_NAMN[k.nyckel] ?? k.etikett,
+      antal: antal[k.nyckel] ?? 0,
+      saknas: !har[k.nyckel] && k.nyckel !== val.kategori,
+    })),
+  ]
 }

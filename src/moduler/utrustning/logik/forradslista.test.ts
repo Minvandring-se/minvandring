@@ -15,7 +15,7 @@ import {
   sortera,
   underkategorivalIForradet,
   valFranAdress,
-  valjKategori, visaSummering, lasOppna, sparaOppna, kategoriringar } from './forradslista'
+  valjKategori, kategoriknappar } from './forradslista'
 import type { Forradssak } from '@/lib/typer'
 
 function sak(delar: Partial<Forradssak>): Forradssak {
@@ -350,44 +350,27 @@ describe('Granska vikter', () => {
   })
 })
 
-describe('underrubriker i en kategori', () => {
-  it('visar antal och vikt bara för en grupp med flera saker', () => {
-    expect(visaSummering(2)).toBe(true)
-    expect(visaSummering(12)).toBe(true)
-    expect(visaSummering(1)).toBe(false)
-  })
-})
+describe('kategoriknappar', () => {
+  const rader = (...a: Parameters<typeof kategoriknappar>) => kategoriknappar(...a).map((k) => [k.kort, k.antal, k.saknas])
 
-describe('öppna kategorier', () => {
-  it('är inga från start, och valet sparas på enheten', () => {
-    let sparat: string | null = null
-    const l = { getItem: () => sparat, setItem: (_: string, v: string) => void (sparat = v) }
-    expect(lasOppna(() => l).size).toBe(0)
-    sparaOppna(() => l, new Set(['kok', 'sova']))
-    expect([...lasOppna(() => l)]).toEqual(['kok', 'sova'])
-    sparat = 'trasigt'
-    expect(lasOppna(() => l).size).toBe(0)
-  })
-
-  it('fungerar också när lagringen är spärrad', () => {
-    const sparrad = () => {
-      throw new Error('blockerad')
-    }
-    expect(lasOppna(sparrad).size).toBe(0)
-    expect(() => sparaOppna(sparrad, new Set(['kok']))).not.toThrow()
-  })
-})
-
-describe('kategoriringar', () => {
-  it('har en hel ring för det som finns och en streckad för det som saknas, i listans ordning', () => {
-    expect(kategoriringar([flaskor, akto], ['kok', 'talt']).map((r) => [r.kort, r.finns])).toEqual([
-      ['Tält', true],
-      ['Kök', false],
-      ['Vatten', true],
+  it('har Allt först, sedan kategorierna i listans ordning med antal, och det som saknas som tomt', () => {
+    expect(rader([flaskor, akto], FORVALDA_VAL, ['kok', 'talt'])).toEqual([
+      ['Allt', 2, false],
+      ['Tält', 1, false],
+      ['Kök', 0, true],
+      ['Vatten', 1, false],
     ])
   })
 
-  it('har bara det som finns när inget räknas som saknat', () => {
-    expect(kategoriringar([kniv]).map((r) => r.nyckel)).toEqual(['verktyg'])
+  it('räknar sökningens träffar i alla kategorier, också när en är vald', () => {
+    expect(rader([flaskor, akto], { ...FORVALDA_VAL, sok: akto.namn, kategori: 'vatten' })).toEqual([
+      ['Allt', 1, false],
+      ['Tält', 1, false],
+      ['Vatten', 0, false],
+    ])
+  })
+
+  it('behåller den valda kategorin när den är tom', () => {
+    expect(rader([akto], { ...FORVALDA_VAL, kategori: 'skor' }, ['kok']).map(([kort]) => kort)).toEqual(['Allt', 'Tält', 'Kök', 'Skor'])
   })
 })

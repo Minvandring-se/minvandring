@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { antalsrad, listnamn, patrontext, raddelar, styckvikt, variantkolumn, versionstext, versionUtanGas, radvariant, namnMedSlut } from './forradsrad'
+import { antalsrad, detaljrad, listnamn, patrontext, raddelar, styckvikt, versionstext, versionUtanGas, radvariant } from './forradsrad'
 import type { ForradsProdukt, Forradssak } from '@/lib/typer'
 
 function produkt(delar: Partial<ForradsProdukt>): ForradsProdukt {
@@ -94,15 +94,11 @@ describe('raden i förrådets lista', () => {
     expect(radvariant({ namn: 'Kåsa' })).toBeNull()
   })
 
-  it('håller ihop namnets slut, så att ett kort ord aldrig står ensamt med storleken', () => {
-    const delat = (n: string) => [namnMedSlut(n).borjan, namnMedSlut(n).slut]
-    expect(delat('Bergans Vega Down Hood Jacket')).toEqual(['Bergans Vega Down Hood ', 'Jacket'])
-    expect(delat('Craghoppers NosiLife Pro Skort II')).toEqual(['Craghoppers NosiLife Pro ', 'Skort II'])
-    expect(delat('Fjällräven Abisko Hike 35')).toEqual(['Fjällräven Abisko ', 'Hike 35'])
-    expect(delat('Packpåse 8 l')).toEqual(['Packpåse ', '8 l'])
-    expect(delat('Kåsa')).toEqual(['', 'Kåsa'])
-    // Ett långt ord före bryts hellre än att det blir ett stort tomrum.
-    expect(delat('Något Säkerhetsutrustningen X')).toEqual(['Något Säkerhetsutrustningen ', 'X'])
+  it('säger sorten, storleken och antalet, men inte det namnet eller kategorin redan säger', () => {
+    const egen = (delar: Partial<Forradssak>) => detaljrad(sak({ produkt_id: null, produkter: null, antal: 1, ...delar }))
+    expect(egen({ namn: 'Primus Litech', kategori: 'kok', underkategori: 'kastrull', vikt_g: 130, antal: 2 })).toBe('Kokkärl och stekpannor, 2 st, 130 g per styck')
+    expect(egen({ namn: 'Min jacka', kategori: 'klader', underkategori: 'regnklader', storlek: 'L' })).toBe('Regnkläder, L')
+    expect(egen({ namn: 'Kåsa', kategori: 'kok', underkategori: null })).toBeNull()
   })
 })
 
@@ -122,13 +118,11 @@ describe('gasen i en patron', () => {
   it('gäller bara gas, inte sprit', () => {
     expect(patrontext(patron({ typ: 'sprit', bransle_g: 800 }))).toBeNull()
   })
-  it('har man flera står antalet först, och i en bred lista att varianten är gasen', () => {
+  it('har man flera står antalet före gasen', () => {
     const tva = { ...patron({ typ: 'skruvpatron', bransle_g: 230 }), antal: 2 }
-    expect(antalsrad(tva)).toBe('2 st · 230 g gas, hela patronen 390 g')
-    expect(variantkolumn(tva)).toBe('230 g gas')
-    expect(variantkolumn(patron({ typ: 'skruvpatron' }))).toBe('230 g')
+    expect(antalsrad(tva)).toBe('2 st, 230 g gas, hela patronen 390 g')
     const vinter = { ...tva, produkter: { ...tva.produkter!, version: 'Winter' } }
-    expect(variantkolumn(vinter)).toBe('Winter, 230 g gas')
+    expect(detaljrad(vinter)).toContain('Winter, 2 st, 230 g gas')
   })
   it('en version som bara är gasens vikt står inte två gånger', () => {
     expect(versionUtanGas(patron({ typ: 'skruvpatron', bransle_g: 230 }))).toBeNull()
@@ -140,7 +134,7 @@ describe('antalet och vikten per styck', () => {
   const kastrull = (delar: Partial<Forradssak> = {}) => sak({ produkt_id: null, kategori: 'kok', underkategori: 'kastrull', vikt_g: 60, antal: 3, ...delar })
 
   it('står bara när man har flera', () => {
-    expect(antalsrad(kastrull())).toBe('3 st · 60 g per styck')
+    expect(antalsrad(kastrull())).toBe('3 st, 60 g per styck')
     expect(antalsrad(kastrull({ antal: 1 }))).toBeNull()
   })
   it('saknas vikten står bara antalet, aldrig 0 g', () => {
@@ -148,11 +142,11 @@ describe('antalet och vikten per styck', () => {
     expect(styckvikt(kastrull({ vikt_g: null }))).toBeNull()
   })
   it('det som katalogen väger i par räknas i par', () => {
-    expect(antalsrad(sak({ produkt_id: null, kategori: 'klader', underkategori: 'handskar', vikt_g: 72, antal: 2 }))).toBe('2 par · 72 g per par')
+    expect(antalsrad(sak({ produkt_id: null, kategori: 'klader', underkategori: 'handskar', vikt_g: 72, antal: 2 }))).toBe('2 par, 72 g per par')
   })
   it('säger cirka när vikten är uppskattad', () => {
     const butik = produkt({ underkategori: 'kastrull', packvikt_g: 60, kalla_typ: 'butik' })
-    expect(antalsrad(kastrull({ produkt_id: 'p', produkter: butik }))).toBe('3 st · cirka 60 g per styck')
+    expect(antalsrad(kastrull({ produkt_id: 'p', produkter: butik }))).toBe('3 st, cirka 60 g per styck')
   })
   it('räknar det man tar med, inte det man har', () => {
     expect(styckvikt(kastrull(), 1)).toBeNull()

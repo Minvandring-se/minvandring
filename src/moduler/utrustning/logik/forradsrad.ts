@@ -58,16 +58,21 @@ export function styckvikt(sak: Forradssak, antal = sak.antal): string | null {
   return patrontext(sak) ?? (antal > 1 && sak.vikt_g !== null ? `${enVikt(sak)} per ${arPar(sak.underkategori) ? 'par' : 'styck'}` : null)
 }
 
-/** Raden under namnet i en smal lista: "3 st · 60 g per styck". null när man har ett exemplar och inget mer behöver sägas. */
+/** Antalet och vikten per styck: "3 st, 60 g per styck". null när man har ett exemplar och inget mer behöver sägas. */
 export function antalsrad(sak: Forradssak): string | null {
   const antal = sak.antal > 1 ? `${sak.antal} ${arPar(sak.underkategori) ? 'par' : 'st'}` : null
-  return [antal, styckvikt(sak)].filter(Boolean).join(' · ') || null
+  return [antal, styckvikt(sak)].filter(Boolean).join(', ') || null
 }
 
-/** Varianten i en egen kolumn i en bred lista. För en patron står det att vikten är gasens: "230 g gas". */
-export function variantkolumn(sak: Forradssak): string | null {
-  const gas = gasIPatronen(sak)
-  return [gas !== null && versionUtanGas(sak) === null ? null : radvariant(sak), gas === null ? null : `${formateraVikt(gas)} gas`].filter(Boolean).join(', ') || null
+/**
+ * Raden under namnet i förrådets lista: sorten (inte när namnet eller kategorin redan säger den), storleken eller
+ * versionen, och antalet med vikten per styck. Till exempel "Regnkläder, L" eller "Kokkärl och stekpannor, 2 st, 130 g per styck".
+ */
+export function detaljrad(sak: Forradssak): string | null {
+  const sort = underkategoriFor(sak.kategori, sak.underkategori)?.etikett
+  const sagt = `${sak.namn} ${kategoriFor(sak.kategori).etikett}`.toLowerCase()
+  const variant = versionUtanGas(sak) === null ? null : radvariant(sak)
+  return [sort && !sagt.includes(sort.toLowerCase()) ? sort : null, variant, antalsrad(sak)].filter(Boolean).join(', ') || null
 }
 
 /** Versionen under namnet när gasen också står där. En patrons version är ofta bara gasens vikt, "230 g", och sägs inte två gånger. */
@@ -96,17 +101,4 @@ export function raddelar(sak: Forradssak, kok: string | null, gruppRubrik: strin
 /** Storleken eller versionen i förrådets lista: "M/L", och för kläder bara storleken. Kön och allt annat står i sakens vy. */
 export function radvariant(sak: MedVersion): string | null {
   return versionsdelar(sak).at(-1) ?? null
-}
-
-/**
- * Namnet delat så att slutet kan hållas ihop med storleken eller antalet efter det, och de aldrig står ensamma på en rad.
- * Är sista ordet kort följer ordet före med, så att det blir "Skort II" och inte bara "II".
- */
-export function namnMedSlut(namn: string): { borjan: string; slut: string } {
-  let i = namn.lastIndexOf(' ')
-  if (i > 0 && namn.length - i - 1 <= 3) {
-    const forra = namn.lastIndexOf(' ', i - 1)
-    if (forra > 0 && namn.length - forra - 1 <= 14) i = forra
-  }
-  return i < 0 ? { borjan: '', slut: namn } : { borjan: namn.slice(0, i + 1), slut: namn.slice(i + 1) }
 }
