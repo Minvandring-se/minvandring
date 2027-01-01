@@ -86,6 +86,7 @@ export function Etappkartvy({
   onForslag,
   liten = false,
   andar = null,
+  avLeden = false,
   className,
 }: {
   linjer: readonly Dagslinje[]
@@ -106,6 +107,8 @@ export function Etappkartvy({
   liten?: boolean
   /** Hela leden innan turen finns (Ny tur): ändarna i stället för dagarnas siffror, inget att trycka på och ingen rörelse. */
   andar?: readonly { punkt: Punkt; text: string | null }[] | null
+  /** Linjerna är ledens etapper och inte en turs dagar, så texterna säger leden och etapp. Ritas utan rörelse. */
+  avLeden?: boolean
   className?: string
 }) {
   const behallare = useRef<HTMLDivElement>(null)
@@ -347,6 +350,7 @@ export function Etappkartvy({
   const foreslar = useEffectEvent(() => forslag !== null)
   const arLiten = useEffectEvent(() => liten)
   const arLeden = useEffectEvent(() => andar !== null)
+  const stilla = useEffectEvent(() => andar !== null || avLeden)
   const bladdra = useEffectEvent((steg: 1 | -1) => {
     // Ett svep mitt i ett byte av stuga skulle stänga det.
     if (forslag) return
@@ -369,7 +373,7 @@ export function Etappkartvy({
     if (r) k.fitBounds(r, { ...luft(k, vald), animate: false })
     // Efter ett drag eller en zoom ligger kartan kvar inom gränsen.
     if (k.options.maxBounds) k.setMaxBounds(k.options.maxBounds)
-    bild.current = { ...bild.current, vald, ritat: vald === null && !andar ? 0 : 1, dag: 0 }
+    bild.current = { ...bild.current, vald, ritat: vald === null && !andar && !avLeden ? 0 : 1, dag: 0 }
     rita()
   })
   /** Leden ritas från start till mål första gången kartan syns, i takt med höjdkurvan. */
@@ -418,7 +422,7 @@ export function Etappkartvy({
         if (!post.isIntersecting) return
         syns.disconnect()
         // Har man hunnit välja en dag ritas den redan.
-        if (kor.current === 0 && !arLeden()) ritaFram()
+        if (kor.current === 0 && !stilla()) ritaFram()
       },
       { threshold: 0.35 },
     )
@@ -588,7 +592,7 @@ export function Etappkartvy({
         })
         .addTo(grupp)
       const el = m.getElement()!
-      if (!andar) el.setAttribute('aria-label', dag === 0 ? `Start${text ? ` i ${text}` : ''}. Visa dag ${linjer[0].dag.dag}` : `Visa dag ${perioder(dagar)}${text ? `, till ${text}` : ''}`)
+      if (!andar) el.setAttribute('aria-label', dag === 0 ? `Start${text ? ` i ${text}` : ''}. Visa ${avLeden ? 'etapp' : 'dag'} ${linjer[0].dag.dag}` : `Visa ${avLeden ? 'etapp' : 'dag'} ${perioder(dagar)}${text ? `, till ${text}` : ''}`)
       return { dag, dagar, el, punkt }
     })
     placeraOm()
@@ -597,7 +601,7 @@ export function Etappkartvy({
       grupp.remove()
       markor.current = []
     }
-  }, [linjer, namn, start, andar])
+  }, [linjer, namn, start, andar, avLeden])
 
   // Stugorna man kan byta till.
   useEffect(() => {
@@ -677,7 +681,7 @@ export function Etappkartvy({
         inert={!harTillbaka}
         className={cn('absolute top-3 left-3 z-[1000] border-transparent bg-card font-semibold shadow-soft transition-all duration-300 motion-reduce:transition-none', !harTillbaka && 'pointer-events-none -translate-y-3 opacity-0')}
       >
-        {andar ? 'Hela leden' : 'Hela turen'}
+        {andar || avLeden ? 'Hela leden' : 'Hela turen'}
       </Button>
       {!liten && (
           <IkonKnapp

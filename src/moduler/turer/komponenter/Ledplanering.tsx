@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ArrowUpDown, Building2, ChevronRight, Flag, House, Info, Minus, Plus, Ship, Tent, TentTree } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router'
 import { Laddar, Skelett } from '@/components/app/Laddar'
@@ -15,10 +15,12 @@ import { datumText } from '@/lib/datum'
 import { uppraknade } from '@/lib/texter'
 import type { Etapp, Tur } from '@/lib/typer'
 import { cn } from '@/lib/utils'
+import { hamtaLedetapper } from '@/moduler/turer/hookar/hamtaKartlager'
 import { useDagvarning } from '@/moduler/turer/hookar/useDagarIPlanen'
 import { hamtaEtapper, sparaEtapper, sparaTurdagar } from '@/moduler/turer/hookar/useEtapper'
 import { useLedplan } from '@/moduler/turer/hookar/useLedplan'
 import { kmText } from '@/moduler/turer/logik/etapper'
+import { dagarForHela, natterUrEtapper, utanSovplats, vanligSovval, type Ledetapper } from '@/moduler/turer/logik/ledetapper'
 import type { Omrade } from '@/moduler/turer/logik/ledfakta'
 import {
   bytNatt,
@@ -65,10 +67,11 @@ interface Props {
  */
 export function Ledplanering({ led, onStang, onKarta, ...props }: Props & { led: string; onStang: () => void; onKarta: () => void }) {
   const { lage, forsokIgen } = useLedplan(led)
-  if (lage?.lage === 'klar') return <Planen key={led} plan={lage.plan} onStang={onStang} {...props} />
+  const egna = useLedetapper(led)
+  if (lage?.lage === 'klar' && egna !== undefined) return <Planen key={led} plan={lage.plan} ledens={egna} onStang={onStang} {...props} />
   return (
     <Panel etikett={`Planera efter ${led}`} onStang={onStang} rubrik={<h2 className="text-2xl break-words">{led}</h2>}>
-      {lage?.lage === 'laddar' && (
+      {(lage?.lage === 'laddar' || lage?.lage === 'klar') && (
         <Laddar text="Räknar ut leden" className="space-y-4">
           <Skelett className="h-24 rounded-lg" />
           <Skelett className="h-72 rounded-lg" />
@@ -81,19 +84,39 @@ export function Ledplanering({ led, onStang, onKarta, ...props }: Props & { led:
   )
 }
 
+/** Ledens egna etapper, null när den inte har några och undefined medan de hämtas. */
+function useLedetapper(led: string): Ledetapper | null | undefined {
+  const [svar, setSvar] = useState<{ led: string; etapper: Ledetapper | null } | null>(null)
+  useEffect(() => {
+    let aktuell = true
+    hamtaLedetapper().then(
+      (fil) => aktuell && setSvar({ led, etapper: Object.hasOwn(fil.leder, led) ? fil.leder[led] : null }),
+      () => aktuell && setSvar({ led, etapper: null }),
+    )
+    return () => {
+      aktuell = false
+    }
+  }, [led])
+  return svar?.led === led ? svar.etapper : undefined
+}
+
 /** Förslaget räknas bara om när något av valen ändras: på en lång led är det många ställen att välja mellan. */
 function useForslag(plan: Ledplan, start: Ledstalle, slut: Ledstalle, antal: number, sovval: Sovval) {
   return useMemo(() => foreslaNatter(plan, { start, slut }, antal, sovval), [plan, start, slut, antal, sovval])
 }
 
-function Planen({ plan, tur, etapper, onSparad, onAndrad, onStang }: Props & { plan: Ledplan; onStang: () => void }) {
+function Planen({ plan, ledens, tur, etapper, onSparad, onAndrad, onStang }: Props & { plan: Ledplan; ledens: Ledetapper | null; onStang: () => void }) {
   const stallen = useMemo(() => startstallen(plan), [plan])
   const [{ start, slut }, setStracka] = useState(() => helaLeden(plan, tur.startpunkt))
   // En runda går man ett varv, åt det håll slutet ligger.
   const riktning = slut.pos >= start.pos ? 1 : -1
   const slutval = useMemo(() => slutstallen(plan, start, riktning), [plan, start, riktning])
   const runt = !!plan.varv && slut.ort === start.ort
-  const [sovval, setSovval] = useState<Sovval>('stuga')
+  const [sovval, setSovval] = useState<Sovval>(() => vanligSovval(plan))
+  // Ledens egna etapper gäller tills man väljer något annat, om turen har lika många dagar eller inga.
+  const [egetVal, setEgetVal] = useState(false)
+  const ledensNatter = useMemo(() => natterUrEtapper(plan, { start, slut }, ledens), [plan, start, slut, ledens])
+  const efterLeden = !egetVal && !!ledensNatter && (tur.dagar === null || tur.dagar === ledensNatter.length + 1)
   const [egetAntal, setEgetAntal] = useState<number | null>(null)
   // Nätterna man har bytt själv. Tomt tills dess, och igen när något av valen ovanför ändras.
   const [egna, setEgna] = useState<Ledstalle[] | null>(null)
@@ -106,9 +129,9 @@ function Planen({ plan, tur, etapper, onSparad, onAndrad, onStang }: Props & { p
 
   const stracka: Stracka = { start, slut }
   const km = strackKm(stracka)
-  const antal = egetAntal ?? forvaldaDagar(km, tur.dagar)
+  const antal = egetAntal ?? (efterLeden ? ledensNatter.length + 1 : tur.dagar === null && km >= plan.gangKm(plan.varv ?? plan.slut) - 0.1 ? dagarForHela(plan.led, km) : forvaldaDagar(km, tur.dagar))
   const forslag = useForslag(plan, start, slut, antal, sovval)
-  const natter = egna ?? forslag
+  const natter = egna ?? (efterLeden ? ledensNatter : forslag)
   const dagar = plandagar(plan, stracka, natter)
   const gar = km >= 1
   const matvarning = useDagvarning(tur, tur.dagar !== null && dagar.length < tur.dagar, { dagar: dagar.length, reservdagar: tur.reservdagar })
@@ -118,6 +141,13 @@ function Planen({ plan, tur, etapper, onSparad, onAndrad, onStang }: Props & { p
     setEgna(null)
     setFragar(false)
     setFel(false)
+  }
+
+  function andraAntalet(dagar: number | null) {
+    andra(() => {
+      setEgetAntal(dagar)
+      setEgetVal(true)
+    })
   }
 
   const nattIndex = Number(natt.id) - 1
@@ -199,7 +229,7 @@ function Planen({ plan, tur, etapper, onSparad, onAndrad, onStang }: Props & { p
                 onBehall={() => {
                   // Färre dagar än turen: resten av turens dagar lämnas som de är. Fler: leden delas på turens dagar.
                   if (!andraAntal || dagar.length < (tur.dagar ?? 0)) return spara(tur.dagar === null)
-                  andra(() => setEgetAntal(tur.dagar))
+                  andraAntalet(tur.dagar)
                 }}
                 onAvbryt={() => setFragar(false)}
               />
@@ -249,7 +279,10 @@ function Planen({ plan, tur, etapper, onSparad, onAndrad, onStang }: Props & { p
                   { varde: 'blandat', namn: 'Blandat' },
                 ]}
                 vald={sovval}
-                onValj={(v) => andra(() => setSovval(v))}
+                onValj={(v) => andra(() => {
+                    setSovval(v)
+                    setEgetVal(true)
+                  })}
               />
             </div>
             <div className="flex items-center justify-between gap-3">
@@ -258,20 +291,21 @@ function Planen({ plan, tur, etapper, onSparad, onAndrad, onStang }: Props & { p
                 <p className="text-sm text-muted-foreground">I snitt {kmText(Math.round(km / dagar.length))} om dagen</p>
               </div>
               <div role="group" aria-label="Vandringsdagar" className="flex items-center gap-1">
-                <Button variant="outline" size="ikon" aria-label="En dag färre" disabled={antal <= 1} onClick={() => andra(() => setEgetAntal(antal - 1))}>
+                <Button variant="outline" size="ikon" aria-label="En dag färre" disabled={antal <= 1} onClick={() => andraAntalet(antal - 1)}>
                   <Minus className="size-4" aria-hidden />
                 </Button>
                 <span aria-live="polite" className="min-w-9 text-center font-semibold tabular-nums">
                   {dagar.length}
                 </span>
-                <Button variant="outline" size="ikon" aria-label="En dag till" disabled={antal >= MAX_DAGAR || natter.length < antal - 1} onClick={() => andra(() => setEgetAntal(antal + 1))}>
+                <Button variant="outline" size="ikon" aria-label="En dag till" disabled={antal >= MAX_DAGAR || natter.length < antal - 1} onClick={() => andraAntalet(antal + 1)}>
                   <Plus className="size-4" aria-hidden />
                 </Button>
               </div>
             </div>
             <section className="space-y-2">
               <h3 className="text-lg">Dag för dag</h3>
-              <p className="text-sm text-muted-foreground">Tryck på en dag för att byta sovplats.</p>
+              <p className="text-sm text-muted-foreground">{efterLeden && !egna ? 'Dagarna följer ledens egna etapper. ' : ''}Tryck på en dag för att byta sovplats.</p>
+              {natter.some(utanSovplats) && <p className="text-sm text-muted-foreground">Där det bara står en ort hittar vi ingen sovplats på kartan.</p>}
               <ol className={listram}>
                 {dagar.map((d, i) => (
                   <li key={d.dag}>

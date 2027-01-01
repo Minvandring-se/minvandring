@@ -1,23 +1,32 @@
 import { useEffect, useState } from 'react'
-import { hamtaLeder, hamtaRuta } from '@/moduler/turer/hookar/hamtaKartlager'
+import { hamtaLedetapper, hamtaLeder, hamtaRuta } from '@/moduler/turer/hookar/hamtaKartlager'
 import { hamtaLedplan } from '@/moduler/turer/hookar/useLedplan'
 import { delarAvLed } from '@/moduler/turer/logik/kartlager'
+import { etapplista, type Etapplista } from '@/moduler/turer/logik/ledetapper'
 import { kartaUrDelar, kartaUrPlan, type Ledkarta } from '@/moduler/turer/logik/ledkarta'
 
+export interface ValdLedkarta extends Ledkarta {
+  etapper: Etapplista | null
+}
+
 /** null när ingen led heter så. */
-async function hamta(led: string): Promise<Ledkarta | null> {
-  const svar = await hamtaLedplan(led)
-  if (svar.lage === 'klar') return kartaUrPlan(svar.plan)
+async function hamta(led: string): Promise<ValdLedkarta | null> {
+  // Går etapperna inte att hämta visas vårt förslag.
+  const [svar, fil] = await Promise.all([hamtaLedplan(led), hamtaLedetapper().catch(() => null)])
+  if (svar.lage === 'klar') {
+    const karta = kartaUrPlan(svar.plan)
+    return { ...karta, etapper: etapplista(led, svar.plan, fil, svar.plan.varv ? [] : karta.andar.map((a) => a.text)) }
+  }
   const post = (await hamtaLeder()).find((l) => l.namn === led)
   if (!post) return null
   const filer = await Promise.all(post.rutor.map(hamtaRuta))
-  return kartaUrDelar(filer.flatMap((f) => delarAvLed(f, led)))
+  return { ...kartaUrDelar(filer.flatMap((f) => delarAvLed(f, led))), etapper: etapplista(led, null, fil) }
 }
 
 /** Hela leden på kartan, också de som har flera vägar. */
-export function useLedkarta(led: string): { karta: Ledkarta | null; lage: 'laddar' | 'klar' | 'fel'; forsokIgen: () => void } {
+export function useLedkarta(led: string): { karta: ValdLedkarta | null; lage: 'laddar' | 'klar' | 'fel'; forsokIgen: () => void } {
   const [forsok, setForsok] = useState(0)
-  const [svar, setSvar] = useState<{ led: string; forsok: number; karta: Ledkarta | null; fel?: true } | null>(null)
+  const [svar, setSvar] = useState<{ led: string; forsok: number; karta: ValdLedkarta | null; fel?: true } | null>(null)
   useEffect(() => {
     let aktuell = true
     hamta(led).then(
