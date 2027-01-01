@@ -60,11 +60,11 @@ export function ReceptISkafferiet({ koppling, namn }: { koppling: Receptkoppling
               egnaRecept={[]}
               katalogrecept={[]}
               forval={{ namn, nyckel: kopplingsnyckel({ recept_id: null, receptkatalog_id: null, ...koppling }) }}
-              onSpara={async (n, befintlig, portioner, bastFore, k) => {
+              onSpara={async (n, portioner, bastFore, k) => {
                 // Receptvalet visas inte här, så kopplingen är alltid receptet man står på.
-                const ok = await laggRattISkafferi(n, befintlig, portioner, bastFore, k ?? koppling)
-                if (ok) await laddaOm()
-                return ok
+                const ny = await laggRattISkafferi(n, skafferi.ratter, portioner, bastFore, k ?? koppling)
+                if (ny) await laddaOm()
+                return ny
               }}
               onKlar={() => setOppen(false)}
             />

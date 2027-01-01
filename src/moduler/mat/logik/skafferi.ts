@@ -27,7 +27,14 @@ export function bastForeStatus(bastFore: string | null, idag: string): Bastfore 
 
 /** Hur många av varje påse man har hemma, med påsens id som nyckel. Påsar vars datum har passerat räknas inte. */
 export function hemma(rader: readonly Skafferirad[], idag: string): Map<string, number> {
-  return new Map(rader.filter((r) => bastForeStatus(r.bast_fore, idag) !== 'passerat').map((r) => [r.matprodukt_id, r.antal]))
+  return antalPerPase(rader.filter((r) => bastForeStatus(r.bast_fore, idag) !== 'passerat'))
+}
+
+/** Hur många av varje påse man har, med alla datum ihop. Samma påse med olika bäst före är egna rader. */
+export function antalPerPase(rader: readonly Pick<Skafferirad, 'matprodukt_id' | 'antal'>[]): Map<string, number> {
+  const ut = new Map<string, number>()
+  for (const r of rader) ut.set(r.matprodukt_id, (ut.get(r.matprodukt_id) ?? 0) + r.antal)
+  return ut
 }
 
 /** Texten i inköpslistan för en påse man själv ansvarar för. null när man inte har någon hemma. */
@@ -182,13 +189,15 @@ export function taPaseSjalvPaDagar(antalDagar: number, ledigt: number, portioner
 // ─── Lägga i skafferiet och bäst före som månad och år ─────────────────────────
 
 
+/** Så många år bakåt man kan välja för bäst före: torkad mat hålls ofta längre än datumet, och gamla påsar finns kvar. */
+export const AR_BAKAT = 5
 /** Så många år framåt man kan välja för bäst före, räknat från i år. */
 export const AR_FRAMAT = 15
 
-/** Åren man kan välja för bäst före: från i år till och med 15 år framåt. */
+/** Åren man kan välja för bäst före: från 5 år bakåt till och med 15 år framåt. */
 export function tillatnaAr(idag: string): number[] {
   const ar = Number(idag.slice(0, 4))
-  return Array.from({ length: AR_FRAMAT + 1 }, (_, i) => ar + i)
+  return Array.from({ length: AR_BAKAT + AR_FRAMAT + 1 }, (_, i) => ar - AR_BAKAT + i)
 }
 
 /** Sista dagen i en månad som ÅÅÅÅ-MM-DD. Månaden räknas från 1. */
@@ -213,8 +222,8 @@ export function valFranDatum(datum: string | null): { manad: string; ar: string 
 export type Bastforeval = { ok: true; datum: string | null } | { ok: false; fel: string }
 
 /**
- * Bäst före ur väljarna för månad och år. Båda tomma: inget datum. Dagen blir den sista i månaden. Bara år från i år
- * till och med 15 år framåt går att spara.
+ * Bäst före ur väljarna för månad och år. Båda tomma: inget datum. Dagen blir den sista i månaden. Bara
+ * åren i tillatnaAr går att spara.
  */
 export function tolkaBastFore(manad: string, ar: string, idag: string): Bastforeval {
   if (manad === '' && ar === '') return { ok: true, datum: null }
@@ -232,16 +241,13 @@ export function nyttAntal(hemma: number, tillagt: number): number {
   return Math.min(MAX_ANTAL, Math.max(1, hemma + tillagt))
 }
 
-/** Det tidigaste av två bäst före-datum. Saknas det ena gäller det andra. */
-export function tidigasteDatum(a: string | null, b: string | null): string | null {
-  if (!a) return b
-  if (!b) return a
-  return a < b ? a : b
-}
-
-/** Den korta bekräftelsen efter att påsar lagts i skafferiet: "Nu har du 3 hemma, bäst före mars 2027." */
-export function skafferibesked(antal: number, bastFore: string | null): string {
-  return `Nu har du ${antal} hemma${bastFore ? `, bäst före ${manadOchAr(bastFore)}` : ''}.`
+/**
+ * Den korta bekräftelsen efter att något lagts i skafferiet: "Nu har du 3 hemma, bäst före mars 2027." Har en del ett annat
+ * datum står hur många som har det man valde: "Nu har du 3 hemma, 2 med bäst före juni 2027." text är antalet som ord.
+ */
+export function skafferibesked(totalt: number, medDatum: number, bastFore: string | null, text: (antal: number) => string = String): string {
+  if (!bastFore) return `Nu har du ${text(totalt)} hemma${medDatum < totalt ? `, ${medDatum} utan datum` : ''}.`
+  return `Nu har du ${text(totalt)} hemma, ${medDatum < totalt ? `${medDatum} med ` : ''}bäst före ${manadOchAr(bastFore)}.`
 }
 
 /** Datumet som bäst före jämförs med för en tur: turens första dag, eller i dag när turen saknar datum. */
@@ -274,6 +280,11 @@ export function utgangPerPase(rader: readonly Pick<Skafferirad, 'matprodukt_id' 
     else if (garUtFore(bastFore, jamforDatum(avresa, idag))) ut.set(id, 'fore_turen')
   }
   return ut
+}
+
+/** Det senaste bäst före bland påsarna. null när någon saknar datum, eller när det inte finns några. */
+export function senasteDatum(rader: readonly Pick<Skafferirad, 'bast_fore'>[]): string | null {
+  return rader.some((r) => r.bast_fore === null) ? null : rader.reduce<string | null>((s, r) => (s === null || r.bast_fore! > s ? r.bast_fore : s), null)
 }
 
 export type Skafferistatus = 'gatt_ut' | 'snart'

@@ -3,11 +3,12 @@ import { useState } from 'react'
 import { BastForeVal } from '@/moduler/mat/komponenter/BastForeVal'
 import { Button } from '@/components/ui/button'
 import { MAX_ANTAL, skafferibesked, tolkaBastFore } from '@/moduler/mat/logik/skafferi'
+import type { Tillagt } from '@/moduler/mat/hookar/useSkafferi'
 import { lokaltDatum } from '@/moduler/turer'
 
 /**
  * Formuläret för att lägga påsar i skafferiet: antal med minus och plus (1–999, förvalt 1), bäst före som månad och år,
- * och Spara och Avbryt. Finns påsen redan hemma står hur många, och antalet läggs till. Efter sparandet visas en kort
+ * och Spara och Avbryt. Finns påsen redan hemma med samma datum läggs antalet till, annars blir det en egen rad. Efter sparandet visas en kort
  * bekräftelse, till exempel "Nu har du 3 hemma, bäst före mars 2027."
  */
 export function LaggISkafferi({
@@ -18,10 +19,10 @@ export function LaggISkafferi({
 }: {
   /** Påsens namn, för etiketterna till skärmläsare. */
   namn: string
-  /** Hur många man har hemma nu. */
+  /** Hur många man har hemma nu, med alla datum ihop. */
   hemma: number
-  /** Sparar och svarar med raden som den blev, eller null när det inte gick. */
-  onSpara: (antal: number, bastFore: string | null) => Promise<{ antal: number; bast_fore: string | null } | null>
+  /** Sparar och svarar med vad man har hemma efteråt, eller null när det inte gick. */
+  onSpara: (antal: number, bastFore: string | null) => Promise<Tillagt | null>
   /** Stänger formuläret: efter Avbryt, eller efter att bekräftelsen har visats och man trycker Klar. */
   onKlar: () => void
 }) {
@@ -40,9 +41,9 @@ export function LaggISkafferi({
     setDatumfel(null)
     setFel(false)
     setSparar(true)
-    const rad = await onSpara(antal, datum.datum)
+    const ny = await onSpara(antal, datum.datum)
     setSparar(false)
-    if (rad) setBesked(skafferibesked(rad.antal, rad.bast_fore))
+    if (ny) setBesked(skafferibesked(ny.totalt, ny.medDatum, ny.bastFore))
     else setFel(true)
   }
 
@@ -61,7 +62,7 @@ export function LaggISkafferi({
 
   return (
     <div className="space-y-3 rounded-ruta border border-border bg-card p-3">
-      {hemma > 0 && <p className="text-sm text-muted-foreground">Du har {hemma} hemma. Antalet läggs till och det tidigaste bäst före gäller.</p>}
+      {hemma > 0 && <p className="text-sm text-muted-foreground">Du har {hemma} hemma. Påsar med ett annat bäst före får en egen rad.</p>}
       <div className="space-y-1">
         <p className="text-sm font-medium">
           Antal

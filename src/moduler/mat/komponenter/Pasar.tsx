@@ -12,6 +12,7 @@ import { SokFalt } from '@/components/ui/sokfalt'
 import { useMatkatalog } from '@/moduler/mat/hookar/useMatplan'
 import { egnaBehov, filterForGruppen, passarFilter, TOMT_FILTER, varningar, type Behov, type Kostfilter } from '@/moduler/mat/logik/kost'
 import { filterknappText, formateraKcal, kcalPer100g, namnUnder, PASAR_TILL, pasdetaljer, paseMatchar, pasnamn, svensktNamn } from '@/moduler/mat/logik/mat'
+import type { Tillagt } from '@/moduler/mat/hookar/useSkafferi'
 import { bokadText, skafferietForst, type Utgang } from '@/moduler/mat/logik/skafferi'
 import type { Maltid, Matprodukt } from '@/lib/typer'
 import { formateraVikt } from '@/lib/viktformat'
@@ -34,8 +35,8 @@ export interface EgetSkafferi {
   utgang?: ReadonlyMap<string, Utgang>
 }
 
-/** Lägger påsar i ens skafferi och svarar med raden som den blev, eller null när det inte gick. */
-export type LaggISkafferiFn = (pase: Matprodukt, antal: number, bastFore: string | null) => Promise<{ antal: number; bast_fore: string | null } | null>
+/** Lägger påsar i ens skafferi och svarar med vad man har hemma efteråt, eller null när det inte gick. */
+export type LaggISkafferiFn = (pase: Matprodukt, antal: number, bastFore: string | null) => Promise<Tillagt | null>
 
 
 /**

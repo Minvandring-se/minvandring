@@ -13,7 +13,7 @@ import { Valchips } from '@/components/ui/valchips'
 import { AVDELNINGAR, avdelningFor } from '@/moduler/mat/logik/handla'
 import { platsText, type Barrad } from '@/moduler/mat/logik/mat'
 import { avdelningsgrupper, delaKlara, hemifranText, inkopsraknare, kopradtext, type Handlarad, type Onodigt } from '@/moduler/mat/logik/handlingslista'
-import { bokadText, hemma, jamforDatum, ledigaHemma, manadOchAr, utgangPerPase } from '@/moduler/mat/logik/skafferi'
+import { bokadText, hemma, jamforDatum, ledigaHemma, manadOchAr, senasteDatum, utgangPerPase } from '@/moduler/mat/logik/skafferi'
 import { lokaltDatum } from '@/moduler/turer'
 import type { Skafferirad } from '@/lib/typer'
 import { Button } from '@/components/ui/button'
@@ -107,12 +107,13 @@ export function Inkopslista({
   /** Det ens eget skafferi säger om en påse man själv köper: hur många man har hemma, bokade och bäst före. */
   const skafferiFor = (r: Handlarad): Skafferiinfo | null => {
     if (r.typ !== 'pase' || !r.matproduktId || !mittDeltagareId || r.kopare !== mittDeltagareId) return null
-    const rad = skafferi.find((s) => s.matprodukt_id === r.matproduktId)
+    // Med flera datum hemma gäller det senaste, som i utgangPerPase.
+    const bastFore = senasteDatum(skafferi.filter((s) => s.matprodukt_id === r.matproduktId))
     const utgang = utgangen.get(r.matproduktId)
     return {
       hemma: iSkafferiet.get(r.matproduktId) ?? 0,
       bokat: bokadText(bokade.get(r.matproduktId) ?? 0),
-      bastFore: rad?.bast_fore && utgang ? `${utgang === 'gatt_ut' ? 'Har gått ut' : 'Går ut före turen'} (bäst före ${manadOchAr(rad.bast_fore)})` : null,
+      bastFore: bastFore && utgang ? `${utgang === 'gatt_ut' ? 'Har gått ut' : 'Går ut före turen'} (bäst före ${manadOchAr(bastFore)})` : null,
     }
   }
 
