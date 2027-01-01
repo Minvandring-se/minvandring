@@ -27,7 +27,6 @@ export interface Hittaval {
 
 export interface Hittaled extends Ledforslag {
   runda?: true
-  varv?: true
   lan: string[]
 }
 
