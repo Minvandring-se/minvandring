@@ -34,7 +34,8 @@ Turen själv: Mina turer, att skapa en tur, turens ram med flikarna, översikten
 - `komponenter/DelaDag.tsx` och `hookar/useDelaDag.ts`, med `delningar` i `logik/bytstuga.ts` och `delaDag` i `logik/dagval.ts`: dela en lång dag vid en stuga på vägen.
 - `logik/utanforled.ts`, `hookar/useUtanforLed.ts` och `komponenter/UtanforLed.tsx`: varningen när en ritad dag går utanför de markerade lederna.
 - `logik/utanledfakta.ts`: fakta med källa om stugor nära varandra där leden saknas på kartan, och vägarna vid Tarfala som aldrig föreslås.
-- `logik/hojdrutor.ts` och `hookar/hamtaHojdrutor.ts`: höjderna för ritade dagar och GPX.
+- `logik/hojdrutor.ts` och `hookar/hamtaHojdrutor.ts`: höjderna för ritade dagar och GPX, och för terrängkartan nära (`public/hojd`).
+- `hookar/terrangko.ts`, `terrang.worker.ts` och `raknaTerrang.ts`: räknar terrängkartans rutor i bakgrunden, så att kartan inte hackar.
 - `komponenter/ValdLed.tsx`, med `hookar/useLedkarta.ts` och `logik/ledkarta.ts`: leden man har valt i Ny tur på kartan (`Etappkartvy` med `andar`), med längd, dagar och texten ur `ledtexter`. En led med flera vägar visas som den ligger i kartan, utan ändar.
 - `komponenter/VarSok.tsx` och `FranTill.tsx`, med `logik/strackor.ts` och `hookar/useLedstallen.ts`: Var ska ni gå?, där man söker en led eller väljer Från och Till (`public/osm/ledstallen.json`), och delen i adressen. `Strackval.tsx` är Från och Till i Planera efter leden. `Forslagsfalt.tsx` är textfältet med förslag, som också `Platsfalt` bygger på.
 - `komponenter/Ledetapper.tsx`, med `logik/ledetapper.ts`: den valda ledens etapper med ställena att sova på, eller vårt förslag. `logik/etappimport.ts` används bara av `npm run etapper`.
