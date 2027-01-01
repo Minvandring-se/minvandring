@@ -1,7 +1,7 @@
-import { X } from 'lucide-react'
+import { Plus, X } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { useLocation } from 'react-router'
-import { Jamforvy } from '@/moduler/jamfor/komponenter/Jamforvy'
+import { Jamforvy, LISTKNAPP } from '@/moduler/jamfor/komponenter/Jamforvy'
 import { Sortikon } from '@/moduler/jamfor/komponenter/Sortikon'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils'
 
 /**
  * Jämförelselisten: fast längst ner i mobil, ovanför menyn, och nere till höger på dator. Den visar de valda sakerna med
- * ett kryss på var och en, en tom plats tills två är valda och knappen Jämför. Den syns i Utrustningskatalogen, Mitt
+ * ett kryss på var och en, Välj en till tills två är valda och knappen Jämför. Den syns i Utrustningskatalogen, Mitt
  * förråd och Matkatalogen, och valet följer med mellan dem. Här finns också frågan om vilken som ska ersättas när man
  * väljer en tredje, och själva jämförelsen, som står i adressen (?jamfor=1) så att bakåtknappen stänger den.
  */
@@ -23,7 +23,12 @@ export function Jamforlist({ dold = false }: { dold?: boolean }) {
   const visa = j.saker.length > 0 && !dold
   const { pathname, search } = useLocation()
   const list = useRef<HTMLElement>(null)
-  const { meddelande, rensaMeddelande } = j
+  const { meddelande, rensaMeddelande, finnsLista } = j
+
+  useEffect(() => {
+    finnsLista(true)
+    return () => finnsLista(false)
+  }, [finnsLista])
 
   // Meddelandet gäller det man just tryckte på. Det försvinner när man byter sida eller trycker någon annanstans, så
   // att det inte står kvar och talar om tält medan man tittar på kläder.
@@ -76,8 +81,17 @@ export function Jamforlist({ dold = false }: { dold?: boolean }) {
                     </button>
                   </li>
                 ) : (
-                  <li key={`tom-${i}`} className="flex min-h-14 items-center rounded-ruta border border-dashed border-muted-foreground/40 px-3 text-sm text-muted-foreground">
-                    Välj en till att jämföra med
+                  <li key={`tom-${i}`}>
+                    <button
+                      id={LISTKNAPP}
+                      type="button"
+                      aria-haspopup="dialog"
+                      onClick={() => detalj.oppna('1')}
+                      className="flex min-h-14 w-full cursor-pointer items-center gap-2 rounded-ruta border border-dashed border-muted-foreground/40 px-3 text-left text-sm font-medium text-primary transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    >
+                      <Plus className="size-4 shrink-0" aria-hidden />
+                      Välj en till
+                    </button>
                   </li>
                 ),
               )}
@@ -86,7 +100,7 @@ export function Jamforlist({ dold = false }: { dold?: boolean }) {
               {j.meddelande ?? `${j.saker.length} av ${MAX_JAMFOR} valda att jämföra.`}
             </p>
             {j.saker.length === MAX_JAMFOR && (
-              <Button className="w-full" aria-haspopup="dialog" onClick={() => detalj.oppna('1')}>
+              <Button id={LISTKNAPP} className="w-full" aria-haspopup="dialog" onClick={() => detalj.oppna('1')}>
                 Jämför
               </Button>
             )}

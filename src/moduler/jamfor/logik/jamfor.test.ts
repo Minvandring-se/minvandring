@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bastaKolumn, egnaVikter, ersatt, INTE_ANGETT, lasVal, laggTill, livsmedelTillSak, naringsjamforelse, paseTillSak, pasrader, produktrader, produktTillSak, sammaSort, taBort, varaTillSak, type Jamforsak } from './jamfor'
+import { bastaKolumn, borjaMed, egnaAvSorten, egnaVikter, ersatt, INTE_ANGETT, lasVal, laggTill, livsmedelTillSak, naringsjamforelse, paseTillSak, pasrader, produktrader, produktTillSak, sammaSort, taBort, varaTillSak, type Jamforsak } from './jamfor'
 import type { Katalogprodukt, Matprodukt } from '@/lib/typer'
 
 const produkt = (id: string, andra: Partial<Katalogprodukt> = {}): Katalogprodukt => ({
@@ -96,6 +96,35 @@ describe('ett tredje val', () => {
 
   it('tar bort en sak', () => {
     expect(taBort([talt('a'), talt('b')], 'a').map((s) => s.id)).toEqual(['b'])
+  })
+})
+
+describe('borjaMed (Jämför i en saks vy)', () => {
+  const kok: Jamforsak = { id: 'k', namn: 'Brännare', sort: { typ: 'produkt', kategori: 'kok', underkategori: 'brannare' } }
+
+  it('börjar med saken, och lägger till den när en av samma sort redan är vald', () => {
+    expect(borjaMed([], talt('a'))).toEqual([talt('a')])
+    expect(borjaMed([talt('a')], talt('b'))).toEqual([talt('a'), talt('b')])
+  })
+  it('behåller valet när saken redan är med', () => {
+    expect(borjaMed([talt('a'), talt('b')], talt('b'))).toEqual([talt('a'), talt('b')])
+  })
+  it('börjar om med saken när det valda är av en annan sort eller två redan är valda', () => {
+    expect(borjaMed([talt('a')], kok)).toEqual([kok])
+    expect(borjaMed([talt('a'), talt('b')], talt('c'))).toEqual([talt('c')])
+  })
+})
+
+describe('egnaAvSorten', () => {
+  const sort = talt('a').sort
+  const rad = (id: string, vikt_g: number | null = 1500, andra: Partial<Katalogprodukt> = {}) => ({ vikt_g, produkter: produkt(id, andra) })
+
+  it('visar ens egna av samma sort, utan de valda, varje produkt en gång och i bokstavsordning', () => {
+    const rader = [rad('c'), rad('b', 1400), rad('b', 1600), rad('a'), rad('k', 80, { kategori: 'kok', underkategori: 'brannare' }), { vikt_g: 200, produkter: null }]
+    expect(egnaAvSorten(rader, sort, ['a'], '').map((e) => [e.produkt.id, e.vikt_g])).toEqual([['b', 1400], ['c', 1500]])
+  })
+  it('följer sökningen på märke och modell', () => {
+    expect(egnaAvSorten([rad('b'), rad('c')], sort, [], 'hilleberg c').map((e) => e.produkt.id)).toEqual(['c'])
   })
 })
 
