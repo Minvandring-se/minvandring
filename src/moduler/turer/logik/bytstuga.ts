@@ -1,12 +1,14 @@
 // Ändra en planerad tur i etappvyn: byta stugan där en dag slutar, med vägen dit och vidare, och vända hela turen.
 // Rena funktioner utan karta och databas.
 import { arPlanerad, kmFran, MAX_KM, MAX_NOTERING, MAX_TEXT, stannarKvar, type Etappdag } from '@/moduler/turer/logik/etapper'
-import { avstandKm, type Dagslinje, type Punkt } from '@/moduler/turer/logik/karta'
+import { avstandKm, kmForLinje, type Dagslinje, type Punkt } from '@/moduler/turer/logik/karta'
 import { avstandFran, platsMedNamn, platsVid, vagMellan, type Nat, type Natplats, type Vag } from '@/moduler/turer/logik/lednat'
 import type { Etapp, Tur } from '@/lib/typer'
 
 /** Så långt går man högst på en dag när man letar efter en annan stuga. */
 export const MAX_DAG_KM = 35
+/** Så långt bort, fågelvägen, får en stuga ligga som ingen led går till. */
+const MAX_UTAN_LED_KM = 20
 
 /** En rad att spara. Alla rader i samma sparning har alla fält, eftersom databasen annars tömmer dem som saknas. */
 export type Bytesrad = Pick<Etapp, 'dag' | 'fran' | 'till' | 'natt' | 'boende' | 'bokad' | 'notering' | 'linje' | 'led'> & { km: number | null }
@@ -18,6 +20,8 @@ export interface Stugval {
   vag: Vag
   /** Nästa dag om man väljer stugan. null när ingen led går dit, och utelämnad när det inte finns någon nästa dag. */
   nasta?: Vag | null
+  /** Ingen led går dit på en dag. vag är då bara fågelvägen, och dagen måste ritas för hand. */
+  utanLed?: true
 }
 
 export interface Bytesval {
@@ -70,12 +74,17 @@ export function bytesval(nat: Nat, dagar: readonly Etappdag[], linjer: readonly 
   const val = nat.platser
     .filter((p) => p !== fran && p !== nu && p.ort !== nu.ort && avstandKm(p.punkt, fran.punkt) <= MAX_DAG_KM)
     .flatMap((plats): Stugval[] => {
-      const vag = vagMellan(nat, fran, plats, avFran)
-      if (!vag || vag.langd < 1 || vag.langd > MAX_DAG_KM) return []
+      const led = vagMellan(nat, fran, plats, avFran)
+      if (led && led.langd < 1) return []
+      const utanLed = !led || led.langd > MAX_DAG_KM
+      const rakt = avstandKm(fran.punkt, plats.punkt)
+      if (utanLed && (plats.sort !== 'stuga' || rakt < 1 || rakt > MAX_UTAN_LED_KM)) return []
+      const vag: Vag = utanLed ? { linje: [fran.punkt, plats.punkt], km: [0, rakt], langd: rakt, profil: null, leder: [], hinder: [], texter: [] } : led
       const id = plats.punkt.join()
-      if (!efter) return [{ id, plats, vag }]
+      const mark = utanLed ? { utanLed } : {}
+      if (!efter) return [{ id, plats, vag, ...mark }]
       // Är det nästa dags mål man väljer finns det inget kvar att gå den dagen.
-      return [{ id, plats, vag, nasta: nasta && plats !== nasta ? vand(vagMellan(nat, nasta, plats, avNasta!)) : null }]
+      return [{ id, plats, vag, ...mark, nasta: nasta && plats !== nasta ? vand(vagMellan(nat, nasta, plats, avNasta!)) : null }]
     })
     .sort((a, b) => avstandKm(a.plats.punkt, nu.punkt) - avstandKm(b.plats.punkt, nu.punkt))
   return { fran, nu, nasta, val }
@@ -131,6 +140,18 @@ function vand(vag: Vag | null): Vag | null {
     profil: vag.profil && { ...vag.profil, hojder: vag.profil.hojder.toReversed(), upp: vag.profil.ner, ner: vag.profil.upp },
     texter: vag.texter.toReversed().map((t) => ({ ...t, fran: t.till, till: t.fran })),
   }
+}
+
+/** Km fågelvägen när leden går en lång omväg, annars null. */
+export function omvag({ linje, langd }: Vag): number | null {
+  const rakt = avstandKm(linje[0], linje[linje.length - 1])
+  return langd > 15 && langd > rakt * 2 ? rakt : null
+}
+
+/** Dagarna att spara när man har ritat vägen till stugan själv. */
+export function ritaderader(rader: readonly Bytesrad[], linje: Punkt[]): Bytesrad[] {
+  const km = kmForLinje(linje)
+  return rader.map((r, i) => (i === 0 ? { ...r, km, linje } : r))
 }
 
 export function bytesrad(e: Etapp): Bytesrad {

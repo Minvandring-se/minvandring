@@ -64,6 +64,8 @@ interface Forhand {
   dag: readonly Punkt[]
   nasta: readonly Punkt[] | null
   nastaDag: number | null
+  /** Ingen led går dit, så dagen visas som en streckad linje fågelvägen. */
+  rak: boolean
 }
 
 /**
@@ -218,8 +220,8 @@ export function Etappkartvy({
           [5, led],
         ])
       }
-      drag(forhand.dag, 1, 13, kant)
-      drag(forhand.dag, dag, 8, dagfarg)
+      if (!forhand.rak) drag(forhand.dag, 1, 13, kant)
+      drag(forhand.dag, dag, forhand.rak ? 5 : 8, dagfarg, 1, forhand.rak ? [10, 10] : [])
     } else if (valdLinje) {
       drag(valdLinje.linje, 1, 13, kant)
       drag(valdLinje.linje, dag, 8, dagfarg)

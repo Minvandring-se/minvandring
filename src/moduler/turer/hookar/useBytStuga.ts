@@ -85,7 +85,7 @@ export function useBytStuga(dagar: readonly Etappdag[], linjer: readonly Dagslin
   const traffar = useMemo(() => klar?.val.val.filter((v) => allaOrdFinns(`${v.plats.ort} ${v.plats.namn}`, vy.sok)) ?? [], [klar, vy.sok])
   const synliga = useMemo(() => (vy.alla ? traffar : traffar.slice(0, FORST)), [traffar, vy.alla])
   const vald = klar?.val.val.find((v) => v.id === vy.vald) ?? null
-  const delbar = useMemo(() => (klar && vald && dag !== null ? raknaDelbar(klar, vald, dagar, dag) : null), [klar, vald, dagar, dag])
+  const delbar = useMemo(() => (klar && vald && !vald.utanLed && dag !== null ? raknaDelbar(klar, vald, dagar, dag) : null), [klar, vald, dagar, dag])
   if (dag === null) return null
   return {
     lage: klar ? 'klar' : svar?.dag === dag ? 'fel' : 'laddar',

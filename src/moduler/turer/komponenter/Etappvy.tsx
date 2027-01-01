@@ -9,7 +9,7 @@ import { useDetaljParam } from '@/hooks/useDetaljParam'
 import { useFokusTillbaka } from '@/hooks/useFokusTillbaka'
 import { BytStugaPanel } from '@/moduler/turer/komponenter/BytStugaPanel'
 import { DelaDag } from '@/moduler/turer/komponenter/DelaDag'
-import { UtanforLed } from '@/moduler/turer/komponenter/UtanforLed'
+import { UtanforLed, UtanforLedMarke } from '@/moduler/turer/komponenter/UtanforLed'
 import { SammaVagTillbaka, StannaKvar, TaBortDag, type SparaTurandring } from '@/moduler/turer/komponenter/Vistelse'
 import { Sovruta, type SparaNatt } from '@/moduler/turer/komponenter/Sovruta'
 import { EtappFormular } from '@/moduler/turer/komponenter/EtappFormular'
@@ -35,6 +35,16 @@ import { cn } from '@/lib/utils'
 
 // Leaflet är stort, så kartan laddas för sig.
 const Etappkartvy = lazy(() => import('@/moduler/turer/komponenter/Etappkartvy').then((m) => ({ default: m.Etappkartvy })))
+
+/** En annan stuga än i dag som man ritar vägen till. */
+export interface Ritmal {
+  ort: string
+  /** Stugan man går från och den man går till, så att båda syns på kartan. */
+  fokus: Punkt[]
+  /** Dagarna att spara, utan linjen, och dagarna de räknades från. */
+  rader: Bytesrad[]
+  dagar: readonly Etappdag[]
+}
 
 /** Så länge glider den förra dagen ut innan nästa kommer in, i ms. */
 const UT_MS = 130
@@ -66,7 +76,7 @@ export function Etappvy({
   kanAndra: boolean
   onAndraRutten: () => void
   /** Öppnar kartan där man ritar just den dagen. */
-  onRitaDag: (dag: number) => void
+  onRitaDag: (dag: number, mal?: Ritmal) => void
   onSpara: (dag: number, ...varden: Parameters<ComponentProps<typeof EtappFormular>['onSpara']>) => Promise<string | null>
   onTaBort: (id: string) => Promise<boolean>
   /** Sparar flera dagar på en gång. text är det som går att ångra. Svarar med ett fel att visa, eller null när det gick. */
@@ -127,7 +137,7 @@ export function Etappvy({
 
   const synliga = byt?.synliga
   const forslag = useMemo(() => synliga?.map((v) => ({ id: v.id, ort: v.plats.ort, punkt: v.plats.punkt })) ?? null, [synliga])
-  const forhand = byt?.vald ? { id: byt.vald.id, dag: byt.vald.vag.linje, nasta: byt.vald.nasta?.linje ?? null, nastaDag: (byter !== null && nastaDag(dagar, byter)?.dag) || null } : null
+  const forhand = byt?.vald ? { id: byt.vald.id, dag: byt.vald.vag.linje, nasta: byt.vald.nasta?.linje ?? null, nastaDag: (byter !== null && nastaDag(dagar, byter)?.dag) || null, rak: !!byt.vald.utanLed } : null
   function tillKartan() {
     const lugn = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     // Syns kartan redan står sidan still.
@@ -257,6 +267,7 @@ export function Etappvy({
                     tur={tur}
                     dagar={dagar}
                     onRita={() => onRitaDag(visadDag.dag)}
+                    onRitaTill={(v) => byt.val && onRitaDag(visadDag.dag, { ort: v.plats.ort, fokus: [byt.val.fran.punkt, v.plats.punkt], rader: byt.rader(v), dagar })}
                     onAndel={setAndel}
                     onAvbryt={() => setByter(null)}
                     onByt={async (val) => bytt(await onSparaRader(byt.rader(val), `Dag ${visadDag.dag} slutar nu i ${val.plats.ort}.`))}
@@ -578,7 +589,7 @@ function Rad({ dag, sista, vald, profil, skala, onVald }: { dag: Etappdag; sista
       >
         <span className={cn('grid size-9 place-items-center rounded-full font-semibold transition-colors', vald ? 'bg-hjortron text-yta-stark' : 'bg-primary text-primary-foreground')}>{dag.dag}</span>
         <span className="min-w-0">
-          <span className="block font-semibold break-words">{etapprubrik(dag.etapp) ?? (arPlanerad(dag.etapp) ? 'Utan plats' : 'Inte planerad')}</span>
+          <span className="block font-semibold break-words">{etapprubrik(dag.etapp) ?? (arPlanerad(dag.etapp) ? 'Utan plats' : 'Inte planerad')}{dag.etapp?.linje && <UtanforLedMarke linje={dag.etapp.linje} />}</span>
           {boende && (
             <span className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground">
               {dag.etapp?.boende && <Ikon namn={dag.etapp.boende === 'talt' ? 'talt' : 'hem'} storlek={16} />}

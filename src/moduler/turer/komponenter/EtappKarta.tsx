@@ -52,6 +52,7 @@ export function EtappKarta({
   onSparaLinje,
   borja = null,
   ritaDag = null,
+  ritaMal = null,
   onRitad,
 }: {
   dagar: readonly Etappdag[]
@@ -71,6 +72,8 @@ export function EtappKarta({
   borja?: { led?: Ledpost; plats?: Plats; rita?: true; gpx?: true } | null
   /** Dagen man kom hit för att rita. onRitad anropas när den är sparad eller man avbryter. */
   ritaDag?: number | null
+  /** Stugan man ritar vägen till, när det är en annan än dagens. */
+  ritaMal?: { fran: string | null; ort: string; fokus: Punkt[]; onSpara: (linje: Punkt[]) => Promise<boolean> } | null
   onRitad?: () => void
 }) {
   const kallor = useMemo(() => kartkallor(import.meta.env.VITE_THUNDERFOREST_KEY), [])
@@ -99,7 +102,7 @@ export function EtappKarta({
   // Vad kartan visar. Varje gång n ökar flyttar kartan sig: till fokus, eller till alla linjer när fokus är tomt.
   const [vy, setVy] = useState<{ n: number; fokus: Punkt[] | null; text: string | null }>(() => ({
     n: 0,
-    fokus: borja?.led ? ledram(borja.led) : borja?.plats ? [borja.plats.punkt] : ritaDag !== null ? ritfokus(visade, ritaDag) : null,
+    fokus: borja?.led ? ledram(borja.led) : borja?.plats ? [borja.plats.punkt] : ritaMal ? ritaMal.fokus : ritaDag !== null ? ritfokus(visade, ritaDag) : null,
     text: borja?.plats ? platstext(borja.plats) : null,
   }))
   // Orten man senast valde i sökningen. Kartan börjar där när man ritar en dag som inte har något att visa.
@@ -226,7 +229,7 @@ export function EtappKarta({
     setSparfel(false)
     const fokus = ritfokus(visade, dag)
     // Kom man hit för att rita dagen visar kartan den redan.
-    if (fokus) return dag === ritaDag ? undefined : visa(fokus)
+    if (fokus || ritaMal) return dag === ritaDag ? undefined : visa(fokus)
     // Har dagen inget att visa: orten man sökte fram, annars dagens Från, startpunkten eller destinationen.
     if (valdPlats) return visa([valdPlats.punkt], platstext(valdPlats))
     const fraga = platsfraga(dagar.find((d) => d.dag === dag)?.etapp?.fran, startpunkt, destination)
@@ -240,6 +243,14 @@ export function EtappKarta({
 
   async function spara(linje: Punkt[] | null, vidare = false) {
     if (ritar === null) return
+    if (ritaMal && linje) {
+      setSparar(true)
+      setSparfel(false)
+      const ok = await ritaMal.onSpara(linje)
+      setSparar(false)
+      if (!ok) return setSparfel(true)
+      return onRitad?.()
+    }
     const dag = dagar.find((d) => d.dag === ritar)
     setSparar(true)
     setSparfel(false)
@@ -430,11 +441,11 @@ export function EtappKarta({
             <div>
               <p className="font-semibold">
                 Dag {ritar}
-                {ritdag && etapprubrik(ritdag.etapp) ? `: ${etapprubrik(ritdag.etapp)}` : ''}
+                {ritaMal ? `: ${ritaMal.fran ? `${ritaMal.fran} till ` : ''}${ritaMal.ort}` : ritdag && etapprubrik(ritdag.etapp) ? `: ${etapprubrik(ritdag.etapp)}` : ''}
               </p>
               <p className="text-sm text-muted-foreground">Tryck på kartan längs leden, i ordning. Sista punkten är där ni sover. Blev det fel, dra punkten dit den ska. Högerklicka på den, eller håll fingret stilla på den, för att ta bort den.{!detaljerad && ' Välj Detaljerad ovanför kartan för att se vägar och stigar.'}</p>
             </div>
-            <div className="grid grid-cols-1 gap-3 min-[28rem]:grid-cols-2">
+            {!ritaMal && <div className="grid grid-cols-1 gap-3 min-[28rem]:grid-cols-2">
               {(['fran', 'till'] as const).map((k) => (
                 <div key={k} className="space-y-1">
                   <label htmlFor={`${valId}-${k}`} className="block text-sm font-medium">
@@ -443,7 +454,7 @@ export function EtappKarta({
                   <Input id={`${valId}-${k}`} maxLength={MAX_TEXT} value={namn[k]} onChange={(e) => setNamn((n) => ({ ...n, [k]: e.target.value }))} placeholder={k === 'fran' ? 'T.ex. parkeringen' : 'T.ex. stugan'} />
                 </div>
               ))}
-            </div>
+            </div>}
             <p className={cn('text-sm', utkast.length < MIN_PUNKTER && 'text-muted-foreground')} aria-live="polite">
               {utkast.length === 0
                 ? 'Inga punkter än.'

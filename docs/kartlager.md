@@ -65,6 +65,8 @@ Jämfört 2026-12-29: Låddejåhkå till Kutjaure blir 17,0 km (Naturkartan 17,0
 
 Medan man väljer stuga ritas nästa dag bredvid dagen där de går på samma led (`bredvid` i `logik/etappvy.ts`). Är dagen eller nästa dag över 25 km föreslås stugor som ligger på vägen (`delningar`, högst 10 procents omväg), och `delaDag` lägger in en dag till.
 
+En stuga som ingen led når på 35 km men som ligger inom 20 km fågelvägen får `utanLed` i `bytesval`. Den går bara att välja genom att rita vägen, och linjen sparas med bytet (`ritaderader`).
+
 En ritad dag jämförs med de markerade lederna i rutorna (`logik/utanforled.ts`). Ligger minst en kilometer mer än 300 meter från alla leder visas en varning, både när man ritar och på dagen. Linjen ritas alltid för hand, och punkter från kartdatan kopieras aldrig in i den.
 
 ## Förslag på platser i Från och Till

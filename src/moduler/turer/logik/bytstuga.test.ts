@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bytesrader, bytesval, delningar, garAttByta, raderNu, vandaPlatser, vandTuren, type Bytesrad } from '@/moduler/turer/logik/bytstuga'
+import { bytesrader, bytesval, delningar, garAttByta, omvag, raderNu, ritaderader, vandaPlatser, vandTuren, type Bytesrad } from '@/moduler/turer/logik/bytstuga'
 import { bytOchDela } from '@/moduler/turer/logik/dagval'
 import { bredvid } from '@/moduler/turer/logik/etappvy'
 import { utanforLed, utanforText } from '@/moduler/turer/logik/utanforled'
@@ -173,5 +173,30 @@ describe('utanför led', () => {
     expect(utanforText(6.2, 22.2)).toContain('Ungefär 6 km går utanför')
     expect(utanforText(22, 22.2)).toContain('ingen markerad led')
     expect(utanforText(null, 22)).toBeNull()
+  })
+})
+
+describe('en stuga som ingen led går till', () => {
+  it('går att välja och rita vägen till, och nästa dag börjar där', () => {
+    const fran = etappdagar(3, [pad(1, 'Njunjes', 'Vaimok', 28.7), pad(2, 'Vaimok', 'Såmmarlappa', 27.9), pad(3, 'Såmmarlappa', 'Darreluoppal', 14.8)])
+    const val = bytesval(nat, fran, linjerFor(fran), 2)!
+    const utan = val.val.filter((v) => v.utanLed)
+    expect(utan.length).toBeGreaterThan(0)
+    for (const v of utan) {
+      expect(v.vag.linje).toEqual([val.fran.punkt, v.plats.punkt])
+      expect(v.vag.langd).toBeLessThanOrEqual(20)
+    }
+    const linje: [number, number][] = [[16.5, 67.0], [16.6, 67.1]]
+    const rader = ritaderader(bytesrader(nat, fran, 2, utan[0], kanda), linje)
+    expect(rader[0]).toMatchObject({ fran: 'Vaimok', till: utan[0].plats.ort, linje, bokad: false })
+    expect(rader[0].km).toBeGreaterThan(10)
+    expect(rader[1]).toMatchObject({ dag: 3, fran: utan[0].plats.ort, linje: null })
+  })
+
+  it('säger till när leden går en lång omväg', () => {
+    const fran = etappdagar(1, [pad(1, 'Vaimok', 'Njunjes', 28.7)])
+    const val = bytesval(nat, fran, linjerFor(fran), 1)!
+    expect(omvag(val.val.find((v) => v.plats.ort === 'Såmmarlappa')!.vag)).toBeCloseTo(12, 0)
+    expect(omvag(bytesval(nat, tur, linjerFor(tur), 2)!.val.find((v) => v.plats.ort === 'Kutjaure')!.vag)).toBeNull()
   })
 })

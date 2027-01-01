@@ -10,10 +10,11 @@ import type { BytStuga } from '@/moduler/turer/hookar/useBytStuga'
 import { TAL } from '@/moduler/turer/komponenter/etappstil'
 import { Hojdkurva } from '@/moduler/turer/komponenter/Hojdkurva'
 import { Hojdmeter } from '@/moduler/turer/komponenter/Hojdmeter'
+import { Ledtriangel } from '@/moduler/turer/komponenter/UtanforLed'
 import { LAGERIKONER } from '@/moduler/turer/komponenter/lagerikoner'
 import { Delningsval } from '@/moduler/turer/komponenter/DelaDag'
 import type { Turandring } from '@/moduler/turer/logik/dagval'
-import { LANG_DAG_KM, MAX_DAG_KM, type Delning, type Stugval } from '@/moduler/turer/logik/bytstuga'
+import { LANG_DAG_KM, MAX_DAG_KM, omvag, type Delning, type Stugval } from '@/moduler/turer/logik/bytstuga'
 import { kmText, type Etappdag } from '@/moduler/turer/logik/etapper'
 import { utanBokning } from '@/moduler/turer/logik/ledfakta'
 import { hojdText } from '@/moduler/turer/logik/ledhojd'
@@ -23,7 +24,7 @@ import { datumText } from '@/lib/datum'
 import type { Tur } from '@/lib/typer'
 import { cn } from '@/lib/utils'
 
-const avrundad = (vag: Vag) => kmText(Math.round(vag.langd * 10) / 10).replace(' ', '\u00a0')
+const avrundad = (vag: Pick<Vag, 'langd'>) => kmText(Math.round(vag.langd * 10) / 10).replace(' ', '\u00a0')
 
 /**
  * Byt stugan där en dag slutar. Först stugorna i närheten, som också visas på kartan, och när man väljer en visas dagen
@@ -36,6 +37,7 @@ export function BytStugaPanel({
   tur,
   dagar,
   onRita,
+  onRitaTill,
   onByt,
   onDela,
   onAvbryt,
@@ -49,6 +51,8 @@ export function BytStugaPanel({
   dagar: readonly Etappdag[]
   /** Öppnar kartan där man ritar dagen själv. */
   onRita: () => void
+  /** Öppnar kartan där man ritar vägen till stugan. */
+  onRitaTill: (val: Stugval) => void
   /** Sparar bytet och delar en lång dag i två. */
   onDela: (val: Stugval, delning: Delning, andring: Turandring) => Promise<string | null>
   /** Sparar bytet. Svarar med ett fel att visa, eller null när det gick. */
@@ -62,7 +66,7 @@ export function BytStugaPanel({
   useEffect(() => rubrik.current?.focus({ preventScroll: true }), [vald])
   const nu = dag.etapp?.till ?? ''
 
-  if (vald && val) return <Forslaget key={vald.id} val={vald} fran={val.fran.ort} dag={dag} nasta={nasta} rubrik={rubrik} tur={tur} dagar={dagar} delbar={byt.delbar} onByt={onByt} onDela={onDela} onTillbaka={() => byt.valj(null)} onAndel={onAndel} />
+  if (vald && val) return <Forslaget key={vald.id} val={vald} fran={val.fran.ort} dag={dag} nasta={nasta} rubrik={rubrik} tur={tur} dagar={dagar} delbar={byt.delbar} onByt={onByt} onDela={onDela} onRita={() => onRitaTill(vald)} onTillbaka={() => byt.valj(null)} onAndel={onAndel} />
   return (
     <div className="space-y-4">
       <div>
@@ -116,7 +120,7 @@ export function BytStugaPanel({
             Avbryt
           </Button>
         </div>
-        <p className="text-sm text-muted-foreground">Listan följer lederna på kartan. Går ni en annan väg kan ni rita den själva.</p>
+        <p className="text-sm text-muted-foreground">Sover ni kvar i {nu} men går en annan väg dit kan ni rita den själva.</p>
       </div>
     </div>
   )
@@ -136,11 +140,16 @@ function Stugrad({ val, onVald }: { val: Stugval; onVald: () => void }) {
       <span className="min-w-0 flex-1">
         <span className="block font-semibold break-words">{plats.ort}</span>
         <span className="block text-sm text-muted-foreground">
+          {val.utanLed && 'Ingen led dit'}
           {vag.profil && `${hojdText(vag.profil.upp)} upp`}
-          {nasta !== undefined && `${vag.profil ? '. ' : ''}${nasta ? `Nästa dag ${avrundad(nasta)}` : 'Ingen led till nästa stopp'}`}
+          {nasta !== undefined && `${vag.profil || val.utanLed ? '. ' : ''}${nasta ? `Nästa dag ${avrundad(nasta)}` : 'Ingen led till nästa stopp'}`}
         </span>
       </span>
-      <span className={cn(TAL, 'text-lg lg:text-xl')}>{avrundad(vag)}</span>
+      {val.utanLed ? (
+        <Ledtriangel />
+      ) : (
+        <span className={cn(TAL, 'text-lg lg:text-xl')}>{avrundad(vag)}</span>
+      )}
       <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
     </button>
   )
@@ -157,6 +166,7 @@ function Forslaget({
   delbar,
   onByt,
   onDela,
+  onRita,
   onTillbaka,
   onAndel,
 }: {
@@ -170,12 +180,14 @@ function Forslaget({
   delbar: BytStuga['delbar']
   onByt: (val: Stugval) => Promise<string | null>
   onDela: (val: Stugval, delning: Delning, andring: Turandring) => Promise<string | null>
+  onRita: () => void
   onTillbaka: () => void
   onAndel: (andel: number | null) => void
 }) {
   const [sparar, setSparar] = useState(false)
   const [fel, setFel] = useState<string | null>(null)
   const { plats, vag } = val
+  const rakt = val.utanLed ? null : omvag(vag)
   const stangt = dag.etapp && dag.etapp.boende !== 'ingen' ? stangdStuga(tur.avresa, { ...dag, etapp: { ...dag.etapp, till: plats.ort, natt: plats.namn, boende: 'stuga' } }) : null
   async function spara(sparas: Promise<string | null>) {
     setSparar(true)
@@ -198,8 +210,18 @@ function Forslaget({
       <p className="mt-0.5 text-muted-foreground">från {fran}</p>
       <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <p className={cn(TAL, 'text-4xl lg:text-5xl')}>{avrundad(vag)}</p>
+        {val.utanLed && <p className="text-muted-foreground">fågelvägen</p>}
         {vag.profil && <Hojdmeter profil={vag.profil} />}
       </div>
+      {val.utanLed && (
+        <p className="mt-4 flex gap-2.5 rounded-ruta bg-accent-soft px-4 py-3 text-pretty">
+          <Ledtriangel className="mt-0.5" />
+          <span>
+            <span className="font-semibold">Vi hittar ingen markerad led mellan {fran} och {plats.ort} som går på en dag.</span> Rita er egen väg på kartan, och kolla terräng, vattendrag och väder själva.
+          </span>
+        </p>
+      )}
+      {rakt !== null && <p className="mt-2 text-pretty text-muted-foreground">Leden går en omväg. Fågelvägen är det {avrundad({ langd: rakt })}, men där går ingen markerad led på vår karta.</p>}
       {vag.langd > LANG_DAG_KM && (
         <p className="mt-2">
           <Bricka ton="rost">Lång dag</Bricka>
@@ -246,8 +268,14 @@ function Forslaget({
         </p>
       )}
       <div className="mt-4 flex flex-wrap gap-2">
-        <Button disabled={sparar} onClick={() => spara(onByt(val))}>
-          {sparar ? 'Sparar …' : `Byt till ${plats.ort}`}
+        {!val.utanLed && (
+          <Button disabled={sparar} onClick={() => spara(onByt(val))}>
+            {sparar ? 'Sparar …' : `Byt till ${plats.ort}`}
+          </Button>
+        )}
+        <Button variant={val.utanLed ? undefined : 'outline'} disabled={sparar} onClick={onRita}>
+          <PencilLine className="size-4" aria-hidden />
+          Rita egen väg
         </Button>
       </div>
       {delbar && (

@@ -16,7 +16,7 @@ import { Sektion } from '@/components/ui/sektion'
 import { useDetaljParam } from '@/hooks/useDetaljParam'
 import { useTurlinjer } from '@/moduler/turer/hookar/useTurrutt'
 import { EtappFormular } from '@/moduler/turer/komponenter/EtappFormular'
-import { Etappvy } from '@/moduler/turer/komponenter/Etappvy'
+import { Etappvy, type Ritmal } from '@/moduler/turer/komponenter/Etappvy'
 import { LaggTillDag, SammaVagTillbaka, StannaKvar, TaBortDag, type SparaTurandring } from '@/moduler/turer/komponenter/Vistelse'
 import { Ledplanering } from '@/moduler/turer/komponenter/Ledplanering'
 import { ValjLed, type Planval } from '@/moduler/turer/komponenter/ValjLed'
@@ -42,7 +42,7 @@ import {
   type Etappsumma,
   type Etappvarden,
 } from '@/moduler/turer/logik/etapper'
-import { raderNu, tomRad, vandaPlatser, type Bytesrad } from '@/moduler/turer/logik/bytstuga'
+import { raderNu, ritaderader, tomRad, vandaPlatser, type Bytesrad } from '@/moduler/turer/logik/bytstuga'
 import { dagrader, utanDag, type Turandring, type Vagval } from '@/moduler/turer/logik/dagval'
 import { nyaTurdagar } from '@/moduler/turer/logik/ledplan'
 import { kanAndra as rollKanAndra } from '@/moduler/turer/logik/roller'
@@ -74,6 +74,7 @@ export function TurEtapper() {
   const [andrarRutten, setAndrarRutten] = useState(false)
   // Dagen man ritar från etappvyn. När den är sparad går man tillbaka dit.
   const [ritaDag, setRitaDag] = useState<number | null>(null)
+  const [ritmal, setRitmal] = useState<Ritmal | null>(null)
   const taBort = useCallback(
     async (id: string) => {
       const ok = await taBortEtapp(id)
@@ -204,9 +205,10 @@ export function TurEtapper() {
             setAndrarRutten(true)
             window.scrollTo({ top: 0, behavior: 'instant' })
           }}
-          onRitaDag={(dag) => {
+          onRitaDag={(dag, mal) => {
             setOppen(null)
             setRitaDag(dag)
+            setRitmal(mal ?? null)
             setAndrarRutten(true)
             window.scrollTo({ top: 0, behavior: 'instant' })
           }}
@@ -279,6 +281,21 @@ export function TurEtapper() {
         <EtappKarta
           key={forslagNr}
           ritaDag={ritaDag}
+          ritaMal={
+            ritaDag !== null && ritmal
+              ? {
+                  fran: ritmal.rader[0]?.fran ?? null,
+                  ort: ritmal.ort,
+                  fokus: ritmal.fokus,
+                  onSpara: async (linje) => {
+                    const rader = ritaderader(ritmal.rader, linje)
+                    // Har någon ändrat dagarna medan man ritade gäller inte raderna längre.
+                    if (JSON.stringify(raderNu(dagar, rader)) !== JSON.stringify(raderNu(ritmal.dagar, rader))) return false
+                    return (await sparaRader(rader, `Dag ${ritaDag} slutar nu i ${ritmal.ort}.`)) === null
+                  },
+                }
+              : null
+          }
           onRitad={() => {
             setRitaDag(null)
             setAndrarRutten(false)
