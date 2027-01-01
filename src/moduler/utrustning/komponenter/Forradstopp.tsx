@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils'
  */
 export function Forradstopp({
   saker,
+  hamtat,
   sok,
   onSok,
   baraUtanVikt,
@@ -26,6 +27,8 @@ export function Forradstopp({
   minimera,
 }: {
   saker: readonly Forradssak[]
+  /** Förrådet är hämtat, så att ett tomt förråd verkligen är tomt. */
+  hamtat: boolean
   sok: string
   onSok: (sok: string) => void
   /** Listan visar bara sakerna utan vikt. */
@@ -52,6 +55,7 @@ export function Forradstopp({
     <div className="pt-4 pb-4 lg:grid lg:grid-cols-2 lg:items-end lg:gap-12 lg:pt-2 lg:pb-7">
       <div className="min-w-0">
         <h1 className={tomt ? 'text-[2.1875rem] leading-tight tracking-[-0.03em] lg:text-[2.75rem]' : 'mb-1 text-[1.375rem] leading-tight'}>Mitt förråd</h1>
+        {tomt && hamtat && <p className="mt-1 max-w-prose text-muted-foreground">Lägg in dina saker en gång, så väljer du bland dem när du packar för nästa tur.</p>}
         {!tomt && (
           <>
             <p className="text-[3.5rem] leading-none font-bold tracking-[-0.045em] text-primary tabular-nums max-[359px]:text-5xl lg:text-7xl">
@@ -80,7 +84,7 @@ export function Forradstopp({
           </>
         )}
       </div>
-      <div className="mt-2 space-y-2 lg:mb-1.5">
+      <div className={cn('space-y-2 lg:mb-1.5', tomt ? 'mt-4' : 'mt-2')}>
         {!tomt && (
           <div className="flex gap-2">
             <div ref={sokdel} className="min-w-0 flex-1">

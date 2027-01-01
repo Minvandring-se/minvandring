@@ -358,7 +358,7 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
     ...(gasrad ? [{ nyckel: 'gas', namn: 'Gas till köket', ...gasrad, onOppna: () => gas.oppna('1') }] : []),
     ...(behover ? [{ nyckel: 'behov', namn: 'Det gruppen behöver', text: behover, varning: ingenTarMed.length > 0 || dubblett.length > 0, onOppna: visaBehov }] : []),
     ...(rader.length > 0 && mittId && !utanNat
-      ? [{ nyckel: 'packlistor', namn: 'Packlistor', text: kanAndra ? 'Hämta en, eller spara den här' : 'Spara den här till nästa tur', onOppna: () => oppnaPanel({ typ: 'packlistor' }) }]
+      ? [{ nyckel: 'packlistor', namn: 'Sparade listor', text: kanAndra ? 'Hämta en, eller spara turens packlista' : 'Spara turens packlista till nästa tur', onOppna: () => oppnaPanel({ typ: 'packlistor' }) }]
       : []),
   ]
   async function listaInlagd() {

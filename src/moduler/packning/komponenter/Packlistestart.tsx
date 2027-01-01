@@ -29,21 +29,21 @@ export function Packlistestart({ turId, mittId, flera, onKlar, onTom }: { turId:
         </p>
       </div>
       {lage.lage === 'laddar' && (
-        <Laddar text="Hämtar dina packlistor">
+        <Laddar text="Hämtar dina listor">
           <Skelett className="h-32 rounded-lg" />
         </Laddar>
       )}
-      {lage.lage === 'fel' && <Laddfel vad="dina packlistor" onForsokIgen={laddaOm} />}
+      {lage.lage === 'fel' && <Laddfel vad="dina listor" onForsokIgen={laddaOm} />}
       {egna.length > 0 && (
         <Listor
-          rubrik="Dina packlistor"
+          rubrik="Dina sparade listor"
           listor={egna.map((m) => {
             const s = sammanfatta(m.packmallrader)
             return { id: m.id, namn: m.namn, text: `${sakerText(s.saker)}${s.basvikt_g > 0 ? `, basvikt ${formateraVikt(s.basvikt_g)}` : ''}`, onValj: () => setVald({ egen: m }) }
           })}
         />
       )}
-      <Listor rubrik="MinVandrings packlistor" listor={STARTMALLAR.map((m) => ({ id: m.id, namn: m.namn, text: m.beskrivning, onValj: () => setVald({ start: m }) }))} />
+      <Listor rubrik="Från MinVandring" listor={STARTMALLAR.map((m) => ({ id: m.id, namn: m.namn, text: m.beskrivning, onValj: () => setVald({ start: m }) }))} />
       <Button variant="outline" className="w-full" onClick={onTom}>
         <Plus className="size-4" aria-hidden />
         Börja tomt och lägg till själv
@@ -138,7 +138,7 @@ function Forhandsvisning({ vald, turId, mittId, onKlar, onStang }: { vald: Vald;
           <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-md bg-muted p-3">
             <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-primary" checked={forAlla} aria-describedby={`${id}-hjalp`} onChange={(e) => setForAlla(e.target.checked)} />
             <span>
-              <span className="block text-sm font-medium">Gör den till mall för hela gruppen</span>
+              <span className="block text-sm font-medium">Gör den till hela gruppens packlista</span>
               <span id={`${id}-hjalp`} className="block text-sm text-muted-foreground">
                 {forAlla ? 'Alla får samma sorters saker att fylla i, till exempel Sovsäck. Dina egna är redan valda hos dig.' : 'Dina saker läggs bara på dig. De andra får bara det som är gemensamt eller som alla har var sin av.'}
               </span>

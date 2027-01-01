@@ -1,5 +1,5 @@
 import { ArrowLeft } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { TomtLage } from '@/components/app/TomtLage'
@@ -62,6 +62,14 @@ export function FranTur({
     }
   }, [])
 
+  // Knappen man tryckte på är borta när steget byts, så fokus går till stegets rubrik, också när panelen öppnas här.
+  const rubrik = useRef<HTMLHeadingElement>(null)
+  const valdId = vald?.id
+  useEffect(() => {
+    const bild = window.requestAnimationFrame(() => rubrik.current?.focus({ preventScroll: true }))
+    return () => window.cancelAnimationFrame(bild)
+  }, [valdId])
+
   async function valjTur(t: Tur) {
     setVald(t)
     setKandidater(null)
@@ -99,7 +107,9 @@ export function FranTur({
     return (
       <div className="space-y-3">
         {tillbaka}
-        <h3 className="font-heading text-xl font-semibold">Från en tur</h3>
+        <h3 ref={rubrik} tabIndex={-1} className="font-heading text-xl font-semibold outline-none">
+          Från en tur
+        </h3>
         <p className="text-sm text-muted-foreground">Välj en tur, så visas det du bär själv och det alla ska ha i packlistan.</p>
         {turer === null && (
           <Laddar text="Hämtar dina turer" className="space-y-2">
@@ -127,7 +137,9 @@ export function FranTur({
   return (
     <div className="space-y-3">
       {tillbaka}
-      <h3 className="font-heading text-xl font-semibold break-words">Från {vald.namn}</h3>
+      <h3 ref={rubrik} tabIndex={-1} className="font-heading text-xl font-semibold break-words outline-none">
+        Från {vald.namn}
+      </h3>
       {kandidater === null && (
         <Laddar text="Hämtar packlistan" className="space-y-2">
           <Skelett className="h-11 rounded-lg" />

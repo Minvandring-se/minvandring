@@ -278,7 +278,7 @@ Första svaret, från Andreas 22 december 2026: skillnaden mellan Planera och Pa
 - [ ] **5.2** Spara också i Mitt förråd, förvalt för saker ur katalogen.
 - [ ] **5.3** Börja packlistan: tidigare tur, sparad lista, färdig lista eller själv.
 - [ ] **5.4** Fyll i behoven ur förrådet: en sak fylls i, flera ger "Välj bland 3".
-- [ ] **5.5** Packlistor heter Sparade listor i menyn och på sidorna. Adressen `/packlistor` behålls.
+- [x] **5.5** Packlistor heter Sparade listor i menyn och på sidorna. Adressen `/packlistor` behålls.
 
 **Prioritet, insats, risk:** P1, L, medel. **Beroenden:** 2.1, 2.3. 5.5 kan göras när som helst.
 

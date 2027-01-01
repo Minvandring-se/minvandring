@@ -1,4 +1,4 @@
-// Packlistor: egna mallar som sparas på kontot och läggs i en tur. Rena funktioner utan databas.
+// Sparade listor: egna mallar som sparas på kontot och läggs i en tur. Rena funktioner utan databas.
 import { KATEGORIER, granskning, konEtikett, utanKon, arKlader } from '@/moduler/utrustning'
 import { behovsnamn, type NyaRader } from '@/moduler/packning/logik/behov'
 import type { Kopierad } from '@/moduler/packning/logik/sakensTurer'
@@ -78,7 +78,7 @@ export const MALLNAMN_MAX = 80
 /** Namnet på en mall, utan mellanslag i början och slutet, eller felet att visa. */
 export function tolkaMallnamn(text: string): { namn: string } | { fel: string } {
   const namn = text.trim()
-  if (!namn) return { fel: 'Skriv ett namn på packlistan.' }
+  if (!namn) return { fel: 'Skriv ett namn på listan.' }
   if (namn.length > MALLNAMN_MAX) return { fel: `Namnet får vara högst ${MALLNAMN_MAX} tecken.` }
   return { namn }
 }

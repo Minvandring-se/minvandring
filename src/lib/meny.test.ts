@@ -30,7 +30,7 @@ describe('menyns sidor', () => {
     ])
     expect(UNDERSIDOR.forrad!.map((u) => [u.namn, u.till])).toEqual([
       ['Mina saker', '/forrad'],
-      ['Packlistor', '/packlistor'],
+      ['Sparade listor', '/packlistor'],
       ['Katalog', '/utrustning'],
     ])
     expect(UNDERSIDOR.matplanering!.map((u) => [u.namn, u.till])).toEqual([

@@ -25,29 +25,29 @@ export function SparaSomMall({ turId, forslag, onStang }: { turId: string; forsl
     setSparar(true)
     const resultat = await sparaPackmall(turId, t.namn)
     setSparar(false)
-    if (resultat === 'namnet-finns') setFel('Du har redan en packlista med det namnet. Välj ett annat.')
+    if (resultat === 'namnet-finns') setFel('Du har redan en lista med det namnet. Välj ett annat.')
     else if (resultat) setFel('Det gick inte att spara. Kontrollera uppkopplingen och försök igen.')
     else setSparad(t.namn)
   }
 
   return (
-    <Panel etikett="Spara som packlista" mitten onStang={onStang} rubrik={<h2 className="text-2xl">Spara som packlista</h2>}>
+    <Panel etikett="Spara packlistan" mitten onStang={onStang} rubrik={<h2 className="text-2xl">Spara packlistan</h2>}>
       {sparad ? (
         <div className="space-y-3" role="status">
-          <p>Packlistan ”{sparad}” är sparad. Du hittar den under Packlistor och kan lägga den i nästa tur.</p>
+          <p>Listan ”{sparad}” är sparad. Du hittar den under Sparade listor och kan lägga den i nästa tur.</p>
           <Link to="/packlistor" className={lank}>
-            Till Packlistor
+            Till Sparade listor
           </Link>
         </div>
       ) : (
         <form onSubmit={spara} className="space-y-4" noValidate>
           <p className="text-muted-foreground">
-            Packlistan tar med det du bär själv, det gemensamma och det alla ska ha, med din egen modell. Det de andra bär själva
-            och det du har markerat Behövs inte för mig följer inte med. Bara du ser dina packlistor.
+            Listan tar med det du bär själv, det gemensamma och det alla ska ha, med din egen modell. Det de andra bär själva
+            och det du har markerat Behövs inte för mig följer inte med. Bara du ser dina sparade listor.
           </p>
           <div className="space-y-1.5">
             <label htmlFor={`${id}-namn`} className="text-sm font-medium">
-              Namn på packlistan
+              Namn på listan
             </label>
             <Input
               id={`${id}-namn`}

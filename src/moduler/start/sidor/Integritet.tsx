@@ -64,7 +64,7 @@ export function Integritet() {
             omröstningar med era svar och anteckningar.
           </li>
           <li>
-            Det du sparar åt dig själv: Mitt förråd, dina kök, packlistor, recept, skafferi, favoriter, lärdomar, påminnelser och
+            Det du sparar åt dig själv: Mitt förråd, dina kök, sparade listor, recept, skafferi, favoriter, lärdomar, påminnelser och
             grupper av vänner. Det du själv lägger i Alltid med, till exempel mediciner, sparar vi också.
           </li>
           <li>Dina notiser och vilka mejl du vill ha.</li>

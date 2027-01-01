@@ -51,7 +51,7 @@ src/moduler/<modul>/
 | Modul | Vad den gör |
 |---|---|
 | [turer](../src/moduler/turer/README.md) | Mina turer, turens ram och översikt, dagsetapper, deltagare och roller, inbjudningar, att göra och anteckningar |
-| [packning](../src/moduler/packning/README.md) | Packlistan i turen, vikten per deltagare och Packlistor (mallar) |
+| [packning](../src/moduler/packning/README.md) | Packlistan i turen, vikten per deltagare och Sparade listor (mallar) |
 | [mat](../src/moduler/mat/README.md) | Matplanen i turen, inköpslistan, Matplanering med katalogen, skafferiet, recepten och tipsen |
 | [utrustning](../src/moduler/utrustning/README.md) | Mitt förråd och Utrustningskatalogen |
 | [jamfor](../src/moduler/jamfor/README.md) | Jämför: en lista att jämföra saker, påsar och varor sida vid sida |
