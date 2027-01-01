@@ -24,7 +24,7 @@ export { AlltidMedLista } from './komponenter/AlltidMedLista'
 export { hamtaTurfraga, sparaKopplingar, useSakernasTurer } from './hookar/kopplingar'
 export type { Turfraga } from './hookar/kopplingar'
 export { UppdateraTurer } from './komponenter/UppdateraTurer'
-export { borttagenText, liggerI } from './logik/sakensTurer'
+export { borttagenText, liggerI, skiljerText, turerAttUppdatera } from './logik/sakensTurer'
 export type { SakITur } from './logik/sakensTurer'
 // Används av appens ram.
 export { useBockarIBakgrunden } from './hookar/useBockar'
