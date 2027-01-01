@@ -89,9 +89,13 @@ Appen räknar fram en leds väg ur filerna när man trycker på Planera efter le
 
 Jämfört 2026-12-28: Kungsleden mot STF och Padjelantaleden mot Länsstyrelsen Norrbotten, etapp för etapp. Kartan ger oftast någon kilometer kortare än källorna. Höga Kusten-leden är 136 km på kartan och 129 km enligt Höga Kusten Turism, och Södra Kungsleden 346 km mot ungefär 350 km. För de två är bara hela längden jämförd.
 
+## Ställena längs lederna
+
+`public/osm/ledstallen.json` har stugorna och orterna längs varje led med hur långt det är dit, för sökningen mellan två stugor (`logik/strackor.ts`). Den görs med `npm run ledstallen`, efter `npm run kartlager` och `npm run kartnamn` och när en stuga har lagts till i `egnastugor.ts`. Testet i `strackor.test.ts` säger till när filen inte stämmer med kartan längre.
+
 ## Ledernas etapper
 
-När man väljer en led i Ny tur visas dess etapper med stugorna, tältplatserna och vindskydden på vägen (`Ledetapper`), och Planera efter leden följer dem när man går hela leden och turen har lika många dagar eller inga. Etapperna ligger i `public/osm/etapper.json` och görs med `npm run etapper`, efter `npm run kartlager` och `npm run slingor`. Testet i `ledetapper.test.ts` säger till när filen inte stämmer med kartan längre.
+När man väljer en led i Ny tur visas dess etapper med stugorna, tältplatserna och vindskydden på vägen (`Ledetapper`), och Planera efter leden följer dem när man går hela leden, eller en del som börjar och slutar vid etapper, och turen har lika många dagar eller inga. Etapperna ligger i `public/osm/etapper.json` och görs med `npm run etapper`, efter `npm run kartlager` och `npm run slingor`. Testet i `ledetapper.test.ts` säger till när filen inte stämmer med kartan längre.
 
 - De flesta ligger i OpenStreetMap som delar av leden med egna namn. `logik/etappimport.ts` lägger ut dem på leden och tar bara med leder där de täcker minst 85 procent, ligger efter varandra och har rätt längd. Skriptet skriver ut varför en led inte kom med.
 - Några är skrivna av för hand från dem som sköter leden, i `scripts/osm/etapper-kallor.json`: bara orterna, längden och en länk till källan. Kopiera aldrig texter. Går något inte att kontrollera, lämna det utanför.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dagrader, flestDagar, laggInDag, nattrader, sammaVagTillbaka, stannaKvar, utanDag, type Turandring } from '@/moduler/turer/logik/dagval'
+import { dagrader, flestDagar, gangdagar, kortaTuren, laggInDag, nattrader, sammaVagTillbaka, stannaKvar, utanDag, type Turandring } from '@/moduler/turer/logik/dagval'
 import { arVila, etappdagar, etappsumma, etapprubrik, type Etappdag, type Etappvarden } from '@/moduler/turer/logik/etapper'
 import { medVilodagar, type Dagslinje, type Punkt } from '@/moduler/turer/logik/karta'
 import type { Etapp } from '@/lib/typer'
@@ -198,5 +198,40 @@ describe('lägga in en dag var som helst', () => {
     expect(utanDag(dagar, 2)).toBeNull()
     expect(utanDag(etappdagar(4, dagar.map((d) => d.etapp!)), 4)).toEqual({ rader: [], bokningar: [], taBort: [], dagar: 3 })
     expect(utanDag(etappdagar(1, []), 1)).toBeNull()
+  })
+})
+
+describe('korta turen', () => {
+  const natt = (ort: string, bokad = false): Partial<Etapp> => ({ natt: ort, boende: 'stuga', bokad })
+  const lang = etappdagar(6, [
+    etapp(1, { fran: 'A', till: 'B', km: 10, ...natt('B', true) }),
+    etapp(2, { fran: 'B', till: 'C', km: 11, ...natt('C', true) }),
+    etapp(3, { fran: 'C', till: 'C', ...natt('C') }),
+    etapp(4, { fran: 'C', till: 'D', km: 12, ...natt('D', true) }),
+    etapp(5, { fran: 'D', till: 'E', km: 13, boende: 'ingen' }),
+  ])
+
+  it('tar bort slutet, och behåller bokningarna som inte flyttas', () => {
+    const a = kortaTuren(lang, 1, 2)!
+    expect(a).toMatchObject({ dagar: 2, taBort: [3, 4, 5], flyttas: [], avbokas: [2, 4] })
+    const dagar = efter(lang, a)
+    expect(vagen(dagar)).toEqual(['A till B', 'B till C'])
+    expect(dagar[0].etapp).toMatchObject({ bokad: true })
+    expect(dagar[1].etapp).toMatchObject({ natt: null, boende: 'ingen', bokad: false })
+  })
+
+  it('tar bort början, och dagarna kvar blir dag 1 och framåt', () => {
+    const a = kortaTuren(lang, 2, 5)!
+    expect(a).toMatchObject({ dagar: 4, taBort: [5], flyttas: [2, 4], avbokas: [1] })
+    const dagar = efter(lang, a)
+    expect(vagen(dagar)).toEqual(['B till C', 'Stannar i C', 'C till D', 'D till E'])
+    expect(dagar.some((d) => d.etapp?.bokad)).toBe(false)
+  })
+
+  it('går bara att börja och sluta med en dag man går, och ändrar inget när allt är kvar', () => {
+    expect(gangdagar(lang).map((d) => d.dag)).toEqual([1, 2, 4, 5])
+    expect(kortaTuren(lang, 1, 5)).toBeNull()
+    expect(kortaTuren(lang, 3, 2)).toBeNull()
+    expect(kortaTuren(lang, 1, 6)).toBeNull()
   })
 })

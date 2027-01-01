@@ -1,5 +1,5 @@
 import { ExternalLink } from 'lucide-react'
-import { lazy, Suspense, useCallback, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react'
 import { Laddfel } from '@/components/app/Laddfel'
 import { Skelett } from '@/components/app/Laddar'
 import { textlankStil } from '@/components/ui/knappStil'
@@ -7,6 +7,11 @@ import { Ledetapper } from '@/moduler/turer/komponenter/Ledetapper'
 import { useHittaleder } from '@/moduler/turer/hookar/useHittaleder'
 import { useLedkarta } from '@/moduler/turer/hookar/useLedkarta'
 import { omLeden } from '@/moduler/turer/logik/etappvy'
+import { etapperForDel } from '@/moduler/turer/logik/ledetapper'
+import { kartaForDel } from '@/moduler/turer/logik/ledkarta'
+import { helaLeden, startstallen, strackKm } from '@/moduler/turer/logik/ledplan'
+import { strackaMedNamn } from '@/moduler/turer/logik/strackor'
+import { Strackval } from '@/moduler/turer/komponenter/Strackval'
 import { dagarFor } from '@/moduler/turer/logik/ledforslag'
 import { cn } from '@/lib/utils'
 
@@ -19,21 +24,35 @@ const MAX_SIFFROR = 8
 
 /**
  * Leden man har valt i Ny tur: på kartan, och bredvid den (under i mobil) längden, dagarna och en kort text.
- * Under ligger etapperna med ställena att sova på. Ett tryck på en etapp visar den på kartan.
+ * Överst väljer man var man börjar och slutar, om man bara vill gå en del. Under ligger etapperna med ställena att sova på. Ett tryck på en etapp visar den på kartan.
  */
-export function ValdLed({ led }: { led: string }) {
-  return <Leden key={led} led={led} />
+export function ValdLed(props: Props) {
+  return <Leden key={props.led} {...props} />
 }
 
-function Leden({ led }: { led: string }) {
+interface Props {
+  led: string
+  /** Delen av leden man vill gå. Saknas de visas hela. */
+  fran?: string
+  till?: string
+  /** Man har valt var man börjar och slutar. Tomt när det är hela leden. */
+  onDel: (del: { fran?: string; till?: string }) => void
+}
+
+function Leden({ led, fran, till, onDel }: Props) {
   const [vald, setVald] = useState<number | null>(null)
   const kartruta = useRef<HTMLDivElement>(null)
-  const { karta, lage, forsokIgen } = useLedkarta(led)
+  const { karta: hela, lage, forsokIgen } = useLedkarta(led)
+  const plan = hela?.plan ?? null
+  const del = useMemo(() => plan && strackaMedNamn(plan, fran, till), [plan, fran, till])
+  const karta = useMemo(() => (hela && plan && del ? { ...hela, ...kartaForDel(plan, del), etapper: etapperForDel(plan, del, hela.fil) } : hela), [hela, plan, del])
   const { leder } = useHittaleder()
   const post = leder.find((l) => l.led === led)
   // Förslagen utan längd har ingen säker längd i kartan, och då visas bara dagarna.
-  const km = post ? post.km : karta?.km ? Math.round(karta.km) : undefined
-  const { text, lasMer } = omLeden(led)
+  const km = post && !del ? post.km : karta?.km ? Math.round(karta.km) : undefined
+  const { text: omHela, lasMer } = omLeden(led)
+  // Texten beskriver hela leden, från ände till ände.
+  const text = del ? null : omHela
   const etapper = karta?.etapper ?? null
   const dagar = post || km ? dagarFor(post ?? { km }) : null
   const linjer = etapper?.linjer.length ? etapper.linjer : null
@@ -45,11 +64,24 @@ function Leden({ led }: { led: string }) {
   if (lage === 'klar' && !karta) return null
   // Antalet ska vara detsamma som i listan under.
   const tid = etapper?.sort === 'ledens' ? `${etapper.rader.length} etapper.` : dagar !== null && dagar > 1 && `Ungefär ${etapper?.rader.length || dagar} dagar.`
-  const fakta = [tid, post?.hogst !== undefined && `Högsta punkten är ${post.hogst.toLocaleString('sv-SE')} meter.`].filter(Boolean)
-  const harInfo = !!(km || post?.vag || fakta.length > 0 || text || lasMer)
+  const fakta = [tid, !del && post?.hogst !== undefined && `Högsta punkten är ${post.hogst.toLocaleString('sv-SE')} meter.`].filter(Boolean)
+  const vag = del ? `${del.start.ort} till ${del.slut.ort}` : post?.vag
+  const harInfo = !!(km || vag || fakta.length > 0 || text || lasMer)
 
   return (
-    <div className="@container">
+    <div className="@container space-y-4">
+      {plan && !plan.varv && startstallen(plan).length > 2 && (
+        <Strackval
+          plan={plan}
+          stracka={del ?? helaLeden(plan)}
+          onAndra={(ny) => {
+            setVald(null)
+            // Börjar och slutar man på samma ställe gäller det man just valde, och den andra blir ledens bortre ände.
+            if (strackKm(ny) < 1) return onDel(ny.start === (del ?? helaLeden(plan)).start ? { till: ny.slut.ort } : { fran: ny.start.ort })
+            onDel(strackKm(ny) >= plan.gangKm(plan.slut) - 0.1 && ny.slut.pos > ny.start.pos ? {} : { fran: ny.start.ort, till: ny.slut.ort })
+          }}
+        />
+      )}
       <section aria-label={`Om ${led}`} className={cn('grid gap-4 @2xl:gap-8', harInfo && '@2xl:grid-cols-[3fr_2fr]')}>
         {lage === 'fel' ? (
           <Laddfel vad="kartan" onForsokIgen={forsokIgen} />
@@ -64,10 +96,10 @@ function Leden({ led }: { led: string }) {
         )}
         {harInfo && (
           <div className="min-w-0 space-y-3">
-            {(km || post?.vag) && (
+            {(km || vag) && (
               <p>
                 {km && <b>{km} km. </b>}
-                <span className="text-muted-foreground">{post?.vag}</span>
+                <span className="text-muted-foreground">{vag}</span>
               </p>
             )}
             {fakta.length > 0 && <p className="text-muted-foreground">{fakta.join(' ')}</p>}

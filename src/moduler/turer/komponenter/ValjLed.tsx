@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { hamtaLeder } from '@/moduler/turer/hookar/hamtaKartlager'
 import type { Plats } from '@/moduler/turer/hookar/sokPlats'
 import { OrtSok } from '@/moduler/turer/komponenter/OrtSok'
+import type { Ledstracka } from '@/moduler/turer/logik/strackor'
 import { ledforslag, type Ledpost } from '@/moduler/turer/logik/kartlager'
 
 /** Sättet man planerar på, när man inte söker fram en led. */
@@ -17,7 +18,7 @@ const VAL: readonly { val: Planval; ikon: LucideIcon; rubrik: string; text: stri
 ]
 
 /** Början när turen inte har några etapper än: en fråga, ett sökfält och fyra andra sätt att komma igång. */
-export function ValjLed({ destination, onLed, onPlats, onVal }: { destination: string | null; onLed: (led: Ledpost) => void; onPlats: (plats: Plats) => void; onVal: (val: Planval) => void }) {
+export function ValjLed({ destination, onLed, onPlats, onVal }: { destination: string | null; onLed: (led: Ledpost, stracka?: Ledstracka) => void; onPlats: (plats: Plats) => void; onVal: (val: Planval) => void }) {
   const [leder, setLeder] = useState<Ledpost[]>([])
   useEffect(() => {
     let aktuell = true
@@ -37,9 +38,9 @@ export function ValjLed({ destination, onLed, onPlats, onVal }: { destination: s
       <div className="space-y-4">
         <div className="space-y-1">
           <h2 className="text-[1.9rem] leading-[1.08] text-balance lg:text-[2.5rem]">Var ska ni gå?</h2>
-          <p className="text-pretty text-muted-foreground">Sök fram en led, så delar vi upp den på dagar med stugor, sträckor och höjdmeter.</p>
+          <p className="text-pretty text-muted-foreground">Sök fram en led eller två stugor på samma led, så delar vi upp den på dagar med stugor, sträckor och höjdmeter.</p>
         </div>
-        <OrtSok doldEtikett onValjLed={onLed} onValj={onPlats} />
+        <OrtSok doldEtikett onValjLed={onLed} onValjStracka={onLed} onValj={onPlats} />
         {forslag.length > 0 && (
           <div role="group" aria-label="Förslag på leder" className="flex flex-wrap gap-2">
             {forslag.map((l) => (

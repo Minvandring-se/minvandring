@@ -1,13 +1,13 @@
 import { useId, useState } from 'react'
-import { CalendarMinus, CalendarPlus, Minus, Plus, Undo2 } from 'lucide-react'
+import { CalendarMinus, CalendarPlus, Minus, Plus, Scissors, Undo2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Segmentval, type Segment } from '@/components/ui/segmentval'
 import { Select } from '@/components/ui/select'
 import { useDagvarning } from '@/moduler/turer/hookar/useDagarIPlanen'
-import { flestDagar, laggInDag, platsenFore, sammaVagTillbaka, stannaKvar, utanDag, type Dagsort, type Turandring } from '@/moduler/turer/logik/dagval'
-import { arPlanerad, arVila, etappfalt, MAX_TEXT, nyDag, tolkaEtapp, type Etappdag } from '@/moduler/turer/logik/etapper'
+import { flestDagar, gangdagar, kortaTuren, laggInDag, platsenFore, sammaVagTillbaka, stannaKvar, utanDag, type Dagsort, type Turandring } from '@/moduler/turer/logik/dagval'
+import { arPlanerad, arVila, etappfalt, etappsumma, kmText, MAX_TEXT, nyDag, tolkaEtapp, type Etappdag } from '@/moduler/turer/logik/etapper'
 import { nyaTurdagar } from '@/moduler/turer/logik/ledplan'
 import { dagensDatum, datumText } from '@/lib/datum'
 import { uppraknade } from '@/lib/texter'
@@ -312,6 +312,110 @@ export function LaggTillDag({ dagar, efter, tur, onSpara }: { dagar: readonly Et
               </Button>
             </div>
           </form>
+        </Dialog>
+      )}
+    </>
+  )
+}
+
+/** Gör turen kortare: man väljer var den börjar och slutar bland dagarna som finns, och resten tas bort. */
+export function KortaTuren({ dagar, tur, onSpara }: { dagar: readonly Etappdag[]; tur: Tur; onSpara: SparaTurandring }) {
+  const id = useId()
+  const gar = gangdagar(dagar)
+  const [oppen, setOppen] = useState(false)
+  const [forst, setForst] = useState(1)
+  const [sist, setSist] = useState(1)
+  const { sparar, fel, spara, nollstall } = useSpara(onSpara, () => setOppen(false))
+  const andring = oppen ? kortaTuren(dagar, forst, sist) : null
+  const antal = sist - forst + 1
+  const varning = useDagvarning(tur, !!andring, { dagar: antal, reservdagar: tur.reservdagar }, true)
+  if (gar.length < 2) return null
+  const kvar = dagar.filter((d) => d.dag >= forst && d.dag <= sist)
+  const { km, utanKm } = etappsumma(kvar)
+  const fran = dagar.find((d) => d.dag === forst)?.etapp?.fran
+  const till = dagar.find((d) => d.dag === sist)?.etapp?.till
+  const nattord = (n: readonly number[]) => `${n.length === 1 ? 'natten efter dag' : 'nätterna efter dagarna'} ${uppraknade(n.map(String))}`
+  return (
+    <>
+      <Button
+        variant="outline"
+        onClick={() => {
+          setForst(gar[0].dag)
+          setSist(gar[gar.length - 1].dag)
+          nollstall()
+          setOppen(true)
+        }}
+      >
+        <Scissors className="size-4" aria-hidden />
+        Korta turen
+      </Button>
+      {oppen && (
+        <Dialog etikett="Korta turen" onStang={() => setOppen(false)} className="w-[min(100%-2rem,28rem)]">
+          <div className="space-y-4 rounded-yta bg-card p-5">
+            <div className="space-y-1">
+              <h2 className="text-xl">Korta turen</h2>
+              <p className="text-pretty text-muted-foreground">Välj var ni börjar och slutar. Dagarna utanför tas bort.</p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="min-w-0 space-y-1">
+                <label htmlFor={`${id}-fran`} className="block text-sm font-medium">
+                  Börja i
+                </label>
+                <Select
+                  id={`${id}-fran`}
+                  value={forst}
+                  onChange={(e) => {
+                    const ny = Number(e.target.value)
+                    setForst(ny)
+                    if (ny > sist) setSist(gar[gar.length - 1].dag)
+                  }}
+                >
+                  {gar.map((d) => (
+                    <option key={d.dag} value={d.dag}>
+                      {d.etapp?.fran}, dag {d.dag}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div className="min-w-0 space-y-1">
+                <label htmlFor={`${id}-till`} className="block text-sm font-medium">
+                  Sluta i
+                </label>
+                <Select id={`${id}-till`} value={sist} onChange={(e) => setSist(Number(e.target.value))}>
+                  {gar
+                    .filter((d) => d.dag >= forst)
+                    .map((d) => (
+                      <option key={d.dag} value={d.dag}>
+                        {d.etapp?.till}, dag {d.dag}
+                      </option>
+                    ))}
+                </Select>
+              </div>
+            </div>
+            <div className="space-y-2 text-pretty" aria-live="polite">
+              <p>
+                <b>
+                  {dagtext(antal)}
+                  {km > 0 && `, ${utanKm > 0 ? 'minst ' : ''}${kmText(km)}`}.
+                </b>{' '}
+                {andring ? `Nu är den ${dagtext(antalNu(dagar))}.` : 'Så är turen nu.'}
+              </p>
+              {andring && tur.hemkomst && <p>Hemkomsten är kvar den {datumText(tur.hemkomst)}. Byt datum i turen om ni åker hem tidigare.</p>}
+              {andring && andring.avbokas.length > 0 && <p className="font-semibold text-accent-strong">Ni har bokat {nattord(andring.avbokas)}, som inte längre är med. Avboka själva.</p>}
+              {andring && andring.flyttas.length > 0 && <p className="font-semibold text-accent-strong">Ni har bokat {nattord(andring.flyttas)}. {andring.flyttas.length === 1 ? 'Den får' : 'De får'} ett annat datum, så ni måste boka om själva.</p>}
+              {andring && forst > 1 && <p className="text-muted-foreground">Mat som redan är planerad ligger kvar på samma dagnummer.</p>}
+              {varning && <p>{varning}</p>}
+            </div>
+            <Fel text={fel} />
+            <div className="flex flex-wrap gap-2">
+              <Button disabled={sparar || !andring} onClick={() => andring && spara(andring, `Nu går turen från ${fran} till ${till}.`)}>
+                {sparar ? 'Sparar …' : 'Korta turen'}
+              </Button>
+              <Button variant="outline" disabled={sparar} onClick={() => setOppen(false)}>
+                Avbryt
+              </Button>
+            </div>
+          </div>
         </Dialog>
       )}
     </>

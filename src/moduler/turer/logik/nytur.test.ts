@@ -64,6 +64,7 @@ describe('ny tur', () => {
     expect(forstaSidan('t1', { sort: 'led', namn: 'Höga Kusten-leden', var: 'Sverige' })).toBe('/tur/t1/etapper?led=H%C3%B6ga%20Kusten-leden')
     expect(forstaSidan('t1', { sort: 'plats', namn: 'Kvikkjokk', var: '' })).toBe('/tur/t1/etapper')
     expect(forstaSidan('t1', null)).toBe('/tur/t1')
+    expect(forstaSidan('t1', { sort: 'led', namn: 'Kungsleden', var: '', fran: 'Saltoluokta', till: 'Kvikkjokk' })).toBe('/tur/t1/etapper?led=Kungsleden%7CSaltoluokta%7CKvikkjokk')
   })
 
   it('fyller i vandringsdagarna från datumen och följer med när de ändras', () => {
