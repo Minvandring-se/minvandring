@@ -149,7 +149,7 @@ export function Etappkartvy({
     g.clearRect(0, 0, b, h)
     g.lineJoin = g.lineCap = 'round'
     const stil = getComputedStyle(c)
-    const [led, kant, dagfarg, bla] = ['--color-etapp-led', '--color-etapp-kant', '--color-hjortron', '--color-etapp-prick'].map((n) => stil.getPropertyValue(n))
+    const [led, kant, dagfarg, bla, nastafarg] = ['--color-etapp-led', '--color-etapp-kant', '--color-hjortron', '--color-etapp-prick', '--color-primary'].map((n) => stil.getPropertyValue(n))
     const { linjer, vald, prick, forhand, ritat, dag } = bild.current
     const antal = linjer.reduce((s, l) => s + l.linje.length, 0)
     const drag = (linje: readonly Punkt[], andel: number, bredd: number, farg: string, styrka = 1, streck: number[] = []) => {
@@ -217,7 +217,7 @@ export function Etappkartvy({
       if (forhand.nasta) {
         dragBredvid(forhand.nasta, forhand.sida, dag, [
           [10, kant],
-          [5, led],
+          [5, nastafarg],
         ])
       }
       if (!forhand.rak) drag(forhand.dag, 1, 13, kant)
@@ -668,7 +668,7 @@ export function Etappkartvy({
         variant="outline"
         onClick={() => (vald === null ? tillbaka() : onVald(null))}
         inert={!harTillbaka}
-        className={cn('absolute top-3 left-3 z-[1000] border-transparent font-semibold shadow-soft transition-all duration-300 motion-reduce:transition-none', !harTillbaka && 'pointer-events-none -translate-y-3 opacity-0')}
+        className={cn('absolute top-3 left-3 z-[1000] border-transparent bg-card font-semibold shadow-soft transition-all duration-300 motion-reduce:transition-none', !harTillbaka && 'pointer-events-none -translate-y-3 opacity-0')}
       >
         Hela turen
       </Button>
