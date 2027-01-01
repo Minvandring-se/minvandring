@@ -41,27 +41,27 @@ export function LaggTillFranMall({ turId, sist, onTillagd, onStang }: { turId: s
   }
 
   return (
-    <Panel etikett="Lägg till från packlista" mitten onStang={onStang} rubrik={<h2 className="text-2xl">Lägg till från packlista</h2>}>
+    <Panel etikett="Lägg till från sparad lista" mitten onStang={onStang} rubrik={<h2 className="text-2xl">Lägg till från sparad lista</h2>}>
       <div className="space-y-3">
         <p className="text-muted-foreground">
           Sakerna läggs sist i packlistan. Det du bar själv bär du här också, och det gemensamma bär ingen förrän någon tar det. Saker som redan
           finns läggs till en gång till. För tält, kök och några andra sorter frågar appen om alla behövs.
         </p>
-        <h3 className="pt-1 font-sans text-base font-semibold">Dina packlistor</h3>
+        <h3 className="pt-1 font-sans text-base font-semibold">Dina listor</h3>
         {lage.lage === 'laddar' && (
-          <Laddar text="Hämtar dina packlistor" className="space-y-2">
+          <Laddar text="Hämtar dina listor" className="space-y-2">
             <Skelett className="h-16 rounded-lg" />
             <Skelett className="h-16 rounded-lg" />
           </Laddar>
         )}
-        {lage.lage === 'fel' && <Laddfel vad="dina packlistor" onForsokIgen={laddaOm} />}
+        {lage.lage === 'fel' && <Laddfel vad="dina listor" onForsokIgen={laddaOm} />}
         {lage.lage === 'klar' && lage.mallar.length === 0 && (
           <TomtLage
             kompakt
-            text="Du har inga egna packlistor än. Spara packlistan i en tur, eller gör en under Packlistor."
+            text="Du har inga egna listor än. Spara packlistan i en tur, eller gör en under Sparade listor."
             knapp={
               <Link to="/packlistor" className={lank}>
-                Till Packlistor
+                Till Sparade listor
               </Link>
             }
           />
@@ -111,7 +111,7 @@ export function LaggTillFranMall({ turId, sist, onTillagd, onStang }: { turId: s
         </ul>
         {fel && (
           <p role="alert" className="text-sm text-destructive">
-            Det gick inte att lägga till packlistan. Kontrollera uppkopplingen och försök igen.
+            Det gick inte att lägga till listan. Kontrollera uppkopplingen och försök igen.
           </p>
         )}
       </div>

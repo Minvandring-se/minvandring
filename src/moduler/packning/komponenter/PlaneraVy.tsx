@@ -180,13 +180,13 @@ export function PlaneraVy({
               <Packlistestart turId={turId} mittId={mittId} flera={!ensam} onKlar={onBorjat} onTom={() => onOppna({ typ: 'lagg-till' })} />
             ) : rader.length === 0 ? (
               <div className="space-y-4 p-4 sm:p-6">
-                <TomtLage kompakt text={kanAndra && mittId ? 'Packlistan är tom. Lägg till utrustning ur ditt förråd. Den som äger turen kan välja en packlista som hela gruppen utgår från.' : 'Packlistan är tom än så länge.'} />
+                <TomtLage kompakt text={kanAndra && mittId ? 'Packlistan är tom. Lägg till utrustning ur ditt förråd. Den som äger turen kan välja en lista som hela gruppen utgår från.' : 'Packlistan är tom än så länge.'} />
                 {laggTill && (
                   <div className="flex flex-wrap gap-2">
                     {laggTill}
                     <Button variant="outline" onClick={() => onOppna({ typ: 'fran-mall' })}>
                       <ClipboardList className="size-4" aria-hidden />
-                      Från packlista
+                      Från sparad lista
                     </Button>
                   </div>
                 )}

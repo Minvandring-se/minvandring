@@ -71,8 +71,8 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Turen minns saken: ändras namnet, vikten, storleken, antalet, sorten eller var en sak i Mitt förråd bärs frågar appen "Uppdatera dina turer?", med de kommande turerna förvalda och vad som ändras i var och en. Tidigare turer ändras aldrig. Har man valt ett eget antal, en egen sort eller plats i turen gäller det. Saken visar vilka turer den ligger i och om den skiljer sig från kommande turer, med Uppdatera, och en borttagen sak säger var den ligger kvar. Bara man själv ser kopplingen. I en kopierad tur och en tur från en sparad packlista får ens egna saker förrådets uppgifter direkt, utom det man har ändrat själv, och packlistan säger vad som uppdaterades | Finns |
 | Bocka av utan nät: bockarna ligger kvar på telefonen, också när appen stängs, och sparas när nätet är tillbaka. Raden "3 ändringar sparas när du är uppkopplad igen" syns så länge något väntar. Varje sak räknas en gång, och inte alls när man har bockat i och ur igen. Allt annat i packlistan är stängt utan nät | Finns |
 | Utskrivbar packlista | Senare |
-| Packlistor och mallar | Finns: Spara som packlista och Från packlista under Packlistor i turens packning, och under Packlistor en egen sida per packlista med vikt och rader att ändra, Ny packlista och Gör till min egen för startmallarna |
-| Färdiga mallar från MinVandring | Finns: tre startmallar (Fjälltur sommar med tält, Stugtur i fjällen, Helg i skogen) under Packlistor och i Från packlista |
+| Sparade listor (egna mallar) | Finns: Spara turens packlista och Från sparad lista under Sparade listor i turens packning, och under Sparade listor i Mitt förråd en egen sida per lista med vikt och rader att ändra, Ny lista och Gör till min egen för startmallarna |
+| Färdiga mallar från MinVandring | Finns: tre startmallar (Fjälltur sommar med tält, Stugtur i fjällen, Helg i skogen) under Sparade listor och i Från sparad lista |
 | Ta in en lista i Mitt förråd: klistra in från ett kalkylark, en annan packapp eller vanlig text, eller välj en CSV-fil. Appen läser namn, antal, vikt, kategori och var saken bärs, och man rättar innan något sparas | Finns |
 | Välj märke och modell ur katalogen, med storlek på kläder, till en rad i en lista man tar in och till en egen sak i förrådet. Appen frågar när den känner igen modellen, och den egna vikten gäller före katalogens | Finns |
 | Delade mallar | Senare |
@@ -187,7 +187,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Mobil först och datorvy | Finns |
 | Hem: nästa tur med dagar kvar, Hitta din nästa vandring med sökning och foton, Fyll på ditt förråd med sex saker i grunden, veckans led, veckans recept och Vem går du med | Finns |
 | Hitta: drygt 1 000 leder i hela Sverige med längd, dagar och höjdkurva, de 27 förslagen först. Man väljer landskap, hur länge man vill vara ute, om man vill börja och sluta på samma ställe, och län. Ett tryck öppnar Ny tur med leden ifylld och visad på kartan | Finns |
-| Meny med fem sidor, Hem, Mina turer, Matplanering, Mitt förråd och Vänner, och Ny tur: ett plus i mitten i mobil (där Vänner är en ikon högst upp) och överst i sidomenyn på dator. Kom ihåg är en flik i Mina turer, och Packlistor och Katalog är flikar i Mitt förråd. Inställningar nås från profilbilden | Finns |
+| Meny med fem sidor, Hem, Mina turer, Matplanering, Mitt förråd och Vänner, och Ny tur: ett plus i mitten i mobil (där Vänner är en ikon högst upp) och överst i sidomenyn på dator. Kom ihåg är en flik i Mina turer, och Sparade listor och Katalog är flikar i Mitt förråd. Inställningar nås från profilbilden | Finns |
 | Fungerar som app på telefonen (PWA) | Finns |
 | Ljust och mörkt läge, val under Inställningar som sparas på kontot | Finns |
 | Inställningar i en kolumn: profilkortet (namn och bild), mejl, utseende, logga ut på den här enheten eller överallt. Sidan Profil finns inte längre, `/profil` leder hit | Finns |

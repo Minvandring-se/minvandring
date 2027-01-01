@@ -55,7 +55,8 @@ export function Jamforlist({ dold = false }: { dold?: boolean }) {
           <section
             ref={list}
             aria-label="Jämförelse"
-            className="fixed inset-x-3 bottom-[calc(4rem+1px+env(safe-area-inset-bottom)+0.75rem)] z-30 mx-auto max-w-xl space-y-2 rounded-lg border border-border bg-card p-2 shadow-lyft lg:inset-x-auto lg:right-6 lg:bottom-6 lg:w-[32rem]"
+            // Samma höjd som fastRad i mobil, så att listen går fri från plusset (Ny tur).
+            className="fixed inset-x-3 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-30 mx-auto max-w-xl space-y-2 rounded-lg border border-border bg-card p-2 shadow-lyft lg:inset-x-auto lg:right-6 lg:bottom-6 lg:w-[32rem]"
           >
             <ul className="grid grid-cols-2 gap-2">
               {Array.from({ length: MAX_JAMFOR }, (_, i) => j.saker[i]).map((sak, i) =>

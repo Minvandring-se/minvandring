@@ -14,7 +14,6 @@ export function Kolumnrubriker() {
   return (
     <div aria-hidden className={cn(radkolumner, 'hidden border-x border-transparent text-sm text-muted-foreground @4xl:grid')}>
       <span>Utrustning</span>
-      <span>Underkategori</span>
       <span>Variant</span>
       <span className="text-right">Antal</span>
       <span className="text-right">Vikt</span>

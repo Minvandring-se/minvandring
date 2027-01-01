@@ -89,7 +89,7 @@ export function Mallrad({
       )}
       {lage === 'fraga' && (
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          <span className="text-sm font-medium">Ta bort ur packlistan?</span>
+          <span className="text-sm font-medium">Ta bort ur listan?</span>
           <Button variant="ta-bort" disabled={sparar} onClick={onTaBort}>
             Ta bort
             <span className="sr-only"> {rad.namn}</span>

@@ -11,7 +11,7 @@ import { behovsnamn } from '@/moduler/packning/logik/behov'
 import { sakerText } from '@/moduler/packning/logik/packmallar'
 import { ALLA, INGEN, MAX_PACKANTAL } from '@/moduler/packning/logik/radandring'
 import { harAndring, ledigaRader, medMal, medVal, vemBarText, type Mal, type Sakforslag, type Turlista, type Val, type Valen } from '@/moduler/packning/logik/tillPacklistan'
-import { arPar, formateraVikt, kategoriFor, listnamn, patrontext, versionUtanGas } from '@/moduler/utrustning'
+import { formateraVikt, kategoriFor, listnamn, styckvikt, versionUtanGas } from '@/moduler/utrustning'
 import type { PackradRad } from '@/lib/typer'
 import { hallIhop } from '@/lib/texter'
 import { cn } from '@/lib/utils'
@@ -84,8 +84,7 @@ function Sakrad({ forslag: f, val, valen, lista, sparar, onValen }: { forslag: S
   const { sak, finns } = f
   const namn = listnamn(sak)
   const version = versionUtanGas(sak)
-  // Gasen och hela patronen är olika tal, så båda står här. Annars vikten per styck när man tar med flera.
-  const styckvikt = patrontext(sak) ?? (val.antal > 1 && sak.vikt_g !== null ? `${formateraVikt(sak.vikt_g)} per ${arPar(sak.underkategori) ? 'par' : 'styck'}` : null)
+  const perStyck = styckvikt(sak, val.antal)
   // Måste man välja står valen kvar medan man ändrar sig.
   const [vill, setOppen] = useState(val.mal === null)
   const oppen = vill || val.mal === null
@@ -113,7 +112,7 @@ function Sakrad({ forslag: f, val, valen, lista, sparar, onValen }: { forslag: S
         <h3 id={`${id}-namn`} className="min-w-0 text-lg leading-snug break-words">
           {hallIhop(namn)}
           {version && <span className="block text-sm font-normal text-muted-foreground">{version}</span>}
-          {styckvikt && <span className="block text-sm font-normal text-muted-foreground">{hallIhop(styckvikt)}</span>}
+          {perStyck && <span className="block text-sm font-normal text-muted-foreground">{hallIhop(perStyck)}</span>}
         </h3>
         <p className="shrink-0 tabular-nums">{sak.vikt_g === null ? <span className="text-sm text-muted-foreground">Ingen vikt</span> : formateraVikt(val.antal * sak.vikt_g)}</p>
       </div>

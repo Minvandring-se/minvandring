@@ -39,7 +39,7 @@ export const BOTTENMENY: readonly { sida: Sida; kort: string }[] = [
   { sida: 'forrad', kort: 'Förråd' },
 ]
 
-/** En del av en sida i menyn, till exempel Packlistor under Mitt förråd. */
+/** En del av en sida i menyn, till exempel Sparade listor under Mitt förråd. */
 export interface Undersida {
   namn: string
   /** Sökvägen, utan å, ä och ö. Den första delen har samma sökväg som sidan. */
@@ -61,7 +61,7 @@ export const UNDERSIDOR: Partial<Record<Sida, readonly Undersida[]>> = {
   ],
   forrad: [
     { namn: 'Mina saker', till: '/forrad' },
-    { namn: 'Packlistor', till: '/packlistor' },
+    { namn: 'Sparade listor', till: '/packlistor' },
     { namn: 'Katalog', till: '/utrustning' },
   ],
 }

@@ -56,7 +56,7 @@ export const ikonKnappStil = cva(
   },
 )
 
-/** En understruken länk eller textknapp som står för sig själv (Till Packlistor, Visa receptet). Byter färg vid hovring. */
+/** En understruken länk eller textknapp som står för sig själv (Till Sparade listor, Visa receptet). Byter färg vid hovring. */
 export const textlankStil = `inline-flex min-h-11 items-center gap-1.5 font-bold text-primary underline decoration-[1.5px] underline-offset-4 transition-colors hover:text-primary-hover ${fokusring}`
 
 /** En textknapp med pil, utan understrykning (Visa alla, Tillbaka till …). Får understrykning och en annan färg vid hovring. */

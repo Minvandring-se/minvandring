@@ -62,7 +62,7 @@ export function EgnaKokDel({
                   <span className="min-w-0 text-[0.96875rem] leading-snug font-medium break-words">
                     {k.namn} <span className={cn(dampad, 'whitespace-nowrap')}>{antalDelar(delar.length)}</span>
                   </span>
-                  <span className={cn(dampad, 'hidden truncate @xl:block @4xl:col-span-3')} title={delar.length > 0 ? delarText(delar) : undefined}>
+                  <span className={cn(dampad, 'hidden truncate @4xl:col-span-2 @4xl:block')} title={delar.length > 0 ? delarText(delar) : undefined}>
                     {delar.length > 0 && delarText(delar)}
                   </span>
                   <span className="text-right text-[0.9375rem] leading-tight tabular-nums">{delar.length > 0 && <Viktsumma saker={delar} />}</span>
