@@ -171,8 +171,8 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Funktion | Status |
 |---|---|
 | Anteckningar | Finns (`/tur/:id/anteckningar`): egna anteckningar per tur, delade med gruppen eller bara för en själv. En påbörjad anteckning ligger som utkast på telefonen tills den är sparad |
-| Fem frågor efter turen, en i taget: vad användes inte (ur ens egen packlista eller med egna ord), vad saknades, räckte maten och gasen, vad är bra att komma ihåg och vilket betyg får turen (1 till 5). Ett kort på Hem och överst i översikten i 30 dagar efter hemkomsten, tills man har svarat eller valt Inte nu (sparas på enheten). Svaren blir ens egna lärdomar, och de visas överst på Packning och Mat i nästa tur | Finns (`logik/efterTuren.ts` i turer) |
-| Kom ihåg till nästa vandring | Finns (`/kom-ihag` och under Anteckningar i turen): personliga lärdomar per ämne, som visas i nästa tur. En påbörjad lärdom ligger som utkast på telefonen |
+| Sex frågor efter turen, en i taget: vad användes inte (ur ens egen packlista per kategori och underkategori, eller med egna ord), vad saknades (flera rader), räckte maten, räckte gasen, vad är bra att komma ihåg (flera rader) och vilket betyg får turen (1 till 5). Ett kort på Hem och överst i översikten i 30 dagar efter hemkomsten, tills man har svarat, kryssat bort kortet eller valt Vill inte svara (sparas på enheten). Svaren blir ens egna lärdomar, och de visas överst på Packning och Mat i nästa tur | Finns (`logik/efterTuren.ts` i turer) |
+| Kom ihåg till nästa vandring | Finns (`/kom-ihag` och under Anteckningar i turen): personliga lärdomar som visas i nästa tur. Sidan visar vad man ska lämna hemma och ta med (och hur många turer det gäller), mat och gas, bra att veta och ett kort per tur med betyget. En påbörjad lärdom ligger som utkast på telefonen |
 | Vad användes och vad inte | Senare |
 | Dagbok och bilder | Idé |
 | Statistik över åren | Idé |

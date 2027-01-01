@@ -36,6 +36,10 @@ export function EfterTuren() {
       {ruta.id && (
         <EfterTurenPanel
           onStang={ruta.stang}
+          onVillInte={() => {
+            efter.inteNu()
+            ruta.stang()
+          }}
           onSparat={() => {
             setTack(true)
             void lardomar.laddaOm()

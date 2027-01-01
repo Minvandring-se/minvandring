@@ -18,6 +18,7 @@ import {
   bytMallnamn,
   kopieraStartmall,
   laggTillMallrader,
+  laggTillNySak,
   taBortMallrad,
   taBortPackmall,
   usePackmall,
@@ -233,10 +234,18 @@ function Mallvy({ mall, laddaOm }: { mall: Packmall; laddaOm: () => Promise<void
             if (ok) setPanel(false)
             return ok
           }}
-          onNySak={async (varden, bars) => {
-            const ok = await gor(() => laggTillMallrader([mallradFranVarden(mall.id, varden, rader, bars.som)]))
-            if (ok) setPanel(false)
-            return ok
+          onNySak={async (varden, bars, spara) => {
+            let svar = 'fel' as Awaited<ReturnType<typeof laggTillNySak>>
+            const ok = await gor(async () => {
+              svar = await laggTillNySak(mallradFranVarden(mall.id, varden, rader, bars.som), varden, spara)
+              return svar !== 'fel'
+            })
+            if (!ok) return false
+            // Som i turens packlista: saken ligger redan i listan, så panelen stängs och felet säger vad som saknas.
+            if (svar === 'utan-forrad') setFel('Saken ligger i packlistan, men sparades inte i Mitt förråd. Lägg till den i Mitt förråd själv.')
+            else if (spara) forrad.forsokIgen()
+            setPanel(false)
+            return true
           }}
         />
       )}

@@ -16,4 +16,5 @@ Kom ihåg till nästa vandring: personliga lärdomar med ett ämne och, om man v
 - `hookar/useLardomar.ts`: hämtar och sparar.
 - `komponenter/LardomFormular.tsx` och `komponenter/Lardomsrad.tsx`: formuläret och raden, som också används i turen.
 - `komponenter/LardomarFran.tsx`: lärdomarna i vissa ämnen, överst på turens Packning och Mat.
-- Svaren på de fem frågorna efter turen är också lärdomar (`logik/efterTuren.ts` i turer).
+- `logik/svar.ts`: svaren på de sex frågorna efter turen är också lärdomar, med en inledning per fråga (`INLEDNING`). `sammanstall` ordnar allt för sidan: Lämna hemma, Ta med, Mat och gas, Bra att veta och Så gick turerna.
+- `komponenter/Lardomsdel.tsx` och `komponenter/Turminneskort.tsx`: en del av sidan och kortet för en tur.

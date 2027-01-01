@@ -8,7 +8,7 @@ import { lokaltDatum } from '@/moduler/turer/logik/turlista'
 const arSant = (x: unknown): x is true => x === true
 
 /**
- * Turen som frågorna gäller, eller null. Inte nu sparas på enheten, som utkasten, och raderas vid utloggning.
+ * Turen som frågorna gäller, eller null. Krysset och Vill inte svara sparas på enheten, som utkasten, och raderas vid utloggning.
  * Går lärdomarna inte att hämta frågar appen inte, eftersom man kanske redan har svarat.
  */
 export function useEfterTuren<T extends Avslutad>(anvandarId: string, turer: readonly T[], lardomar: ReturnType<typeof useLardomar>): { tur: T | null; inteNu: () => void } {

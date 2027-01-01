@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EGNA_STUGOR, forslagMedEgnaStugor, medEgnaStugor, rutaMedEgnaStugor } from '@/moduler/turer/logik/egnastugor'
+import { allaStugor, EGNA_STUGOR, forslagMedEgnaStugor, medEgnaStugor, rutaMedEgnaStugor } from '@/moduler/turer/logik/egnastugor'
 import { rutnyckel, sakerHemsida, type Filplats, type Lagerfil } from '@/moduler/turer/logik/kartlager'
 
 const matskan = EGNA_STUGOR.find((s) => s[3] === 'Matskanstugan')!
@@ -37,5 +37,13 @@ describe('egna stugor', () => {
     const ut = forslagMedEgnaStugor([['Matskanstugan', '', 'stuga', 16.0, 65.11]])
     expect(ut.filter((p) => p[0] === 'Matskanstugan')).toHaveLength(1)
     expect(ut.some((p) => p[0] === 'Nattsjöstugan')).toBe(true)
+  })
+
+  it('har med stugan i Ritsem, fast orten heter likadant, och varje stuga en gång', () => {
+    const orten = ['Ritsem', '', 'ort', 17.4757, 67.7199] as const
+    const stugor = allaStugor([[...orten], ['Akka', '', 'stuga', 17.4, 67.6]])
+    expect(stugor.filter((p) => p[0] === 'Ritsem').map((p) => p[2])).toEqual(['stuga'])
+    expect(stugor.filter((p) => p[0] === 'Akka')).toHaveLength(1)
+    expect(allaStugor(stugor)).toHaveLength(stugor.length)
   })
 })
