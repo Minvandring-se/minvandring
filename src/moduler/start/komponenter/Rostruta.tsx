@@ -1,6 +1,6 @@
 import { ArrowRight, Plus } from 'lucide-react'
 import { Link, type LinkProps } from 'react-router'
-import { Hojdkurvor } from '@/components/ui/sokruta'
+import { Hojdkurvor } from '@/components/ui/hojdkurvor'
 import { cn } from '@/lib/utils'
 
 /**

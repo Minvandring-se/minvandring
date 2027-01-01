@@ -16,4 +16,4 @@ Kom ihåg till nästa vandring: personliga lärdomar med ett ämne och, om man v
 - `hookar/useLardomar.ts`: hämtar och sparar.
 - `komponenter/LardomFormular.tsx` och `komponenter/Lardomsrad.tsx`: formuläret och raden, som också används i turen.
 - `komponenter/LardomarFran.tsx`: lärdomarna i vissa ämnen, överst på turens Packning och Mat.
-- Svaren på de tre frågorna efter turen är också lärdomar (`logik/efterTuren.ts` i turer).
+- Svaren på de fem frågorna efter turen är också lärdomar (`logik/efterTuren.ts` i turer).

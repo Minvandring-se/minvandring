@@ -11,7 +11,7 @@ import { useTur } from '@/moduler/turer/komponenter/turKontext'
 import { EFTERAT_PARAM } from '@/moduler/turer/logik/turdelar'
 import { lage, lokaltDatum } from '@/moduler/turer/logik/turlista'
 
-/** De tre frågorna i översikten när turen är slut: kortet, rutan (?efterat=1) och tacket när svaren är sparade. */
+/** Frågorna i översikten när turen är slut: kortet, rutan (?efterat=1) och tacket när svaren är sparade. */
 export function EfterTuren() {
   const { tur, mittUserId } = useTur()
   const lardomar = useLardomar()

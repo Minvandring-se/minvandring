@@ -45,7 +45,7 @@ function Del({ ordning, children }: { ordning: string; children: ReactNode }) {
 }
 
 /**
- * Turens översikt: de tre frågorna när turen är slut, Nästa steg, sedan kartan och maten i korthet, deltagarna, Kom ihåg, omröstningarna, Att göra, etapperna (när de inte syns på kartan), och vikten (din, per
+ * Turens översikt: frågorna när turen är slut, Nästa steg, sedan kartan och maten i korthet, deltagarna, Kom ihåg, omröstningarna, Att göra, etapperna (när de inte syns på kartan), och vikten (din, per
  * person och den gemensamma utrustningen). Bara turens egna uppgifter, inga exempel. Det som kommer
  * står samlat längst ner under Det här kommer. En kolumn upp till xl, sedan två staplar.
  */

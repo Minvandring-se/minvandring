@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { MAX_LARDOM } from '@/moduler/komihag'
 import { statusKarta } from '@/moduler/packning'
-import { arSvar, INGA_SVAR, MATSVAR, sakerJagHade, SVAR_MAX, svarSomLardomar, turAttFraga } from './efterTuren'
+import { arBetyg, arSvar, INGA_SVAR, MATSVAR, sakerJagHade, SVAR_MAX, svarSomLardomar, turAttFraga } from './efterTuren'
 import type { PackradRad, PackstatusRad } from '@/lib/typer'
 
 const tur = (id: string, avresa: string | null, hemkomst: string | null = avresa) => ({ id, namn: id, avresa, hemkomst, dagar: null, skapad: '2026-01-01' })
@@ -9,10 +9,12 @@ const aldrig = () => false
 
 describe('svarSomLardomar', () => {
   it('gör en lärdom per besvarad fråga, i rätt ämne', () => {
-    expect(svarSomLardomar({ anvandeInte: ['Campingstol', 'Extra tröja'], saknade: ' Myggnät ', mat: 'lite', matkommentar: 'Gasen tog slut dag 4' })).toEqual([
-      { amne: 'packning', text: 'Använde aldrig: Campingstol, Extra tröja' },
+    expect(svarSomLardomar({ anvandeInte: ['Campingstol', 'Extra tröja'], anvandeInteAnnat: ' Kortlek ', saknade: ' Myggnät ', mat: 'lite', matkommentar: 'Gasen tog slut dag 4', minns: ' Boka stugan tidigt ', betyg: '4' })).toEqual([
+      { amne: 'packning', text: 'Använde aldrig: Campingstol, Extra tröja, Kortlek' },
       { amne: 'packning', text: 'Saknade: Myggnät' },
       { amne: 'mat', text: 'Maten och gasen: för lite. Gasen tog slut dag 4' },
+      { amne: 'ovrigt', text: 'Till nästa tur: Boka stugan tidigt' },
+      { amne: 'ovrigt', text: 'Betyg: 4 av 5' },
     ])
   })
 
@@ -22,9 +24,13 @@ describe('svarSomLardomar', () => {
     expect(svarSomLardomar({ ...INGA_SVAR, matkommentar: 'Mer choklad' })).toEqual([{ amne: 'mat', text: 'Maten och gasen: Mer choklad' }])
   })
 
+  it('skiljer betyget från det man ska komma ihåg', () => {
+    expect(svarSomLardomar({ ...INGA_SVAR, minns: 'Gå tidigare', betyg: '5' }).map((l) => arBetyg(l.text))).toEqual([false, true])
+  })
+
   it('delar en lång lista och får aldrig en för lång lärdom', () => {
     const namn = Array.from({ length: 30 }, (_, i) => `Sak nummer ${i} med ett långt namn`)
-    const rader = svarSomLardomar({ anvandeInte: ['x'.repeat(120), ...namn], saknade: 'y'.repeat(SVAR_MAX), mat: 'mycket', matkommentar: 'z'.repeat(SVAR_MAX) })
+    const rader = svarSomLardomar({ anvandeInte: ['x'.repeat(120), ...namn], anvandeInteAnnat: 'å'.repeat(SVAR_MAX), saknade: 'y'.repeat(SVAR_MAX), mat: 'mycket', matkommentar: 'z'.repeat(SVAR_MAX), minns: 'w'.repeat(SVAR_MAX), betyg: '1' })
     for (const r of rader) {
       expect(r.text.length).toBeLessThanOrEqual(MAX_LARDOM)
       expect(arSvar(r.text)).toBe(true)

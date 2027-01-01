@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent, t
 import { Dialog } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { skaStangas } from '@/lib/detaljvy'
+import { Hojdkurvor } from '@/components/ui/hojdkurvor'
 import { ikonKnappStil } from '@/components/ui/knappStil'
 import { cn } from '@/lib/utils'
 
@@ -27,6 +28,8 @@ import { cn } from '@/lib/utils'
  * Med mitten och liten blir rutan från md smal (30 rem) och så hög som innehållet, för ett par fält (Välj datum i turen).
  * Med hog dessutom är rutan nästan hela skärmen, 85 % av höjden och 95 % av bredden, oavsett innehåll (matens dagvy).
  *
+ * Med starkt får rubrikens yta den mörkblå färgen med höjdkurvor, för frågorna efter turen.
+ *
  * Med andrat (usePanelvakt) frågar panelen "Slänga det du har skrivit?" i foten i stället för att stängas av krysset, Esc,
  * slöjan eller ett drag. Används i formulär. Bakåtknappen går inte att fråga.
  */
@@ -39,6 +42,7 @@ export function Panel({
   stor = false,
   hog = false,
   liten = false,
+  starkt = false,
   utanBild = false,
   underRubrik,
   bild,
@@ -70,6 +74,8 @@ export function Panel({
   hog?: boolean
   /** Med mitten: en smal ruta så hög som innehållet, för ett par fält (Välj datum i turen). */
   liten?: boolean
+  /** Mörkblå yta med höjdkurvor bakom rubriken. */
+  starkt?: boolean
   /** Bilden är bara plattan med en ikon. Då blir bildkolumnen smalare i den stora rutan. */
   utanBild?: boolean
   onSlojklick?: (x: number, y: number) => boolean
@@ -84,7 +90,7 @@ export function Panel({
       </Bildpanel>
     )
   return (
-    <Formpanel etikett={etikett} rubrik={rubrik} fot={fot} mitten={mitten} stor={stor} hog={hog} liten={liten} bred={bred} underRubrik={underRubrik} onSlojklick={onSlojklick} aterfokus={aterfokus} andrat={andrat} onSlang={onSlang} onStang={onStang}>
+    <Formpanel etikett={etikett} rubrik={rubrik} fot={fot} mitten={mitten} stor={stor} hog={hog} liten={liten} starkt={starkt} bred={bred} underRubrik={underRubrik} onSlojklick={onSlojklick} aterfokus={aterfokus} andrat={andrat} onSlang={onSlang} onStang={onStang}>
       {children}
     </Formpanel>
   )
@@ -104,6 +110,7 @@ function Formpanel({
   stor,
   hog = false,
   liten = false,
+  starkt = false,
   bred,
   underRubrik,
   onSlojklick,
@@ -120,6 +127,7 @@ function Formpanel({
   stor: boolean
   hog?: boolean
   liten?: boolean
+  starkt?: boolean
   bred: boolean
   underRubrik?: ReactNode
   andrat: boolean
@@ -168,9 +176,10 @@ function Formpanel({
           mitten && liten && 'md:h-auto',
         )}
       >
-        <div {...dra} className="touch-none border-b border-border px-5 pt-5 pb-3 sm:px-6 md:touch-auto md:pt-4">
+        <div {...dra} className={cn('touch-none px-5 pt-5 pb-3 sm:px-6 md:touch-auto md:pt-4', starkt ? 'relative isolate bg-yta-stark pb-6 text-yta-stark-foreground' : 'border-b border-border')}>
+          {starkt && <Hojdkurvor variant="band" sken={false} linje="stroke-yta-stark-foreground opacity-20" className="-z-10" />}
           <span aria-hidden className="absolute inset-x-0 top-0 flex h-5 justify-center pt-2 md:hidden">
-            <span className="h-1.5 w-10 rounded-full bg-muted-foreground/40" />
+            <span className={cn('h-1.5 w-10 rounded-full', starkt ? 'bg-yta-stark-foreground/50' : 'bg-muted-foreground/40')} />
           </span>
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1">{rubrik}</div>
@@ -178,7 +187,7 @@ function Formpanel({
               type="button"
               aria-label="Stäng"
               onClick={onStang}
-              className={cn(ikonKnappStil(), '-mr-2')}
+              className={cn(ikonKnappStil({ yta: starkt ? 'mork' : 'vanlig' }), '-mr-2')}
             >
               <X className="size-5" aria-hidden />
             </button>

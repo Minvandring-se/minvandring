@@ -2,7 +2,7 @@ import { Check, ChevronRight } from 'lucide-react'
 import { useId } from 'react'
 import { Link } from 'react-router'
 import { Laddar, Skelett } from '@/components/app/Laddar'
-import { Hojdkurvor } from '@/components/ui/sokruta'
+import { Hojdkurvor } from '@/components/ui/hojdkurvor'
 import { cn } from '@/lib/utils'
 import type { Steg } from '@/moduler/turer/logik/nastaSteg'
 
