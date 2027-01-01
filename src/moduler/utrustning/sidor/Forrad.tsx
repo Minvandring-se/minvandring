@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, MoreHorizontal, Scale, Pencil, Plus, RotateCcw, Trash2, Undo2, X } from 'lucide-react'
+import { ChevronDown, ChevronRight, ListChecks, MoreHorizontal, Scale, Pencil, Plus, RotateCcw, Trash2, Undo2, X } from 'lucide-react'
 import { Kategoriikon } from '@/moduler/utrustning/komponenter/Kategoriikon'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
@@ -95,14 +95,14 @@ import { utrustningsbild } from '@/lib/kategoribilder'
 
 /**
  * Vad som är öppet: sökningen i katalogen (dialogen Lägg till utrustning), formuläret för en egen sak,
- * formuläret för en sak som ändras, viktöversikten eller valet av packlista för de markerade sakerna.
+ * formuläret för en sak som ändras, viktöversikten eller valet av packlista för de markerade sakerna eller en enda sak.
  */
 type Oppet =
   | { sok: true; kategori?: KategoriNyckel; underkategori?: UnderkategoriNyckel; lista?: boolean }
   | { ny: Forval }
   | { sakId: string; falt?: 'vikt' }
   | { oversikt: true }
-  | { packlista: true }
+  | { packlista: 'valda' | { sakId: string } }
   /** Välj märke och modell till en egen sak. */
   | { koppla: string }
   /** Bygg ett kök, eller ändra köket med id. */
@@ -116,9 +116,9 @@ const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visi
 
 /**
  * Mitt förråd: hela vikten och sökningen överst, kategorierna som ringar som hoppar i listan, och sedan
- * sakerna i ett kort per kategori, som är stängda från start. Ordning, filter, Viktöversikt och Markera flera ligger bakom ikonen vid
- * sökfältet. När något är markerat visas en fast rad längst ner med antal, vikt, Ta bort och Välj packlista. Det som
- * saknas av det tunga står längst ner. Bara man själv ser sitt förråd.
+ * sakerna i ett kort per kategori, som är stängda från start. Ordning, filter och Viktöversikt ligger bakom ikonen vid
+ * sökfältet. Välj till packlista slår på kryssrutorna och en fast rad längst ner med antal, vikt, Ta bort och Välj
+ * packlista. Annars öppnar ett tryck saken. Det som saknas av det tunga står längst ner. Bara man själv ser sitt förråd.
  */
 export function Forrad() {
   useSidtitel('Mitt förråd')
@@ -181,6 +181,8 @@ export function Forrad() {
   // Bara markerade saker som finns kvar räknas, så att en borttagen sak inte ligger kvar som vald.
   const markerade = alla.filter((s) => valda.has(s.id))
   const valt = valdaSummor(alla, valda)
+  const packlista = oppet !== null && 'packlista' in oppet ? oppet.packlista : null
+  const tillPacklistan = packlista === null ? [] : packlista === 'valda' ? markerade : alla.filter((s) => s.id === packlista.sakId)
 
   // Sök, kategori och sortering sparas i adressen, så att de finns kvar vid omladdning.
   const [parametrar, setParametrar] = useSearchParams()
@@ -272,7 +274,7 @@ export function Forrad() {
 
   return (
     // Plats längst ner för den fasta raden, så att den sista saken går att se och trycka på.
-    <div data-hel-bredd className={cn((visaRad || bort.vantar.length > 0 || uppdaterad) && 'pb-44 lg:pb-28')}>
+    <div data-hel-bredd className={cn((visaRad || bort.vantar.length > 0 || uppdaterad || iPacklista) && 'pb-56 lg:pb-28')}>
       <div className={cn('relative isolate sm:pt-5 lg:pt-1', BANDLUFT)}>
         <Hojdkurvor variant="band" sken={false} linje="stroke-primary opacity-20" className="-z-10 mask-[linear-gradient(90deg,transparent_25%,black)]" />
         <div className="mx-auto max-w-[75rem]">
@@ -291,21 +293,16 @@ export function Forrad() {
                 </button>
               ) : undefined
             }
-            val={<Forradsval ref={markera} val={val} onVal={setVal} saker={alla} onOversikt={() => setOppet({ oversikt: true })} onMarkera={startaMarkering} />}
+            val={<Forradsval val={val} onVal={setVal} saker={alla} onOversikt={() => setOppet({ oversikt: true })} />}
+            markera={
+              <Button ref={markera} variant="outline" aria-pressed={visaRad} onClick={visaRad ? avbrytMarkering : startaMarkering} className="min-h-12 bg-background px-2 text-[0.9375rem]">
+                <ListChecks className="size-5 shrink-0 max-sm:hidden" aria-hidden />
+                Välj till packlista
+              </Button>
+            }
           />
           <div className="space-y-3 not-empty:pb-4">
             {alla.length > 0 && !heltForrad && <Filterrad val={val} onVal={setVal} saker={alla} visas={visade.length} />}
-            {iPacklista && (
-              <Status onStang={() => setIPacklista(null)}>
-                <p className="font-medium">
-                  {iPacklista.antal === 1 ? '1 sak' : `${iPacklista.antal} saker`} ligger nu i {iPacklista.tur ? 'packningen för' : 'packlistan'} {iPacklista.namn}.
-                </p>
-                {iPacklista.utanModell && <p>Dina egna saker sparades inte på raderna. Öppna packningen, tryck på raden och välj din.</p>}
-                <Link to={iPacklista.lank} className={cn('inline-flex min-h-11 items-center font-medium underline underline-offset-4', fokus)}>
-                  {iPacklista.tur ? 'Öppna packningen' : 'Öppna packlistan'}
-                </Link>
-              </Status>
-            )}
             {flera !== null && (
               <div role="status" className="rounded-md bg-primary-soft px-4 py-2 text-sm text-primary">
                 <p className="flex min-h-11 items-center font-medium">{sakerText(flera)} ligger nu i ditt förråd.</p>
@@ -393,14 +390,17 @@ export function Forrad() {
         </Panel>
       )}
 
-      {oppet !== null && 'packlista' in oppet && markerade.length > 0 && (
+      {tillPacklistan.length > 0 && (
         <LaggIPacklista
-          saker={markerade}
+          saker={tillPacklistan}
           onStang={() => setOppet(null)}
           onKlar={(t) => {
             setOppet(null)
-            avslutaMarkering()
+            if (packlista === 'valda') avslutaMarkering()
+            setUppdaterad(null)
             setIPacklista(t)
+            // Saken säger vilka turer den ligger i.
+            hamtaOm()
           }}
         />
       )}
@@ -539,6 +539,11 @@ export function Forrad() {
             detalj.stang()
             detaljKok.oppna(kokId)
           }}
+          onPacklista={() => {
+            detalj.stang()
+            setIPacklista(null)
+            setOppet({ packlista: { sakId: visad.id } })
+          }}
           onAndra={(falt) => {
             detalj.stang()
             setOppet({ sakId: visad.id, falt })
@@ -606,20 +611,35 @@ export function Forrad() {
           }}
           onPacklista={() => {
             setIPacklista(null)
-            setOppet({ packlista: true })
+            setOppet({ packlista: 'valda' })
           }}
           angra={bort.vantar.length > 0 ? { text: borttagenText(bort.vantar, sakernasTurer), sekunder: bort.sekunder, onAngra: bort.angra } : null}
         />
       )}
-      <Jamforlist dold={visaRad || bort.vantar.length > 0 || uppdaterad !== null} />
+      <Jamforlist dold={visaRad || bort.vantar.length > 0 || uppdaterad !== null || iPacklista !== null} />
       {!visaRad && bort.vantar.length > 0 && <Angrarad text={borttagenText(bort.vantar, sakernasTurer)} sekunder={bort.sekunder} onAngra={bort.angra} />}
       {/* Längst ner på skärmen, eftersom saken kan ligga långt ner i listan. */}
-      {uppdaterad && !visaRad && !turfraga && bort.vantar.length === 0 && (
+      {uppdaterad && !iPacklista && !visaRad && !turfraga && bort.vantar.length === 0 && (
         <div className={fastRad}>
           <p role="status" className="min-w-0 flex-1 text-sm font-medium break-words">
             {uppdaterad}
           </p>
           <IkonKnapp etikett="Stäng" onClick={() => setUppdaterad(null)}>
+            <X className="size-4" aria-hidden />
+          </IkonKnapp>
+        </div>
+      )}
+      {iPacklista && !visaRad && bort.vantar.length === 0 && (
+        <div className={cn(fastRad, 'flex-nowrap items-start sm:items-center')}>
+          <div className="min-w-0 flex-1 pt-2.5 sm:flex sm:items-center sm:justify-between sm:gap-4 sm:pt-0">
+            <p role="status" className="text-sm font-medium break-words">
+              {iPacklista.text}
+            </p>
+            <Link to={iPacklista.lank} className={cn(textlankStil, 'shrink-0 text-sm')}>
+              {iPacklista.tur ? 'Öppna packningen' : 'Öppna packlistan'}
+            </Link>
+          </div>
+          <IkonKnapp etikett="Stäng" onClick={() => setIPacklista(null)}>
             <X className="size-4" aria-hidden />
           </IkonKnapp>
         </div>
@@ -630,6 +650,7 @@ export function Forrad() {
           onStang={() => setTurfraga(null)}
           onKlar={(text) => {
             setTurfraga(null)
+            setIPacklista(null)
             setUppdaterad(text)
             hamtaOm()
           }}
@@ -683,18 +704,6 @@ function Filterrad({ val, onVal, saker, visas }: { val: Listval; onVal: (val: Li
           </button>
         )}
       </div>
-    </div>
-  )
-}
-
-/** En ljus statusruta med en stängknapp, för det som just hände. */
-function Status({ onStang, children }: { onStang: () => void; children: ReactNode }) {
-  return (
-    <div role="status" className="flex items-start gap-2 rounded-md bg-primary-soft py-1 pr-1 pl-4 text-sm text-primary">
-      <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-4 py-2.5">{children}</div>
-      <IkonKnapp etikett="Stäng" onClick={onStang}>
-        <X className="size-4" aria-hidden />
-      </IkonKnapp>
     </div>
   )
 }
@@ -905,6 +914,7 @@ function Sakvy({
   kokLista,
   onVisaKok,
   turer,
+  onPacklista,
   onAndra,
   onKoppla,
   onAndrad,
@@ -918,6 +928,8 @@ function Sakvy({
   turer: readonly SakITur[]
   kokLista: Kok[]
   onVisaKok: (kokId: string) => void
+  /** Lägger saken i en packlista, med samma panel som för flera saker. */
+  onPacklista: () => void
   /** Öppnar formuläret, med markören i vikten när det är den som ska fyllas i. */
   onAndra: (falt?: 'vikt') => void
   /** Välj märke och modell ur katalogen till en egen sak. */
@@ -959,7 +971,11 @@ function Sakvy({
       nyckeltal={nyckeltal}
       fot={
         <div className="flex flex-wrap items-center gap-2">
-          <Button className="flex-1 sm:flex-none" onClick={() => onAndra()}>
+          <Button className="w-full sm:w-auto" onClick={onPacklista}>
+            <ListChecks className="size-4" aria-hidden />
+            Lägg till i packlista
+          </Button>
+          <Button variant="outline" className="flex-1 sm:flex-none" onClick={() => onAndra()}>
             <Pencil className="size-4" aria-hidden />
             Ändra
           </Button>

@@ -7,14 +7,15 @@ const SAK_I_TUR = 'sak_id, kopierad, deltagare(id, roll), packrader(namn, vikt_g
 
 /**
  * Sparar vilka saker nya rader kommer från. Går det inte ligger raderna ändå i turen, precis som för rader utan koppling,
- * så felet stoppar inget. Rader ur en sparad lista (med kopierad) följer förrådet, men aldrig en vikt eller storlek man
+ * så felet stoppar inget, men svaret säger om det gick. Rader ur en sparad lista (med kopierad) följer förrådet, men aldrig en vikt eller storlek man
  * har ändrat själv, som när databasen kopierar listan.
  */
-export async function sparaKopplingar(kopplingar: readonly Koppling[]): Promise<void> {
-  if (!supabase || kopplingar.length === 0) return
+export async function sparaKopplingar(kopplingar: readonly Koppling[]): Promise<boolean> {
+  if (!supabase || kopplingar.length === 0) return true
   const { error } = await supabase.from('packrad_sak').upsert([...kopplingar], { onConflict: 'packrad_id,user_id' })
   const urLista = kopplingar.filter((k) => k.kopierad).map((k) => k.packrad_id)
   if (!error && urLista.length > 0) await supabase.rpc('folj_forradet', { rader: urLista })
+  return !error
 }
 
 /** Mina saker som fick förrådets uppgifter när raderna kopierades, tills man stänger raden om det. Hämtas om med omgang. */
@@ -46,8 +47,8 @@ export async function glomUppdaterade(packrader: readonly string[]): Promise<voi
 
 /** Sätter eller tar bort min koppling på en rad, efter att raden har bytt sak. */
 export async function sattKoppling(rad: { id: string; tur_id: string }, sakId: string | null): Promise<void> {
-  if (sakId) return sparaKopplingar([{ packrad_id: rad.id, tur_id: rad.tur_id, sak_id: sakId }])
-  await supabase?.from('packrad_sak').delete().eq('packrad_id', rad.id)
+  if (sakId) await sparaKopplingar([{ packrad_id: rad.id, tur_id: rad.tur_id, sak_id: sakId }])
+  else await supabase?.from('packrad_sak').delete().eq('packrad_id', rad.id)
 }
 
 /** Min sak på raden nu, så att ett byte går att ångra. */

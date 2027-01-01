@@ -4315,6 +4315,48 @@ describe('packlistan', () => {
     )
   })
 
+  it('samma nya rad två gånger blir en rad, och bara den som får ändra lägger till den', async () => {
+    const id = '00000000-0000-4000-8000-00000000f001'
+    const laggTill = (vem: string, radId: string) =>
+      som(vem, (tx) =>
+        tx.query(
+          `insert into public.packrader (id, tur_id, namn, kategori, underkategori, vikt_g, antal, gemensam, bars_av) values ($1, $2, 'Liten kastrull', 'kok', 'kastrull', 60, 2, true, $3)
+           on conflict (id) do nothing`,
+          [radId, tur, cilla],
+        ),
+      )
+    expect((await laggTill(PA, id)).affectedRows).toBe(1)
+    await som(PC, (tx) => tx.query('update public.packrader set antal = 1 where id = $1', [id]))
+    // Andra gången händer inget, och det någon hann ändra står kvar.
+    expect((await laggTill(PA, id)).affectedRows).toBe(0)
+    expect((await db.query('select antal, bars_av from public.packrader where id = $1', [id])).rows).toEqual([{ antal: 1, bars_av: cilla }])
+    await forvantaFel(laggTill(PD, '00000000-0000-4000-8000-00000000f002'))
+    await forvantaFel(laggTill(PB, '00000000-0000-4000-8000-00000000f002'))
+    await db.query('delete from public.packrader where id = $1', [id])
+  })
+
+  it('en öppen rad fylls bara om den är som man såg den, och aldrig av en läsare eller någon utanför turen', async () => {
+    const r = await som(PA, (tx) =>
+      tx.query<{ id: string }>(`insert into public.packrader (tur_id, namn, kategori, underkategori, gemensam) values ($1, 'Brännare', 'kok', 'brannare', true) returning id`, [tur]),
+    )
+    const id = r.rows[0].id
+    const fyll = (vem: string, namn: string, vikt: number, bars: string) =>
+      som(vem, (tx) =>
+        tx.query(
+          `update public.packrader set namn = $2, vikt_g = $3, bars_av = $4
+           where id = $1 and namn = 'Brännare' and alla = false and antal = 1 and vikt_g is null and produkt_id is null and bars_av is null`,
+          [id, namn, vikt, bars],
+        ),
+      )
+    expect((await fyll(PD, 'Davids', 90, david)).affectedRows).toBe(0)
+    expect((await fyll(PB, 'Utifrån', 90, anna)).affectedRows).toBe(0)
+    expect((await fyll(PC, 'Cillas', 73, cilla)).affectedRows).toBe(1)
+    // Anna såg raden som öppen men var tvåa, så Cillas står kvar.
+    expect((await fyll(PA, 'Annas', 178, anna)).affectedRows).toBe(0)
+    expect((await db.query('select namn, vikt_g, bars_av from public.packrader where id = $1', [id])).rows).toEqual([{ namn: 'Cillas', vikt_g: 73, bars_av: cilla }])
+    await db.query('delete from public.packrader where id = $1', [id])
+  })
+
   it('en läsare väljer sin egen sovsäck och bockar av den, men inte någon annans', async () => {
     await som(PD, (tx) =>
       tx.query(`insert into public.packstatus (packrad_id, deltagare_id, tur_id, namn, vikt_g) values ($1, $2, $3, 'Mammut Nordic', 980)`, [

@@ -38,7 +38,8 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 |---|---|
 | Mitt förråd med produktkatalog | Finns |
 | Förrådet: Grunden, översikt, sök, kategori, sortering, lista och rutnät | Finns |
-| Mitt förråds lista: hela vikten överst, kategorierna som ringar som hoppar i listan, sakerna i ett kort per kategori som öppnas och stängs, med underkategorierna som underrubriker, vikter som saknas med ett tryck, och Markera flera för att lägga saker i en packlista eller ta bort dem med Ångra | Finns |
+| Mitt förråds lista: hela vikten överst, kategorierna som ringar som hoppar i listan, sakerna i ett kort per kategori som öppnas och stängs, med underkategorierna som underrubriker, vikter som saknas med ett tryck, och Välj till packlista för att lägga saker i en packlista eller ta bort dem med Ångra | Finns |
+| Lägg till i packlista från Mitt förråd: flera valda saker eller en enda. I en tur ser man först om saken fyller en öppen rad (Optimus Vega på Brännare), blir en ny rad eller redan är med, och väljer antal och vem som bär. Passar flera rader väljer man själv. Rader som redan har en sak skrivs aldrig över, och samma sak läggs inte till två gånger av misstag | Finns. Läsare väljer sina saker i turen. Logiken står i `src/moduler/packning/logik/tillPacklistan.ts` |
 | Skapa egen produkt i förrådet: namn, sort (föreslås från namnet), vikt och de egenskaper som hör till sorten, till exempel mAh för en powerbank. Allt utom namn och kategori är frivilligt. Bara man själv ser den | Finns |
 | Anpassade kök, en underkategori i Kök i förrådet: kök med eget namn av saker ur förrådet (samma sak i flera kök), vikten för hela köket, och köket i packlistan där delar går att bocka ur för turen | Finns |
 | Önskelista, utlånat och pensionerat i förrådet | Senare |

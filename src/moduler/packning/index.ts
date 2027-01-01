@@ -1,16 +1,13 @@
 // Modulens ingång. Andra moduler och ramen använder bara det som exporteras här (se src/moduler.test.ts).
 // Raderna skrivs av scripts/flytta.mjs, med vilka som använder dem.
 
-// Används av turer, utrustning.
-export { laggTillNyaRader, usePacklista } from './hookar/usePacklista'
 // Används av turer.
+export { usePacklista } from './hookar/usePacklista'
 export type { Packlista } from './hookar/usePacklista'
 // Används av utrustning.
 export { laggTillMallrader, skapaMall, usePackmallar } from './hookar/usePackmallar'
 // Används av start, turer, utrustning.
-export { nyaRader } from './logik/behov'
 export { attPacka, packat, statusKarta, statusnyckel, tyngstForst, utanBarare, viktrader } from './logik/packlista'
-export type { Bars } from './logik/packlista'
 // Används av utrustning.
 export { MALLNAMN_MAX, mallraderFranForrad, sakerText, tolkaMallnamn } from './logik/packmallar'
 export type { Mallvem } from './logik/packmallar'
@@ -21,6 +18,8 @@ export type { Deltagare, Kategorivikt, Matbord, Packrad, Startvikt, Typ } from '
 export { useVantandeBockar } from './hookar/useBockar'
 export { AlltidMedLista } from './komponenter/AlltidMedLista'
 // Används av utrustning (Mitt förråd).
+export { useTillPacklistan } from './hookar/useTillPacklistan'
+export { Packplanfot, Packplanrader } from './komponenter/Packplan'
 export { hamtaTurfraga, sparaKopplingar, useSakernasTurer } from './hookar/kopplingar'
 export type { Turfraga } from './hookar/kopplingar'
 export { UppdateraTurer } from './komponenter/UppdateraTurer'
