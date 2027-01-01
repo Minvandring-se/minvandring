@@ -5,10 +5,7 @@ import { finrutor, finTerrang } from '@/moduler/turer/logik/finterrang'
 function ruta(hojd: (x: number, y: number) => number): number[] {
   const ut: number[] = []
   for (let y = 0; y < 256; y++)
-    for (let x = 0; x < 256; x++) {
-      const h = 32768 + hojd(x, y)
-      ut.push(Math.floor(h / 256), Math.floor(h) % 256, Math.floor((h % 1) * 256), 255)
-    }
+    for (let x = 0; x < 256; x++) ut.push(hojd(x, y))
   return ut
 }
 const medel = (a: Uint8ClampedArray) => a.reduce((s, v) => s + v, 0) / a.length
@@ -42,6 +39,11 @@ describe('terrängkartan nära', () => {
     const morka = rad.filter((v, i) => i > 0 && v < Math.max(...rad) - 3 && rad[i - 1] >= Math.max(...rad) - 3)
     expect(morka.length).toBeGreaterThanOrEqual(3)
     expect(morka.length).toBeLessThanOrEqual(4)
+  })
+
+  it('blir hel i kanten när grannen saknas', () => {
+    const kant = finTerrang(13, 546 * 8, 279 * 8, 64, new Map([['546/279', ruta(() => 610)]]))!
+    expect(new Set(kant).size).toBe(1)
   })
 
   it('ger inget när en höjdruta saknas', () => expect(finTerrang(z, x, y, 64, new Map())).toBeNull())

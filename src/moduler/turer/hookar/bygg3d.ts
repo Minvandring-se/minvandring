@@ -41,7 +41,7 @@ export async function hamtaFil(adress: string, signal?: AbortSignal): Promise<Re
 }
 
 /** Packar upp gzip. Har servern redan packat upp filen används den som den är. */
-async function packaUpp(data: ArrayBuffer): Promise<Uint8Array> {
+export async function packaUpp(data: ArrayBuffer): Promise<Uint8Array> {
   const bytes = new Uint8Array(data)
   if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return bytes
   return new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
