@@ -87,3 +87,23 @@ describe('dagar som lämnar sin led', () => {
     expect(d7.gissad).toBe('km')
   })
 })
+
+describe('leder som slutar mitt på en annan led', () => {
+  const sodra = import.meta.glob<string>(['/public/osm/rutor/1[12]_12[3456].json', '/public/osm/nat/1[12]_12[3456].json', '/public/osm/rutor/14_131.json', '/public/osm/nat/14_131.json'], { query: '?raw', import: 'default', eager: true })
+  const natFor = (rutor: string[]) =>
+    byggNat(rutor.map((ruta) => ({ ruta, fil: JSON.parse(sodra[`/public/osm/rutor/${ruta}.json`]) as Lagerfil, nat: JSON.parse(sodra[`/public/osm/nat/${ruta}.json`]) as Natfil })))
+  const jamtland = natFor(['12_125', '12_126'])
+  const dalarna = natFor(['12_123', '12_124', '11_124'])
+
+  // Längderna är ledernas egna i kartdatan.
+  it.each([
+    ['Sylarna', 'Helags', 19.4, jamtland],
+    ['Helags', 'Vålåstugorna', 22.6, jamtland],
+    ['Grövelsjön', 'Hävlingestugorna', 11.7, dalarna],
+    ['Grövelsjön', 'Svukuriset', 23.8, dalarna],
+  ] as const)('%s till %s följer leden', (a, b, km, n) => {
+    const v = vag(a, b, n)!
+    expect(Math.abs(v.langd - km)).toBeLessThan(0.5)
+    expect(v.profil).not.toBeNull()
+  })
+})

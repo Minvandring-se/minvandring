@@ -295,3 +295,15 @@ Förslag: en migrering som tar bort checken och de två kolumnerna, när appen h
 Har man tryckt Behövs inte för mig på en rad och sedan sparar turens packlista som en egen (`spara_packmall`) följer raden med utan egen modell. Använder man listan igen står det Välj din på den raden.
 
 Förslag: hoppa över rader där ens egen `packstatus.behovs_inte` är sann, nästa gång funktionen ändå skrivs om.
+
+
+## Kartan i 3D på Etapper
+
+Beslut 1 januari 2027 (Oscar): byggs efter lanseringen. En knapp "Visa i 3D" på Etapper. Dagens karta är kvar.
+
+Så ska det se ut: provkartan av Padjelantaleden, https://claude.ai/artifact/MnY1mqgpM9UpT11mK6wMQa. Våra färger är förvalet, i ljust och mörkt läge, och knappen "Satellit" visar den riktiga bilden. Stugorna är små röda hus med skylt, topparna och sjöarna har namn, höjdkurvorna ligger på bergen och "Följ leden" åker längs dagen. Källfilerna ligger bland projektets filer i `design/3d-karta/`.
+
+Att lösa innan:
+- Provkartan är en egen sida för en enda led, ritad direkt i WebGL. I appen måste höjder och satellitbild delas i rutor och hämtas för den tur man tittar på. Jämför MapLibre med att bygga vidare på provkartan.
+- Satellitbilderna är från Sentinel-2 och är gratis, men källan måste anges på kartan och på sidan Källor. Molnfria bilder behöver väljas för varje område.
+- Prova på äldre mobiler. Provkartan är bara testad på en simulerad mobil. Hämta ingenting förrän man trycker på knappen.

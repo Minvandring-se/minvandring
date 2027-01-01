@@ -31,6 +31,9 @@ Turen själv: Mina turer, att skapa en tur, turens ram med flikarna, översikten
 - `komponenter/ValjLed.tsx`: Var ska ni gå?, det första man ser på Etapper när inga dagar är ifyllda.
 - `komponenter/Platsfalt.tsx`, `hookar/usePlatsforslag.ts` och `logik/platsnamn.ts`: förslagen i Från och Till.
 - `logik/dagval.ts` och `komponenter/Vistelse.tsx`: Lägg till en dag, Stanna här, Ta bort dagen och Gå samma väg tillbaka.
+- `komponenter/DelaDag.tsx` och `hookar/useDelaDag.ts`, med `delningar` i `logik/bytstuga.ts` och `delaDag` i `logik/dagval.ts`: dela en lång dag vid en stuga på vägen.
+- `logik/utanforled.ts`, `hookar/useUtanforLed.ts` och `komponenter/UtanforLed.tsx`: varningen när en ritad dag går utanför de markerade lederna.
+- `logik/utanledfakta.ts`: fakta med källa om stugor nära varandra där leden saknas på kartan, och vägarna vid Tarfala som aldrig föreslås.
 - `logik/hojdrutor.ts` och `hookar/hamtaHojdrutor.ts`: höjderna för ritade dagar och GPX.
 - `komponenter/OversiktKarta.tsx`: samma karta överst i översikten (`Etappkartvy` med `liten`). Ett tryck på en dag öppnar den på Etapper.
 - `komponenter/Ruttbild.tsx`: kartan och höjdkurvan som bild, för utskriften och färdplanen. Alltid i ljusa färger. `hookar/useTurrutt.ts` hämtar dagarna och höjderna.

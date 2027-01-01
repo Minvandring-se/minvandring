@@ -244,3 +244,40 @@ export function boendetext(dagar: readonly Etappdag[]): string | null {
   const delar = ([['stuga', 'i stuga'], ['talt', 'i tält'], ['annat', 'i annat boende']] as const).flatMap(([b, text]) => (antal(b) > 0 ? [{ n: antal(b), text }] : []))
   return delar.length > 0 ? uppraknade(delar.map(({ n, text }, i) => `${n}${i === 0 ? (n === 1 ? ' natt' : ' nätter') : ''} ${text}`)) : null
 }
+
+/** Så nära varandra går två linjer på samma led. */
+const SAMMA_LED_KM = 0.06
+/** Så långt glider linjen ut till sidan, där två dagar börjar eller slutar gå på samma led. */
+const GLID_KM = 0.4
+
+/**
+ * Hur mycket en linje ska flyttas åt sidan för att synas bredvid en annan: 0 där den går ensam och 1 eller -1 där de går
+ * på samma led, på den sida dit linjen viker av sedan (1 är till höger i linjens riktning).
+ */
+export function bredvid(linje: readonly Punkt[], annan: readonly Punkt[]): number[] {
+  const skala = Math.cos(((linje[0]?.[1] ?? 0) * Math.PI) / 180)
+  const max = (SAMMA_LED_KM / 111.2) ** 2
+  const delad = linje.map(([x, y]) => annan.some(([ax, ay]) => ((x - ax) * skala) ** 2 + (y - ay) ** 2 < max))
+  const km = kmLangs(linje)
+  const sist = delad.lastIndexOf(true)
+  let sida = 1
+  if (sist >= 0 && sist < linje.length - 1) {
+    const fore = linje[Math.max(0, km.findIndex((k) => k > km[sist] - GLID_KM))]
+    const efter = linje.find((_, i) => km[i] >= km[sist] + GLID_KM) ?? linje[linje.length - 1]
+    const [p, q] = [linje[sist], efter]
+    if ((p[0] - fore[0]) * (q[1] - p[1]) - (p[1] - fore[1]) * (q[0] - p[0]) > 0) sida = -1
+  }
+  // Avståndet till närmaste punkt där linjen går ensam, framåt och bakåt.
+  const ensam = linje.map(() => Infinity)
+  let forra = -Infinity
+  for (let i = 0; i < linje.length; i++) {
+    if (!delad[i]) forra = km[i]
+    ensam[i] = km[i] - forra
+  }
+  forra = Infinity
+  for (let i = linje.length - 1; i >= 0; i--) {
+    if (!delad[i]) forra = km[i]
+    ensam[i] = Math.min(ensam[i], forra - km[i])
+  }
+  return ensam.map((d) => (d === 0 ? 0 : sida * Math.min(1, d / GLID_KM)))
+}

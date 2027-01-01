@@ -866,6 +866,9 @@ input::-ms-clear {
 .etappkarta .etappmarke.dov {
   opacity: 0.55;
 }
+.etappkarta .etappmarke.gomd {
+  visibility: hidden;
+}
 .etappkarta .etappmarke b {
   position: absolute;
   top: 14px;
@@ -928,6 +931,12 @@ input::-ms-clear {
   opacity: 0;
   transform: translateX(calc(var(--hall) * -24px));
   transition: 130ms;
+}
+/* Det som glider in från sidan får inte göra sidan bredare än skärmen i mobil. */
+@media (max-width: 63.99rem) {
+  .etappanel-in {
+    overflow-x: clip;
+  }
 }
 .etappanel-in > * {
   animation: etappanel-in 420ms cubic-bezier(0.2, 0.8, 0.3, 1) both;

@@ -16,7 +16,7 @@ import { Sektion } from '@/components/ui/sektion'
 import { useDetaljParam } from '@/hooks/useDetaljParam'
 import { useTurlinjer } from '@/moduler/turer/hookar/useTurrutt'
 import { EtappFormular } from '@/moduler/turer/komponenter/EtappFormular'
-import { Etappvy } from '@/moduler/turer/komponenter/Etappvy'
+import { Etappvy, type Ritmal } from '@/moduler/turer/komponenter/Etappvy'
 import { LaggTillDag, SammaVagTillbaka, StannaKvar, TaBortDag, type SparaTurandring } from '@/moduler/turer/komponenter/Vistelse'
 import { Ledplanering } from '@/moduler/turer/komponenter/Ledplanering'
 import { ValjLed, type Planval } from '@/moduler/turer/komponenter/ValjLed'
@@ -42,7 +42,7 @@ import {
   type Etappsumma,
   type Etappvarden,
 } from '@/moduler/turer/logik/etapper'
-import { raderNu, tomRad, vandaPlatser, type Bytesrad } from '@/moduler/turer/logik/bytstuga'
+import { raderNu, ritaderader, tomRad, vandaPlatser, type Bytesrad } from '@/moduler/turer/logik/bytstuga'
 import { dagrader, utanDag, type Turandring, type Vagval } from '@/moduler/turer/logik/dagval'
 import { nyaTurdagar } from '@/moduler/turer/logik/ledplan'
 import { kanAndra as rollKanAndra } from '@/moduler/turer/logik/roller'
@@ -72,6 +72,9 @@ export function TurEtapper() {
   const { linjer, ledlinjer, laddar: ledernaLaddar } = useTurlinjer(dagar)
   // Etappvyn visas när någon dag har en linje. Ändra rutten öppnar kartan där man söker leder, ritar och läser in GPX.
   const [andrarRutten, setAndrarRutten] = useState(false)
+  // Dagen man ritar från etappvyn. När den är sparad går man tillbaka dit.
+  const [ritaDag, setRitaDag] = useState<number | null>(null)
+  const [ritmal, setRitmal] = useState<Ritmal | null>(null)
   const taBort = useCallback(
     async (id: string) => {
       const ok = await taBortEtapp(id)
@@ -198,6 +201,14 @@ export function TurEtapper() {
           kanAndra={kanAndra}
           onAndraRutten={() => {
             setOppen(null)
+            setRitaDag(null)
+            setAndrarRutten(true)
+            window.scrollTo({ top: 0, behavior: 'instant' })
+          }}
+          onRitaDag={(dag, mal) => {
+            setOppen(null)
+            setRitaDag(dag)
+            setRitmal(mal ?? null)
             setAndrarRutten(true)
             window.scrollTo({ top: 0, behavior: 'instant' })
           }}
@@ -256,16 +267,40 @@ export function TurEtapper() {
         </button>
       )}
       {linjer.length > 0 && (
-        <button type="button" className={textknappStil} onClick={() => setAndrarRutten(false)}>
+        <button type="button" className={textknappStil} onClick={() => {
+          setRitaDag(null)
+          setAndrarRutten(false)
+        }}>
           <ArrowLeft className="size-4" aria-hidden />
           Visa etapperna på kartan
         </button>
       )}
       {!kanAndra && <p className="text-muted-foreground">Du är läsare. Ägare och redigerare planerar etapperna.</p>}
-      {!tom && <Summering summa={summa} dagar={dagar.filter((d) => !d.efterTuren).length} />}
+      {!tom && ritaDag === null && <Summering summa={summa} dagar={dagar.filter((d) => !d.efterTuren).length} />}
       {!(tom && borjar?.satt === 'sjalv') && <Suspense fallback={<Skelett className="h-80 rounded-yta sm:h-[26rem]" />}>
         <EtappKarta
           key={forslagNr}
+          ritaDag={ritaDag}
+          ritaMal={
+            ritaDag !== null && ritmal
+              ? {
+                  fran: ritmal.rader[0]?.fran ?? null,
+                  ort: ritmal.ort,
+                  fokus: ritmal.fokus,
+                  onSpara: async (linje) => {
+                    const rader = ritaderader(ritmal.rader, linje)
+                    // Har någon ändrat dagarna medan man ritade gäller inte raderna längre.
+                    if (JSON.stringify(raderNu(dagar, rader)) !== JSON.stringify(raderNu(ritmal.dagar, rader))) return false
+                    return (await sparaRader(rader, `Dag ${ritaDag} slutar nu i ${ritmal.ort}.`)) === null
+                  },
+                }
+              : null
+          }
+          onRitad={() => {
+            setRitaDag(null)
+            setAndrarRutten(false)
+            window.scrollTo({ top: 0, behavior: 'instant' })
+          }}
           borja={tom && borjar ? { led: borjar.led, plats: borjar.plats, ...(borjar.satt === 'rita' && { rita: true }), ...(borjar.satt === 'gpx' && { gpx: true }) } : null}
           dagar={dagar}
           ledlinjer={ledlinjer}
@@ -285,9 +320,9 @@ export function TurEtapper() {
           }}
         />
       </Suspense>}
-      {vader}
+      {ritaDag === null && vader}
       {ledplanering}
-      {!(tom && borjar && borjar.satt !== 'sjalv') && <Sektion rubrik="Dag för dag" atgard={kanAndra && <SammaVagTillbaka dagar={dagar} tur={tur} onSpara={sparaAndring} />}>
+      {ritaDag === null && !(tom && borjar && borjar.satt !== 'sjalv') && <Sektion rubrik="Dag för dag" atgard={kanAndra && <SammaVagTillbaka dagar={dagar} tur={tur} onSpara={sparaAndring} />}>
         <ol>
           {dagar.map((d, i) => (
             <Dag
