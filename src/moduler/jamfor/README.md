@@ -1,10 +1,11 @@
 # jamfor
 
-Jämför: välj två saker av samma sort och se dem sida vid sida. Det gäller produkter i Utrustningskatalogen och Mitt förråd, påsar ur matkatalogen, butiksvaror och livsmedel. Modulen har inga egna sidor: knappen och listen visas i utrustning och mat.
+Jämför: välj två eller tre saker av samma sort och se dem sida vid sida. Det gäller produkter i Utrustningskatalogen och Mitt förråd, påsar ur matkatalogen, butiksvaror och livsmedel. Modulen har inga egna sidor: knappen och listen visas i utrustning och mat.
 
 ## Delar
 
 - `komponenter/JamforKnapp.tsx`: knappen Jämför på korten, som lägger saken i listen, och i detaljvyn (`vy`), som öppnar jämförelsen direkt.
+- `komponenter/Jamforforslag.tsx`: förslagen i en saks vy, ens andra saker av samma sort (`forslagAttJamfora`).
 - `komponenter/Jamforlist.tsx`: listen längst ner med de valda och knappen som öppnar jämförelsen.
 - `komponenter/Jamforvy.tsx`: själva jämförelsen, och valet av den andra saken. Produkter visar ens egna i förrådet först.
 

@@ -12,17 +12,27 @@ import { kortet } from '@/components/ui/detaljkort'
 import { Panel } from '@/components/ui/panel'
 import { SokFalt } from '@/components/ui/sokfalt'
 import { useJamfor } from '@/moduler/jamfor/hookar/useJamfor'
-import { egnaAvSorten, egnaVikter, INTE_ANGETT, livsmedelTillSak, naringsjamforelse, paseTillSak, pasrader, produktrader, produktTillSak, sortnamn, varaTillSak, type Jamforrad, type Jamforsak, type Jamforsort, type Naringsdata } from '@/moduler/jamfor/logik/jamfor'
+import { egnaAvSorten, egnaVikter, INTE_ANGETT, MAX_JAMFOR, livsmedelTillSak, naringsjamforelse, paseTillSak, pasrader, produktrader, produktTillSak, sortnamn, varaTillSak, type Jamforrad, type Jamforsak, type Jamforsort, type Naringsdata } from '@/moduler/jamfor/logik/jamfor'
 import type { Detaljlage } from '@/hooks/useDetaljParam'
 import { supabase } from '@/lib/supabase'
+import { uppraknade } from '@/lib/texter'
 import type { Katalogprodukt, Matprodukt } from '@/lib/typer'
 import { FavoritKnapp } from '@/components/ui/favoritKnapp'
 import { ikonKnappStil } from '@/components/ui/knappStil'
 import { cn } from '@/lib/utils'
 
 const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
-/** Samma kolumner överallt i vyn: etiketten i en egen kolumn på dator, och två lika breda kolumner för sakerna. */
-const rutnat = 'grid grid-cols-2 gap-x-3 md:grid-cols-[10rem_minmax(0,1fr)_minmax(0,1fr)] md:gap-x-6'
+/** Samma kolumner överallt i vyn: etiketten i en egen kolumn på dator, och två eller tre lika breda kolumner för sakerna. */
+const rutnat = (antal: number) =>
+  antal > 2 ? 'grid grid-cols-3 gap-x-2 md:grid-cols-[8rem_repeat(3,minmax(0,1fr))] md:gap-x-6' : 'grid grid-cols-2 gap-x-3 md:grid-cols-[10rem_repeat(2,minmax(0,1fr))] md:gap-x-6'
+
+/** Knapparna i foten. Med tre kolumner i mobil står ikonen ovanför texten, så att orden får plats. */
+const fotknapp = (antal: number) => cn('h-auto min-h-11 w-full px-3 py-2 whitespace-normal', antal > 2 && 'max-md:flex-col max-md:gap-1 max-md:px-1 max-md:text-sm')
+
+/** Om minst två är valda och alla är hämtade, så att de går att jämföra. */
+function allaFinns<T>(lista: (T | null)[]): lista is T[] {
+  return lista.length > 1 && lista.every((x) => x !== null)
+}
 
 /** Det som visas överst i en kolumn. */
 interface Kolumn {
@@ -32,7 +42,7 @@ interface Kolumn {
 }
 
 /**
- * Jämförelsen av två saker av samma sort, i samma skal som detaljvyn men bred. Huvudet med de två kolumnerna står fast
+ * Jämförelsen av två eller tre saker av samma sort, i samma skal som detaljvyn men bred. Huvudet med kolumnerna står fast
  * överst, med ett kryss och Byt för varje sak. Under kommer raderna, med etiketten till vänster på dator och ovanför
  * värdet i mobil. Foten har en knapp med kant under varje kolumn.
  */
@@ -85,9 +95,12 @@ function Skal({
   const { state } = useLocation()
   const [rad] = useState(() => (state as Partial<Detaljlage> | null)?.rad)
 
-  /** Fokus till den första knappen i en kolumn, när det som hade fokus försvinner. */
+  // Medan man väljer en tredje visas en tom plats för den.
+  const platser = byter === kolumner.length ? [...kolumner, null] : kolumner
+
+  /** Fokus till den första knappen i en kolumn, när det som hade fokus försvinner. Finns inte kolumnen går det till Lägg till en till. */
   function fokusera(i: number) {
-    requestAnimationFrame(() => document.getElementById(`${uid}-kolumn-${i}`)?.querySelector<HTMLElement>('button')?.focus())
+    requestAnimationFrame(() => (document.getElementById(`${uid}-kolumn-${i}`)?.querySelector<HTMLElement>('button') ?? document.getElementById(`${uid}-fler`) ?? document.getElementById(`${uid}-kolumn-0`)?.querySelector<HTMLElement>('button'))?.focus())
   }
 
   function taBort(id: string) {
@@ -121,9 +134,9 @@ function Skal({
       aterfokus={() => (rad ? kortet(rad) : null) ?? document.getElementById(LISTKNAPP)}
       rubrik={<h2 className="text-2xl">Jämför {sortnamn(sort)}</h2>}
       underRubrik={
-        <div className={cn(rutnat, 'mt-3')}>
+        <div className={cn(rutnat(platser.length), 'mt-3')}>
           <div aria-hidden className="hidden md:block" />
-          {kolumner.map((k, i) =>
+          {platser.map((k, i) =>
             k ? (
               <div key={k.sak.id} id={`${uid}-kolumn-${i}`} className="min-w-0 space-y-1">
                 <div className="flex items-start gap-2">
@@ -131,12 +144,12 @@ function Skal({
                     <Sortikon sort={k.sak.sort} storlek={28} />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="line-clamp-3 font-semibold break-words">{k.namn}</span>
+                    <span className={cn('line-clamp-3 font-semibold break-words hyphens-auto', platser.length > 2 && 'max-md:text-sm')}>{k.namn}</span>
                     <span className="block text-sm text-muted-foreground">{k.tillverkare}</span>
                   </span>
                 </div>
-                <div className="flex items-center gap-1">
-                  <Button variant="ghost" className="px-3" aria-pressed={byter === i} onClick={() => oppnaSok(byter === i ? null : i)}>
+                <div className={cn('flex flex-wrap items-center', platser.length > 2 ? 'md:gap-x-1' : 'gap-x-1')}>
+                  <Button variant="ghost" className={cn('px-3', platser.length > 2 && 'min-w-11 max-md:px-1.5')} aria-pressed={byter === i} onClick={() => oppnaSok(byter === i ? null : i)}>
                     Byt
                     <span className="sr-only"> {k.namn}</span>
                   </Button>
@@ -180,7 +193,15 @@ function Skal({
           <Skelett className="h-12 rounded-lg" />
         </Laddar>
       ) : rader ? (
-        <Rader rader={rader} />
+        <div className="space-y-2">
+          {kolumner.length < MAX_JAMFOR && (
+            <Button id={`${uid}-fler`} variant="outline" className="w-full sm:w-auto" onClick={() => oppnaSok(kolumner.length)}>
+              <Plus className="size-4" aria-hidden />
+              Lägg till en till
+            </Button>
+          )}
+          <Rader rader={rader} />
+        </div>
       ) : (
         <p className="text-muted-foreground">Välj en till, så visas uppgifterna sida vid sida.</p>
       )}
@@ -193,13 +214,13 @@ function Rader({ rader }: { rader: Jamforrad[] }) {
   return (
     <div className="divide-y divide-border">
       {rader.map((r) => (
-        <div key={r.etikett} role="group" aria-label={r.etikett} className={cn(rutnat, 'py-3')}>
+        <div key={r.etikett} role="group" aria-label={r.etikett} className={cn(rutnat(r.varden.length), 'py-3')}>
           <div className="hidden text-sm text-muted-foreground md:block">{r.etikett}</div>
           {r.varden.map((v, i) => (
             <div key={i} className="min-w-0">
               <div className="text-xs text-muted-foreground md:hidden">{r.etikett}</div>
-              <div className={cn('break-words tabular-nums', r.lika || v === INTE_ANGETT ? 'text-muted-foreground' : 'font-semibold')}>{v}</div>
-              {r.basta?.kolumn === i && (
+              <div className={cn('break-words hyphens-auto tabular-nums', r.varden.length > 2 && 'max-md:text-sm', r.lika || v === INTE_ANGETT ? 'text-muted-foreground' : 'font-semibold')}>{v}</div>
+              {r.basta?.kolumner.includes(i) && (
                 <Bricka ton="hjortron" className="mt-1">
                   {r.basta.marke}
                 </Bricka>
@@ -283,13 +304,13 @@ function Produktjamforelse({ saker, sort, onStang }: { saker: Jamforsak[]; sort:
   const aktuell = data && data !== 'fel' && data.ids === ids ? data : null
   const produkter = saker.map((s) => aktuell?.produkter.get(s.id) ?? null)
   const saknas = aktuell ? saker.filter((_, i) => !produkter[i]) : []
-  const kolumner: (Kolumn | null)[] = [0, 1].map((i) => {
+  const kolumner: (Kolumn | null)[] = Array.from({ length: Math.max(2, saker.length) }, (_, i) => {
     const s = saker[i]
     if (!s) return null
     const p = produkter[i]
     return { sak: s, namn: p ? [p.modell, p.version].filter(Boolean).join(', ') : s.namn, tillverkare: p?.marke ?? '' }
   })
-  const rader = produkter[0] && produkter[1] ? produktrader(produkter[0], produkter[1], aktuell?.egna) : null
+  const rader = allaFinns(produkter) ? produktrader(produkter, aktuell?.egna) : null
 
   return (
     <>
@@ -297,8 +318,8 @@ function Produktjamforelse({ saker, sort, onStang }: { saker: Jamforsak[]; sort:
         sort={sort}
         kolumner={kolumner}
         rader={rader}
-        laddar={saker.length === 2 && !aktuell && data !== 'fel'}
-        fel={data === 'fel' ? 'Det gick inte att hämta produkterna. Kontrollera uppkopplingen och försök igen.' : saknas.length > 0 ? `${saknas.map((s) => s.namn).join(' och ')} finns inte längre i katalogen. Ta bort ${saknas.length > 1 ? 'dem' : 'den'} ur jämförelsen.` : null}
+        laddar={saker.length > 1 && !aktuell && data !== 'fel'}
+        fel={data === 'fel' ? 'Det gick inte att hämta produkterna. Kontrollera uppkopplingen och försök igen.' : saknas.length > 0 ? `${uppraknade(saknas.map((s) => s.namn))} finns inte längre i katalogen. Ta bort ${saknas.length > 1 ? 'dem' : 'den'} ur jämförelsen.` : null}
         onStang={onStang}
         sok={({ index, forst, onKlar }) => (
           <Produktsok
@@ -315,7 +336,7 @@ function Produktjamforelse({ saker, sort, onStang }: { saker: Jamforsak[]; sort:
           />
         )}
         fot={
-          <div className={rutnat}>
+          <div className={rutnat(saker.length)}>
             <div aria-hidden className="hidden md:block" />
             {produkter.map((p, i) =>
               !p ? null : aktuell?.iForradet.has(p.id) ? (
@@ -324,7 +345,7 @@ function Produktjamforelse({ saker, sort, onStang }: { saker: Jamforsak[]; sort:
                   Finns i Mitt förråd
                 </p>
               ) : (
-                <Button key={p.id} variant="outline" className="h-auto min-h-11 w-full px-3 py-2 whitespace-normal" onClick={() => setLaggTill(p)}>
+                <Button key={p.id} variant="outline" className={fotknapp(saker.length)} onClick={() => setLaggTill(p)}>
                   <Plus className="size-4 shrink-0" aria-hidden />
                   Lägg i Mitt förråd
                   <span className="sr-only">: {kolumner[i]?.namn}</span>
@@ -441,21 +462,21 @@ function Pasjamforelse({ saker, onStang }: { saker: Jamforsak[]; onStang: () => 
   const pasar = saker.map((s) => lista?.find((p) => p.id === s.id) ?? null)
   const saknas = lista ? saker.filter((_, i) => !pasar[i]) : []
   const egna = skafferi && skafferi !== 'fel' ? skafferi : null
-  const kolumner: (Kolumn | null)[] = [0, 1].map((i) => {
+  const kolumner: (Kolumn | null)[] = Array.from({ length: Math.max(2, saker.length) }, (_, i) => {
     const s = saker[i]
     if (!s) return null
     const p = pasar[i]
     return { sak: s, namn: p?.namn ?? s.namn, tillverkare: p?.marke ?? '' }
   })
-  const rader = pasar[0] && pasar[1] ? pasrader(pasar[0], pasar[1]) : null
+  const rader = allaFinns(pasar) ? pasrader(pasar) : null
 
   return (
     <Skal
       sort={{ typ: 'pase' }}
       kolumner={kolumner}
       rader={rader}
-      laddar={saker.length === 2 && katalog === null}
-      fel={katalog === 'fel' ? 'Det gick inte att hämta påsarna. Kontrollera uppkopplingen och försök igen.' : saknas.length > 0 ? `${saknas.map((s) => s.namn).join(' och ')} finns inte längre i katalogen. Ta bort ${saknas.length > 1 ? 'dem' : 'den'} ur jämförelsen.` : null}
+      laddar={saker.length > 1 && katalog === null}
+      fel={katalog === 'fel' ? 'Det gick inte att hämta påsarna. Kontrollera uppkopplingen och försök igen.' : saknas.length > 0 ? `${uppraknade(saknas.map((s) => s.namn))} finns inte längre i katalogen. Ta bort ${saknas.length > 1 ? 'dem' : 'den'} ur jämförelsen.` : null}
       onStang={onStang}
       sok={({ index, forst, onKlar }) => (
         <Passok
@@ -473,7 +494,7 @@ function Pasjamforelse({ saker, onStang }: { saker: Jamforsak[]; onStang: () => 
       )}
       fot={
         <div className="space-y-3">
-          {skafferiFor && egna && (
+          {skafferiFor && egna && saker.some((s) => s.id === skafferiFor.id) && (
             <LaggISkafferi
               key={skafferiFor.id}
               namn={pasnamn(skafferiFor)}
@@ -486,7 +507,7 @@ function Pasjamforelse({ saker, onStang }: { saker: Jamforsak[]; onStang: () => 
               onKlar={() => setSkafferiFor(null)}
             />
           )}
-          <div className={rutnat}>
+          <div className={rutnat(saker.length)}>
             <div aria-hidden className="hidden md:block" />
             {pasar.map((p, i) =>
               p ? (
@@ -495,7 +516,7 @@ function Pasjamforelse({ saker, onStang }: { saker: Jamforsak[]; onStang: () => 
                   variant="outline"
                   aria-expanded={skafferiFor?.id === p.id}
                   disabled={!egna}
-                  className="h-auto min-h-11 w-full px-3 py-2 whitespace-normal"
+                  className={fotknapp(saker.length)}
                   onClick={() => setSkafferiFor(skafferiFor?.id === p.id ? null : p)}
                 >
                   <Plus className="size-4 shrink-0" aria-hidden />
@@ -557,7 +578,7 @@ function naringsdata(r: Naringsrad): Naringsdata {
   return r.del === 'varor' ? { naring: naringForVara(r.rad), allergener: r.rad.allergener, fler_allergener: r.rad.fler_allergener } : { naring: naringForLivsmedel(r.rad), allergener: r.rad.allergener, fler_allergener: r.rad.fler_allergener }
 }
 
-/** Två butiksvaror eller två livsmedel: näringen per 100 g och allergenerna. Foten har Favorit under varje kolumn. */
+/** Butiksvaror eller livsmedel: näringen per 100 g och allergenerna. Foten har Favorit under varje kolumn. */
 function Naringsjamforelse({ saker, sort, onStang }: { saker: Jamforsak[]; sort: Extract<Jamforsort, { typ: 'vara' | 'livsmedel' }>; onStang: () => void }) {
   const j = useJamfor()
   const favoriter = useVarufavoriter()
@@ -565,22 +586,21 @@ function Naringsjamforelse({ saker, sort, onStang }: { saker: Jamforsak[]; sort:
   const hamtat = useNaringsrader(del, saker.map((s) => s.id))
   const rader = Array.isArray(hamtat) ? hamtat : null
   const saknas = rader ? saker.filter((_, i) => !rader[i]) : []
-  const kolumner: (Kolumn | null)[] = [0, 1].map((i) => {
+  const kolumner: (Kolumn | null)[] = Array.from({ length: Math.max(2, saker.length) }, (_, i) => {
     const s = saker[i]
     if (!s) return null
     const r = rader?.[i]
     return { sak: s, namn: r?.rad.namn ?? s.namn, tillverkare: r ? (r.del === 'varor' ? r.rad.marke : (r.rad.grupp ?? '')) : '' }
   })
-  const a = rader?.[0]
-  const b = rader?.[1]
+  const visade = saker.map((_, i) => rader?.[i] ?? null)
 
   return (
     <Skal
       sort={sort}
       kolumner={kolumner}
-      rader={a && b ? naringsjamforelse(naringsdata(a), naringsdata(b)) : null}
-      laddar={saker.length === 2 && hamtat === null}
-      fel={hamtat === 'fel' ? 'Det gick inte att hämta uppgifterna. Kontrollera uppkopplingen och försök igen.' : saknas.length > 0 ? `${saknas.map((s) => s.namn).join(' och ')} finns inte längre i katalogen. Ta bort ${saknas.length > 1 ? 'dem' : 'den'} ur jämförelsen.` : null}
+      rader={allaFinns(visade) ? naringsjamforelse(visade.map(naringsdata)) : null}
+      laddar={saker.length > 1 && hamtat === null}
+      fel={hamtat === 'fel' ? 'Det gick inte att hämta uppgifterna. Kontrollera uppkopplingen och försök igen.' : saknas.length > 0 ? `${uppraknade(saknas.map((s) => s.namn))} finns inte längre i katalogen. Ta bort ${saknas.length > 1 ? 'dem' : 'den'} ur jämförelsen.` : null}
       onStang={onStang}
       sok={({ index, forst, onKlar }) => (
         <Naringssok
@@ -596,7 +616,7 @@ function Naringsjamforelse({ saker, sort, onStang }: { saker: Jamforsak[]; sort:
         />
       )}
       fot={
-        <div className={rutnat}>
+        <div className={rutnat(saker.length)}>
           <div aria-hidden className="hidden md:block" />
           {saker.map((s, i) => {
             const favorit = favoriter.ar(del, s.id)
@@ -607,7 +627,7 @@ function Naringsjamforelse({ saker, sort, onStang }: { saker: Jamforsak[]; sort:
                 favorit={favorit}
                 namn={kolumner[i]?.namn ?? s.namn}
                 disabled={!favoriter.laddad}
-                className="h-auto min-h-11 w-full px-3 py-2 whitespace-normal"
+                className={fotknapp(saker.length)}
                 onVaxla={() => void favoriter.vaxla(del, s.id)}
               />
             )
