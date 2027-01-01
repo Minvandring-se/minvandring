@@ -17,6 +17,7 @@ export function ValjSak({
   underkategori,
   forrad,
   onVald,
+  aterfokus,
   onStang,
 }: {
   rubrik: string
@@ -25,6 +26,8 @@ export function ValjSak({
   forrad: readonly Forradssak[]
   /** Tar emot saken i förrådet. Falskt när den inte gick att spara, och då kan man försöka igen. */
   onVald: (sakId: string) => Promise<boolean>
+  /** Vart fokus går när panelen stängs. */
+  aterfokus?: () => HTMLElement | null
   onStang: () => void
 }) {
   const [egen, setEgen] = useState<Forval | null>(null)
@@ -39,7 +42,7 @@ export function ValjSak({
   if (egen && !vald) return <SakPanel rubrik="Skapa egen produkt" forval={egen} onStang={onStang} onKlar={(sakId) => (sakId ? void valj(sakId) : onStang())} />
 
   return (
-    <Panel etikett={rubrik} rubrik={<h2 className="text-2xl break-words">{rubrik}</h2>} onStang={onStang}>
+    <Panel etikett={rubrik} rubrik={<h2 className="text-2xl break-words">{rubrik}</h2>} aterfokus={aterfokus} onStang={onStang}>
       {vald?.fel ? (
         <div className="space-y-3">
           <p role="alert" className="text-sm text-destructive">

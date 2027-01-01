@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { listnamn, raddelar, versionstext, radvariant, namnMedSlut } from './forradsrad'
+import { listnamn, patrontext, raddelar, versionstext, versionUtanGas, radvariant, namnMedSlut } from './forradsrad'
 import type { ForradsProdukt, Forradssak } from '@/lib/typer'
 
 function produkt(delar: Partial<ForradsProdukt>): ForradsProdukt {
@@ -103,5 +103,27 @@ describe('raden i förrådets lista', () => {
     expect(delat('Kåsa')).toEqual(['', 'Kåsa'])
     // Ett långt ord före bryts hellre än att det blir ett stort tomrum.
     expect(delat('Något Säkerhetsutrustningen X')).toEqual(['Något Säkerhetsutrustningen ', 'X'])
+  })
+})
+
+describe('gasen i en patron', () => {
+  const patron = (egenskaper: Record<string, unknown>, vikt_g: number | null = 390) =>
+    sak({ vikt_g, underkategori: 'bransle', produkter: produkt({ underkategori: 'bransle', version: '230 g', egenskaper }) })
+
+  it('säger vad som är gas och vad som är hela patronen', () => {
+    expect(patrontext(patron({ typ: 'skruvpatron', bransle_g: 230 }))).toBe('230 g gas, hela patronen 390 g')
+  })
+  it('gissar aldrig: utan mängd sägs inget, och en vikt som inte är mer än gasen är inte hela patronen', () => {
+    expect(patrontext(patron({ typ: 'skruvpatron' }))).toBeNull()
+    expect(patrontext(sak({ namn: 'Gas 230 g', underkategori: 'bransle' }))).toBeNull()
+    expect(patrontext(patron({ typ: 'skruvpatron', bransle_g: 230 }, null))).toBe('230 g gas i patronen')
+    expect(patrontext(patron({ typ: 'skruvpatron', bransle_g: 230 }, 230))).toBe('230 g gas i patronen')
+  })
+  it('gäller bara gas, inte sprit', () => {
+    expect(patrontext(patron({ typ: 'sprit', bransle_g: 800 }))).toBeNull()
+  })
+  it('en version som bara är gasens vikt står inte två gånger', () => {
+    expect(versionUtanGas(patron({ typ: 'skruvpatron', bransle_g: 230 }))).toBeNull()
+    expect(versionUtanGas(patron({ typ: 'skruvpatron' }))).toBe('230 g')
   })
 })

@@ -1,24 +1,25 @@
-import { useEffect, useId, useState, type FormEvent } from 'react'
+import { ChevronRight, Plus } from 'lucide-react'
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { textlankStil } from '@/components/ui/knappStil'
 import { Panel } from '@/components/ui/panel'
-import { laggTillMallrader, skapaMall, usePackmallar, laggTillNyaRader, MALLNAMN_MAX, mallraderFranForrad, sakerText, tolkaMallnamn, type Mallvem } from '@/moduler/packning'
+import { laggTillMallrader, MALLNAMN_MAX, mallraderFranForrad, Packplanfot, Packplanrader, sakerText, skapaMall, tolkaMallnamn, usePackmallar, useTillPacklistan, type Mallvem } from '@/moduler/packning'
 import { lokaltDatum } from '@/moduler/turer'
-import { packraderTillTur, turdatum, turerAttPackaI, type MinTur } from '@/moduler/utrustning/logik/forradTillTur'
+import { givenTur, turdatum, turerAttPackaI, type MinTur } from '@/moduler/utrustning/logik/forradTillTur'
+import { antalDelar } from '@/moduler/utrustning/logik/egnaKok'
+import { listnamn } from '@/moduler/utrustning/logik/forradsrad'
 import { supabase } from '@/lib/supabase'
 import type { Forradssak } from '@/lib/typer'
 import { cn } from '@/lib/utils'
 
-/** Vart sakerna lades: turen eller packlistan, dess namn, adressen dit och hur många saker som lades till. */
+/** Vad som hände, och adressen till turens packning eller packlistan. */
 export interface Tillagda {
-  tur: boolean
-  namn: string
+  text: string
   lank: string
-  antal: number
-  /** Raderna sparades men inte ens egna saker på dem alla har var sin av. */
-  utanModell?: boolean
+  tur: boolean
 }
 
 /** Turerna man är med i, med ens egen rad. null när det inte gick att hämta. */
@@ -32,54 +33,178 @@ async function hamtaMinaTurer(): Promise<MinTur[] | null> {
   return rader.flatMap((r) => (r.turer ? [{ turId: r.turer.id, namn: r.turer.namn, avresa: r.turer.avresa, hemkomst: r.turer.hemkomst, dagar: r.turer.dagar, deltagareId: r.id, roll: r.roll }] : []))
 }
 
-const TUR = 'tur:'
-
-const NY = 'ny'
-
-/** Hur sakerna packas, som när man lägger till utrustning i en packlista. */
+/** Hur sakerna packas i en av ens egna packlistor, som när man lägger till utrustning där. I en tur väljer man per sak. */
 const SATT: readonly { varde: Mallvem; text: string; forklaring: string }[] = [
   { varde: 'jag', text: 'Jag', forklaring: 'Dina egna saker, som du tar med' },
-  { varde: 'gemensam', text: 'Gemensam', forklaring: 'Till exempel tält eller kök. En person bär den åt gruppen.' },
+  { varde: 'gemensam', text: 'Gemensamt', forklaring: 'Till exempel tält eller kök. En person bär den åt gruppen.' },
   { varde: 'alla', text: 'Alla har var sin', forklaring: 'Var och en väljer sin egen, till exempel sovsäck' },
 ]
 
+/** Packlistan sakerna ska till: en av ens egna, eller en ny som inte finns än. */
+interface Mallmal {
+  id: string | null
+  namn: string
+  rader: { sortering: number }[]
+}
+
+type Steg = { typ: 'vart' } | { typ: 'tur'; tur: MinTur } | { typ: 'mall'; mall: Mallmal }
+
+const SPARFEL = 'Det gick inte att lägga till sakerna. Kontrollera uppkopplingen och försök igen.'
+
 /**
- * Lägger markerade saker ur förrådet i en tur man planerar, i en av ens packlistor eller i en ny. Man väljer hur de
- * packas (jag, gemensam eller alla har var sin), och namn, vikt och antal kopieras, som Från förrådet i en
- * packlista. Bara turer där man får ändra packlistan visas. En ny packlista får samma namnkontroll som på Packlistor.
+ * Lägger saker ur förrådet i en tur man planerar, i en av ens packlistor eller i en ny. Först väljer man vart. Har man bara
+ * en kommande tur är den redan vald. I en tur ser man sedan vad som händer med varje sak innan något sparas (Packplanrader).
+ * Bara turer där man får ändra packlistan visas. En ny packlista får samma namnkontroll som på Packlistor. Kommer sakerna
+ * från ett eget kök står kökets namn överst.
  */
-export function LaggIPacklista({ saker, onKlar, onStang }: { saker: Forradssak[]; onKlar: (t: Tillagda) => void; onStang: () => void }) {
+export function LaggIPacklista({ saker, kok, aterfokus, onKlar, onStang }: { saker: readonly Forradssak[]; /** Namnet på köket som sakerna är delar av. */ kok?: string; /** Vart fokus går när panelen stängs, null för dit det var. */ aterfokus?: () => HTMLElement | null; onKlar: (t: Tillagda) => void; onStang: () => void }) {
   const id = useId()
   const { lage, laddaOm } = usePackmallar()
-  const [vald, setVald] = useState('')
+  const [turer, setTurer] = useState<MinTur[] | null | 'fel'>(null)
+  const [steg, setSteg] = useState<Steg>({ typ: 'vart' })
+  const rubrik = useRef<HTMLHeadingElement>(null)
+  // Sakerna som de var när panelen öppnades, så att listan inte ändras medan man väljer.
+  const [valda] = useState(saker)
+  const plan = useTillPacklistan(valda, steg.typ === 'tur' ? steg.tur : null)
+  const mallformular = useMallformular(valda, steg.typ === 'mall' ? steg.mall : null, (mall) => setSteg({ typ: 'mall', mall }), onKlar)
+
+  useEffect(() => {
+    void hamtaMinaTurer().then((t) => {
+      const mina = t === null ? 'fel' : turerAttPackaI(t, lokaltDatum())
+      setTurer(mina)
+      const given = mina === 'fel' ? null : givenTur(mina, lokaltDatum())
+      if (given) setSteg({ typ: 'tur', tur: given })
+    })
+  }, [])
+
+  function ga(nytt: Steg) {
+    setSteg(nytt)
+    mallformular.rensa()
+    // Knappen man tryckte på är borta, så fokus går till rubriken och inte ut ur panelen.
+    rubrik.current?.focus({ preventScroll: true })
+  }
+
+  async function sparaITuren() {
+    if (steg.typ !== 'tur') return
+    const text = await plan.spara()
+    if (text !== null) onKlar({ tur: true, text: `Klart i ${steg.tur.namn}. ${text}`, lank: `/tur/${steg.tur.turId}/packning?lage=planera` })
+  }
+
+  const titel = kok ? `Ta med ${kok}` : 'Lägg till i packlista'
+  const malet = steg.typ === 'tur' ? { namn: steg.tur.namn, under: turdatum(steg.tur, lokaltDatum()) } : steg.typ === 'mall' ? { namn: steg.mall.id ? steg.mall.namn : 'Ny packlista', under: 'Din egen packlista' } : null
+
+  return (
+    <Panel
+      etikett={titel}
+      onStang={onStang}
+      aterfokus={aterfokus}
+      rubrik={
+        <div className="space-y-1">
+          <h2 ref={rubrik} tabIndex={-1} className="text-2xl break-words outline-none">
+            {titel}
+          </h2>
+          <p className="text-sm break-words text-muted-foreground">{kok ? antalDelar(valda.length) : valda.length === 1 ? listnamn(valda[0]) : `${sakerText(valda.length)} från ditt förråd`}</p>
+        </div>
+      }
+      fot={
+        steg.typ === 'tur' ? (
+          <Packplanfot plan={plan} namn={steg.tur.namn} onSpara={() => void sparaITuren()} onStang={onStang} />
+        ) : steg.typ === 'mall' ? (
+          <Button className="w-full" type="submit" form={`${id}-form`} disabled={mallformular.sparar}>
+            <span className="truncate">{mallformular.sparar ? 'Lägger till …' : `Lägg till ${sakerText(valda.length)} i ${mallformular.malnamn}`}</span>
+          </Button>
+        ) : undefined
+      }
+    >
+      {malet && (
+        <div className="mb-4 flex items-center justify-between gap-3 rounded-ruta bg-muted py-2 pr-4 pl-4">
+          <p className="min-w-0">
+            <span className="block font-medium break-words">{malet.namn}</span>
+            <span className="block text-sm text-muted-foreground">{malet.under}</span>
+          </p>
+          <button type="button" disabled={plan.sparar || mallformular.sparar} onClick={() => ga({ typ: 'vart' })} className={cn(textlankStil, 'min-w-11 shrink-0 justify-end')}>
+            Byt<span className="sr-only"> tur eller packlista</span>
+          </button>
+        </div>
+      )}
+      {steg.typ === 'tur' && <Packplanrader plan={plan} />}
+      {steg.typ === 'mall' && mallformular.falt(`${id}-form`)}
+      {steg.typ === 'vart' && (
+        <>
+          {lage.lage === 'fel' && <Laddfel vad="dina packlistor" onForsokIgen={laddaOm} />}
+          {lage.lage !== 'fel' && (lage.lage !== 'klar' || turer === null) && (
+            <Laddar text="Hämtar dina turer och packlistor" className="space-y-2">
+              <Skelett className="h-14 rounded-ruta" />
+              <Skelett className="h-14 rounded-ruta" />
+            </Laddar>
+          )}
+          {lage.lage === 'klar' && turer !== null && (
+            <div className="space-y-6">
+              {turer === 'fel' && <p className="text-sm text-muted-foreground">Dina turer gick inte att hämta. Du kan fortfarande välja en packlista.</p>}
+              {turer !== 'fel' && turer.length > 0 && (
+                <Mallista rubrik="Dina turer">
+                  {turer.map((t) => (
+                    <Malrad key={t.turId} namn={t.namn} under={turdatum(t, lokaltDatum())} onValj={() => ga({ typ: 'tur', tur: t })} />
+                  ))}
+                </Mallista>
+              )}
+              <Mallista rubrik="Dina packlistor">
+                {lage.mallar.map((m) => (
+                  <Malrad key={m.id} namn={m.namn} under={sakerText(m.packmallrader.length)} onValj={() => ga({ typ: 'mall', mall: { id: m.id, namn: m.namn, rader: m.packmallrader } })} />
+                ))}
+                <Malrad namn="Ny packlista" ny onValj={() => ga({ typ: 'mall', mall: { id: null, namn: '', rader: [] } })} />
+              </Mallista>
+            </div>
+          )}
+        </>
+      )}
+    </Panel>
+  )
+}
+
+function Mallista({ rubrik, children }: { rubrik: string; children: ReactNode }) {
+  return (
+    <section className="space-y-2">
+      <h3 className="text-lg">{rubrik}</h3>
+      <ul className="divide-y divide-border overflow-hidden rounded-ruta border border-border">{children}</ul>
+    </section>
+  )
+}
+
+function Malrad({ namn, under, ny = false, onValj }: { namn: string; under?: string; ny?: boolean; onValj: () => void }) {
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={onValj}
+        className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      >
+        {ny && <Plus className="size-5 shrink-0 text-primary" aria-hidden />}
+        <span className="min-w-0 flex-1">
+          <span className="block font-medium break-words">{namn}</span>
+          {under && <span className="block text-sm text-muted-foreground">{under}</span>}
+        </span>
+        {!ny && <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />}
+      </button>
+    </li>
+  )
+}
+
+/** Att lägga sakerna i en av ens egna packlistor: namnet på en ny, vem som tar med dem, och det som sparas. */
+function useMallformular(saker: readonly Forradssak[], mall: Mallmal | null, onSkapad: (mall: Mallmal) => void, onKlar: (t: Tillagda) => void) {
+  const id = useId()
   const [satt, setSatt] = useState<Mallvem>('jag')
   const [namn, setNamn] = useState('')
   const [fel, setFel] = useState<string | null>(null)
   const [sparar, setSparar] = useState(false)
-  const [turer, setTurer] = useState<MinTur[] | null | 'fel'>(null)
-  useEffect(() => {
-    void hamtaMinaTurer().then((t) => setTurer(t === null ? 'fel' : turerAttPackaI(t, lokaltDatum())))
-  }, [])
-  const mallar = lage.lage === 'klar' ? lage.mallar : []
-  const minaTurer = Array.isArray(turer) ? turer : []
-  const klart = lage.lage === 'klar' && turer !== null
-  const valdTur = vald.startsWith(TUR) ? minaTurer.find((t) => TUR + t.turId === vald) : undefined
-  const valtNy = vald === NY || (klart && mallar.length === 0 && minaTurer.length === 0)
-  // Knappen säger vart sakerna hamnar, till exempel "Lägg till 2 saker i Vinterfjäll".
-  const malnamn = valdTur ? valdTur.namn : valtNy ? (namn.trim() || 'en ny packlista') : (mallar.find((m) => m.id === vald)?.namn ?? 'packlistan')
 
-  async function laggTill(e?: FormEvent) {
-    e?.preventDefault()
+  async function laggTill(e: FormEvent) {
+    e.preventDefault()
+    if (!mall || sparar) return
     setFel(null)
-    if (valdTur) {
-      setSparar(true)
-      const svar = await laggTillNyaRader(packraderTillTur(saker, valdTur, satt))
-      setSparar(false)
-      if (svar === 'fel') return setFel('Det gick inte att lägga till sakerna. Kontrollera uppkopplingen och försök igen.')
-      return onKlar({ tur: true, namn: valdTur.namn, lank: `/tur/${valdTur.turId}/packning?lage=planera`, antal: saker.length, utanModell: svar === 'utan-modell' })
-    }
-    let mall: { id: string; namn: string; rader: { sortering: number }[] }
-    if (valtNy) {
+    let mallId = mall.id
+    let mallnamn = mall.namn
+    if (mallId === null) {
       const t = tolkaMallnamn(namn)
       if ('fel' in t) return setFel(t.fel)
       setSparar(true)
@@ -88,117 +213,59 @@ export function LaggIPacklista({ saker, onKlar, onStang }: { saker: Forradssak[]
         setSparar(false)
         return setFel(r.fel === 'namnet-finns' ? 'Du har redan en packlista med det namnet.' : 'Det gick inte att skapa packlistan. Kontrollera uppkopplingen och försök igen.')
       }
-      mall = { id: r.id, namn: t.namn, rader: [] }
-    } else {
-      const m = mallar.find((x) => x.id === vald)
-      if (!m) return setFel('Välj en tur eller en packlista.')
-      mall = { id: m.id, namn: m.namn, rader: m.packmallrader }
-      setSparar(true)
+      mallId = r.id
+      mallnamn = t.namn
+      // Den nya packlistan finns kvar även om raderna inte går att spara, så att man kan försöka igen i den.
+      onSkapad({ id: mallId, namn: mallnamn, rader: [] })
     }
-    const ok = await laggTillMallrader(mallraderFranForrad(mall.id, saker, mall.rader, satt))
+    setSparar(true)
+    const ok = await laggTillMallrader(mallraderFranForrad(mallId, saker, mall.rader, satt))
     setSparar(false)
-    if (!ok) {
-      // En ny packlista finns kvar även om raderna inte sparades, så att man kan försöka igen i den.
-      if (valtNy) {
-        setVald(mall.id)
-        void laddaOm()
-      }
-      return setFel('Det gick inte att lägga till sakerna. Kontrollera uppkopplingen och försök igen.')
-    }
-    onKlar({ tur: false, namn: mall.namn, lank: `/packlistor/${mall.id}`, antal: saker.length })
+    if (!ok) return setFel(SPARFEL)
+    onKlar({ tur: false, text: `${sakerText(saker.length)} ligger nu i packlistan ${mallnamn}.`, lank: `/packlistor/${mallId}` })
   }
 
-  const radKlass = 'flex min-h-14 cursor-pointer items-center gap-3 rounded-ruta border border-border px-4 py-2 has-[:checked]:border-primary has-[:checked]:bg-primary-soft hover:bg-muted'
-
-  return (
-    <Panel
-      etikett="Lägg till i packlista"
-      onStang={onStang}
-      rubrik={
-        <div className="space-y-1">
-          <h2 className="text-2xl">Lägg till i packlista</h2>
-          <p className="text-sm text-muted-foreground">{sakerText(saker.length)} från ditt förråd.</p>
-        </div>
-      }
-      fot={
-        <Button className="w-full" type="submit" form={`${id}-form`} disabled={sparar || !klart || (!valtNy && !vald)}>
-          {sparar ? 'Lägger till …' : `Lägg till ${sakerText(saker.length)} i ${malnamn}`}
-        </Button>
-      }
-    >
-      {lage.lage !== 'fel' && !klart && (
-        <Laddar text="Hämtar dina turer och packlistor" className="space-y-2">
-          <Skelett className="h-14 rounded-ruta" />
-          <Skelett className="h-14 rounded-ruta" />
-        </Laddar>
-      )}
-      {lage.lage === 'fel' && <Laddfel vad="dina packlistor" onForsokIgen={laddaOm} />}
-      {lage.lage === 'klar' && klart && (
-        <form id={`${id}-form`} onSubmit={laggTill} noValidate className="space-y-4">
-          {minaTurer.length > 0 && (
-            <fieldset className="space-y-2">
-              <legend className="mb-2 text-sm font-medium">Dina turer</legend>
-              {minaTurer.map((t) => (
-                <label key={t.turId} className={radKlass}>
-                  <input type="radio" name={`${id}-mall`} value={TUR + t.turId} checked={vald === TUR + t.turId} onChange={() => setVald(TUR + t.turId)} className="size-5 shrink-0 accent-primary" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-medium break-words">{t.namn}</span>
-                    <span className="block text-sm text-muted-foreground">{turdatum(t, lokaltDatum())}</span>
-                  </span>
-                </label>
-              ))}
-            </fieldset>
-          )}
-          {turer === 'fel' && <p className="text-sm text-muted-foreground">Dina turer gick inte att hämta. Du kan fortfarande välja en packlista.</p>}
-          <fieldset className="space-y-2">
-            <legend className="mb-2 text-sm font-medium">Dina packlistor</legend>
-            {mallar.map((m) => (
-              <label key={m.id} className={radKlass}>
-                <input type="radio" name={`${id}-mall`} value={m.id} checked={vald === m.id} onChange={() => setVald(m.id)} className="size-5 shrink-0 accent-primary" />
-                <span className="min-w-0 flex-1 font-medium break-words">{m.namn}</span>
-                <span className="shrink-0 text-sm text-muted-foreground">{sakerText(m.packmallrader.length)}</span>
-              </label>
-            ))}
-            <label className={radKlass}>
-              <input type="radio" name={`${id}-mall`} value={NY} checked={valtNy} onChange={() => setVald(NY)} className="size-5 shrink-0 accent-primary" />
-              <span className="font-medium">Ny packlista</span>
+  const ny = mall !== null && mall.id === null
+  return {
+    sparar,
+    malnamn: ny ? namn.trim() || 'en ny packlista' : (mall?.namn ?? ''),
+    rensa: () => setFel(null),
+    falt: (formId: string) => (
+      <form id={formId} onSubmit={(e) => void laggTill(e)} noValidate className="space-y-5">
+        {ny && (
+          <div className="space-y-1">
+            <label htmlFor={`${id}-namn`} className="block text-sm font-medium">
+              Namn på packlistan
             </label>
-          </fieldset>
-          {valtNy && (
-            <div className="space-y-1">
-              <label htmlFor={`${id}-namn`} className="block text-sm font-medium">
-                Namn på packlistan
-              </label>
-              <Input
-                id={`${id}-namn`}
-                value={namn}
-                maxLength={MALLNAMN_MAX}
-                placeholder="Till exempel Vinterfjäll"
-                onChange={(e) => setNamn(e.target.value)}
-                aria-invalid={fel ? true : undefined}
-                aria-describedby={fel ? `${id}-fel` : undefined}
-              />
-            </div>
-          )}
-          <fieldset className="space-y-2">
-            <legend className="mb-2 text-sm font-medium">Vem tar med dem?</legend>
-            {SATT.map((v) => (
-              <label key={v.varde} className={radKlass}>
-                <input type="radio" name={`${id}-satt`} value={v.varde} checked={satt === v.varde} onChange={() => setSatt(v.varde)} className="size-5 shrink-0 accent-primary" />
-                <span className="min-w-0">
-                  <span className="block font-medium">{v.text}</span>
-                  <span className="block text-sm text-muted-foreground">{v.forklaring}</span>
-                </span>
-              </label>
-            ))}
-          </fieldset>
-          {fel && (
-            <p id={`${id}-fel`} role="alert" className={cn('text-sm text-destructive')}>
-              {fel}
-            </p>
-          )}
-        </form>
-      )}
-    </Panel>
-  )
+            <Input
+              id={`${id}-namn`}
+              value={namn}
+              maxLength={MALLNAMN_MAX}
+              placeholder="Till exempel Vinterfjäll"
+              onChange={(e) => setNamn(e.target.value)}
+              aria-invalid={fel ? true : undefined}
+              aria-describedby={fel ? `${id}-fel` : undefined}
+            />
+          </div>
+        )}
+        <fieldset className="space-y-2">
+          <legend className="mb-2 text-sm font-medium">{saker.length === 1 ? 'Vem tar med den?' : 'Vem tar med dem?'}</legend>
+          {SATT.map((v) => (
+            <label key={v.varde} className="flex min-h-14 cursor-pointer items-center gap-3 rounded-ruta border border-border px-4 py-2 hover:bg-muted has-[:checked]:border-primary has-[:checked]:bg-primary-soft">
+              <input type="radio" name={`${id}-satt`} value={v.varde} checked={satt === v.varde} onChange={() => setSatt(v.varde)} className="size-5 shrink-0 accent-primary" />
+              <span className="min-w-0">
+                <span className="block font-medium">{v.text}</span>
+                <span className="block text-sm text-muted-foreground">{v.forklaring}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+        {fel && (
+          <p id={`${id}-fel`} role="alert" className="text-sm text-destructive">
+            {fel}
+          </p>
+        )}
+      </form>
+    ),
+  }
 }

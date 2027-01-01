@@ -28,7 +28,8 @@ export interface Listforslag {
   finnsRedan: number
 }
 
-const lika = (namn: string | null) => (namn ?? '').trim().toLocaleLowerCase('sv-SE')
+/** Namnet så som det jämförs: utan luft i kanterna och utan skillnad på stora och små bokstäver. */
+export const likaNamn = (namn: string | null) => (namn ?? '').trim().toLocaleLowerCase('sv-SE')
 
 function minaSaker(mallrader: readonly Packmallrad[]): MinSak[] {
   return [...mallrader]
@@ -41,7 +42,7 @@ function minaSaker(mallrader: readonly Packmallrad[]): MinSak[] {
 }
 
 /** Vilket plagg det är, efter katalogen eller namnet, så att en regnjacka aldrig hamnar på raden Regnbyxor. */
-function plagg(namn: string, egenskaper?: Record<string, unknown> | null): string | null {
+export function plagg(namn: string, egenskaper?: Record<string, unknown> | null): string | null {
   const t = `${typeof egenskaper?.plagg === 'string' ? egenskaper.plagg : ''} ${namn}`.toLocaleLowerCase('sv-SE')
   if (/byx|zipoff|trouser|pant|shorts|kjol|tights|long johns|kalsong/.test(t)) return 'nedre'
   if (/jack|anorak|poncho|väst|vast|vest|tröj|troja|hoodie|crew|shirt|langarmad|kortarmad|linne|skjorta/.test(t)) return 'ovre'
@@ -58,7 +59,7 @@ function para(rader: PackradRad[], saker: MinSak[]): { rad: PackradRad; sak: Min
       if (sak) par.push({ rad, sak })
     }
   }
-  passar((r, s) => lika(r.namn) === lika(s.namn) || lika(r.namn) === lika(s.rad.namn))
+  passar((r, s) => likaNamn(r.namn) === likaNamn(s.namn) || likaNamn(r.namn) === likaNamn(s.rad.namn))
   if (rader[0]?.kategori !== 'klader') {
     passar(() => true)
     return par
@@ -74,17 +75,17 @@ function para(rader: PackradRad[], saker: MinSak[]): { rad: PackradRad; sak: Min
 
 /** Vad som händer om jag lägger in min packlista i turen. */
 export function forslagFranMinLista(mallrader: readonly Packmallrad[], rader: readonly PackradRad[], status: ReadonlyMap<string, PackstatusRad>, mittId: string): Listforslag {
-  const hosMig = new Set(rader.flatMap((r) => (r.alla ? [lika(status.get(statusnyckel(r.id, mittId))?.namn ?? null)] : r.bars_av === mittId ? [lika(r.namn)] : [])))
+  const hosMig = new Set(rader.flatMap((r) => (r.alla ? [likaNamn(status.get(statusnyckel(r.id, mittId))?.namn ?? null)] : r.bars_av === mittId ? [likaNamn(r.namn)] : [])))
   hosMig.delete('')
   const alla = minaSaker(mallrader)
-  const nya = alla.filter((s) => !hosMig.has(lika(s.namn)))
+  const nya = alla.filter((s) => !hosMig.has(likaNamn(s.namn)))
   const vantar = rader.filter((r) => r.med && vantarPaMig(r, status, mittId)).sort((a, b) => a.sortering - b.sortering)
   const sorter = new Set(vantar.flatMap((r) => (r.underkategori && r.underkategori !== 'ovrigt' ? [r.underkategori] : [])))
   const par = [...sorter].flatMap((u) => para(vantar.filter((r) => r.underkategori === u), nya.filter((s) => s.rad.underkategori === u)))
   // Rader utan sort, som någon har skrivit in själv, passar bara på samma namn.
   for (const rad of vantar) {
     if (par.some((p) => p.rad === rad)) continue
-    const sak = nya.find((s) => !par.some((p) => p.sak === s) && (lika(s.namn) === lika(rad.namn) || lika(s.rad.namn) === lika(rad.namn)))
+    const sak = nya.find((s) => !par.some((p) => p.sak === s) && (likaNamn(s.namn) === likaNamn(rad.namn) || likaNamn(s.rad.namn) === likaNamn(rad.namn)))
     if (sak) par.push({ rad, sak })
   }
   return {

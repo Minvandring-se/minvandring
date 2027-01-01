@@ -6,6 +6,12 @@ import type { Forradssak, PackradRad } from '@/lib/typer'
 
 export const MAX_PACKANTAL = 999
 
+/** Id för radens knapp i Planera, så att fokus kan gå tillbaka dit när en panel som inte öppnades från den stängs. */
+export const radknappId = (radId: string) => `packrad-${radId}`
+
+/** Id för packlistans rubrik i Planera, dit fokus går när raden inte syns i det filter man har valt. */
+export const PACKLISTRUBRIK_ID = 'packlistans-rubrik'
+
 /** Den som tar med raden: en deltagares id, ingen än (en gemensam sak) eller alla har var sin. */
 export type Vem = string
 export const INGEN = 'ingen'

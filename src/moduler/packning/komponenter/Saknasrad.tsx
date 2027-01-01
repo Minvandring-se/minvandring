@@ -9,20 +9,26 @@ const fokusring = 'focus-visible:outline-2 focus-visible:-outline-offset-2 focus
 
 /**
  * Det viktigaste som behöver ett svar, i ett band överst i packlistan. En gemensam sak som ingen tar med går att ta på
- * sig direkt, och allt annat öppnar Det gruppen behöver.
+ * sig direkt, eller öppnar raden när man får välja sin egen sak till den. Allt annat öppnar Det gruppen behöver.
  */
 export function Saknasrad({
   saknas,
   kanTaMed,
+  kanFyllas,
   sparar,
   onTaMed,
+  onValj,
   onVisa,
 }: {
   saknas: Saknas
   /** Den inloggade är med i turen och kan ta på sig en gemensam sak. */
   kanTaMed: boolean
+  /** Raden är bara ett behov, och jag får välja min sak till den. */
+  kanFyllas: (rad: PackradRad) => boolean
   sparar: boolean
   onTaMed: (rad: PackradRad) => void
+  /** Öppnar raden med ens egna saker att välja bland. */
+  onValj: (rad: PackradRad) => void
   onVisa: () => void
 }) {
   const yta = 'flex min-h-13 w-full items-center gap-3 bg-accent-soft py-1 text-left text-sm font-medium text-accent-strong'
@@ -39,6 +45,7 @@ export function Saknasrad({
       </button>
     )
 
+  const valj = kanFyllas(saknas.rad)
   return (
     <div className={cn('pr-2 pl-4 sm:pr-4 sm:pl-6', yta)}>
       {saknas.mer ? (
@@ -49,9 +56,9 @@ export function Saknasrad({
       ) : (
         <p className="min-w-0 flex-1">{text}</p>
       )}
-      <Button variant="outline" className="shrink-0 px-4 whitespace-nowrap text-foreground" disabled={sparar} onClick={() => onTaMed(saknas.rad)}>
-        Ta med
-        <span className="sr-only"> {saknas.rad.namn}</span>
+      <Button variant="outline" className="shrink-0 px-4 whitespace-nowrap text-foreground" disabled={sparar} onClick={() => (valj ? onValj : onTaMed)(saknas.rad)}>
+        {valj ? 'Välj din' : 'Ta med'}
+        <span className="sr-only">{valj ? ' sak till' : ''} {saknas.rad.namn}</span>
       </Button>
     </div>
   )

@@ -37,7 +37,8 @@ const VERSION = 'produkter(version, underkategori, egenskaper)'
 const RAD = `id, tur_id, namn, kategori, underkategori, produkt_id, antal, vikt_g, typ, bars_av, alla, gemensam, dubblett_ok, med, notering, sortering, storlek, ${VERSION}`
 const STATUS = `packrad_id, deltagare_id, tur_id, packad, namn, vikt_g, produkt_id, behovs_inte, ${VERSION}`
 
-async function hamtaPacklista(turId: string): Promise<Packlista | null> {
+/** Turens rader och allas bockar och egna modeller, eller null när det inte gick att hämta. */
+export async function hamtaPacklista(turId: string): Promise<Packlista | null> {
   if (!supabase) return null
   const [rader, status] = await Promise.all([
     supabase.from('packrader').select(RAD).eq('tur_id', turId),

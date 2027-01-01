@@ -229,10 +229,12 @@ function Mallvy({ mall, laddaOm }: { mall: Packmall; laddaOm: () => Promise<void
           mittId="mall"
           onForsokIgen={forrad.forsokIgen}
           onStang={() => setPanel(false)}
-          onLaggTill={async (saker, bars) => {
-            const ok = await gor(() => laggTillMallrader(mallraderFranForrad(mall.id, saker, rader, bars.som)))
-            if (ok) setPanel(false)
-            return ok
+          mal={{
+            onLaggTill: async (saker, bars) => {
+              const ok = await gor(() => laggTillMallrader(mallraderFranForrad(mall.id, saker, rader, bars.som)))
+              if (ok) setPanel(false)
+              return ok
+            },
           }}
           onNySak={async (varden, bars, spara) => {
             let svar = 'fel' as Awaited<ReturnType<typeof laggTillNySak>>

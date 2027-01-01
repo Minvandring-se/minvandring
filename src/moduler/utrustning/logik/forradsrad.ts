@@ -1,6 +1,6 @@
 // Raden under namnet i förrådets lista: bara det som tillför något. Allt finns kvar i den utfällda delen.
 // Rena funktioner utan databas.
-import { kategoriFor, underkategoriFor } from './forrad'
+import { formateraVikt, kategoriFor, underkategoriFor } from './forrad'
 import { konEtikett, utanKon } from './kladstorlek'
 import { arKlader } from './produktegenskaper'
 import type { ForradsProdukt, Forradssak } from '@/lib/typer'
@@ -29,6 +29,22 @@ function versionsdelar({ namn, storlek, produkter: p }: MedVersion): string[] {
 /** Versionen och storleken i en rad, till exempel "Long" eller "Herr · L", eller null när inget skiljer. */
 export function versionstext(sak: MedVersion): string | null {
   return versionsdelar(sak).join(' · ') || null
+}
+
+/**
+ * Gasen i en patron, så att det framgår vad som är innehåll och vad som är vikt att bära: "230 g gas, hela patronen 390 g".
+ * null när katalogen inte säger hur mycket gas det är. Väger saken inte mer än gasen går hela patronen inte att säga.
+ */
+export function patrontext({ vikt_g, produkter, egenskaper }: Pick<Forradssak, 'vikt_g' | 'produkter' | 'egenskaper'>): string | null {
+  const { typ, bransle_g: gas } = (produkter?.egenskaper ?? egenskaper ?? {}) as { typ?: unknown; bransle_g?: unknown }
+  if (typ !== 'skruvpatron' || typeof gas !== 'number') return null
+  return vikt_g !== null && vikt_g > gas ? `${formateraVikt(gas)} gas, hela patronen ${formateraVikt(vikt_g)}` : `${formateraVikt(gas)} gas i patronen`
+}
+
+/** Versionen under namnet när gasen också står där. En patrons version är ofta bara gasens vikt, "230 g", och sägs inte två gånger. */
+export function versionUtanGas(sak: Forradssak): string | null {
+  const version = versionstext(sak)
+  return version && patrontext(sak)?.startsWith(`${version} gas`) ? null : version
 }
 
 /** Namnet i en lista: för kläder ur katalogen utan M eller W sist, eftersom det läses som storleken. */
