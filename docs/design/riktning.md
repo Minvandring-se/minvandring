@@ -151,6 +151,7 @@ Från designinventeringen i november 2026. Utseendet på komponenterna bestäms 
 
 - Varje sida med en lista eller en vy har `SidRubrik`, med sidans knappar i `knappar`. Det gäller också Mitt förråd.
 - Turen har sitt eget huvud (`TurHuvud`), eftersom den visar en sak och inte en lista.
+- I mobil börjar innehållet så högt upp som möjligt. I en tur står namnet, datumen och pilen tillbaka till Mina turer i sidhuvudet i stället för logotypen (`Turtopp`), på alla turens flikar.
 
 ### Avsnitt
 
@@ -159,7 +160,7 @@ Från designinventeringen i november 2026. Utseendet på komponenterna bestäms 
 
 ### Flikar
 
-- **Byta del av en sida:** `Flikrad`. Det gäller turens delar, Matplaneringens delar och förrådets delar. Flikarna är text på en tunn linje, och den aktiva har en rostfärgad linje under sig, i mobil och på dator. I mobil går raden att svepa och skrollas fram till den aktiva. En del som inte finns än står med ”Snart” och går inte att öppna. Turens delar är en segmentrad (`segment`): en ikon per flik på en tonad bana, den aktiva fylld i primary, och en liten prick i rost när något i fliken behöver göras (samma steg som Nästa steg). Den står i turens verktygsrad med Skriv ut, Bjud in och Ändra och följer med när man skrollar. Översikten har det stora turhuvudet med bilden, de andra flikarna en smal mörkgrön turrad med namn, datum och Byt tur.
+- **Byta del av en sida:** `Flikrad`. Det gäller turens delar, Matplaneringens delar och förrådets delar. Flikarna är text på en tunn linje, och den aktiva har en rostfärgad linje under sig, i mobil och på dator. I mobil sitter raden ihop med sidhuvudet i full bredd (`topp`), med 14 px text så att fem flikar får plats från 360 px. På smalare skärmar går den att svepa och skrollas fram till den aktiva. En del som inte finns än står med ”Snart” och går inte att öppna. Från sm är turens delar en segmentrad (`segment`): en ikon per flik på en tonad bana, den aktiva fylld i primary, och en liten prick i rost när något i fliken behöver göras (samma steg som Nästa steg). Den står i turens verktygsrad med Skriv ut, Bjud in och Ändra och följer med när man skrollar. Översikten har det stora turhuvudet med bilden, de andra flikarna från sm en smal mörkgrön turrad med namn, datum och Byt tur. I mobil är turens flikar samma textflikar som på de andra sidorna, med pricken kvar.
 - **Filtrera en lista:** runda knappar med `role="tab"`, som Kommande och Tidigare i Mina turer.
 - **Välja ett värde:** `Segmentval`, som Utseende och Visa i första hand. Det valda segmentet är fyllt i primary med vit text (mörk text i mörkt läge).
 - **Antal i en flik:** `FlikAntal`, en liten prick i hjortron. Aldrig ”(2)”. Mitt, Gemensamt och Hela gruppen i turens packlista är ett `Segmentval` utan antal, med en kort förklaring under.

@@ -1,9 +1,9 @@
-import { ArrowLeftRight, Backpack, ChevronLeft, LayoutGrid, NotebookPen, Pencil, Printer, Route, UserPlus, UtensilsCrossed, type LucideIcon } from 'lucide-react'
+import { ArrowLeftRight, Backpack, LayoutGrid, NotebookPen, Pencil, Printer, Route, UserPlus, UtensilsCrossed, type LucideIcon } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
 import { useApp } from '@/hooks/useApp'
 import { useDetaljParam } from '@/hooks/useDetaljParam'
+import { useMinBredd } from '@/hooks/useMinBredd'
 import { Namnbrickor } from '@/components/app/Namnbricka'
-import { TillbakaLank } from '@/moduler/turer/komponenter/Tillbaka'
 import { Bricka } from '@/components/ui/bricka'
 import { Flikrad } from '@/components/ui/flikrad'
 import { knappStil, ikonKnappStil } from '@/components/ui/knappStil'
@@ -21,8 +21,8 @@ const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visi
 
 /**
  * Turens stora huvud, bara på översikten: turen (namn, datum, vandringsdagar, reservdagar, destination, startpunkt och
- * deltagarna) med den tecknade bildrutan. På dator står texten till vänster och bilden till höger. I mobil ligger bilden
- * överst med Tillbaka, Ändra och Bjud in, och turens kort delvis ovanpå den. Från sm står åtgärderna i turens verktygsrad.
+ * deltagarna) med den tecknade bildrutan. På dator står texten till vänster och bilden till höger. I mobil ligger en lägre
+ * bild överst med Ändra och Bjud in, och namnet står i sidhuvudet (Turtopp). Från sm står åtgärderna i turens verktygsrad.
  */
 export function TurHuvud({ tur, deltagare, minRoll, className }: { tur: Tur; deltagare: DeltagareRad[]; minRoll: Roll | null; className?: string }) {
   const { state } = useLocation()
@@ -39,26 +39,20 @@ export function TurHuvud({ tur, deltagare, minRoll, className }: { tur: Tur; del
       <Bildkort
         element="section"
         aria-labelledby="tur-namn"
+        bildKlass="h-[200px] max-sm:h-32"
         bild={<Kortbild {...arstidsbild(arstidFor(tur.avresa))} forst />}
         paBilden={
-          <>
-            {/* I mobil: Tillbaka och Bjud in som runda knappar på bilden. */}
-            <div className="absolute inset-x-2 top-2 flex justify-between sm:hidden">
-              <TillbakaLank aria-label="Tillbaka till Mina turer" className={ikonKnappStil({ yta: 'paBild' })}>
-                <ChevronLeft className="size-5" aria-hidden />
-              </TillbakaLank>
-              {farBjudaIn && (
-                <div className="flex gap-2">
-                  <Link to={andra.to} state={andra.state} aria-label="Ändra turen" className={ikonKnappStil({ yta: 'paBild' })}>
-                    <Pencil className="size-5" aria-hidden />
-                  </Link>
-                  <Link to={bjudIn} state={state} aria-label="Bjud in" className={ikonKnappStil({ yta: 'paBild' })}>
-                    <UserPlus className="size-5" aria-hidden />
-                  </Link>
-                </div>
-              )}
+          farBjudaIn && (
+            // I mobil: Ändra och Bjud in som runda knappar på bilden.
+            <div className="absolute top-2 right-2 flex gap-2 sm:hidden">
+              <Link to={andra.to} state={andra.state} aria-label="Ändra turen" className={ikonKnappStil({ yta: 'paBild' })}>
+                <Pencil className="size-5" aria-hidden />
+              </Link>
+              <Link to={bjudIn} state={state} aria-label="Bjud in" className={ikonKnappStil({ yta: 'paBild' })}>
+                <UserPlus className="size-5" aria-hidden />
+              </Link>
             </div>
-          </>
+          )
         }
         textKlass="gap-3 px-5 pt-1 pb-5 @2xl:justify-center @2xl:gap-3.5 @2xl:p-8"
       >
@@ -73,7 +67,7 @@ export function TurHuvud({ tur, deltagare, minRoll, className }: { tur: Tur; del
           </div>
         )}
         {/* Långa ord avstavas på svenska (lang="sv") i stället för att brytas mitt i. */}
-        <h1 id="tur-namn" className="text-3xl leading-tight font-semibold break-words hyphens-auto lg:text-4xl xl:text-5xl xl:leading-[1.05]">
+        <h1 id="tur-namn" className="text-3xl leading-tight font-semibold break-words hyphens-auto max-sm:hidden lg:text-4xl xl:text-5xl xl:leading-[1.05]">
           {tur.namn}
         </h1>
         {/* Datum står alltid, de andra bara när de finns. En rad som bryter naturligt på dator, en uppgift per rad i mobil. */}
@@ -115,8 +109,8 @@ const FLIKIKON: Record<string, LucideIcon> = {
 
 /**
  * Turens verktygsrad, överst på alla flikar och kvar när man skrollar: flikarna som en segmentrad till vänster och
- * Skriv ut, Bjud in och Ändra till höger. Åtgärderna står bara med ikon när raden är smal, och i mobil finns de på
- * bilden i översiktens huvud. En prick i rost visar flikarna där något behöver göras.
+ * Skriv ut, Bjud in och Ändra till höger. Åtgärderna står bara med ikon när raden är smal. I mobil är raden bara
+ * flikarna, som text direkt under sidhuvudet så att alla fem får plats, och åtgärderna finns på översiktens bild. En prick i rost visar flikarna där något behöver göras.
  */
 export function TurVerktyg({ tur, minRoll, prickar, className }: { tur: Tur; minRoll: Roll | null; prickar: ReadonlySet<Turdel>; className?: string }) {
   const { state } = useLocation()
@@ -124,7 +118,7 @@ export function TurVerktyg({ tur, minRoll, prickar, className }: { tur: Tur; min
   const knapp = cn(knappStil({ variant: 'outline' }), 'px-3 @max-[54rem]:size-11 @max-[54rem]:px-0')
   const text = '@max-[54rem]:sr-only'
   return (
-    <div className={cn('@container sticky top-0 z-20 -my-2 bg-background py-2 print:hidden', className)}>
+    <div className={cn('@container sticky top-0 z-20 -my-2 bg-background py-2 max-sm:my-0 max-sm:py-0 print:hidden', className)}>
       <div className="flex items-center justify-between gap-3">
         <TurFlikar turId={tur.id} prickar={prickar} />
         <div className="hidden shrink-0 gap-2 sm:flex">
@@ -151,15 +145,15 @@ export function TurVerktyg({ tur, minRoll, prickar, className }: { tur: Tur; min
 }
 
 /**
- * Turens smala huvud på alla flikar utom översikten: en mörkgrön rad med turens namn, datum och Byt tur, så att det
- * man arbetar med kommer högt upp. Byt tur leder till Matplanering från fliken Mat och annars till Mina turer.
+ * Turens smala huvud på alla flikar utom översikten, från sm: en mörkgrön rad med turens namn, datum och Byt tur, så att det
+ * man arbetar med kommer högt upp. I mobil står namnet och datumen i sidhuvudet (Turtopp). Byt tur leder till Matplanering från fliken Mat och annars till Mina turer.
  */
 export function Turrad({ tur, bytTill, className }: { tur: Tur; bytTill: string; className?: string }) {
   return (
-    <section aria-labelledby="tur-namn" className={cn('flex items-center gap-4 rounded-ruta bg-yta-stark px-4 py-3 text-yta-stark-foreground sm:px-5', className)}>
+    <section aria-labelledby="tur-namn" className={cn('hidden items-center gap-4 rounded-ruta bg-yta-stark px-5 py-3 text-yta-stark-foreground sm:flex', className)}>
       <div className="min-w-0 flex-1">
         {/* Långa ord avstavas på svenska (lang="sv") i stället för att brytas mitt i. */}
-        <h1 id="tur-namn" className="text-xl leading-tight break-words hyphens-auto text-yta-stark-foreground sm:text-2xl">
+        <h1 id="tur-namn" className="text-2xl leading-tight break-words hyphens-auto text-yta-stark-foreground">
           {tur.namn}
         </h1>
         <p className="text-sm text-yta-stark-muted">{datumIntervall(tur.avresa, tur.hemkomst)}</p>
@@ -178,9 +172,12 @@ export function Turrad({ tur, bytTill, className }: { tur: Tur; bytTill: string;
  */
 function TurFlikar({ turId, prickar }: { turId: string; prickar: ReadonlySet<Turdel> }) {
   const { pathname, state } = useLocation()
+  const bred = useMinBredd(40)
   return (
     <Flikrad
-      segment
+      segment={bred}
+      topp={!bred}
+      className="max-sm:flex-1"
       etikett="Turens delar"
       aktiv={aktivTurdel(pathname)}
       lank={{ replace: true, state }}

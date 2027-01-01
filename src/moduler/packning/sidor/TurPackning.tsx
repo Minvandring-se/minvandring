@@ -1,4 +1,4 @@
-import { X } from 'lucide-react'
+import { ListFilter, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
 import { Laddar, Skelett } from '@/components/app/Laddar'
@@ -19,7 +19,7 @@ import { useAlltidMed, useAlltidMedITur } from '@/moduler/packning/hookar/useAll
 import { hamtaKoppling, hamtaTurfraga, useKoppling, type Turfraga } from '@/moduler/packning/hookar/kopplingar'
 import { useBockar } from '@/moduler/packning/hookar/useBockar'
 import { alltidMedNyckel, antalAndringar, arBockad, bockfelText, medBockar } from '@/moduler/packning/logik/bockar'
-import { dagsAttPacka, LAGE_PARAM, lagesrad, lasPacklage, sparaPacklage, valtLage, type Packningslage } from '@/moduler/packning/logik/packlage'
+import { dagsAttPacka, LAGE_PARAM, lagesrad, lasPacklage, packaText, sparaPacklage, valtLage, type Packningslage } from '@/moduler/packning/logik/packlage'
 import { gasIPacklistan, gaslage } from '@/moduler/packning/logik/gaslage'
 import { packadtext } from '@/moduler/packning/logik/radandring'
 import { kanLamnas } from '@/moduler/packning/logik/viktgrans'
@@ -38,6 +38,8 @@ import { listnamn, ValjSak } from '@/moduler/utrustning'
 import { lage as turlage, lokaltDatum, useTur, viktPerDeltagare, kanAndra as rollKanAndra } from '@/moduler/turer'
 import { Button } from '@/components/ui/button'
 import { Delval, type Del } from '@/components/ui/delval'
+import { Framsteg } from '@/components/ui/framsteg'
+import { IkonKnapp } from '@/components/ui/ikonKnapp'
 import { Panel } from '@/components/ui/panel'
 import { BAR_MATEN_PARAM, barlage, harReservmat, matdagar, matviktPerDeltagare, useMatplan, VEM_BAR_MATEN, VemBarMaten } from '@/moduler/mat'
 import {
@@ -81,11 +83,7 @@ import { lasTur, sparaDel, telefonen } from '@/lib/utanNat'
 import { useDetaljParam } from '@/hooks/useDetaljParam'
 import { useAngra } from '@/hooks/useAngra'
 import { useMinBredd } from '@/hooks/useMinBredd'
-
-const LAGEN: readonly Del<Packningslage>[] = [
-  { nyckel: 'planera', namn: 'Planera' },
-  { nyckel: 'packa', namn: 'Packa' },
-]
+import { cn } from '@/lib/utils'
 
 const FELTEXT = 'Det gick inte att spara. Kontrollera uppkopplingen och försök igen.'
 const UTAN_MODELL = 'Raderna ligger i packlistan, men din egen sak sparades inte. Tryck på raden och välj din.'
@@ -130,6 +128,8 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
   /** Räknas upp när en packlista har lagts in, så att raden om uppdaterade saker hämtas. */
   const [inlagda, setInlagda] = useState(0)
   const [sparar, setSparar] = useState(false)
+  // Packa visar bara det som är kvar. Knappen står vid valet av läge i mobil och ovanför listan från sm.
+  const [baraKvar, setBaraKvar] = useState(false)
   /** Mina andra turer med saken som nyss ändrades i förrådet härifrån. */
   const [turfraga, setTurfraga] = useState<Turfraga | null>(null)
   // Bockarna syns direkt och sparas i bakgrunden, så de låser inget och väntar inte på varandra. Utan nät väntar de.
@@ -246,6 +246,13 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
     return ok
   }
 
+  const minPackning = personvikter.find((p) => p.jag)?.packat ?? { packat: 0, totalt: 0 }
+  const allaPackade = minPackning.totalt > 0 && minPackning.packat === minPackning.totalt
+  const lagen: readonly Del<Packningslage>[] = [
+    { nyckel: 'planera', namn: 'Planera' },
+    { nyckel: 'packa', namn: packaText(minPackning) },
+  ]
+
   const dubblett = dubbletter(rader)
   const ingenTarMed = utanBarare(rader)
   const forslag = medGas(forslagSomSaknas(rader), antalPersoner, dagar.length, vinter)
@@ -324,8 +331,28 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
   return (
     <div className="space-y-4 sm:space-y-5">
       {kanPacka && (
-        <div className="space-y-1.5">
-          <Delval etikett="Läge" delar={LAGEN} vald={lage} onValj={bytLage} />
+        // I Packa står valet kvar under turens flikar i mobil när man skrollar, så att man alltid ser hur mycket som är kvar.
+        <div className={cn('space-y-1.5', lage === 'packa' && 'max-sm:sticky max-sm:top-12 max-sm:z-10 max-sm:-mx-4 max-sm:-mt-2 max-sm:mb-2 max-sm:bg-background max-sm:px-4 max-sm:py-2')}>
+          <div className="flex items-center gap-1">
+            <Delval etikett="Läge" delar={lagen} vald={lage} onValj={bytLage} className="min-w-0 flex-1" />
+            {lage === 'packa' && (
+              <IkonKnapp
+                etikett="Visa bara det som är kvar"
+                aria-pressed={baraKvar}
+                disabled={!baraKvar && (minPackning.packat === 0 || allaPackade)}
+                onClick={() => setBaraKvar(!baraKvar)}
+                className={cn('-mr-1.5 sm:hidden', baraKvar && 'bg-primary-soft text-primary')}
+              >
+                <ListFilter className="size-5" aria-hidden />
+              </IkonKnapp>
+            )}
+          </div>
+          {lage === 'packa' && (
+            <>
+              <Framsteg varde={minPackning.totalt > 0 ? minPackning.packat / minPackning.totalt : 0} etikett="Packat" className="h-1 sm:hidden" />
+              <p role="status" className="sr-only sm:hidden">{allaPackade ? 'Allt är packat' : ''}</p>
+            </>
+          )}
           <p role="status" className="px-1 text-sm text-muted-foreground empty:hidden">{lagesrad(lage, antalAndringar(vantar), utanNat)}</p>
         </div>
       )}
@@ -343,6 +370,8 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
           mittId={mittId}
           egnaSaker={egnaSaker ?? []}
           packadeEgna={packadeEgna}
+          baraKvar={baraKvar}
+          onBaraKvar={setBaraKvar}
           onBock={(r, varde) => bocka({ nyckel: statusnyckel(r.id, mittId), turId: tur.id, deltagareId: mittId, typ: 'rad', id: r.id, namn: r.namn, varde })}
           onBockEgen={(sak, varde) => bocka({ nyckel: alltidMedNyckel(sak.id, mittId), turId: tur.id, deltagareId: mittId, typ: 'alltid-med', id: sak.id, namn: sak.namn, varde })}
         />

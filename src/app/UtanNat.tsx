@@ -15,7 +15,7 @@ export function UtanNat({ anvandarId }: { anvandarId: string }) {
   if (uppkopplad || pathname.startsWith('/tur/')) return null
   const turer = sparadeTurer(telefonen(), anvandarId).filter((s) => s.lista)
   return (
-    <section aria-label="Utan nät" className="mb-5 space-y-1 rounded-lg bg-muted p-4">
+    <section aria-label="Utan nät" className="mb-5 space-y-1 rounded-lg bg-muted p-4 max-sm:group-has-[[data-toppflikar]]/skal:mt-4">
       <p role="status" className="flex items-center gap-2.5 font-medium">
         <CloudOff className="size-4 shrink-0 text-muted-foreground" aria-hidden />
         Du har inget nät

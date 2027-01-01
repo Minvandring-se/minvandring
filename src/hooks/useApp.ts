@@ -21,6 +21,8 @@ export interface AppKontext {
   setModellval: (val: Modellval | null) => void
   /** Notiserna i klockan, så att en sida kan hämta om dem efter en ändring och följa när nya kommer. */
   notiser: Notiser
+  /** Platsen i mobilens sidhuvud där en sida kan visa sin egen rubrik i stället för logotypen (Turtopp). null tills ramen är ritad. */
+  sidhuvud: HTMLElement | null
 }
 
 export function useApp(): AppKontext {

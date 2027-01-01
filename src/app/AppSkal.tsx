@@ -71,10 +71,13 @@ export function AppSkal() {
   // Bockar som gjordes utan nät skickas härifrån, även om man inte öppnar turen igen.
   useBockarIBakgrunden(anvandarId)
 
+  // I en tur står turens namn här i mobil, i stället för logotypen (Turtopp).
+  const [sidhuvud, setSidhuvud] = useState<HTMLElement | null>(null)
+
   // Ny tur öppnas där man står, med ?ny=1 i adressen (Ny tur på Hem, i menyn, på Mina turer och med en grupp på Vänner).
   const nyTur = useNyTur()
 
-  const kontext: AppKontext = { anvandarId, epost: session?.user.email ?? '', namn, profilHamtad, setNamn, bildUppdaterad, setBildUppdaterad, modellval, setModellval, notiser }
+  const kontext: AppKontext = { anvandarId, epost: session?.user.email ?? '', namn, profilHamtad, setNamn, bildUppdaterad, setBildUppdaterad, modellval, setModellval, notiser, sidhuvud }
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[17.5rem_1fr] 3xl:grid-cols-[19.5rem_1fr] print:!block">
@@ -99,14 +102,15 @@ export function AppSkal() {
         />
       </div>
 
-      <div className="flex min-h-dvh min-w-0 flex-col">
+      <div className="group/skal flex min-h-dvh min-w-0 flex-col">
         {/* Kompakt sidhuvud i mobil. z-30, eftersom backdrop-blur gör huvudet till en egen nivå: utan den hamnar
-            notislistan bakom innehållet. */}
-        <header className="relative z-30 flex items-center justify-between border-b border-border bg-card/80 px-4 py-2 backdrop-blur lg:hidden print:hidden">
-          <Link to="/hem" className={cn('flex min-h-11 items-center rounded-md', fokus)}>
+            notislistan bakom innehållet. Sidor med flikar överst har dem direkt under, som en del av sidhuvudet i mobil. */}
+        <header className="relative z-30 flex items-center justify-between gap-2 border-b border-border bg-card/80 px-4 py-2 backdrop-blur max-sm:group-has-[[data-toppflikar]]/skal:border-b-0 max-sm:group-has-[[data-toppflikar]]/skal:bg-card lg:hidden print:hidden">
+          <div ref={setSidhuvud} className="peer min-w-0 flex-1 empty:hidden sm:hidden" />
+          <Link to="/hem" className={cn('flex min-h-11 items-center rounded-md max-sm:peer-[:not(:empty)]:hidden', fokus)}>
             <Logotyp />
           </Link>
-          <div className="flex items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1">
             <Notisklocka {...notiser} />
             <Link to="/installningar" aria-label="Inställningar och din profil" className={cn('flex size-11 items-center justify-center rounded-full transition-shadow hover:ring-2 hover:ring-primary-hover/50', fokus)}>
               <Namnbricka namn={namn || session?.user.email || '?'} bild={minBild} laddar={bildLaddar} />
@@ -134,7 +138,7 @@ export function AppSkal() {
         <main
           id="innehall"
           tabIndex={-1}
-          className="w-full flex-1 has-[[data-skelett]:not(dialog_*)]:min-h-dvh px-4 pt-5 pb-8 outline-none sm:px-6 lg:px-10 lg:pt-1 lg:pb-12 2xl:px-14 2xl:pt-2 3xl:px-16 3xl:pt-4 3xl:text-[1.0625rem]"
+          className="w-full flex-1 has-[[data-skelett]:not(dialog_*)]:min-h-dvh px-4 pt-5 pb-8 outline-none max-sm:has-[[data-toppflikar]]:pt-0 sm:px-6 lg:px-10 lg:pt-1 lg:pb-12 2xl:px-14 2xl:pt-2 3xl:px-16 3xl:pt-4 3xl:text-[1.0625rem]"
         >
           <div className="mx-auto w-full max-w-[75rem]">
             <UtanNat anvandarId={anvandarId} />

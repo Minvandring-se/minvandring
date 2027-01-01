@@ -11,6 +11,7 @@ import { lokaltDatum } from '@/moduler/turer/logik/turlista'
 import { Tillbaka } from '@/moduler/turer/komponenter/Tillbaka'
 import type { TurKontext } from '@/moduler/turer/komponenter/turKontext'
 import { TurHuvud, Turrad, TurVerktyg } from '@/moduler/turer/komponenter/TurHuvud'
+import { Turtopp } from '@/moduler/turer/komponenter/Turtopp'
 import { useFlikprickar } from '@/moduler/turer/hookar/useFlikprickar'
 import { AndraTurPanel } from '@/moduler/turer/komponenter/AndraTurPanel'
 import { useDetaljParam } from '@/hooks/useDetaljParam'
@@ -117,6 +118,7 @@ function Ram({ id }: { id: string | undefined }) {
   if (tur === undefined)
     return (
       <Laddar text="Hämtar turen" className="space-y-4 lg:space-y-6">
+        {!utskrift && <Turtopp />}
         <Skelett className="hidden h-11 w-72 md:block" />
         <Skelett className="h-80 rounded-lg md:h-96 md:rounded-[1.375rem]" />
         <Skelett className="h-11 w-full max-w-2xl" />
@@ -162,8 +164,9 @@ function Ram({ id }: { id: string | undefined }) {
 }
 
 /**
- * Turen när den är hämtad. Från sm står verktygsraden (flikarna, Skriv ut, Bjud in och Ändra) överst och sedan huvudet,
- * i mobil står huvudet först. Översikten har det stora huvudet med bilden, de andra flikarna den smala turraden.
+ * Turen när den är hämtad. Överst står verktygsraden (flikarna, och från sm Skriv ut, Bjud in och Ändra) och sedan huvudet.
+ * Översikten har det stora huvudet med bilden, de andra flikarna den smala turraden. I mobil står turens namn i
+ * sidhuvudet (Turtopp) på alla flikar, så där finns ingen turrad.
  */
 function Turvy({
   kontext,
@@ -187,25 +190,18 @@ function Turvy({
   const minDeltagare = deltagare.find((d) => d.user_id === mittUserId)
 
   return (
-    <div className="flex flex-col gap-5 lg:gap-6">
-      {!utskrift && <TurVerktyg tur={tur} minRoll={minRoll} prickar={prickar} className="order-2 sm:order-1" />}
+    <div className="flex flex-col gap-5 max-sm:gap-4 lg:gap-6">
+      {!utskrift && <Turtopp tur={tur} />}
+      {!utskrift && <TurVerktyg tur={tur} minRoll={minRoll} prickar={prickar} />}
       {!utskrift &&
         (aktiv === 'oversikt' ? (
-          <TurHuvud tur={tur} deltagare={deltagare} minRoll={minRoll} className="order-1 sm:order-2" />
+          <TurHuvud tur={tur} deltagare={deltagare} minRoll={minRoll} />
         ) : (
-          <Turrad tur={tur} bytTill={aktiv === 'mat' ? '/matplanering' : '/turer'} className="order-1 sm:order-2" />
+          <Turrad tur={tur} bytTill={aktiv === 'mat' ? '/matplanering' : '/turer'} />
         ))}
-      {sparad && (
-        <div className="order-3">
-          <SparatNotis hamtad={sparad} />
-        </div>
-      )}
-      {profilkostVisas && minDeltagare && (
-        <div className="order-3">
-          <ProfilkostVisas deltagareId={minDeltagare.id} onKlar={onProfilkostKlar} />
-        </div>
-      )}
-      <div className="order-4">
+      {sparad && <SparatNotis hamtad={sparad} />}
+      {profilkostVisas && minDeltagare && <ProfilkostVisas deltagareId={minDeltagare.id} onKlar={onProfilkostKlar} />}
+      <div>
         <Outlet context={kontext} />
       </div>
       {kanAndra(minRoll) &&

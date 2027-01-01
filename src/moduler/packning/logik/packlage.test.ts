@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dagsAttPacka, lagesrad, lasPacklage, sparaPacklage, valtLage } from './packlage'
+import { dagsAttPacka, lagesrad, lasPacklage, packaText, sparaPacklage, valtLage } from './packlage'
 
 function minne() {
   const m = new Map<string, string>()
@@ -60,5 +60,16 @@ describe('Planera eller Packa', () => {
     expect(lagesrad('packa', 0, true)).toBe('Utan nät sparas det du bockar av på telefonen.')
     expect(lagesrad('packa', 3, true)).toBe('3 ändringar sparas när du är uppkopplad igen.')
     expect(lagesrad('planera', 3, true)).toBe('Utan nät kan du bocka av i Packa, men inte ändra listan.')
+  })
+})
+
+describe('packaText', () => {
+  it('säger hur många saker som är kvar', () => {
+    expect(packaText({ packat: 0, totalt: 19 })).toBe('Packa, 19 kvar')
+    expect(packaText({ packat: 18, totalt: 19 })).toBe('Packa, 1 kvar')
+  })
+  it('säger klart när allt är packat, och inget antal när det inte finns något att packa', () => {
+    expect(packaText({ packat: 19, totalt: 19 })).toBe('Packa, klart')
+    expect(packaText({ packat: 0, totalt: 0 })).toBe('Packa')
   })
 })

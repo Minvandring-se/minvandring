@@ -8,5 +8,5 @@ import { aktivUndersida, SIDOR, UNDERSIDOR, type Sida } from '@/lib/meny'
  */
 export function Sidflikar({ sida }: { sida: Sida }) {
   const { pathname } = useLocation()
-  return <Flikrad etikett={SIDOR[sida].namn} aktiv={aktivUndersida(pathname)} flikar={(UNDERSIDOR[sida] ?? []).map((u) => ({ nyckel: u.till, namn: u.namn, till: u.till }))} />
+  return <Flikrad topp etikett={SIDOR[sida].namn} aktiv={aktivUndersida(pathname)} flikar={(UNDERSIDOR[sida] ?? []).map((u) => ({ nyckel: u.till, namn: u.namn, till: u.till }))} />
 }

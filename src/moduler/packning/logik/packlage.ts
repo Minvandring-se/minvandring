@@ -15,6 +15,12 @@ export function lagesrad(lage: Packningslage, vantar: number, utanNat: boolean):
   return utanNat ? 'Utan nät sparas det du bockar av på telefonen.' : null
 }
 
+/** Texten på knappen Packa: hur många saker jag har kvar att packa, så att det syns också i Planera. */
+export function packaText({ packat, totalt }: { packat: number; totalt: number }): string {
+  if (totalt === 0) return 'Packa'
+  return packat < totalt ? `Packa, ${totalt - packat} kvar` : 'Packa, klart'
+}
+
 /** Parametern i adressen, till exempel ?lage=packa. */
 export const LAGE_PARAM = 'lage'
 
