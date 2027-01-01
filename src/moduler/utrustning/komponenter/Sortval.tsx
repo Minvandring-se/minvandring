@@ -2,7 +2,7 @@ import type { ReactNode, Ref } from 'react'
 import { Select } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 import { Kategoriikon } from '@/moduler/utrustning/komponenter/Kategoriikon'
-import { KATEGORIER, arKategori, kategoriFor, medKategori, medUnderkategori, type SakFalt } from '@/moduler/utrustning/logik/forrad'
+import { KATEGORIER, arKategori, kategoriFor, medKategori, medUnderkategori, type Sortfalt } from '@/moduler/utrustning/logik/forrad'
 import { sortnamn } from '@/moduler/utrustning/logik/egenProdukt'
 
 /** Ett val som ser ut som en knapp men är en radioknapp, så att det går att nå med tangentbord och skärmläsare. */
@@ -14,7 +14,7 @@ const valbarKlass =
  * Vilken sort saken är: en rad med sorten och Byt, som fäller ut kategorin och underkategorierna i den. Valet fälls
  * ihop när en underkategori är vald.
  */
-export function Sortval({
+export function Sortval<T extends Sortfalt>({
   id,
   falt,
   oppet,
@@ -24,14 +24,14 @@ export function Sortval({
   onValj,
 }: {
   id: string
-  falt: SakFalt
+  falt: T
   oppet: boolean
   /** Sorten kommer från namnet och är inte vald av en själv. */
   foreslagen: boolean
   knapp: Ref<HTMLButtonElement>
   onOppna: (oppet: boolean) => void
   /** klar är sant när valet är färdigt och listan ska fällas ihop. */
-  onValj: (falt: SakFalt, klar: boolean) => void
+  onValj: (falt: T, klar: boolean) => void
 }) {
   const kategori = falt.kategori ? kategoriFor(falt.kategori) : null
   const under = sortnamn(falt)

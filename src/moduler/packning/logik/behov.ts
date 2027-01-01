@@ -65,7 +65,7 @@ export function nyRadFranVarden(v: SakVarden, turId: string, bars: Bars, mittId:
   return { rader: [d.rad], modeller: [d.modell], kopplingar: [] }
 }
 
-export type Vemandring = Radandring & Partial<Pick<PackradRad, 'namn' | 'produkt_id'>>
+export type Vemandring = Radandring & Partial<Pick<PackradRad, 'produkt_id'>>
 
 /**
  * När en rad byter till eller från Alla har var sin följer saken med den som bar den:
@@ -81,8 +81,8 @@ export function medSaken(
   if (andring.alla === true && !rad.alla && rad.bars_av) {
     const vikt = andring.vikt_g === undefined ? rad.vikt_g : andring.vikt_g
     return {
-      andring: { ...andring, namn: behovsnamn([rad])[0], produkt_id: null, vikt_g: null, storlek: null },
-      modell: { packrad_id: rad.id, deltagare_id: rad.bars_av, tur_id: rad.tur_id, packad: status(rad.bars_av)?.packad ?? false, namn: rad.namn, vikt_g: vikt, produkt_id: rad.produkt_id },
+      andring: { ...andring, namn: behovsnamn([{ ...rad, ...andring }])[0], produkt_id: null, vikt_g: null, storlek: null },
+      modell: { packrad_id: rad.id, deltagare_id: rad.bars_av, tur_id: rad.tur_id, packad: status(rad.bars_av)?.packad ?? false, namn: andring.namn ?? rad.namn, vikt_g: vikt, produkt_id: rad.produkt_id },
     }
   }
   if (andring.alla === false && rad.alla && andring.bars_av) {
