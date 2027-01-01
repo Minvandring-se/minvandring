@@ -36,6 +36,13 @@
   --color-terrang-skugga: #6c8396;
   --color-terrang-mark: #dde7ee;
   --color-terrang-ljus: #fcfdfe;
+  /* Visa i 3D: skog, hed, berg, snö och sjöar när satellitbilden visas i våra färger, och sidorna på den utskurna biten. */
+  --color-karta3d-skog: #729ea8;
+  --color-karta3d-hed: #bdd2db;
+  --color-karta3d-berg: #d3e0e8;
+  --color-karta3d-is: #ffffff;
+  --color-karta3d-sjo: #4f94bd;
+  --color-karta3d-kant: #b9c9d4;
   --color-etapp-led: #b5461f;
   --color-etapp-kant: #ffffff;
   --color-etapp-prick: #13212c;
@@ -232,6 +239,12 @@ html[data-tema='mork'] {
   --color-terrang-skugga: #13202a;
   --color-terrang-mark: #253845;
   --color-terrang-ljus: #5a7283;
+  --color-karta3d-skog: #1f444c;
+  --color-karta3d-hed: #37535f;
+  --color-karta3d-berg: #6e8796;
+  --color-karta3d-is: #eaf5fb;
+  --color-karta3d-sjo: #0b1720;
+  --color-karta3d-kant: #0f1a23;
   --color-etapp-led: #f39a66;
   --color-etapp-kant: #14212b;
   --color-etapp-prick: #eaf1f5;
@@ -305,6 +318,12 @@ html[data-tema='mork'] {
     --color-terrang-skugga: #13202a;
     --color-terrang-mark: #253845;
     --color-terrang-ljus: #5a7283;
+    --color-karta3d-skog: #1f444c;
+    --color-karta3d-hed: #37535f;
+    --color-karta3d-berg: #6e8796;
+    --color-karta3d-is: #eaf5fb;
+    --color-karta3d-sjo: #0b1720;
+    --color-karta3d-kant: #0f1a23;
     --color-etapp-led: #f39a66;
     --color-etapp-kant: #14212b;
     --color-etapp-prick: #eaf1f5;
@@ -925,6 +944,113 @@ input::-ms-clear {
     min-width: 12px;
     box-shadow: 0 0 0 4px var(--color-primary);
   }
+}
+/* Visa i 3D (karta3d.ts): duken och skyltarna ovanpå den. Skyltens pinne (i) står på stället. */
+.karta3d-duk {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+.karta3d-duk:active {
+  cursor: grabbing;
+}
+.karta3d-duk:focus-visible {
+  outline: 3px solid var(--color-ring);
+  outline-offset: -4px;
+}
+.karta3d-skyltar {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.karta3d-skylt {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  visibility: hidden;
+  flex-direction: column;
+  align-items: center;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.karta3d-skylt span {
+  padding: 5px 9px;
+  color: var(--color-primary-foreground);
+  background: var(--color-primary);
+  border-radius: 8px;
+}
+.karta3d-skylt i {
+  width: 2px;
+  height: 26px;
+  background: var(--color-primary);
+}
+.karta3d-skylt.vald {
+  font-size: 1.0625rem;
+}
+.karta3d-skylt.vald span {
+  color: var(--color-background);
+  background: var(--color-accent);
+}
+.karta3d-skylt.vald i {
+  background: var(--color-accent);
+}
+.karta3d-skylt.topp,
+.karta3d-skylt.sjo {
+  --skugga: var(--color-background);
+  color: var(--color-foreground);
+  text-align: center;
+  text-shadow:
+    0 0 3px var(--skugga),
+    0 0 3px var(--skugga),
+    0 1px 6px var(--skugga);
+}
+.karta3d-skylt.sjo {
+  font-weight: 500;
+  color: var(--color-primary);
+}
+.karta3d-skylt.topp span,
+.karta3d-skylt.sjo span {
+  padding: 0;
+  color: inherit;
+  background: none;
+}
+.karta3d-skylt small {
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.karta3d-skylt.topp i {
+  width: 12px;
+  height: 9px;
+  margin-top: 3px;
+  background: currentcolor;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.karta3d-skylt.sjo i {
+  display: none;
+}
+/* På satellitbilden är namnen ljusa i båda lägena. */
+.karta3d-skyltar.satellit .topp,
+.karta3d-skyltar.satellit .sjo {
+  --skugga: var(--color-bildton);
+  color: var(--color-pa-bild);
+}
+.karta3d-prick {
+  position: absolute;
+  top: -9px;
+  left: -9px;
+  width: 18px;
+  height: 18px;
+  background: var(--color-accent);
+  border: 3px solid var(--color-background);
+  border-radius: 50%;
 }
 /* Panelen byter dag: delarna glider in efter varandra, från det håll man bläddrar. */
 .etappanel-ut > * {

@@ -299,11 +299,8 @@ Förslag: hoppa över rader där ens egen `packstatus.behovs_inte` är sann, nä
 
 ## Kartan i 3D på Etapper
 
-Beslut 1 januari 2027 (Oscar): byggs efter lanseringen. En knapp "Visa i 3D" på Etapper. Dagens karta är kvar.
+Byggd för Padjelantaleden och Jämtlandstriangeln (beslut 1 januari 2027, Oscar). Den visar turen, och allt ändras på den vanliga kartan. Hur den fungerar och hur ett nytt område görs står i `docs/kartlager.md` under Visa i 3D.
 
-Så ska det se ut: provkartan av Padjelantaleden, https://claude.ai/artifact/MnY1mqgpM9UpT11mK6wMQa. Våra färger är förvalet, i ljust och mörkt läge, och knappen "Satellit" visar den riktiga bilden. Stugorna är små röda hus med skylt, topparna och sjöarna har namn, höjdkurvorna ligger på bergen och "Följ leden" åker längs dagen. Källfilerna ligger bland projektets filer i `design/3d-karta/`.
-
-Att lösa innan:
-- Provkartan är en egen sida för en enda led, ritad direkt i WebGL. I appen måste höjder och satellitbild delas i rutor och hämtas för den tur man tittar på. Jämför MapLibre med att bygga vidare på provkartan.
-- Satellitbilderna är från Sentinel-2 och är gratis, men källan måste anges på kartan och på sidan Källor. Molnfria bilder behöver väljas för varje område.
-- Prova på äldre mobiler. Provkartan är bara testad på en simulerad mobil. Hämta ingenting förrän man trycker på knappen.
+Kan komma senare:
+- Fler leder. Kungsleden mellan Abisko och Nikkaluokta är närmast till hands. Varje område är en rad i skriptet och i `OMRADEN_3D`.
+- Byta stuga direkt i 3D.

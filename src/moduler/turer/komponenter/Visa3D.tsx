@@ -1,0 +1,255 @@
+import { Compass, Minus, Play, Plus, Satellite, Square, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Laddfel } from '@/components/app/Laddfel'
+import { Button } from '@/components/ui/button'
+import { Dialog } from '@/components/ui/dialog'
+import { IkonKnapp } from '@/components/ui/ikonKnapp'
+import { cn } from '@/lib/utils'
+import { hamta3d } from '@/moduler/turer/hookar/hamta3d'
+import { hamtaPlatser } from '@/moduler/turer/hookar/hamtaKartlager'
+import { TAL } from '@/moduler/turer/komponenter/etappstil'
+import { Minikurva } from '@/moduler/turer/komponenter/Hojdkurva'
+import { Hojdmeter } from '@/moduler/turer/komponenter/Hojdmeter'
+import { klarar3d, skapaKarta3d, type Karta3D } from '@/moduler/turer/komponenter/karta3d'
+import { etapprubrik, etappsumma, kmFran, kmText, type Etappdag } from '@/moduler/turer/logik/etapper'
+import { helaTuren, kurvskala, turrubrik, turstracka } from '@/moduler/turer/logik/etappvy'
+import { stallen3D, type Omrade3D } from '@/moduler/turer/logik/kart3d'
+import type { Dagslinje } from '@/moduler/turer/logik/karta'
+import type { Hojdprofil } from '@/moduler/turer/logik/ledhojd'
+import { tolkaPlats } from '@/moduler/turer/logik/platsnamn'
+
+/**
+ * Turen i 3D över hela skärmen. Man vrider och zoomar, bläddrar mellan dagarna och åker längs leden, men ändrar inget:
+ * det gör man på den vanliga kartan, och nästa gång 3D öppnas är ändringen med. Stängs med krysset, Esc och bakåtknappen.
+ */
+export function Visa3D({
+  omrade,
+  dagar,
+  linjer,
+  profiler,
+  forst,
+  onStang,
+}: {
+  omrade: Omrade3D
+  dagar: readonly Etappdag[]
+  linjer: readonly Dagslinje[]
+  profiler: ReadonlyMap<number, Hojdprofil>
+  /** Dagen som var vald på den vanliga kartan, eller null för hela turen. */
+  forst: number | null
+  onStang: () => void
+}) {
+  const ruta = useRef<HTMLDivElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
+  const verktyg = useRef<HTMLDivElement>(null)
+  const rubrik = useRef<HTMLDivElement>(null)
+  const markor = useRef<HTMLSpanElement>(null)
+  const karta = useRef<Karta3D | null>(null)
+  // Turen som den var när 3D öppnades.
+  const [turen] = useState({ omrade, linjer })
+  const [lage, setLage] = useState<'laddar' | 'klar' | 'fel' | 'gar-inte'>(() => (klarar3d() ? 'laddar' : 'gar-inte'))
+  const [forsok, setForsok] = useState(0)
+  const [vald, setVald] = useState(() => (linjer.some((l) => l.dag.dag === forst) ? forst : null))
+  const valdNu = useRef(vald)
+  const [foljer, setFoljer] = useState(false)
+  const [satellit, setSatellit] = useState(false)
+  const satellitNu = useRef(satellit)
+  const [hjalp, setHjalp] = useState(true)
+
+  useEffect(() => {
+    const el = ruta.current
+    if (!el || !klarar3d()) return
+    const avbryt = new AbortController()
+    const stor = Math.min(screen.width, screen.height) >= 700
+    Promise.all([hamta3d(turen.omrade, stor, avbryt.signal), hamtaPlatser().catch(() => [])]).then(
+      ([paket, platser]) => {
+        if (avbryt.signal.aborted) return
+        const stugor = platser.map(tolkaPlats).filter((p) => p.typ === 'stuga')
+        try {
+          karta.current = skapaKarta3d(el, {
+            ...turen,
+            paket,
+            stallen: stallen3D(turen.linjer, stugor, turen.omrade.ram),
+            hinder: () => [panel.current, verktyg.current, rubrik.current].filter((e) => e !== null),
+            onAndel: (andel) => {
+              setFoljer(andel !== null)
+              if (markor.current) markor.current.style.left = `${(andel ?? 0) * 100}%`
+            },
+            onFel: () => setLage('fel'),
+          })
+        } catch {
+          setLage('gar-inte')
+          return
+        }
+        karta.current.satellit(satellitNu.current)
+        karta.current.visa(valdNu.current, true)
+        setLage('klar')
+      },
+      () => {
+        if (!avbryt.signal.aborted) setLage('fel')
+      },
+    )
+    const farga = () => karta.current?.farga()
+    const tema = new MutationObserver(farga)
+    tema.observe(document.documentElement, { attributes: true, attributeFilter: ['data-tema'] })
+    const enhet = window.matchMedia('(prefers-color-scheme: dark)')
+    enhet.addEventListener('change', farga)
+    return () => {
+      avbryt.abort()
+      tema.disconnect()
+      enhet.removeEventListener('change', farga)
+      karta.current?.stang()
+      karta.current = null
+    }
+  }, [turen, forsok])
+
+  // Dagarna med en linje, och hela turen först.
+  const val: (number | null)[] = [null, ...linjer.map((l) => l.dag.dag)]
+  const nr = val.indexOf(vald)
+  function valj(dag: number | null) {
+    setVald(dag)
+    valdNu.current = dag
+    karta.current?.visa(dag)
+  }
+  const linje = linjer.find((l) => l.dag.dag === vald)
+  const dag = dagar.find((d) => d.dag === vald)
+  const hela = helaTuren(dagar, profiler)
+  const profil = vald === null ? (hela?.profil ?? null) : (profiler.get(vald) ?? null)
+  const km = vald === null ? etappsumma(dagar).km : kmFran(dag?.etapp?.km)
+  const klar = lage === 'klar'
+
+  return (
+    <Dialog etikett="Turen i 3D" fokusPaDialogen onStang={onStang} className="m-0 h-dvh max-h-none w-full max-w-none overflow-hidden rounded-none bg-background">
+      <div className="relative h-dvh overflow-hidden select-none">
+        <div ref={ruta} className="absolute inset-0" onPointerDown={() => setHjalp(false)} />
+        <div ref={rubrik} className="pointer-events-none absolute top-[max(0.75rem,env(safe-area-inset-top))] left-4 max-w-[calc(100%-6rem)] rounded-ruta bg-background/85 px-3 py-2 lg:left-6">
+          <h2 className="text-xl leading-tight text-balance lg:text-3xl">{turrubrik(dagar)}</h2>
+          {klar && hjalp && (
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              <span className="pointer-fine:hidden">Dra för att vrida. Flytta med två fingrar.</span>
+              <span className="hidden pointer-fine:inline">Dra för att vrida och rulla för att zooma. Håll skift och dra för att flytta.</span>
+            </p>
+          )}
+        </div>
+        <div ref={verktyg} className="absolute top-[max(0.75rem,env(safe-area-inset-top))] right-3 flex flex-col items-center rounded-knapp bg-background shadow-soft lg:right-4">
+          <IkonKnapp etikett="Stäng 3D" onClick={onStang}>
+            <X className="size-5" aria-hidden />
+          </IkonKnapp>
+          {klar && (
+            <>
+              <IkonKnapp etikett="Zooma in" onClick={() => karta.current?.zooma(0.65)}>
+                <Plus className="size-5" aria-hidden />
+              </IkonKnapp>
+              <IkonKnapp etikett="Zooma ut" onClick={() => karta.current?.zooma(1 / 0.65)}>
+                <Minus className="size-5" aria-hidden />
+              </IkonKnapp>
+              <IkonKnapp etikett="Norr uppåt" onClick={() => karta.current?.norr()}>
+                <Compass className="size-5" aria-hidden />
+              </IkonKnapp>
+              <IkonKnapp
+                etikett="Satellitbild"
+                aria-pressed={satellit}
+                className={cn(satellit && 'bg-primary-soft text-primary')}
+                onClick={() => {
+                  satellitNu.current = !satellit
+                  setSatellit(!satellit)
+                  karta.current?.satellit(!satellit)
+                }}
+              >
+                <Satellite className="size-5" aria-hidden />
+              </IkonKnapp>
+            </>
+          )}
+        </div>
+
+        {!klar && (
+          <div className="absolute inset-0 grid place-content-center px-6 text-center" style={{ pointerEvents: lage === 'laddar' ? 'none' : undefined }}>
+            {lage === 'laddar' && (
+              <p role="status" className="text-lg text-muted-foreground">
+                Hämtar fjällen
+              </p>
+            )}
+            {lage === 'fel' && (
+              <Laddfel
+                vad="kartan i 3D"
+                onForsokIgen={() => {
+                  setLage('laddar')
+                  setForsok((n) => n + 1)
+                }}
+              />
+            )}
+            {lage === 'gar-inte' && (
+              <div className="space-y-4">
+                <p className="max-w-sm text-pretty">Den här webbläsaren kan inte visa kartan i 3D. Den vanliga kartan fungerar som förut.</p>
+                <Button onClick={onStang}>Till kartan</Button>
+              </div>
+            )}
+          </div>
+        )}
+
+        <section
+          ref={panel}
+          aria-label={vald === null ? 'Hela turen' : `Dag ${vald}`}
+          className={cn('absolute inset-x-2 bottom-[calc(1.75rem+env(safe-area-inset-bottom))] rounded-yta bg-background px-4 pt-1.5 pb-3 shadow-lyft sm:right-auto sm:left-4 sm:w-110 lg:left-6', !klar && 'invisible')}
+        >
+          <div className="-mx-2.5 flex items-center justify-between">
+            <Button variant="ghost" className="px-3" disabled={nr <= 0} onClick={() => valj(val[nr - 1])}>
+              Förra
+            </Button>
+            <p className="text-muted-foreground" aria-live="polite">
+              {vald === null ? 'Hela turen' : `Dag ${vald} av ${dagar.filter((d) => !d.efterTuren).length}`}
+            </p>
+            <Button variant="ghost" className="px-3" disabled={nr === val.length - 1} onClick={() => valj(val[nr + 1])}>
+              Nästa
+            </Button>
+          </div>
+          <h3 className="text-xl leading-tight break-words">{vald === null ? turstracka(dagar) : (etapprubrik(dag?.etapp ?? null) ?? 'Utan plats')}</h3>
+          {linje?.vila ? (
+            <p className="mt-1 text-muted-foreground">Ni stannar här hela dagen</p>
+          ) : (
+            <div className="mt-1.5 flex flex-wrap items-baseline gap-x-4">
+              {km !== null && km > 0 && <p className={cn(TAL, 'text-3xl')}>{kmText(km)}</p>}
+              {profil && <Hojdmeter profil={profil} />}
+            </div>
+          )}
+          {profil && !linje?.vila && (
+            <div className="relative mt-2">
+              <Minikurva profil={profil} skala={kurvskala(profil)} className="h-10 w-full sm:h-14" />
+              <span ref={markor} aria-hidden className={cn('absolute inset-y-0 -ml-px w-0.5 bg-accent', !foljer && 'invisible')} />
+            </div>
+          )}
+          <div className="mt-3 grid auto-cols-fr grid-flow-col gap-2">
+            {!linje?.vila && (
+              <Button
+                className="px-3"
+                onClick={() => {
+                  if (foljer) return karta.current?.stanna()
+                  setHjalp(false)
+                  const forsta = linje ?? linjer.find((l) => !l.vila)
+                  if (!forsta) return
+                  if (vald === null) valj(forsta.dag.dag)
+                  karta.current?.folj(forsta.dag.dag)
+                }}
+              >
+                {foljer ? <Square className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
+                {foljer ? 'Stanna' : 'Följ leden'}
+              </Button>
+            )}
+            {vald !== null && (
+              <Button variant="outline" className="px-3" onClick={() => valj(null)}>
+                Hela turen
+              </Button>
+            )}
+          </div>
+        </section>
+        <p className="absolute inset-x-0 bottom-0 truncate bg-background/85 px-4 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] text-sm text-muted-foreground lg:px-6">
+          Copernicus, ©{' '}
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline">
+            OpenStreetMap
+          </a>
+          . <span className="sm:hidden">Höjderna gånger 1,5.</span>
+          <span className="hidden sm:inline">Bergen är 1,5 gånger så höga som på riktigt.</span>
+        </p>
+      </div>
+    </Dialog>
+  )
+}

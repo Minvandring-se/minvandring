@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, ArrowUpDown, ExternalLink, House, Pencil, PencilLine, Plus, Route } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowUpDown, Box, ExternalLink, House, Pencil, PencilLine, Plus, Route } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react'
 import { Ikon } from '@/components/ikoner/Ikon'
 import { Skelett } from '@/components/app/Laddar'
@@ -20,6 +20,7 @@ import { Hojdmeter } from '@/moduler/turer/komponenter/Hojdmeter'
 import { useBytStuga } from '@/moduler/turer/hookar/useBytStuga'
 import { useHojdprofiler } from '@/moduler/turer/hookar/useHojdprofiler'
 import { garAttByta, nastaDag, vandTuren, type Bytesrad } from '@/moduler/turer/logik/bytstuga'
+import { omradeForTuren } from '@/moduler/turer/logik/kart3d'
 import { arDagstur, arPlanerad, arVila, boenderad, bokningslage, etapprubrik, kmFran, kmText, type Etappdag, type Etappsumma } from '@/moduler/turer/logik/etapper'
 import { dagstext } from '@/moduler/turer/logik/dagstext'
 import { utanDag } from '@/moduler/turer/logik/dagval'
@@ -35,6 +36,9 @@ import { cn } from '@/lib/utils'
 
 // Leaflet är stort, så kartan laddas för sig.
 const Etappkartvy = lazy(() => import('@/moduler/turer/komponenter/Etappkartvy').then((m) => ({ default: m.Etappkartvy })))
+
+// Kartan i 3D hämtas först när man öppnar den.
+const Visa3D = lazy(() => import('@/moduler/turer/komponenter/Visa3D').then((m) => ({ default: m.Visa3D })))
 
 /** En annan stuga än i dag som man ritar vägen till. */
 export interface Ritmal {
@@ -91,6 +95,15 @@ export function Etappvy({
   const param = useDetaljParam('dag')
   const vald = dagar.find((d) => String(d.dag) === param.id)?.dag ?? null
   const profiler = useHojdprofiler(linjer)
+  // Kartan i 3D visar turen men ändrar inget. Den finns bara runt några leder.
+  const vy3d = useDetaljParam('vy')
+  const omrade3d = useMemo(() => omradeForTuren(linjer), [linjer])
+  const visaI3D = omrade3d && (
+    <Button variant="outline" onClick={() => vy3d.oppna('3d')}>
+      <Box className="size-4" aria-hidden />
+      Visa i 3D
+    </Button>
+  )
   const [andel, setAndel] = useState<number | null>(null)
   // Dagen i formuläret. Byter man dag stängs det.
   const [andrar, setAndrar] = useState<number | null>(null)
@@ -121,7 +134,7 @@ export function Etappvy({
   const steg = (n: 1 | -1) => dagar[dagar.findIndex((d) => d.dag === vald) + n]
   const tangent = useEffectEvent((e: KeyboardEvent) => {
     const i = e.target instanceof HTMLElement ? e.target : null
-    if (vald === null || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || i?.closest('input, textarea, select, dialog, [role=slider]')) return
+    if (vald === null || vy3d.id || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || i?.closest('input, textarea, select, dialog, [role=slider]')) return
     if (e.key === 'Escape' && byt) {
       if (byt.vald) byt.valj(null)
       else setByter(null)
@@ -188,6 +201,11 @@ export function Etappvy({
 
   return (
     <div ref={topp} className="scroll-mt-20 space-y-8 lg:space-y-10">
+      {omrade3d && vy3d.id === '3d' && (
+        <Suspense fallback={null}>
+          <Visa3D key={linjer.map((l) => l.dag.dag).join()} omrade={omrade3d} dagar={dagar} linjer={linjer} profiler={profiler} forst={vald} onStang={vy3d.stang} />
+        </Suspense>
+      )}
       <div className="lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-7">
         <Suspense fallback={<Skelett className="-mx-4 h-110 sm:mx-0 sm:rounded-yta lg:h-160" />}>
           <Etappkartvy
@@ -227,6 +245,7 @@ export function Etappvy({
               linje={visadLinje}
               profil={profiler.get(visadDag.dag) ?? null}
               lank={lank}
+              visaI3D={visaI3D}
               kanAndra={kanAndra}
               andrar={andrar === visadDag.dag}
               onAndra={(a) => setAndrar(a ? visadDag.dag : null)}
@@ -308,6 +327,7 @@ export function Etappvy({
                   {summa.utanKm === 1 ? 'En dag saknar sträcka' : `${summa.utanKm} dagar saknar sträcka`} och räknas inte in.
                 </p>
               )}
+              {visaI3D && <div className="mt-4">{visaI3D}</div>}
               <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1">
                 {lank}
                 {kanAndra && (
@@ -432,6 +452,7 @@ function Dagpanel({
   linje,
   profil,
   lank,
+  visaI3D,
   pilar,
   kanAndra,
   andrar,
@@ -453,6 +474,8 @@ function Dagpanel({
   linje: Dagslinje | undefined
   profil: Hojdprofil | null
   lank: ReactNode
+  /** Knappen Visa i 3D, när turen går i ett område som har det. */
+  visaI3D: ReactNode
   pilar: ReactNode
   kanAndra: boolean
   andrar: boolean
@@ -557,6 +580,7 @@ function Dagpanel({
               </Button>
             )}
             {kanAndra && (utanDag(dagar, dag.dag) ? <TaBortDag dagar={dagar} dag={dag} tur={tur} onSpara={onSparaAndring} /> : <StannaKvar dagar={dagar} dag={dag} tur={tur} onSpara={onSparaAndring} />)}
+            {linje && visaI3D}
             {linje && egen ? (
               <a href={egen.lasMer.adress} target="_blank" rel="noopener noreferrer" className={textlankStil}>
                 Läs mer om sträckan hos {egen.lasMer.namn}

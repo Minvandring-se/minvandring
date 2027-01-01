@@ -1,0 +1,758 @@
+import type { Paket3D } from '@/moduler/turer/hookar/hamta3d'
+import { STUGA, TALT } from '@/moduler/turer/komponenter/karta3dModeller'
+import { LED, MARK, MODELL } from '@/moduler/turer/komponenter/karta3dSkuggare'
+import type { Omrade3D, Stalle3D } from '@/moduler/turer/logik/kart3d'
+import type { Dagslinje, Punkt } from '@/moduler/turer/logik/karta'
+
+// Kartan i Visa i 3D, ritad direkt i WebGL 2 utan bibliotek. Måtten är km, med x mot öster, y uppåt och z mot söder, och
+// mitten av området i origo. Den ritas bara om när något har ändrats, så att telefonen vilar när man bara tittar.
+
+/** Så många gånger högre än i verkligheten är bergen. Annars ser fjället platt ut från håll. */
+export const HOJNING = 1.5
+/** Kamerans synfält uppifrån och ner, i radianer. */
+const SYNFALT = 0.62
+const NARMAST_KM = 3.5
+/** Kameran måste vara närmare än så för att visa stugorna som turen inte går förbi. */
+const RUNT_KM = 60
+const FLYGTID_MS = 1300
+/** Så lång tid tar en km av leden när man följer den. */
+const MS_PER_KM = 1100
+/** Leden ligger strax ovanför marken, i km. */
+const OVANFOR = 0.025
+
+type Trippel = [number, number, number]
+type Kamera = { x: number; y: number; z: number; vrid: number; lut: number; av: number }
+
+const FARGER = {
+  skog: '--color-karta3d-skog',
+  hed: '--color-karta3d-hed',
+  berg: '--color-karta3d-berg',
+  is: '--color-karta3d-is',
+  sjo: '--color-karta3d-sjo',
+  kant: '--color-karta3d-kant',
+  kurva: '--color-primary',
+  himmel: '--color-background',
+  led: '--color-etapp-led',
+  ledkant: '--color-etapp-kant',
+} as const
+
+interface Skylt {
+  el: HTMLElement
+  /** topp och sjo är bara namn. */
+  sort: Stalle3D['sort'] | 'topp' | 'sjo'
+  x: number
+  y: number
+  z: number
+  dagar: number[]
+  /** Turen går förbi här, annars är det en stuga runt omkring. */
+  vidLeden: boolean
+  /** Toppens höjd eller sjöns bredd, för vilka namn som får plats först. */
+  matt: number
+  /** Modellens storlek just nu, i km. */
+  storlek: number
+  bredd: number
+  hojd: number
+  viktig: boolean | null
+}
+
+interface Dagsled {
+  dag: number
+  /** x, y, z och km från dagens början. */
+  punkter: [number, number, number, number][]
+  langd: number
+  vila: boolean
+  vao: WebGLVertexArrayObject | null
+}
+
+export interface Karta3D {
+  /** Flyger till en dag, eller hela turen med null. */
+  visa: (dag: number | null, direkt?: boolean) => void
+  /** Åker längs dagen. onAndel får hur långt man har kommit (0 till 1), och null när det är slut eller avbrutet. */
+  folj: (dag: number) => void
+  stanna: () => void
+  zooma: (faktor: number) => void
+  norr: () => void
+  satellit: (pa: boolean) => void
+  /** Läser färgerna igen, när läget har bytts mellan ljust och mörkt. */
+  farga: () => void
+  /** Måtten igen, när något som täcker kartan har ändrats. */
+  matt: () => void
+  stang: () => void
+}
+
+const mjuk = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
+const klam = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
+/** Skillnaden mellan två vinklar, den kortaste vägen. */
+const vinkel = (fran: number, till: number) => ((((till - fran + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI
+const enhet = (v: Trippel): Trippel => {
+  const l = Math.hypot(...v)
+  return [v[0] / l, v[1] / l, v[2] / l]
+}
+const kryss = (a: Trippel, b: Trippel): Trippel => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+const prick = (a: Trippel, b: Trippel) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+function gangra(a: Float32Array<ArrayBuffer>, b: Float32Array<ArrayBuffer>): Float32Array<ArrayBuffer> {
+  const r = new Float32Array(16)
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (let k = 0; k < 4; k++) r[i * 4 + j] += b[i * 4 + k] * a[k * 4 + j]
+  return r
+}
+const rgb = (hex: string): Trippel => {
+  const h = hex.trim().replace('#', '')
+  const hel = h.length === 3 ? [...h].map((c) => c + c).join('') : h
+  return [0, 2, 4].map((i) => parseInt(hel.slice(i, i + 2), 16) / 255 || 0) as Trippel
+}
+
+/** Om webbläsaren klarar kartan. */
+export function klarar3d(): boolean {
+  return typeof WebGL2RenderingContext !== 'undefined' && typeof DecompressionStream !== 'undefined'
+}
+
+/**
+ * Ritar kartan i rutan. Rutan får en duk och ett lager med skyltar, och stang tar bort dem. hinder är det som täcker
+ * kartan: den första (panelen) flyttar också mitten till den fria ytan.
+ */
+export function skapaKarta3d(
+  ruta: HTMLElement,
+  { omrade, paket, linjer, stallen, hinder, onAndel, onFel }: { omrade: Omrade3D; paket: Paket3D; linjer: readonly Dagslinje[]; stallen: readonly Stalle3D[]; hinder: () => HTMLElement[]; onAndel: (andel: number | null) => void; onFel: () => void },
+): Karta3D {
+  const duk = document.createElement('canvas')
+  duk.className = 'karta3d-duk'
+  duk.tabIndex = 0
+  duk.setAttribute('role', 'application')
+  duk.setAttribute('aria-label', 'Karta i 3D. Dra för att vrida och luta, och använd två fingrar för att flytta och zooma. Med tangentbordet vrider pilarna, och plus och minus zoomar.')
+  const skyltlager = document.createElement('div')
+  skyltlager.className = 'karta3d-skyltar'
+  skyltlager.setAttribute('aria-hidden', 'true')
+  const kontext = duk.getContext('webgl2', { antialias: true, alpha: false })
+  if (!kontext) throw new Error('WebGL 2 saknas')
+  const gl = kontext
+  ruta.append(duk, skyltlager)
+
+  const lugn = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const liten = Math.min(screen.width, screen.height) < 700
+  const { bredd: W, hojd: H } = omrade
+  const [vast, syd, ost, nord] = omrade.ram
+  const { hojder, vatten, foto } = paket
+  /** Områdets bredd och höjd i km. */
+  const BX = (ost - vast) * 111.32 * Math.cos(((syd + nord) / 2) * (Math.PI / 180))
+  const BZ = (nord - syd) * 111.32
+  const LANGST_KM = Math.max(BX, BZ) * 2.5
+  let hogst = 0
+  for (const h of hojder) if (h > hogst) hogst = h
+  const TAK_KM = (hogst / 1000) * HOJNING + 0.05
+
+  const plan = ([lng, lat]: Punkt): [number, number] => [((lng - vast) / (ost - vast) - 0.5) * BX, (0.5 - (lat - syd) / (nord - syd)) * BZ]
+  /** Markens höjd i km på kartan, med höjningen. */
+  function markhojd(x: number, z: number): number {
+    const u = klam((x / BX + 0.5) * W - 0.5, 0, W - 1.001)
+    const v = klam((z / BZ + 0.5) * H - 0.5, 0, H - 1.001)
+    const [i, j] = [Math.floor(u), Math.floor(v)]
+    const [p, q, k] = [u - i, v - j, j * W + i]
+    return (((hojder[k] * (1 - p) + hojder[k + 1] * p) * (1 - q) + (hojder[k + W] * (1 - p) + hojder[k + W + 1] * p) * q) / 1000) * HOJNING
+  }
+
+  // Program och bilder på grafikkortet.
+  function program({ horn, punkt }: { horn: string; punkt: string }) {
+    const p = gl.createProgram()
+    for (const [typ, kod] of [[gl.VERTEX_SHADER, horn], [gl.FRAGMENT_SHADER, punkt]] as const) {
+      const s = gl.createShader(typ)
+      if (!s) throw new Error('Kartan gick inte att starta')
+      gl.shaderSource(s, `#version 300 es\nprecision highp float;precision highp sampler2D;\n${kod}`)
+      gl.compileShader(s)
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) ?? 'Skuggaren gick inte att bygga')
+      gl.attachShader(p, s)
+    }
+    gl.linkProgram(p)
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) ?? 'Programmet gick inte att bygga')
+    const platser = new Map<string, WebGLUniformLocation | null>()
+    const u = (namn: string) => {
+      if (!platser.has(namn)) platser.set(namn, gl.getUniformLocation(p, namn))
+      return platser.get(namn) ?? null
+    }
+    return { p, u }
+  }
+  const [mark, led, modell] = [program(MARK), program(LED), program(MODELL)]
+
+  const skarphet = gl.getExtension('EXT_texture_filter_anisotropic')
+  function bild(plats: number, mjukt: boolean, fyll: () => void) {
+    gl.activeTexture(gl.TEXTURE0 + plats)
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
+    fyll()
+    if (mjukt) gl.generateMipmap(gl.TEXTURE_2D)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mjukt ? gl.LINEAR_MIPMAP_LINEAR : gl.NEAREST)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, mjukt ? gl.LINEAR : gl.NEAREST)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    if (mjukt && skarphet) gl.texParameterf(gl.TEXTURE_2D, skarphet.TEXTURE_MAX_ANISOTROPY_EXT, liten ? 4 : 8)
+  }
+  bild(0, false, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, W, H, 0, gl.RED, gl.FLOAT, hojder))
+  bild(1, true, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, ljusbild()))
+  bild(2, true, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, foto))
+  foto.close()
+
+  /** Ljuset på varje ruta, från nordväst som på vanliga kartor, och vattnet. */
+  function ljusbild(): Uint8Array {
+    const ut = new Uint8Array(W * H * 4)
+    const [dx, dz] = [(2000 * BX) / W / HOJNING, (2000 * BZ) / H / HOJNING]
+    for (let y = 0, i = 0; y < H; y++) {
+      const [upp, ner] = [y ? -W : 0, y < H - 1 ? W : 0]
+      for (let x = 0; x < W; x++, i++) {
+        const nx = (hojder[x ? i - 1 : i] - hojder[x < W - 1 ? i + 1 : i]) / dx
+        const nz = (hojder[i + upp] - hojder[i + ner]) / dz
+        ut[i * 4] = klam((nx * -0.58 + 0.62 + nz * -0.53) / Math.sqrt(nx * nx + 1 + nz * nz), 0, 1) * 255
+        ut[i * 4 + 1] = vatten[i]
+        ut[i * 4 + 3] = 255
+      }
+    }
+    return ut
+  }
+
+  function buffert(mal: number, data: Float32Array | Uint32Array) {
+    gl.bindBuffer(mal, gl.createBuffer())
+    gl.bufferData(mal, data, gl.STATIC_DRAW)
+  }
+  function hornlista(data: Float32Array, delar: readonly number[]): WebGLVertexArrayObject | null {
+    const vao = gl.createVertexArray()
+    gl.bindVertexArray(vao)
+    buffert(gl.ARRAY_BUFFER, data)
+    const steg = delar.reduce((s, n) => s + n, 0) * 4
+    delar.forEach((n, i) => {
+      gl.enableVertexAttribArray(i)
+      gl.vertexAttribPointer(i, n, gl.FLOAT, false, steg, delar.slice(0, i).reduce((s, d) => s + d, 0) * 4)
+    })
+    return vao
+  }
+
+  // Marken som ett rutnät, glesare på telefonen, och sidorna ner från kanten så att fjället ser ut som en utskuren bit.
+  const GX = Math.round(W / (liten ? 3 : 2))
+  const GY = Math.round(H / (liten ? 3 : 2))
+  const horn: number[] = []
+  const index: number[] = []
+  for (let y = 0; y <= GY; y++) for (let x = 0; x <= GX; x++) horn.push(x / GX, y / GY, 0)
+  for (let y = 0; y < GY; y++) {
+    for (let x = 0; x < GX; x++) {
+      const i = y * (GX + 1) + x
+      index.push(i, i + GX + 1, i + 1, i + 1, i + GX + 1, i + GX + 2)
+    }
+  }
+  const sida = (n: number, lage: (t: number) => [number, number]) => {
+    const b = horn.length / 3
+    for (let i = 0; i <= n; i++) horn.push(...lage(i / n), 1, ...lage(i / n), 2)
+    for (let i = 0; i < n; i++) index.push(b + i * 2, b + i * 2 + 1, b + i * 2 + 2, b + i * 2 + 2, b + i * 2 + 1, b + i * 2 + 3)
+  }
+  sida(GX, (t) => [t, 0])
+  sida(GX, (t) => [t, 1])
+  sida(GY, (t) => [0, t])
+  sida(GY, (t) => [1, t])
+  const markhorn = hornlista(new Float32Array(horn), [3])
+  buffert(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(index))
+
+  /** Markens höjd som den ritas, med rutnätets raka ytor, så att leden aldrig hamnar under den. */
+  function ritadHojd(x: number, z: number): number {
+    const [u, v] = [klam((x / BX + 0.5) * GX, 0, GX - 0.001), klam((z / BZ + 0.5) * GY, 0, GY - 0.001)]
+    const [i, j] = [Math.floor(u), Math.floor(v)]
+    const [p, q] = [u - i, v - j]
+    const h = (a: number, b: number) => markhojd((a / GX - 0.5) * BX, (b / GY - 0.5) * BZ)
+    const [no, sv] = [h(i + 1, j), h(i, j + 1)]
+    return p + q < 1 ? h(i, j) * (1 - p - q) + no * p + sv * q : h(i + 1, j + 1) * (p + q - 1) + no * (1 - q) + sv * (1 - p)
+  }
+  const ledhojd = (x: number, z: number) => Math.max(markhojd(x, z), ritadHojd(x, z)) + OVANFOR
+
+  const dagar: Dagsled[] = linjer.map((l) => {
+    const r = l.linje.map(plan)
+    const punkter: Dagsled['punkter'] = [[r[0][0], ledhojd(...r[0]), r[0][1], 0]]
+    let km = 0
+    for (let i = 1; i < r.length; i++) {
+      const [[ax, az], [bx, bz]] = [r[i - 1], r[i]]
+      const bit = Math.hypot(bx - ax, bz - az)
+      const antal = Math.ceil(bit / 0.06)
+      for (let k = 1; k <= antal; k++) {
+        const [x, z] = [ax + ((bx - ax) * k) / antal, az + ((bz - az) * k) / antal]
+        punkter.push([x, ledhojd(x, z), z, km + (bit * k) / antal])
+      }
+      km += bit
+    }
+    const data: number[] = []
+    punkter.forEach(([x, y, z, k], i) => {
+      const [f, e] = [punkter[Math.max(0, i - 2)], punkter[Math.min(punkter.length - 1, i + 2)]]
+      for (const s of [-1, 1]) data.push(x, y, z, f[0], f[1], f[2], e[0], e[1], e[2], s, k)
+    })
+    const vila = !!l.vila || km === 0
+    return { dag: l.dag.dag, punkter, langd: km, vila, vao: vila ? null : hornlista(new Float32Array(data), [3, 3, 3, 2]) }
+  })
+  const stuga = { vao: hornlista(STUGA, [3, 3, 3]), antal: STUGA.length / 9 }
+  const talt = { vao: hornlista(TALT, [3, 3, 3]), antal: TALT.length / 9 }
+  gl.bindVertexArray(null)
+
+  // Skyltarna är vanlig text ovanpå duken.
+  const skyltar: Skylt[] = []
+  function skylt(namn: string, sort: Skylt['sort'], x: number, z: number, resten: Partial<Skylt> = {}, under?: string) {
+    const el = document.createElement('div')
+    el.className = `karta3d-skylt ${sort}`
+    const text = document.createElement('span')
+    text.textContent = namn
+    el.append(text)
+    if (under) {
+      const rad = document.createElement('small')
+      rad.textContent = under
+      el.append(rad)
+    }
+    el.append(document.createElement('i'))
+    skyltlager.append(el)
+    skyltar.push({ el, sort, x, y: markhojd(x, z), z, dagar: [], vidLeden: false, matt: 0, storlek: 0, bredd: 0, hojd: 0, viktig: null, ...resten })
+  }
+  for (const s of stallen) skylt(s.namn, s.sort, ...plan(s.punkt), { dagar: s.dagar, vidLeden: s.fran < 1 })
+  for (const [namn, lng, lat, hojd] of paket.toppar) {
+    // Toppens läge i kartdatan är inte exakt den högsta rutan i höjdmodellen.
+    const [px, pz] = plan([lng, lat])
+    let bast: Trippel = [px, markhojd(px, pz), pz]
+    for (let i = -6; i <= 6; i++) {
+      for (let j = -6; j <= 6; j++) {
+        const [x, z] = [px + i * 0.08, pz + j * 0.08]
+        const y = markhojd(x, z)
+        if (y > bast[1]) bast = [x, y, z]
+      }
+    }
+    skylt(namn, 'topp', bast[0], bast[2], { matt: hojd }, `${Math.round(hojd).toLocaleString('sv-SE')} m`)
+  }
+  for (const [namn, lng, lat, bredd] of paket.sjoar) skylt(namn, 'sjo', ...plan([lng, lat]), { matt: bredd })
+  const prickEl = document.createElement('div')
+  prickEl.className = 'karta3d-prick'
+  prickEl.hidden = true
+  skyltlager.append(prickEl)
+
+  // Det som ändras.
+  const kam: Kamera = { x: 0, y: 0, z: 0, vrid: 0.35, lut: 0.9, av: 100 }
+  let flyg: { fran: Kamera; till: Kamera; start: number } | null = null
+  let gang: { dag: Dagsled; start: number; fran: Kamera; plats: Trippel } | null = null
+  let vald: number | null = null
+  let satellit = false
+  let farger = lasFarger()
+  let bredd = 1
+  let hojd = 1
+  let tackt: [number, number, number, number][] = []
+  let panel: [number, number, number, number] | null = null
+  let vy = new Float32Array(16)
+  let oga: Trippel = [0, 0, 0]
+  let skala = Math.min(window.devicePixelRatio || 1, 2)
+  let begard = 0
+  let stangd = false
+
+  function lasFarger() {
+    const stil = getComputedStyle(ruta)
+    const f = Object.fromEntries(Object.entries(FARGER).map(([k, v]) => [k, rgb(stil.getPropertyValue(v))])) as Record<keyof typeof FARGER, Trippel>
+    return { ...f, mork: f.himmel[0] + f.himmel[1] + f.himmel[2] < 1.5 }
+  }
+
+  function matt() {
+    const r = ruta.getBoundingClientRect()
+    bredd = Math.max(1, r.width)
+    hojd = Math.max(1, r.height)
+    tackt = hinder().map((e) => {
+      const b = e.getBoundingClientRect()
+      return [b.left - r.left, b.top - r.top, b.right - r.left, b.bottom - r.top]
+    })
+    panel = tackt[0] ?? null
+    for (const s of skyltar) s.viktig = null
+    begar()
+  }
+
+  const smal = () => bredd <= 820
+
+  function raknaVy() {
+    const s = Math.sin(kam.lut)
+    oga = [kam.x + Math.sin(kam.vrid) * s * kam.av, kam.y + Math.cos(kam.lut) * kam.av, kam.z + Math.cos(kam.vrid) * s * kam.av]
+    // Kameran går aldrig ner i marken.
+    if (Math.abs(oga[0]) < BX / 2 && Math.abs(oga[2]) < BZ / 2) oga[1] = Math.max(oga[1], markhojd(oga[0], oga[2]) + 0.25)
+    const z = enhet([oga[0] - kam.x, oga[1] - kam.y, oga[2] - kam.z])
+    const x = enhet(kryss([0, 1, 0], z))
+    const y = kryss(z, x)
+    const [nara, bort] = [Math.max(0.05, kam.av * 0.03), kam.av * 3 + 160]
+    const f = 1 / Math.tan(SYNFALT / 2)
+    const q = bredd < hojd ? Math.max(0.72, (bredd / hojd) * 1.25) : 1
+    // Panelen och på telefonen knapparna täcker en del av kartan, så mitten flyttas till den fria ytan.
+    const dx = panel && !smal() ? (panel[2] / bredd) * 0.72 : -0.13
+    const dy = panel && smal() ? ((hojd - panel[1]) / hojd) * 0.86 : 0
+    // prettier-ignore
+    const proj = new Float32Array([(f * q * hojd) / bredd, 0, 0, 0, 0, f * q, 0, 0, -dx, -dy, (bort + nara) / (nara - bort), -1, 0, 0, (2 * bort * nara) / (nara - bort), 0])
+    // prettier-ignore
+    vy = gangra(proj, new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -prick(x, oga), -prick(y, oga), -prick(z, oga), 1]))
+  }
+  function paSkarmen(x: number, y: number, z: number): Trippel {
+    const w = vy[3] * x + vy[7] * y + vy[11] * z + vy[15]
+    return [(((vy[0] * x + vy[4] * y + vy[8] * z + vy[12]) / w) * 0.5 + 0.5) * bredd, (0.5 - ((vy[1] * x + vy[5] * y + vy[9] * z + vy[13]) / w) * 0.5) * hojd, w]
+  }
+  /** Om inget berg står i vägen. */
+  function syns(x: number, y: number, z: number): boolean {
+    for (let i = 1; i < 48; i++) {
+      const t = 0.02 + (i / 48) * 0.95
+      const [a, b, c] = [x + (oga[0] - x) * t, y + (oga[1] - y) * t, z + (oga[2] - z) * t]
+      if (b > TAK_KM) return true
+      if (Math.abs(a) < BX / 2 && Math.abs(c) < BZ / 2 && markhojd(a, c) > b) return false
+    }
+    return true
+  }
+
+  function rita() {
+    const [w, h] = [Math.round(bredd * skala), Math.round(hojd * skala)]
+    if (duk.width !== w || duk.height !== h) {
+      duk.width = w
+      duk.height = h
+    }
+    raknaVy()
+    gl.viewport(0, 0, w, h)
+    gl.clearColor(...farger.himmel, 1)
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+    gl.enable(gl.DEPTH_TEST)
+    gl.depthFunc(gl.LEQUAL)
+
+    gl.useProgram(mark.p)
+    gl.uniformMatrix4fv(mark.u('vy'), false, vy)
+    gl.uniform2f(mark.u('matt'), BX, BZ)
+    gl.uniform2f(mark.u('storlek'), W, H)
+    gl.uniform1f(mark.u('hojning'), HOJNING)
+    gl.uniform1i(mark.u('hojder'), 0)
+    gl.uniform1i(mark.u('ljus'), 1)
+    gl.uniform1i(mark.u('foto'), 2)
+    gl.uniform1i(mark.u('satellit'), satellit ? 1 : 0)
+    gl.uniform1f(mark.u('dagsljus'), farger.mork ? 0.78 : 1)
+    gl.uniform1f(mark.u('styrka'), farger.mork ? 0.8 : 1)
+    gl.uniform1f(mark.u('dimma'), Math.max(30, kam.av * 1.9))
+    gl.uniform3f(mark.u('oga'), ...oga)
+    for (const k of ['skog', 'hed', 'berg', 'is', 'sjo', 'kurva', 'himmel', 'kant'] as const) gl.uniform3f(mark.u(k), ...farger[k])
+    gl.bindVertexArray(markhorn)
+    gl.drawElements(gl.TRIANGLES, index.length, gl.UNSIGNED_INT, 0)
+
+    gl.useProgram(led.p)
+    gl.enable(gl.BLEND)
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
+    gl.depthMask(false)
+    gl.uniformMatrix4fv(led.u('vy'), false, vy)
+    gl.uniform2f(led.u('ruta'), w, h)
+    const lyft = Math.min(0.004, 0.05 / kam.av)
+    const remsa = (d: Dagsled, tjock: number, farg: Trippel, synlighet: number, streck: number, narmare: number) => {
+      gl.bindVertexArray(d.vao)
+      gl.uniform1f(led.u('bredd'), tjock * skala)
+      gl.uniform1f(led.u('lyft'), narmare)
+      gl.uniform4f(led.u('farg'), ...farg, synlighet)
+      gl.uniform2f(led.u('streck'), streck, streck * 0.62)
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, d.punkter.length * 2)
+    }
+    const gar = dagar.filter((d) => !d.vila)
+    // En dag man stannar har ingen egen väg, och då syns hela leden som vanligt.
+    const dennaDag = gar.find((d) => d.dag === vald)
+    const ordning = dennaDag ? [...gar.filter((d) => d !== dennaDag), dennaDag] : gar
+    // Det som ligger bakom ett berg syns svagt.
+    gl.depthFunc(gl.GREATER)
+    for (const d of ordning) if (!dennaDag || d === dennaDag) remsa(d, 3, farger.led, 0.4, 0, lyft)
+    gl.depthFunc(gl.LEQUAL)
+    for (const d of ordning) {
+      if (dennaDag && d !== dennaDag) {
+        remsa(d, 4, farger.led, 1, Math.max(0.35, kam.av * 0.018), lyft)
+        continue
+      }
+      remsa(d, dennaDag ? 11 : 8, farger.ledkant, 0.95, 0, lyft)
+      remsa(d, dennaDag ? 6.5 : 4.5, farger.led, 1, 0, lyft * 1.3)
+    }
+    gl.depthMask(true)
+    gl.disable(gl.BLEND)
+
+    gl.useProgram(modell.p)
+    gl.uniformMatrix4fv(modell.u('vy'), false, vy)
+    for (const s of skyltar) {
+      if (s.sort !== 'stuga' && s.sort !== 'talt') continue
+      const bort = Math.hypot(s.x - oga[0], s.y - oga[1], s.z - oga[2])
+      if (!s.vidLeden && !visarRunt(bort)) {
+        s.storlek = 0
+        continue
+      }
+      // Lika stor på skärmen på håll, och aldrig mindre än drygt hundra meter.
+      s.storlek = Math.max(0.11, ((bort * SYNFALT) / hojd) * (vald === null ? 14 : arDagens(s) ? 24 : s.vidLeden ? 17 : 12))
+      const m = s.sort === 'stuga' ? stuga : talt
+      gl.bindVertexArray(m.vao)
+      gl.uniform4f(modell.u('plats'), s.x, s.y + s.storlek * 0.45, s.z, s.storlek)
+      gl.drawArrays(gl.TRIANGLES, 0, m.antal)
+    }
+    gl.bindVertexArray(null)
+    placeraSkyltar()
+  }
+
+  /** Så nära måste man vara för att se stugorna runt omkring och namnen på toppar och sjöar, i km. */
+  const granne = () => Math.max(14, kam.av * 2.1)
+  /** Stugorna en bit från turen syns först när man har zoomat in, så att hela turen inte blir plottrig. */
+  const visarRunt = (bort: number) => kam.av < RUNT_KM && bort < granne()
+  const arDagens = (s: Skylt) => vald !== null && s.dagar.includes(vald)
+  const arViktig = (s: Skylt) => (vald === null ? s === start || s === slut : arDagens(s))
+  const narmast = (p: Punkt | undefined) => {
+    if (!p) return null
+    const [x, z] = plan(p)
+    return skyltar.reduce<Skylt | null>((b, s) => (s.sort === 'topp' || s.sort === 'sjo' || (b && Math.hypot(b.x - x, b.z - z) <= Math.hypot(s.x - x, s.z - z)) ? b : s), null)
+  }
+  const start = narmast(linjer[0]?.linje[0])
+  const slut = narmast(linjer[linjer.length - 1]?.linje.at(-1))
+
+  /** Visar skyltarna som får plats, de viktigaste först. Vid stugorna syns alltid huset, också när namnet inte ryms. */
+  function placeraSkyltar() {
+    const upptaget = [...tackt]
+    const vikt = (s: Skylt) => (s.sort === 'topp' ? 3 : s.sort === 'sjo' ? 4 : arViktig(s) ? 0 : s.vidLeden ? 1 : 2)
+    for (const s of [...skyltar].sort((a, b) => vikt(a) - vikt(b) || b.matt - a.matt)) {
+      const v = vikt(s)
+      const naramn = s.sort === 'topp' || s.sort === 'sjo'
+      if (s.viktig !== (v === 0)) {
+        s.viktig = v === 0
+        s.el.classList.toggle('vald', v === 0)
+        s.bredd = s.el.offsetWidth
+        s.hojd = s.el.offsetHeight
+      }
+      const topp = s.y + (s.storlek ? s.storlek * 1.4 : 0.02)
+      const [x, y, w] = paSkarmen(s.x, topp, s.z)
+      const bort = Math.hypot(s.x - oga[0], s.z - oga[2])
+      const lage = (sid: number): [number, number, number, number] => [x + sid - s.bredd / 2 - 4, y - s.hojd - 3, x + sid + s.bredd / 2 + 4, y - 1]
+      const ledig = (q: [number, number, number, number]) => q[0] > 2 && q[2] < bredd - 2 && q[1] > 6 && y < hojd - 8 && !upptaget.some((u) => q[0] < u[2] && q[2] > u[0] && q[1] < u[3] && q[3] > u[1])
+      let sid: number | undefined
+      if (w > 0 && !(v === 2 && !visarRunt(bort)) && !(v > 2 && bort > granne()) && !(s.sort === 'sjo' && bort > s.matt * 14)) {
+        // Dagens start och mål flyttas hellre lite i sidled än tappar namnet.
+        sid = (v === 0 ? [0, -20, 20, -40, 40, -58, 58] : [0]).find((f) => (f === 0 || Math.abs(f) < s.bredd / 2 - 10) && ledig(lage(f)))
+        if (sid !== undefined && v > 0 && !syns(s.x, topp + 0.06, s.z)) sid = undefined
+      }
+      s.el.style.visibility = sid === undefined ? 'hidden' : 'visible'
+      if (sid === undefined) continue
+      upptaget.push(lage(sid))
+      if (!naramn) (s.el.lastChild as HTMLElement).style.transform = sid ? `translateX(${-sid}px)` : ''
+      s.el.style.transform = `translate(${(x - s.bredd / 2 + sid).toFixed(1)}px,${(y - s.hojd).toFixed(1)}px)`
+    }
+    prickEl.hidden = !gang
+    if (gang) {
+      const [x, y] = paSkarmen(...gang.plats)
+      prickEl.style.transform = `translate(${x}px,${y}px)`
+    }
+  }
+
+  const ogonblicket = () => performance.now()
+  function flygTill(mal: Partial<Kamera>, direkt = false) {
+    const till = { ...kam, ...mal }
+    if (mal.vrid !== undefined) till.vrid = kam.vrid + vinkel(kam.vrid, mal.vrid)
+    if (direkt || lugn) {
+      flyg = null
+      Object.assign(kam, till)
+    } else flyg = { fran: { ...kam }, till, start: ogonblicket() }
+    begar()
+  }
+
+  function visa(dag: number | null, direkt = false) {
+    slutaFolja()
+    vald = dag
+    const d = dagar.find((x) => x.dag === dag)
+    const p = (d ? [d] : dagar).flatMap((x) => x.punkter)
+    const [xs, zs] = [p.map((q) => q[0]), p.map((q) => q[2])]
+    const [minX, maxX, minZ, maxZ] = [xs, zs].flatMap((l) => [l.reduce((a, b) => Math.min(a, b)), l.reduce((a, b) => Math.max(a, b))])
+    const [x, z, vid] = [(minX + maxX) / 2, (minZ + maxZ) / 2, Math.hypot(maxX - minX, maxZ - minZ)]
+    const [forst, sist] = [p[0], p[p.length - 1]]
+    if (d?.vila) flygTill({ x, z, y: markhojd(x, z), av: 9, lut: 1.1 }, direkt)
+    else if (d) {
+      // Går dagen runt och slutar där den börjar finns ingen riktning att titta åt.
+      const rikt = Math.hypot(forst[0] - sist[0], forst[2] - sist[2]) > 1 ? Math.atan2(forst[0] - sist[0], forst[2] - sist[2]) + 0.55 : kam.vrid
+      flygTill({ x, z, y: markhojd(x, z), av: vid * (smal() ? 2.9 : 1.8) + 4, lut: 1.13, vrid: rikt }, direkt)
+    } else flygTill({ x, z, y: markhojd(x, z), av: vid * (smal() ? 2.75 : 2.05) + 3, lut: vid > 50 ? 0.84 : 0.98, vrid: 0.42 }, direkt)
+    for (const s of skyltar) s.viktig = null
+  }
+
+  function punktPa(d: Dagsled, km: number): Trippel {
+    const p = d.punkter
+    let [a, b] = [0, p.length - 1]
+    while (b - a > 1) {
+      const m = (a + b) >> 1
+      if (p[m][3] < km) a = m
+      else b = m
+    }
+    const t = klam((km - p[a][3]) / (p[b][3] - p[a][3] || 1), 0, 1)
+    return [0, 1, 2].map((i) => p[a][i] + (p[b][i] - p[a][i]) * t) as Trippel
+  }
+  function slutaFolja() {
+    if (!gang) return
+    gang = null
+    onAndel(null)
+    begar()
+  }
+  function folj(dag: number) {
+    const d = dagar.find((x) => x.dag === dag && !x.vila)
+    if (!d) return
+    flyg = null
+    gang = { dag: d, start: ogonblicket(), fran: { ...kam }, plats: punktPa(d, 0) }
+    onAndel(0)
+    begar()
+  }
+
+  let forra = 0
+  let trog = 0
+  function steg(nu: number) {
+    begard = 0
+    if (stangd) return
+    // Hinner telefonen inte med sänks skärpan i stället för att det hackar.
+    const gick = nu - forra
+    forra = nu
+    if (gick < 400) {
+      trog = gick > 42 ? trog + 1 : Math.max(0, trog - 1)
+      if (trog > 10 && skala > 1) {
+        skala = Math.max(1, skala * 0.75)
+        trog = 0
+      }
+    }
+    if (flyg) {
+      const t = klam((nu - flyg.start) / FLYGTID_MS, 0, 1)
+      for (const k of Object.keys(kam) as (keyof Kamera)[]) kam[k] = flyg.fran[k] + (flyg.till[k] - flyg.fran[k]) * mjuk(t)
+      if (t === 1) flyg = null
+      begar()
+    }
+    if (gang) {
+      const { dag: d, fran } = gang
+      const t = klam((nu - gang.start) / (d.langd * MS_PER_KM), 0, 1)
+      const km = t * d.langd
+      gang.plats = punktPa(d, km)
+      // Blicken går längs vägen några kilometer fram, så att den inte rycker i varje krök.
+      const [a, b] = [punktPa(d, Math.max(0, km - 1.6)), punktPa(d, Math.min(d.langd, km + 2.4))]
+      const [x, y, z] = [0, 1, 2].map((i) => (a[i] + b[i] + gang!.plats[i]) / 3)
+      const mal = { x, y, z, lut: 1.16, av: smal() ? 11 : 8.5 }
+      const e = lugn ? 1 : mjuk(klam((nu - gang.start) / 1800, 0, 1))
+      for (const k of Object.keys(mal) as (keyof typeof mal)[]) kam[k] = fran[k] + (mal[k] - fran[k]) * e
+      // Med "minska rörelse" vrider sig inte kartan.
+      if (!lugn) kam.vrid += vinkel(kam.vrid, Math.atan2(a[0] - b[0], a[2] - b[2])) * (1 - 0.965 ** (Math.min(gick, 100) / 16.7))
+      onAndel(t)
+      if (t === 1) slutaFolja()
+      begar()
+    }
+    rita()
+  }
+  function begar() {
+    if (!begard && !stangd) begard = requestAnimationFrame(steg)
+  }
+
+  // Dra vrider och lutar. Två fingrar, höger knapp eller skift flyttar, och nypet zoomar och vrider.
+  const fingrar = new Map<number, [number, number]>()
+  let nyp: { langd: number; vinkel: number; x: number; y: number } | null = null
+  const avbryt = () => {
+    flyg = null
+    slutaFolja()
+  }
+  function grans() {
+    kam.lut = klam(kam.lut, 0.08, 1.36)
+    kam.av = klam(kam.av, NARMAST_KM, LANGST_KM)
+    kam.x = klam(kam.x, -BX / 2, BX / 2)
+    kam.z = klam(kam.z, -BZ / 2, BZ / 2)
+    kam.y = markhojd(kam.x, kam.z)
+    begar()
+  }
+  function flytta(dx: number, dy: number) {
+    const k = (kam.av * SYNFALT) / hojd
+    const [c, s] = [Math.cos(kam.vrid), Math.sin(kam.vrid)]
+    kam.x -= (dx * c + dy * s) * k
+    kam.z -= (-dx * s + dy * c) * k
+  }
+  function ner(e: PointerEvent) {
+    duk.setPointerCapture(e.pointerId)
+    fingrar.set(e.pointerId, [e.clientX, e.clientY])
+    nyp = null
+    avbryt()
+  }
+  function dra(e: PointerEvent) {
+    const f = fingrar.get(e.pointerId)
+    if (!f) return
+    const [dx, dy] = [e.clientX - f[0], e.clientY - f[1]]
+    fingrar.set(e.pointerId, [e.clientX, e.clientY])
+    if (fingrar.size === 1) {
+      if (e.buttons & 2 || e.shiftKey) flytta(dx, dy)
+      else {
+        kam.vrid -= dx * 0.006
+        kam.lut -= dy * 0.005
+      }
+    } else {
+      const [a, b] = [...fingrar.values()]
+      const nu = { langd: Math.hypot(a[0] - b[0], a[1] - b[1]), vinkel: Math.atan2(b[1] - a[1], b[0] - a[0]), x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }
+      if (nyp) {
+        kam.av *= nyp.langd / Math.max(20, nu.langd)
+        const dv = vinkel(nyp.vinkel, nu.vinkel)
+        if (Math.abs(dv) < 1) kam.vrid += dv
+        flytta(nu.x - nyp.x, nu.y - nyp.y)
+      }
+      nyp = nu
+    }
+    grans()
+  }
+  function slapp(e: PointerEvent) {
+    fingrar.delete(e.pointerId)
+    nyp = null
+  }
+  function hjul(e: WheelEvent) {
+    e.preventDefault()
+    avbryt()
+    kam.av *= Math.exp(klam(e.deltaY, -60, 60) * 0.0025)
+    grans()
+  }
+  function tangent(e: KeyboardEvent) {
+    const gor = {
+      ArrowLeft: () => (kam.vrid += 0.12),
+      ArrowRight: () => (kam.vrid -= 0.12),
+      ArrowUp: () => (kam.lut -= 0.08),
+      ArrowDown: () => (kam.lut += 0.08),
+      '+': () => (kam.av *= 0.85),
+      '-': () => (kam.av /= 0.85),
+    }[e.key]
+    if (!gor || e.ctrlKey || e.metaKey || e.altKey) return
+    e.preventDefault()
+    avbryt()
+    gor()
+    grans()
+  }
+  const ingenMeny = (e: Event) => e.preventDefault()
+  const tappad = (e: Event) => {
+    e.preventDefault()
+    if (!stangd) onFel()
+  }
+  duk.addEventListener('pointerdown', ner)
+  duk.addEventListener('pointermove', dra)
+  duk.addEventListener('pointerup', slapp)
+  duk.addEventListener('pointercancel', slapp)
+  duk.addEventListener('wheel', hjul, { passive: false })
+  duk.addEventListener('keydown', tangent)
+  duk.addEventListener('contextmenu', ingenMeny)
+  duk.addEventListener('webglcontextlost', tappad)
+  const storlek = new ResizeObserver(matt)
+  storlek.observe(ruta)
+  for (const e of hinder()) storlek.observe(e)
+  matt()
+
+  return {
+    visa,
+    folj,
+    stanna: avbryt,
+    zooma(faktor) {
+      const mal = flyg ? flyg.till : kam
+      const av = klam(mal.av * faktor, NARMAST_KM, LANGST_KM)
+      slutaFolja()
+      flygTill({ ...mal, av })
+    },
+    norr() {
+      const mal = flyg ? flyg.till : kam
+      slutaFolja()
+      flygTill({ ...mal, vrid: 0 })
+    },
+    satellit(pa) {
+      satellit = pa
+      skyltlager.classList.toggle('satellit', pa)
+      begar()
+    },
+    farga() {
+      farger = lasFarger()
+      begar()
+    },
+    matt,
+    stang() {
+      stangd = true
+      cancelAnimationFrame(begard)
+      storlek.disconnect()
+      // Telefoner har ont om minne för grafik, så det lämnas tillbaka direkt.
+      gl.getExtension('WEBGL_lose_context')?.loseContext()
+      duk.remove()
+      skyltlager.remove()
+    },
+  }
+}

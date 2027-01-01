@@ -66,6 +66,10 @@ export function Kallor() {
           and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of
           the Copernicus WorldDEM-30.
         </p>
+        <p>Bilden av marken i Visa i 3D är satt ihop av satellitbilder från Sentinel-2. Vi har gjort dem ljusare, och visar dem för det mesta i appens egna färger.</p>
+        <p lang="en" className="text-sm text-muted-foreground">
+          Contains modified Copernicus Sentinel data 2021, 2022, 2023 and 2025.
+        </p>
         <p>Höjderna för vägar som ni ritar själva eller läser in från en GPX-fil, och terrängkartan när ni zoomar in, kommer från de öppna höjdrutorna Terrain Tiles.</p>
         <p lang="en" className="text-sm text-muted-foreground">
           Terrain Tiles by Mapzen: terrain data for Norway © Kartverket, EU-DEM produced using Copernicus data and information funded by the European Union, SRTM

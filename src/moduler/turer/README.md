@@ -35,6 +35,7 @@ Turen själv: Mina turer, att skapa en tur, turens ram med flikarna, översikten
 - `logik/utanforled.ts`, `hookar/useUtanforLed.ts` och `komponenter/UtanforLed.tsx`: varningen när en ritad dag går utanför de markerade lederna.
 - `logik/utanledfakta.ts`: fakta med källa om stugor nära varandra där leden saknas på kartan, och vägarna vid Tarfala som aldrig föreslås.
 - `logik/hojdrutor.ts` och `hookar/hamtaHojdrutor.ts`: höjderna för ritade dagar och GPX.
+- `komponenter/Visa3D.tsx`, `karta3d.ts`, `karta3dSkuggare.ts` och `karta3dModeller.ts`, med `logik/kart3d.ts` och `hookar/hamta3d.ts`: Visa i 3D, som visar turen men inte ändrar den. Finns för turer runt Padjelantaleden och Jämtlandstriangeln. Paketen i `public/3d` görs av `scripts/terrang/kart3d.py`, se [docs/kartlager.md](../../../docs/kartlager.md).
 - `komponenter/OversiktKarta.tsx`: samma karta överst i översikten (`Etappkartvy` med `liten`). Ett tryck på en dag öppnar den på Etapper.
 - `komponenter/Ruttbild.tsx`: kartan och höjdkurvan som bild, för utskriften och färdplanen. Alltid i ljusa färger. `hookar/useTurrutt.ts` hämtar dagarna och höjderna.
 - `logik/gpxfil.ts` och `komponenter/LaddaNerGpx.tsx`: turen som GPX-fil, ett spår per dag. Licensen för OpenStreetMap följer med i filen när en dag går efter en led.

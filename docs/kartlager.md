@@ -122,9 +122,24 @@ Höjderna jämnas ut över 250 m, och skillnader under 5 m räknas inte som upp 
 
 Texterna om ledernas delar står i `ledfakta.ts`. De är skrivna av oss efter STF:s sidor, aldrig kopierade, och går att läsa åt båda hållen.
 
+## Visa i 3D
+
+Knappen Visa i 3D på Etapper visar turen på en karta i 3D (`komponenter/Visa3D.tsx`, `karta3d.ts`, `logik/kart3d.ts`). Den visar bara turen som den är, och allt ändras på den vanliga kartan. Den är ritad direkt i WebGL 2, utan nytt paket.
+
+- Knappen syns när hela turen ligger i ett område med ett kartpaket (`OMRADEN_3D`): runt Padjelantaleden, med Vaimok, Kutjaure och Ritsem, och runt Jämtlandstriangeln, med Helags och Storerikvollen. Går en dag utanför visas bara den vanliga kartan.
+- Paketen ligger i `public/3d` och hämtas först när man trycker. Telefonen hämtar ungefär 0,7 MB för Jämtlandstriangeln och 1,6 MB för Padjelantaleden, och stora skärmar 0,9 och 2,1 MB.
+- Höjderna är från Copernicus, sjöarna från terrängkartan, namnen ur `public/osm/namn/karta` och bilden från Sentinel-2. Färgerna är `--color-karta3d-*` i `src/index.css`.
+
+Så görs ett paket, på några minuter. Ett nytt område läggs till i `OMRADEN` i skriptet och i `OMRADEN_3D`, med en klar sommardag utan moln och snö:
+
+```
+pip install numpy pillow rasterio
+python scripts/terrang/kart3d.py <mapp> [nyckel]
+```
+
 ## Licensen
 
-Höjderna och terrängkartan bygger på Copernicus WorldDEM-30. De är gratis att använda, men källtexten och friskrivningen på sidan Källor måste stå kvar, liksom Copernicus på kartan. Sjöarna i terrängkartan är från OpenStreetMap, som också ska stå på kartan.
+Satellitbilderna i 3D är Copernicus Sentinel-2, gratis med källan "Contains modified Copernicus Sentinel data" och årtalen på sidan Källor. Höjderna och terrängkartan bygger på Copernicus WorldDEM-30. De är gratis att använda, men källtexten och friskrivningen på sidan Källor måste stå kvar, liksom Copernicus på kartan. Sjöarna i terrängkartan är från OpenStreetMap, som också ska stå på kartan.
 
 
 Datan är © OpenStreetMap-bidragsgivarna och används under ODbL 1.0 (https://www.openstreetmap.org/copyright).
