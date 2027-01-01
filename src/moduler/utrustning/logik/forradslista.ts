@@ -27,14 +27,12 @@ export interface Listval {
   vy: Vy
   /** Bara saker vars vikt saknas eller är uppskattad (Granska vikter). Utelämnat betyder alla. */
   granska?: boolean
-  /** Bara saker utan vikt, från "2 vikter saknas" överst i förrådet. */
-  utanVikt?: boolean
 }
 
 export const FORVALDA_VAL: Listval = { sok: '', sortering: 'tyngst', kategori: '', underkategori: '', vy: 'lista' }
 
 /** Valen som begränsar vilka saker som visas. Underkategorin kan utelämnas och betyder då alla. */
-type Filter = Pick<Listval, 'sok' | 'kategori'> & { underkategori?: string; granska?: boolean; utanVikt?: boolean }
+type Filter = Pick<Listval, 'sok' | 'kategori'> & { underkategori?: string; granska?: boolean }
 
 function arSortering(varde: unknown): varde is Sortering {
   return SORTERINGAR.some((s) => s.varde === varde)
@@ -52,7 +50,6 @@ export function valFranAdress(parametrar: URLSearchParams): Listval {
     sortering: arSortering(sortering) ? sortering : FORVALDA_VAL.sortering,
     vy: parametrar.get('vy') === 'rutnat' ? 'rutnat' : 'lista',
     ...(parametrar.get('granska') === '1' ? { granska: true } : {}),
-    ...(parametrar.get('vikt') === 'saknas' ? { utanVikt: true } : {}),
   }
   return valjKategori(grund, parametrar.get('kategori') ?? '', parametrar.get('under') ?? '')
 }
@@ -66,7 +63,6 @@ export function adressFranVal(val: Listval): Record<string, string> {
   if (val.kategori && val.underkategori) ut.under = val.underkategori
   if (val.vy !== FORVALDA_VAL.vy) ut.vy = val.vy
   if (val.granska) ut.granska = '1'
-  if (val.utanVikt) ut.vikt = 'saknas'
   return ut
 }
 
@@ -87,12 +83,12 @@ export function valjKategori(val: Listval, kategori: string, underkategori: stri
 
 /** Visas inte hela förrådet? Sök, kategori och underkategori döljer saker. Sortering och vy gör det inte. */
 export function harFilter(val: Filter): boolean {
-  return val.sok.trim() !== '' || val.kategori !== '' || !!val.underkategori || !!val.granska || !!val.utanVikt
+  return val.sok.trim() !== '' || val.kategori !== '' || !!val.underkategori || !!val.granska
 }
 
 /** Valen utan sök, kategori och underkategori, för knappen Visa alla. Sortering och vy är kvar. */
 export function utanFilter(val: Listval): Listval {
-  const { granska: _, utanVikt: __, ...ovrigt } = val
+  const { granska: _, ...ovrigt } = val
   return { ...ovrigt, sok: '', kategori: '', underkategori: '' }
 }
 
@@ -141,7 +137,6 @@ export function filtrera(saker: readonly Forradssak[], val: Filter): Forradssak[
       (!val.kategori || kategoriFor(s.kategori).nyckel === val.kategori) &&
       (!val.underkategori || s.underkategori === val.underkategori) &&
       (!val.granska || behoverGranskas(s)) &&
-      (!val.utanVikt || s.vikt_g === null) &&
       matcharSok(s, val.sok),
   )
 }

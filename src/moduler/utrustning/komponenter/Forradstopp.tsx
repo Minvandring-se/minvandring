@@ -5,21 +5,21 @@ import { textlankStil } from '@/components/ui/knappStil'
 import { SokFalt } from '@/components/ui/sokfalt'
 import { sakerText, vikterSaknas } from '@/moduler/packning'
 import { Ungefar } from '@/moduler/utrustning/komponenter/Kryssruta'
-import { formateraVikt, summeraVikt } from '@/moduler/utrustning/logik/forrad'
+import { formateraVikt, summeraVikt, viktstatus } from '@/moduler/utrustning/logik/forrad'
+import { uppskattadeText } from '@/moduler/utrustning/logik/fyllIVikter'
 import type { Forradssak } from '@/lib/typer'
 import { cn } from '@/lib/utils'
 
 /**
  * Toppen på Mitt förråd: hela vikten stort, med "minst" eller ≈ när någon vikt saknas eller är uppskattad, antalet och
- * vikterna som saknas, som visar just de sakerna. Sökningen filtrerar listan direkt. Under
+ * vikterna som saknas eller är uppskattade, som öppnar Fyll i vikter. Sökningen filtrerar listan direkt. Under
  * den står Lägg till utrustning och Välj till packlista bredvid varandra.
  */
 export function Forradstopp({
   saker,
   sok,
   onSok,
-  baraUtanVikt,
-  onUtanVikt,
+  onFyllIVikter,
   onLaggTill,
   val,
   markera,
@@ -28,9 +28,7 @@ export function Forradstopp({
   saker: readonly Forradssak[]
   sok: string
   onSok: (sok: string) => void
-  /** Listan visar bara sakerna utan vikt. */
-  baraUtanVikt: boolean
-  onUtanVikt: () => void
+  onFyllIVikter: () => void
   onLaggTill: () => void
   /** Knappen Visa och sortera. */
   val: ReactNode
@@ -47,6 +45,7 @@ export function Forradstopp({
     if (!sokdel.current?.contains(document.activeElement)) setText(sok)
   }, [sok])
   const { viktG, utanVikt, uppskattad, allaSaknas } = summeraVikt(saker)
+  const uppskattade = saker.filter((s) => viktstatus(s) === 'uppskattad').length
   const tomt = saker.length === 0
   return (
     <div className="pt-4 pb-4 lg:grid lg:grid-cols-2 lg:items-end lg:gap-12 lg:pt-2 lg:pb-7">
@@ -67,11 +66,11 @@ export function Forradstopp({
             </p>
             <p className="flex min-h-11 flex-wrap items-center gap-x-1.5 text-muted-foreground">
               {sakerText(saker.length)}
-              {(utanVikt > 0 || baraUtanVikt) && (
+              {(utanVikt > 0 || uppskattade > 0) && (
                 <>
                   <span aria-hidden>·</span>
-                  <button type="button" onClick={onUtanVikt} className={cn(textlankStil, !baraUtanVikt && 'text-accent-strong hover:text-accent-strong')}>
-                    {baraUtanVikt ? 'Visa alla saker' : vikterSaknas(utanVikt)}
+                  <button type="button" aria-haspopup="dialog" onClick={onFyllIVikter} className={cn(textlankStil, utanVikt > 0 && 'text-accent-strong hover:text-accent-strong')}>
+                    {utanVikt > 0 ? vikterSaknas(utanVikt) : uppskattadeText(uppskattade)}
                   </button>
                 </>
               )}

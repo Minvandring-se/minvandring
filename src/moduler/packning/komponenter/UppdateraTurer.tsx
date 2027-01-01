@@ -2,23 +2,32 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Panel } from '@/components/ui/panel'
 import { datumIntervall } from '@/moduler/turer'
-import { uppdateraTurer, type Turfraga } from '@/moduler/packning/hookar/kopplingar'
+import { uppdateraTurer } from '@/moduler/packning/hookar/kopplingar'
+import { samlaTurer, uppdateradText, type Turfraga } from '@/moduler/packning/logik/sakensTurer'
 
 const turtext = (antal: number) => (antal === 1 ? '1 tur' : `${antal} turer`)
 
-/** Frågan efter att en sak i förrådet har ändrats: vilka kommande turer som ska få ändringen. Alla är valda från början. */
+/**
+ * Frågan efter att en eller flera saker i förrådet har ändrats: vilka kommande turer som ska få ändringen. Alla är valda
+ * från början. Har flera saker ändrats är det ändå en enda fråga, med sakens namn före varje ändring.
+ */
 export function UppdateraTurer({ fraga, onKlar, onStang }: { fraga: Turfraga; onKlar: (text: string) => void; onStang: () => void }) {
-  const [valda, setValda] = useState<ReadonlySet<string>>(() => new Set(fraga.turer.map((t) => t.tur.id)))
+  const turer = samlaTurer(fraga)
+  const [valda, setValda] = useState<ReadonlySet<string>>(() => new Set(turer.map((t) => t.tur.id)))
   const [sparar, setSparar] = useState(false)
   const [fel, setFel] = useState(false)
+  // Sakerna som redan har uppdaterats när en annan inte gick, så att ett nytt försök bara tar resten.
+  const [klara, setKlara] = useState<ReadonlySet<string>>(new Set())
 
   async function uppdatera() {
     setSparar(true)
     setFel(false)
-    const ok = await uppdateraTurer(fraga.sak.id, [...valda])
+    const attGora = fraga.filter((f) => !klara.has(f.sak.id) && f.turer.some((t) => valda.has(t.tur.id)))
+    const svar = await Promise.all(attGora.map((f) => uppdateraTurer(f.sak.id, f.turer.map((t) => t.tur.id).filter((t) => valda.has(t)))))
     setSparar(false)
-    if (ok) onKlar(`${fraga.sak.namn} är uppdaterad i ${turtext(valda.size)}.`)
-    else setFel(true)
+    if (svar.every(Boolean)) return onKlar(uppdateradText(fraga, valda))
+    setKlara(new Set([...klara, ...attGora.filter((_, i) => svar[i]).map((f) => f.sak.id)]))
+    setFel(true)
   }
 
   return (
@@ -32,7 +41,7 @@ export function UppdateraTurer({ fraga, onKlar, onStang }: { fraga: Turfraga; on
         <div className="space-y-3">
           {fel && (
             <p role="alert" className="text-sm text-destructive">
-              Det gick inte att uppdatera. Kontrollera uppkopplingen och försök igen.
+              Det gick inte att uppdatera{klara.size > 0 && ' allt'}. Kontrollera uppkopplingen och försök igen.
             </p>
           )}
           <Button className="w-full" disabled={sparar || valda.size === 0} onClick={() => void uppdatera()}>
@@ -42,14 +51,20 @@ export function UppdateraTurer({ fraga, onKlar, onStang }: { fraga: Turfraga; on
       }
     >
       <div className="space-y-3">
-        <p className="text-sm text-muted-foreground">Saken är sparad i ditt förråd. Den ligger också i de här turerna. Ändringen syns för alla i turen.</p>
+        <p className="text-sm text-muted-foreground">
+          {fraga.length === 1
+            ? `${fraga[0].sak.namn} är sparad i ditt förråd och ligger också i de här turerna. Ändringen syns för alla i turen.`
+            : 'Sakerna är sparade i ditt förråd. De ligger också i de här turerna. Ändringarna syns för alla i turen.'}
+        </p>
         <ul className="divide-y divide-border">
-          {fraga.turer.map(({ tur, andringar }) => (
+          {turer.map(({ tur, andringar }) => (
             <li key={tur.id}>
               <label className="flex min-h-14 cursor-pointer items-center gap-3 py-2">
                 <input
                   type="checkbox"
                   className="size-5 shrink-0 accent-primary"
+                  // Efter ett halvt försök går turerna inte att välja om, eftersom en del redan är uppdaterat.
+                  disabled={sparar || klara.size > 0}
                   checked={valda.has(tur.id)}
                   onChange={(e) => {
                     const pa = e.target.checked
@@ -61,7 +76,7 @@ export function UppdateraTurer({ fraga, onKlar, onStang }: { fraga: Turfraga; on
                   {tur.avresa && <span className="block text-sm text-muted-foreground">{datumIntervall(tur.avresa, tur.hemkomst)}</span>}
                   {andringar.map((a) => (
                     <span key={a} className="block text-sm break-words">
-                      {a.charAt(0).toUpperCase() + a.slice(1)}
+                      {a}
                     </span>
                   ))}
                 </span>

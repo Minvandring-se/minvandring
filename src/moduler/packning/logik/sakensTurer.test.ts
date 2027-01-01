@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { andringstext, skiljerText, uppdateratRubrik, andradForTurer, borttagenText, liggerI, tolkaKopplingar, turerAttUppdatera, type HamtadKoppling, type SakITur, type Turuppgift } from './sakensTurer'
+import { andringstext, skiljerText, uppdateratRubrik, andradForTurer, borttagenText, liggerI, samlaTurer, uppdateradText, tolkaKopplingar, turerAttUppdatera, type HamtadKoppling, type SakITur, type Turuppgift } from './sakensTurer'
 
 const idag = '2026-12-22'
 const tur = (id: string, t: Partial<SakITur['tur']> = {}) => ({ id, namn: id, avresa: '2027-07-01', hemkomst: '2027-07-05', dagar: 5, ...t })
@@ -27,6 +27,22 @@ describe('raderna som sakerna ligger på', () => {
 
   it('hoppar över det som saknar tur eller modell', () => {
     expect(tolkaKopplingar([rad({ turer: null }), rad({ alla: true, packstatus: [] }), { sak_id: 's', kopierad: null, deltagare: null, packrader: null }])).toEqual([])
+  })
+})
+
+describe('en fråga om flera saker', () => {
+  const a = { tur: tur('a'), andringar: ['får vikten 90 g'] }
+  const b = { tur: tur('b', { avresa: '2027-06-01' }), andringar: ['får vikten 90 g'] }
+  const fraga = [{ sak: { id: '1', namn: 'Kåsa' }, turer: [a, b] }, { sak: { id: '2', namn: 'Kniv' }, turer: [a] }]
+
+  it('tar varje tur en gång, närmast först, med sakens namn före ändringen', () => {
+    expect(samlaTurer(fraga).map((t) => [t.tur.id, t.andringar])).toEqual([['b', ['Kåsa: får vikten 90 g']], ['a', ['Kåsa: får vikten 90 g', 'Kniv: får vikten 90 g']]])
+    expect(samlaTurer([fraga[1]])[0].andringar).toEqual(['Får vikten 90 g'])
+  })
+
+  it('kvittot räknar bara sakerna i de valda turerna', () => {
+    expect(uppdateradText(fraga, new Set(['a', 'b']))).toBe('2 saker är uppdaterade i 2 turer.')
+    expect(uppdateradText(fraga, new Set(['b']))).toBe('Kåsa är uppdaterad i 1 tur.')
   })
 })
 
