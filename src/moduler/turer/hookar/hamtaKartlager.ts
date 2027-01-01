@@ -1,4 +1,5 @@
 import { arHojdfil, hojdfil, type Hojdfil } from '@/moduler/turer/logik/ledhojd'
+import { arHundparker, type Hundpark } from '@/moduler/turer/logik/hundregler'
 import { arNatfil, type Natfil } from '@/moduler/turer/logik/lednat'
 import { arAndar, arKartnamn, arOrtlista, arPlatslista, type Kartnamn, type Namnpost, type Platspost } from '@/moduler/turer/logik/platsnamn'
 import type { Andnamn } from '@/moduler/turer/logik/ledplan'
@@ -69,6 +70,13 @@ export async function hamtaNatfil(namn: string): Promise<Natfil> {
   const fil = await hamta(`nat/${namn}.json`)
   if (!arNatfil(fil)) throw new Error('Höjderna har fel form')
   return fil
+}
+
+/** Gränserna för nationalparkerna där hund är förbjuden större delen av året. */
+export async function hamtaHundparker(): Promise<Hundpark[]> {
+  const fil = await hamta('hundparker.json')
+  if (!arHundparker(fil)) throw new Error('Nationalparkerna har fel form')
+  return fil.parker
 }
 
 /** Höjderna längs en led. Alla leder har inte höjder, och då blir det ett fel. */

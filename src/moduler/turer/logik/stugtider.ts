@@ -1,10 +1,13 @@
 // När STF:s stugor och fjällstationer är öppna, så att appen säger till om en natt hamnar när det är stängt. Skrivna för
-// hand från STF:s sida om varje stuga, kontrollerade 2026-12-30, Vaimok och Pieskehaure 2027-01-01. Bara år som står här ger en varning, och en stuga som
+// hand från STF:s sida om varje stuga, kontrollerade 2026-12-30, Vaimok, Pieskehaure, Helags, Fältjägaren, Stensdalen,
+// Vålåstugan, Akka, Vaisaluokta och Pårte 2027-01-01. Bara år som står här ger en varning, och en stuga som
 // saknas ger aldrig någon. Fyll på med nya år när STF har publicerat dem, aldrig med en gissning.
 import { arVila, kanBokas, type Etappdag } from '@/moduler/turer/logik/etapper'
 
 interface Stugtid {
   stuga: string
+  /** Så börjar namnet på kartan, när det inte börjar med stuga. */
+  borjar?: string
   /** Första och sista dagen, år-månad-dag. */
   oppet: readonly [string, string][]
   adress: string
@@ -13,6 +16,7 @@ interface Stugtid {
 const STF = 'https://www.swedishtouristassociation.com/'
 const KUNGSLEDEN_NORRA: Stugtid['oppet'] = [['2027-02-19', '2027-04-18'], ['2027-06-18', '2027-09-19']]
 const TEUSAJAURE: Stugtid['oppet'] = [['2027-02-26', '2027-04-18'], ['2027-06-24', '2027-09-19']]
+const JAMTLANDS_STUGOR: Stugtid['oppet'] = [['2027-02-19', '2027-04-18'], ['2027-07-01', '2027-09-26']]
 const TARRADALEN: Stugtid['oppet'] = [['2027-02-26', '2027-04-18'], ['2027-06-24', '2027-09-05']]
 
 export const STUGTIDER: readonly Stugtid[] = [
@@ -27,13 +31,26 @@ export const STUGTIDER: readonly Stugtid[] = [
   { stuga: 'Såmmarlappa', oppet: TARRADALEN, adress: `${STF}sammarlappa` },
   { stuga: 'Kutjaure', oppet: [['2027-03-27', '2027-04-25'], ['2027-07-02', '2027-09-05']], adress: `${STF}facilities/stf-kutjaure-mountain-cabin/` },
   { stuga: 'Vaimok', oppet: [['2027-02-26', '2027-04-25'], ['2027-07-02', '2027-08-29']], adress: 'https://www.svenskaturistforeningen.se/boende/stf-vaimok-fjallstuga/' },
-  { stuga: 'Pieskehaure', oppet: [['2027-02-26', '2027-04-25'], ['2027-07-02', '2027-09-05']], adress: 'https://www.svenskaturistforeningen.se/boende/stf-pieskehaure-fjallstuga/' },
+  { stuga: 'Pieskehaure', oppet: [['2027-02-26', '2027-04-25'], ['2027-07-02', '2027-08-29']], adress: 'https://www.svenskaturistforeningen.se/boende/stf-pieskehaure-fjallstuga/' },
   { stuga: 'Storulvån', oppet: [['2027-02-25', '2027-04-18'], ['2027-06-24', '2027-10-03']], adress: `${STF}facilities/stf-storulvan-mountain-station/` },
   { stuga: 'Sylarna', oppet: [['2027-03-05', '2027-04-18'], ['2027-07-15', '2027-09-26']], adress: `${STF}facilities/stf-sylarna-mountain-station/` },
   { stuga: 'Blåhammaren', oppet: [['2027-03-05', '2027-04-18'], ['2027-07-01', '2027-09-26']], adress: `${STF}facilities/stf-blahammaren/` },
+  { stuga: 'Helags', oppet: [['2027-03-05', '2027-04-18'], ['2027-07-01', '2027-09-26']], adress: `${STF}helags` },
+  { stuga: 'Fältjägaren', oppet: JAMTLANDS_STUGOR, adress: `${STF}faltjagaren` },
+  { stuga: 'Stensdalen', borjar: 'Stensdal', oppet: JAMTLANDS_STUGOR, adress: `${STF}stensdalen` },
+  { stuga: 'Vålåstugan', borjar: 'Vålåstug', oppet: JAMTLANDS_STUGOR, adress: `${STF}valavalen` },
+  { stuga: 'Akka', oppet: [['2027-02-26', '2027-04-25'], ['2027-06-24', '2027-09-05']], adress: `${STF}akka` },
+  { stuga: 'Vaisaluokta', oppet: [['2027-06-24', '2027-09-05']], adress: `${STF}vaisaluokta` },
+  { stuga: 'Pårte', oppet: [['2027-02-26', '2027-04-18'], ['2027-06-24', '2027-09-19']], adress: `${STF}facilities/stf-parte-mountain-cabin/` },
 ]
 
-function datumFor(avresa: string, dag: number): string {
+/** Stugans tider, oavsett om kartan säger Helags Fjällstation eller Fjällstuga Vaisaluokta. */
+export function stugtid(namn: string): Stugtid | null {
+  const kort = namn.trim().replace(/^(STF|Fjällstuga)\s+/i, '').toLowerCase()
+  return STUGTIDER.find((t) => kort.startsWith((t.borjar ?? t.stuga).toLowerCase())) ?? null
+}
+
+export function datumFor(avresa: string, dag: number): string {
   const [ar, manad, d] = avresa.split('-').map(Number)
   return new Date(Date.UTC(ar, manad - 1, d + dag - 1)).toISOString().slice(0, 10)
 }
@@ -50,8 +67,7 @@ export function stangdStuga(avresa: string | null, { dag, etapp, efterTuren }: E
   if (!avresa || efterTuren || !etapp || !kanBokas(etapp.boende)) return null
   // Annat boende är ett eget ställe, så där räknas bara namnet man har skrivit.
   if (etapp.boende === 'annat' && !etapp.natt) return null
-  const namn = (etapp.natt ?? etapp.till ?? '').replace(/^STF\s+/i, '').toLowerCase()
-  const tid = STUGTIDER.find((t) => namn.startsWith(t.stuga.toLowerCase()))
+  const tid = stugtid(etapp.natt ?? etapp.till ?? '')
   const natt = datumFor(avresa, dag)
   const iAr = tid?.oppet.filter(([fran]) => fran.slice(0, 4) === natt.slice(0, 4)) ?? []
   if (!tid || iAr.length === 0 || iAr.some(([fran, till]) => fran <= natt && natt <= till)) return null
