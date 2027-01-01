@@ -22,7 +22,7 @@ const rita = () =>
 describe('Ny tur', () => {
   it('visar namnet först, sedan platsen, När med datum eller antal dagar och Skapa tur, men inga ledförslag', () => {
     const html = rita()
-    for (const t of ['Var ska ni gå?', 'Vad heter turen?', 'När? (frivilligt)', 'Avresa', 'Hemkomst', 'type="date"', 'Vandringsdagar', 'Skriv bara antalet dagar', 'Skapa tur']) expect(html).toContain(t)
+    for (const t of ['Var ska ni gå?', 'Vad heter turen?', 'När? (frivilligt)', 'Avresa', 'Hemkomst', 'Välj dag', 'Vandringsdagar', 'Skriv bara antalet dagar', 'Skapa tur']) expect(html).toContain(t)
     for (const t of ['Avbryt', 'Förslag på leder', 'Reservdagar', 'Vilka ska med?']) expect(html).not.toContain(t)
     expect(html.indexOf('Vad heter turen?')).toBeLessThan(html.indexOf('Var ska ni gå?'))
   })

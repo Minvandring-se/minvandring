@@ -32,6 +32,7 @@ Läs den här listan innan du bygger en ny sida eller funktion. Skriv inga egna 
 | En kort fråga | `Dialog` mitt på skärmen |
 | Ett formulär som öppnas i sidan i stället för knappen (Ändra uppgifter, en etapp, en uppgift) | `useFokusTillbaka`, så att fokus går tillbaka till knappen, och `avbrytMedEscape` på formuläret. Första fältet har `autoFocus` |
 | Ett datum | `Datumfalt`, aldrig `Input type="date"`. Den har alltid `min` och `max` (`DATUM_MIN` och `DATUM_MAX` i `datum.ts`), annars tar Chrome upp till sex siffror i året och hoppar aldrig till månaden. Ett eget `min` eller `max` går före, till exempel hemkomst efter avresa |
+| Avresa och hemkomst | `NarFalt` i turer, med en kalender för båda datumen (`Turdatum`): efter avresan väljer man hemkomsten direkt, utan att kalendern stängs |
 | Sök i en lista | `SokFalt`. I en katalog med filter: `Sokruta` med `Sokrad`, `Filterpanel` och `AktivaFilter` |
 | Jämföra saker | `JamforKnapp` på kortet och i detaljvyn. `Jamforlist` och `Jamforvy` visar resten |
 | Favoriter | `FavoritKnapp` (stjärnan), utan text på kort och rader och med text i detaljvyns fot |

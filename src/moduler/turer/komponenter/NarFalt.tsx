@@ -1,12 +1,12 @@
 import { useId, useState } from 'react'
-import { Datumfalt } from '@/components/ui/datumfalt'
 import { Input } from '@/components/ui/input'
+import { Turdatum } from '@/moduler/turer/komponenter/Turdatum'
 import { MAX_DAGAR, MAX_RESERVDAGAR, medDatum, resansDagar, type Nar, type Narfel } from '@/moduler/turer/logik/nytur'
 
 /**
  * Avresa, hemkomst och vandringsdagar, som kan stå samtidigt (Ny tur, Ändra turen och Välj datum), och reservdagarna i
  * Ändra turen. Antalet dagar går att fylla i utan datum. Vandringsdagarna följer med datumen tills man skriver ett eget antal. Under fälten
- * står felet, eller hur lång resan är när båda datumen finns. Datumen står under varandra när formuläret är smalt.
+ * står felet, eller hur lång resan är när båda datumen finns. Datumen väljs i samma kalender (Turdatum).
  */
 export function NarFalt({
   nar,
@@ -14,12 +14,15 @@ export function NarFalt({
   hjalp,
   onAndra,
   reserv,
+  borjaOppen,
 }: {
   nar: Nar
   fel: Narfel | null
   /** Texten under fälten när inget fel finns och datumen inte är ifyllda. */
   hjalp: string
   onAndra: (nar: Nar) => void
+  /** Kalendern är öppen från början, när rutan bara gäller datumen. */
+  borjaOppen?: boolean
   /** Reservdagarna, bredvid vandringsdagarna. Utan dem visas inte fältet. */
   reserv?: { varde: string; onAndra: (varde: string) => void }
 }) {
@@ -29,34 +32,14 @@ export function NarFalt({
   const [egnaDagar, setEgnaDagar] = useState(nar.dagar !== '')
   const under = fel ? null : resa !== null && resa <= MAX_DAGAR ? `Resan är ${resa === 1 ? '1 dag.' : `${resa} dagar. Vandringsdagarna kan vara färre, men inte fler.`}` : hjalp
   return (
-    <div className="@container space-y-3">
-      <div className="grid grid-cols-1 gap-3 @xs:grid-cols-2">
-        <div className="space-y-1">
-          <label htmlFor={`${id}-avresa`} className="block text-sm font-medium">
-            Avresa
-          </label>
-          <Datumfalt
-            id={`${id}-avresa`}
-            value={nar.avresa}
-            aria-invalid={fel?.falt === 'datum'}
-            aria-describedby={`${id}-under`}
-            onChange={(e) => onAndra(medDatum(nar, { avresa: e.target.value }, egnaDagar))}
-          />
-        </div>
-        <div className="space-y-1">
-          <label htmlFor={`${id}-hemkomst`} className="block text-sm font-medium">
-            Hemkomst
-          </label>
-          <Datumfalt
-            id={`${id}-hemkomst`}
-            value={nar.hemkomst}
-            min={nar.avresa || undefined}
-            aria-invalid={fel?.falt === 'datum'}
-            aria-describedby={`${id}-under`}
-            onChange={(e) => onAndra(medDatum(nar, { hemkomst: e.target.value }, egnaDagar))}
-          />
-        </div>
-      </div>
+    <div className="space-y-3">
+      <Turdatum
+        val={nar}
+        fel={fel?.falt === 'datum'}
+        beskrivning={`${id}-under`}
+        borjaOppen={borjaOppen}
+        onAndra={({ avresa, hemkomst }) => onAndra(medDatum(nar, { avresa, hemkomst }, egnaDagar))}
+      />
       <div className={reserv && 'grid grid-cols-2 gap-3'}>
         <div className="space-y-1">
           <label htmlFor={`${id}-dagar`} className="block text-sm font-medium">
