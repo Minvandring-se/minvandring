@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { Button } from '@/components/ui/button'
@@ -11,20 +11,21 @@ import { cn } from '@/lib/utils'
 import { laggTillLardomar } from '@/moduler/komihag'
 import { statusKarta, usePacklista } from '@/moduler/packning'
 import { useTur } from '@/moduler/turer/komponenter/turKontext'
-import { BETYGSVAL, INGA_SVAR, MATSVAR, sakerJagHade, SVAR_MAX, svarSomLardomar, type Efterfragor } from '@/moduler/turer/logik/efterTuren'
+import { OanvantVal } from '@/moduler/turer/komponenter/OanvantVal'
+import { Radfalt } from '@/moduler/turer/komponenter/Radfalt'
+import { BETYGSVAL, ifyllda, INGA_SVAR, MATSVAR, RADER_MAX, sakerJagHade, SVAR_MAX, svarSomLardomar, type Efterfragor } from '@/moduler/turer/logik/efterTuren'
 
-/** Så många saker visas innan man trycker på Visa alla. De tyngsta står först. */
-const VISAS = 10
-
-/** De fem frågorna efter turen, en i taget mitt på skärmen. Alla går att hoppa över, och svaren sparas som ens egna lärdomar. */
-export function EfterTurenPanel({ onSparat, onStang }: { onSparat: () => void; onStang: () => void }) {
+/**
+ * De sex frågorna efter turen, en i taget mitt på skärmen. Alla går att hoppa över, och svaren sparas som ens egna
+ * lärdomar. Vill inte svara på den första frågan stänger och tar bort frågan om turen (onVillInte).
+ */
+export function EfterTurenPanel({ onSparat, onStang, onVillInte }: { onSparat: () => void; onStang: () => void; onVillInte: () => void }) {
   const id = useId()
   const { tur, deltagare, mittUserId, sparad } = useTur()
   const { lage, laddaOm } = usePacklista(tur.id, mittUserId, sparad !== null)
   const minnesnyckel = `efter-turen:${tur.id}`
   const [svar, setSvar] = useState<Efterfragor>(() => lasMinne<Efterfragor>(minnesnyckel) ?? INGA_SVAR)
   const [steg, setSteg] = useState(0)
-  const [visaAlla, setVisaAlla] = useState(false)
   const [fel, setFel] = useState<string | null>(null)
   const [sparar, setSparar] = useState(false)
   const lardomar = svarSomLardomar(svar)
@@ -40,15 +41,13 @@ export function EfterTurenPanel({ onSparat, onStang }: { onSparat: () => void; o
 
   const mittId = deltagare.find((d) => d.user_id === mittUserId)?.id ?? null
   const saker = lage.lage === 'klar' && mittId ? sakerJagHade(lage.lista.rader, statusKarta(lage.lista.status), mittId) : []
-  // Det man har valt syns alltid, också när listan är hopfälld.
-  const synliga = visaAlla ? saker : saker.filter((s, i) => i < VISAS || svar.anvandeInte.includes(s))
 
   function andra(nytt: Partial<Efterfragor>) {
     setSvar((s) => ({ ...s, ...nytt }))
     setFel(null)
   }
 
-  const textfalt = (namn: 'anvandeInteAnnat' | 'saknade' | 'matkommentar' | 'minns', etikett: string, exempel: string) => (
+  const textfalt = (namn: 'anvandeInteAnnat' | 'matkommentar' | 'gaskommentar', etikett: string, exempel: string) => (
     <div className="space-y-2">
       <label htmlFor={`${id}-${namn}`} className="block text-sm font-semibold">
         {etikett}
@@ -71,27 +70,10 @@ export function EfterTurenPanel({ onSparat, onStang }: { onSparat: () => void; o
           )}
           {lage.lage === 'fel' && <Laddfel vad="din packlista" onForsokIgen={laddaOm} />}
           {saker.length > 0 && (
-            <div role="group" aria-labelledby={`${id}-fraga`} className="flex flex-wrap gap-2">
-              {synliga.map((s) => (
-                <label
-                  key={s}
-                  className="flex min-h-11 max-w-full cursor-pointer items-center rounded-[1.375rem] border border-kontroll px-4 py-2 text-sm font-medium transition-colors hover:bg-muted has-checked:border-primary has-checked:bg-primary-soft has-checked:font-bold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
-                >
-                  <input
-                    type="checkbox"
-                    className="sr-only"
-                    checked={svar.anvandeInte.includes(s)}
-                    onChange={(e) => andra({ anvandeInte: e.target.checked ? [...svar.anvandeInte, s] : svar.anvandeInte.filter((x) => x !== s) })}
-                  />
-                  <span className="min-w-0 break-words">{s}</span>
-                </label>
-              ))}
-              {synliga.length < saker.length && (
-                <Button type="button" variant="ghost" onClick={() => setVisaAlla(true)}>
-                  Visa alla {saker.length} saker
-                </Button>
-              )}
-            </div>
+            <>
+              <p className="text-sm text-muted-foreground">Öppna en kategori och bocka i det du aldrig använde.</p>
+              <OanvantVal saker={saker} valda={svar.anvandeInte} onAndra={(anvandeInte) => andra({ anvandeInte })} />
+            </>
           )}
           {textfalt('anvandeInteAnnat', saker.length > 0 ? 'Något annat?' : 'Skriv vad', 'Till exempel kortlek')}
         </>
@@ -99,23 +81,33 @@ export function EfterTurenPanel({ onSparat, onStang }: { onSparat: () => void; o
     },
     {
       rubrik: 'Var det något du saknade på turen?',
-      besvarad: svar.saknade.trim() !== '',
-      innehall: textfalt('saknade', 'Skriv vad', 'Till exempel myggnät och tofflor'),
+      besvarad: ifyllda(svar.saknade).length > 0,
+      innehall: <Radfalt etikett="Saknade du något?" rader={svar.saknade} exempel="Till exempel myggnät" max={RADER_MAX} maxTecken={SVAR_MAX} onAndra={(saknade) => andra({ saknade })} />,
     },
     {
-      rubrik: 'Räckte maten och gasen?',
+      rubrik: 'Räckte maten?',
       besvarad: svar.mat !== null || svar.matkommentar.trim() !== '',
       innehall: (
         <>
           <Segmentval rutor aria-labelledby={`${id}-fraga`} segment={MATSVAR} vald={svar.mat} onValj={(mat) => andra({ mat })} />
-          {textfalt('matkommentar', 'Vill du skriva något mer?', 'Till exempel en extra gaspatron')}
+          {textfalt('matkommentar', 'Vill du skriva något mer?', 'Till exempel mer choklad')}
+        </>
+      ),
+    },
+    {
+      rubrik: 'Räckte gasen?',
+      besvarad: svar.gas !== null || svar.gaskommentar.trim() !== '',
+      innehall: (
+        <>
+          <Segmentval rutor aria-labelledby={`${id}-fraga`} segment={MATSVAR} vald={svar.gas} onValj={(gas) => andra({ gas })} />
+          {textfalt('gaskommentar', 'Vill du skriva något mer?', 'Till exempel en extra patron')}
         </>
       ),
     },
     {
       rubrik: 'Något som är bra att komma ihåg till nästa tur?',
-      besvarad: svar.minns.trim() !== '',
-      innehall: textfalt('minns', 'Skriv vad', 'Till exempel boka stugan tidigare'),
+      besvarad: ifyllda(svar.minns).length > 0,
+      innehall: <Radfalt etikett="Bra att komma ihåg?" rader={svar.minns} exempel="Till exempel boka stugan tidigare" max={RADER_MAX} maxTecken={SVAR_MAX} onAndra={(minns) => andra({ minns })} />,
     },
     {
       rubrik: 'Vilket betyg får turen?',
@@ -176,7 +168,7 @@ export function EfterTurenPanel({ onSparat, onStang }: { onSparat: () => void; o
             </p>
           )}
           <div className="flex justify-between gap-3">
-            {steg > 0 && (
+            {steg > 0 ? (
               <Button
                 type="button"
                 variant="outline"
@@ -187,6 +179,17 @@ export function EfterTurenPanel({ onSparat, onStang }: { onSparat: () => void; o
               >
                 Tillbaka
               </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  vakt.onSlang()
+                  onVillInte()
+                }}
+              >
+                Vill inte svara
+              </Button>
             )}
             <Button type="submit" form={`${id}-formular`} disabled={sparar} className="ml-auto">
               {sista ? (sparar ? 'Sparar …' : 'Spara svaren') : nu.besvarad ? 'Nästa' : 'Hoppa över'}
@@ -195,11 +198,11 @@ export function EfterTurenPanel({ onSparat, onStang }: { onSparat: () => void; o
         </div>
       }
     >
-      <form id={`${id}-formular`} onSubmit={vidare} noValidate className="min-h-64 space-y-5 py-2">
+      <form id={`${id}-formular`} onSubmit={vidare} noValidate className="min-h-72 space-y-5 py-2">
         <h2 ref={fraga} id={`${id}-fraga`} tabIndex={-1} className="text-[1.75rem] leading-tight break-words outline-none">
           {nu.rubrik}
         </h2>
-        {nu.innehall}
+        <Fragment key={steg}>{nu.innehall}</Fragment>
       </form>
     </Panel>
   )
