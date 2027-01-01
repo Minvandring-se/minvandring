@@ -1,6 +1,7 @@
-import { Compass, Minus, Play, Plus, Satellite, Square, X } from 'lucide-react'
+import { Compass, Minus, Play, Plus, RotateCw, Satellite, Square, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Laddfel } from '@/components/app/Laddfel'
+import { Ikon } from '@/components/ikoner/Ikon'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { IkonKnapp } from '@/components/ui/ikonKnapp'
@@ -13,7 +14,7 @@ import { Hojdmeter } from '@/moduler/turer/komponenter/Hojdmeter'
 import { klarar3d, skapaKarta3d, type Karta3D } from '@/moduler/turer/komponenter/karta3d'
 import { etapprubrik, etappsumma, kmFran, kmText, type Etappdag } from '@/moduler/turer/logik/etapper'
 import { helaTuren, kurvskala, turrubrik, turstracka } from '@/moduler/turer/logik/etappvy'
-import { passerar3D, passerarText, stallen3D, type Omrade3D, type Passerar3D } from '@/moduler/turer/logik/kart3d'
+import { dagFran, passerar3D, passerarPaDagen, stallen3D, stalletext, type Omrade3D, type Passerar3D, type Stalle3D } from '@/moduler/turer/logik/kart3d'
 import type { Dagslinje } from '@/moduler/turer/logik/karta'
 import { kartplatser, rutorIOmradet, type Kartplats } from '@/moduler/turer/logik/kartlager'
 import type { Hojdprofil } from '@/moduler/turer/logik/ledhojd'
@@ -62,6 +63,8 @@ export function Visa3D({
   const satellitNu = useRef(satellit)
   const [hjalp, setHjalp] = useState(true)
   const [passerar, setPasserar] = useState<readonly Passerar3D[]>([])
+  /** Stugan man har tryckt på. */
+  const [stalle, setStalle] = useState<Stalle3D | null>(null)
   const dagrad = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -87,9 +90,20 @@ export function Visa3D({
               setFoljer(andel !== null)
               if (markor.current) markor.current.style.left = `${(andel ?? 0) * 100}%`
             },
+            onStalle: (s) => {
+              setStalle(s)
+              setHjalp(false)
+              karta.current?.visaStalle(s)
+            },
+            onFoljer: (d) => {
+              valdNu.current = d
+              setVald(d)
+              setStalle(null)
+            },
             onDag: (d) => {
               valdNu.current = d
               setVald(d)
+              setStalle(null)
               karta.current?.visa(d)
             },
             onFel: () => setLage('fel'),
@@ -124,6 +138,7 @@ export function Visa3D({
   const val: (number | null)[] = [null, ...linjer.map((l) => l.dag.dag)]
   function valj(dag: number | null) {
     setVald(dag)
+    setStalle(null)
     valdNu.current = dag
     karta.current?.visa(dag)
   }
@@ -132,13 +147,15 @@ export function Visa3D({
     const rad = dagrad.current
     const knapp = rad?.querySelector<HTMLElement>('[aria-pressed="true"]')
     if (rad && knapp) rad.scrollTo({ left: knapp.offsetLeft - (rad.clientWidth - knapp.offsetWidth) / 2, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
-  }, [vald, lage])
+  }, [vald, lage, stalle])
   const linje = linjer.find((l) => l.dag.dag === vald)
   const dag = dagar.find((d) => d.dag === vald)
   const hela = helaTuren(dagar, profiler)
   const profil = vald === null ? (hela?.profil ?? null) : (profiler.get(vald) ?? null)
   const km = vald === null ? etappsumma(dagar).km : kmFran(dag?.etapp?.km)
   const klar = lage === 'klar'
+  const langs = vald === null ? [] : passerarPaDagen(passerar, vald)
+  const vidare = stalle && dagFran(linjer, stalle)
 
   return (
     <Dialog etikett="Turen i 3D" fokusPaDialogen onStang={onStang} className="m-0 h-dvh max-h-none w-full max-w-none overflow-hidden rounded-none bg-background">
@@ -148,8 +165,8 @@ export function Visa3D({
           <h2 className="text-xl leading-tight text-balance lg:text-3xl">{turrubrik(dagar)}</h2>
           {klar && hjalp && (
             <p className="mt-0.5 text-sm text-muted-foreground">
-              <span className="pointer-fine:hidden">Dra för att vrida. Tryck på leden för en dag.</span>
-              <span className="hidden pointer-fine:inline">Dra för att vrida och rulla för att zooma. Tryck på leden för att välja dag.</span>
+              <span className="pointer-fine:hidden">Dra för att flytta. Tryck på en stuga.</span>
+              <span className="hidden pointer-fine:inline">Dra för att flytta, rulla för att zooma och dra med höger musknapp för att vrida. Tryck på en stuga eller på leden.</span>
             </p>
           )}
         </div>
@@ -164,6 +181,9 @@ export function Visa3D({
               </IkonKnapp>
               <IkonKnapp etikett="Zooma ut" onClick={() => karta.current?.zooma(1 / 0.65)}>
                 <Minus className="size-5" aria-hidden />
+              </IkonKnapp>
+              <IkonKnapp etikett="Vrid kartan" onClick={() => karta.current?.vrid()}>
+                <RotateCw className="size-5" aria-hidden />
               </IkonKnapp>
               <IkonKnapp etikett="Norr uppåt" onClick={() => karta.current?.norr()}>
                 <Compass className="size-5" aria-hidden />
@@ -211,7 +231,7 @@ export function Visa3D({
 
         <section
           ref={panel}
-          aria-label={vald === null ? 'Hela turen' : `Dag ${vald}`}
+          aria-label={stalle ? stalle.namn : vald === null ? 'Hela turen' : `Dag ${vald}`}
           className={cn('absolute inset-x-2 bottom-[calc(1.75rem+env(safe-area-inset-bottom))] rounded-yta bg-background px-4 pt-1.5 pb-3 shadow-lyft sm:right-auto sm:left-4 sm:w-128 lg:left-6', !klar && 'invisible')}
         >
           <div ref={dagrad} role="group" aria-label="Välj dag" className="relative -mx-4 flex gap-0.5 overflow-x-auto px-4 pt-1.5 pb-1 [scrollbar-width:none] sm:flex-wrap">
@@ -219,18 +239,34 @@ export function Visa3D({
               <button
                 key={d ?? 'hela'}
                 type="button"
-                aria-pressed={d === vald}
+                aria-pressed={!stalle && d === vald}
                 aria-label={d === null ? undefined : `Dag ${d}`}
                 onClick={() => valj(d)}
                 className={cn(
                   'min-h-11 min-w-11 shrink-0 rounded-knapp px-3 font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
-                  d === vald ? 'bg-primary-soft text-primary' : 'text-muted-foreground hover:bg-muted',
+                  !stalle && d === vald ? 'bg-primary-soft text-primary' : 'text-muted-foreground hover:bg-muted',
                 )}
               >
                 {d ?? 'Hela turen'}
               </button>
             ))}
           </div>
+          {stalle ? (
+            <div aria-live="polite">
+              <h3 className="mt-1 text-xl leading-tight break-words">{stalle.namn}</h3>
+              <p className="mt-1 text-pretty text-muted-foreground">
+                {stalletext(linjer, stalle)}
+                {stalle.dagar.length > 0 && vidare === null && ' Det är slutet på turen.'}
+              </p>
+              {vidare !== null && (
+                <Button className="mt-3 w-full px-3" onClick={() => karta.current?.folj(vidare, true)}>
+                  <Play className="size-4" aria-hidden />
+                  Visa turen härifrån
+                </Button>
+              )}
+            </div>
+          ) : (
+            <>
           {vald !== null && <p className="text-sm text-muted-foreground">Dag {vald} av {dagar.filter((d) => !d.efterTuren).length}</p>}
           <h3 className="text-xl leading-tight break-words">{vald === null ? turstracka(dagar) : (etapprubrik(dag?.etapp ?? null) ?? 'Utan plats')}</h3>
           {linje?.vila ? (
@@ -241,7 +277,16 @@ export function Visa3D({
               {profil && <Hojdmeter profil={profil} />}
             </div>
           )}
-          {vald !== null && !linje?.vila && passerarText(passerar, vald) && <p className="mt-1 text-sm text-pretty text-muted-foreground">Kartan visar {passerarText(passerar, vald)} längs dagen</p>}
+          {langs.length > 0 && (
+            <ul aria-label="Det kartan visar längs dagen" className="mt-1 flex flex-wrap gap-x-3.5 gap-y-1 text-sm text-muted-foreground">
+              {langs.map(({ ikon, text }) => (
+                <li key={text} className="flex items-center gap-1.5">
+                  <Ikon namn={ikon} storlek={18} className="text-primary" />
+                  {text}
+                </li>
+              ))}
+            </ul>
+          )}
           {profil && !linje?.vila && (
             <div className="relative mt-2">
               <Minikurva profil={profil} skala={kurvskala(profil)} className="h-10 w-full sm:h-14" />
@@ -257,8 +302,7 @@ export function Visa3D({
                   setHjalp(false)
                   const forsta = linje ?? linjer.find((l) => !l.vila)
                   if (!forsta) return
-                  if (vald === null) valj(forsta.dag.dag)
-                  karta.current?.folj(forsta.dag.dag)
+                  karta.current?.folj(forsta.dag.dag, vald === null)
                 }}
               >
                 {foljer ? <Square className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
@@ -266,6 +310,8 @@ export function Visa3D({
               </Button>
             )}
           </div>
+            </>
+          )}
         </section>
         <p className="absolute inset-x-0 bottom-0 truncate bg-background/85 px-4 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] text-sm text-muted-foreground lg:px-6">
           Copernicus, <span className="hidden sm:inline">ESA WorldCover, </span>©{' '}

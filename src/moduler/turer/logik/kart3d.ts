@@ -1,5 +1,6 @@
 // Visa i 3D: områdena som har ett kartpaket, paketets format och vad som står på kartan. Rena funktioner utan WebGL och
 // nät. Paketen ligger i public/3d och görs av scripts/terrang/kart3d.py.
+import type { IkonNamn } from '@/components/ikoner/Ikon'
 import { avstandKm, type Dagslinje, type Punkt } from '@/moduler/turer/logik/karta'
 import { dagmarken } from '@/moduler/turer/logik/etappvy'
 import type { Kartplats, Platssort } from '@/moduler/turer/logik/kartlager'
@@ -136,18 +137,18 @@ export function stallen3D(linjer: readonly Dagslinje[], stugor: readonly Platsna
   return ut
 }
 
-/** Det man passerar: vad det heter på kartan, hur flera skrivs och hur nära turen det måste ligga, i km. */
+/** Det man passerar: ikonen, vad det heter på kartan, hur flera skrivs och hur nära turen det måste ligga, i km. */
 const PASSERAR = {
-  bro: { namn: 'Bro', flera: 'broar', inom: 0.06 },
-  vad: { namn: 'Vadställe', flera: 'vadställen', inom: 0.06 },
-  bat: { namn: 'Båt', flera: 'båtar', inom: 0.4 },
-  vindskydd: { namn: 'Vindskydd', flera: 'vindskydd', inom: 0.4 },
-  talt: { namn: 'Tältplats', flera: 'tältplatser', inom: 0.25 },
-  vatten: { namn: 'Vattenställe', flera: 'vattenställen', inom: 0.2 },
-  eld: { namn: 'Eldplats', flera: 'eldplatser', inom: 0.2 },
-  rast: { namn: 'Rastplats', flera: 'rastplatser', inom: 0.2 },
-  utsikt: { namn: 'Utsikt', flera: 'utsiktsplatser', inom: 0.3 },
-} as const
+  bro: { ikon: 'bro', namn: 'Bro', flera: 'broar', inom: 0.06 },
+  vad: { ikon: 'back', namn: 'Vadställe', flera: 'vadställen', inom: 0.06 },
+  bat: { ikon: 'bat', namn: 'Båt', flera: 'båtar', inom: 0.4 },
+  vindskydd: { ikon: 'vindskydd', namn: 'Vindskydd', flera: 'vindskydd', inom: 0.4 },
+  talt: { ikon: 'talt', namn: 'Tältplats', flera: 'tältplatser', inom: 0.25 },
+  vatten: { ikon: 'droppe', namn: 'Vattenställe', flera: 'vattenställen', inom: 0.2 },
+  eld: { ikon: 'lagereld', namn: 'Eldplats', flera: 'eldplatser', inom: 0.2 },
+  rast: { ikon: 'rastplats', namn: 'Rastplats', flera: 'rastplatser', inom: 0.2 },
+  utsikt: { ikon: 'utsikt', namn: 'Utsikt', flera: 'utsiktsplatser', inom: 0.3 },
+} as const satisfies Record<string, { ikon: IkonNamn; namn: string; flera: string; inom: number }>
 export type Passersort = keyof typeof PASSERAR
 
 /** Sorterna i kartlagret som visas längs turen. Stugorna, topparna och rastskydden med dörr visas för sig. */
@@ -155,6 +156,7 @@ const UR_LAGRET: Partial<Record<Platssort, Passersort>> = { vad: 'vad', vindskyd
 
 export interface Passerar3D {
   sort: Passersort
+  ikon: IkonNamn
   /** Det som står på skylten. */
   namn: string
   punkt: Punkt
@@ -189,7 +191,7 @@ export function passerar3D(linjer: readonly Dagslinje[], platser: readonly Kartp
   ]
   const ut: Passerar3D[] = []
   for (const { sort, punkt } of kandidater) {
-    const { namn, inom } = PASSERAR[sort]
+    const { ikon, namn, inom } = PASSERAR[sort]
     const dagar = gar.filter((l) => tillLinjen(punkt, l.linje) < inom).map((l) => l.dag.dag)
     if (!dagar.length) continue
     const overfart = sort === 'bro' || sort === 'vad' || sort === 'bat'
@@ -197,16 +199,37 @@ export function passerar3D(linjer: readonly Dagslinje[], platser: readonly Kartp
     // Två av samma sort intill varandra är en skylt, till exempel en bro i två delar.
     const samma = ut.find((u) => u.sort === sort && avstandKm(u.punkt, punkt) < (sort === 'bat' ? 3 : 0.15))
     if (samma) samma.dagar = [...new Set([...samma.dagar, ...dagar])]
-    else ut.push({ sort, namn, punkt, dagar })
+    else ut.push({ sort, ikon, namn, punkt, dagar })
   }
   return ut
 }
 
-/** Till exempel "3 broar, 1 vadställe och 1 vindskydd", eller null när dagen inte går förbi något. */
-export function passerarText(platser: readonly Passerar3D[], dag: number | null): string | null {
-  const delar = (Object.keys(PASSERAR) as Passersort[]).flatMap((sort) => {
-    const antal = platser.filter((p) => p.sort === sort && (dag === null || p.dagar.includes(dag))).length
-    return antal ? [`${antal} ${antal === 1 ? PASSERAR[sort].namn.toLowerCase() : PASSERAR[sort].flera}`] : []
+/** Det en dag går förbi, till exempel "3 broar" och "1 vadställe", i samma ordning som i listan ovan. */
+export function passerarPaDagen(platser: readonly Passerar3D[], dag: number): { ikon: IkonNamn; text: string }[] {
+  return (Object.keys(PASSERAR) as Passersort[]).flatMap((sort) => {
+    const antal = platser.filter((p) => p.sort === sort && p.dagar.includes(dag)).length
+    const { ikon, namn, flera } = PASSERAR[sort]
+    return antal ? [{ ikon, text: `${antal} ${antal === 1 ? namn.toLowerCase() : flera}` }] : []
   })
-  return delar.length ? new Intl.ListFormat('sv').format(delar) : null
+}
+
+/** Dagen som går vidare från ett ställe, den första när man kommer dit flera gånger, och null där turen slutar. */
+export function dagFran(linjer: readonly Dagslinje[], { punkt }: Pick<Stalle3D, 'punkt'>): number | null {
+  return linjer.find((l) => !l.vila && avstandKm(l.linje[0], punkt) < SAMMA_KM)?.dag.dag ?? null
+}
+
+const uppraknade = (dagar: readonly number[]) => `${dagar.length > 1 ? 'dagarna' : 'dag'} ${new Intl.ListFormat('sv').format(dagar.map(String))}`
+
+/** Vad turen gör vid ett ställe, till exempel "Dag 4 slutar här, och dag 5 börjar här.". */
+export function stalletext(linjer: readonly Dagslinje[], stalle: Stalle3D): string {
+  if (!stalle.dagar.length) return stalle.fran < 1 ? 'Turen går förbi här.' : `Ligger ${stalle.fran.toLocaleString('sv-SE', { maximumFractionDigits: 0 })} km från leden. Turen går inte hit.`
+  const vid = (p: Punkt) => avstandKm(p, stalle.punkt) < SAMMA_KM
+  const gar = linjer.filter((l) => !l.vila)
+  const nr = (l: Dagslinje) => l.dag.dag
+  const slutar = gar.filter((l) => vid(l.linje[l.linje.length - 1])).map(nr)
+  const borjar = gar.filter((l) => vid(l.linje[0])).map(nr)
+  if (gar.length && borjar.includes(nr(gar[0])) && slutar.includes(nr(gar[gar.length - 1]))) return 'Turen börjar och slutar här.'
+  const verb = (dagar: number[], ord: string) => `${uppraknade(dagar)} ${ord} här`
+  const text = [...(slutar.length ? [verb(slutar, 'slutar')] : []), ...(borjar.length ? [verb(borjar, 'börjar')] : [])].join(', och ')
+  return text ? `${text[0].toUpperCase()}${text.slice(1)}.` : 'Ni stannar här.'
 }

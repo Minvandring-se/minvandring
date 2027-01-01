@@ -1,3 +1,5 @@
+import type { IkonNamn } from '@/components/ikoner/Ikon'
+import { ikonDom } from '@/components/ikoner/ikonDom'
 import type { Paket3D } from '@/moduler/turer/hookar/hamta3d'
 import { STUGA, TALT } from '@/moduler/turer/komponenter/karta3dModeller'
 import { HIMMEL, LED, MARK, MODELL } from '@/moduler/turer/komponenter/karta3dSkuggare'
@@ -11,7 +13,9 @@ import type { Dagslinje, Punkt } from '@/moduler/turer/logik/karta'
 export const HOJNING = 1.5
 /** Kamerans synfält uppifrån och ner, i radianer. */
 const SYNFALT = 0.62
-const NARMAST_KM = 3.5
+const NARMAST_KM = 1.8
+/** Så nära måste kameran vara för att det ska stå vid ikonerna vad de är. */
+const TEXT_KM = 14
 /** Kameran måste vara närmare än så för att visa stugorna som turen inte går förbi. */
 const RUNT_KM = 60
 const FLYGTID_MS = 1300
@@ -53,6 +57,7 @@ interface Skylt {
   bredd: number
   hojd: number
   viktig: boolean | null
+  stalle: Stalle3D | null
 }
 
 interface Dagsled {
@@ -67,11 +72,18 @@ interface Dagsled {
 export interface Karta3D {
   /** Flyger till en dag, eller hela turen med null. */
   visa: (dag: number | null) => void
-  /** Åker längs dagen. onAndel får hur långt man har kommit (0 till 1), och null när det är slut eller avbrutet. */
-  folj: (dag: number) => void
+  /** Flyger fram till ett ställe. */
+  visaStalle: (stalle: Stalle3D) => void
+  /**
+   * Åker längs dagen, och med vidare också dagarna efter. onAndel får hur långt man har kommit på dagen (0 till 1), och
+   * null när det är slut eller avbrutet.
+   */
+  folj: (dag: number, vidare: boolean) => void
   stanna: () => void
   zooma: (faktor: number) => void
   norr: () => void
+  /** Vrider kartan ett åttondels varv. */
+  vrid: () => void
   satellit: (pa: boolean) => void
   /** Läser färgerna igen, när läget har bytts mellan ljust och mörkt. */
   farga: () => void
@@ -112,13 +124,13 @@ export function klarar3d(): boolean {
  */
 export function skapaKarta3d(
   ruta: HTMLElement,
-  { omrade, paket, linjer, stallen, passerar, hinder, onAndel, onDag, onFel }: { omrade: Omrade3D; paket: Paket3D; linjer: readonly Dagslinje[]; stallen: readonly Stalle3D[]; passerar: readonly Passerar3D[]; hinder: () => HTMLElement[]; onAndel: (andel: number | null) => void; onDag: (dag: number) => void; onFel: () => void },
+  { omrade, paket, linjer, stallen, passerar, hinder, onAndel, onDag, onFoljer, onStalle, onFel }: { omrade: Omrade3D; paket: Paket3D; linjer: readonly Dagslinje[]; stallen: readonly Stalle3D[]; passerar: readonly Passerar3D[]; hinder: () => HTMLElement[]; onAndel: (andel: number | null) => void; onDag: (dag: number) => void; onFoljer: (dag: number) => void; onStalle: (stalle: Stalle3D) => void; onFel: () => void },
 ): Karta3D {
   const duk = document.createElement('canvas')
   duk.className = 'karta3d-duk'
   duk.tabIndex = 0
   duk.setAttribute('role', 'application')
-  duk.setAttribute('aria-label', 'Karta i 3D. Dra för att vrida och luta, och använd två fingrar för att flytta och zooma. Med tangentbordet vrider pilarna, och plus och minus zoomar.')
+  duk.setAttribute('aria-label', 'Karta i 3D. Dra för att flytta, och använd två fingrar för att zooma, vrida och luta. Med tangentbordet flyttar pilarna, skift och pilarna vrider och lutar, och plus och minus zoomar.')
   const skyltlager = document.createElement('div')
   skyltlager.className = 'karta3d-skyltar'
   skyltlager.setAttribute('aria-hidden', 'true')
@@ -314,11 +326,15 @@ export function skapaKarta3d(
 
   // Skyltarna är vanlig text ovanpå duken.
   const skyltar: Skylt[] = []
-  function skylt(namn: string, sort: Skylt['sort'], x: number, z: number, resten: Partial<Skylt> = {}, under?: string) {
+  function skylt(namn: string, sort: Skylt['sort'], x: number, z: number, resten: Partial<Skylt> = {}, under?: string, ikon?: IkonNamn) {
     const el = document.createElement('div')
     el.className = `karta3d-skylt ${sort}`
     const text = document.createElement('span')
-    text.textContent = namn
+    if (ikon) {
+      const ord = document.createElement('b')
+      ord.textContent = namn
+      text.append(ikonDom(ikon, 24), ord)
+    } else text.textContent = namn
     el.append(text)
     if (under) {
       const rad = document.createElement('small')
@@ -327,9 +343,9 @@ export function skapaKarta3d(
     }
     el.append(document.createElement('i'))
     skyltlager.append(el)
-    skyltar.push({ el, sort, x, y: markhojd(x, z), z, dagar: [], vidLeden: false, matt: 0, storlek: 0, bredd: 0, hojd: 0, viktig: null, ...resten })
+    skyltar.push({ el, sort, x, y: markhojd(x, z), z, dagar: [], vidLeden: false, matt: 0, storlek: 0, bredd: 0, hojd: 0, viktig: null, stalle: null, ...resten })
   }
-  for (const s of stallen) skylt(s.namn, s.sort, ...plan(s.punkt), { dagar: s.dagar, vidLeden: s.fran < 1 })
+  for (const s of stallen) skylt(s.namn, s.sort, ...plan(s.punkt), { dagar: s.dagar, vidLeden: s.fran < 1, stalle: s })
   for (const [namn, lng, lat, hojd] of paket.toppar) {
     // Toppens läge i kartdatan är inte exakt den högsta rutan i höjdmodellen.
     const [px, pz] = plan([lng, lat])
@@ -344,7 +360,7 @@ export function skapaKarta3d(
     skylt(namn, 'topp', bast[0], bast[2], { matt: hojd }, `${Math.round(hojd).toLocaleString('sv-SE')} m`)
   }
   for (const [namn, lng, lat, bredd] of paket.sjoar) skylt(namn, 'sjo', ...plan([lng, lat]), { matt: bredd })
-  for (const p of passerar) skylt(p.namn, 'passerar', ...plan(p.punkt), { dagar: p.dagar, vidLeden: true })
+  for (const p of passerar) skylt(p.namn, 'passerar', ...plan(p.punkt), { dagar: p.dagar, vidLeden: true }, undefined, p.ikon)
   const prickEl = document.createElement('div')
   prickEl.className = 'karta3d-prick'
   prickEl.hidden = true
@@ -353,8 +369,10 @@ export function skapaKarta3d(
   // Det som ändras.
   const kam: Kamera = { x: 0, y: 0, z: 0, vrid: 0.35, lut: 0.9, av: LANGST_KM }
   let flyg: { fran: Kamera; till: Kamera; start: number } | null = null
-  let gang: { dag: Dagsled; start: number; fran: Kamera; plats: Trippel } | null = null
+  let gang: { dag: Dagsled; vidare: boolean; start: number; fran: Kamera; plats: Trippel } | null = null
   let vald: number | null = null
+  let valtStalle: Stalle3D | null = null
+  let nara = false
   let satellit = false
   let farger = lasFarger()
   let bredd = 1
@@ -363,6 +381,8 @@ export function skapaKarta3d(
   let panel: [number, number, number, number] | null = null
   let vy = new Float32Array(16)
   let oga: Trippel = [0, 0, 0]
+  /** Det som behövs för att räkna från skärmen till marken. */
+  let blick = { x: [1, 0, 0] as Trippel, y: [0, 1, 0] as Trippel, z: [0, 0, 1] as Trippel, a: 1, b: 1, dx: 0, dy: 0 }
   let skala = Math.min(window.devicePixelRatio || 1, 2)
   let begard = 0
   let stangd = false
@@ -402,6 +422,7 @@ export function skapaKarta3d(
     // Panelen och på telefonen knapparna täcker en del av kartan, så mitten flyttas till den fria ytan.
     const dx = panel && !smal() ? (panel[2] / bredd) * 0.72 : -0.13
     const dy = panel && smal() ? ((hojd - panel[1]) / hojd) * 0.86 : 0
+    blick = { x, y, z, a: (f * q * hojd) / bredd, b: f * q, dx, dy }
     // prettier-ignore
     const proj = new Float32Array([(f * q * hojd) / bredd, 0, 0, 0, 0, f * q, 0, 0, -dx, -dy, (bort + nara) / (nara - bort), -1, 0, 0, (2 * bort * nara) / (nara - bort), 0])
     // prettier-ignore
@@ -410,6 +431,16 @@ export function skapaKarta3d(
   function paSkarmen(x: number, y: number, z: number): Trippel {
     const w = vy[3] * x + vy[7] * y + vy[11] * z + vy[15]
     return [(((vy[0] * x + vy[4] * y + vy[8] * z + vy[12]) / w) * 0.5 + 0.5) * bredd, (0.5 - ((vy[1] * x + vy[5] * y + vy[9] * z + vy[13]) / w) * 0.5) * hojd, w]
+  }
+  /** Platsen på marken under en punkt på skärmen, räknad på samma höjd som kartans mitt, eller null mot himlen. */
+  function markUnder(px: number, py: number): [number, number] | null {
+    raknaVy()
+    const { x, y, z, a, b, dx, dy } = blick
+    const [u, v] = [((px / bredd) * 2 - 1 - dx) / a, (1 - (py / hojd) * 2 - dy) / b]
+    const r = [0, 1, 2].map((i) => x[i] * u + y[i] * v - z[i])
+    const t = (kam.y - oga[1]) / r[1]
+    // Nära horisonten blir stegen för stora.
+    return r[1] < 0 && t > 0 && t < kam.av * 5 ? [oga[0] + r[0] * t, oga[2] + r[2] * t] : null
   }
   /** Om inget berg står i vägen. */
   function syns(x: number, y: number, z: number): boolean {
@@ -522,9 +553,9 @@ export function skapaKarta3d(
   /** Stugorna en bit från turen syns först när man har zoomat in, så att hela turen inte blir plottrig. */
   const visarRunt = (bort: number) => kam.av < RUNT_KM && bort < granne()
   /** Broar och vadställen syns för dagen man har valt, eller när man har zoomat in. */
-  const visarPasserar = (s: Skylt) => (vald === null ? kam.av < 30 : arDagens(s) && kam.av < 70)
+  const visarPasserar = (s: Skylt) => kam.av < 30 || (arDagens(s) && kam.av < 70)
   const arDagens = (s: Skylt) => vald !== null && s.dagar.includes(vald)
-  const arViktig = (s: Skylt) => (vald === null ? s === start || s === slut : arDagens(s))
+  const arViktig = (s: Skylt) => (s.stalle !== null && s.stalle === valtStalle) || (vald === null ? s === start || s === slut : arDagens(s))
   const arNamn = (s: Skylt) => s.sort === 'topp' || s.sort === 'sjo' || s.sort === 'passerar'
   const narmast = (p: Punkt | undefined) => {
     if (!p) return null
@@ -536,6 +567,11 @@ export function skapaKarta3d(
 
   /** Visar skyltarna som får plats, de viktigaste först. Vid stugorna syns alltid huset, också när namnet inte ryms. */
   function placeraSkyltar() {
+    if (nara !== kam.av < TEXT_KM) {
+      nara = !nara
+      skyltlager.classList.toggle('nara', nara)
+      for (const s of skyltar) if (s.sort === 'passerar') s.viktig = null
+    }
     const upptaget = [...tackt]
     const vikt = (s: Skylt) => (s.sort === 'topp' ? 4 : s.sort === 'sjo' ? 5 : s.sort === 'passerar' ? 3 : arViktig(s) ? 0 : s.vidLeden ? 1 : 2)
     for (const s of [...skyltar].sort((a, b) => vikt(a) - vikt(b) || b.matt - a.matt)) {
@@ -556,7 +592,7 @@ export function skapaKarta3d(
       if (w > 0 && !(v === 3 && !visarPasserar(s)) && !(v === 2 && !visarRunt(bort)) && !(v > 2 && bort > granne()) && !(s.sort === 'sjo' && bort > s.matt * 14)) {
         // Dagens start och mål flyttas hellre lite i sidled än tappar namnet.
         sid = (v === 0 ? [0, -20, 20, -40, 40, -58, 58] : [0]).find((f) => (f === 0 || Math.abs(f) < s.bredd / 2 - 10) && ledig(lage(f)))
-        if (sid !== undefined && v > 0 && !syns(s.x, topp + 0.06, s.z)) sid = undefined
+        if (sid !== undefined && v > 0 && !syns(s.x, topp + (s.sort === 'passerar' ? 0.25 : 0.06), s.z)) sid = undefined
       }
       s.el.style.visibility = sid === undefined ? 'hidden' : 'visible'
       if (sid === undefined) continue
@@ -582,9 +618,17 @@ export function skapaKarta3d(
     begar()
   }
 
+  function visaStalle(stalle: Stalle3D) {
+    slutaFolja()
+    valtStalle = stalle
+    const [x, z] = plan(stalle.punkt)
+    flygTill({ x, z, y: markhojd(x, z), av: Math.min(kam.av, smal() ? 11 : 8), lut: klam(kam.lut, 0.95, 1.2) })
+    for (const s of skyltar) s.viktig = null
+  }
   function visa(dag: number | null) {
     slutaFolja()
     vald = dag
+    valtStalle = null
     const d = dagar.find((x) => x.dag === dag)
     const p = (d ? [d] : dagar).flatMap((x) => x.punkter)
     const [xs, zs] = [p.map((q) => q[0]), p.map((q) => q[2])]
@@ -617,12 +661,16 @@ export function skapaKarta3d(
     onAndel(null)
     begar()
   }
-  function folj(dag: number) {
+  function folj(dag: number, vidare: boolean) {
     const d = dagar.find((x) => x.dag === dag && !x.vila)
     if (!d) return
     flyg = null
-    gang = { dag: d, start: ogonblicket(), fran: { ...kam }, plats: punktPa(d, 0) }
+    vald = dag
+    valtStalle = null
+    for (const s of skyltar) s.viktig = null
+    gang = { dag: d, vidare, start: ogonblicket(), fran: { ...kam }, plats: punktPa(d, 0) }
     onAndel(0)
+    onFoljer(dag)
     begar()
   }
 
@@ -661,7 +709,11 @@ export function skapaKarta3d(
       // Med "minska rörelse" vrider sig inte kartan.
       if (!lugn) kam.vrid += vinkel(kam.vrid, Math.atan2(a[0] - b[0], a[2] - b[2])) * (1 - 0.965 ** (Math.min(gick, 100) / 16.7))
       onAndel(t)
-      if (t === 1) slutaFolja()
+      if (t === 1) {
+        const nasta = gang.vidare ? dagar.slice(dagar.indexOf(d) + 1).find((x) => !x.vila) : undefined
+        if (nasta) folj(nasta.dag, true)
+        else slutaFolja()
+      }
       begar()
     }
     rita()
@@ -670,11 +722,15 @@ export function skapaKarta3d(
     if (!begard && !stangd) begard = requestAnimationFrame(steg)
   }
 
-  // Dra vrider och lutar. Två fingrar, höger knapp eller skift flyttar, och nypet zoomar och vrider.
+  // Dra flyttar, som på den vanliga kartan. Höger knapp, skift eller ctrl vrider och lutar. Med två fingrar zoomar och vrider man,
+  // och lutar när man drar båda uppåt eller neråt.
   const fingrar = new Map<number, [number, number]>()
   /** Där fingret sattes ner, så länge det kan bli ett tryck. */
   let tryck: [number, number] | null = null
-  let nyp: { langd: number; vinkel: number; x: number; y: number } | null = null
+  type Nyp = { langd: number; vinkel: number; x: number; y: number }
+  let nyp: Nyp | null = null
+  /** Det två fingrar gör, när det har visat sig. */
+  let gest: { start: Nyp; sort: 'luta' | 'nyp' | null } | null = null
   const avbryt = () => {
     flyg = null
     slutaFolja()
@@ -684,20 +740,37 @@ export function skapaKarta3d(
     kam.av = klam(kam.av, NARMAST_KM, LANGST_KM)
     kam.x = klam(kam.x, -BX / 2, BX / 2)
     kam.z = klam(kam.z, -BZ / 2, BZ / 2)
-    kam.y = markhojd(kam.x, kam.z)
+    // Mjukt, så att kartan inte hoppar när man drar den över berg och dalar.
+    kam.y += (markhojd(kam.x, kam.z) - kam.y) * 0.2
     begar()
   }
-  function flytta(dx: number, dy: number) {
-    const k = (kam.av * SYNFALT) / hojd
-    const [c, s] = [Math.cos(kam.vrid), Math.sin(kam.vrid)]
-    kam.x -= (dx * c + dy * s) * k
-    kam.z -= (-dx * s + dy * c) * k
+  const iRutan = (x: number, y: number): [number, number] => {
+    const r = duk.getBoundingClientRect()
+    return [x - r.left, y - r.top]
+  }
+  /** Flyttar kartan så att marken under fingret följer med. */
+  function flytta(fran: [number, number], till: [number, number]) {
+    const [a, b] = [markUnder(...iRutan(...fran)), markUnder(...iRutan(...till))]
+    if (!a || !b) return
+    kam.x += klam(a[0] - b[0], -kam.av, kam.av)
+    kam.z += klam(a[1] - b[1], -kam.av, kam.av)
+  }
+  /** Zoomar mot en punkt på skärmen, så att den ligger kvar. */
+  function zoomaMot(faktor: number, x: number, y: number) {
+    const mal = markUnder(...iRutan(x, y))
+    const av = klam(kam.av * faktor, NARMAST_KM, LANGST_KM)
+    const k = av / kam.av
+    kam.av = av
+    if (!mal) return
+    kam.x = mal[0] + (kam.x - mal[0]) * k
+    kam.z = mal[1] + (kam.z - mal[1]) * k
   }
   function ner(e: PointerEvent) {
     duk.setPointerCapture(e.pointerId)
     fingrar.set(e.pointerId, [e.clientX, e.clientY])
     tryck = fingrar.size === 1 && e.button === 0 ? [e.clientX, e.clientY] : null
     nyp = null
+    gest = null
     avbryt()
   }
   function dra(e: PointerEvent) {
@@ -706,23 +779,47 @@ export function skapaKarta3d(
     const [dx, dy] = [e.clientX - f[0], e.clientY - f[1]]
     fingrar.set(e.pointerId, [e.clientX, e.clientY])
     if (fingrar.size === 1) {
-      if (e.buttons & 2 || e.shiftKey) flytta(dx, dy)
-      else {
+      // Ett tryck darrar lite, och då ska kartan stå still.
+      if (tryck && Math.hypot(e.clientX - tryck[0], e.clientY - tryck[1]) <= 5) return
+      tryck = null
+      if (e.buttons & 2 || e.shiftKey || e.ctrlKey) {
         kam.vrid -= dx * 0.006
         kam.lut -= dy * 0.005
-      }
+      } else flytta(f, [e.clientX, e.clientY])
     } else {
+      tryck = null
       const [a, b] = [...fingrar.values()]
       const nu = { langd: Math.hypot(a[0] - b[0], a[1] - b[1]), vinkel: Math.atan2(b[1] - a[1], b[0] - a[0]), x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }
-      if (nyp) {
-        kam.av *= nyp.langd / Math.max(20, nu.langd)
+      gest ??= { start: nu, sort: null }
+      if (!gest.sort) {
+        const { start } = gest
+        const [lyft, nypt] = [Math.abs(nu.y - start.y), Math.max(Math.abs(nu.langd - start.langd), Math.abs(vinkel(start.vinkel, nu.vinkel)) * start.langd * 0.5)]
+        if (Math.max(lyft, nypt, Math.abs(nu.x - start.x)) > 12) gest.sort = lyft > nypt * 1.5 && lyft > Math.abs(nu.x - start.x) ? 'luta' : 'nyp'
+      } else if (nyp && gest.sort === 'luta') kam.lut -= (nu.y - nyp.y) * 0.006
+      else if (nyp) {
+        zoomaMot(nyp.langd / Math.max(20, nu.langd), nu.x, nu.y)
         const dv = vinkel(nyp.vinkel, nu.vinkel)
         if (Math.abs(dv) < 1) kam.vrid += dv
-        flytta(nu.x - nyp.x, nu.y - nyp.y)
+        flytta([nyp.x, nyp.y], [nu.x, nu.y])
       }
       nyp = nu
     }
     grans()
+  }
+  /** Stället vars hus eller skylt man tryckte på. */
+  function stalleVid(x: number, y: number): Stalle3D | null {
+    let bast: { stalle: Stalle3D; langd: number } | null = null
+    for (const s of skyltar) {
+      if (!s.stalle || (!s.storlek && s.el.style.visibility === 'hidden')) continue
+      const [a, b, w] = paSkarmen(s.x, s.y + s.storlek * 0.5, s.z)
+      if (w <= 0) continue
+      const el = s.el.style.visibility === 'hidden' ? null : s.el.getBoundingClientRect()
+      const r = duk.getBoundingClientRect()
+      const paSkylten = el && x > el.left - r.left - 4 && x < el.right - r.left + 4 && y > el.top - r.top - 4 && y < el.bottom - r.top + 4
+      const langd = paSkylten ? 0 : Math.hypot(a - x, b - y)
+      if (langd < 26 && (!bast || langd < bast.langd)) bast = { stalle: s.stalle, langd }
+    }
+    return bast?.stalle ?? null
   }
   /** Dagen vars led går närmast ett tryck, eller null när man tryckte bredvid. */
   function dagVid(x: number, y: number): number | null {
@@ -740,23 +837,48 @@ export function skapaKarta3d(
   function slapp(e: PointerEvent) {
     fingrar.delete(e.pointerId)
     nyp = null
-    if (e.type !== 'pointerup' || !tryck || Math.hypot(e.clientX - tryck[0], e.clientY - tryck[1]) > 8) return
-    const r = duk.getBoundingClientRect()
-    const dag = dagVid(e.clientX - r.left, e.clientY - r.top)
-    if (dag !== null && dag !== vald) onDag(dag)
+    gest = null
+    if (e.type !== 'pointerup' || !tryck) return
+    tryck = null
+    const [x, y] = iRutan(e.clientX, e.clientY)
+    const stalle = stalleVid(x, y)
+    const dag = stalle ? null : dagVid(x, y)
+    if (stalle) onStalle(stalle)
+    else if (dag !== null && dag !== vald) onDag(dag)
+  }
+  /** Två tryck på marken zoomar in dit. */
+  function dubbel(e: MouseEvent) {
+    const [x, y] = iRutan(e.clientX, e.clientY)
+    const mal = stalleVid(x, y) ? null : markUnder(x, y)
+    if (!mal) return
+    slutaFolja()
+    const av = klam(kam.av * 0.5, NARMAST_KM, LANGST_KM)
+    const k = av / kam.av
+    const [nx, nz] = [klam(mal[0] + (kam.x - mal[0]) * k, -BX / 2, BX / 2), klam(mal[1] + (kam.z - mal[1]) * k, -BZ / 2, BZ / 2)]
+    flygTill({ x: nx, z: nz, y: markhojd(nx, nz), av })
   }
   function hjul(e: WheelEvent) {
     e.preventDefault()
     avbryt()
-    kam.av *= Math.exp(klam(e.deltaY, -60, 60) * 0.0025)
+    zoomaMot(Math.exp(klam(e.deltaY, -60, 60) * 0.0025), e.clientX, e.clientY)
     grans()
   }
   function tangent(e: KeyboardEvent) {
+    const steg = (hoger: number, upp: number) => {
+      if (e.shiftKey) {
+        kam.vrid -= hoger * 0.12
+        kam.lut -= upp * 0.08
+        return
+      }
+      const [c, s, k] = [Math.cos(kam.vrid), Math.sin(kam.vrid), kam.av * 0.08]
+      kam.x += (hoger * c - upp * s) * k
+      kam.z += (-hoger * s - upp * c) * k
+    }
     const gor = {
-      ArrowLeft: () => (kam.vrid += 0.12),
-      ArrowRight: () => (kam.vrid -= 0.12),
-      ArrowUp: () => (kam.lut -= 0.08),
-      ArrowDown: () => (kam.lut += 0.08),
+      ArrowLeft: () => steg(-1, 0),
+      ArrowRight: () => steg(1, 0),
+      ArrowUp: () => steg(0, 1),
+      ArrowDown: () => steg(0, -1),
       '+': () => (kam.av *= 0.85),
       '-': () => (kam.av /= 0.85),
     }[e.key]
@@ -775,6 +897,7 @@ export function skapaKarta3d(
   duk.addEventListener('pointermove', dra)
   duk.addEventListener('pointerup', slapp)
   duk.addEventListener('pointercancel', slapp)
+  duk.addEventListener('dblclick', dubbel)
   duk.addEventListener('wheel', hjul, { passive: false })
   duk.addEventListener('keydown', tangent)
   duk.addEventListener('contextmenu', ingenMeny)
@@ -786,6 +909,7 @@ export function skapaKarta3d(
 
   return {
     visa,
+    visaStalle,
     folj,
     stanna: avbryt,
     zooma(faktor) {
@@ -798,6 +922,11 @@ export function skapaKarta3d(
       const mal = flyg ? flyg.till : kam
       slutaFolja()
       flygTill({ ...mal, vrid: 0 })
+    },
+    vrid() {
+      const mal = flyg ? flyg.till : kam
+      slutaFolja()
+      flygTill({ ...mal, vrid: mal.vrid + Math.PI / 4 })
     },
     satellit(pa) {
       satellit = pa

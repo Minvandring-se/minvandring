@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Dagslinje, Punkt } from '@/moduler/turer/logik/karta'
-import { OMRADEN_3D, omradeForTuren, packaUppTerrang, passerar3D, passerarText, stallen3D } from '@/moduler/turer/logik/kart3d'
+import { dagFran, OMRADEN_3D, omradeForTuren, packaUppTerrang, passerar3D, passerarPaDagen, stallen3D, stalletext } from '@/moduler/turer/logik/kart3d'
 import type { Kartplats } from '@/moduler/turer/logik/kartlager'
 import type { Platsnamn } from '@/moduler/turer/logik/platsnamn'
 import type { Etapp } from '@/lib/typer'
@@ -79,9 +79,18 @@ describe('passerar3D', () => {
   })
 
   it('skriver ut vad man passerar', () => {
-    expect(passerarText(ut, 1)).toBe('1 bro, 1 vadställe, 1 båt och 1 vindskydd')
-    expect(passerarText([...ut, { ...ut[0] }], 1)).toMatch(/^2 broar/)
-    expect(passerarText(ut, 2)).toBeNull()
+    expect(passerarPaDagen(ut, 1).map((p) => p.text)).toEqual(['1 bro', '1 vadställe', '1 båt', '1 vindskydd'])
+    expect(passerarPaDagen([...ut, { ...ut[0] }], 1)[0]).toEqual({ ikon: 'bro', text: '2 broar' })
+    expect(passerarPaDagen(ut, 2)).toEqual([])
+  })
+
+  it('vet var turen går vidare från en stuga, och vad som händer där', () => {
+    const [kvikkjokk, njunjes, tarrekaise] = stallen
+    expect([kvikkjokk, njunjes, tarrekaise].map((s) => dagFran(linjer, s))).toEqual([1, 2, null])
+    expect(stalletext(linjer, njunjes)).toBe('Dag 1 slutar här, och dag 2 börjar här.')
+    expect(stalletext(linjer, tarrekaise)).toBe('Dag 2 slutar här.')
+    expect(stalletext([...linjer, dag(3, [TARREKAISE, KVIKKJOKK])], kvikkjokk)).toBe('Turen börjar och slutar här.')
+    expect(stalletext(linjer, { ...njunjes, dagar: [], fran: 12.4 })).toBe('Ligger 12 km från leden. Turen går inte hit.')
   })
 })
 

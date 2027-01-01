@@ -1042,11 +1042,24 @@ input::-ms-clear {
 .karta3d-skylt.passerar {
   font-size: 0.8125rem;
 }
+/* Bara ikonen på håll, och vad den är när man har zoomat in. */
 .karta3d-skylt.passerar span {
-  padding: 3px 7px;
-  color: var(--color-foreground);
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  padding: 4px;
+  color: var(--color-primary);
   background: var(--color-background);
   border: 1.5px solid var(--color-primary);
+  border-radius: 17px;
+}
+.karta3d-skylt.passerar b {
+  display: none;
+  padding-right: 5px;
+  font-weight: 600;
+}
+.karta3d-skyltar.nara .passerar b {
+  display: inline;
 }
 .karta3d-skylt.passerar i {
   height: 12px;
