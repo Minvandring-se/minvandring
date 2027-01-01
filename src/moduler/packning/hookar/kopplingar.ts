@@ -56,6 +56,20 @@ export async function hamtaKoppling(radId: string): Promise<string | null> {
   return (svar?.data as { sak_id: string } | null | undefined)?.sak_id ?? null
 }
 
+/** Min sak på raden som är öppen, eller null medan den hämtas och när raden inte kommer från mitt förråd. */
+export function useKoppling(radId: string | null): string | null {
+  const [koppling, setKoppling] = useState<{ radId: string; sakId: string | null } | null>(null)
+  useEffect(() => {
+    if (!radId) return
+    let aktuell = true
+    void hamtaKoppling(radId).then((sakId) => aktuell && setKoppling({ radId, sakId }))
+    return () => {
+      aktuell = false
+    }
+  }, [radId])
+  return koppling && koppling.radId === radId ? koppling.sakId : null
+}
+
 async function hamtaTurerFor(sakId?: string): Promise<SakITur[]> {
   if (!supabase) return []
   const fraga = supabase.from('packrad_sak').select(SAK_I_TUR)

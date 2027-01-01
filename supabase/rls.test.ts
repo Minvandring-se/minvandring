@@ -8587,6 +8587,18 @@ describe('nya kopior följer förrådet, men inte det man har ändrat själv', (
     await som(EVA, (tx) => tx.query('delete from public.packrader where id = $1', [r]))
   })
 
+  it('sparas radens namn och vikt i förrådet också står kopplingen kvar, och raden följer förrådet', async () => {
+    const s = await sak(EVA, 'Lina', 100)
+    const r = await rad('Lina', 100, null, s)
+    await andraSak(s, `namn = 'Lång lina', vikt_g = 110`)
+    await som(EVA, (tx) => tx.query(`update public.packrader set namn = 'Lång lina', vikt_g = 110 where id = $1`, [r]))
+    expect((await db.query('select sak_id from public.packrad_sak where packrad_id = $1', [r])).rows).toEqual([{ sak_id: s }])
+    await som(EVA, (tx) => tx.query('insert into public.packrad_sak (packrad_id, tur_id, sak_id) values ($1, $2, $3) on conflict (packrad_id, user_id) do update set packrad_id = excluded.packrad_id, tur_id = excluded.tur_id, sak_id = excluded.sak_id', [r, tur, s]))
+    await andraSak(s, 'vikt_g = 95')
+    expect((await rader(await kopiera()))['Lång lina'].vikt_g).toBe(95)
+    await som(EVA, (tx) => tx.query('delete from public.packrader where id = $1', [r]))
+  })
+
   it('en vikt man ändrar i den sparade listan gäller', async () => {
     await som(EVA, (tx) => tx.query(`update public.packmallrader set vikt_g = 1650 where mall_id = $1 and namn = 'Orörd'`, [mall]))
     const t = await skapaTur(EVA, 'Från listan igen')
