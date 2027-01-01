@@ -93,6 +93,8 @@ export const EGNA_STUGOR: readonly Filplats[] = [
 
 /** Så nära ligger en stuga utan namn på kartan när det är samma stuga som vår. */
 const SAMMA_STUGA_KM = 0.15
+/** Närmare än så här är det samma stuga, också när kartan har den på andra sidan gården. */
+const SAMMA_KM = 0.8
 /** Så nära ligger platser med samma namn när det är samma plats. */
 const SAMMA_PLATS_KM = 3
 
@@ -133,4 +135,16 @@ export function forslagMedEgnaStugor(platser: readonly Platspost[]): Platspost[]
     return finns || RASTSTUGA.test(namn) ? [] : [[ort, namn === ort ? '' : namn, 'stuga', lng, lat]]
   })
   return [...platser, ...egna]
+}
+
+/** Stugorna i platslistan och våra egna, också när det redan finns en ort med samma namn, som Ritsem. */
+export function allaStugor(platser: readonly Platspost[]): Platspost[] {
+  const stugor = platser.filter((p) => p[2] === 'stuga')
+  const egna = EGNA_STUGOR.flatMap((s): Platspost[] => {
+    const namn = s[3] ?? ''
+    const [lng, lat] = punkt(s)
+    const finns = stugor.some((p) => avstandKm([p[3], p[4]], [lng, lat]) < SAMMA_KM)
+    return finns || RASTSTUGA.test(namn) ? [] : [[ortnamn(namn), namn, 'stuga', lng, lat]]
+  })
+  return [...stugor, ...egna]
 }

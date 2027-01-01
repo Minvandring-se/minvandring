@@ -1,6 +1,6 @@
 // När STF:s stugor och fjällstationer är öppna, så att appen säger till om en natt hamnar när det är stängt. Skrivna för
 // hand från STF:s sida om varje stuga, kontrollerade 2026-12-30, Vaimok, Pieskehaure, Helags, Fältjägaren, Stensdalen,
-// Vålåstugan, Akka, Vaisaluokta och Pårte 2027-01-01. Bara år som står här ger en varning, och en stuga som
+// Vålåstugan, Akka, Vaisaluokta, Ritsem och Pårte 2027-01-01. Bara år som står här ger en varning, och en stuga som
 // saknas ger aldrig någon. Fyll på med nya år när STF har publicerat dem, aldrig med en gissning.
 import { arVila, kanBokas, type Etappdag } from '@/moduler/turer/logik/etapper'
 
@@ -40,6 +40,7 @@ export const STUGTIDER: readonly Stugtid[] = [
   { stuga: 'Stensdalen', borjar: 'Stensdal', oppet: JAMTLANDS_STUGOR, adress: `${STF}stensdalen` },
   { stuga: 'Vålåstugan', borjar: 'Vålåstug', oppet: JAMTLANDS_STUGOR, adress: `${STF}valavalen` },
   { stuga: 'Akka', oppet: [['2027-02-26', '2027-04-25'], ['2027-06-24', '2027-09-05']], adress: `${STF}akka` },
+  { stuga: 'Ritsem', oppet: [['2027-02-26', '2027-04-25'], ['2027-06-24', '2027-09-12']], adress: `${STF}facilities/stf-ritsem` },
   { stuga: 'Vaisaluokta', oppet: [['2027-06-24', '2027-09-05']], adress: `${STF}vaisaluokta` },
   { stuga: 'Pårte', oppet: [['2027-02-26', '2027-04-18'], ['2027-06-24', '2027-09-19']], adress: `${STF}facilities/stf-parte-mountain-cabin/` },
 ]
