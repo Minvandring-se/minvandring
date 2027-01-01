@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { datumrad, sorteraSkafferiEfter, garUtFore, jamforDatum, manadOchAr, nyttAntal, skafferibesked, skafferistatus, tidigasteDatum, tillatnaAr, tolkaBastFore, valFranDatum, bastForeStatus, bokade, bokadText, bokningarFranRader, enManadEfter, hemma, kopText, ledigaHemma, senastAnvanda, skafferietForst, sorteraSkafferi, turerFore, taPaseSjalv, taPaseSjalvPaDagar, utgangPerPase, type Bokningstur } from './skafferi'
+import { antalPerPase, datumrad, sorteraSkafferiEfter, garUtFore, jamforDatum, manadOchAr, nyttAntal, skafferibesked, skafferistatus, senasteDatum, tillatnaAr, tolkaBastFore, valFranDatum, bastForeStatus, bokade, bokadText, bokningarFranRader, enManadEfter, hemma, kopText, ledigaHemma, senastAnvanda, skafferietForst, sorteraSkafferi, turerFore, taPaseSjalv, taPaseSjalvPaDagar, utgangPerPase, type Bokningstur } from './skafferi'
 import type { Skafferirad } from '@/lib/typer'
 
 const rad = (matprodukt_id: string, antal: number, bast_fore: string | null = null): Skafferirad => ({ id: `r-${matprodukt_id}`, matprodukt_id, antal, bast_fore })
@@ -136,10 +136,11 @@ describe('bokningarFranRader', () => {
 
 describe('bäst före som månad och år', () => {
   const idag = '2026-11-24'
-  it('tillåter år från i år till och med 15 år framåt', () => {
-    expect(tillatnaAr(idag)[0]).toBe(2026)
+  it('tillåter år från 5 år bakåt till och med 15 år framåt', () => {
+    expect(tillatnaAr(idag)[0]).toBe(2021)
     expect(tillatnaAr(idag).at(-1)).toBe(2041)
-    expect(tillatnaAr(idag)).toHaveLength(16)
+    expect(tillatnaAr(idag)).toHaveLength(21)
+    expect(tolkaBastFore('8', '2025', idag)).toEqual({ ok: true, datum: '2025-08-31' })
   })
 
   it('sparar den sista dagen i månaden, också i februari ett skottår', () => {
@@ -151,7 +152,7 @@ describe('bäst före som månad och år', () => {
   it('stoppar halva val och år utanför gränsen, också sexsiffriga år', () => {
     expect(tolkaBastFore('3', '', idag).ok).toBe(false)
     expect(tolkaBastFore('', '2027', idag).ok).toBe(false)
-    expect(tolkaBastFore('3', '2042', idag)).toEqual({ ok: false, fel: 'Välj ett år mellan 2026 och 2041.' })
+    expect(tolkaBastFore('3', '2042', idag)).toEqual({ ok: false, fel: 'Välj ett år mellan 2021 och 2041.' })
     expect(tolkaBastFore('3', '202611', idag).ok).toBe(false)
     expect(tolkaBastFore('13', '2027', idag).ok).toBe(false)
   })
@@ -169,16 +170,24 @@ describe('lägga påsar i skafferiet', () => {
     expect(nyttAntal(998, 5)).toBe(999)
   })
 
-  it('behåller det tidigaste bäst före', () => {
-    expect(tidigasteDatum('2027-03-31', '2027-01-31')).toBe('2027-01-31')
-    expect(tidigasteDatum(null, '2027-01-31')).toBe('2027-01-31')
-    expect(tidigasteDatum('2027-03-31', null)).toBe('2027-03-31')
-    expect(tidigasteDatum(null, null)).toBeNull()
+  it('räknar ihop samma påse med olika bäst före, och bara den som har passerat faller bort', () => {
+    const rader = [rad('grot', 1, '2026-08-31'), rad('grot', 2, '2027-06-30'), rad('gryta', 1)]
+    expect(antalPerPase(rader)).toEqual(new Map([['grot', 3], ['gryta', 1]]))
+    expect(hemma(rader, '2027-01-01')).toEqual(new Map([['grot', 2], ['gryta', 1]]))
+    expect(utgangPerPase(rader, null, '2027-01-01').size).toBe(0)
+  })
+
+  it('tar fram det senaste bäst före, och inget datum när någon påse saknar det', () => {
+    expect(senasteDatum([rad('a', 1, '2026-08-31'), rad('a', 2, '2027-06-30')])).toBe('2027-06-30')
+    expect(senasteDatum([rad('a', 1, '2026-08-31'), rad('a', 1)])).toBeNull()
+    expect(senasteDatum([])).toBeNull()
   })
 
   it('bekräftar kort hur många man har hemma', () => {
-    expect(skafferibesked(3, '2027-03-31')).toBe('Nu har du 3 hemma, bäst före mars 2027.')
-    expect(skafferibesked(1, null)).toBe('Nu har du 1 hemma.')
+    expect(skafferibesked(3, 3, '2027-03-31')).toBe('Nu har du 3 hemma, bäst före mars 2027.')
+    expect(skafferibesked(1, 1, null)).toBe('Nu har du 1 hemma.')
+    expect(skafferibesked(3, 2, '2027-06-30')).toBe('Nu har du 3 hemma, 2 med bäst före juni 2027.')
+    expect(skafferibesked(3, 1, null)).toBe('Nu har du 3 hemma, 1 utan datum.')
   })
 })
 

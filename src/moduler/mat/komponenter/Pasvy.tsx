@@ -15,7 +15,7 @@ import { formateraVikt } from '@/lib/viktformat'
 import { PASBILD } from '@/lib/kategoribilder'
 import { formateraKcal, namnUnder, svensktNamn, kcalPer100g, pasnamn, TILLAGNING } from '@/moduler/mat/logik/mat'
 import { allergentext, KATALOGMALTIDER, kostetiketter, naringstabell, pristext, spartext } from '@/moduler/mat/logik/matkatalog'
-import { manadOchAr, SKAFFERISTATUS_TEXT, skafferistatus } from '@/moduler/mat/logik/skafferi'
+import { manadOchAr, sorteraSkafferi, SKAFFERISTATUS_TEXT, skafferistatus } from '@/moduler/mat/logik/skafferi'
 import { laddfelText } from '@/lib/texter'
 import { lokaltDatum } from '@/moduler/turer'
 import type { Matprodukt } from '@/lib/typer'
@@ -45,8 +45,9 @@ export function Pasvy({
 }) {
   const iSkafferiet = useLocation().pathname.startsWith('/matplanering/skafferi')
   const egna = skafferi && skafferi !== 'fel' ? skafferi : null
-  const rad = egna?.rader.find((r) => r.matprodukt_id === pase.id)
-  const status = rad ? skafferistatus(rad.bast_fore, lokaltDatum()) : null
+  // Samma påse med olika bäst före är egna rader, den som går ut först överst.
+  const rader = sorteraSkafferi(egna?.rader.filter((r) => r.matprodukt_id === pase.id) ?? [], () => '')
+  const antalHemma = rader.reduce((s, r) => s + r.antal, 0)
   const per100 = kcalPer100g(pase.kcal, pase.vikt_torr_g)
   const pris = pristext(pase)
   const spar = spartext(pase)
@@ -87,12 +88,12 @@ export function Pasvy({
       nyckeltal={nyckeltal}
       fot={<Pasfot key={pase.id} pase={pase} skafferi={skafferi} laddaOm={laddaOm} />}
     >
-      {(rad || skafferi === 'fel') && (
+      {(rader.length > 0 || skafferi === 'fel') && (
         <div className="space-y-1">
-          {rad && (
+          {rader.length > 0 && (
             <p className="flex flex-wrap items-center gap-x-3 text-sm">
               <Bricka ton="hjortron" className="text-sm">
-                Du har {rad.antal} hemma
+                Du har {antalHemma} hemma
               </Bricka>
               {/* I skafferiet står man redan där. */}
               {!iSkafferiet && (
@@ -102,12 +103,18 @@ export function Pasvy({
               )}
             </p>
           )}
-          {rad?.bast_fore && (
-            <p className={cn('text-sm', status === 'gatt_ut' ? 'font-medium text-accent-strong' : 'text-muted-foreground')}>
-              Bäst före {manadOchAr(rad.bast_fore)}
-              {status && `. ${SKAFFERISTATUS_TEXT[status]}`}
-            </p>
-          )}
+          {rader.map((r) => {
+            const flera = rader.length > 1
+            if (!r.bast_fore && !flera) return null
+            const status = skafferistatus(r.bast_fore, lokaltDatum())
+            return (
+              <p key={r.id} className={cn('text-sm', status === 'gatt_ut' ? 'font-medium text-accent-strong' : 'text-muted-foreground')}>
+                {flera && `${r.antal} st, `}
+                {r.bast_fore ? `${flera ? 'bäst' : 'Bäst'} före ${manadOchAr(r.bast_fore)}` : 'utan datum'}
+                {status && `. ${SKAFFERISTATUS_TEXT[status]}`}
+              </p>
+            )
+          })}
           {skafferi === 'fel' && <p className="text-sm text-destructive">{laddfelText('ditt skafferi')}</p>}
         </div>
       )}
@@ -184,7 +191,6 @@ function Pasfot({ pase, skafferi, laddaOm }: { pase: Matprodukt; skafferi: Skaff
   const [fel, setFel] = useState(false)
   const [laggTill, setLaggTill] = useState(false)
   const egna = skafferi && skafferi !== 'fel' ? skafferi : null
-  const rad = egna?.rader.find((r) => r.matprodukt_id === pase.id)
   const favorit = !!egna?.favoriter.has(pase.id)
 
   async function gor(handling: () => Promise<boolean>) {
@@ -206,9 +212,9 @@ function Pasfot({ pase, skafferi, laddaOm }: { pase: Matprodukt; skafferi: Skaff
       {laggTill && egna && (
         <LaggISkafferi
           namn={pasnamn(pase)}
-          hemma={rad?.antal ?? 0}
+          hemma={egna.rader.reduce((s, r) => s + (r.matprodukt_id === pase.id ? r.antal : 0), 0)}
           onSpara={async (antal, bastFore) => {
-            const ny = await laggISkafferi(pase.id, rad, antal, bastFore)
+            const ny = await laggISkafferi(pase.id, egna.rader, antal, bastFore)
             if (ny) await laddaOm()
             return ny
           }}

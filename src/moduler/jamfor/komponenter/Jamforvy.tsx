@@ -373,7 +373,6 @@ function Pasjamforelse({ saker, onStang }: { saker: Jamforsak[]; onStang: () => 
     return { sak: s, namn: p?.namn ?? s.namn, tillverkare: p?.marke ?? '' }
   })
   const rader = pasar[0] && pasar[1] ? pasrader(pasar[0], pasar[1]) : null
-  const rad = skafferiFor ? egna?.rader.find((r) => r.matprodukt_id === skafferiFor.id) : undefined
 
   return (
     <Skal
@@ -402,9 +401,9 @@ function Pasjamforelse({ saker, onStang }: { saker: Jamforsak[]; onStang: () => 
             <LaggISkafferi
               key={skafferiFor.id}
               namn={pasnamn(skafferiFor)}
-              hemma={rad?.antal ?? 0}
+              hemma={egna.rader.reduce((s, r) => s + (r.matprodukt_id === skafferiFor.id ? r.antal : 0), 0)}
               onSpara={async (antal, bastFore) => {
-                const ny = await laggISkafferi(skafferiFor.id, rad, antal, bastFore)
+                const ny = await laggISkafferi(skafferiFor.id, egna.rader, antal, bastFore)
                 if (ny) await laddaOm()
                 return ny
               }}
