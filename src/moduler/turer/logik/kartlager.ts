@@ -89,6 +89,11 @@ export interface Ledpost {
   /** [väst, syd, öst, nord] */
   ram: [number, number, number, number]
   rutor: string[]
+  /** Bara lokala leder (slingor.json): orterna vid ändarna, platsen leden ligger vid och länet. */
+  andar?: [namn: string, lng: number, lat: number][]
+  vid?: string
+  lan?: string
+  kust?: true
 }
 
 /** Filen med de rutor som finns, så att appen aldrig frågar efter en ruta som saknas. */
@@ -221,6 +226,9 @@ export function ledforslag(leder: readonly Ledpost[], destination: string | null
   const egen = destination?.trim() ? sokLeder(leder, destination, 1) : []
   return [...egen, ...KANDA_LEDER.flatMap((n) => leder.filter((l) => l.namn === n && l !== egen[0]))].slice(0, KANDA_LEDER.length)
 }
+
+/** Var leden går: länet för en lokal led, annars landet. */
+export const varLeden = (l: Pick<Ledpost, 'land' | 'lan'>): string => l.lan ?? landText(l.land)
 
 export function landText(land: readonly string[]): string {
   return land.map((l) => (l === 'NO' ? 'Norge' : 'Sverige')).join(' och ')

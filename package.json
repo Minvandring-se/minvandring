@@ -22,6 +22,8 @@
     "ikoner": "node scripts/ikoner.mjs",
     "kartlager": "node scripts/kartlager.mjs",
     "ledhojder": "node scripts/ledhojder.mjs",
+    "slingor": "node scripts/slingor.mjs",
+    "hitta": "node scripts/hitta.mjs",
     "kartnamn": "node scripts/kartnamn.mjs"
   },
   "dependencies": {

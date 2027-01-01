@@ -7,7 +7,7 @@
 // Med nya sist görs bara de leder som saknar höjder, och de andra filerna står kvar. Kör då terrang.py <mapp> leder.
 //
 // Vägen räknas av samma ledvag() som appen använder, så att höjderna hamnar rätt på linjen. Hela arbetsgången och
-// licenserna står i docs/kartlager.md. Kör om efter npm run kartlager.
+// licenserna står i docs/kartlager.md. Kör om efter npm run kartlager och npm run slingor.
 import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
@@ -25,15 +25,15 @@ const las = (fil) => JSON.parse(fs.readFileSync(fil, 'utf8'))
 
 const vite = await createServer({ root: rot, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false } })
 try {
-  const { ledvag } = await vite.ssrLoadModule('/src/moduler/turer/logik/ledvag.ts')
+  const { ledvag, rutfil } = await vite.ssrLoadModule('/src/moduler/turer/logik/ledvag.ts')
   const { delarAvLed, packaUppLinje } = await vite.ssrLoadModule('/src/moduler/turer/logik/kartlager.ts')
   const { punkterVarje, packaHojder, hojdfil } = await vite.ssrLoadModule('/src/moduler/turer/logik/ledhojd.ts')
   const { kmLangs } = await vite.ssrLoadModule('/src/moduler/turer/logik/karta.ts')
-  const leder = las(path.join(osm, 'leder.json')).leder
+  const leder = ['leder.json', 'slingor.json'].flatMap((f) => las(path.join(osm, f)).leder)
   const allaRutor = las(path.join(osm, 'index.json')).rutor
   if (steg === 'punkter') {
     const rutor = new Map()
-    const ruta = (r) => rutor.get(r) ?? rutor.set(r, las(path.join(osm, 'rutor', `${r}.json`))).get(r)
+    const ruta = (r) => rutor.get(r) ?? rutor.set(r, las(path.join(osm, rutfil(r)))).get(r)
     const ut = []
     const narhet = new Set()
     for (const l of leder) {

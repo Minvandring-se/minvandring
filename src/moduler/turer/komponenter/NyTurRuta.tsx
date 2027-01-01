@@ -10,7 +10,7 @@ import { IkonKnapp } from '@/components/ui/ikonKnapp'
 import { Valchips } from '@/components/ui/valchips'
 import { Ikon } from '@/components/ikoner/Ikon'
 import { OrtSok } from '@/moduler/turer/komponenter/OrtSok'
-import { landText, type Ledpost } from '@/moduler/turer/logik/kartlager'
+import { varLeden, type Ledpost } from '@/moduler/turer/logik/kartlager'
 import { VanVal, useGrupper, laggTillVannerITur, useMinaVanner, valjGrupp, sammaSom, turerMedVanner } from '@/moduler/vanner'
 import { forstaSidan, MAX_TURNAMN, tolkaNyTur, turnamn, type Nar, type Narfel, type Turplats } from '@/moduler/turer/logik/nytur'
 import { NarFalt } from '@/moduler/turer/komponenter/NarFalt'
@@ -166,7 +166,7 @@ export function NyTurInnehall({
     setPlats(p)
     if (falt?.falt === 'namn') setFalt(null)
   }
-  const valjLed = (l: Ledpost) => valjPlats({ sort: 'led', namn: l.namn, var: landText(l.land) })
+  const valjLed = (l: Ledpost) => valjPlats({ sort: 'led', namn: l.namn, var: varLeden(l) })
 
   return ram(
     <form id={`${id}-formular`} onSubmit={skapa} noValidate>

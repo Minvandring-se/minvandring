@@ -43,7 +43,7 @@ export function Kallor() {
         <h2 className="text-xl">Leder och platser på kartan</h2>
         <p>
           Lederna, stugorna, sjöarna, vindskydden och de andra platserna på kartan kommer från OpenStreetMap, © OpenStreetMap-bidragsgivarna, och används under licensen
-          ODbL. Vem som helst kan bidra till OpenStreetMap, så uppgifterna kan vara fel eller gamla.
+          ODbL. De lokala lederna är hämtade via Overture Maps. Vem som helst kan bidra till OpenStreetMap, så uppgifterna kan vara fel eller gamla.
         </p>
         <ul className="space-y-0.5">
           <li>

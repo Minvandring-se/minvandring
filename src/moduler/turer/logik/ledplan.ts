@@ -115,6 +115,14 @@ function narmaste(kanda: readonly { ort: string; pos: number; fast: boolean }[],
   return kanda.reduce<(typeof kanda)[number] | null>((b, k) => (b === null || pris(k) < pris(b) ? k : b), null)
 }
 
+/** Platsen där man börjar på en runda, ett ställe per varv. Tomt när orten inte ligger vid leden. */
+function borjanPaRundan(vag: Ledvag, { namn, punkt }: Andnamn): Omit<Ledstalle, 'id' | 'km'>[] {
+  let i = 0
+  vag.linje.forEach((p, n) => (avstandKm(p, punkt) < avstandKm(vag.linje[i], punkt) ? (i = n) : null))
+  const pos = vag.km[i] % vag.varv!
+  return avstandKm(vag.linje[i], punkt) < 0.5 ? [pos, pos + vag.varv!].map((p) => ({ sort: 'ande', namn, ort: namn, pos: p })) : []
+}
+
 /** Ledens väg med platserna att sova på, båtarna och områdena med egna regler. */
 export function skapaLedplan(led: string, vag: Ledvag, andnamn: readonly Andnamn[] = []): Ledplan {
   const fakta = Object.hasOwn(LEDFAKTA, led) ? LEDFAKTA[led] : undefined
@@ -175,8 +183,8 @@ export function skapaLedplan(led: string, vag: Ledvag, andnamn: readonly Andnamn
   const namn = [namnPaAnde(vandPos(0), fakta?.borjan, strackNamn[0]), namnPaAnde(vandPos(vag.langd), fakta?.slut, strackNamn[1])]
   if (vand) namn.reverse()
   if (namn[0] === namn[1]) namn.splice(0, 2, ...(vand ? strackNamn.toReversed() : strackNamn))
-  // En runda har inga ändar.
-  const andar: Omit<Ledstalle, 'id' | 'km'>[] = vag.varv ? [] : [
+  // En runda har inga ändar, men en lokal led har en ort där man kan börja, och den passeras en gång per varv.
+  const andar: Omit<Ledstalle, 'id' | 'km'>[] = vag.varv ? andnamn.slice(0, 1).flatMap((a) => borjanPaRundan(vag, a)) : [
     { sort: 'ande', namn: namn[0], ort: namn[0], pos: 0 },
     { sort: 'ande', namn: namn[1], ort: namn[1], pos: vag.langd },
   ]
@@ -186,7 +194,7 @@ export function skapaLedplan(led: string, vag: Ledvag, andnamn: readonly Andnamn
     pos: vand ? vag.km.toReversed().map(vandPos) : vag.km,
     slut: vag.langd,
     gangKm,
-    stallen: [...andar.slice(0, 1), ...kandidater.sort((a, b) => a.pos - b.pos), ...andar.slice(1)].map((k, i) => ({ ...k, id: String(i), km: gangKm(k.pos) })),
+    stallen: [...andar.slice(0, 1), ...kandidater, ...andar.slice(1)].sort((a, b) => a.pos - b.pos).map((k, i) => ({ ...k, id: String(i), km: gangKm(k.pos) })),
     hinder: [
       ...transporter.map((t) => ({ pos: (t.fran + t.till) / 2, text: t.sak.text, lank: t.sak.lank })),
       ...vag.glapp
@@ -235,7 +243,7 @@ function varvet(plan: Ledplan, s: Ledstalle, bortom: number): Ledstalle {
 export function helaLeden(plan: Ledplan, startpunkt: string | null = null): Stracka {
   const stallen = startstallen(plan)
   const vid = [startpunkt, BORJAR_I[plan.led]].flatMap((n) => stallen.filter((s) => !!n && s.ort.toLowerCase() === n.trim().toLowerCase()))
-  return plan.varv ? varvetFran(plan, vid[0] ?? stallen[0], 1) : { start: stallen[0], slut: stallen[stallen.length - 1] }
+  return plan.varv ? varvetFran(plan, vid[0] ?? stallen.find((s) => s.sort === 'ande') ?? stallen[0], 1) : { start: stallen[0], slut: stallen[stallen.length - 1] }
 }
 
 /** Ett helt varv från ett ställe, åt det håll man går. */

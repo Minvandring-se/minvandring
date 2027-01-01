@@ -1,36 +1,59 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { BANDLUFT } from '@/components/ui/band'
+import { Button } from '@/components/ui/button'
 import { Flikrad } from '@/components/ui/flikrad'
+import { textlankStil } from '@/components/ui/knappStil'
+import { Select } from '@/components/ui/select'
 import { Valchips } from '@/components/ui/valchips'
+import { Laddfel } from '@/components/app/Laddfel'
 import { useSidtitel } from '@/hooks/useSidtitel'
 import { Landskapsfoto } from '@/moduler/start/komponenter/Landskapsbild'
 import { SokTillNyTur } from '@/moduler/start/komponenter/SokTillNyTur'
-import { dagarFor, LANDSKAP, LANGDER, lederFor, langdFor, Ledkurva, tillPlats, useNyTur, type Landskap, type Langd, type Ledforslag } from '@/moduler/turer'
+import { dagarFor, filtreraLeder, LANDSKAP, lanMedLeder, LANGDER, Ledkurva, tillPlats, useHittaleder, useNyTur, type Hittaled, type Landskap, type Langd } from '@/moduler/turer'
 import { cn } from '@/lib/utils'
 
 /** Skalan i höjdkurvorna är aldrig mindre än så här, så att en led vid havet inte ser ut som ett fjäll. */
 const MINSTA_TOPP = 400
 
+/** Så många leder visas åt gången, så att höjdkurvorna hämtas efter hand. */
+const PORTION = 15
+
+const RUNDA = [{ nyckel: '1', namn: 'Börjar och slutar på samma ställe' }]
+
 /**
- * Hitta: lederna i ett landskap (?landskap=fjall, kust eller skog, annars alla), och hur länge man vill vara ute. Ett
- * tryck på en led öppnar Ny tur med leden ifylld.
+ * Hitta: alla leder i Sverige, förslagen först. Landskapet, längden, om man går runt och länet ligger i adressen
+ * (?landskap=fjall&langd=dag&runda=1&lan=Hallands+län), så att de är kvar när man går tillbaka hit. Ett tryck på en led
+ * öppnar Ny tur med leden ifylld.
  */
 export function HittaVandring() {
-  const [parametrar] = useSearchParams()
+  const [parametrar, setParametrar] = useSearchParams()
+  const { leder: alla, lage, forsokIgen } = useHittaleder()
   const vald = LANDSKAP.find((l) => l.nyckel === parametrar.get('landskap'))
   const landskap: Landskap | '' = vald?.nyckel ?? ''
-  const [langd, setLangd] = useState<Langd | ''>('')
+  const langd: Langd | '' = LANGDER.find((l) => l.nyckel === parametrar.get('langd'))?.nyckel ?? ''
+  const runda = parametrar.get('runda') === '1'
+  const lan = parametrar.get('lan') ?? ''
   const rubrik = vald?.namn ?? 'Alla leder'
   useSidtitel(`Hitta, ${rubrik}`)
 
-  const alla = lederFor(landskap, '')
-  const langder = LANGDER.filter((l) => alla.some((led) => langdFor(led) === l.nyckel))
-  // Ett val som inte finns i det här landskapet räknas inte, men kommer tillbaka när man byter landskap igen.
-  const valdLangd = langder.some((l) => l.nyckel === langd) ? langd : ''
-  const leder = lederFor(landskap, valdLangd)
-  const topp = Math.max(MINSTA_TOPP, ...leder.map((l) => l.hogst ?? 0))
+  const nyckel = parametrar.toString()
+  const [visade, setVisade] = useState({ nyckel, antal: PORTION })
+  const antal = visade.nyckel === nyckel ? visade.antal : PORTION
+  const leder = filtreraLeder(alla, { landskap, langd, runda, lan })
+  const synliga = leder.slice(0, antal)
+  const topp = Math.max(MINSTA_TOPP, ...synliga.map((l) => l.hogst ?? 0))
   const nyTur = useNyTur()
+
+  const med = (namn: string, varde: string) => {
+    const ny = new URLSearchParams(parametrar)
+    if (varde) ny.set(namn, varde)
+    else ny.delete(namn)
+    return ny
+  }
+  const valj = (namn: string) => (varde: string) => setParametrar(med(namn, varde), { replace: true, preventScrollReset: true })
+  const flik = (varde: string) => `/hitta-vandring?${med('landskap', varde).toString()}`.replace(/\?$/, '')
+  const filter = langd || runda || lan
 
   return (
     <div data-hel-bredd>
@@ -44,21 +67,47 @@ export function HittaVandring() {
             <Flikrad
               etikett="Landskap"
               aktiv={landskap || 'alla'}
-              flikar={[...LANDSKAP.map((l) => ({ nyckel: l.nyckel as string, namn: l.namn, till: `/hitta-vandring?landskap=${l.nyckel}` })), { nyckel: 'alla', namn: 'Alla', till: '/hitta-vandring' }]}
+              flikar={[...LANDSKAP.map((l) => ({ nyckel: l.nyckel as string, namn: l.namn, till: flik(l.nyckel) })), { nyckel: 'alla', namn: 'Alla', till: flik('') }]}
               lank={{ replace: true }}
             />
-            {langder.length > 1 && (
-              <div className="space-y-3">
-                <p className="text-xl font-bold">Hur länge vill ni vara ute?</p>
-                <Valchips etikett="Hur länge vill ni vara ute?" alla="Alla" val={langder} vald={valdLangd} onValj={(v) => setLangd(v as Langd | '')} />
-              </div>
+            <div className="space-y-3">
+              <p className="text-xl font-bold">Hur länge vill ni vara ute?</p>
+              <Valchips etikett="Hur länge vill ni vara ute?" alla="Alla" val={LANGDER} vald={langd} onValj={valj('langd')} />
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <Valchips etikett="Runda" val={RUNDA} vald={runda ? '1' : ''} onValj={valj('runda')} />
+              <Select aria-label="Län" className="sm:w-64" value={lan} onChange={(e) => valj('lan')(e.target.value)}>
+                <option value="">Hela Sverige</option>
+                {[...new Set([...lanMedLeder(alla), ...(lan ? [lan] : [])])].map((l) => (
+                  <option key={l}>{l}</option>
+                ))}
+              </Select>
+            </div>
+          </div>
+          <div className="space-y-8 lg:space-y-10">
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+              <p role="status" className="text-lg font-bold">
+                {lage === 'laddar' ? 'Hämtar alla leder …' : leder.length === 0 ? 'Ingen led passar' : `${leder.length} ${leder.length === 1 ? 'led' : 'leder'}`}
+              </p>
+              {filter && (
+                <button type="button" className={textlankStil} onClick={() => setParametrar(landskap ? { landskap } : {}, { replace: true, preventScrollReset: true })}>
+                  Rensa valen
+                </button>
+              )}
+            </div>
+            {lage === 'fel' && <Laddfel vad="alla leder" onForsokIgen={forsokIgen} />}
+            {leder.length === 0 && lage === 'klar' && <p className="text-muted-foreground">Välj ett annat län eller en annan längd.</p>}
+            <ul className="space-y-10 lg:space-y-13">
+              {synliga.map((l) => (
+                <Led key={l.led} led={l} topp={topp} lank={nyTur.lankTill(tillPlats(l))} />
+              ))}
+            </ul>
+            {leder.length > antal && (
+              <Button variant="outline" className="w-full sm:w-auto" onClick={() => setVisade({ nyckel, antal: antal + PORTION })}>
+                Visa fler leder
+              </Button>
             )}
           </div>
-          <ul className="space-y-10 lg:space-y-13">
-            {leder.map((l) => (
-              <Led key={l.led} led={l} topp={topp} lank={nyTur.lankTill(tillPlats(l))} />
-            ))}
-          </ul>
           <section aria-labelledby="annan-led" className="grid gap-4 border-t border-border pt-9 lg:grid-cols-2 lg:items-end lg:gap-12">
             <h2 id="annan-led" className="text-[1.5625rem] leading-tight lg:text-3xl">
               Hittar ni inte rätt led?
@@ -72,7 +121,8 @@ export function HittaVandring() {
   )
 }
 
-function Led({ led, topp, lank }: { led: Ledforslag; topp: number; lank: ReturnType<ReturnType<typeof useNyTur>['lankTill']> }) {
+function Led({ led, topp, lank }: { led: Hittaled; topp: number; lank: ReturnType<ReturnType<typeof useNyTur>['lankTill']> }) {
+  const dagar = dagarFor(led)
   return (
     <li>
       <Link
@@ -85,14 +135,17 @@ function Led({ led, topp, lank }: { led: Ledforslag; topp: number; lank: ReturnT
           <span className="mt-1.5 block">
             {led.km && <b>{led.km} km. </b>}
             <span className="text-muted-foreground">
-              {led.vag}
-              {led.land && `, ${led.land}`}
-              <br />
-              Ungefär {dagarFor(led)} dagar
+              {[led.vag, led.land ?? (led.lan.length === 1 ? led.lan[0] : null)].filter(Boolean).join(', ')}
+              {dagar > 1 && (
+                <>
+                  <br />
+                  Ungefär {dagar} dagar
+                </>
+              )}
             </span>
           </span>
         </span>
-        {led.km && <Ledkurva led={led.led} max={topp} className="h-17 lg:h-21" />}
+        {led.km && <Ledkurva led={led.led} max={topp} dagstur={dagar === 1} varv={led.varv} className={dagar === 1 ? 'h-12 lg:h-16' : 'h-17 lg:h-21'} />}
       </Link>
     </li>
   )

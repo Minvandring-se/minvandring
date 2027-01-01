@@ -2,6 +2,8 @@ import { arHojdfil, hojdfil, type Hojdfil } from '@/moduler/turer/logik/ledhojd'
 import { arNatfil, type Natfil } from '@/moduler/turer/logik/lednat'
 import { arAndar, arKartnamn, arOrtlista, arPlatslista, type Kartnamn, type Namnpost, type Platspost } from '@/moduler/turer/logik/platsnamn'
 import type { Andnamn } from '@/moduler/turer/logik/ledplan'
+import { arHittalista, type Hittapost } from '@/moduler/turer/logik/hittaleder'
+import { rutfil } from '@/moduler/turer/logik/ledvag'
 import { arLagerfil, arLagerindex, arLedlista, type Lagerfil, type Ledpost } from '@/moduler/turer/logik/kartlager'
 
 // Filerna i public/osm. Varje fil hämtas en gång per sidladdning. Ett fel sparas inte, så att filen hämtas igen nästa
@@ -27,16 +29,28 @@ export async function hamtaRutor(): Promise<ReadonlySet<string>> {
   return new Set(index.rutor)
 }
 
-/** Lederna som går att söka på. */
-export async function hamtaLeder(): Promise<Ledpost[]> {
-  const lista = await hamta('leder.json')
+async function hamtaLedlista(fil: string): Promise<Ledpost[]> {
+  const lista = await hamta(fil)
   if (!arLedlista(lista)) throw new Error('Ledlistan har fel form')
   return lista.leder
 }
 
-/** En ruta, till exempel 18_136. */
+/** Lederna som går att söka på, de långa först och sedan de lokala. Går de lokala inte att hämta fungerar resten ändå. */
+export async function hamtaLeder(): Promise<Ledpost[]> {
+  const [langa, lokala] = await Promise.all([hamtaLedlista('leder.json'), hamtaLedlista('slingor.json').catch(() => [])])
+  return [...langa, ...lokala]
+}
+
+/** Alla svenska leder som visas i Hitta. */
+export async function hamtaHittaleder(): Promise<Hittapost[]> {
+  const lista = await hamta('hitta.json')
+  if (!arHittalista(lista)) throw new Error('Listan till Hitta har fel form')
+  return lista.leder
+}
+
+/** En ruta, till exempel 18_136, eller filen med en lokal led. */
 export async function hamtaRuta(namn: string): Promise<Lagerfil> {
-  const fil = await hamta(`rutor/${namn}.json`)
+  const fil = await hamta(rutfil(namn))
   if (!arLagerfil(fil)) throw new Error('Kartlagret har fel form')
   return fil
 }
@@ -62,8 +76,9 @@ export async function hamtaPlatser(): Promise<Platspost[]> {
   return lista.platser
 }
 
-/** Orterna vid en leds ändar. Tomt när ingen ort ligger där. */
-export async function hamtaAndnamn(led: string): Promise<Andnamn[]> {
+/** Orterna vid en leds ändar. Tomt när ingen ort ligger där. De lokala lederna har sina orter i listan. */
+export async function hamtaAndnamn({ namn: led, andar }: Ledpost): Promise<Andnamn[]> {
+  if (andar) return andar.map(([namn, lng, lat]) => ({ namn, punkt: [lng, lat] }))
   const fil = await hamta('namn/andar.json')
   if (!arAndar(fil)) throw new Error('Ändarna har fel form')
   return Object.hasOwn(fil.andar, led) ? fil.andar[led].map(([namn, lng, lat]) => ({ namn, punkt: [lng, lat] })) : []

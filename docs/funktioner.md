@@ -181,7 +181,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 |---|---|
 | Mobil först och datorvy | Finns |
 | Hem: nästa tur med dagar kvar, Hitta din nästa vandring med sökning och foton, Fyll på ditt förråd med sex saker i grunden, veckans led, veckans recept och Vem går du med | Finns |
-| Hitta: 27 leder i fjäll, kust och skog med längd, dagar och höjdkurva, och val för hur länge man vill vara ute. Ett tryck öppnar Ny tur med leden ifylld | Finns |
+| Hitta: drygt 1 000 leder i hela Sverige med längd, dagar och höjdkurva, de 27 förslagen först. Man väljer landskap, hur länge man vill vara ute, om man vill börja och sluta på samma ställe, och län. Ett tryck öppnar Ny tur med leden ifylld | Finns |
 | Meny med fem sidor, Hem, Mina turer, Matplanering, Mitt förråd och Vänner, och Ny tur: ett plus i mitten i mobil (där Vänner är en ikon högst upp) och överst i sidomenyn på dator. Kom ihåg är en flik i Mina turer, och Packlistor och Katalog är flikar i Mitt förråd. Inställningar nås från profilbilden | Finns |
 | Fungerar som app på telefonen (PWA) | Finns |
 | Ljust och mörkt läge, val under Inställningar som sparas på kontot | Finns |
