@@ -287,7 +287,7 @@ export function Utrustningskatalog() {
         ))}
       <div role="status">
         {egenSparad !== null && egenSparad === text && (
-          <p className="flex flex-wrap items-center gap-x-3 rounded-md bg-hjortron-soft px-3 text-sm font-medium text-hjortron-strong">
+          <p className="flex flex-wrap items-center gap-x-3 rounded-md bg-primary-soft px-3 text-sm font-medium text-primary">
             <span className="flex items-center gap-2 py-2">
               <Check className="size-4 shrink-0" aria-hidden />
               Din egna produkt ligger nu i ditt förråd.
@@ -573,8 +573,8 @@ function Produktpanel({
                 v.id === vald.id ? 'border-primary bg-primary-soft font-semibold text-primary' : 'border-border bg-card hover:bg-muted',
               )}
             >
-              {/* En prick i hjortron på den valda storleken, utöver den gröna markeringen. */}
-              {v.id === vald.id && <span aria-hidden className="size-2 shrink-0 rounded-full bg-hjortron" />}
+              {/* En prick på den valda storleken, utöver den ljusblå markeringen. */}
+              {v.id === vald.id && <span aria-hidden className="size-2 shrink-0 rounded-full bg-primary" />}
               {variantnamn(v)}
               <span className="tabular-nums opacity-80">{katalogvikt(v.packvikt_g)}</span>
             </button>
@@ -624,7 +624,7 @@ function Specifikationer({ viktiga, ovriga }: { viktiga: ReturnType<typeof produ
 function IForradet({ finns }: { finns: { produkt: Katalogprodukt; text: string } }) {
   return (
     <p className="flex flex-wrap items-center gap-x-3 text-sm">
-      <Bricka ton="hjortron" className="text-sm">
+      <Bricka ton="gron" className="text-sm">
         <Check className="size-4 shrink-0" aria-hidden />
         {finns.text}
       </Bricka>

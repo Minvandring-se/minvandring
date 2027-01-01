@@ -405,13 +405,13 @@ export function Forrad() {
       )}
 
       {flera !== null && (
-        <div role="status" className="rounded-md bg-hjortron-soft px-4 py-2 text-sm text-hjortron-strong">
+        <div role="status" className="rounded-md bg-primary-soft px-4 py-2 text-sm text-primary">
           <p className="flex min-h-11 items-center font-medium">{sakerText(flera)} ligger nu i ditt förråd.</p>
         </div>
       )}
 
       {tillagd && dold && (
-        <div role="status" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-md bg-hjortron-soft px-4 py-2 text-sm text-hjortron-strong">
+        <div role="status" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-md bg-primary-soft px-4 py-2 text-sm text-primary">
           <p className="font-medium">Sparad. Saken döljs av filtret.</p>
           <button type="button" className={cn('min-h-11 font-medium underline decoration-1 underline-offset-4 transition-all hover:decoration-2', fokus)} onClick={() => setVal(utanFilter(val))}>
             Visa alla
@@ -420,7 +420,7 @@ export function Forrad() {
       )}
 
       {tillagd && !dold && tillagdNamn && (
-        <div role="status" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-md bg-hjortron-soft px-4 py-2 text-sm text-hjortron-strong">
+        <div role="status" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-md bg-primary-soft px-4 py-2 text-sm text-primary">
           <p className="font-medium">{tillagdNamn} ligger nu i ditt förråd.</p>
           <button
             type="button"
@@ -647,7 +647,7 @@ function useHamtaForradet(omgang: number, setSaker: (s: Forradssak[]) => void, s
 /** En ljus statusruta med en stängknapp, för det som just hände. */
 function Status({ onStang, children }: { onStang: () => void; children: ReactNode }) {
   return (
-    <div role="status" className="flex items-start gap-2 rounded-md bg-hjortron-soft py-1 pr-1 pl-4 text-sm text-hjortron-strong">
+    <div role="status" className="flex items-start gap-2 rounded-md bg-primary-soft py-1 pr-1 pl-4 text-sm text-primary">
       <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-4 py-2.5">{children}</div>
       <IkonKnapp etikett="Stäng" onClick={onStang}>
         <X className="size-4" aria-hidden />

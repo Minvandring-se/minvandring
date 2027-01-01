@@ -45,8 +45,8 @@ export function Listkort({
             farg.yta,
           )}
         >
-          <span className={cn('flex size-7.5 items-center justify-center rounded-full max-[359px]:row-span-2', farg.marke)}>
-            <Kategoriikon kategori={ikon} storlek={17} className="text-katmarke-ikon" />
+          <span className="flex size-7.5 items-center justify-center rounded-full bg-primary max-[359px]:row-span-2">
+            <Kategoriikon kategori={ikon} storlek={17} className="text-primary-foreground" />
           </span>
           <span className={cn('min-w-0 text-[0.9375rem] font-semibold', !vikt && 'max-[359px]:row-span-2')}>
             {borjan}

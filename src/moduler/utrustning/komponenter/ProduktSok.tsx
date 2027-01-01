@@ -230,7 +230,7 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
   return (
     // Ligger i en Panel, som har rubriken och stängknappen.
     <div className="@container space-y-4">
-      <p role="status" className={cn('flex items-center gap-2 rounded-md bg-hjortron-soft px-3 py-2 text-sm font-medium text-hjortron-strong', !senast && 'sr-only')}>
+      <p role="status" className={cn('flex items-center gap-2 rounded-md bg-primary-soft px-3 py-2 text-sm font-medium text-primary', !senast && 'sr-only')}>
         {senast && <Check className="size-4 shrink-0" aria-hidden />}
         {senast}
       </p>

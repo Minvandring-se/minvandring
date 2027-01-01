@@ -143,7 +143,7 @@ Alla färger ligger som variabler i `src/index.css`, i ljust och mörkt läge.
 - Den mörkblå ytan (`yta-stark`) finns på sidorna som inte är gjorda om än. Nya sidor använder band och `Rostruta`.
 - Text på foton är `pa-bild`, med tonen `bildton` under.
 - Kartan har egna färger (`terrang-*`, `etapp-*`, `kartdag-*`). Ändra aldrig kartans form.
-- Kategorifärgerna (`kat-*` och `katmarke-*`) hjälper en att hitta i utrustningen och betyder aldrig något. Vilken kategori som har vilken står i `kategorifarg.ts`.
+- Kategorifärgerna (`kat-*`) är fem kalla nyanser bredvid det mörkblå, aldrig gröna, gula eller i rost. De hjälper en att hitta i utrustningen och betyder aldrig något. Cirkeln bakom ikonen är `primary` för alla. Vilken kategori som har vilken står i `kategorifarg.ts`.
 - Reservdagen har en egen skiffer-blågrå ton (`reserv-*`) och visar aldrig något i rost.
 
 ## Typsnitt och storlekar

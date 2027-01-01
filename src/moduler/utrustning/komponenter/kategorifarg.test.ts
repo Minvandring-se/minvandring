@@ -8,7 +8,7 @@ describe('kategoriernas färger', () => {
     farger.slice(1).forEach((f, i) => expect(f).not.toBe(farger[i]))
   })
 
-  it('är stengrå för en okänd kategori', () => {
+  it('är grå för en okänd kategori', () => {
     expect(kategorifarg('nagot-nytt').yta).toBe('bg-kat-sten')
   })
 })
