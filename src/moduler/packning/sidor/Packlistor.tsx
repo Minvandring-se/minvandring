@@ -30,7 +30,7 @@ export function Packlistor() {
         knappar={
           !ny && (
             <Button onClick={() => setNy(true)}>
-              <Plus className="size-4 text-hjortron-ikon" aria-hidden />
+              <Plus className="size-4" aria-hidden />
               Ny packlista
             </Button>
           )

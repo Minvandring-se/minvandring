@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { aktivSida, aktivUndersida, MENY, SIDOR, UNDERSIDOR } from '@/lib/meny'
+import { aktivSida, aktivUndersida, BOTTENMENY, MENY, SIDOR, UNDERSIDOR } from '@/lib/meny'
 
 describe('menyns sidor', () => {
-  it('har fem sidor, i samma ordning i mobil och på dator', () => {
+  it('har fem sidor på dator, och de fyra första i mobil där Ny tur ligger i mitten', () => {
     expect(MENY.map((s) => SIDOR[s].namn)).toEqual(['Hem', 'Mina turer', 'Matplanering', 'Mitt förråd', 'Vänner'])
+    expect(BOTTENMENY.map((b) => b.sida)).toEqual(MENY.slice(0, 4))
   })
 
   it('har inget i menyn som inte är byggt, och säger vad de sidorna blir', () => {

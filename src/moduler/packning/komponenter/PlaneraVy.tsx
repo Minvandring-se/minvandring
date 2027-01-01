@@ -111,7 +111,7 @@ export function PlaneraVy({
 
   const laggTill = kanAndra && mittId && (
     <Button className="shrink-0 max-sm:px-4" onClick={() => onOppna({ typ: 'lagg-till' })}>
-      <Plus className="size-4 text-hjortron-ikon" aria-hidden />
+      <Plus className="size-4" aria-hidden />
       <span>
         Lägg till<span className="max-sm:sr-only"> utrustning</span>
       </span>

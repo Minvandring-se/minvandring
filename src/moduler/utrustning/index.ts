@@ -34,3 +34,7 @@ export { arKlader, egenskaperFor, visaEgenskaper } from './logik/produktegenskap
 // Används av jamfor.
 export { gArAttSoka, sokfilter } from './logik/katalogsokning'
 export { forvalFranProdukt } from './logik/produktsok'
+// Används av start.
+export { useGrunden } from './hookar/useGrunden'
+export { grundAdress, grundlage } from './logik/grunden'
+export type { Grunddel } from './logik/grunden'

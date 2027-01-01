@@ -1,34 +1,31 @@
-import { Plus } from 'lucide-react'
 import { Link } from 'react-router'
 import { Skelett } from '@/components/app/Laddar'
-import { useNyTur, delaUppTurer, kortNedrakning, lokaltDatum, type TurIListan } from '@/moduler/turer'
+import { delaUppTurer, kortNedrakning, lokaltDatum, type TurIListan } from '@/moduler/turer'
 import { cn } from '@/lib/utils'
 
 /**
  * Från vilken fönsterhöjd varje tur i listan visas, så att menyn ryms utan att rullas. Nästa tur kommer först, och
- * resten finns på Mina turer. Höjderna räknar med menyns fem rader.
+ * resten finns på Mina turer. Höjderna räknar med knappen Ny tur och menyns fem rader.
  */
 const FRAN_HOJD = [
   '',
-  'hidden [@media(min-height:660px)]:block',
-  'hidden [@media(min-height:720px)]:block',
-  'hidden [@media(min-height:800px)]:block',
-  'hidden [@media(min-height:870px)]:block',
+  'hidden [@media(min-height:680px)]:block',
+  'hidden [@media(min-height:740px)]:block',
+  'hidden [@media(min-height:830px)]:block',
+  'hidden [@media(min-height:900px)]:block',
 ]
 
 /**
- * Sidomenyns lista över kommande turer, med dagar kvar. Nästa tur har en rostfärgad prick, de andra en grön.
- * Turen man har öppen är markerad. Sist en länk för att skapa en ny tur. I låga fönster visas färre turer, och i de
+ * Sidomenyns lista över kommande turer, med dagar kvar. Nästa tur har en rostfärgad prick, de andra en blå.
+ * Turen man har öppen är markerad. Listan syns inte förrän det finns en tur. I låga fönster visas färre turer, och i de
  * lägsta ingen lista alls.
  */
 export function DinaTurer({ turer, oppenTurId }: { turer: TurIListan[] | null; oppenTurId: string | null }) {
-  const nyTur = useNyTur().lank()
   const idag = lokaltDatum()
   const { nasta, kommande } = delaUppTurer(turer ?? [], idag)
   const lista = [nasta, ...kommande].filter((t): t is TurIListan => t !== null).slice(0, FRAN_HOJD.length)
-  const radKlass =
-    'flex min-h-11 items-center gap-2.5 rounded-md px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
+  if (turer !== null && lista.length === 0) return null
   return (
     <nav aria-labelledby="dina-turer-rubrik" className="hidden space-y-1 [@media(min-height:510px)]:block">
       <h2 id="dina-turer-rubrik" className="px-3 pt-4 pb-1 font-sans text-xs font-semibold text-muted-foreground 3xl:text-[0.8125rem]">
@@ -65,12 +62,6 @@ export function DinaTurer({ turer, oppenTurId }: { turer: TurIListan[] | null; o
               </li>
             )
           })}
-          <li className="hidden [@media(min-height:600px)]:block">
-            <Link to={nyTur.to} state={nyTur.state} className={cn(radKlass, 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
-              <Plus className="size-4 shrink-0" aria-hidden />
-              Ny tur
-            </Link>
-          </li>
         </ul>
       )}
     </nav>

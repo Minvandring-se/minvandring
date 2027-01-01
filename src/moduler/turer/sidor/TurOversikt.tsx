@@ -150,7 +150,7 @@ export function TurOversikt() {
           </Link>
           <KopieraTur tur={tur} />
           {arAgare(minRoll) && (
-            <Button variant="ghost" className="text-destructive" onClick={radera}>
+            <Button variant="ta-bort" onClick={radera}>
               <Trash2 className="size-4" aria-hidden />
               Radera turen
             </Button>

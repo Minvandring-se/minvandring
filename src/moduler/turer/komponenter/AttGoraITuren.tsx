@@ -142,7 +142,7 @@ export function AttGoraITuren({
           <span className="text-sm text-muted-foreground">Förslag:</span>
           {forslag.map((f) => (
             <Button key={f} variant="outline" disabled={sparar} onClick={() => gor(() => laggTillUppgift(turId, { text: f, ansvarig: null, klart_till: null }, sist + 1))}>
-              <Plus className="size-4 text-hjortron-ikon" aria-hidden />
+              <Plus className="size-4" aria-hidden />
               {f}
             </Button>
           ))}

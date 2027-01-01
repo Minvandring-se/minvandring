@@ -183,7 +183,7 @@ function Mallvy({ mall, laddaOm }: { mall: Packmall; laddaOm: () => Promise<void
           className="@3xl:order-1"
           atgard={
             <Button onClick={() => setPanel(true)}>
-              <Plus className="size-4 text-hjortron-ikon" aria-hidden />
+              <Plus className="size-4" aria-hidden />
               Lägg till utrustning
             </Button>
           }

@@ -209,7 +209,7 @@ export function LaggTillHelaTuren({
           )}
           <div className="flex flex-wrap gap-2">
             <Button type="submit" form={`${id}-formular`} disabled={sparar}>
-              {!sparar && <Plus className="size-4 text-hjortron-ikon" strokeWidth={2.5} aria-hidden />}
+              {!sparar && <Plus className="size-4" strokeWidth={2.5} aria-hidden />}
               {sparar ? 'Sparar …' : 'Lägg till'}
             </Button>
             <Button type="button" variant="outline" onClick={onStang}>
@@ -262,7 +262,7 @@ export function LaggTillHelaTuren({
             <div role="group" aria-label="Vanligt" className="flex flex-wrap gap-2 pt-1">
               {SNABBVAL.map((s) => (
                 <Button key={s.namn} type="button" variant="outline" className="rounded-full! px-3.5" onClick={() => valjSnabb(s)}>
-                  <Plus className="-mr-1 size-4 text-hjortron-ikon" strokeWidth={2.5} aria-hidden />
+                  <Plus className="-mr-1 size-4" strokeWidth={2.5} aria-hidden />
                   {s.namn}
                 </Button>
               ))}

@@ -656,7 +656,7 @@ function Status({ onStang, children }: { onStang: () => void; children: ReactNod
   )
 }
 
-/** Den mörkgröna raden när något är markerat, så att den syns tydligt mot listan i både ljust och mörkt läge. */
+/** Den mörkblå raden när något är markerat, så att den syns tydligt mot listan i både ljust och mörkt läge. */
 const valRad = fastRad.replace('border border-border bg-card', 'border border-yta-stark-linje bg-yta-stark text-yta-stark-foreground').replace('shadow-soft', 'shadow-[var(--shadow-lyft)]')
 
 /**
@@ -886,7 +886,7 @@ function Atgardsknappar({
     )
   return (
     <Button aria-haspopup="dialog" onClick={onLaggTill} className="w-full sm:w-auto">
-      <Plus className="size-4 shrink-0 text-hjortron-ikon" aria-hidden />
+      <Plus className="size-4 shrink-0" aria-hidden />
       Lägg till utrustning
     </Button>
   )

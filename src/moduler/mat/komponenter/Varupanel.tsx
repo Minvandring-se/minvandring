@@ -85,7 +85,7 @@ export function Varupanel({
             {sparar ? 'Sparar …' : 'Spara'}
           </Button>
           {onTaBort && (
-            <Button variant="outline" disabled={sparar} onClick={() => gor(onTaBort)} className="ml-auto text-destructive">
+            <Button variant="ta-bort" disabled={sparar} onClick={() => gor(onTaBort)} className="ml-auto">
               Ta bort varan
             </Button>
           )}

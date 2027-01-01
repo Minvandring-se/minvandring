@@ -1,404 +1,294 @@
-import { ArrowRight, Check, Copy, Plus, Share2 } from 'lucide-react'
-import { useId, useState, type ReactNode } from 'react'
-import { Link } from 'react-router'
-import { Laddfel } from '@/components/app/Laddfel'
+import { Plus } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router'
 import { DetaljLank } from '@/components/app/DetaljLank'
+import { Laddfel } from '@/components/app/Laddfel'
 import { Skelett } from '@/components/app/Laddar'
-import { efteratAdress, EfterTurenKort, NastaTurKort, useNyTur } from '@/moduler/turer'
-import { Ikon, type IkonNamn } from '@/components/ikoner/Ikon'
+import { Ikon } from '@/components/ikoner/Ikon'
+import { Band, Bandrubrik, BANDLUFT } from '@/components/ui/band'
 import { Button } from '@/components/ui/button'
-import { KommerSnartEtikett } from '@/components/ui/kommerSnart'
 import { knappStil, textlankStil } from '@/components/ui/knappStil'
+import { SokFalt } from '@/components/ui/sokfalt'
 import { Hojdkurvor } from '@/components/ui/sokruta'
+import { Landskapsbild } from '@/moduler/start/komponenter/Landskapsbild'
+import { Rostruta } from '@/moduler/start/komponenter/Rostruta'
+import { SokTillNyTur } from '@/moduler/start/komponenter/SokTillNyTur'
 import type { HemTur } from '@/moduler/start/hookar/useHem'
-import { bandNedrakning, datumrubrik, fornamn, type Attgora } from '@/moduler/start/logik/hem'
-import { tipsadress } from '@/moduler/mat'
-import { vanlankAdress, type Vanlank } from '@/moduler/vanner'
+import { fornamn, hemruta } from '@/moduler/start/logik/hem'
+import { efteratAdress, EfterTurenKort, Ledkurva, tillPlats, turdelAdress, useNyTur, type Ledforslag } from '@/moduler/turer'
+import { grundAdress, type Grunddel } from '@/moduler/utrustning'
+import { initialer, uppraknade } from '@/lib/texter'
 import { cn } from '@/lib/utils'
 
-const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
-const kort = 'rounded-[1.375rem] border border-border bg-card p-5 sm:p-6'
-const lankKlass = cn(textlankStil, 'text-sm')
+const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring'
 
-export interface Inspiration {
-  lardom: { text: string } | null
-  recept: { id: string; namn: string } | null
-  tips: { nyckel: string; rubrik: string; etikett: string } | null
-}
+type Grunden = readonly (Grunddel & { finns: boolean })[]
 
 /**
- * Sidan Hem: välkomstbandet (sidans enda mörkgröna yta), nästa tur, Att göra, inspirationen, Lägg till vänner, Hitta
- * din nästa vandring och genvägar. Utan turer visas en guide i tre steg i stället för nästa tur och Att göra. Allt
- * kommer in som props, så att sidan går att rita utan databas.
+ * Sidan Hem, byggd av band: fotot med hälsningen och den rostfärgade rutan (nästa tur, eller Ny tur när ingen finns),
+ * Hitta din nästa vandring, Fyll på ditt förråd, Veckans recept och Vem går du med. Allt kommer in som props, så att
+ * sidan går att rita utan databas. Att göra inför turen står i turens översikt, inte här.
  */
 export function HemVy({
   namn,
   idag,
   turer,
   nasta,
-  attgora,
-  inspiration,
-  vanlank,
+  senast = null,
+  led,
+  recept,
+  grunden,
+  vanner,
   efterTuren = null,
 }: {
   namn: string
   idag: string
   turer: HemTur[] | null | 'fel'
   nasta: HemTur | null
-  attgora: Attgora[] | null | 'fel'
-  inspiration: Inspiration
-  /** Ens vänlänk, eller null medan den hämtas eller om den inte gick att hämta. Då visas bara länken till Vänner. */
-  vanlank: Vanlank | null
+  /** Turen som tog slut senast. */
+  senast?: HemTur | null
+  /** Veckans led. */
+  led: Ledforslag | null
+  /** Veckans recept, med bilden utan botten när den finns. */
+  recept: { id: string; namn: string; bild: string | null } | null
+  grunden: Grunden | null | 'fel'
+  /** Vännernas namn. Tom medan de hämtas. */
+  vanner: readonly string[]
   /** Turen som nyss tog slut, när man inte har svarat på de tre frågorna. */
   efterTuren?: { id: string; namn: string; inteNu: () => void } | null
 }) {
   const utanTurer = Array.isArray(turer) && turer.length === 0
   return (
-    <div className="space-y-6">
-      <Valkomstband namn={namn} idag={idag} nasta={nasta} />
-
+    <div data-hel-bredd>
+      <Topp namn={namn} idag={idag} turer={turer} nasta={nasta} senast={senast} />
       {efterTuren && (
-        <EfterTurenKort
-          namn={efterTuren.namn}
-          onInteNu={efterTuren.inteNu}
-          knapp={
-            <Link to={efteratAdress(efterTuren.id)} className={knappStil()}>
-              Svara på frågorna
-            </Link>
-          }
-        />
+        <Band className="pt-0 lg:pt-0">
+          <EfterTurenKort
+            namn={efterTuren.namn}
+            onInteNu={efterTuren.inteNu}
+            knapp={
+              <Link to={efteratAdress(efterTuren.id)} className={knappStil()}>
+                Svara på frågorna
+              </Link>
+            }
+          />
+        </Band>
       )}
-
-      {/* I samma form som korten som kommer, så att det längre ner inte knuffas ner när turerna är hämtade. */}
-      {turer === null && (
-        <>
-          <Skelett className="h-64 rounded-[1.375rem]" />
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-            <Skelett className="h-72 rounded-[1.375rem]" />
-            <Skelett className="h-72 rounded-[1.375rem]" />
-          </div>
-        </>
-      )}
-      {turer === 'fel' && <Laddfel vad="dina turer" onForsokIgen={() => window.location.reload()} />}
-      {utanTurer && <KomIgang />}
-      {nasta && <NastaTurKort tur={nasta} idag={idag} />}
-
-      {turer !== null && (nasta || harInspiration(inspiration)) && (
-        // Bredvid varandra på dator när båda finns, annars får den som finns hela bredden.
-        // items-start: korten får sin egen höjd, så att ett kort med en rad inte får en stor tom yta.
-        <div className={cn('grid items-start gap-6', nasta && harInspiration(inspiration) && 'lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]')}>
-          {nasta && <AttGora tur={nasta} rader={attgora} />}
-          {harInspiration(inspiration) && <InspirationKort inspiration={inspiration} />}
-        </div>
-      )}
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <LaggTillVanner vanlank={vanlank} />
-        <HittaVandring />
-      </div>
-
-      <Genvagar />
+      <Hitta rubrik={utanTurer ? 'Hitta en led' : 'Hitta din nästa vandring'} led={led} />
+      {grunden !== 'fel' && <Forrad grunden={grunden} />}
+      {recept && <VeckansRecept recept={recept} />}
+      <Vanner namn={namn} vanner={vanner} />
     </div>
   )
 }
 
-const harInspiration = (i: Inspiration) => !!(i.lardom || i.recept || i.tips)
-
-/** Välkomstbandet: datum, hälsningen, Ny tur och Lägg till vänner, och nedräkningen till nästa tur när det finns en. */
-function Valkomstband({ namn, idag, nasta }: { namn: string; idag: string; nasta: HemTur | null }) {
+/** Fotot som tonar ut i sidan, med hälsningen och den rostfärgade rutan. Snö i ljust läge och norrsken i mörkt. */
+function Topp({ namn, idag, turer, nasta, senast }: { namn: string; idag: string; turer: HemTur[] | null | 'fel'; nasta: HemTur | null; senast: HemTur | null }) {
   const nyTur = useNyTur().lank()
-  const nedrakning = nasta ? bandNedrakning(nasta, idag) : null
   const hej = fornamn(namn)
+  const ruta = hemruta(nasta, senast, idag)
+  const foto = 'absolute inset-0 size-full object-cover'
   return (
-    <section aria-labelledby="hem-rubrik" className="@container relative overflow-hidden rounded-[1.375rem] bg-yta-stark text-yta-stark-foreground">
-      <Hojdkurvor variant="band" />
-      {/* Nedräkningen står bredvid först när bandet är brett nog, så att hälsningen och knapparna aldrig bryts under den. */}
-      <div className="relative flex flex-col gap-6 px-5 py-6 sm:px-8 sm:py-8 @3xl:flex-row @3xl:items-end @3xl:justify-between">
-        <div className="space-y-3 @3xl:shrink-0">
-          <p className="text-sm text-yta-stark-muted">{datumrubrik(idag)}</p>
-          <div className="space-y-1">
-            <h1 id="hem-rubrik" className="text-[2rem] leading-tight text-yta-stark-foreground lg:text-[2.75rem]">
-              {hej ? `Hej ${hej}!` : 'Hej!'}
-            </h1>
-            <p className="text-yta-stark-muted lg:text-lg">Planera ditt nästa äventyr.</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3 pt-1">
-            {/* Ny tur är bandets huvudknapp: större än Lägg till vänner. */}
-            <Link to={nyTur.to} state={nyTur.state} className={cn(knappStil({ variant: 'hjortron', size: 'lg' }), 'h-14 px-7 text-lg shadow-soft')}>
-              <Plus className="size-5" aria-hidden strokeWidth={2.5} />
-              Ny tur
-            </Link>
-            <Link to="/vanner" className={knappStil({ variant: 'kant-stark' })}>
-              Lägg till vänner
-            </Link>
-          </div>
+    <section data-toppfoto aria-labelledby="hem-rubrik" className={cn('relative isolate pt-[4.875rem] pb-11 lg:pt-10 lg:pb-16', BANDLUFT)}>
+      <div aria-hidden className="absolute inset-x-0 top-0 -z-10 h-75 mask-[linear-gradient(#000_38%,transparent_82%)] lg:h-82">
+        {/* Bilden för det andra läget är dold och hämtas aldrig (lazy). */}
+        <picture className="mork:hidden">
+          <source media="(min-width: 64rem)" srcSet="/hero/7-vinterfjall-bred-1280.webp 1280w, /hero/7-vinterfjall-bred-1920.webp 1920w, /hero/7-vinterfjall-bred-2560.webp 2560w" sizes="100vw" />
+          <img src="/hero/7-vinterfjall-mobil-900.webp" alt="" loading="lazy" decoding="async" className={cn(foto, 'object-[50%_58%] lg:object-[50%_0%]')} />
+        </picture>
+        <picture className="hidden mork:block">
+          <source media="(min-width: 64rem)" srcSet="/hero/5-norrsken-1280.webp 1280w, /hero/5-norrsken-1920.webp 1920w, /hero/5-norrsken-2560.webp 2560w" sizes="100vw" />
+          <img src="/hero/5-norrsken-mobil-900.webp" alt="" loading="lazy" decoding="async" className={cn(foto, 'object-[45%_50%] brightness-[0.66] lg:object-[50%_62%]')} />
+        </picture>
+        <span className="absolute inset-0 bg-linear-to-b from-background/50 to-background/10 to-70% mork:hidden" />
+      </div>
+      <div className="mx-auto w-full max-w-[75rem]">
+        <h1 id="hem-rubrik" className="text-[2.875rem] leading-none tracking-[-0.035em] break-words lg:pr-36 lg:text-7xl">
+          {hej ? `Hej ${hej}!` : 'Hej!'}
+        </h1>
+        <div className="mt-8.5 lg:mt-11">
+          {turer === null && <Skelett className="h-30 rounded-[1.375rem] lg:h-41" />}
+          {turer === 'fel' && (
+            <div className="rounded-[1.375rem] bg-background p-5">
+              <Laddfel vad="dina turer" onForsokIgen={() => window.location.reload()} />
+            </div>
+          )}
+          {Array.isArray(turer) &&
+            (ruta.till === 'turen' && nasta ? (
+              <Rostruta rad={ruta.rad} stort={ruta.stort} ikon="pil" to={turdelAdress(nasta.id, 'oversikt')} />
+            ) : (
+              <Rostruta rad={ruta.rad} stort={ruta.stort} ikon="plus" to={nyTur.to} state={nyTur.state} />
+            ))}
         </div>
-        {nasta && nedrakning && (
-          <div className="min-w-0 @3xl:max-w-sm @3xl:text-right">
-            <p className="text-sm text-yta-stark-muted">Nästa tur</p>
-            <p className="font-heading text-xl leading-snug font-semibold break-words text-yta-stark-foreground lg:text-2xl">{nasta.namn}</p>
-            <p className="mt-1 font-heading text-[3rem] leading-[1.2] font-semibold text-hjortron tabular-nums lg:text-[4.5rem]">{nedrakning.varde}</p>
-            <p className="mt-1 text-sm text-yta-stark-muted">{nedrakning.text}</p>
-          </div>
-        )}
       </div>
     </section>
   )
 }
 
-const ATTGORA_IKON: Record<Attgora['nyckel'], IkonNamn> = { uppgifter: 'deltagare', maltider: 'matpase', gemensamt: 'mitt-forrad', packat: 'packlistor' }
-
-/** Att göra inför nästa tur: högst fyra rader som länkar dit det görs. */
-function AttGora({ tur, rader }: { tur: HemTur; rader: Attgora[] | null | 'fel' }) {
+/** Sökningen, fotona till de tre landskapen och veckans led. Det man väljer i sökningen öppnar Ny tur med det ifyllt. */
+function Hitta({ rubrik, led }: { rubrik: string; led: Ledforslag | null }) {
+  const nyTur = useNyTur()
+  const ledlank = led && nyTur.lankTill(tillPlats(led))
   return (
-    <section aria-labelledby="att-gora" className={cn(kort, 'space-y-3')}>
-      <h2 id="att-gora" className="text-xl">
-        Att göra
-      </h2>
-      {rader === null && (
-        <div className="space-y-2" aria-hidden>
-          <Skelett className="h-14 rounded-lg" />
-          <Skelett className="h-14 rounded-lg" />
+    <Band tonad rubrikId="hitta">
+      <div className="space-y-5.5">
+        <div className="grid gap-5 lg:grid-cols-2 lg:items-end lg:gap-10">
+          <Bandrubrik id="hitta">{rubrik}</Bandrubrik>
+          <SokTillNyTur />
         </div>
-      )}
-      {rader === 'fel' && <p className="text-sm text-destructive">Det gick inte att räkna ut vad som är kvar. Ladda om sidan.</p>}
-      {Array.isArray(rader) && rader.length === 0 && (
-        <p className="flex items-center gap-2 text-muted-foreground">
-          <Check className="size-5 shrink-0 text-primary" aria-hidden />
-          Allt ser klart ut inför {tur.namn}.
-        </p>
-      )}
-      {Array.isArray(rader) && rader.length > 0 && (
-        <ul className="space-y-2">
-          {rader.map((r) => (
-            <li key={r.nyckel}>
-              <Link to={r.till} className={cn('lyft flex min-h-14 items-center gap-3 rounded-lg bg-primary-soft px-3 py-2.5 hover:bg-muted', fokus)}>
-                <Ikon namn={ATTGORA_IKON[r.nyckel]} storlek={28} className="text-primary" />
-                <span className="min-w-0 flex-1">
-                  <span className="block font-semibold">{r.text}</span>
-                  <span className="block text-sm text-muted-foreground">{r.under}</span>
-                </span>
-                <ArrowRight className="size-4 shrink-0 text-primary" aria-hidden />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  )
-}
-
-/** Inspiration: den senaste egna lärdomen, veckans recept och ett tips för årstiden. Delar utan data visas inte. */
-function InspirationKort({ inspiration }: { inspiration: Inspiration }) {
-  const { lardom, recept, tips } = inspiration
-  return (
-    <section aria-labelledby="inspiration" className={cn(kort, 'space-y-4')}>
-      <h2 id="inspiration" className="text-xl">
-        Inspiration
-      </h2>
-      <ul className="space-y-4">
-        {lardom && (
-          <Inspirationsrad ikon="dagbok" etikett="Kom ihåg från förra turen">
-            <p className="font-medium break-words">”{lardom.text}”</p>
-            <Link to="/kom-ihag" className={lankKlass}>
-              Alla lärdomar
-            </Link>
-          </Inspirationsrad>
+        <div className="-mx-4 grid grid-cols-2 gap-1 sm:-mx-6 lg:mx-0 lg:grid-cols-[1.5fr_1fr] lg:grid-rows-[13.125rem_13.125rem] lg:gap-4">
+          <Landskapsbild stor landskap="fjall" namn="Fjäll" text="Kungsleden, Padjelantaleden och fler" className="col-span-2 h-54 lg:col-span-1 lg:row-span-2 lg:h-auto" />
+          <Landskapsbild landskap="kust" namn="Kust" text="Kullaleden och fler" className="h-39 lg:h-auto" />
+          <Landskapsbild landskap="skog" namn="Skog" text="Gotaleden och fler" className="h-39 lg:h-auto" />
+        </div>
+        {led && ledlank && (
+          <Link to={ledlank.to} state={ledlank.state} className={cn('group mt-7 grid gap-3 rounded-sm lg:mt-10 lg:grid-cols-[1fr_1.1fr] lg:items-end lg:gap-12', fokus)}>
+            <span className="block min-w-0">
+              <span className="block text-muted-foreground">Veckans led</span>
+              <span className="mt-0.5 block text-[1.75rem] leading-[1.08] font-bold tracking-[-0.028em] break-words group-hover:underline group-hover:underline-offset-4 lg:text-4xl">{led.led}</span>
+              <span className="mt-1.5 block">
+                <b>{led.km} km.</b> <span className="text-muted-foreground">{led.vag}</span>
+              </span>
+            </span>
+            <Ledkurva led={led.led} max={led.hogst ?? 1} className="h-18 lg:h-24" />
+          </Link>
         )}
-        {recept && (
-          <Inspirationsrad ikon="middag" etikett="Veckans recept">
-            <p className="font-medium break-words">{recept.namn}</p>
-            <DetaljLank param="recept" varde={recept.id} className={lankKlass}>
-              Visa receptet
-            </DetaljLank>
-          </Inspirationsrad>
-        )}
-        {tips && (
-          <Inspirationsrad ikon="kok" etikett={tips.etikett}>
-            <p className="font-medium break-words">{tips.rubrik}</p>
-            <Link to={tipsadress(tips.nyckel)} className={lankKlass}>
-              Läs tipset
-            </Link>
-          </Inspirationsrad>
-        )}
-      </ul>
-    </section>
-  )
-}
-
-function Inspirationsrad({ ikon, etikett, children }: { ikon: IkonNamn; etikett: string; children: ReactNode }) {
-  return (
-    <li className="flex gap-3">
-      <Ikon namn={ikon} storlek={28} className="text-primary" />
-      <div className="min-w-0 flex-1">
-        <p className="text-xs font-semibold text-muted-foreground">{etikett}</p>
-        {children}
       </div>
-    </li>
+    </Band>
   )
 }
 
-/**
- * Lägg till vänner: din vänlänk att kopiera eller dela, och en länk till sidan Vänner, där man också kan skicka en
- * förfrågan till en mejladress. Till en tur bjuder man in inne i turen.
- */
-function LaggTillVanner({ vanlank }: { vanlank: Vanlank | null }) {
-  const id = useId()
-  const [status, setStatus] = useState('')
-  const kanDela = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
-  const adress = vanlank ? vanlankAdress(vanlank.kod) : null
+/** De sex sakerna i grunden: fylld cirkel när den finns i förrådet, streckad med plus när den är kvar. */
+function Forrad({ grunden }: { grunden: Grunden | null }) {
+  const navigate = useNavigate()
+  const [sok, setSok] = useState('')
+  const klara = grunden?.filter((g) => g.finns).length ?? 0
+  const kvar = grunden?.find((g) => !g.finns)
+  const text =
+    klara === 0
+      ? 'Lägg in det du har hemma. Då går det snabbt att packa din första tur.'
+      : grunden && !kvar
+        ? 'Hela grunden är klar. Ju mer du har här, desto snabbare packar du nästa tur.'
+        : `${klara} av 6 i grunden är klara. Ju mer du har här, desto snabbare packar du nästa tur.`
 
-  async function kopiera() {
-    if (!adress) return
-    try {
-      await navigator.clipboard.writeText(adress)
-      setStatus('Länken är kopierad.')
-    } catch {
-      setStatus('Det gick inte att kopiera. Öppna Vänner och kopiera länken där.')
-    }
+  function skicka(e: FormEvent) {
+    e.preventDefault()
+    if (kvar && sok.trim()) void navigate(grundAdress(kvar, sok))
   }
 
-  return (
-    <section aria-labelledby={`${id}-rubrik`} className={cn(kort, 'space-y-4')}>
-      <div className="flex items-center gap-3">
-        <Ikon namn="inbjudan" storlek={28} className="text-primary" />
-        <h2 id={`${id}-rubrik`} className="text-xl">
-          Lägg till vänner
-        </h2>
-      </div>
-      <p className="max-w-prose text-muted-foreground">
-        Skicka din vänlänk till dem du vandrar med. Den som öppnar den och trycker Bli vänner blir din vän direkt.
-      </p>
-      {adress && (
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" onClick={() => void kopiera()}>
-            <Copy className="size-4" aria-hidden />
-            Kopiera min vänlänk
-          </Button>
-          {kanDela && (
-            <Button
-              variant="outline"
-              onClick={() =>
-                void navigator
-                  .share({ title: 'MinVandring', text: 'Bli min vän på MinVandring, så kan vi planera vandringar ihop.', url: adress })
-                  .catch(() => undefined)
-              }
-            >
-              <Share2 className="size-4" aria-hidden />
-              Dela
-            </Button>
-          )}
-        </div>
-      )}
-      <p role="status" className="text-sm font-medium text-primary empty:hidden">
-        {status}
-      </p>
-      <Link to="/vanner" className={lankKlass}>
-        Till Vänner
-        <ArrowRight className="size-4" aria-hidden />
-      </Link>
-    </section>
+  const lank = (
+    <Link to="/forrad" className={textlankStil}>
+      Öppna förrådet
+    </Link>
   )
-}
-
-/** Den planerade kartan, med etiketten Kommer snart och en länk till sidan som beskriver den. */
-function HittaVandring() {
   return (
-    <section aria-labelledby="hitta-vandring" className={cn(kort, 'space-y-3')}>
-      <div className="flex items-start justify-between gap-3">
-        <Ikon namn="fjall" storlek={28} className="text-primary" />
-        <KommerSnartEtikett />
+    <Band rubrikId="fyll-pa">
+      <div className="flex items-end justify-between gap-6">
+        <Bandrubrik id="fyll-pa" text={grunden ? text : 'Hämtar ditt förråd …'}>
+          Fyll på ditt förråd
+        </Bandrubrik>
+        <span className="shrink-0 max-lg:hidden">{lank}</span>
       </div>
-      <h2 id="hitta-vandring" className="text-xl">
-        Hitta din nästa vandring
-      </h2>
-      <p className="max-w-prose text-muted-foreground">Leder, stugor och etapper på en karta över Sverige, så att ni kan välja tur och lägga in den direkt.</p>
-      <Link to="/hitta-vandring" className={lankKlass}>
-        Läs mer om kartan
-        <ArrowRight className="size-4" aria-hidden />
-      </Link>
-    </section>
-  )
-}
-
-const GENVAGAR: readonly { namn: string; till: string; ikon: IkonNamn }[] = [
-  { namn: 'Matplanering', till: '/matplanering', ikon: 'matplanering' },
-  { namn: 'Mitt förråd', till: '/forrad', ikon: 'mitt-forrad' },
-  // Mjukt bindestreck, så att ordet bryts som Utrustnings- / katalog i 390 px och inte mitt i ett led.
-  { namn: 'Utrustnings­katalog', till: '/utrustning', ikon: 'utrustningskatalog' },
-  { namn: 'Skafferi', till: '/matplanering/skafferi', ikon: 'skafferi' },
-]
-
-/** Genvägar: fyra i rad på dator och två i rad i mobil, med ikonerna i 36 px. */
-function Genvagar() {
-  return (
-    <section aria-labelledby="genvagar" className="space-y-3">
-      <h2 id="genvagar" className="text-xl">
-        Genvägar
-      </h2>
-      <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {GENVAGAR.map((g) => (
-          <li key={g.till}>
-            <Link to={g.till} className={cn('lyft flex h-full min-h-24 flex-col justify-between gap-3 rounded-lg border border-border bg-card p-4', fokus)}>
-              <Ikon namn={g.ikon} storlek={36} className="text-primary" />
-              <span className="font-semibold break-words">{g.namn}</span>
-            </Link>
-          </li>
-        ))}
+      <ul className="mt-6.5 grid grid-cols-3 gap-x-2.5 gap-y-5.5 lg:mt-9 lg:grid-cols-6">
+        {grunden
+          ? grunden.map((g) => (
+              <li key={g.nyckel}>
+                <Link to={g.finns ? '/forrad' : grundAdress(g)} aria-label={`${g.namn}, ${g.finns ? 'finns i förrådet' : 'lägg till'}`} className={cn('group flex flex-col items-center gap-2 rounded-md text-center', fokus)}>
+                  <span
+                    className={cn(
+                      'relative flex size-22 items-center justify-center rounded-full transition-colors lg:size-28',
+                      g.finns ? 'bg-primary-soft text-primary' : 'border-3 border-dashed border-accent text-accent group-hover:bg-accent-soft',
+                    )}
+                  >
+                    <Ikon namn={g.ikon} storlek={48} className="lg:size-14" />
+                    {!g.finns && (
+                      <span className="absolute -right-1 -bottom-1 flex size-8 items-center justify-center rounded-full bg-accent text-background">
+                        <Plus className="size-4.5" strokeWidth={3} aria-hidden />
+                      </span>
+                    )}
+                  </span>
+                  <span className={cn(!g.finns && 'font-bold')}>{g.namn}</span>
+                </Link>
+              </li>
+            ))
+          : Array.from({ length: 6 }, (_, i) => (
+              <li key={i} className="flex flex-col items-center gap-2">
+                <Skelett className="size-22 rounded-full lg:size-28" />
+                <Skelett className="h-6 w-16" />
+              </li>
+            ))}
       </ul>
-    </section>
+      {kvar && (
+        <form onSubmit={skicka} role="search" className="mt-8 grid gap-3.5 lg:mt-11 lg:grid-cols-[1fr_1.2fr] lg:items-center lg:gap-10">
+          <p className="text-[1.5625rem] leading-[1.12] font-bold tracking-[-0.02em] lg:text-3xl">{kvar.fraga}</p>
+          <div className="flex gap-2">
+            <SokFalt etikett={`${kvar.fraga} Sök märke eller modell`} doldEtikett varde={sok} onAndra={setSok} placeholder="Sök märke eller modell" className="min-w-0 flex-1" />
+            {sok.trim() && (
+              <Button type="submit" className="h-14">
+                Sök
+              </Button>
+            )}
+          </div>
+        </form>
+      )}
+      <p className="mt-4 lg:hidden">{lank}</p>
+    </Band>
   )
 }
 
-/** För den som inte har några turer än: tre steg, med en knapp i varje. */
-function KomIgang() {
-  const nyTur = useNyTur().lank()
-  const steg: readonly { rubrik: string; text: string; knapp: ReactNode }[] = [
-    {
-      rubrik: 'Skapa en tur',
-      text: 'Ge turen ett namn. Datum, plats och dagar kan ni fylla i sedan.',
-      knapp: (
-        <Link to={nyTur.to} state={nyTur.state} className={knappStil()}>
-          Skapa en tur
-        </Link>
-      ),
-    },
-    {
-      rubrik: 'Lägg till vänner',
-      text: 'Skicka din vänlänk till dem du vandrar med. Till en tur bjuder du in från turens sida.',
-      knapp: (
-        <Link to="/vanner" className={knappStil({ variant: 'outline' })}>
-          Till Vänner
-        </Link>
-      ),
-    },
-    {
-      rubrik: 'Packa och planera maten',
-      text: 'Lägg in din utrustning i förrådet och planera maten dag för dag.',
-      knapp: (
-        <Link to="/forrad" className={knappStil({ variant: 'outline' })}>
-          Till Mitt förråd
-        </Link>
-      ),
-    },
-  ]
+/** Veckans recept: maten direkt på bandet, utan ram. Receptet öppnas där man står. */
+function VeckansRecept({ recept }: { recept: { id: string; namn: string; bild: string | null } }) {
   return (
-    <section aria-labelledby="kom-igang" className={cn(kort, 'space-y-4')}>
-      <h2 id="kom-igang" className="text-xl">
-        Kom igång
-      </h2>
-      <ol className="grid gap-4 md:grid-cols-3">
-        {steg.map((s, i) => (
-          <li key={s.rubrik} className="flex flex-col gap-3 rounded-lg bg-primary-soft p-4">
-            <span aria-hidden className="flex size-8 items-center justify-center rounded-full bg-primary font-semibold text-primary-foreground">
-              {i + 1}
+    <Band tonad>
+      <DetaljLank param="recept" varde={recept.id} className={cn('group flex items-center gap-4.5 rounded-sm lg:gap-14', fokus)}>
+        {recept.bild && <img src={recept.bild} alt="" width={720} height={370} loading="lazy" decoding="async" className="h-auto max-h-24 w-36 shrink-0 object-contain lg:max-h-56 lg:w-82" />}
+        <span className="min-w-0">
+          <span className="block text-muted-foreground">Veckans recept</span>
+          <span className="mt-1 block text-[1.5625rem] leading-[1.06] font-bold tracking-[-0.03em] break-words hyphens-auto group-hover:underline group-hover:underline-offset-4 lg:text-[2.875rem]">{recept.namn}</span>
+        </span>
+      </DetaljLank>
+    </Band>
+  )
+}
+
+const PLATSER = 4
+
+/** Du och dina vänner som cirklar som ligger över varandra, med streckade cirklar för dem som kan komma med. */
+function Vanner({ namn, vanner }: { namn: string; vanner: readonly string[] }) {
+  // Minst en plats är alltid ledig.
+  const med = vanner.slice(0, PLATSER - 2)
+  const cirkel = 'flex size-17 items-center justify-center rounded-full text-[1.625rem] font-bold shadow-[0_0_0_5px_var(--color-background)] lg:size-23 lg:text-[2.125rem]'
+  return (
+    <Band rubrikId="vem-gar-du-med" className="relative isolate">
+      <Hojdkurvor
+        variant="band"
+        sken={false}
+        linje="stroke-primary opacity-20"
+        className="-z-10 mask-[linear-gradient(transparent,#000_30%,#000_60%,transparent)] lg:left-auto lg:w-205"
+      />
+      <div className="flex flex-col-reverse gap-5.5 py-4 lg:flex-row lg:items-center lg:justify-between lg:gap-12 lg:py-9">
+        <div className="space-y-5 lg:space-y-6">
+          <h2 id="vem-gar-du-med" className="text-[2.375rem] leading-none tracking-[-0.035em] lg:text-[3.25rem]">
+            Vem går du med?
+          </h2>
+          <Link to="/vanner" className={cn(knappStil({ size: 'lg' }))}>
+            Bjud in en vän
+          </Link>
+        </div>
+        <Link to="/vanner" aria-label={med.length ? `Du, ${uppraknade(med)}. Lägg till fler vänner` : 'Lägg till vänner'} className={cn('flex w-max -space-x-3 rounded-full lg:-space-x-4', fokus)}>
+          <span className={cn(cirkel, 'bg-primary text-primary-foreground')}>{initialer(fornamn(namn))}</span>
+          {med.map((v, i) => (
+            <span key={`${v}${i}`} className={cn(cirkel, 'bg-primary-soft text-primary')}>
+              {initialer(fornamn(v))}
             </span>
-            <h3 className="font-sans text-base font-semibold">{s.rubrik}</h3>
-            <p className="flex-1 text-sm text-muted-foreground">{s.text}</p>
-            <div>{s.knapp}</div>
-          </li>
-        ))}
-      </ol>
-    </section>
+          ))}
+          {Array.from({ length: PLATSER - 1 - med.length }, (_, i) => (
+            <span key={i} className={cn(cirkel, 'border-3 border-dashed border-accent bg-background text-accent')}>
+              {i === 0 && <Plus className="size-6 lg:size-7.5" strokeWidth={2.6} aria-hidden />}
+            </span>
+          ))}
+        </Link>
+      </div>
+    </Band>
   )
 }

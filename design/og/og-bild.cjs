@@ -1,4 +1,4 @@
-// Gör delningsbilden public/og-bild.jpg (1200 x 630): logotypen och "Planera. Packa. Upplev." på mörkgrön bakgrund.
+// Gör delningsbilden public/og-bild.jpg (1200 x 630): logotypen och "Planera. Packa. Upplev." på mörkblå bakgrund.
 // Kräver sharp och puppeteer-core, som inte är beroenden i projektet, och att utvecklingsservern körs:
 //   npm install --no-save sharp puppeteer-core
 //   npm run dev
@@ -15,15 +15,15 @@ const html = `<!doctype html>
 <html lang="sv">
   <style>
     @font-face {
-      font-family: 'Fraunces Variable';
-      font-weight: 100 900;
-      src: url('/node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2') format('woff2-variations');
+      font-family: 'Familjen Grotesk Variable';
+      font-weight: 400 700;
+      src: url('/node_modules/@fontsource-variable/familjen-grotesk/files/familjen-grotesk-latin-wght-normal.woff2') format('woff2-variations');
     }
     * { margin: 0; box-sizing: border-box; }
-    body { width: 1200px; height: 630px; overflow: hidden; background: #1f3d2e; color: #f7f4ec; }
+    body { width: 1200px; height: 630px; overflow: hidden; background: #14212b; color: #eaf1f5; }
     main { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
     img { width: 620px; height: auto; }
-    h1 { margin-top: 44px; font-family: 'Fraunces Variable', serif; font-size: 76px; line-height: 1.05; font-weight: 600; letter-spacing: -0.01em; }
+    h1 { margin-top: 44px; font-family: 'Familjen Grotesk Variable', sans-serif; font-size: 76px; line-height: 1.05; font-weight: 700; letter-spacing: -0.035em; }
   </style>
   <main>
     <img src="/brand/minvandring-logotyp-mork.svg" alt="" />

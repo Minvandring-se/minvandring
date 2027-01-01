@@ -49,7 +49,7 @@ export function Recept() {
           Array.isArray(recept) &&
           recept.length > 0 && (
             <Button onClick={() => setVy({ typ: 'ny' })}>
-              <Plus className="size-4 text-hjortron-ikon" aria-hidden />
+              <Plus className="size-4" aria-hidden />
               Nytt recept
             </Button>
           )
@@ -69,7 +69,7 @@ export function Recept() {
             text="Skapa ett recept här. Du kan också spara en egen rätt från en tur: tryck på Lägg till i en måltid, sedan på pennan vid en av turens egna rätter och på Spara som recept."
             knapp={
               <Button onClick={() => setVy({ typ: 'ny' })}>
-                <Plus className="size-4 text-hjortron-ikon" aria-hidden />
+                <Plus className="size-4" aria-hidden />
                 Nytt recept
               </Button>
             }

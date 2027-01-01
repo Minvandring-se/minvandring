@@ -146,7 +146,7 @@ export function Dagvy({
       rubrik={
         <div>
           {/* Ett symmetriskt huvud: föregående dag till vänster, nästa till höger och rubriken i mitten. Vanliga dagar har
-              årstidsbilden över hela bandet med en mörkgrön ton över, kraftigast bakom texten, så att den vita texten går att läsa.
+              årstidsbilden över hela bandet med en mörkblå ton över, kraftigast bakom texten, så att den vita texten går att läsa.
               En reservdag har en mörk skiffer-blågrå yta utan bild. I mobil står knapparna under rubriken. */}
           <div className={cn('relative overflow-hidden rounded-ruta px-4 py-4 sm:px-5', dag.reserv ? 'bg-reserv text-reserv-foreground' : 'bg-yta-stark text-yta-stark-foreground')}>
             {!dag.reserv && (
@@ -222,7 +222,7 @@ export function Dagvy({
       {onKopiera && (
         <div>
           <Button variant="outline" onClick={onKopiera}>
-            <CopyPlus className="size-4 text-hjortron-ikon" aria-hidden />
+            <CopyPlus className="size-4" aria-hidden />
             Samma mat på fler dagar
           </Button>
         </div>

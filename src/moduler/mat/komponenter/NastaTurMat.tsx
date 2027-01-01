@@ -12,7 +12,7 @@ import { turdelAdress, type DinTur, datumIntervall, lage, lokaltDatum } from '@/
 import { cn } from '@/lib/utils'
 
 /**
- * Nästa tur på Mina matplaner: den mörkgröna ytan med turens namn, datum, hur många måltider som saknas (i hjortron)
+ * Nästa tur på Mina matplaner: den mörkblå ytan med turens namn, datum, hur många måltider som saknas (i hjortron)
  * och knappen Planera maten, som öppnar turens matflik vid den första måltiden som saknas. Till höger, och överst i
  * mobil, ett foto utan text. Går fotot inte att visa visas turens tecknade bild i stället.
  */

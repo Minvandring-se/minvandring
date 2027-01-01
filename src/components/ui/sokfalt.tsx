@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils'
 
 /**
  * Sökfältet, samma överallt: 56 px högt, text 17 px, ljus yta med mörk text i både ljust och mörkt läge, förstoringsglas
- * till vänster och en knapp som tömmer fältet. Fokus syns både på ljusa sidor (ring) och på den mörkgröna ytan i
+ * till vänster och en knapp som tömmer fältet. Fokus syns både på ljusa sidor (ring) och på den mörkblå ytan i
  * Matkatalogen (hjortron). Etiketten syns, eller läses bara av skärmläsare med doldEtikett.
  */
 export function SokFalt({
@@ -64,7 +64,7 @@ export function SokFalt({
           onKeyDown={tangent}
           onBlur={() => onKlar?.(varde)}
           className={cn(
-            'h-14 w-full rounded-ruta border border-sokfalt-foreground/25 bg-sokfalt pl-11 text-[17px] text-sokfalt-foreground shadow-soft placeholder:text-sokfalt-foreground/60',
+            'h-14 w-full rounded-ruta border-[1.5px] border-kontroll bg-sokfalt pl-11 text-[17px] text-sokfalt-foreground placeholder:text-sokfalt-foreground/60',
             varde ? 'pr-12' : 'pr-3',
             '[&::-webkit-search-cancel-button]:appearance-none',
             'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-hjortron',

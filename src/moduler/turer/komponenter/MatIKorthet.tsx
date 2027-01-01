@@ -16,7 +16,7 @@ const etikett = (maltid: string) => MALTIDER.find((x) => x.nyckel === maltid)!.e
 const FA_DAGAR = 8
 
 /**
- * Maten i korthet under kartan i översikten, i samma form som Turen i korthet men på en grön yta: hur många måltider
+ * Maten i korthet under kartan i översikten, i samma form som Turen i korthet men på en ljusblå yta: hur många måltider
  * som är planerade, nästa att planera och en ruta per dag, fylld för det som är klart. Vad det blir står på fliken Mat.
  */
 export function MatIKorthet({ turId, avresa, kanAndra, lage }: { turId: string; avresa: string | null; kanAndra: boolean; lage: Lage<{ dagar: readonly Oversiktsdag[]; status: Matstatus }> }) {

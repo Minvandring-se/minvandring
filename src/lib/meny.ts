@@ -1,4 +1,4 @@
-// Menyns delar, samlade på ett ställe. Sidomenyn på dator och bottenmenyn i mobil visar samma fem sidor i samma ordning.
+// Menyns delar, samlade på ett ställe. Ny tur ligger alltid i menyn: överst på dator och i mitten i mobil.
 // Resten ligger som flikar överst på sidan den hör till (UNDERSIDOR), och Inställningar nås från profilbilden.
 
 export type Sida = 'hem' | 'turer' | 'matplanering' | 'forrad' | 'vanner' | 'installningar' | 'dagbok' | 'statistik'
@@ -28,8 +28,16 @@ export const SIDOR: Record<Sida, Menysida> = {
   },
 }
 
-/** Sidorna i menyn, i ordning, både i sidomenyn på dator och i bottenmenyn i mobil. */
+/** Sidorna i menyn, i ordning. Sidomenyn på dator visar alla. */
 export const MENY: readonly Sida[] = ['hem', 'turer', 'matplanering', 'forrad', 'vanner']
+
+/** Bottenmenyn i mobil: två sidor på var sida om Ny tur. Vänner nås från ikonen överst. */
+export const BOTTENMENY: readonly { sida: Sida; kort: string }[] = [
+  { sida: 'hem', kort: 'Hem' },
+  { sida: 'turer', kort: 'Turer' },
+  { sida: 'matplanering', kort: 'Mat' },
+  { sida: 'forrad', kort: 'Förråd' },
+]
 
 /** En del av en sida i menyn, till exempel Packlistor under Mitt förråd. */
 export interface Undersida {

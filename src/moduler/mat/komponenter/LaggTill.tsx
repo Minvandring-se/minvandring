@@ -357,7 +357,7 @@ export function LaggTill({
                     requestAnimationFrame(() => document.getElementById(`${id}-ing-vara-0`)?.focus())
                   }}
                 >
-                  <Plus className="size-4 text-hjortron-ikon" aria-hidden />
+                  <Plus className="size-4" aria-hidden />
                   Lägg till ingredienser för inköpslistan
                 </Button>
                 <p className="text-sm text-muted-foreground">Utan ingredienser hamnar rätten inte i inköpslistan, och vikt och energi saknas.</p>
@@ -536,7 +536,7 @@ export function Forslagsrad({
       innehall = (
         <>
           <span className="flex items-center gap-1.5 font-medium break-words">
-            <Plus className="size-4 shrink-0 text-hjortron-ikon" aria-hidden />
+            <Plus className="size-4 shrink-0" aria-hidden />
             Lägg till ”{f.namn}”
           </span>
           <span className={liten}>Egen rätt, utan ingredienser</span>

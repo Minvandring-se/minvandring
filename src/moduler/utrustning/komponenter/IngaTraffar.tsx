@@ -59,7 +59,7 @@ export function IngaTraffar({
             ))}
             {onEgen && (
               <Button variant="outline" onClick={onEgen}>
-                <Plus className="size-4 shrink-0 text-hjortron-ikon" aria-hidden />
+                <Plus className="size-4 shrink-0" aria-hidden />
                 Skapa egen produkt
               </Button>
             )}

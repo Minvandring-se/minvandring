@@ -162,7 +162,7 @@ export function RadPanel({
             {fragar ? (
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm font-medium">{deltagare.length > 1 ? 'Ta bort för alla i turen?' : 'Ta bort ur packlistan?'}</span>
-                <Button variant="outline" className="text-destructive" disabled={sparar} onClick={onTaBort}>
+                <Button variant="ta-bort" disabled={sparar} onClick={onTaBort}>
                   Ta bort
                 </Button>
                 <Button variant="ghost" onClick={() => setFragar(false)}>
@@ -170,7 +170,7 @@ export function RadPanel({
                 </Button>
               </div>
             ) : (
-              <Button variant="ghost" className="-ml-3 px-3 text-destructive" onClick={() => setFragar(true)}>
+              <Button variant="ta-bort" onClick={() => setFragar(true)}>
                 Ta bort ur packlistan
               </Button>
             )}

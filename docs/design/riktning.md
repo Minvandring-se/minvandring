@@ -1,8 +1,17 @@
 # Designriktning
 
-Så här ser MinVandring ut från och med den nya riktningen (november 2026). Skissen finns i `Claude outputs/design-turoversikt/`. Huvudreferensen är `Dator-v3.html` (turens översikt på dator) och `Mobil-v2.html` (samma vy i mobil). Reglerna i CLAUDE.md under Design och UX gäller fortfarande och går före det här.
+Så här ser MinVandring ut. Oscar och Andreas bestämde designen den 1 januari 2027, och **allt nytt byggs efter den**. Skissen med alla sidor i ljust och mörkt läge, på mobil och dator: https://claude.ai/artifact/4656FhDHFcutoXBJw4ZsVZ. Sidan Grunden i skissen visar färger, typsnitt, knappar, fält och ytor.
 
-Riktningen blev ljusare och skarpare i slutet av november 2026, utifrån skisserna A "Skogsljus" och B "Mörkgrönt turhuvud" i `Claude outputs/riktning-mat/skisser/`. Matplaneringen är först att följa den.
+Sidorna görs om en i taget: Hem och Hitta är klara. Sedan kommer Översikt, Etapper (bara färgerna, kartan är bra som den är), Packning, Mat och resten. De har redan färgerna, typsnittet och knapparna, men inte formen. Bygger du om en del av en sida, följ det här dokumentet och inte hur sidan råkar se ut i dag. Bestäm inte en ny form för en hel sida själv: den ska finnas i skissen och vara godkänd först.
+
+## Det viktigaste i korthet
+
+1. **Lugna ytor.** Få ramar och få knappar. Skriv inte ut det som är det vanliga.
+2. **Band i stället för kort.** En sida delas i band från kant till kant, och varannat har egen bakgrund (`Band`).
+3. **Stor skillnad i storlek.** Ögat ska veta vad som är viktigast. Ett namn eller en siffra får vara riktigt stor.
+4. **Blått bär appen, rost är för nästa steg.** Rost används sparsamt: nästa steg, leden och det som är kvar.
+5. **Hel linje är klart, streckad rost är kvar.** Det gäller leden, förrådet och vännerna.
+6. **Höjdkurvorna är vårt kännetecken.** Använd linjerna som finns, svagt, och rita inga nya.
 
 ## Bygger du X, använd Y
 
@@ -10,7 +19,11 @@ Läs den här listan innan du bygger en ny sida eller funktion. Skriv inga egna 
 
 | Bygger du | Använd |
 |---|---|
-| En sida | `SidRubrik` överst, `Sektion` för varje del, `Flikrad` för sidans delar |
+| En sida | `Band` för varje del, varannat `tonad`, i ett yttersta element med `data-hel-bredd`. `Bandrubrik` för delens rubrik. `SidRubrik` överst när sidan inte har ett foto, och `Flikrad` för sidans delar |
+| En del av en sida som inte är gjord om än | `Sektion`, tills sidan görs om till band |
+| Sidans viktigaste steg (nästa tur) | `Rostruta` i `src/moduler/start/komponenter/`, högst en per sida |
+| En höjdkurva för en hel led | `Ledkurva`. För turens dagar: `Hojdkurva` |
+| Något som finns eller är kvar (förrådet, vännerna) | Cirkel i `bg-primary-soft` när det finns, `border-dashed border-accent` med ett plus när det är kvar |
 | En lista med saker man kan öppna | Kort (`Bildkort` på översikter) med `data-detalj`, och `DetaljVy` med en adressparameter via `useDetaljParam` |
 | Rubriker för kategorier i en lista med utrustning | `Kategoriband`, det smala bandet i kategorins svaga ton med vikten eller antalet till höger |
 | En länk till en sak utanför dess katalog | `DetaljLank`, som öppnar detaljvyn där man står |
@@ -23,7 +36,7 @@ Läs den här listan innan du bygger en ny sida eller funktion. Skriv inga egna 
 | Jämföra saker | `JamforKnapp` på kortet och i detaljvyn. `Jamforlist` och `Jamforvy` visar resten |
 | Favoriter | `FavoritKnapp` (stjärnan), utan text på kort och rader och med text i detaljvyns fot |
 | En knapp | `Button` eller `knappStil` på en länk |
-| En knapp med bara en ikon | `IkonKnapp`, eller `ikonKnappStil` på en länk, med `yta` för vanlig yta, bild eller mörkgrön yta |
+| En knapp med bara en ikon | `IkonKnapp`, eller `ikonKnappStil` på en länk, med `yta` för vanlig yta, bild eller mörkblå yta |
 | En länk som står för sig själv | `textlankStil`. En textknapp med pil (Visa alla, Tillbaka): `textknappStil` |
 | Siffror | `Nyckeltal` eller `Specrutor`, och `Framsteg` eller `Matare` för en andel |
 | En lista med namn till vänster och vikt eller knapp till höger | `listbredd` (`src/lib/utils.ts`) på listan, så att det som hör ihop inte hamnar långt isär på dator, eller två kolumner (packlistan). Tal och enhet i text hålls ihop med `hallIhop` (`src/lib/texter.ts`) |
@@ -54,26 +67,38 @@ Det här ska alltid fungera. De gemensamma komponenterna sköter det, så det ko
 
 ## Känslan
 
-Skandinavisk, lugn och naturnära, som en välgjord fjällkarta. Allt ska gå att läsa snabbt, i tältet med en hand eller vid datorn hemma.
+Skandinavisk, lugn och naturnära, med egna foton från fjäll, kust och skog. Allt ska gå att läsa snabbt, i tältet med en hand eller vid datorn hemma. Den ska inte se ut som andra appar: inga rader av likadana kort, inga färgglada ikoner i rutor och inga stora siffror som bara är dekoration.
 
-## Sektioner i stället för likadana kort
+## Band
 
-- En sida är uppbyggd av sektioner (`Sektion` i `src/components/ui/`) med en rubrik, eventuellt en länk eller knapp till höger och innehållet under.
-- En sektion är en vit yta med tunn kant på den nästan vita bakgrunden. Hierarkin kommer från storlek, placering och rubrik, inte från skuggor.
-- Sektionerna får olika bredd på dator (en, två eller tre kolumner i rutnätet) beroende på hur mycket de innehåller. I mobil ligger allt i en kolumn.
-- Inga tunga skuggor. Kanten är tunn (`border-border`).
+- En sida är uppbyggd av band (`Band` i `src/components/ui/band.tsx`) som går från kant till kant. Varannat är `tonad` (`bg-band`) med en tunn linje över och under. Så syns var en del slutar utan att den behöver en ram.
+- Sidans yttersta element har `data-hel-bredd`, så att ramen släpper sin egen luft. Ligger ett foto överst har det `data-toppfoto`, och då ligger sidhuvudet genomskinligt på fotot.
+- Varje band handlar om en sak, har en rubrik (`Bandrubrik`) och högst en fylld knapp.
+- Bara det viktigaste på sidan får en egen ruta, `Rostruta`. Den finns högst en gång per sida.
+- Innehållet ligger direkt på bandet: foton, cirklar, höjdkurvor och text. Lägg inte kort i band.
+- Kort med kant (`Sektion`, `Bildkort`) finns kvar på sidorna som inte är gjorda om än, och i listor där varje sak öppnas för sig.
 
-## En huvudknapp per vy
+## Knappar
 
-- Varje vy har en enda fylld knapp (`bg-primary`) för det viktigaste man gör där, till exempel Öppna turen eller Lägg till utrustning.
-- Står den på den mörkgröna ytan är den ljus (`knappStil({ variant: 'ljus' })`). Knappar med kant på den ytan är `kant-stark`.
-- Övriga åtgärder är knappar med kant (`outline`) eller textlänkar.
+- **Fylld blå** (`default`): det viktigaste man kan göra i delen, högst en per del.
+- **Med kant** (`outline`): det andra valet, bredvid den fyllda.
+- **Understruken länk** (`textlankStil`): går till en annan sida.
+- **Ta bort** (`ta-bort`): vinröd kant och text, aldrig fylld. Frågar alltid först.
+- **Ny tur** ligger alltid i menyn: ett stort plus i mitten i mobil och överst i sidomenyn på dator. Lägg inte fler Ny tur på sidorna, utom i `Rostruta` när ingen tur är på gång.
+- **Rund med pil** öppnar något som finns, **rund med plus** skapar eller lägger till.
+- På den mörkblå ytan (`yta-stark`) är den fyllda knappen `ljus` och den med kant `kant-stark`.
+
+## Fält och val
+
+- Alla fält har samma höjd och hörn och kanten `border-kontroll`, som syns tydligare än linjerna.
+- Det man har valt blir ljusblått (`primary-soft`). Fliken man står på får en rostfärgad linje under sig.
+- Fel visas med vinröd kant och en mening under fältet som säger vad man ska göra.
 
 ## Siffror i rader med tunna avgränsare
 
 - Nyckeltal (datum, antal dagar, vikt) visas i en rad med etikett över värdet och en tunn linje emellan (`Nyckeltal`).
 - Inga stora siffror med liten etikett och färgtoning som dekoration. Siffran ska svara på en fråga man har.
-- Inga mittpunkter mellan uppgifter (`4 dagar · 3 deltagare`). Varje uppgift får en egen plats, med en tunn linje emellan (`border-l border-border`, eller `border-yta-stark-linje` på den mörkgröna ytan).
+- Inga mittpunkter mellan uppgifter (`4 dagar · 3 deltagare`). Varje uppgift får en egen plats, med en tunn linje emellan (`border-l border-border`, eller `border-yta-stark-linje` på den mörkblå ytan).
 - Listor med turer eller saker är tunna rader i en ruta med kant, med en linje mellan raderna, inte ett kort per rad.
 
 ## Former
@@ -81,7 +106,7 @@ Skandinavisk, lugn och naturnära, som en välgjord fjällkarta. Allt ska gå at
 - Allt är rundat, och radierna ligger som variabler i `src/index.css`. Använd dem, aldrig egna värden.
 - `rounded-knapp` (12 px): knappar och fält.
 - `rounded-ruta` (16 px): mindre rutor i en yta, till exempel en måltid, och rutor med en lista av rader.
-- `rounded-yta` (20 px): sektioner, paneler, kort och den mörkgröna ytan.
+- `rounded-yta` (20 px): sektioner, paneler, kort och den mörkblå ytan.
 - `rounded-full`: brickor, avatarer och förloppslister.
 - `rounded-md` och `rounded-lg` är samma som `knapp` och `yta`, så att äldre klasser följer med. Använd de nya namnen i ny kod.
 
@@ -90,47 +115,68 @@ Skandinavisk, lugn och naturnära, som en välgjord fjällkarta. Allt ska gå at
 - Kort med bild på översiktssidorna (turkortet, turens översikt, Mina matplaner, recepten och tipsen) använder `Bildkort` (`src/components/ui/bildkort.tsx`). Brett kort: texten till vänster och bilden till höger (40 procent) med en båge i kortets färg. Smalt kort: bilden överst, 200 px, som tonar ut mot texten. Kort som går att trycka på lyfts vid hovring och fokus.
 - Alla sökfält använder `SokFalt` (`src/components/ui/sokfalt.tsx`) med samma utseende som i Matkatalogen. Skriv inga egna sökfält.
 - Mitt förråd har ett ljust sökfält för de egna sakerna på samma rad som Filter, sortering och Viktöversikt, som är ikoner i mobil. Under raden står Lägg till utrustning, som öppnar panelen med katalogsöket överst. Den är ensam och fyller bredden i mobil. Katalogfältet får fokus först när man trycker i det. Raden med antal saker, kategorier och totalvikt står längst ner på sidan, med "minst … · 3 vikter saknas" när vikter saknas. Granska vikter ligger i Filter.
-- Förrådets lista har ett kort per kategori (`Kategoridel`): ikon, namn, antal, vikt och pil. Korten är infällda från start, om man inte har valt Utfällda. En sökning eller ett filter visar alltid träffarna. En rad (`Sakrad`) är en enda knapp på minst 48 px (44 px på dator) med namnet, storleken och antalet dämpat efter namnet, och vikten i en egen spalt till höger. ≈ står bara vid uppskattade vikter. Allt annat om saken står i dess vy, och en anteckning syns som en liten ikon. Sakerna grupperas efter sort (kläderna efter plaggtyp, annat efter underkategori), och varje grupp har alltid en underrubrik, också när kategorin bara har en sort. Underrubrikerna ser likadana ut: 13,5 px, halvfet, skogsgrön, på ett band på cirka 30 px i en mycket svag ton av kategorins färg (`ton` i `kategorifarg.ts`) över hela kortets bredd. En grupp med flera saker visar antal och vikt i samma kolumner som raderna, en med en sak bara namnet. Är listan bred får underkategori, variant och antal egna kolumner. Det styrs av listans bredd och inte skärmens, eftersom sidomenyn tar plats.
+- Förrådets lista har ett kort per kategori (`Kategoridel`): ikon, namn, antal, vikt och pil. Korten är infällda från start, om man inte har valt Utfällda. En sökning eller ett filter visar alltid träffarna. En rad (`Sakrad`) är en enda knapp på minst 48 px (44 px på dator) med namnet, storleken och antalet dämpat efter namnet, och vikten i en egen spalt till höger. ≈ står bara vid uppskattade vikter. Allt annat om saken står i dess vy, och en anteckning syns som en liten ikon. Sakerna grupperas efter sort (kläderna efter plaggtyp, annat efter underkategori), och varje grupp har alltid en underrubrik, också när kategorin bara har en sort. Underrubrikerna ser likadana ut: 13,5 px, halvfet, mörkblå, på ett band på cirka 30 px i en mycket svag ton av kategorins färg (`ton` i `kategorifarg.ts`) över hela kortets bredd. En grupp med flera saker visar antal och vikt i samma kolumner som raderna, en med en sak bara namnet. Är listan bred får underkategori, variant och antal egna kolumner. Det styrs av listans bredd och inte skärmens, eftersom sidomenyn tar plats.
 - Egna kök har samma kort (`Listkort`) och rader (`Listrad`) som sakerna: köket, hur många delar det har och vikten. Att markera ett kök markerar alla delar, och ett streck i kryssrutan betyder att bara några är markerade.
 - Kryssrutorna i förrådet syns bara i markeringsläget, i spalten under pilen, så att inget flyttar sig. Det startas med Markera ovanför listan eller ett långt tryck på en rad, och avslutas med Avbryt.
 
-## Två accentfärger: rost och hjortron
+## Färger
 
-- Grönt (`primary`) bär appen. Resten är neutralt.
-- Rost (`accent`), som ledkrysset på en fjälled, är för det man ska lägga märke till: det som saknas, nedräkningen, aktiv flik.
-- Dagvyns huvud är symmetriskt: föregående dag till vänster, nästa till höger, rubriken centrerad i mitten med etappen och etiketterna under. Vanliga dagar har årstidsbilden över hela bandet med en mörkgrön ton som är kraftigast bakom texten och svagare mot kanterna.
-- Maten på översikten är en egen grön yta (`primary-soft`) direkt under kartan, med samma form som Turen i korthet: ett stort tal, en knapp till nästa måltid och en ruta per dag. Bara det som är klart är fyllt, och rätternas namn står på fliken Mat.
-- Matsedeln är en yta med en linje mellan dagarna, utan ramar runt måltiderna. En tom måltid är ett grått plus. Rost står bara i en påbörjad dag, och det vanliga (alla äter, alla delar) skrivs inte ut.
-- Reservdagen har en mörk skiffer-blågrå ton (`reserv`, med `reserv-foreground`, `reserv-muted`, `reserv-chip`, `reserv-etikett`, `reserv-soft` och `reserv-linje`): bandet i dagvyn utan bild, bandet bakom dagnamnet i rutnätet och rubriken i mobil, och streckade kanter och en blå yta på kolumnerna och rutorna. Den visar aldrig något i rost.
-- Hjortron (`hjortron`) är för möjligheter och det positiva: tips, vinster och att lägga till något. Den får också användas för sidans viktigaste siffra och för små markeringar: ikonen i huvudknappen (`hjortron-ikon`), det aktiva antalet i en flik och den korta linjen under en rubrik. Den används sparsamt, aldrig som text eller signal på ljusa ytor.
-- I praktiken är hjortron oftast bara två saker på en sida: siffran på den mörkgröna ytan (till exempel "12 måltider saknas" eller en förloppslist) och plustecknet i huvudknappen.
-- Hjortron är aldrig text på ljusa ytor. Den används som fyllning (en prick, `bg-hjortron-soft`) eller som text på den mörkgröna ytan (`yta-stark`). Text på `hjortron-soft` är `hjortron-strong` eller `foreground`, och `hjortron-strong` går också som text på ytorna.
-- Använd aldrig fler signalfärger. Fel visas med `destructive`.
-- Kategorifärgerna (`kat-*` och `katmarke-*`, nio dova nyanser ur fjällnaturen) hjälper en att hitta i utrustningen och betyder aldrig något. De finns bara i kategorins huvud, aldrig på raderna under. I ljust läge har huvudet färgen och ikonen står i hjortron på en skogsgrön cirkel, vilket är det enda undantaget från att hjortron finns på högst ett par ställen. I mörkt läge har huvudet en djup ton av färgen och ikonen är mörk på en ljus cirkel i samma färg. De varma tonerna är dämpade där, eftersom de annars blir bruna. Närliggande kategorier delar färg. Vilken som har vilken står i `kategorifarg.ts`. Än så länge används de bara i Mitt förråd.
+Alla färger ligger som variabler i `src/index.css`, i ljust och mörkt läge.
 
-## Typsnitt
+| Variabel | Ljust | Mörkt | Till |
+|---|---|---|---|
+| `background` | #FFFFFF | #14212B | Varannan del |
+| `band`, `meny` | #EDF3F6 | #20303C | Varannan del och sidomenyn |
+| `foreground` | #13212C | #EAF1F5 | Text |
+| `muted-foreground` | #4A5B67 | #A9BAC5 | Förklaringar |
+| `border` | #CBD6DD | #3B4E5C | Linjer |
+| `kontroll` | #6C7D89 | #8A9CA8 | Kanten på fält och knappar |
+| `primary` | #16415C | #BFE0F2 | Knappar och länkar |
+| `primary-soft` | #D5E6EF | #294A60 | Det man har valt, och det som finns |
+| `accent` | #B5461F | #F39A66 | Rost: nästa steg, leden och det som är kvar |
+| `accent-soft` | #F3E3DB | #3D342F | Ytan under en höjdkurva |
+| `destructive` | #8F1147 | #FF9FC0 | Fel och ta bort |
+| `ring` | #0A66D0 | #FFD166 | Fokus |
 
-- Rubriker i Fraunces (`font-heading`), vikt 600, med teckenavstånd −0.02em på stora rubriker och −0.01em på mellanrubriker.
-- Text, knappar, formulär och etiketter i Inter (`font-sans`).
-- Montserrat bara i logotypen (`font-logo`).
-- Alla tre laddas lokalt från `@fontsource-variable` i `src/main.tsx`.
+- Rost är aldrig dekoration. Allt annat är blått eller neutralt.
+- `hjortron` är den ljusa rosten på den mörkblå ytan. Namnet är kvar från den förra designen. Använd `accent` i ny kod.
+- Den mörkblå ytan (`yta-stark`) finns på sidorna som inte är gjorda om än. Nya sidor använder band och `Rostruta`.
+- Text på foton är `pa-bild`, med tonen `bildton` under.
+- Kartan har egna färger (`terrang-*`, `etapp-*`, `kartdag-*`). Ändra aldrig kartans form.
+- Kategorifärgerna (`kat-*` och `katmarke-*`) hjälper en att hitta i utrustningen och betyder aldrig något. Vilken kategori som har vilken står i `kategorifarg.ts`.
+- Reservdagen har en egen skiffer-blågrå ton (`reserv-*`) och visar aldrig något i rost.
+
+## Typsnitt och storlekar
+
+Familjen Grotesk till allt, laddat lokalt i `src/main.tsx`. Skillnaden ligger i storleken, inte i fler typsnitt.
+
+| Storlek | Till |
+|---|---|
+| 56 till 76 px | Det viktigaste på sidan, ett namn eller en siffra |
+| 35 till 44 px | Rubriken på en del |
+| 25 till 36 px | Namnet på något, till exempel en led eller ett recept |
+| 17 px | Vanlig text |
+| 15 px | Minsta text. Mobilmenyn har 13 |
+
+- Stora rubriker är feta med teckenavstånd −0.03em till −0.045em.
+- En kort mening i `muted-foreground` står över eller under namnet, aldrig i versaler.
 - Siffror som ska jämföras (vikter i listor och summor) har tabellsiffror (`tabular-nums`).
 
-## Vita ytor på nästan vit bakgrund
+## Ikoner, foton och höjdkurvor
 
-- Bakgrunden är nästan vit (`background`, #f7f8f5). Ytorna är vita (`card`) med en tunn kant (`border-border`). Kanten skiljer ytan från bakgrunden, inte en skugga.
-- I mörkt läge är bakgrunden nästan svart och ytorna mörkgröna, med samma kanter och former.
+- Stora ikoner är våra egna fyllda (`Ikon`). Små hjälpikoner (sök, plus, pil, kryss) är linjer från lucide.
+- Egna foton i `public/hero/`: snö i ljust läge och norrsken i mörkt på Hem, och ett foto per landskap. Ett foto överst tonar ut i sidan.
+- Maten i recepten ligger direkt på sidan, utan beige botten (`receptbildFri`, görs av `scripts/receptbilder-fria.mjs`).
+- Höjdkurvorna (`Hojdkurvor`, `Menykurvor`, linjerna i `kurvdata.ts`) ligger svagt i menyn, i den rostfärgade rutan och bakom Vem går du med. Rita inga nya linjer.
 
-## Mörkgrön yta för det viktigaste
+## Logotypen
 
-- Den mörkgröna ytan (`bg-yta-stark`, eller `Sektion` med `variant="stark"`) används för det viktigaste på sidan, högst en eller två saker per sida, till exempel nästa tur eller turens huvud på fliken Mat. Den drar blicken, så den ska användas sparsamt.
-- Text på ytan är `yta-stark-foreground` och `yta-stark-muted`. Linjer och spår är `yta-stark-linje`. Siffran som betyder mest står i hjortron.
+Komponenten `Logotyp`, med symbolerna i `public/brand/`. Källan är Oscars filer i `design/logo/`. Rita aldrig en egen.
 
 ## Ljust och mörkt läge
 
-- Ljust läge är Fjällskog och mörkt läge är Polarnatt. Färgerna ligger som variabler i `src/index.css`.
 - Allt ska fungera i båda lägena. Använd bara färgvariablerna, aldrig hårdkodade färger.
-- Man väljer Ljust, Mörkt eller Som enheten under Utseende i Inställningar. Valet sparas på kontot (`profiler.tema`) och gäller på alla enheter. Före inloggning och tills profilen har hämtats gäller enhetens val. Status för läget och valet står i `docs/funktioner.md`.
+- Man väljer Ljust, Mörkt eller Som enheten under Utseende i Inställningar. Valet sparas på kontot (`profiler.tema`) och gäller på alla enheter. Före inloggning och tills profilen har hämtats gäller enhetens val.
 
 ## Planerade delar
 
@@ -156,11 +202,10 @@ Från designinventeringen i november 2026. Utseendet på komponenterna bestäms 
 ### Avsnitt
 
 - En del av en sida är en `Sektion` med en h2. Rubrikens storlek ändras inte per sida.
-- Det korta strecket under en rubrik finns bara på startsidan och är hjortron.
 
 ### Flikar
 
-- **Byta del av en sida:** `Flikrad`. Det gäller turens delar, Matplaneringens delar och förrådets delar. Flikarna är text på en tunn linje, och den aktiva har en rostfärgad linje under sig, i mobil och på dator. I mobil sitter raden ihop med sidhuvudet i full bredd (`topp`), med 14 px text så att fem flikar får plats från 360 px. På smalare skärmar går den att svepa och skrollas fram till den aktiva. En del som inte finns än står med ”Snart” och går inte att öppna. Från sm är turens delar en segmentrad (`segment`): en ikon per flik på en tonad bana, den aktiva fylld i primary, och en liten prick i rost när något i fliken behöver göras (samma steg som Nästa steg). Den står i turens verktygsrad med Skriv ut, Bjud in och Ändra och följer med när man skrollar. Översikten har det stora turhuvudet med bilden, de andra flikarna från sm en smal mörkgrön turrad med namn, datum och Byt tur. I mobil är turens flikar samma textflikar som på de andra sidorna, med pricken kvar.
+- **Byta del av en sida:** `Flikrad`. Det gäller turens delar, Matplaneringens delar och förrådets delar. Flikarna är text på en tunn linje, och den aktiva har en rostfärgad linje under sig, i mobil och på dator. I mobil sitter raden ihop med sidhuvudet i full bredd (`topp`), med 14 px text så att fem flikar får plats från 360 px. På smalare skärmar går den att svepa och skrollas fram till den aktiva. En del som inte finns än står med ”Snart” och går inte att öppna. Från sm är turens delar en rad (`segment`) med en ikon per flik, samma rostfärgade linje som glider till den aktiva, och en liten prick i rost när något i fliken behöver göras (samma steg som Nästa steg). Den står i turens verktygsrad med Skriv ut, Bjud in och Ändra och följer med när man skrollar. Översikten har det stora turhuvudet med bilden, de andra flikarna från sm en smal mörkblå turrad med namn, datum och Byt tur. I mobil är turens flikar samma textflikar som på de andra sidorna, med pricken kvar.
 - **Filtrera en lista:** runda knappar med `role="tab"`, som Kommande och Tidigare i Mina turer.
 - **Välja ett värde:** `Segmentval`, som Utseende och Visa i första hand. Det valda segmentet är fyllt i primary med vit text (mörk text i mörkt läge).
 - **Antal i en flik:** `FlikAntal`, en liten prick i hjortron. Aldrig ”(2)”. Mitt, Gemensamt och Hela gruppen i turens packlista är ett `Segmentval` utan antal, med en kort förklaring under.
@@ -168,10 +213,10 @@ Från designinventeringen i november 2026. Utseendet på komponenterna bestäms 
 
 ### Knappar
 
-- **Fylld knapp:** en per vy, för det viktigaste man gör där. Lägger den till något har den ett plus i hjortron (`text-hjortron-ikon`).
+- **Fylld knapp:** en per vy, för det viktigaste man gör där. Lägger den till något har den ett plus.
 - **Knapp med kant (`outline`):** övriga åtgärder.
 - **Textknapp med plus (`ghost` i primärfärg):** för att lägga till något inne i en lista, som ”+ Lägg till” i dagkorten och kategorierna under Fyll på fler kategorier.
-- **Röd text:** bara för att ta bort något som inte går att få tillbaka.
+- **Ta bort (`ta-bort`):** vinröd kant, aldrig fylld, och frågar alltid först.
 - **Ikonknapp:** `IkonKnapp` eller `ikonKnappStil`, rund och 44 px, med `yta` (`vanlig`, `paBild` eller `mork`). Alltid med `aria-label`.
 - **Textlänk och textknapp:** `textlankStil` för en understruken länk som står för sig själv, `textknappStil` för Visa alla och Tillbaka med pil.
 - **Hovring:** allt man kan trycka på byter färg vid hovring, också ikonknappar, stjärnor och länkar. Kort som går att öppna lyfts (`lyft`). Hovringen visas bara med mus. Fokusringen syns alltid med tangentbordet.
@@ -209,8 +254,9 @@ Det som är öppet och det som är filtrerat står i adressen, så att bakåtkna
 - **Turens flik Packning:** `?ordning=tyngst` (Planera, annars per kategori), byts med `replace`. `?lage=planera` och `?lage=packa` (utan parametern gäller det man valde senast i turen på enheten, och annars Packa från två dagar före avresan, så en länk till något i ett av lägena ska ha den, se `packningsAdress`), byts med `replace`, och `?saknas=1` (Det gruppen behöver), `?barmat=1` (Vem bär maten, också från matfliken med `vemBarMatenAdress`; den äldre `#vem-bar-maten` skrivs om hit), `?gas=1` (Gas till köket) och `?rad=` (saken som är öppen i Planera, `RadPanel`), `?valj=` (katalogen för den öppna raden, `ValjSak`) och `?vikt=1` (startvikten och det tyngsta, `ViktPanel`, i mobil), alla med `useDetaljParam`.
 - **Turens flik Etapper:** `?dag=3` (dagen som är vald i etappvyn, bakåtknappen går till hela turen), `?led=Padjelantaleden` (Planera efter leden, `Ledplanering`) och `?natt=3` ovanpå (var man sover dag 3, i samma panel), alla med `useDetaljParam`. Klar på natten går ett steg tillbaka till förslaget, och krysset stänger allt.
 - **Jämförelsen:** `?jamfor=1`.
-- **Filter och sortering:** `?grupp=` (kommaseparerad), `?bra=`, `?favoriter=1`, `?marke=`, `?ordning=`, i Matkatalogen `?del=`, `?maltid=`, `?flik=`, `?kategori=` och sökordet `?sok=`, och i Utrustningskatalogen `?kategori=` och `?sort=`. Filter byts med `replace`, så att bakåtknappen inte går igenom varje val.
-- **Ny tur:** `?ny=1` öppnar Ny tur där man står (Hem, sidomenyn, Mina turer och Ny tur med gruppen på Vänner, som också lägger till `?grupp=`). Rutan är en `Panel` med `mitten` och `stor` (från lg lika bred som recepten och så hög som innehållet, utan bild), med namnet, platsen, datumen eller antalet dagar och vännerna i innehållet och Skapa tur i foten, och öppnas och stängs med `useNyTur`, som bygger på `useDetaljParam`. Bakåtknappen, Esc och krysset stänger den och man står kvar.
+- **Filter och sortering:** `?grupp=` (kommaseparerad), `?bra=`, `?favoriter=1`, `?marke=`, `?ordning=`, i Matkatalogen `?del=`, `?maltid=`, `?flik=`, `?kategori=` och sökordet `?sok=`, och i Utrustningskatalogen `?kategori=`, `?sort=` och `?sok=` (ifyllt från Hem). Filter byts med `replace`, så att bakåtknappen inte går igenom varje val.
+- **Hitta:** `?landskap=` (`fjall`, `kust` eller `skog`, annars alla) på `/hitta-vandring`, byts med `replace`.
+- **Ny tur:** `?ny=1` öppnar Ny tur där man står, och `?led=` eller `?plats=` med `?var=` fyller i var man ska gå. Används i menyn, på Hem, Hitta, Mina turer och Ny tur med gruppen på Vänner, som också lägger till `?grupp=`. Rutan är en `Panel` med `mitten` och `stor` (från lg lika bred som recepten och så hög som innehållet, utan bild), med namnet, platsen, datumen eller antalet dagar och vännerna i innehållet och Skapa tur i foten, och öppnas och stängs med `useNyTur`, som bygger på `useDetaljParam`. Bakåtknappen, Esc och krysset stänger den och man står kvar.
 - **Ändra turen:** `?andra=1` (Ändra i turens huvud) och `?datum=1` (Välj datum i Nästa steg, bara avresa, hemkomst och vandringsdagar) öppnar `AndraTurPanel`, en `Panel` med `mitten` och `liten` (smal och så hög som innehållet) med Spara i foten, där man står i turen. Öppnas och stängs med `useDetaljParam`.
 - **Omröstningar på turens översikt:** `?omrostning=ny` (`NyOmrostningPanel`) och `?anvand=` (alternativets id, Välj datum med omröstningens datum ifyllda), båda med `useDetaljParam`.
 - **Efter turen på turens översikt:** `?efterat=1` (`EfterTurenPanel`, de tre frågorna), med `useDetaljParam`. Hem länkar dit med `efteratAdress`.
