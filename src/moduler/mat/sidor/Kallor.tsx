@@ -75,7 +75,7 @@ export function Kallor() {
         </p>
         <p>Bilden av marken i Visa i 3D är satt ihop av satellitbilder från Sentinel-2. Vi har gjort dem ljusare, och visar dem för det mesta i appens egna färger.</p>
         <p lang="en" className="text-sm text-muted-foreground">
-          Contains modified Copernicus Sentinel data 2021, 2022, 2023 and 2025.
+          Contains modified Copernicus Sentinel data 2018–2026.
         </p>
         <p>Landskapet längre bort i Visa i 3D kommer från ESA WorldCover (CC BY 4.0). Vi har anpassat färgerna och tagit bort vårsnön. Broarna och båtarna kommer från OpenStreetMap via Overture Maps.</p>
         <p lang="en" className="text-sm text-muted-foreground">

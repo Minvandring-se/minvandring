@@ -125,6 +125,13 @@ export function rutaMedEgnaStugor(ruta: string, fil: Lagerfil): Lagerfil {
   return perRuta.has(ruta) ? { ...fil, platser: medEgnaStugor(ruta, fil.platser) } : fil
 }
 
+/** Stugor som kartdatan kallar något annat än det de heter: det korta namnet och det långa. */
+const BATTRE_NAMN: Record<string, [string, string]> = {
+  'Kebnekaise Restaurant': ['Kebnekaise', 'Kebnekaise Fjällstation'],
+  Vistasstuga: ['Vistas', 'Vistas Fjällstuga'],
+  'Kaskavagge shelter': ['Kaskavagge', 'Kaskavagge vindskydd'],
+}
+
 /** Platserna man får förslag på i Från och Till, med våra stugor. */
 export function forslagMedEgnaStugor(platser: readonly Platspost[]): Platspost[] {
   const egna = EGNA_STUGOR.flatMap((s): Platspost[] => {
@@ -134,7 +141,7 @@ export function forslagMedEgnaStugor(platser: readonly Platspost[]): Platspost[]
     const finns = platser.some((p) => p[0].toLowerCase() === ort.toLowerCase() && avstandKm([p[3], p[4]], [lng, lat]) < SAMMA_PLATS_KM)
     return finns || RASTSTUGA.test(namn) ? [] : [[ort, namn === ort ? '' : namn, 'stuga', lng, lat]]
   })
-  return [...platser, ...egna]
+  return [...platser.map((p): Platspost => (Object.hasOwn(BATTRE_NAMN, p[0]) ? [...BATTRE_NAMN[p[0]], p[2], p[3], p[4]] : p)), ...egna]
 }
 
 /** Stugorna i platslistan och våra egna, också när det redan finns en ort med samma namn, som Ritsem. */

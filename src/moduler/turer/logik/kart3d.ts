@@ -1,72 +1,12 @@
-// Visa i 3D: områdena som har ett kartpaket, paketets format och vad som står på kartan. Rena funktioner utan WebGL och
-// nät. Paketen ligger i public/3d och görs av scripts/terrang/kart3d.py.
+// Visa i 3D: vad som står på kartan. Rena funktioner utan WebGL och nät. Rutorna som kartan sätts ihop av står i rutor3d.ts.
 import type { IkonNamn } from '@/components/ikoner/Ikon'
 import { avstandKm, type Dagslinje, type Punkt } from '@/moduler/turer/logik/karta'
 import { dagmarken } from '@/moduler/turer/logik/etappvy'
+import type { Omrade3D } from '@/moduler/turer/logik/rutor3d'
 import type { Kartplats, Platssort } from '@/moduler/turer/logik/kartlager'
 import type { Namnpost, Platsnamn } from '@/moduler/turer/logik/platsnamn'
 
-export interface Omrade3D {
-  /** Mappen i public/3d. */
-  nyckel: string
-  /** [väst, syd, öst, nord], samma som i skriptet. */
-  ram: [number, number, number, number]
-  /** Höjdrutans bredd och höjd. */
-  bredd: number
-  hojd: number
-  /** Så långt från mitten omlandet når, i km åt varje håll. */
-  omland: number
-}
-
-/** Omlandets höjdruta, samma på bredden och höjden. */
-export const OMLAND_RUTOR = 640
-
-/** Lederna med 3D: Padjelantaleden och Jämtlandstriangeln, med stugorna runt dem. Samma som OMRADEN i skriptet. */
-export const OMRADEN_3D: readonly Omrade3D[] = [
-  { nyckel: 'padjelanta', ram: [16.25, 66.84, 17.995, 67.76], bredd: 1280, hojd: 1600, omland: 200 },
-  { nyckel: 'jamtland', ram: [11.86, 62.79, 13.0, 63.33], bredd: 960, hojd: 1008, omland: 130 },
-]
-
-/** Så långt från kanten måste turen hålla sig, i grader, så att det finns fjäll att se på alla sidor. */
-const KANT_LNG = 0.02
-const KANT_LAT = 0.01
-
-/** Området som rymmer hela turen, eller null. Går en dag utanför visas bara den vanliga kartan. */
-export function omradeForTuren(linjer: readonly Dagslinje[]): Omrade3D | null {
-  if (!linjer.some((l) => !l.vila)) return null
-  return (
-    OMRADEN_3D.find(({ ram: [v, s, o, n] }) =>
-      linjer.every((l) => l.linje.every(([lng, lat]) => lng > v + KANT_LNG && lng < o - KANT_LNG && lat > s + KANT_LAT && lat < n - KANT_LAT)),
-    ) ?? null
-  )
-}
-
-export interface Terrang3D {
-  /** Meter över havet, rad för rad från nordväst. */
-  hojder: Float32Array
-  /** 0 är land och 255 är vatten. */
-  vatten: Uint8Array
-}
-
-/** Höjderna och vattnet ur hojder.bin, när den är uppackad ur gzip. Varje höjd är skillnaden mot det grannarna säger, i halvmeter. */
-export function packaUppTerrang(bytes: Uint8Array, bredd: number, hojd: number): Terrang3D {
-  const antal = bredd * hojd
-  if (bytes.length !== antal * 3) throw new Error('Kartpaketet har fel storlek')
-  const rutor = new Int32Array(antal)
-  const hojder = new Float32Array(antal)
-  for (let y = 0, i = 0; y < hojd; y++) {
-    for (let x = 0; x < bredd; x++, i++) {
-      const z = bytes[i] | (bytes[antal + i] << 8)
-      const skillnad = (z >>> 1) ^ -(z & 1)
-      const gissning = x && y ? rutor[i - 1] + rutor[i - bredd] - rutor[i - bredd - 1] : x ? rutor[i - 1] : y ? rutor[i - bredd] : 0
-      rutor[i] = gissning + skillnad
-      hojder[i] = rutor[i] / 2
-    }
-  }
-  return { hojder, vatten: bytes.slice(antal * 2) }
-}
-
-/** Topparna, sjöarna, broarna och båtarna i ett kartpaket. */
+/** Topparna, sjöarna, broarna och båtarna i en fil med namn. */
 export interface Namn3D {
   toppar: Namnpost[]
   sjoar: Namnpost[]
@@ -87,6 +27,18 @@ export function arNamn3D(v: unknown): v is Namn3D {
     Array.isArray(n.batar) &&
     n.batar.every((b) => Array.isArray(b) && typeof b[0] === 'string' && arLinje(b[1]) && b[1].length > 1)
   )
+}
+
+/** Namnen ur flera filer, bara de som ligger i området och inte alldeles vid kanten. Samma båt kan stå i flera filer. */
+export function slaIhopNamn(filer: readonly Namn3D[], [v, s, o, n]: Omrade3D['ram']): Namn3D {
+  const inne = (lng: number, lat: number) => lng > v + 0.02 && lng < o - 0.02 && lat > s + 0.01 && lat < n - 0.01
+  const batar = new Map(filer.flatMap((f) => f.batar.map((b) => [JSON.stringify(b), b] as const)))
+  return {
+    toppar: filer.flatMap((f) => f.toppar.filter((p) => inne(p[1], p[2]))),
+    sjoar: filer.flatMap((f) => f.sjoar.filter((p) => inne(p[1], p[2]))),
+    broar: filer.flatMap((f) => f.broar.filter((p) => inne(p[0], p[1]))),
+    batar: [...batar.values()].filter(([, linje]) => linje.some((p) => inne(p[0], p[1]))),
+  }
 }
 
 /** Ett ställe med skylt: där en dag börjar eller slutar, och stugorna i området. */

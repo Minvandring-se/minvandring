@@ -2,11 +2,11 @@
 
 // Området har skarpa höjder och bilder. Runt omkring ligger omlandet, grövre och mycket större. Vid områdets kant går det
 // ena över i det andra, så att skarven inte syns. inat är hur långt innanför kanten en punkt ligger, i km.
-const HOJD = `uniform sampler2D hojder,uthojder;uniform vec2 matt,utmatt,storlek,utstorlek;
+const HOJD = `uniform sampler2D hojder,uthojder;uniform vec2 matt,utmatt,utmitt,storlek,utstorlek;
 float las(sampler2D t,vec2 st,vec2 uv){vec2 q=clamp(uv*st-.5,vec2(0.),st-1.001);ivec2 i=ivec2(q);vec2 f=q-vec2(i);
 return mix(mix(texelFetch(t,i,0).r,texelFetch(t,i+ivec2(1,0),0).r,f.x),mix(texelFetch(t,i+ivec2(0,1),0).r,texelFetch(t,i+ivec2(1,1),0).r,f.x),f.y);}
 float inat(vec2 p){vec2 d=matt*.5-abs(p);return min(d.x,d.y);}
-float hojd(vec2 p){float d=inat(p),h=las(hojder,storlek,p/matt+.5);return d>=0.?h:mix(h,las(uthojder,utstorlek,p/utmatt+.5),smoothstep(0.,4.,-d));}`
+float hojd(vec2 p){float d=inat(p),h=las(hojder,storlek,p/matt+.5);return d>=0.?h:mix(h,las(uthojder,utstorlek,(p-utmitt)/utmatt+.5),smoothstep(0.,4.,-d));}`
 
 /** Marken, både området och omlandet. a är läget i km, och 1 för kjolen som döljer glipor i skarven. */
 export const MARK = {
@@ -16,7 +16,7 @@ void main(){pos=vec3(a.x,hojd(a.xy)/1000.*hojning-a.z*.12,a.y);gl_Position=vy*ve
   punkt: `in vec3 pos;out vec4 ut;uniform sampler2D ljus,foto,utljus,utfoto;uniform bool satellit;uniform float dagsljus,dimma,styrka;uniform vec3 skog,hed,berg,is,sjo,kurva,himmel,oga;${HOJD}
 float linje(float h,float steg,float bredd){float v=h/steg,f=fwidth(v);float d=abs(fract(v-.5)-.5)/max(f,1e-5);return (1.-smoothstep(bredd-.5,bredd+.5,d))*(1.-smoothstep(.12,.38,f));}
 void main(){
-vec2 uv=pos.xz/matt+.5,uu=pos.xz/utmatt+.5;float bort=distance(pos,oga),inne=smoothstep(0.,3.,inat(pos.xz));
+vec2 uv=pos.xz/matt+.5,uu=(pos.xz-utmitt)/utmatt+.5;float bort=distance(pos,oga),inne=smoothstep(0.,3.,inat(pos.xz));
 vec4 n=mix(texture(utljus,uu),texture(ljus,uv),inne);float h=hojd(pos.xz),s=n.r,v=smoothstep(.35,.6,n.g);
 vec3 b=mix(texture(utfoto,uu).rgb,texture(foto,uv).rgb,inne);float gl=dot(b,vec3(.333));
 // Längst bort försvinner landet i diset.

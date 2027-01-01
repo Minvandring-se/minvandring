@@ -33,3 +33,25 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: npm test
+
+  # Klickar runt i kartan i 3D i Chrome, som redan finns på GitHubs datorer.
+  prov3d:
+    name: Kartan i 3D
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run prov3d
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bilder
+          path: node_modules/.prov3d/bilder
+          include-hidden-files: true

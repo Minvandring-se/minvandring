@@ -17,6 +17,12 @@ describe('egna stugor', () => {
     expect(new Set(EGNA_STUGOR.map((s) => s[3])).size).toBe(EGNA_STUGOR.length)
   })
 
+  it('ger stugor med fel namn i kartdatan det namn de har', () => {
+    const [kebnekaise, akka] = forslagMedEgnaStugor([['Kebnekaise Restaurant', '', 'stuga', 18.6, 67.87], ['Akka', '', 'stuga', 17.4, 67.6]])
+    expect(kebnekaise).toEqual(['Kebnekaise', 'Kebnekaise Fjällstation', 'stuga', 18.6, 67.87])
+    expect(akka[0]).toBe('Akka')
+  })
+
   it('läggs till i sin ruta och byter ut stugan utan namn på samma ställe', () => {
     const namnlos: Filplats = ['obemannad', matskan[1] + 20, matskan[2] + 20]
     const granne: Filplats = ['obemannad', matskan[1] + 30, matskan[2], 'Grannen']

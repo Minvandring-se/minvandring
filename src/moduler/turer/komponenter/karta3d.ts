@@ -3,14 +3,14 @@ import { ikonDom } from '@/components/ikoner/ikonDom'
 import type { Paket3D } from '@/moduler/turer/hookar/hamta3d'
 import { STUGA, TALT } from '@/moduler/turer/komponenter/karta3dModeller'
 import { HIMMEL, LED, MARK, MODELL } from '@/moduler/turer/komponenter/karta3dSkuggare'
-import { OMLAND_RUTOR, type Omrade3D, type Passerar3D, type Stalle3D, type Terrang3D } from '@/moduler/turer/logik/kart3d'
+import type { Passerar3D, Stalle3D } from '@/moduler/turer/logik/kart3d'
+import { mattKm, type Omrade3D } from '@/moduler/turer/logik/rutor3d'
+import { HOJNING } from '@/moduler/turer/logik/terrang3d'
 import type { Dagslinje, Punkt } from '@/moduler/turer/logik/karta'
 
 // Kartan i Visa i 3D, ritad direkt i WebGL 2 utan bibliotek. Måtten är km, med x mot öster, y uppåt och z mot söder, och
 // mitten av området i origo. Den ritas bara om när något har ändrats, så att telefonen vilar när man bara tittar.
 
-/** Så många gånger högre än i verkligheten är bergen. Annars ser fjället platt ut från håll. */
-export const HOJNING = 1.5
 /** Kamerans synfält uppifrån och ner, i radianer. */
 const SYNFALT = 0.62
 const NARMAST_KM = 1.8
@@ -135,7 +135,7 @@ const rgb = (hex: string): Trippel => {
 
 /** Om webbläsaren klarar kartan. */
 export function klarar3d(): boolean {
-  return typeof WebGL2RenderingContext !== 'undefined' && typeof DecompressionStream !== 'undefined'
+  return typeof WebGL2RenderingContext !== 'undefined' && typeof DecompressionStream !== 'undefined' && typeof OffscreenCanvas !== 'undefined'
 }
 
 /**
@@ -166,11 +166,11 @@ export function skapaKarta3d(
   const [vast, syd, ost, nord] = omrade.ram
   const { hojder, foto } = paket
   /** Områdets bredd och höjd i km. */
-  const BX = (ost - vast) * 111.32 * Math.cos(((syd + nord) / 2) * (Math.PI / 180))
-  const BZ = (nord - syd) * 111.32
+  const { bredd: BX, hojd: BZ } = mattKm(omrade, omrade)
   const LANGST_KM = Math.max(BX, BZ) * 2.25
-  /** Omlandets sida i km. */
-  const UT = omrade.omland * 2
+  /** Omlandets mått, och den sida i km som säkert ryms i det. */
+  const utanfor = mattKm(omrade.omland, omrade)
+  const UT = Math.min(utanfor.bredd, utanfor.hojd) - 2
   let hogst = 0
   for (const h of hojder) if (h > hogst) hogst = h
   const TAK_KM = (hogst / 1000) * HOJNING + 0.05
@@ -220,31 +220,14 @@ export function skapaKarta3d(
     if (mjukt && skarphet) gl.texParameterf(gl.TEXTURE_2D, skarphet.TEXTURE_MAX_ANISOTROPY_EXT, liten ? 4 : 8)
   }
   bild(0, false, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, W, H, 0, gl.RED, gl.FLOAT, hojder))
-  bild(1, true, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, ljusbild(paket, W, H, BX, BZ)))
+  bild(1, true, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, paket.ljus))
   bild(2, true, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, foto))
   foto.close()
   const { omland } = paket
-  bild(3, false, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, OMLAND_RUTOR, OMLAND_RUTOR, 0, gl.RED, gl.FLOAT, omland.hojder))
-  bild(4, true, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, OMLAND_RUTOR, OMLAND_RUTOR, 0, gl.RGBA, gl.UNSIGNED_BYTE, ljusbild(omland, OMLAND_RUTOR, OMLAND_RUTOR, UT, UT)))
+  bild(3, false, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, omrade.omland.bredd, omrade.omland.hojd, 0, gl.RED, gl.FLOAT, omland.hojder))
+  bild(4, true, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, omrade.omland.bredd, omrade.omland.hojd, 0, gl.RGBA, gl.UNSIGNED_BYTE, omland.ljus))
   bild(5, true, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, omland.foto))
   omland.foto.close()
-
-  /** Ljuset på varje ruta, från nordväst som på vanliga kartor, och vattnet. */
-  function ljusbild({ hojder: h, vatten: v }: Terrang3D, w: number, rader: number, bx: number, bz: number): Uint8Array {
-    const ut = new Uint8Array(w * rader * 4)
-    const [dx, dz] = [(2000 * bx) / w / HOJNING, (2000 * bz) / rader / HOJNING]
-    for (let y = 0, i = 0; y < rader; y++) {
-      const [upp, ner] = [y ? -w : 0, y < rader - 1 ? w : 0]
-      for (let x = 0; x < w; x++, i++) {
-        const nx = (h[x ? i - 1 : i] - h[x < w - 1 ? i + 1 : i]) / dx
-        const nz = (h[i + upp] - h[i + ner]) / dz
-        ut[i * 4] = klam((nx * -0.58 + 0.62 + nz * -0.53) / Math.sqrt(nx * nx + 1 + nz * nz), 0, 1) * 255
-        ut[i * 4 + 1] = v[i]
-        ut[i * 4 + 3] = 255
-      }
-    }
-    return ut
-  }
 
   function buffert(mal: number, data: Float32Array | Uint32Array) {
     gl.bindBuffer(mal, gl.createBuffer())
@@ -523,9 +506,10 @@ export function skapaKarta3d(
     gl.useProgram(mark.p)
     gl.uniformMatrix4fv(mark.u('vy'), false, vy)
     gl.uniform2f(mark.u('matt'), BX, BZ)
-    gl.uniform2f(mark.u('utmatt'), UT, UT)
+    gl.uniform2f(mark.u('utmatt'), utanfor.bredd, utanfor.hojd)
+    gl.uniform2f(mark.u('utmitt'), ...utanfor.mitt)
     gl.uniform2f(mark.u('storlek'), W, H)
-    gl.uniform2f(mark.u('utstorlek'), OMLAND_RUTOR, OMLAND_RUTOR)
+    gl.uniform2f(mark.u('utstorlek'), omrade.omland.bredd, omrade.omland.hojd)
     gl.uniform1f(mark.u('hojning'), HOJNING)
     for (const [plats, namn] of ['hojder', 'ljus', 'foto', 'uthojder', 'utljus', 'utfoto'].entries()) gl.uniform1i(mark.u(namn), plats)
     gl.uniform1i(mark.u('satellit'), satellit ? 1 : 0)
