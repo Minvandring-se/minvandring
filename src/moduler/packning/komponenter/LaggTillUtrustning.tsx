@@ -138,7 +138,7 @@ export function LaggTillUtrustning({
                 {kokMedDelar.length > 0 && !sok.trim() && (
                   <section aria-labelledby={`${id}-egna-kok`}>
                     <Kategoriband id={`${id}-egna-kok`} className="-mx-5 px-5 sm:-mx-6">
-                      Egna kök
+                      Anpassade kök
                     </Kategoriband>
                     <p className="pt-2 text-sm text-muted-foreground">Välj ett kök, så väljs en av varje del. Ändra sedan delarna nedanför.</p>
                     <ul className="divide-y divide-border">

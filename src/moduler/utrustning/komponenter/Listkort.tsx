@@ -7,7 +7,7 @@ import { namnMedSlut } from '@/moduler/utrustning/logik/forradsrad'
 import { cn } from '@/lib/utils'
 
 /**
- * Ett kort i förrådets lista, för en kategori eller Egna kök: ett ljusblått huvud med ikon,
+ * Ett kort i förrådets lista, för en kategori: ett ljusblått huvud med ikon,
  * namn, antal, vikt och pil, som fäller ihop och ut innehållet. På de smalaste skärmarna står vikten under namnet.
  * Rubriken har id:t kategorihuvud(nyckel), som ringarna överst hoppar till.
  */

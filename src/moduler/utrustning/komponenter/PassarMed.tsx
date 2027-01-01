@@ -160,7 +160,7 @@ export function PassarMed({
       fel: false,
       text:
         valda.length > 0
-          ? `Köket ligger nu under Egna kök i förrådet, med ${saker.length === 1 ? '1 ny sak' : `${saker.length} nya saker`}.`
+          ? `Köket ligger nu under Anpassade kök i förrådet, med ${saker.length === 1 ? '1 ny sak' : `${saker.length} nya saker`}.`
           : saker.length === 1
             ? 'En sak ligger nu i förrådet.'
             : `${saker.length} saker ligger nu i förrådet.`,
@@ -276,7 +276,7 @@ export function PassarMed({
                 <span className="tabular-nums">{(({ gram, saknas }) => viktMedLuckor(gram, saknas, formateraVikt))(kokvikt([produkt, ...valda]))}</span>
               </p>
               <Button variant="outline" onClick={spara} disabled={sparar}>
-                {sparar ? 'Sparar …' : 'Spara som eget kök'}
+                {sparar ? 'Sparar …' : 'Spara som anpassat kök'}
               </Button>
             </>
           )}

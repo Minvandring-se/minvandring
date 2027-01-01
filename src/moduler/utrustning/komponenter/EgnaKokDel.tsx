@@ -1,5 +1,7 @@
 import { Plus } from 'lucide-react'
-import { Listkort } from '@/moduler/utrustning/komponenter/Listkort'
+import { useId } from 'react'
+import { Forklaring } from '@/components/ui/forklaring'
+import { underrubrik } from '@/moduler/utrustning/komponenter/kategorihuvud'
 import { dampad, Listrad, radlinje } from '@/moduler/utrustning/komponenter/Listrad'
 import type { Radhjalp } from '@/moduler/utrustning/komponenter/Sakrader'
 import { Viktsumma } from '@/moduler/utrustning/komponenter/Viktsumma'
@@ -8,15 +10,13 @@ import type { Forradssak } from '@/lib/typer'
 import { cn } from '@/lib/utils'
 
 /**
- * Egna kök i förrådets lista, i samma kort och med samma rader som sakerna: köket, hur många delar det har och vikten.
- * Vilka delarna är står i kökets vy, och i raden när listan är bred. Att markera ett kök markerar alla dess delar. Kortet
- * har ingen egen summa, eftersom delarna redan räknas i kategorin Kök och kan ingå i flera kök.
+ * Anpassade kök, den första underkategorin i kortet Kök, med samma rader som sakerna: köket, hur många delar det har och
+ * vikten. Vilka delarna är står i kökets vy, och i raden när listan är bred. Att markera ett kök markerar alla dess delar.
+ * Rubriken har ingen summa, eftersom delarna redan räknas i Kök och kan ingå i flera kök.
  */
 export function EgnaKokDel({
   kok,
   saker,
-  oppen,
-  onVaxlaOppen,
   onVisa,
   onBygg,
   markerar,
@@ -25,26 +25,28 @@ export function EgnaKokDel({
 }: {
   kok: readonly Kok[]
   saker: readonly Forradssak[]
-  oppen: boolean
-  onVaxlaOppen: () => void
   onVisa: (kokId: string) => void
   onBygg: () => void
 } & Pick<Radhjalp, 'markerar' | 'valda' | 'onVaxla'>) {
+  const id = useId()
   return (
-    <Listkort
-      nyckel="egna-kok"
-      ikon="kok"
-      etikett="Egna kök"
-      antal={`(${kok.length})`}
-      oppen={oppen}
-      onVaxla={onVaxlaOppen}
-    >
+    <div>
+      <div className={cn(underrubrik, 'flex items-center px-3.5')}>
+        <h3 id={id} className="text-base leading-snug font-semibold tracking-normal text-primary">
+          Anpassade kök {kok.length > 0 && <span className="text-sm font-normal whitespace-nowrap text-muted-foreground tabular-nums">({kok.length})</span>}
+        </h3>
+        <Forklaring
+          className="-my-3"
+          etikett="Vad är Anpassade kök?"
+          text="Ett anpassat kök bygger du själv av det du har hemma, till exempel brännare, kastrull och gas. Då ser du vad allt väger tillsammans och kan lägga hela köket i en packlista."
+        />
+      </div>
       {kok.length === 0 ? (
         <p className="px-3.5 pt-3 text-sm text-muted-foreground">
-          Bygg ett kök av brännaren, kokkärlen och bränslet i förrådet. Då ser du vad allt väger tillsammans och kan ta med hela köket i en packlista.
+          Du har inte byggt något kök än.
         </p>
       ) : (
-        <ul>
+        <ul aria-labelledby={id}>
           {kok.map((k) => {
             const delar = kokssaker(k, saker)
             return (
@@ -81,6 +83,6 @@ export function EgnaKokDel({
           Bygg ett kök
         </button>
       </div>
-    </Listkort>
+    </div>
   )
 }

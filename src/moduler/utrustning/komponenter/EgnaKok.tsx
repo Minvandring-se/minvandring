@@ -83,7 +83,7 @@ export function KokVy({
       onByt={onByt}
       onStang={onStang}
       ikon={<Kategoriikon kategori="kok" storlek={96} className="text-muted-foreground" />}
-      undertitel="Eget kök"
+      undertitel="Anpassat kök"
       nyckeltal={[
         { etikett: 'Vikt', varde: <Koksvikt delar={delar} /> },
         { etikett: 'Delar', varde: String(delar.length) },
@@ -318,10 +318,10 @@ export function SakensKok({ sak, kokLista, onAndrad, onVisaKok }: { sak: Forrads
   return (
     <section aria-labelledby={`${id}-rubrik`} className="space-y-2">
       <h3 id={`${id}-rubrik`} className="text-lg">
-        Egna kök
+        Anpassade kök
       </h3>
       {kokLista.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Du har inga egna kök än. Bygg ett under Egna kök i förrådet.</p>
+        <p className="text-sm text-muted-foreground">Du har inga anpassade kök än. Bygg ett under Kök i förrådet.</p>
       ) : (
         <>
           {med.length === 0 ? (
