@@ -658,6 +658,18 @@ const MAXLAST: Egenskap = { nyckel: 'max_last_kg', etikett: 'Maxlast', sort: 'he
 const EFFEKT: Egenskap = { nyckel: 'max_effekt_w', etikett: 'Högsta effekt', sort: 'decimal', min: 1, max: 300, enhet: 'W', viktig: true }
 const BATTERITID: Egenskap = { nyckel: 'batteritid_h', etikett: 'Batteritid', sort: 'heltal', min: 1, max: 10_000, enhet: 'h', viktig: true }
 const PORT: Egenskap = { nyckel: 'laddport', etikett: 'Laddport', sort: 'val', val: LADDPORTAR }
+/**
+ * En satellitkommunikator skickar meddelanden men kräver abonnemang. En personlig nödsändare (PLB) skickar bara larm,
+ * utan abonnemang, men ska registreras.
+ */
+const KOMMUNIKATION: Egenskap[] = [
+  { nyckel: 'sos', etikett: 'SOS-knapp', sort: 'janej', viktig: true },
+  { nyckel: 'meddelanden', etikett: 'Skickar meddelanden', sort: 'janej', viktig: true },
+  { nyckel: 'abonnemang', etikett: 'Kräver abonnemang', sort: 'janej', viktig: true },
+  { nyckel: 'registreras', etikett: 'Ska registreras före användning', sort: 'janej' },
+  BATTERITID,
+  PORT,
+]
 const VATTENTAT: Egenskap = { nyckel: 'vattentat', etikett: 'Vattentät', sort: 'janej' }
 
 /** Plagget måste höra till underkategorin, så att en bh inte hamnar bland kalsongerna i katalogen. */
@@ -726,7 +738,7 @@ export const EGENSKAPER: Partial<Record<UnderkategoriNyckel, Egenskap[]>> = {
   vattendunk: [VOLYM],
   laddning: [EFFEKT, PORT],
   solpanel: [EFFEKT, PORT],
-  kommunikation: [BATTERITID, { nyckel: 'sos', etikett: 'SOS-knapp', sort: 'janej', viktig: true }, PORT],
+  kommunikation: KOMMUNIKATION,
   klocka: [BATTERITID, { nyckel: 'gps', etikett: 'GPS', sort: 'janej', viktig: true }],
   ljud: [BATTERITID, PORT],
   yxa: [LANGD],

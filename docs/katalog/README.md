@@ -37,6 +37,8 @@ Filerna här ligger medvetet utanför `supabase/katalog/`, så att `npm run kata
 | Kängor (Hanwag hos tillverkaren 2026-11-28, Salomon, Merrell och Meindl 2026-11-29) | ✓ 2026-12-05 | ✓ 2026-12-05, 2026-12-11 (resten) | ✓ 2026-12-05 | ✓ 2026-12-05 | ✓ 2026-12-05 |
 | Lägerskor och sandaler | ✓ 2026-12-27 (delvis) | ✓ 2026-12-27 (delvis) | ✓ 2026-12-27 (delvis) | ✓ 2026-12-27 (delvis) | ✓ 2026-12-27 (delvis) |
 
+Nödsändare och satellitkommunikatorer (Garmin, ZOLEO, SPOT, ACR och Ocean Signal) har gåtts igenom direkt hos tillverkarna 2027-01-01.
+
 Powerbanks och flaskor har gåtts igenom direkt hos tillverkarna 2026-11-27: NITECORE och BioLite (powerbanks) och HydraPak (flaskor och vattensäckar), samt Therm-a-Rest och NEMO (kuddar och sittunderlag). Byxor har gåtts igenom hos Fjällräven, Lundhags, Tierra, Haglöfs och Norrøna 2026-11-28, och kängor hos Hanwag samma dag. LOWA:s kängor hämtades från Outnorth 2026-11-29 och rättades mot LOWA:s egna sidor 2026-12-23, liksom La Sportivas. Salomon, Merrell och Meindl gicks igenom hos tillverkarna samma dag. Tröjor och byxor som lämnades ute i rundorna 2026-12-09 och 2026-12-13–14 för att vikten saknades gicks igenom på nytt 2026-12-22.
 
 Kök har också gåtts igenom direkt hos tillverkarna: gaspatroner från Primus, MSR och Jetboil (2026-11-24) och Trangias kokkärl, stekpannor, kokset och kittlar från trangia.se (2026-11-25). Outnorths kastruller, kokset och stekpannor från andra märken gicks igenom samma dag.
@@ -51,7 +53,7 @@ Kök har också gåtts igenom direkt hos tillverkarna: gaspatroner från Primus,
 - `redan_fanns`: hur många som redan fanns från en tidigare genomgång
 - `utelamnade`: hur många som inte togs med, med skäl i `kommentar`
 - `kommentar`: vilka som utelämnades och varför
-- `genomgang`: genomgångens id, `ÅÅÅÅ-MM-DD-butik-kategori` med små bokstäver utan å, ä, ö, till exempel `2026-11-22-xxl-talt`. Kategorierna är `talt`, `sov`, `ligg`, `ryggsack`, `kok`, `vatten`, `stavar`, `pannlampa`, `klader`, `powerbank`, `flaska`, `kudde` och `kasor`. Samma id står i kolumnen `genomgang` på varje rad i CSV:n som kom med genomgången. Det lagras bara i CSV:erna, inte i databasen.
+- `genomgang`: genomgångens id, `ÅÅÅÅ-MM-DD-butik-kategori` med små bokstäver utan å, ä, ö, till exempel `2026-11-22-xxl-talt`. Kategorierna är `talt`, `sov`, `ligg`, `ryggsack`, `kok`, `vatten`, `stavar`, `pannlampa`, `klader`, `powerbank`, `flaska`, `kudde`, `kasor` och `nodsandare`. Samma id står i kolumnen `genomgang` på varje rad i CSV:n som kom med genomgången. Det lagras bara i CSV:erna, inte i databasen.
 - `godkand`: datum då en av grundarna godkände genomgången efter stickprov. Tomt tills dess. Sätts av `--godkann`.
 
 ## Granskningsnivåer

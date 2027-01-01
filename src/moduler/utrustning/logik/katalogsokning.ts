@@ -62,7 +62,7 @@ const VARDAGSORD: readonly (readonly [borjan: readonly string[], villkor: Sortvi
   [['liggmatta', 'liggmattor', 'luftmadrass'], { sorter: ['liggunderlag'] }],
   [['gastav', 'trekkingstav'], { sorter: ['stavar'] }],
   [['mygghatt', 'myggjack'], { sorter: ['myggklader'] }],
-  [['inreach'], { sorter: ['kommunikation'] }],
+  [['inreach', 'nodsandar', 'plb', 'satellit'], { sorter: ['kommunikation'] }],
 ]
 
 const PRICKAR: Readonly<Record<string, string>> = { å: 'a', ä: 'a', æ: 'a', ö: 'o', ø: 'o', é: 'e', è: 'e', ü: 'u' }

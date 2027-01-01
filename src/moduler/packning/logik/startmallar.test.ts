@@ -22,6 +22,8 @@ describe('STARTMALLAR', () => {
     expect(rad('fjalltur-talt', 'Visselpipa')?.vem).toBe('alla')
     expect(rad('stugtur', 'Tändare')?.vem).toBe('gemensam')
     expect(rad('stugtur', 'Kniv')?.vem).toBe('alla')
+    for (const id of ['fjalltur-talt', 'stugtur']) expect(rad(id, 'Nödsändare')?.vem).toBe('gemensam')
+    expect(rad('helg-skogen', 'Nödsändare')).toBeUndefined()
   })
 
   it('räknar saker med antal', () => {

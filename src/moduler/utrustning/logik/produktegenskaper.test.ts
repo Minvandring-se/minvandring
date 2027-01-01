@@ -170,6 +170,16 @@ describe('underkategorier utan egna egenskaper', () => {
 describe('visaEgenskaper', () => {
   const rader = (under: string, egenskaper: Record<string, unknown> | null) => visaEgenskaper(under, egenskaper).map((r) => `${r.etikett}: ${r.varde}`)
 
+  it('visar skillnaden mellan en nödsändare och en satellitkommunikator', () => {
+    expect(rader('kommunikation', { sos: true, meddelanden: false, abonnemang: false, registreras: true })).toEqual([
+      'SOS-knapp: Ja',
+      'Skickar meddelanden: Nej',
+      'Kräver abonnemang: Nej',
+      'Ska registreras före användning: Ja',
+    ])
+    expect(rader('kommunikation', { sos: true, meddelanden: true, abonnemang: true })).toEqual(['SOS-knapp: Ja', 'Skickar meddelanden: Ja', 'Kräver abonnemang: Ja'])
+  })
+
   it('skriver stavtypen med ä: Fällbar, inte Fallbar', () => {
     expect(rader('stavar', { typ: 'fallbar' })).toEqual(['Typ: Fällbar'])
   })
