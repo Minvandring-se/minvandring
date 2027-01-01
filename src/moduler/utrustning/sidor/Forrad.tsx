@@ -246,15 +246,16 @@ export function Forrad() {
     // Knappen man startade med är tillbaka först efter omritningen.
     window.requestAnimationFrame(() => markera.current?.focus({ preventScroll: true }))
   }
-  // Egna kök står före kategorin Kök när hela förrådet eller Kök visas och man har köksutrustning eller kök.
+  // Anpassade kök är den första underkategorin i Kök, när hela förrådet eller Kök visas och man har köksutrustning eller
+  // kök. Har alla delar tagits bort finns ingen sak i Kök, och då visas kortet ändå så att köken går att nå.
   const medEgnaKok = (heltForrad || val.kategori === 'kok') && (kokLista.length > 0 || alla.some((s) => s.kategori === 'kok'))
-  const delar: (Kategorigrupp | 'egna-kok')[] = summeraForrad(visade).grupper.toSorted((a, b) => plats(a.kategori.nyckel) - plats(b.kategori.nyckel))
-  if (medEgnaKok) {
-    const kok = delar.findIndex((d) => d !== 'egna-kok' && plats(d.kategori.nyckel) >= plats('kok'))
-    delar.splice(kok < 0 ? delar.length : kok, 0, 'egna-kok')
+  const delar: Kategorigrupp[] = summeraForrad(visade).grupper.toSorted((a, b) => plats(a.kategori.nyckel) - plats(b.kategori.nyckel))
+  if (medEgnaKok && !delar.some((d) => d.kategori.nyckel === 'kok')) {
+    const kok = delar.findIndex((d) => plats(d.kategori.nyckel) > plats('kok'))
+    delar.splice(kok < 0 ? delar.length : kok, 0, { kategori: kategoriFor('kok'), saker: [], antal: 0, viktG: 0, utanVikt: 0 })
   }
   // Streckade ringar: de tunga sakerna och det nästan alla har, men bara när hela förrådet visas.
-  const delnycklar: string[] = delar.map((d) => (d === 'egna-kok' ? d : d.kategori.nyckel))
+  const delnycklar: string[] = delar.map((d) => d.kategori.nyckel)
   // En sökning eller ett filter visar alltid träffarna, också i en kategori som annars är stängd.
   const sokning = JSON.stringify(adressFranVal(val))
   const blandStangda: ReadonlySet<string> = bland.for === sokning ? bland.stangda : new Set()
@@ -496,23 +497,29 @@ export function Forrad() {
               <Innehall>
                 <div className="@container space-y-2.5">
                   <Kolumnrubriker />
-                  {delar.map((del) =>
-                    del === 'egna-kok' ? (
-                      <EgnaKokDel
-                        key="egna-kok"
-                        kok={kokLista}
-                        saker={alla}
-                        {...oppning(del)}
-                        markerar={visaRad}
-                        valda={valda}
-                        onVaxla={radhjalp.onVaxla}
-                        onVisa={(kokId) => detaljKok.oppna(kokId)}
-                        onBygg={() => setOppet({ kok: 'ny' })}
-                      />
-                    ) : (
-                      <Kategoridel key={del.kategori.nyckel} grupp={del} sortering={val.sortering} {...oppning(del.kategori.nyckel)} {...radhjalp} />
-                    ),
-                  )}
+                  {delar.map((del) => (
+                    <Kategoridel
+                      key={del.kategori.nyckel}
+                      grupp={del}
+                      sortering={val.sortering}
+                      {...oppning(del.kategori.nyckel)}
+                      {...radhjalp}
+                      forst={
+                        medEgnaKok &&
+                        del.kategori.nyckel === 'kok' && (
+                          <EgnaKokDel
+                            kok={kokLista}
+                            saker={alla}
+                            markerar={visaRad}
+                            valda={valda}
+                            onVaxla={radhjalp.onVaxla}
+                            onVisa={(kokId) => detaljKok.oppna(kokId)}
+                            onBygg={() => setOppet({ kok: 'ny' })}
+                          />
+                        )
+                      }
+                    />
+                  ))}
                 </div>
               </Innehall>
             </>

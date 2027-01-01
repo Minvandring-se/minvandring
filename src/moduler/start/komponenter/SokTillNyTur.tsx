@@ -12,7 +12,6 @@ export function SokTillNyTur() {
   return (
     <OrtSok
       doldEtikett
-      lugn
       placeholder="Sök led, stuga eller plats"
       onValjLed={(l) => valj({ sort: 'led', namn: l.namn, var: varLeden(l) })}
       onValj={(p) => valj({ sort: 'plats', namn: p.namn, var: p.lan })}

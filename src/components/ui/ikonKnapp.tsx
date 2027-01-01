@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from 'react'
+import type { ComponentProps } from 'react'
 import { ikonKnappStil } from '@/components/ui/knappStil'
 import { cn } from '@/lib/utils'
 
@@ -12,6 +12,6 @@ export function IkonKnapp({
   className,
   type = 'button',
   ...props
-}: { etikett: string; yta?: 'vanlig' | 'paBild' | 'mork' } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'aria-label'>) {
+}: { etikett: string; yta?: 'vanlig' | 'paBild' | 'mork' } & Omit<ComponentProps<'button'>, 'aria-label'>) {
   return <button type={type} aria-label={etikett} className={cn(ikonKnappStil({ yta }), className)} {...props} />
 }
