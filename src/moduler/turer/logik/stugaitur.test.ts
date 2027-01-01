@@ -6,7 +6,7 @@ import { packaUppHojder, type Hojdfil } from '@/moduler/turer/logik/ledhojd'
 import { byggNat, natlinjerForDagar, type Natfil } from '@/moduler/turer/logik/lednat'
 import { ledlinjerForDagar, skapaLedplan } from '@/moduler/turer/logik/ledplan'
 import { ledvag } from '@/moduler/turer/logik/ledvag'
-import { dagskillnad, forslagsnamn, forslagsprofil, forslagsvia, stugforslag, svart, type Stugforslag } from '@/moduler/turer/logik/stugaitur'
+import { bytbarDag, bytesforslag, dagskillnad, forslagsnamn, forslagsprofil, forslagsvia, stugforslag, svart, type Stugforslag } from '@/moduler/turer/logik/stugaitur'
 import type { Etapp } from '@/lib/typer'
 
 const filer = import.meta.glob<string>(['/public/osm/leder.json', '/public/osm/rutor/1[67]_13[345].json', '/public/osm/nat/1[67]_13[345].json', '/public/osm/hojd/padjelantaleden.json'], { query: '?raw', import: 'default', eager: true })
@@ -131,5 +131,26 @@ describe('gå till en stuga som turen inte går till', () => {
 
   it('har inget förslag för en stuga där turen redan stannar', () => {
     expect(forslagTill('Duottar')).toEqual([])
+  })
+
+  it('byter en stuga där turen redan stannar, och turen hänger ihop efteråt', () => {
+    const dagar = tur({ 7: { bokad: true } })
+    const dag = bytbarDag(dagar, linjerFor(dagar), vid('Kisuris'))!
+    expect(dag).toBe(7)
+    const [forst, ...fler] = bytesforslag(nat, dagar, linjerFor(dagar), dag, kanda)
+    expect(vagen(forst)).toEqual(['Låddejåhkå', 'Kutjaure', 'Änonjálmme'])
+    expect(forst).toMatchObject({ forsta: 7, fler: 0, ersatter: [7, 8], hoppar: ['Kisuris'], slutar: null, andring: { bokningar: [7] } })
+    for (const f of [forst, ...fler]) expect(linjerFor(etappdagar(8, [...new Map([...dagar.map((d) => d.etapp!), ...f.andring.rader.map((r) => etapp(r.dag, r))].map((e) => [e.dag, e])).values()]))).toHaveLength(8)
+  })
+
+  it('säger hellre ingenting när varje annan stuga ger en för lång dag', () => {
+    expect(bytesforslag(nat, tur(), linjerFor(tur()), 3, kanda)).toEqual([])
+  })
+
+  it('byter aldrig starten, och slutet bara mot ett ställe där båten går', () => {
+    const dagar = tur()
+    expect(bytbarDag(dagar, linjerFor(dagar), vid('Kvikkjokk'))).toBeNull()
+    const sista = bytesforslag(nat, dagar, linjerFor(dagar), 8, kanda).map((f) => f.slutar)
+    expect(sista.every((o) => ['Akka', 'Vaisaluokta', 'Änonjálmme'].includes(o!))).toBe(true)
   })
 })

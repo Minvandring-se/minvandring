@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Dagslinje, Punkt } from '@/moduler/turer/logik/karta'
-import { dagFran, OMRADEN_3D, omradeForTuren, packaUppTerrang, passerar3D, passerarPaDagen, stallen3D, stalletext } from '@/moduler/turer/logik/kart3d'
+import { dagFran, lagetext, OMRADEN_3D, omradeForTuren, packaUppTerrang, passerar3D, passerarPaDagen, sokStugor, stallen3D, stalletext, type Stalle3D } from '@/moduler/turer/logik/kart3d'
 import type { Kartplats } from '@/moduler/turer/logik/kartlager'
 import type { Platsnamn } from '@/moduler/turer/logik/platsnamn'
 import type { Etapp } from '@/lib/typer'
@@ -97,5 +97,25 @@ describe('passerar3D', () => {
 describe('packaUppTerrang', () => {
   it('säger nej till en fil med fel storlek', () => {
     expect(() => packaUppTerrang(new Uint8Array(10), 2, 2)).toThrow()
+  })
+})
+
+describe('sokStugor', () => {
+  const stuga = (namn: string, fran: number, dagar: number[] = [], sort: Stalle3D['sort'] = 'stuga'): Stalle3D => ({ namn, punkt: [17, 67], sort, dagar, fran })
+  const alla = [stuga('Stáloluokta', 0, [5]), stuga('Pieskehaure', 24.4), stuga('Vaisaluokta', 15), stuga('Tältplats', 0, [2], 'talt'), stuga('Kutjaure', 0.4)]
+
+  it('hittar stugan utan de samiska tecknen, och de som börjar så först', () => {
+    expect(sokStugor(alla, 'stalo').map((s) => s.namn)).toEqual(['Stáloluokta'])
+    expect(sokStugor(alla, 'LUOKTA').map((s) => s.namn)).toEqual(['Stáloluokta', 'Vaisaluokta'])
+    expect(sokStugor(alla, 'Abisko')).toEqual([])
+  })
+
+  it('visar de närmaste som turen inte går till innan man har skrivit något', () => {
+    expect(sokStugor(alla, ' ').map((s) => [s.namn, lagetext(s)])).toEqual([
+      ['Kutjaure', 'Vid leden'],
+      ['Vaisaluokta', '15 km från leden'],
+      ['Pieskehaure', '24 km från leden'],
+    ])
+    expect(lagetext(alla[0])).toBe('På turen')
   })
 })

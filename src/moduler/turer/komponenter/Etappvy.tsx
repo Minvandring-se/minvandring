@@ -17,8 +17,10 @@ import { EtappFormular } from '@/moduler/turer/komponenter/EtappFormular'
 import { TAL } from '@/moduler/turer/komponenter/etappstil'
 import { Hojdkurva, Minikurva } from '@/moduler/turer/komponenter/Hojdkurva'
 import { LaddaNerGpx } from '@/moduler/turer/komponenter/LaddaNerGpx'
+import { Hundvarning } from '@/moduler/turer/komponenter/Hundvarning'
 import { Hojdmeter } from '@/moduler/turer/komponenter/Hojdmeter'
 import { useBytStuga } from '@/moduler/turer/hookar/useBytStuga'
+import { useHundparker } from '@/moduler/turer/hookar/useHundparker'
 import { useHojdprofiler } from '@/moduler/turer/hookar/useHojdprofiler'
 import { garAttByta, nastaDag, vandTuren, type Bytesrad } from '@/moduler/turer/logik/bytstuga'
 import { omradeForTuren } from '@/moduler/turer/logik/kart3d'
@@ -26,6 +28,7 @@ import { arDagstur, arPlanerad, arVila, boenderad, bokningslage, etapprubrik, km
 import { dagstext } from '@/moduler/turer/logik/dagstext'
 import { utanDag } from '@/moduler/turer/logik/dagval'
 import { helaTuren, kurvskala, lasMerOm, punktITuren, punktPaDagen, turrubrik, turstracka, turtext } from '@/moduler/turer/logik/etappvy'
+import { gangarna, hundstopp } from '@/moduler/turer/logik/hundregler'
 import type { Dagslinje, Punkt } from '@/moduler/turer/logik/karta'
 import { stugtext } from '@/moduler/turer/logik/ledfakta'
 import { hojdText, type Hojdprofil } from '@/moduler/turer/logik/ledhojd'
@@ -65,6 +68,7 @@ export function Etappvy({
   linjer,
   summa,
   kanAndra,
+  harHund,
   onAndraRutten,
   onRitaDag,
   onSpara,
@@ -80,6 +84,7 @@ export function Etappvy({
   linjer: readonly Dagslinje[]
   summa: Etappsumma
   kanAndra: boolean
+  harHund: boolean
   onAndraRutten: () => void
   /** Öppnar kartan där man ritar just den dagen. */
   onRitaDag: (dag: number, mal?: Ritmal) => void
@@ -99,6 +104,7 @@ export function Etappvy({
   const param = useDetaljParam('dag')
   const vald = dagar.find((d) => String(d.dag) === param.id)?.dag ?? null
   const profiler = useHojdprofiler(linjer)
+  const hundparker = useHundparker(harHund)
   // Kartan i 3D visar turen, och där går det att lägga in en stuga till. Den finns bara runt några leder.
   const vy3d = useDetaljParam('vy')
   const omrade3d = useMemo(() => omradeForTuren(linjer), [linjer])
@@ -216,6 +222,7 @@ export function Etappvy({
             linjer={linjer}
             profiler={profiler}
             forst={vald}
+            hundparker={hundparker}
             angra={angra}
             onSpara={kanAndra ? onSparaAndring : null}
             onRita={kanAndra ? ({ dag, fran, val, rader }) => onRitaDag(dag, { ort: val.plats.ort, fokus: [fran.punkt, val.plats.punkt], rader, dagar }) : null}
@@ -339,6 +346,7 @@ export function Etappvy({
               )}
               <p className="mt-3 text-pretty">{turtext(linjer, profiler, summa.langsta)}</p>
               <Bokningar summa={summa} dagar={dagar} avresa={tur.avresa} />
+              <Hundvarning stopp={hundstopp(hundparker, gangarna(linjer), tur.avresa)} className="mt-4 rounded-ruta bg-primary-soft px-4 py-3" />
               {summa.utanKm > 0 && (
                 <p className="mt-2 text-sm text-muted-foreground">
                   {summa.utanKm === 1 ? 'En dag saknar sträcka' : `${summa.utanKm} dagar saknar sträcka`} och räknas inte in.

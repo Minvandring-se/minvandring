@@ -50,7 +50,7 @@ export function stugtid(namn: string): Stugtid | null {
   return STUGTIDER.find((t) => kort.startsWith((t.borjar ?? t.stuga).toLowerCase())) ?? null
 }
 
-function datumFor(avresa: string, dag: number): string {
+export function datumFor(avresa: string, dag: number): string {
   const [ar, manad, d] = avresa.split('-').map(Number)
   return new Date(Date.UTC(ar, manad - 1, d + dag - 1)).toISOString().slice(0, 10)
 }

@@ -1,4 +1,4 @@
-import { Compass, Minus, Play, Plus, RotateCw, Satellite, Square, Undo2, X } from 'lucide-react'
+import { ArrowLeft, ArrowLeftRight, Compass, Minus, Play, Plus, RotateCw, Satellite, Search, Square, Undo2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Laddfel } from '@/components/app/Laddfel'
 import { Ikon } from '@/components/ikoner/Ikon'
@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { IkonKnapp } from '@/components/ui/ikonKnapp'
 import { textknappStil } from '@/components/ui/knappStil'
+import { SokFalt } from '@/components/ui/sokfalt'
 import type { Tur } from '@/lib/typer'
 import { useMinBredd } from '@/hooks/useMinBredd'
 import { cn } from '@/lib/utils'
@@ -15,16 +16,19 @@ import type { Egenvag } from '@/moduler/turer/hookar/useStugforslag'
 import { TAL } from '@/moduler/turer/komponenter/etappstil'
 import { Minikurva } from '@/moduler/turer/komponenter/Hojdkurva'
 import { Hojdmeter } from '@/moduler/turer/komponenter/Hojdmeter'
+import { Hundvarning } from '@/moduler/turer/komponenter/Hundvarning'
 import { klarar3d, skapaKarta3d, type Karta3D } from '@/moduler/turer/komponenter/karta3d'
 import { GaHit, Stuginfo } from '@/moduler/turer/komponenter/Stugruta3D'
 import type { SparaTurandring } from '@/moduler/turer/komponenter/Vistelse'
 import { etapprubrik, etappsumma, kmFran, kmText, type Etappdag } from '@/moduler/turer/logik/etapper'
 import { helaTuren, kurvskala, turrubrik, turstracka } from '@/moduler/turer/logik/etappvy'
-import { dagFran, passerar3D, passerarPaDagen, stallen3D, stalletext, type Omrade3D, type Passerar3D, type Stalle3D } from '@/moduler/turer/logik/kart3d'
+import { dagFran, lagetext, passerar3D, passerarPaDagen, sokStugor, stallen3D, stalletext, type Omrade3D, type Passerar3D, type Stalle3D } from '@/moduler/turer/logik/kart3d'
+import { gangarna, hundstopp, type Hundpark } from '@/moduler/turer/logik/hundregler'
 import { avstandKm, type Dagslinje } from '@/moduler/turer/logik/karta'
 import { kartplatser, rutorIOmradet, type Kartplats } from '@/moduler/turer/logik/kartlager'
 import type { Hojdprofil } from '@/moduler/turer/logik/ledhojd'
 import { tolkaPlats } from '@/moduler/turer/logik/platsnamn'
+import { bytbarDag } from '@/moduler/turer/logik/stugaitur'
 
 export interface Angraval {
   text: string
@@ -40,7 +44,7 @@ async function platserIOmradet([vast, syd, ost, nord]: Omrade3D['ram']): Promise
 
 /**
  * Turen i 3D över hela skärmen. Man vrider och zoomar, väljer dag och åker längs leden. Det enda man ändrar här är att
- * lägga in en stuga som turen inte stannar vid, resten gör man på den vanliga kartan. Etappvyn börjar om med en ny karta
+ * lägga in en stuga som turen inte stannar vid eller byta en den stannar vid, resten gör man på den vanliga kartan. Etappvyn börjar om med en ny karta
  * när turens vägar har ändrats. Stängs med krysset, Esc och bakåtknappen.
  */
 export function Visa3D({
@@ -50,6 +54,7 @@ export function Visa3D({
   linjer,
   profiler,
   forst,
+  hundparker,
   angra,
   onSpara,
   onRita,
@@ -62,6 +67,8 @@ export function Visa3D({
   profiler: ReadonlyMap<number, Hojdprofil>
   /** Dagen som var vald på den vanliga kartan, eller null för hela turen. */
   forst: number | null
+  /** Parkerna där hunden inte får vara, tom utan hund. */
+  hundparker: readonly Hundpark[]
   /** Ändringen som nyss sparades och går att ångra. */
   angra: Angraval | null
   /** Sparar en stuga i turen, och null för den som bara får titta. */
@@ -92,6 +99,11 @@ export function Visa3D({
   const [lagret, setLagret] = useState<readonly Kartplats[]>([])
   /** Stugan man har tryckt på. */
   const [stalle, setStalle] = useState<Stalle3D | null>(null)
+  const [stallena, setStallena] = useState<readonly Stalle3D[]>([])
+  /** Det man söker på, och null när man inte söker. */
+  const [sok, setSok] = useState<string | null>(null)
+  /** Stugan på turen som man byter mot en annan. */
+  const [byter, setByter] = useState<Stalle3D | null>(null)
   /** Förslaget på väg dit man har valt, i listan eller på kartan. Då får det hela rutan. */
   const [forslag, setForslag] = useState<number | null>(null)
   /** På breda skärmar ligger det om stugan i en ruta bredvid den på kartan, och annars i panelen längst ner. */
@@ -111,6 +123,7 @@ export function Visa3D({
         const langs = passerar3D(turen.linjer, lagret, paket, stallen)
         setPasserar(langs)
         setLagret(lagret)
+        setStallena(stallen)
         try {
           karta.current = skapaKarta3d(el, {
             ...turen,
@@ -126,6 +139,8 @@ export function Visa3D({
             onStalle: (s) => {
               setStalle(s)
               setForslag(null)
+              setByter(null)
+              setSok(null)
               setHjalp(false)
             },
             onForslag: setForslag,
@@ -190,6 +205,7 @@ export function Visa3D({
   function valj(dag: number | null) {
     setVald(dag)
     setStalle(null)
+    setSok(null)
     valdNu.current = dag
     karta.current?.visa(dag)
   }
@@ -197,6 +213,7 @@ export function Visa3D({
   function stangStalle() {
     setStalle(null)
     setForslag(null)
+    setByter(null)
     karta.current?.slappStalle()
   }
   // Den valda dagen syns alltid i raden, också när man valde den på kartan.
@@ -215,6 +232,12 @@ export function Visa3D({
   const vidare = stalle && dagFran(linjer, stalle)
   const ikartan = stalle && (lagret.find((p) => (p.sort === 'stuga' || p.sort === 'obemannad') && p.namn && avstandKm(p.punkt, stalle.punkt) < 0.5) ?? null)
 
+  const stopp = hundstopp(hundparker, gangarna(linjer), tur.avresa)
+  const hundstoppNu = vald === null ? stopp : stopp.flatMap((s) => (s.dagar.includes(vald) ? [{ ...s, dagar: [vald] }] : []))
+  const byt = stalle && onSpara && stalle.sort === 'stuga' && stalle.dagar.length > 0 ? bytbarDag(dagar, linjer, stalle.punkt) : null
+  const arByte = stalle !== null && byter === stalle
+  const traffar = sok === null ? [] : sokStugor(stallena, sok)
+
   const omStallet = stalle && (
     <div aria-live="polite">
       <div className="flex items-start gap-2">
@@ -223,26 +246,51 @@ export function Visa3D({
           <X className="size-5" aria-hidden />
         </IkonKnapp>
       </div>
-      {forslag === null && (
+      {forslag === null && !arByte && (
         <p className="mt-1 text-pretty text-muted-foreground">
           {stalletext(linjer, stalle)}
           {stalle.dagar.length > 0 && vidare === null && ' Det är slutet på turen.'}
         </p>
       )}
-      {vidare !== null && (
-        <Button className="mt-3 w-full px-3" onClick={() => karta.current?.folj(vidare, true)}>
-          <Play className="size-4" aria-hidden />
-          Visa turen härifrån
-        </Button>
+      {!arByte && (vidare !== null || byt !== null) && (
+        <div className="mt-3 grid auto-cols-fr grid-flow-col gap-2">
+          {vidare !== null && (
+            <Button className="px-3" onClick={() => karta.current?.folj(vidare, true)}>
+              <Play className="size-4" aria-hidden />
+              Visa härifrån
+            </Button>
+          )}
+          {byt !== null && (
+            <Button variant="outline" className="px-3" onClick={() => setByter(stalle)}>
+              <ArrowLeftRight className="size-4" aria-hidden />
+              Byt stuga
+            </Button>
+          )}
+        </div>
       )}
-      {forslag === null && <Stuginfo stalle={stalle} ikartan={ikartan} avresa={tur.avresa} />}
-      {stalle.sort === 'stuga' && stalle.dagar.length === 0 && (
+      {arByte && forslag === null && (
+        <button
+          type="button"
+          className={textknappStil}
+          onClick={() => {
+            setByter(null)
+            karta.current?.forslag([])
+          }}
+        >
+          <ArrowLeft className="size-4" aria-hidden />
+          Tillbaka
+        </button>
+      )}
+      {forslag === null && !arByte && <Stuginfo stalle={stalle} ikartan={ikartan} avresa={tur.avresa} />}
+      {stalle.sort === 'stuga' && (stalle.dagar.length === 0 || arByte) && (
         <GaHit
           key={stalle.punkt.join()}
           stalle={stalle}
           tur={tur}
           dagar={dagar}
           linjer={linjer}
+          byt={arByte ? byt : null}
+          hundparker={hundparker}
           vald={forslag}
           onValj={setForslag}
           onForslag={(alla) => karta.current?.forslag(alla.map((f) => f.dagar.map((d) => d.vag.linje)))}
@@ -359,7 +407,41 @@ export function Visa3D({
             </div>
           )}
           {stalle && !bred && omStallet}
-          {!stalle && (
+          {!stalle && sok !== null && (
+            <div>
+              <div className="flex items-center gap-1">
+                <SokFalt etikett="Sök stuga" doldEtikett placeholder="Sök stuga" varde={sok} onAndra={setSok} autofokus className="min-w-0 flex-1" />
+                <IkonKnapp etikett="Stäng sökningen" onClick={() => setSok(null)}>
+                  <X className="size-5" aria-hidden />
+                </IkonKnapp>
+              </div>
+              <div aria-live="polite">
+                {!sok.trim() && traffar.length > 0 && <p className="mt-2 text-sm text-muted-foreground">Närmast leden</p>}
+                {traffar.length === 0 && <p className="mt-3">Vi hittar ingen stuga som heter så på den här kartan.</p>}
+                <ul className="mt-1">
+                  {traffar.map((s) => (
+                    <li key={s.punkt.join()} className="border-t border-border first:border-t-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStalle(s)
+                          setForslag(null)
+                          setByter(null)
+                          setSok(null)
+                          setHjalp(false)
+                        }}
+                        className="flex min-h-12 w-full items-baseline justify-between gap-3 px-1 py-2.5 text-left transition-colors hover:bg-primary-soft/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                      >
+                        <span className="min-w-0 font-semibold break-words">{s.namn}</span>
+                        <span className="shrink-0 text-sm text-muted-foreground">{lagetext(s)}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          )}
+          {!stalle && sok === null && (
             <>
           {vald !== null && <p className="text-sm text-muted-foreground">Dag {vald} av {dagar.filter((d) => !d.efterTuren).length}</p>}
           <h3 className="text-xl leading-tight break-words">{vald === null ? turstracka(dagar) : (etapprubrik(dag?.etapp ?? null) ?? 'Utan plats')}</h3>
@@ -387,6 +469,7 @@ export function Visa3D({
               <span ref={markor} aria-hidden className={cn('absolute inset-y-0 -ml-px w-0.5 bg-accent', !foljer && 'invisible')} />
             </div>
           )}
+          <Hundvarning stopp={hundstoppNu} kort={vald !== null} className="mt-2" />
           <div className="mt-3 grid auto-cols-fr grid-flow-col gap-2">
             {!linje?.vila && (
               <Button
@@ -403,6 +486,18 @@ export function Visa3D({
                 {foljer ? 'Stanna' : 'Följ leden'}
               </Button>
             )}
+            <Button
+              variant="outline"
+              className="px-3"
+              onClick={() => {
+                karta.current?.stanna()
+                setHjalp(false)
+                setSok('')
+              }}
+            >
+              <Search className="size-4" aria-hidden />
+              Sök stuga
+            </Button>
           </div>
             </>
           )}

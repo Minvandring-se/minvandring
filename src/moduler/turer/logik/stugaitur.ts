@@ -1,7 +1,7 @@
 // Gå till en stuga som turen inte går till: var man lämnar turen, stugorna på vägen dit och var man är tillbaka. Räknas
 // i nätet av leder, och både en natt till på vägen och en omväg på flera dagar blir samma sak. Rena funktioner.
 import { avstandKm, type Dagslinje, type Punkt } from '@/moduler/turer/logik/karta'
-import { bytesrad, dagensPlatser, etappkm, LANG_DAG_KM, ledFor, MAX_DAG_KM, nyNotering, tomRad, type Bytesrad } from '@/moduler/turer/logik/bytstuga'
+import { bytesrad, bytesrader, bytesval, dagensPlatser, garAttByta, nastaDag, etappkm, LANG_DAG_KM, ledFor, MAX_DAG_KM, nyNotering, tomRad, type Bytesrad } from '@/moduler/turer/logik/bytstuga'
 import type { Turandring } from '@/moduler/turer/logik/dagval'
 import { MAX_TEXT, stannarKvar, type Etappdag } from '@/moduler/turer/logik/etapper'
 import { helaProfilen, hojdText, type Hojdprofil } from '@/moduler/turer/logik/ledhojd'
@@ -241,6 +241,48 @@ export function stugforslag(nat: Nat, dagar: readonly Etappdag[], linjer: readon
     })
   }
   return ut
+}
+
+/** Dagen som slutar i stugan på punkten och går att byta, eller null. */
+export function bytbarDag(dagar: readonly Etappdag[], linjer: readonly Dagslinje[], punkt: Punkt): number | null {
+  return linjer.find((l) => !l.vila && avstandKm(l.linje[l.linje.length - 1], punkt) < SAMMA_KM && garAttByta(dagar, linjer, l.dag.dag))?.dag.dag ?? null
+}
+
+/** Stugorna man kan sova i en natt i stället för den som dagen slutar i, den som ger den bästa vägen först. */
+export function bytesforslag(nat: Nat, dagar: readonly Etappdag[], linjer: readonly Dagslinje[], dag: number, kanda: ReadonlySet<string>): Stugforslag[] {
+  const byte = bytesval(nat, dagar, linjer, dag)
+  if (!byte) return []
+  const efter = nastaDag(dagar, dag)
+  const etapp = dagar.find((d) => d.dag === dag)?.etapp
+  const stopp = linjer.filter((l) => !l.vila).map((l) => l.linje[l.linje.length - 1])
+  return byte.val
+    .flatMap((val): { pris: number; f: Stugforslag }[] => {
+      const { plats, vag, nasta, utanLed } = val
+      // Den sista dagen byter man bara mot ett ställe där man kan ta sig hem.
+      if (utanLed || plats.sort !== 'stuga' || stopp.some((p) => avstandKm(p, plats.punkt) < SAMMA_KM) || (!efter && !ANDRA_ANDAR[byte.nu.ort]?.includes(plats.ort))) return []
+      if (efter && (!nasta || !byte.nasta || nasta.langd < 1 || nasta.langd > MAX_DAG_KM)) return []
+      const nya = [{ fran: byte.fran, till: plats, vag }, ...(efter && nasta && byte.nasta ? [{ fran: plats, till: byte.nasta, vag: nasta }] : [])]
+      return [
+        {
+          pris: nya.reduce((s, d) => s + kostnad(d.vag.langd), 0),
+          f: {
+            id: `byt ${val.id}`,
+            mal: plats,
+            forsta: dag,
+            dagar: nya,
+            ersatter: [dag, ...(efter ? [efter.dag] : [])],
+            hoppar: [byte.nu.ort],
+            borjar: null,
+            slutar: efter ? null : plats.ort,
+            fler: 0,
+            andring: { rader: bytesrader(nat, dagar, dag, val, kanda), bokningar: etapp?.bokad ? [dag] : [] },
+          },
+        },
+      ]
+    })
+    .sort((a, b) => a.pris - b.pris)
+    .slice(0, MAX_FORSLAG)
+    .map(({ f }) => f)
 }
 
 /** Vart förslaget går, till exempel "Från Njunjes till Stáloluokta". */

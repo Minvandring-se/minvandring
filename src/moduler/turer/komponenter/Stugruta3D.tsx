@@ -10,11 +10,13 @@ import { useStugforslag, type Egenvag } from '@/moduler/turer/hookar/useStugfors
 import { TAL } from '@/moduler/turer/komponenter/etappstil'
 import { Minikurva } from '@/moduler/turer/komponenter/Hojdkurva'
 import { Hojdmeter } from '@/moduler/turer/komponenter/Hojdmeter'
+import { Hundvarning } from '@/moduler/turer/komponenter/Hundvarning'
 import { Ledtriangel } from '@/moduler/turer/komponenter/UtanforLed'
 import { Foljder, type SparaTurandring } from '@/moduler/turer/komponenter/Vistelse'
 import { LANG_DAG_KM } from '@/moduler/turer/logik/bytstuga'
 import { kmText, type Etappdag } from '@/moduler/turer/logik/etapper'
 import { kurvskala } from '@/moduler/turer/logik/etappvy'
+import { hundstopp, type Hundpark } from '@/moduler/turer/logik/hundregler'
 import type { Stalle3D } from '@/moduler/turer/logik/kart3d'
 import type { Dagslinje } from '@/moduler/turer/logik/karta'
 import type { Kartplats } from '@/moduler/turer/logik/kartlager'
@@ -53,12 +55,14 @@ function Nummer({ nr }: { nr: number }) {
   )
 }
 
-/** Hur man kan gå till en stuga som turen inte stannar vid, och knappen som lägger in det i turen. */
+/** Hur man kan gå till en stuga som turen inte stannar vid, eller vilka stugor man kan byta den mot, och knappen som lägger in det i turen. */
 export function GaHit({
   stalle,
   tur,
   dagar,
   linjer,
+  byt,
+  hundparker,
   vald: nr,
   onValj,
   onForslag,
@@ -69,6 +73,10 @@ export function GaHit({
   tur: Tur
   dagar: readonly Etappdag[]
   linjer: readonly Dagslinje[]
+  /** Dagen som slutar i stugan, när man byter den mot en annan. */
+  byt: number | null
+  /** Parkerna där hunden inte får vara, tom utan hund. */
+  hundparker: readonly Hundpark[]
   /** Numret på förslaget man har valt i listan eller på kartan, från 0. */
   vald: number | null
   onValj: (nr: number | null) => void
@@ -78,7 +86,7 @@ export function GaHit({
   onSpara: SparaTurandring | null
   onRita: ((egen: Egenvag) => void) | null
 }) {
-  const svar = useStugforslag(dagar, linjer, stalle.punkt)
+  const svar = useStugforslag(dagar, linjer, stalle.punkt, byt)
   const [sparar, setSparar] = useState(false)
   const [fel, setFel] = useState<string | null>(null)
   const antal = dagar.filter((d) => !d.efterTuren).length
@@ -87,11 +95,13 @@ export function GaHit({
     if (svar.lage === 'klar') rita(svar.forslag)
   }, [svar])
 
-  if (svar.lage === 'laddar') return <Laddar text="Letar efter vägen hit" className="mt-3"><p className="text-muted-foreground">Letar efter vägen hit …</p></Laddar>
-  if (svar.lage === 'fel') return <p role="status" className="mt-3">Det gick inte att räkna ut vägen hit. Kontrollera uppkopplingen och försök igen.</p>
+  const soker = byt === null ? 'Letar efter vägen hit' : 'Letar efter stugor'
+  if (svar.lage === 'laddar') return <Laddar text={soker} className="mt-3"><p className="text-muted-foreground">{soker} …</p></Laddar>
+  if (svar.lage === 'fel') return <p role="status" className="mt-3">Det gick inte att räkna ut vägen. Kontrollera uppkopplingen och försök igen.</p>
   const vald = nr === null || svar.forslag.length <= nr ? null : svar.forslag[nr]
   if (vald) {
     const profil = forslagsprofil(vald)
+    const stopp = hundstopp(hundparker, vald.dagar.map(({ vag }, i) => ({ dag: vald.forsta + i, linje: vag.linje, led: vag.leder[0] })), tur.avresa)
     return (
       <div className="-mt-1">
         <div className="flex items-center justify-between gap-2">
@@ -158,6 +168,7 @@ export function GaHit({
           {vald.hoppar.length > 0 && <p>Ni går då inte till {new Intl.ListFormat('sv').format(vald.hoppar)}.</p>}
           {vald.fler === 0 && <p>Turen blir lika många dagar som nu.</p>}
           <Foljder tur={tur} dagar={antal} nya={vald.andring.dagar} bokningar={vald.andring.bokningar} flyttas={vald.fler !== 0 && vald.forsta <= antal} />
+          <Hundvarning stopp={stopp} kort />
           <p>Kolla att stugorna på vägen är öppna och boka dem själva.</p>
         </div>
         {fel && (
@@ -173,11 +184,11 @@ export function GaHit({
               onClick={async () => {
                 setSparar(true)
                 setFel(null)
-                setFel(await onSpara(vald.andring, `Ni går nu till ${vald.mal.ort}.`))
+                setFel(await onSpara(vald.andring, byt === null ? `Ni går nu till ${vald.mal.ort}.` : `Dag ${byt} slutar nu i ${vald.mal.ort}.`))
                 setSparar(false)
               }}
             >
-              {sparar ? 'Sparar …' : 'Lägg in i turen'}
+              {sparar ? 'Sparar …' : byt === null ? 'Lägg in i turen' : `Byt till ${vald.mal.ort}`}
             </Button>
           </div>
         )}
@@ -189,7 +200,7 @@ export function GaHit({
     return (
       <section aria-labelledby="ga-hit" className="mt-3">
         <h4 id="ga-hit" className="text-lg font-semibold leading-tight">
-          Så kan ni gå hit
+          {byt === null ? 'Så kan ni gå hit' : `Sov någon annanstans dag ${byt}`}
         </h4>
         <p className="mt-0.5 text-sm text-pretty text-muted-foreground">Välj en väg här eller på kartan. Den streckade linjen är turen som den är nu.</p>
         <ul className="mt-1 border-b border-border">
@@ -203,7 +214,7 @@ export function GaHit({
                 <Nummer nr={i} />
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold text-pretty">
-                    {forslagsnamn(f)} <span className="font-normal">{forslagsvia(f)}</span>
+                    {byt === null ? forslagsnamn(f) : f.mal.ort} {byt === null && <span className="font-normal">{forslagsvia(f)}</span>}
                   </span>
                   <span className="block text-sm text-muted-foreground">{dagskillnad(f)}</span>
                   {svart(f) && <span className="block text-sm text-muted-foreground">{svart(f)}</span>}
@@ -216,6 +227,7 @@ export function GaHit({
       </section>
     )
   }
+  if (byt !== null) return <p className="mt-3 text-pretty">Vi hittar ingen annan stuga som ni kan nå samma dag.</p>
   if (egen) {
     return (
       <div className="mt-3 rounded-ruta bg-accent-soft px-4 py-3">

@@ -213,6 +213,26 @@ export function passerarPaDagen(platser: readonly Passerar3D[], dag: number): { 
   })
 }
 
+/** Så många stugor visas när man söker. */
+const MAX_TRAFFAR = 6
+const utanPrickar = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+
+/** Stugorna som heter det man söker på, de som börjar så först. Utan text de närmaste som turen inte stannar vid. */
+export function sokStugor(stallen: readonly Stalle3D[], text: string): Stalle3D[] {
+  const sok = utanPrickar(text.trim())
+  const borjar = (s: Stalle3D) => (utanPrickar(s.namn).startsWith(sok) ? 0 : 1)
+  return stallen
+    .filter((s) => s.sort === 'stuga' && (sok ? utanPrickar(s.namn).includes(sok) : s.dagar.length === 0))
+    .sort((a, b) => borjar(a) - borjar(b) || a.fran - b.fran)
+    .slice(0, MAX_TRAFFAR)
+}
+
+/** Var stugan ligger, till exempel "På turen" eller "12 km från leden". */
+export function lagetext({ dagar, fran }: Pick<Stalle3D, 'dagar' | 'fran'>): string {
+  if (dagar.length) return 'På turen'
+  return fran < 1 ? 'Vid leden' : `${fran.toLocaleString('sv-SE', { maximumFractionDigits: 0 })} km från leden`
+}
+
 /** Dagen som går vidare från ett ställe, den första när man kommer dit flera gånger, och null där turen slutar. */
 export function dagFran(linjer: readonly Dagslinje[], { punkt }: Pick<Stalle3D, 'punkt'>): number | null {
   return linjer.find((l) => !l.vila && avstandKm(l.linje[0], punkt) < SAMMA_KM)?.dag.dag ?? null
