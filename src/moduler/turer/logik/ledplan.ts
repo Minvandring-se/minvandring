@@ -278,13 +278,13 @@ export function strackKm(s: Stracka): number {
   return Math.abs(s.slut.km - s.start.km)
 }
 
-/** Dagarna som föreslås från början: turens om de ger rimliga dagar, annars ungefär 16 km om dagen. */
+/** Dagarna som föreslås från början: turens om de ger rimliga dagar, annars ungefär 15 km om dagen, som i Hitta. */
 export function forvaldaDagar(km: number, turensDagar: number | null): number {
   if (turensDagar && turensDagar <= MAX_DAGAR) {
     const snitt = km / turensDagar
     if (turensDagar === 1 ? snitt <= 25 : snitt >= 8 && snitt <= 22) return turensDagar
   }
-  return Math.min(MAX_DAGAR, Math.max(1, Math.round(km / 16)))
+  return Math.min(MAX_DAGAR, Math.max(1, Math.round(Math.round(km) / 15)))
 }
 
 /** Hur gärna man sover på ett ställe. Lägre är bättre. Skalan är densamma som för hur ojämn en dag blir. */
@@ -420,6 +420,8 @@ export function valForNatt(plan: Ledplan, stracka: Stracka, natter: readonly Led
     }
     if (bast) lista.push(bast)
   }
+  // Slutet på en av ledens egna etapper är inget ställe på kartan.
+  if (!lista.some((s) => s.id === vald.id)) lista.push(vald)
   return lista.map((stalle) => ({ stalle, km: Math.round(avstand(stalle) * 10) / 10 })).sort((a, b) => a.km - b.km)
 }
 
@@ -508,7 +510,7 @@ export function texterMellan(plan: Ledplan, fran: number, till: number): Dagslag
 }
 
 /** Namn i kartdatan som bara säger vad det är. */
-const INGEN_PLATS = /toilet|\b(water|drikkevann|drikkevannposten|table|bivouac|tents?|fireplace|grillplats|rastplats)\b/i
+export const INGEN_PLATS = /toilet|\b(water|drikkevann|drikkevannposten|table|bivouac|tents?|fireplace|grillplats|rastplats)\b/i
 
 /** Platserna med eget namn mellan två lägen, i den riktning man går. Det som ligger intill dagens ändar är inte på vägen. */
 export function passerarMellan(plan: Ledplan, fran: number, till: number): string[] {

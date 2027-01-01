@@ -86,6 +86,7 @@ export function Etappkartvy({
   onForslag,
   liten = false,
   andar = null,
+  avLeden = false,
   className,
 }: {
   linjer: readonly Dagslinje[]
@@ -106,6 +107,8 @@ export function Etappkartvy({
   liten?: boolean
   /** Hela leden innan turen finns (Ny tur): ändarna i stället för dagarnas siffror, inget att trycka på och ingen rörelse. */
   andar?: readonly { punkt: Punkt; text: string | null }[] | null
+  /** Linjerna är ledens etapper och inte en turs dagar, så texterna säger leden och etapp. */
+  avLeden?: boolean
   className?: string
 }) {
   const behallare = useRef<HTMLDivElement>(null)
@@ -588,7 +591,7 @@ export function Etappkartvy({
         })
         .addTo(grupp)
       const el = m.getElement()!
-      if (!andar) el.setAttribute('aria-label', dag === 0 ? `Start${text ? ` i ${text}` : ''}. Visa dag ${linjer[0].dag.dag}` : `Visa dag ${perioder(dagar)}${text ? `, till ${text}` : ''}`)
+      if (!andar) el.setAttribute('aria-label', dag === 0 ? `Start${text ? ` i ${text}` : ''}. Visa ${avLeden ? 'etapp' : 'dag'} ${linjer[0].dag.dag}` : `Visa ${avLeden ? 'etapp' : 'dag'} ${perioder(dagar)}${text ? `, till ${text}` : ''}`)
       return { dag, dagar, el, punkt }
     })
     placeraOm()
@@ -597,7 +600,7 @@ export function Etappkartvy({
       grupp.remove()
       markor.current = []
     }
-  }, [linjer, namn, start, andar])
+  }, [linjer, namn, start, andar, avLeden])
 
   // Stugorna man kan byta till.
   useEffect(() => {
@@ -677,7 +680,7 @@ export function Etappkartvy({
         inert={!harTillbaka}
         className={cn('absolute top-3 left-3 z-[1000] border-transparent bg-card font-semibold shadow-soft transition-all duration-300 motion-reduce:transition-none', !harTillbaka && 'pointer-events-none -translate-y-3 opacity-0')}
       >
-        {andar ? 'Hela leden' : 'Hela turen'}
+        {andar || avLeden ? 'Hela leden' : 'Hela turen'}
       </Button>
       {!liten && (
           <IkonKnapp

@@ -89,6 +89,16 @@ Appen räknar fram en leds väg ur filerna när man trycker på Planera efter le
 
 Jämfört 2026-12-28: Kungsleden mot STF och Padjelantaleden mot Länsstyrelsen Norrbotten, etapp för etapp. Kartan ger oftast någon kilometer kortare än källorna. Höga Kusten-leden är 136 km på kartan och 129 km enligt Höga Kusten Turism, och Södra Kungsleden 346 km mot ungefär 350 km. För de två är bara hela längden jämförd.
 
+## Ledernas etapper
+
+När man väljer en led i Ny tur visas dess etapper med stugorna, tältplatserna och vindskydden på vägen (`Ledetapper`), och Planera efter leden följer dem när man går hela leden och turen har lika många dagar eller inga. Etapperna ligger i `public/osm/etapper.json` och görs med `npm run etapper`, efter `npm run kartlager` och `npm run slingor`. Testet i `ledetapper.test.ts` säger till när filen inte stämmer med kartan längre.
+
+- De flesta ligger i OpenStreetMap som delar av leden med egna namn. `logik/etappimport.ts` lägger ut dem på leden och tar bara med leder där de täcker minst 85 procent, ligger efter varandra och har rätt längd. Skriptet skriver ut varför en led inte kom med.
+- Några är skrivna av för hand från dem som sköter leden, i `scripts/osm/etapper-kallor.json`: bara orterna, längden och en länk till källan. Kopiera aldrig texter. Går något inte att kontrollera, lämna det utanför.
+- Saknar etappen namn i kartan heter den efter orten, stugan eller platsen inom ungefär en kilometer, annars bara Etapp 7.
+- Leder utan etapper får ett eget förslag, räknat som i Planera efter leden. Det heter alltid Vårt förslag på dagar, så att ingen tror att det är ledens egna.
+- Leder som har egna etapper som vi inte har (`finns` i källfilen) får en länk till dem.
+
 ## Byta stuga och vända turen
 
 I etappvyn byter man stugan där en dag slutar (`src/moduler/turer/logik/bytstuga.ts`). Då läggs alla leder i rutorna runt dagen ihop till ett nät (`lednat.ts`), och vägen är den kortaste längs markerade leder, också när den byter led på vägen. Så går det att gå via Kutjaure i stället för Kisuris på Padjelantaleden. En lös ände som slutar inom 300 meter från en annan led kopplas till den, också mitt emellan två punkter, och en stuga fäster hellre vid en riktig led än vid en lös slinga kortare än 2 km.

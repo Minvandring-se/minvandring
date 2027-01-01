@@ -1,0 +1,225 @@
+{
+  "forklaring": "Etapper skrivna av för hand från dem som sköter leden: namnen på ställena och längden. Bara fakta, inga texter. leder: hela listan. namn: bara namnen, till etapper som har nummer i OpenStreetMap. finns: leden har egna etapper, men alla går inte att kontrollera. utan: etapperna i OpenStreetMap stämmer inte.",
+  "leder": {
+    "Billingeleden": {
+      "kalla": {
+        "namn": "Västsverige",
+        "adress": "https://www.vastsverige.com/skovde/leder/ledsida_billingeleden/"
+      },
+      "etapper": [
+        ["Billingens fritidsområde", "Stora Liden", 7.5],
+        ["Stora Liden", "Högsböla ängar", 8.5],
+        ["Högsböla ängar", "Silverfallet", 3.5],
+        ["Silverfallet", "Lycke Lilla Höjen", 5],
+        ["Lycke Lilla Höjen", "Öglunda", 6],
+        ["Öglunda", "Höjentorp", 6.5],
+        ["Höjentorp", "Varnhem", 7],
+        ["Varnhem", "Billingens fritidsområde", 13]
+      ],
+      "utanPlats": true
+    },
+    "Mörbylångaleden": {
+      "kalla": {
+        "namn": "Ölands turistbyrå",
+        "adress": "https://www.oland.se/en/morbylangaleden"
+      },
+      "etapper": [
+        ["Ölands turistbyrå", "Station Linné", 18],
+        ["Station Linné", "Mörbylånga", 18],
+        ["Mörbylånga", "Kastlösa", 13.5],
+        ["Kastlösa", "Gammalsby", 22],
+        ["Gammalsby", "Ottenby vandrarhem", 12]
+      ]
+    },
+    "Biosfärleden": {
+      "kalla": {
+        "namn": "West Sweden Trails",
+        "adress": "https://www.westswedentrails.com/en/etapp/1-lacko-slott-riddaregarden"
+      },
+      "etapper": [
+        ["Läckö slott", "Riddaregården", 20],
+        ["Riddaregården", "Råda kyrka", 19],
+        ["Råda kyrka", "Källby", 19],
+        ["Källby", "Trolmen", 15],
+        ["Trolmen", "Hällekis", 14],
+        ["Hällekis", "Myrbacken", 11],
+        ["Myrbacken", "Lugnås kyrka", 16],
+        ["Lugnås kyrka", "Karleby", 12],
+        ["Karleby", "Mariestad", 14]
+      ]
+    },
+    "Pilgrimsleden i Dalsland": {
+      "kalla": {
+        "namn": "Västsverige",
+        "adress": "https://www.vastsverige.com/mellerud/produkter/pilgrimsleden/"
+      },
+      "etapper": [
+        ["Vänersborg", "Sikhalls camping", 19],
+        ["Sikhalls camping", "Holms kyrka", 29],
+        ["Holms kyrka", "Upperud", 15],
+        ["Upperud", "Högelund", 16],
+        ["Högelund", "Edsleskog", 21]
+      ]
+    },
+    "Upplandsleden": {
+      "kalla": {
+        "namn": "Upplandsstiftelsen",
+        "adress": "https://www.upplandsstiftelsen.se/wp-content/uploads/2024/09/vandringspass--upl2024.pdf"
+      },
+      "utanPlats": true,
+      "etapper": [
+        ["Sunnersta", "Nyby", 8.5],
+        ["Nyby", "Fjällnora", 17],
+        ["Fjällnora", "Länna", 6.5],
+        ["Länna", "Almunge", 10],
+        ["Almunge", "Södersjön", 5],
+        ["Södersjön", "Knutby", 15.5],
+        ["Knutby", "Bennebol", 13.5],
+        ["Bennebol", "Pansarudden", 9],
+        ["Pansarudden", "Kolarmora", 8],
+        ["Kolarmora", "Gimo", 30],
+        ["Gimo", "Österbybruk", 21],
+        ["Österbybruk", "Risön", 19],
+        ["Risön", "Lövstabruk", 16.5],
+        ["Lövstabruk", "Västland", 19.5],
+        ["Västland", "Marma", 17.5],
+        ["Marma", "Älvkarleby", 13],
+        ["Älvkarleby", "Långhäll", 7.5],
+        ["Skekarsbo", "Gysinge", 14.5],
+        ["Skekarsbo", "Nora kyrka, Tärnsjö", 9.5],
+        ["Nora kyrka, Tärnsjö", "Östa", 10],
+        ["Östa", "Råsbo", 9.5],
+        ["Råsbo", "Huddunge", 10],
+        ["Huddunge", "Siggefora", 21.5],
+        ["Siggefora", "Tenasjön", 17.5],
+        ["Tenasjön", "Skattmansöådalen", 9.5],
+        ["Skattmansöådalen", "Härnevi", 20],
+        ["Härnevi", "Gånsta", 17],
+        ["Gånsta", "Boglösa", 10],
+        ["Boglösa", "Lillkyrka", 8],
+        ["Lillkyrka", "Veckholm", 9],
+        ["Veckholm", "Härjarö", 18],
+        ["Bålsta", "Häggeby", 13.5],
+        ["Häggeby", "Skokloster", 9.5],
+        ["Skokloster", "Sånka", 6.5]
+      ],
+      "nummer": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "20:1",
+        "20:2",
+        "20:3",
+        "21",
+        "22",
+        "23",
+        "24",
+        "25",
+        "26",
+        "27",
+        "28",
+        "29",
+        "30",
+        "31"
+      ]
+    }
+  },
+  "finns": {
+    "Kuststigen": {
+      "antal": 44,
+      "namn": "Västsverige",
+      "adress": "https://www.vastsverige.com/naturupplevelser/vandra/kuststigen"
+    },
+    "Siljansleden": {
+      "antal": 21,
+      "namn": "Visit Dalarna",
+      "adress": "https://www.visitdalarna.se/en/do/activities/siljansleden-340-km"
+    },
+    "Gästrikeleden": {
+      "antal": 17,
+      "namn": "Naturkartan",
+      "adress": "https://www.naturkartan.se/en/gavleborgs-lan/langhall-hemlingby-gastrikeleden-etapp-17"
+    },
+    "Kalmarsundsleden": {
+      "namn": "Naturkartan",
+      "adress": "https://www.naturkartan.se/en/blekinge-lan/kalmarsundsleden"
+    },
+    "Utvandrarleden": {
+      "namn": "Naturkartan",
+      "adress": "https://www.naturkartan.se/en/kronobergs-lan/utvandrarleden-etapp-ul6-konga-korro-en-del-av-smalandsleden"
+    },
+    "Sörmlandsleden": {
+      "antal": 62,
+      "namn": "STF",
+      "adress": "https://www.swedishtouristassociation.com/trails/sormlandsleden"
+    },
+    "Östgötaleden": {
+      "namn": "Naturkartan",
+      "adress": "https://www.naturkartan.se/en/ostgotaleden"
+    }
+  },
+  "namn": {
+    "Bergslagsleden": {
+      "kalla": {
+        "namn": "hiking-europe.eu",
+        "adress": "https://www.hiking-europe.eu/en/hiking-trails/bergslagsleden"
+      },
+      "stallen": [
+        "Kloten",
+        "Gillersklack",
+        "Stjärnfors",
+        "Nyberget",
+        "Uskavi",
+        "Hammarby",
+        "Digerberget",
+        "Mogetorp",
+        "Blankhult",
+        "Ånnaboda",
+        "Suttarboda",
+        "Lekhyttan",
+        "Sixtorp",
+        "Svartå herrgård",
+        "Ramundeboda",
+        "Gråmon",
+        "Tivedstorp",
+        "Stenkällegården"
+      ]
+    },
+    "Höga Kusten-leden": {
+      "kalla": {
+        "namn": "Höga Kusten",
+        "adress": "https://www.hogakusten.com/sites/cb_hogakusten/files/2023-07/Produktblad%20HK-leden.pdf"
+      },
+      "stallen": [
+        "Hornöberget",
+        "Lövvik",
+        "Gavik",
+        "Lappudden",
+        "Ullånger",
+        "Skuleberget",
+        "Köpmanholmen",
+        "Örnsköldsvik"
+      ]
+    }
+  },
+  "utan": [
+    "Nordkalottleden"
+  ]
+}

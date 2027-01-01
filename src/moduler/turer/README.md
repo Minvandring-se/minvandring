@@ -36,6 +36,7 @@ Turen själv: Mina turer, att skapa en tur, turens ram med flikarna, översikten
 - `logik/utanledfakta.ts`: fakta med källa om stugor nära varandra där leden saknas på kartan, och vägarna vid Tarfala som aldrig föreslås.
 - `logik/hojdrutor.ts` och `hookar/hamtaHojdrutor.ts`: höjderna för ritade dagar och GPX.
 - `komponenter/ValdLed.tsx`, med `hookar/useLedkarta.ts` och `logik/ledkarta.ts`: leden man har valt i Ny tur på kartan (`Etappkartvy` med `andar`), med längd, dagar, höjdkurva och texten ur `ledtexter`. En led med flera vägar visas som den ligger i kartan, utan ändar.
+- `komponenter/Ledetapper.tsx`, med `logik/ledetapper.ts`: den valda ledens etapper med ställena att sova på, eller vårt förslag. `logik/etappimport.ts` används bara av `npm run etapper`.
 - `komponenter/OversiktKarta.tsx`: samma karta överst i översikten (`Etappkartvy` med `liten`). Ett tryck på en dag öppnar den på Etapper.
 - `komponenter/Ruttbild.tsx`: kartan och höjdkurvan som bild, för utskriften och färdplanen. Alltid i ljusa färger. `hookar/useTurrutt.ts` hämtar dagarna och höjderna.
 - `logik/gpxfil.ts` och `komponenter/LaddaNerGpx.tsx`: turen som GPX-fil, ett spår per dag. Licensen för OpenStreetMap följer med i filen när en dag går efter en led.
