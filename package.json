@@ -26,7 +26,8 @@
     "slingor": "node scripts/slingor.mjs",
     "hitta": "node scripts/hitta.mjs",
     "etapper": "node scripts/etapper.mjs",
-    "kartnamn": "node scripts/kartnamn.mjs"
+    "kartnamn": "node scripts/kartnamn.mjs",
+    "ledstallen": "node scripts/ledstallen.mjs"
   },
   "dependencies": {
     "@fontsource-variable/familjen-grotesk": "^6.0.3",

@@ -166,6 +166,8 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Välja stuga, tält eller annat och bocka i Bokad direkt på dagen | Byggd på Etapper, för den som får ändra turen. Stannar man flera dagar gäller valet hela vistelsen |
 | Börja planera etapperna: ett sökfält för led eller plats, välj på kartan, fyll i själv med km, rita eller GPX | Byggd på Etapper när inga dagar är ifyllda |
 | Förslag på stugor och platser i Från och Till, med km längs lederna | Byggd i formuläret för en dag. Nästa dag följer med när man byter slutmål |
+| Gå en del av en led: Från och till i Ny tur och på Etapper visar stugorna man når längs lederna med hur långt det är, och en vald led ritas ut och går att ändra i samma fält. Sökfältet på Hem och i Hitta förstår också två stugor ("Saltoluokta Kvikkjokk") | Byggd (`VarSok`, `FranTill`, `logik/strackor.ts`). Stugorna måste ligga på samma led. En runda går man hela |
+| Korta turen: välj var den börjar och slutar bland dagarna som finns, och resten tas bort | Byggd på Etapper (`kortaTuren` i `logik/dagval.ts`). Säger till om bokade nätter, och det går att ångra. Hemkomsten flyttas inte |
 | Stanna flera dagar på samma ställe och gå samma väg tillbaka | Byggd på Etapper, även för ritade dagar. Hemkomsten flyttas, och det går att ångra |
 | Hundinformation | Senare |
 | Leddatabas med svenska leder | Idé |

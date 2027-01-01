@@ -1,15 +1,13 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { ArrowUpDown, Building2, ChevronRight, Flag, House, Info, Minus, Plus, Ship, Tent, TentTree } from 'lucide-react'
+import { Building2, ChevronRight, Flag, House, Info, Minus, Plus, Ship, Tent, TentTree } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { TomtLage } from '@/components/app/TomtLage'
 import { Bricka } from '@/components/ui/bricka'
 import { Button } from '@/components/ui/button'
-import { IkonKnapp } from '@/components/ui/ikonKnapp'
 import { Panel } from '@/components/ui/panel'
 import { Segmentval } from '@/components/ui/segmentval'
-import { Select } from '@/components/ui/select'
 import { useDetaljParam, type Detaljlage } from '@/hooks/useDetaljParam'
 import { datumText } from '@/lib/datum'
 import { uppraknade } from '@/lib/texter'
@@ -21,6 +19,8 @@ import { hamtaEtapper, sparaEtapper, sparaTurdagar } from '@/moduler/turer/hooka
 import { useLedplan } from '@/moduler/turer/hookar/useLedplan'
 import { kmText } from '@/moduler/turer/logik/etapper'
 import { dagarForHela, natterUrEtapper, utanSovplats, vanligSovval, type Ledetapper } from '@/moduler/turer/logik/ledetapper'
+import { strackaMedNamn } from '@/moduler/turer/logik/strackor'
+import { Strackval } from '@/moduler/turer/komponenter/Strackval'
 import type { Omrade } from '@/moduler/turer/logik/ledfakta'
 import {
   bytNatt,
@@ -33,11 +33,8 @@ import {
   MAX_DAGAR,
   nyaTurdagar,
   plandagar,
-  slutstallen,
-  startstallen,
   strackKm,
   valForNatt,
-  varvetFran,
   type Hinder,
   type Ledplan,
   type Ledstalle,
@@ -60,12 +57,18 @@ interface Props {
   onAndrad: () => Promise<void>
 }
 
+/** Delen av leden som redan är vald, till exempel i Ny tur. */
+interface Del {
+  fran: string | null
+  till: string | null
+}
+
 /**
  * Planera efter leden (?led=): välj var man börjar och slutar, hur man sover och hur många dagar, och få ett förslag dag
  * för dag. Ett tryck på en dag (?natt=) byter sovplats. Förslaget räknas ur kartlagret, och bara namn, km och boende
  * sparas i turen.
  */
-export function Ledplanering({ led, onStang, onKarta, ...props }: Props & { led: string; onStang: () => void; onKarta: () => void }) {
+export function Ledplanering({ led, onStang, onKarta, ...props }: Props & Del & { led: string; onStang: () => void; onKarta: () => void }) {
   const { lage, forsokIgen } = useLedplan(led)
   const egna = useLedetapper(led)
   if (lage?.lage === 'klar' && egna !== undefined) return <Planen key={led} plan={lage.plan} ledens={egna} onStang={onStang} {...props} />
@@ -105,12 +108,8 @@ function useForslag(plan: Ledplan, start: Ledstalle, slut: Ledstalle, antal: num
   return useMemo(() => foreslaNatter(plan, { start, slut }, antal, sovval), [plan, start, slut, antal, sovval])
 }
 
-function Planen({ plan, ledens, tur, etapper, onSparad, onAndrad, onStang }: Props & { plan: Ledplan; ledens: Ledetapper | null; onStang: () => void }) {
-  const stallen = useMemo(() => startstallen(plan), [plan])
-  const [{ start, slut }, setStracka] = useState(() => helaLeden(plan, tur.startpunkt))
-  // En runda går man ett varv, åt det håll slutet ligger.
-  const riktning = slut.pos >= start.pos ? 1 : -1
-  const slutval = useMemo(() => slutstallen(plan, start, riktning), [plan, start, riktning])
+function Planen({ plan, fran, till, ledens, tur, etapper, onSparad, onAndrad, onStang }: Props & Del & { plan: Ledplan; ledens: Ledetapper | null; onStang: () => void }) {
+  const [{ start, slut }, setStracka] = useState(() => strackaMedNamn(plan, fran, till) ?? helaLeden(plan, tur.startpunkt))
   const runt = !!plan.varv && slut.ort === start.ort
   const [sovval, setSovval] = useState<Sovval>(() => vanligSovval(plan))
   // Ledens egna etapper gäller tills man väljer något annat, om turen har lika många dagar eller inga.
@@ -248,21 +247,7 @@ function Planen({ plan, ledens, tur, etapper, onSparad, onAndrad, onStang }: Pro
       }
     >
       <div className="space-y-5">
-        <div className="flex items-end gap-2">
-          <div className="grid min-w-0 flex-1 gap-3 sm:grid-cols-2">
-            <Stallval etikett="Börja i" stallen={stallen} vald={stallen.find((s) => s.id === start.id) ?? stallen.find((s) => s.namn === start.namn && s.sort === start.sort) ?? start} onValj={(s) => andra(() => setStracka(plan.varv ? varvetFran(plan, s, riktning) : { start: s, slut }))} />
-            <Stallval etikett="Sluta i" stallen={slutval} runt={plan.varv ? slutval.at(-1) : undefined} vald={slut} onValj={(s) => andra(() => setStracka({ start, slut: s }))} />
-          </div>
-          <IkonKnapp
-            etikett="Byt håll"
-            className="self-center sm:self-end"
-            onClick={() =>
-              andra(() => setStracka({ start: slut, slut: start }))
-            }
-          >
-            <ArrowUpDown className="size-5" aria-hidden />
-          </IkonKnapp>
-        </div>
+        <Strackval plan={plan} stracka={stracka} onAndra={(ny) => andra(() => setStracka(ny))} />
         {!gar ? (
           <p className="text-muted-foreground">Välj två olika ställen att börja och sluta på.</p>
         ) : (
@@ -339,21 +324,6 @@ function Utlank({ href, children }: { href: string; children: ReactNode }) {
     <a href={href} target="_blank" rel="noreferrer" className={lankStil}>
       {children}
     </a>
-  )
-}
-
-function Stallval({ etikett, stallen, vald, runt, onValj }: { etikett: string; stallen: readonly Ledstalle[]; runt?: Ledstalle; vald: Ledstalle; onValj: (s: Ledstalle) => void }) {
-  return (
-    <label className="block min-w-0 space-y-1">
-      <span className="block text-sm font-medium">{etikett}</span>
-      <Select value={vald.id} onChange={(e) => onValj(stallen.find((s) => s.id === e.target.value) ?? vald)}>
-        {stallen.map((s) => (
-          <option key={s.id} value={s.id}>
-            {s === runt ? `${s.ort} (hela rundan)` : s.ort}
-          </option>
-        ))}
-      </Select>
-    </label>
   )
 }
 

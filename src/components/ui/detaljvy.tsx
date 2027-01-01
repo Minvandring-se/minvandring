@@ -1,3 +1,4 @@
+import { DETALJ_ATTRIBUT, kortet } from '@/components/ui/detaljkort'
 import { ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react'
 import { useId, useRef, useState, type ReactNode } from 'react'
 import { Nyckeltal } from '@/components/ui/nyckeltal'
@@ -8,15 +9,7 @@ import { cn } from '@/lib/utils'
 
 const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
-/** Attributet på korten i listan som öppnar detaljvyn, med sakens id. Används för att bläddra och för att ge kortet fokus igen. */
-export const DETALJ_ATTRIBUT = 'data-detalj'
-
-/** Det som ska få fokus när vyn stängs: kortet, eller länken eller knappen i kortet när attributet sitter på hela kortet. */
-function kortet(id: string): HTMLElement | null {
-  const el = document.querySelector<HTMLElement>(`[${DETALJ_ATTRIBUT}="${CSS.escape(id)}"]`)
-  if (!el || el.matches('a, button')) return el
-  return el.querySelector<HTMLElement>('a, button')
-}
+export { DETALJ_ATTRIBUT }
 
 /**
  * Detaljvyn för allt man öppnar från en lista: en produkt, en sak i förrådet, en påse och ett av MinVandrings recept.

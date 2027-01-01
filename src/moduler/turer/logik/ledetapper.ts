@@ -2,7 +2,7 @@
 // inte har några som vi kan visa. Rena funktioner utan nät.
 import type { Dagslinje } from '@/moduler/turer/logik/karta'
 import { LEDFORSLAG } from '@/moduler/turer/logik/ledforslag'
-import { bitAvPlan, egetTaltstalle, foreslaNatter, forvaldaDagar, helaLeden, MAX_DAGAR, plandagar, strackKm, type Ledplan, type Ledstalle, type Sovval, type Stracka } from '@/moduler/turer/logik/ledplan'
+import { bitAvPlan, egetTaltstalle, foreslaNatter, forvaldaDagar, helaLeden, MAX_DAGAR, plandagar, strackKm, type Ledplan, type Ledstalle, type Plandag, type Sovval, type Stracka } from '@/moduler/turer/logik/ledplan'
 
 /** [från, till, km, läget där den börjar, läget där den slutar, nummer]. Lägena saknas när vi inte vet var på vägen den ligger. */
 export type Filetapp = [fran: string | null, till: string | null, km: number, franPos: number | null, tillPos: number | null, nr: number | string | null]
@@ -136,8 +136,12 @@ export function etapplista(led: string, plan: Ledplan | null, fil: Etappfil | nu
   const delar = dagar > 1 ? plandagar(plan, stracka, foreslaNatter(plan, stracka, dagar, vanligSovval(plan))) : []
   if (delar.length < 2) return alla.length > 0 || finns ? { sort: 'stopp', rader: [], linjer: [], start: null, stopp: alla, kalla: null, finns } : null
   const ort = (s: Ledstalle) => (s === stracka.start ? (namn[0] ?? s.ort) : s === stracka.slut ? (namn[1] ?? s.ort) : s.ort)
+  return { sort: 'forslag', ...dagslista(plan, delar, ort), stopp: [], kalla: null, finns }
+}
+
+/** Dagarna som rader med stoppen på vägen, och linjerna på kartan. */
+function dagslista(plan: Ledplan, delar: readonly Plandag[], ort: (s: Ledstalle) => string = (s) => s.ort): Pick<Etapplista, 'rader' | 'linjer' | 'start'> {
   return {
-    sort: 'forslag',
     rader: delar.map((d, i) => ({
       nr: String(d.dag),
       namn: radnamn(ort(d.fran), ort(d.till), String(d.dag)),
@@ -147,11 +151,16 @@ export function etapplista(led: string, plan: Ledplan | null, fil: Etappfil | nu
       hinder: hinderMellan(plan, d.fran.pos, d.till.pos),
     })),
     linjer: delar.map((d, i) => somLinje(plan, i, d.fran.pos, d.till.pos)),
-    start: ort(stracka.start),
-    stopp: [],
-    kalla: null,
-    finns,
+    start: ort(delar[0].fran),
   }
+}
+
+/** Det som visas om en del av en led: ledens egna etapper när delen börjar och slutar vid dem, annars vårt förslag på dagar. */
+export function etapperForDel(plan: Ledplan, stracka: Stracka, fil: Etappfil | null): Etapplista {
+  const egna = fil && Object.hasOwn(fil.leder, plan.led) ? fil.leder[plan.led] : null
+  const ledens = natterUrEtapper(plan, stracka, egna)
+  const natter = ledens ?? foreslaNatter(plan, stracka, forvaldaDagar(strackKm(stracka), null), vanligSovval(plan))
+  return { sort: ledens ? 'ledens' : 'forslag', ...dagslista(plan, plandagar(plan, stracka, natter)), stopp: [], kalla: ledens ? (egna?.kalla ?? null) : null, finns: null }
 }
 
 /** De viktigaste ställena när alla inte får plats: stugorna först och de namnlösa sist, i ledens ordning. En för mycket visas hellre än "1 till". */
@@ -163,16 +172,20 @@ export function viktigast(stopp: readonly Ledstalle[], max: number): Ledstalle[]
 }
 
 /**
- * Nätterna som följer ledens etapper, när man går hela leden från ände till ände. Där ett ställe att sova på ligger vid
- * etappens slut är natten där, och annars på orten. null när etapperna inte går att följa.
+ * Nätterna som följer ledens etapper, när man går hela leden eller en del som börjar och slutar vid etapper. Där ett
+ * ställe att sova på ligger vid etappens slut är natten där, och annars på orten. null när etapperna inte går att följa.
  */
 export function natterUrEtapper(plan: Ledplan, stracka: Stracka, etapper: Ledetapper | null): Ledstalle[] | null {
-  if (!etapper || plan.varv || !medLagen(etapper, plan) || etapper.etapper.length > MAX_DAGAR) return null
-  if (strackKm(stracka) < plan.gangKm(plan.slut) - 0.1) return null
+  if (!etapper || plan.varv || !medLagen(etapper, plan)) return null
+  const [fran, till] = [Math.min(stracka.start.pos, stracka.slut.pos), Math.max(stracka.start.pos, stracka.slut.pos)]
+  const hela = strackKm(stracka) >= plan.gangKm(plan.slut) - 0.1
+  const granser = etapper.etapper.flatMap((e) => [e[3]!, e[4]!])
+  if (!hela && [fran, till].some((pos) => !granser.some((g) => Math.abs(g - pos) <= VID_SLUTET))) return null
   const riktning = stracka.slut.pos > stracka.start.pos ? 1 : -1
   const ordning = { stuga: 0, annat: 1, talt: 2, vindskydd: 3, ande: 9, fri: 9 }
-  return etapper.etapper
+  const natter = etapper.etapper
     .slice(0, -1)
+    .filter((e) => hela || (e[4]! > fran + VID_SLUTET && e[4]! < till - VID_SLUTET))
     .map(([, till, , , pos], i): Ledstalle => {
       const nara = plan.stallen.filter((s) => s.sort !== 'ande' && Math.abs(s.pos - pos!) <= VID_SLUTET).sort((a, b) => ordning[a.sort] - ordning[b.sort] || Math.abs(a.pos - pos!) - Math.abs(b.pos - pos!))[0]
       // Dagen heter som etappen, och natten är på stället.
@@ -180,4 +193,5 @@ export function natterUrEtapper(plan: Ledplan, stracka: Stracka, etapper: Ledeta
       return till ? { id: `etapp-${i + 1}`, ort: till, namn: till, sort: 'annat', pos: pos!, km: plan.gangKm(pos!) } : egetTaltstalle(plan, stracka, pos!)
     })
     .sort((a, b) => (a.pos - b.pos) * riktning)
+  return natter.length < MAX_DAGAR ? natter : null
 }

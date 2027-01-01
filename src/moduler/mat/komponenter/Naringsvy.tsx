@@ -59,7 +59,7 @@ function Fot({ del, id, sak }: { del: 'varor' | 'livsmedel'; id: string; sak: Re
       )}
       <div className="flex flex-wrap items-center gap-2">
         <FavoritKnapp medText variant="default" className="flex-1 sm:flex-none" favorit={favorit} namn={sak.namn} disabled={!favoriter.laddad} onVaxla={() => void favoriter.vaxla(del, id)} />
-        <JamforKnapp sak={sak} />
+        <JamforKnapp vy={del === 'varor' ? 'vara' : 'livsmedel'} sak={sak} />
       </div>
     </div>
   )

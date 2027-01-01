@@ -2,11 +2,15 @@ import { useEffect, useState } from 'react'
 import { hamtaLedetapper, hamtaLeder, hamtaRuta } from '@/moduler/turer/hookar/hamtaKartlager'
 import { hamtaLedplan } from '@/moduler/turer/hookar/useLedplan'
 import { delarAvLed } from '@/moduler/turer/logik/kartlager'
-import { etapplista, type Etapplista } from '@/moduler/turer/logik/ledetapper'
+import { etapplista, type Etappfil, type Etapplista } from '@/moduler/turer/logik/ledetapper'
+import type { Ledplan } from '@/moduler/turer/logik/ledplan'
 import { kartaUrDelar, kartaUrPlan, type Ledkarta } from '@/moduler/turer/logik/ledkarta'
 
 export interface ValdLedkarta extends Ledkarta {
   etapper: Etapplista | null
+  /** Leden med platserna längs vägen, när den går att dela upp. */
+  plan: Ledplan | null
+  fil: Etappfil | null
 }
 
 /** null när ingen led heter så. */
@@ -15,12 +19,12 @@ async function hamta(led: string): Promise<ValdLedkarta | null> {
   const [svar, fil] = await Promise.all([hamtaLedplan(led), hamtaLedetapper().catch(() => null)])
   if (svar.lage === 'klar') {
     const karta = kartaUrPlan(svar.plan)
-    return { ...karta, etapper: etapplista(led, svar.plan, fil, svar.plan.varv ? [] : karta.andar.map((a) => a.text)) }
+    return { ...karta, plan: svar.plan, fil, etapper: etapplista(led, svar.plan, fil, svar.plan.varv ? [] : karta.andar.map((a) => a.text)) }
   }
   const post = (await hamtaLeder()).find((l) => l.namn === led)
   if (!post) return null
   const filer = await Promise.all(post.rutor.map(hamtaRuta))
-  return { ...kartaUrDelar(filer.flatMap((f) => delarAvLed(f, led))), etapper: etapplista(led, null, fil) }
+  return { plan: null, fil, ...kartaUrDelar(filer.flatMap((f) => delarAvLed(f, led))), etapper: etapplista(led, null, fil) }
 }
 
 /** Hela leden på kartan, också de som har flera vägar. */

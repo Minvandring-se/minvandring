@@ -5,6 +5,7 @@
  */
 import { formateraVikt, kategoriFor, underkategoriFor, egenskaperFor, visaEgenskaper } from '@/moduler/utrustning'
 import { formateraKcal, kcalPer100g, allergentext, formateraNaring, NARINGSETIKETT, NARINGSORDNING, type Naring100, type Allergen, type FlerAllergen } from '@/moduler/mat'
+import { allaOrdFinns } from '@/lib/sok'
 import type { Katalogprodukt, Matprodukt } from '@/lib/typer'
 
 /** Högst så många saker jämförs åt gången. */
@@ -74,6 +75,16 @@ export function laggTill(val: readonly Jamforsak[], ny: Jamforsak): Tillagg {
   return { typ: 'tillagd', val: [...val, ny] }
 }
 
+/**
+ * Valet när man trycker på Jämför i en saks vy, som öppnar jämförelsen direkt: saken läggs till det man redan har valt om
+ * det är en av samma sort. Annars börjar en ny jämförelse med saken, så att man aldrig fastnar i ett gammalt val.
+ */
+export function borjaMed(val: readonly Jamforsak[], ny: Jamforsak): Jamforsak[] {
+  if (val.some((s) => s.id === ny.id)) return [...val]
+  const svar = laggTill(val, ny)
+  return svar.typ === 'tillagd' ? svar.val : [ny]
+}
+
 /** Ersätter en vald sak med en ny på samma plats. Är den nya redan vald, eller av en annan sort, ändras ingenting. */
 export function ersatt(val: readonly Jamforsak[], gammal: string, ny: Jamforsak): Jamforsak[] {
   if (val.some((s) => s.id === ny.id)) return [...val]
@@ -139,6 +150,23 @@ function rad(etikett: string, a: string | null, b: string | null, basta?: { a: n
 }
 
 const pris = (kr: number | null) => (kr ? `${kr.toLocaleString('sv-SE')} kr` : null)
+
+/** En egen sak ur förrådet att jämföra med: produkten den kommer från och ens egen vikt. */
+export interface EgenAttJamfora {
+  produkt: Katalogprodukt
+  vikt_g: number | null
+}
+
+/** Ens egna saker av samma sort, i bokstavsordning och varje produkt en gång. Bara de som passar sökningen och inte redan är valda. */
+export function egnaAvSorten(rader: readonly { vikt_g: number | null; produkter: Katalogprodukt | null }[], sort: Jamforsort, utan: readonly string[], sok: string): EgenAttJamfora[] {
+  const egna = new Map<string, EgenAttJamfora>()
+  for (const { produkter: p, vikt_g } of rader) {
+    if (!p || egna.has(p.id) || utan.includes(p.id)) continue
+    const sak = produktTillSak(p)
+    if (sammaSort(sak.sort, sort) && allaOrdFinns(sak.namn, sok)) egna.set(p.id, { produkt: p, vikt_g })
+  }
+  return [...egna.values()].sort((a, b) => produktTillSak(a.produkt).namn.localeCompare(produktTillSak(b.produkt).namn, 'sv'))
+}
 
 /**
  * Ens egna vikter per produkt, för sakerna i förrådet där vikten skiljer sig från katalogens. Har man produkten flera

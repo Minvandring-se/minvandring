@@ -15,14 +15,14 @@ const medel = (a: Uint8ClampedArray) => a.reduce((s, v) => s + v, 0) / a.length
 
 describe('terrängkartan nära', () => {
   it('hämtar bara de höjdrutor som kartrutan når', () => {
-    // Mitt i höjdrutan 1093/558.
-    expect(finrutor(13, 1093 * 4 + 1, 558 * 4 + 1)).toEqual(['1093/558'])
+    // Mitt i höjdrutan 546/279.
+    expect(finrutor(13, 546 * 8 + 1, 279 * 8 + 1)).toEqual(['546/279'])
     // Hörnet uppe till vänster behöver en kant av grannarna.
-    expect(finrutor(13, 1093 * 4, 558 * 4)).toEqual(['1092/557', '1092/558', '1093/557', '1093/558'])
+    expect(finrutor(13, 546 * 8, 279 * 8)).toEqual(['545/278', '545/279', '546/278', '546/279'])
   })
 
-  const [z, x, y] = [13, 1093 * 4 + 1, 558 * 4 + 1]
-  const rita = (hojd: (x: number, y: number) => number) => finTerrang(z, x, y, 64, new Map([['1093/558', ruta(hojd)]]))!
+  const [z, x, y] = [13, 546 * 8 + 1, 279 * 8 + 1]
+  const rita = (hojd: (x: number, y: number) => number) => finTerrang(z, x, y, 64, new Map([['546/279', ruta(hojd)]]))!
 
   it('är jämn på platt mark', () => {
     const platt = rita(() => 610)
@@ -37,8 +37,8 @@ describe('terrängkartan nära', () => {
   })
 
   it('ritar en höjdkurva var tjugonde meter', () => {
-    // 1 meter upp per bildpunkt åt öster ger 64 meter över rutan, alltså tre eller fyra kurvor.
-    const rad = [...finTerrang(z, x, y, 256, new Map([['1093/558', ruta((x) => 505 + x)]]))!.slice(0, 256)]
+    // 2 meter upp per bildpunkt åt öster ger 64 meter över rutan, alltså tre eller fyra kurvor.
+    const rad = [...finTerrang(z, x, y, 256, new Map([['546/279', ruta((x) => 505 + x * 2)]]))!.slice(0, 256)]
     const morka = rad.filter((v, i) => i > 0 && v < Math.max(...rad) - 3 && rad[i - 1] >= Math.max(...rad) - 3)
     expect(morka.length).toBeGreaterThanOrEqual(3)
     expect(morka.length).toBeLessThanOrEqual(4)

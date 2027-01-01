@@ -1,7 +1,7 @@
 // Hela leden på kartan innan turen finns, i Ny tur: linjerna och namnen på ändarna. Rena funktioner utan karta och nät.
 import type { Dagslinje, Punkt } from '@/moduler/turer/logik/karta'
 import { LEDFORSLAG } from '@/moduler/turer/logik/ledforslag'
-import type { Ledplan } from '@/moduler/turer/logik/ledplan'
+import { bitAvPlan, strackKm, type Ledplan, type Stracka } from '@/moduler/turer/logik/ledplan'
 
 /** En ände på leden. text saknas när orten inte har något namn. */
 export interface Ledande {
@@ -47,6 +47,19 @@ export function kartaUrPlan(plan: Ledplan): Ledkarta {
       { punkt: plan.linje[plan.linje.length - 1], text: slut ?? null },
     ],
     km: plan.gangKm(plan.slut),
+  }
+}
+
+/** En del av en led, från ett ställe till ett annat. */
+export function kartaForDel(plan: Ledplan, stracka: Stracka): Ledkarta {
+  const { linje } = bitAvPlan(plan, stracka.start.pos, stracka.slut.pos)
+  return {
+    linjer: somLinjer([linje]),
+    andar: [
+      { punkt: linje[0], text: stracka.start.ort },
+      { punkt: linje[linje.length - 1], text: stracka.slut.ort },
+    ],
+    km: strackKm(stracka),
   }
 }
 
