@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { IkonKnapp } from '@/components/ui/ikonKnapp'
 import { visaKartnamn } from '@/moduler/turer/komponenter/kartnamn'
 import { visaTerrang } from '@/moduler/turer/komponenter/terranglager'
-import { bredvid, dagmarken, namnsidor, perioder } from '@/moduler/turer/logik/etappvy'
+import { bredvid, dagmarken, mercator, namnsidor, perioder } from '@/moduler/turer/logik/etappvy'
 import { avstandKm, forvaldKalla, kartkallor, omrade, type Dagslinje, type Punkt } from '@/moduler/turer/logik/karta'
 import { ikonDom } from '@/components/ikoner/ikonDom'
 import { LAGERIKONER } from '@/moduler/turer/komponenter/lagerikoner'
@@ -44,6 +44,21 @@ function zoomkurva(x: number): number {
     else b = s
   }
   return 3 * a * a * (1 - a) + a ** 3
+}
+
+/** Linjernas punkter i web mercator, två tal per punkt. De räknas en gång, så att kartan kan ritas om i varje bild. */
+const raknade = new WeakMap<readonly Punkt[], Float64Array>()
+function merc(linje: readonly Punkt[]): Float64Array {
+  const finns = raknade.get(linje)
+  if (finns) return finns
+  const ny = new Float64Array(linje.length * 2)
+  linje.forEach((p, i) => {
+    const { x, y } = mercator(p)
+    ny[i * 2] = x
+    ny[i * 2 + 1] = y
+  })
+  raknade.set(linje, ny)
+  return ny
 }
 
 const arLugn = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -127,13 +142,16 @@ export function Etappkartvy({
   const [fel, setFel] = useState(false)
   const [kalla] = useState(() => forvaldKalla(kartkallor(import.meta.env.VITE_THUNDERFOREST_KEY), linjer.map((l) => l.linje)))
 
-  /** Var en punkt syns i rutan, också mitt i en zoom. */
-  function plats(k: L.Map, p: Punkt): L.Point {
-    const nu = k.latLngToContainerPoint(latlng(p))
+  /** Var web mercator ligger i rutan, också mitt i en zoom: en punkt syns i x * skala + vanster och y * skala + topp. */
+  function laget(k: L.Map): { skala: number; vanster: number; topp: number } {
+    const varld = (zoom: number) => 256 * 2 ** zoom
+    const hornet = k.getPixelOrigin().add(k.containerPointToLayerPoint([0, 0]))
+    const nu = { skala: varld(k.getZoom()), vanster: -hornet.x, topp: -hornet.y }
     const z = zoomar.current
     if (!z) return nu
-    const sen = k.project(latlng(p), z.zoom).subtract(k.project(z.mitt, z.zoom)).add(k.getSize().divideBy(2))
-    return nu.add(sen.subtract(nu).multiplyBy(z.t))
+    const sen = k.getSize().divideBy(2).subtract(k.project(z.mitt, z.zoom))
+    const mot = (a: number, b: number) => a + (b - a) * z.t
+    return { skala: mot(nu.skala, varld(z.zoom)), vanster: mot(nu.vanster, sen.x), topp: mot(nu.topp, sen.y) }
   }
 
   function rita() {
@@ -158,23 +176,30 @@ export function Etappkartvy({
     const [led, kant, dagfarg, bla, nastafarg] = ['--color-etapp-led', '--color-etapp-kant', '--color-hjortron', '--color-etapp-prick', '--color-primary'].map((n) => stil.getPropertyValue(n))
     const { linjer, vald, prick, forhand, ritat, dag } = bild.current
     const antal = linjer.reduce((s, l) => s + l.linje.length, 0)
+    const { skala, vanster, topp } = laget(k)
+    const plats = (p: Punkt) => {
+      const m = mercator(p)
+      return { x: m.x * skala + vanster, y: m.y * skala + topp }
+    }
     const drag = (linje: readonly Punkt[], andel: number, bredd: number, farg: string, styrka = 1, streck: number[] = []) => {
       const slut = andel * (linje.length - 1)
       if (slut <= 0) return
       g.beginPath()
-      let forra: L.Point | null = null
-      for (let i = 0; i <= Math.floor(slut); i++) {
-        const p = plats(k, linje[i])
+      const m = merc(linje)
+      const hela = Math.floor(slut)
+      let [fx, fy] = [0, 0]
+      for (let i = 0; i <= hela; i++) {
+        const [x, y] = [m[i * 2] * skala + vanster, m[i * 2 + 1] * skala + topp]
+        if (i === 0) g.moveTo(x, y)
         // Punkter som ligger tätare än en pixel syns inte, och en lång led har tusentals.
-        if (forra && i < Math.floor(slut) && Math.abs(p.x - forra.x) + Math.abs(p.y - forra.y) < 1.2) continue
-        if (forra) g.lineTo(p.x, p.y)
-        else g.moveTo(p.x, p.y)
-        forra = p
+        else if (i < hela && Math.abs(x - fx) + Math.abs(y - fy) < 1.2) continue
+        else g.lineTo(x, y)
+        fx = x
+        fy = y
       }
-      const i = Math.floor(slut)
-      if (slut > i) {
-        const [p, q] = [plats(k, linje[i]), plats(k, linje[i + 1])]
-        g.lineTo(p.x + (q.x - p.x) * (slut - i), p.y + (q.y - p.y) * (slut - i))
+      if (slut > hela) {
+        const [p, q] = [plats(linje[hela]), plats(linje[hela + 1])]
+        g.lineTo(p.x + (q.x - p.x) * (slut - hela), p.y + (q.y - p.y) * (slut - hela))
       }
       g.setLineDash(streck)
       g.lineWidth = bredd
@@ -188,7 +213,7 @@ export function Etappkartvy({
     const dragBredvid = (linje: readonly Punkt[], sida: readonly number[], andel: number, lager: readonly (readonly [bredd: number, farg: string])[]) => {
       const punkter: { x: number; y: number; s: number }[] = []
       for (let i = 0; i <= Math.floor(andel * (linje.length - 1)); i++) {
-        const p = plats(k, linje[i])
+        const p = plats(linje[i])
         const forra = punkter.at(-1)
         // Glesare punkter ger en jämn linje i stället för en som hackar i varje krök.
         if (forra && i < linje.length - 1 && Math.hypot(p.x - forra.x, p.y - forra.y) < 5) continue
@@ -233,7 +258,7 @@ export function Etappkartvy({
       drag(valdLinje.linje, dag, 8, dagfarg)
     }
     if (prick) {
-      const p = plats(k, prick)
+      const p = plats(prick)
       for (const [r, f] of [
         [12, kant],
         [9, bla],
@@ -428,7 +453,8 @@ export function Etappkartvy({
     )
     syns.observe(el)
 
-    k.on('move zoom viewreset resize', () => ritaOm())
+    // Leaflet skickar move också för varje steg i en zoom.
+    k.on('move viewreset resize', () => ritaOm())
     k.on('moveend', () => placeraOm())
     k.on('zoomanim', (e: L.ZoomAnimEvent) => {
       const z = { mitt: e.center, zoom: e.zoom, t: 0 }
@@ -460,11 +486,17 @@ export function Etappkartvy({
       if (arLeden()) return null
       let bast: number | null = null
       let kort = TRAFF_PX
-      for (const l of bild.current.linjer)
-        for (const punkt of l.linje) {
-          const d = k.latLngToContainerPoint(latlng(punkt)).distanceTo(p)
-          if (d < kort) [kort, bast] = [d, l.dag.dag]
+      const { skala, vanster, topp } = laget(k)
+      for (const l of bild.current.linjer) {
+        const m = merc(l.linje)
+        for (let i = 0; i < m.length; i += 2) {
+          const d = Math.hypot(m[i] * skala + vanster - p.x, m[i + 1] * skala + topp - p.y)
+          if (d < kort) {
+            kort = d
+            bast = l.dag.dag
+          }
         }
+      }
       return bast
     }
     k.on('click', (e: L.LeafletMouseEvent) => {

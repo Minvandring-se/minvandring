@@ -10,21 +10,26 @@ export interface Terrang3D {
   vatten: Uint8Array<ArrayBuffer>
 }
 
-/** Höjderna och vattnet ur en ruta, när den är uppackad ur gzip. Varje höjd är skillnaden mot det grannarna säger, i halvmeter. */
-export function packaUppTerrang(bytes: Uint8Array, bredd: number, hojd: number): Terrang3D {
+/** Hela tal som är sparade som skillnaden mot det grannarna säger: först den låga byten för alla, sedan den höga. */
+export function packaUppSkillnader(bytes: Uint8Array, bredd: number, hojd: number): Int32Array {
   const antal = bredd * hojd
-  if (bytes.length !== antal * 3) throw new Error('Kartrutan har fel storlek')
   const rutor = new Int32Array(antal)
-  const hojder = new Float32Array(antal)
   for (let y = 0, i = 0; y < hojd; y++) {
     for (let x = 0; x < bredd; x++, i++) {
       const z = bytes[i] | (bytes[antal + i] << 8)
       const skillnad = (z >>> 1) ^ -(z & 1)
       const gissning = x && y ? rutor[i - 1] + rutor[i - bredd] - rutor[i - bredd - 1] : x ? rutor[i - 1] : y ? rutor[i - bredd] : 0
       rutor[i] = gissning + skillnad
-      hojder[i] = rutor[i] / 2
     }
   }
+  return rutor
+}
+
+/** Höjderna och vattnet ur en ruta, när den är uppackad ur gzip. Höjderna är i halvmeter. */
+export function packaUppTerrang(bytes: Uint8Array, bredd: number, hojd: number): Terrang3D {
+  const antal = bredd * hojd
+  if (bytes.length !== antal * 3) throw new Error('Kartrutan har fel storlek')
+  const hojder = Float32Array.from(packaUppSkillnader(bytes, bredd, hojd), (v) => v / 2)
   return { hojder, vatten: new Uint8Array(bytes.subarray(antal * 2)) }
 }
 
