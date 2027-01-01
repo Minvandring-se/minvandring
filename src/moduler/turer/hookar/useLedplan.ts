@@ -18,7 +18,7 @@ async function hamta(namn: string): Promise<Ledplanlage> {
   const led = (await hamtaLeder()).find((l) => l.namn === namn)
   if (!led) return { lage: 'saknas' }
   // Går namnen på ändarna inte att hämta heter de efter väderstrecken.
-  const [filer, andar] = await Promise.all([Promise.all(led.rutor.map(async (ruta) => ({ ruta, fil: await hamtaRuta(ruta) }))), hamtaAndnamn(namn).catch(() => [])])
+  const [filer, andar] = await Promise.all([Promise.all(led.rutor.map(async (ruta) => ({ ruta, fil: await hamtaRuta(ruta) }))), hamtaAndnamn(led).catch(() => [])])
   const vag = ledvag(filer, namn)
   const plan = vag && skapaLedplan(namn, vag, andar)
   // En runda utan ett enda namngivet ställe har ingenstans att börja.

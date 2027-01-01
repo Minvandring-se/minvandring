@@ -19,7 +19,7 @@ import { allaDagslinjer, dagslinjer, foljandeLinjer, kmForLinje, kmMedLinje, pla
 import { DELAS_INTE, forvaldaDagar, MAX_DAGAR } from '@/moduler/turer/logik/ledplan'
 import { useLedplan } from '@/moduler/turer/hookar/useLedplan'
 import { hamtaLeder, hamtaPlatser } from '@/moduler/turer/hookar/hamtaKartlager'
-import { landText, lasLagerval, sparaLagerval, type Lagertyp, type Ledpost } from '@/moduler/turer/logik/kartlager'
+import { varLeden, lasLagerval, sparaLagerval, type Lagertyp, type Ledpost } from '@/moduler/turer/logik/kartlager'
 import { platsVidPunkt } from '@/moduler/turer/logik/platsnamn'
 import { cn } from '@/lib/utils'
 
@@ -349,7 +349,7 @@ export function EtappKarta({
           <div className="flex items-center justify-between gap-3 rounded-ruta bg-primary-soft py-1 pr-1 pl-4">
             <p className="min-w-0 text-sm" role="status">
               <span className="font-semibold break-words">{led.namn}</span>
-              <span className="text-muted-foreground"> är markerad ({landText(led.land)})</span>
+              <span className="text-muted-foreground"> är markerad ({varLeden(led)})</span>
             </p>
             <IkonKnapp etikett={`Ta bort markeringen av ${led.namn}`} onClick={() => setLed(null)}>
               <X className="size-4" aria-hidden />

@@ -59,6 +59,7 @@ const KM_PER_DAG = 15
 export const dagarFor = (l: Pick<Ledforslag, 'km' | 'dagar'>): number => l.dagar ?? Math.max(1, Math.round((l.km ?? 0) / KM_PER_DAG))
 
 export const LANGDER = [
+  { nyckel: 'dag', namn: 'En dag' },
   { nyckel: 'helg', namn: 'En helg' },
   { nyckel: 'vecka', namn: 'En vecka' },
   { nyckel: 'langre', namn: 'Längre' },
@@ -68,13 +69,8 @@ export type Langd = (typeof LANGDER)[number]['nyckel']
 /** En helg är högst tre dagar, och en vecka högst nio: veckan med helgerna på båda sidor. */
 export function langdFor(l: Pick<Ledforslag, 'km' | 'dagar'>): Langd {
   const dagar = dagarFor(l)
-  return dagar <= 3 ? 'helg' : dagar <= 9 ? 'vecka' : 'langre'
+  return dagar <= 1 ? 'dag' : dagar <= 3 ? 'helg' : dagar <= 9 ? 'vecka' : 'langre'
 }
 
-/** Förslagen för ett landskap och en längd, kortast först. Tomt val ger alla. */
-export function lederFor(landskap: Landskap | '', langd: Langd | ''): Ledforslag[] {
-  return LEDFORSLAG.filter((l) => (!landskap || l.landskap === landskap) && (!langd || langdFor(l) === langd)).sort((a, b) => dagarFor(a) - dagarFor(b))
-}
-
-/** Leden som en vald plats i Ny tur. */
-export const tillPlats = (l: Ledforslag): Turplats => ({ sort: 'led', namn: l.led, var: l.land ?? 'Sverige' })
+/** Leden som en vald plats i Ny tur. En lokal led har sitt län, så att man ser vilken det är. */
+export const tillPlats = (l: Pick<Ledforslag, 'led' | 'land'> & { lan?: readonly string[] }): Turplats => ({ sort: 'led', namn: l.led, var: l.land ?? (l.lan?.length === 1 ? l.lan[0] : 'Sverige') })

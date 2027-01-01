@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router'
-import { landText, OrtSok, useNyTur, type Turplats } from '@/moduler/turer'
+import { varLeden, OrtSok, useNyTur, type Turplats } from '@/moduler/turer'
 
 /** Sökningen efter en led, stuga eller plats på Hem och Hitta. Det man väljer öppnar Ny tur med det ifyllt. */
 export function SokTillNyTur() {
@@ -14,7 +14,7 @@ export function SokTillNyTur() {
       doldEtikett
       lugn
       placeholder="Sök led, stuga eller plats"
-      onValjLed={(l) => valj({ sort: 'led', namn: l.namn, var: landText(l.land) })}
+      onValjLed={(l) => valj({ sort: 'led', namn: l.namn, var: varLeden(l) })}
       onValj={(p) => valj({ sort: 'plats', namn: p.namn, var: p.lan })}
     />
   )

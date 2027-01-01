@@ -3,7 +3,7 @@ import { SokFalt } from '@/components/ui/sokfalt'
 import { Ikon } from '@/components/ikoner/Ikon'
 import { hamtaLeder } from '@/moduler/turer/hookar/hamtaKartlager'
 import { sokPlatser, type Plats } from '@/moduler/turer/hookar/sokPlats'
-import { landText, sokLeder, type Ledpost } from '@/moduler/turer/logik/kartlager'
+import { varLeden, sokLeder, type Ledpost } from '@/moduler/turer/logik/kartlager'
 import { MINSTA_FORSLAG, tolkaFraga } from '@/moduler/turer/logik/platssok'
 
 /** Hur länge appen väntar efter sista tangenttrycket innan den frågar, så att Photon inte får en fråga per bokstav. */
@@ -106,7 +106,7 @@ export function OrtSok({ onValj, onValjLed, doldEtikett = false, lugn = false, p
                     <Ikon namn="ledkryss" storlek={20} className="text-primary" />
                     <span className="min-w-0 break-words">{l.namn}</span>
                   </span>
-                  <span className="shrink-0 text-right text-sm text-muted-foreground">Led, {landText(l.land)}</span>
+                  <span className="shrink-0 text-right text-sm text-muted-foreground">Led, {varLeden(l)}</span>
                 </button>
               </li>
             ))}
