@@ -76,7 +76,7 @@ function RaderaPanel({ anvandarId, epost, onRaderat, onStang }: { anvandarId: st
     >
       <form id={`${id}-formular`} onSubmit={(e) => void radera(e)} noValidate className="space-y-4">
         <p>
-          Kontot <span className="font-medium break-all">{epost}</span> raderas direkt och går inte att få tillbaka. Mitt förråd, dina recept, packlistor, lärdomar, vänner och kostbehov försvinner.
+          Kontot <span className="font-medium break-all">{epost}</span> raderas direkt och går inte att få tillbaka. Mitt förråd, dina recept, sparade listor, lärdomar, vänner och kostbehov försvinner.
         </p>
         {lage.lage === 'laddar' && (
           <div aria-busy>

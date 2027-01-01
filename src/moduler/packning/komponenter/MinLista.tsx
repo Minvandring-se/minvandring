@@ -24,7 +24,7 @@ export function MinListaInbjudan({ onOppna }: { onOppna: () => void }) {
     <div className="mx-3 mb-3 space-y-3 rounded-md bg-hjortron-soft p-4 text-hjortron-strong sm:mx-6">
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <p className="font-semibold">Har du en egen packlista?</p>
+          <p className="font-semibold">Har du en sparad lista?</p>
           <p className="text-sm">Lägg in den, så fylls dina val i åt dig.</p>
         </div>
         <IkonKnapp etikett="Inte nu" onClick={() => setStangd(true)} className="-mt-2 -mr-2">
@@ -32,7 +32,7 @@ export function MinListaInbjudan({ onOppna }: { onOppna: () => void }) {
         </IkonKnapp>
       </div>
       <Button className="w-full sm:w-auto" onClick={onOppna}>
-        Använd min packlista
+        Fyll i med min lista
       </Button>
     </div>
   )
@@ -57,20 +57,20 @@ export function MinLista(props: Props) {
   const mall = mallar.length === 1 ? mallar[0] : mallar.find((m) => m.id === vald)
   if (mall) return <Forslaget key={mall.id} mall={mall} {...props} />
   return (
-    <Panel etikett="Använd min packlista" onStang={props.onStang} rubrik={<h2 className="text-2xl">Vilken packlista?</h2>}>
+    <Panel etikett="Fyll i med min lista" onStang={props.onStang} rubrik={<h2 className="text-2xl">Vilken lista?</h2>}>
       {lage.lage === 'laddar' && (
-        <Laddar text="Hämtar dina packlistor">
+        <Laddar text="Hämtar dina listor">
           <Skelett className="h-32 rounded-lg" />
         </Laddar>
       )}
-      {lage.lage === 'fel' && <Laddfel vad="dina packlistor" onForsokIgen={laddaOm} />}
+      {lage.lage === 'fel' && <Laddfel vad="dina listor" onForsokIgen={laddaOm} />}
       {lage.lage === 'klar' && mallar.length === 0 && (
         <TomtLage
           kompakt
-          text="Du har inga egna packlistor än."
+          text="Du har inga sparade listor än."
           knapp={
             <Link to="/packlistor" className={textlankStil}>
-              Till Packlistor
+              Till Sparade listor
             </Link>
           }
         />
@@ -124,7 +124,7 @@ function Forslaget({ mall, turId, mittId, rader, status, kanAndra, onKlar, onSta
     const svar = await laggInMinLista(modeller, kopplingar, nya)
     setSparar(false)
     if (svar === 'fel') return setFel(true)
-    await onKlar(svar === 'delvis' ? 'Dina val är ifyllda, men de andra sakerna lades inte till. Försök igen från Packlistor under listan.' : null)
+    await onKlar(svar === 'delvis' ? 'Dina val är ifyllda, men de andra sakerna lades inte till. Försök igen från Sparade listor under packlistan.' : null)
   }
 
   return (
@@ -142,7 +142,7 @@ function Forslaget({ mall, turId, mittId, rader, status, kanAndra, onKlar, onSta
           <div className="space-y-3">
             {fel && (
               <p role="alert" className="text-sm text-destructive">
-                Det gick inte att lägga in packlistan. Kontrollera uppkopplingen och försök igen.
+                Det gick inte att lägga in listan. Kontrollera uppkopplingen och försök igen.
               </p>
             )}
             <Button className="w-full sm:w-auto" disabled={sparar || antal === 0} onClick={() => void laggIn()}>
@@ -153,7 +153,7 @@ function Forslaget({ mall, turId, mittId, rader, status, kanAndra, onKlar, onSta
       }
     >
       <div className="space-y-6">
-        {forslag.fyller.length === 0 && forslag.laggsTill.length === 0 && <TomtLage kompakt text="Allt ditt i den här packlistan finns redan i turen." />}
+        {forslag.fyller.length === 0 && forslag.laggsTill.length === 0 && <TomtLage kompakt text="Allt ditt i den här listan finns redan i turen." />}
         {forslag.fyller.length > 0 && (
           <Saker rubrik="Fyller i dina val" saker={forslag.fyller.map((f) => ({ sak: f.sak, over: f.rad.namn }))} bort={bort} onVaxla={vaxla} />
         )}

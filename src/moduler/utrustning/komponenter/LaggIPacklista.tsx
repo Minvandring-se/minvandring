@@ -54,7 +54,7 @@ const SPARFEL = 'Det gick inte att lägga till sakerna. Kontrollera uppkopplinge
 /**
  * Lägger saker ur förrådet i en tur man planerar, i en av ens packlistor eller i en ny. Först väljer man vart. Har man bara
  * en kommande tur är den redan vald. I en tur ser man sedan vad som händer med varje sak innan något sparas (Packplanrader).
- * Bara turer där man får ändra packlistan visas. En ny packlista får samma namnkontroll som på Packlistor. Kommer sakerna
+ * Bara turer där man får ändra packlistan visas. En ny packlista får samma namnkontroll som på Sparade listor. Kommer sakerna
  * från ett eget kök står kökets namn överst.
  */
 export function LaggIPacklista({ saker, kok, aterfokus, onKlar, onStang }: { saker: readonly Forradssak[]; /** Namnet på köket som sakerna är delar av. */ kok?: string; /** Vart fokus går när panelen stängs, null för dit det var. */ aterfokus?: () => HTMLElement | null; onKlar: (t: Tillagda) => void; onStang: () => void }) {
@@ -91,7 +91,7 @@ export function LaggIPacklista({ saker, kok, aterfokus, onKlar, onStang }: { sak
   }
 
   const titel = kok ? `Ta med ${kok}` : 'Lägg till i packlista'
-  const malet = steg.typ === 'tur' ? { namn: steg.tur.namn, under: turdatum(steg.tur, lokaltDatum()) } : steg.typ === 'mall' ? { namn: steg.mall.id ? steg.mall.namn : 'Ny packlista', under: 'Din egen packlista' } : null
+  const malet = steg.typ === 'tur' ? { namn: steg.tur.namn, under: turdatum(steg.tur, lokaltDatum()) } : steg.typ === 'mall' ? { namn: steg.mall.id ? steg.mall.namn : 'Ny lista', under: 'Din egen lista' } : null
 
   return (
     <Panel
@@ -123,7 +123,7 @@ export function LaggIPacklista({ saker, kok, aterfokus, onKlar, onStang }: { sak
             <span className="block text-sm text-muted-foreground">{malet.under}</span>
           </p>
           <button type="button" disabled={plan.sparar || mallformular.sparar} onClick={() => ga({ typ: 'vart' })} className={cn(textlankStil, 'min-w-11 shrink-0 justify-end')}>
-            Byt<span className="sr-only"> tur eller packlista</span>
+            Byt<span className="sr-only"> tur eller lista</span>
           </button>
         </div>
       )}
@@ -131,16 +131,16 @@ export function LaggIPacklista({ saker, kok, aterfokus, onKlar, onStang }: { sak
       {steg.typ === 'mall' && mallformular.falt(`${id}-form`)}
       {steg.typ === 'vart' && (
         <>
-          {lage.lage === 'fel' && <Laddfel vad="dina packlistor" onForsokIgen={laddaOm} />}
+          {lage.lage === 'fel' && <Laddfel vad="dina listor" onForsokIgen={laddaOm} />}
           {lage.lage !== 'fel' && (lage.lage !== 'klar' || turer === null) && (
-            <Laddar text="Hämtar dina turer och packlistor" className="space-y-2">
+            <Laddar text="Hämtar dina turer och listor" className="space-y-2">
               <Skelett className="h-14 rounded-ruta" />
               <Skelett className="h-14 rounded-ruta" />
             </Laddar>
           )}
           {lage.lage === 'klar' && turer !== null && (
             <div className="space-y-6">
-              {turer === 'fel' && <p className="text-sm text-muted-foreground">Dina turer gick inte att hämta. Du kan fortfarande välja en packlista.</p>}
+              {turer === 'fel' && <p className="text-sm text-muted-foreground">Dina turer gick inte att hämta. Du kan fortfarande välja en sparad lista.</p>}
               {turer !== 'fel' && turer.length > 0 && (
                 <Mallista rubrik="Dina turer">
                   {turer.map((t) => (
@@ -148,11 +148,11 @@ export function LaggIPacklista({ saker, kok, aterfokus, onKlar, onStang }: { sak
                   ))}
                 </Mallista>
               )}
-              <Mallista rubrik="Dina packlistor">
+              <Mallista rubrik="Sparade listor">
                 {lage.mallar.map((m) => (
                   <Malrad key={m.id} namn={m.namn} under={sakerText(m.packmallrader.length)} onValj={() => ga({ typ: 'mall', mall: { id: m.id, namn: m.namn, rader: m.packmallrader } })} />
                 ))}
-                <Malrad namn="Ny packlista" ny onValj={() => ga({ typ: 'mall', mall: { id: null, namn: '', rader: [] } })} />
+                <Malrad namn="Ny lista" ny onValj={() => ga({ typ: 'mall', mall: { id: null, namn: '', rader: [] } })} />
               </Mallista>
             </div>
           )}
@@ -211,7 +211,7 @@ function useMallformular(saker: readonly Forradssak[], mall: Mallmal | null, onS
       const r = await skapaMall(t.namn)
       if ('fel' in r) {
         setSparar(false)
-        return setFel(r.fel === 'namnet-finns' ? 'Du har redan en packlista med det namnet.' : 'Det gick inte att skapa packlistan. Kontrollera uppkopplingen och försök igen.')
+        return setFel(r.fel === 'namnet-finns' ? 'Du har redan en lista med det namnet.' : 'Det gick inte att skapa listan. Kontrollera uppkopplingen och försök igen.')
       }
       mallId = r.id
       mallnamn = t.namn
@@ -222,20 +222,20 @@ function useMallformular(saker: readonly Forradssak[], mall: Mallmal | null, onS
     const ok = await laggTillMallrader(mallraderFranForrad(mallId, saker, mall.rader, satt))
     setSparar(false)
     if (!ok) return setFel(SPARFEL)
-    onKlar({ tur: false, text: `${sakerText(saker.length)} ligger nu i packlistan ${mallnamn}.`, lank: `/packlistor/${mallId}` })
+    onKlar({ tur: false, text: `${sakerText(saker.length)} ligger nu i listan ${mallnamn}.`, lank: `/packlistor/${mallId}` })
   }
 
   const ny = mall !== null && mall.id === null
   return {
     sparar,
-    malnamn: ny ? namn.trim() || 'en ny packlista' : (mall?.namn ?? ''),
+    malnamn: ny ? namn.trim() || 'en ny lista' : (mall?.namn ?? ''),
     rensa: () => setFel(null),
     falt: (formId: string) => (
       <form id={formId} onSubmit={(e) => void laggTill(e)} noValidate className="space-y-5">
         {ny && (
           <div className="space-y-1">
             <label htmlFor={`${id}-namn`} className="block text-sm font-medium">
-              Namn på packlistan
+              Namn på listan
             </label>
             <Input
               id={`${id}-namn`}

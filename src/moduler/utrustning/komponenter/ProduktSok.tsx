@@ -60,8 +60,8 @@ interface Props {
    * som redan ligger i förrådet väljs i stället för att läggas dit en gång till.
    */
   onValjBefintlig?: (produktId: string) => void
-  /** Rutan öppnas med Ta in en lista, i stället för med sökningen. */
-  borjaMedLista?: boolean
+  /** Det rutan öppnas med: sökningen, Hämta från en tur eller Ta in en lista. */
+  borjaMed?: 'sok' | 'tur' | 'lista'
   /** Man väljer produkten till en sak som redan finns eller en rad i en lista. Då läggs inget i förrådet här. */
   onValjProdukt?: (produkt: Produkt, storlek: string | null) => void
   /** Söktexten och märket som är ifyllda när rutan öppnas. */
@@ -83,7 +83,7 @@ const radKlass =
  * När man skriver står träffarna direkt under fältet, så att de syns ovanför tangentbordet. Filtren ligger då bakom
  * Filter, och Skapa egen produkt är den sista raden, som följer med längst ner när listan är lång.
  */
-export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, startUnderkategori, onTillagd, onAngrad, onEgen, onValjBefintlig, borjaMedLista = false, onListaAndrad, onValjProdukt, startText = '', startMarke = '' }: Props) {
+export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, startUnderkategori, onTillagd, onAngrad, onEgen, onValjBefintlig, borjaMed = 'sok', onListaAndrad, onValjProdukt, startText = '', startMarke = '' }: Props) {
   const id = useId()
   const rot = useRef<HTMLDivElement>(null)
   const filter = useRef<HTMLDivElement>(null)
@@ -101,7 +101,7 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
   // Ett klädesplagg som ska läggas till. Först väljer man sin storlek.
   const [storlekFor, setStorlekFor] = useState<Produkt | null>(null)
   // Sökningen, saker från en tur eller en lista man klistrar in.
-  const [vy, setVy] = useState<'sok' | 'tur' | 'lista'>(borjaMedLista ? 'lista' : 'sok')
+  const [vy, setVy] = useState(borjaMed)
   // Filtren är hopfällda medan man skriver, så att träffarna får plats.
   const [filterOppet, setFilterOppet] = useState(false)
   // Det som har lagts till sedan rutan öppnades, och det senaste som hände. Rutan med texten syns bara när raden inte

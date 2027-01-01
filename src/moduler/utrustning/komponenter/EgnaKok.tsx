@@ -10,7 +10,7 @@ import { Kategoriikon } from '@/moduler/utrustning/komponenter/Kategoriikon'
 import { Kryssruta, Ungefar } from '@/moduler/utrustning/komponenter/Kryssruta'
 import { laggIKok, sparaKok, taBortKok, taUrKok } from '@/moduler/utrustning/hookar/useEgnaKok'
 import { formateraVikt, underkategoriFor } from '@/moduler/utrustning/logik/forrad'
-import { patrontext } from '@/moduler/utrustning/logik/forradsrad'
+import { styckvikt } from '@/moduler/utrustning/logik/forradsrad'
 import { kokfel, kokkandidater, kokMedSak, kokssaker, koketsVikt, kontrolleraKoknamn, KOKDELAR_MAX, KOKNAMN_MAX, type Kok } from '@/moduler/utrustning/logik/egnaKok'
 import { hallIhop } from '@/lib/texter'
 import type { Forradssak } from '@/lib/typer'
@@ -31,11 +31,6 @@ function Koksvikt({ delar }: { delar: readonly Forradssak[] }) {
 
 function sakvikt(s: Forradssak) {
   return s.vikt_g === null ? 'Ingen vikt' : formateraVikt(s.vikt_g * s.antal)
-}
-
-/** Det som förklarar vikten till höger: "60 g per styck" eller "230 g gas, hela patronen 390 g". */
-function styckvikt(d: Forradssak) {
-  return patrontext(d) ?? (d.antal > 1 && d.vikt_g !== null ? `${formateraVikt(d.vikt_g)} per styck` : null)
 }
 
 /**

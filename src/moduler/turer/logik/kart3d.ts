@@ -179,6 +179,23 @@ export function sokStugor(stallen: readonly Stalle3D[], text: string): Stalle3D[
     .slice(0, MAX_TRAFFAR)
 }
 
+export interface Topp3D {
+  namn: string
+  punkt: Punkt
+  /** Höjden i meter, 0 när kartdatan saknar den. */
+  hojd: number
+}
+/** Topparna som heter det man söker på, de som börjar så först och sedan de högsta. Utan text inga. */
+export function sokToppar(toppar: readonly Topp3D[], text: string): Topp3D[] {
+  const sok = utanPrickar(text.trim())
+  if (!sok) return []
+  const borjar = (t: Topp3D) => (utanPrickar(t.namn).startsWith(sok) ? 0 : 1)
+  return toppar
+    .filter((t) => utanPrickar(t.namn).includes(sok))
+    .sort((a, b) => borjar(a) - borjar(b) || b.hojd - a.hojd)
+    .slice(0, MAX_TRAFFAR)
+}
+
 /** Var stugan ligger, till exempel "På turen" eller "12 km från leden". */
 export function lagetext({ dagar, fran }: Pick<Stalle3D, 'dagar' | 'fran'>): string {
   if (dagar.length) return 'På turen'

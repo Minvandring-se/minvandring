@@ -98,6 +98,8 @@ export interface Karta3D {
   visa: (dag: number | null) => void
   /** Flyger fram till ett ställe. */
   visaStalle: (stalle: Stalle3D) => void
+  /** Flyger till en topp och gör namnet tydligare än de andra. */
+  visaTopp: (punkt: Punkt) => void
   /** Släpper stället utan att flytta kartan. */
   slappStalle: () => void
   /** Ritar förslagen på vägar till stället man har valt, var sin färg och ett nummer, och flyger så att alla syns. */
@@ -437,6 +439,8 @@ export function skapaKarta3d(
   let gang: { dag: Dagsled; vidare: boolean; start: number; igang: boolean; fran: Kamera; plats: Trippel } | null = null
   let vald: number | null = null
   let valtStalle: Stalle3D | null = null
+  /** Toppen man har sökt fram. */
+  let soktTopp: Skylt | null = null
   let forslagen: ReturnType<typeof remsan>[][] = []
   let valtForslag: number | null = null
   /** Från stället till rutan om det, i bildpunkter. */
@@ -464,7 +468,8 @@ export function skapaKarta3d(
     return { ...f, mork: f.himmel[0] + f.himmel[1] + f.himmel[2] < 1.5 }
   }
 
-  function matt() {
+  /** Läser hur stor kartan är och vad som täcker den. */
+  function las() {
     const r = ruta.getBoundingClientRect()
     bredd = Math.max(1, r.width)
     hojd = Math.max(1, r.height)
@@ -473,6 +478,9 @@ export function skapaKarta3d(
       return [b.left - r.left, b.top - r.top, b.right - r.left, b.bottom - r.top]
     })
     panel = tackt[0] ?? null
+  }
+  function matt() {
+    las()
     for (const s of skyltar) s.viktig = null
     if (!bubbla() && !ligger) {
       Object.assign(kam, mitten())
@@ -715,7 +723,7 @@ export function skapaKarta3d(
     })
     /** Vattendragen som redan har fått sitt namn på skärmen. */
     const namngivna = new Set<string>()
-    const ordning = (s: Skylt) => (hogsta.has(s) ? 0.5 : vikt(s))
+    const ordning = (s: Skylt) => (s === soktTopp ? 0.2 : hogsta.has(s) ? 0.5 : vikt(s))
     for (const s of [...skyltar].sort((a, b) => ordning(a) - ordning(b) || b.matt - a.matt)) {
       const v = vikt(s)
       const naramn = arNamn(s)
@@ -793,6 +801,23 @@ export function skapaKarta3d(
     const [x, z] = [(minX + maxX) / 2, (minZ + maxZ) / 2]
     return { x, z, y: markhojd(x, z), vid: Math.hypot(maxX - minX, maxZ - minZ) }
   }
+  /** Flyttar kartan och avståndet tills punkterna precis ryms på ytan, med den vridning och lutning som kameran har. */
+  function rym(punkter: readonly Trippel[], yta: readonly number[], sida: Pick<Kamera, 'dx' | 'dy'>, varv = 5) {
+    const [cx, cy] = [(yta[0] + yta[2]) / 2, (yta[1] + yta[3]) / 2]
+    const hogstAv = (l: number[]) => l.reduce((a, b) => Math.max(a, b))
+    const lagstAv = (l: number[]) => l.reduce((a, b) => Math.min(a, b))
+    for (let i = 0; i < varv; i++) {
+      raknaVy()
+      const p = punkter.map((q) => paSkarmen(...q))
+      const [px, py] = [p.map((q) => q[0]), p.map((q) => q[1])]
+      const [minX, maxX, minY, maxY] = [lagstAv(px), hogstAv(px), lagstAv(py), hogstAv(py)]
+      // Avståndet ändras samtidigt, och då flyttar sig allt utom kartans mitt lika mycket som det krymper eller växer.
+      const k = Math.max((maxX - minX) / (yta[2] - yta[0]), (maxY - minY) / (yta[3] - yta[1]))
+      const mal = markUnder((minX + maxX) / 2 - (cx - ((sida.dx + 1) / 2) * bredd) * k, (minY + maxY) / 2 - (cy - ((1 - sida.dy) / 2) * hojd) * k)
+      if (mal) Object.assign(kam, { x: mal[0], z: mal[1], y: markhojd(...mal) })
+      kam.av = klam(kam.av * k, 6, LANGST_KM)
+    }
+  }
   /**
    * Kameran som visar alla punkterna på den fria ytan. Kartan vrids bara om vägarna då syns större, eller om de annars
    * hamnar under rutan till höger om stället.
@@ -811,17 +836,9 @@ export function skapaKarta3d(
     for (let i = -11; i <= 12; i++) {
       const vridning = (i * Math.PI) / 12
       Object.assign(kam, { x: mitt[0], z: mitt[1], y: markhojd(mitt[0], mitt[1]), vrid: nu.vrid + vridning, lut: 0.72, av: 70, ...sida })
-      let kvar = 0
-      for (let varv = 0; varv < 5; varv++) {
-        raknaVy()
-        const p = punkter.map((q) => paSkarmen(...q))
-        const [px, py] = [p.map((q) => q[0]), p.map((q) => q[1])]
-        const [minX, maxX, minY, maxY] = [Math.min(...px), Math.max(...px), Math.min(...py), Math.max(...py)]
-        kvar = (maxX - paSkarmen(...stalle)[0]) / (yta[2] - yta[0])
-        const mal = markUnder((minX + maxX) / 2 + ((sida.dx + 1) / 2) * bredd - cx, (minY + maxY) / 2 + ((1 - sida.dy) / 2) * hojd - cy)
-        if (mal) Object.assign(kam, { x: mal[0], z: mal[1], y: markhojd(...mal) })
-        kam.av = klam(kam.av * Math.max((maxX - minX) / (yta[2] - yta[0]), (maxY - minY) / (yta[3] - yta[1])), 6, LANGST_KM)
-      }
+      rym(punkter, yta, sida)
+      raknaVy()
+      const kvar = (Math.max(...punkter.map((p) => paSkarmen(...p)[0])) - paSkarmen(...stalle)[0]) / (yta[2] - yta[0])
       const pris = Math.log2(kam.av) + (el ? kvar * 1.5 : 0) + Math.abs(vridning) * 0.12
       if (pris < bast.pris) bast = { pris, kamera: { ...kam } }
     }
@@ -874,6 +891,7 @@ export function skapaKarta3d(
     slutaFolja()
     taBortForslag()
     ligger = false
+    slappTopp()
     valtStalle = stalle
     for (const s of skyltar) s.viktig = null
     matt()
@@ -895,12 +913,49 @@ export function skapaKarta3d(
     for (const s of skyltar) s.viktig = null
     begar()
   }
+  /** På en telefon är ytan mellan rubriken och panelen liten, så där räknas kameran ut så att vägen fyller den. */
+  function iRuta(p: readonly Dagsled['punkter'][number][], mal: Kamera): Kamera {
+    if (!smal()) return mal
+    const nu = { ...kam }
+    Object.assign(kam, mal)
+    const [vanster, topp, hoger, botten] = bubbelyta()
+    // Överst får skylten plats ovanför stugan.
+    rym(
+      p.filter((_, i) => i % 20 === 0 || i === p.length - 1).map(([x, y, z]): Trippel => [x, y, z]),
+      [vanster + 30, Math.min(topp + 70, botten - 110), hoger - 30, botten - 10],
+      mal,
+    )
+    const klar = { ...kam }
+    Object.assign(kam, nu)
+    return klar
+  }
+  function slappTopp() {
+    soktTopp?.el.classList.remove('sokt')
+    if (soktTopp) soktTopp.viktig = null
+    soktTopp = null
+  }
+  function visaTopp(punkt: Punkt) {
+    slutaFolja()
+    taBortForslag()
+    valtStalle = null
+    ligger = false
+    slappTopp()
+    las()
+    const [x, z] = plan(punkt)
+    soktTopp = skyltar.filter((s) => s.sort === 'topp').reduce<Skylt | null>((b, s) => (b && Math.hypot(b.x - x, b.z - z) <= Math.hypot(s.x - x, s.z - z) ? b : s), null)
+    for (const s of skyltar) s.viktig = null
+    if (!soktTopp) return
+    soktTopp.el.classList.add('sokt')
+    flygTill({ x: soktTopp.x, y: soktTopp.y, z: soktTopp.z, av: 16, lut: 1.05, ...mitten() })
+  }
   function visa(dag: number | null) {
     slutaFolja()
     taBortForslag()
     vald = dag
     valtStalle = null
+    slappTopp()
     ligger = false
+    las()
     const sida = mitten()
     const d = dagar.find((x) => x.dag === dag)
     const p = (d ? [d] : dagar).flatMap((x) => x.punkter)
@@ -910,8 +965,8 @@ export function skapaKarta3d(
     else if (d) {
       // Går dagen runt och slutar där den börjar finns ingen riktning att titta åt.
       const rikt = Math.hypot(forst[0] - sist[0], forst[2] - sist[2]) > 1 ? Math.atan2(forst[0] - sist[0], forst[2] - sist[2]) + 0.55 : kam.vrid
-      flygTill({ ...mitt, ...sida, av: vid * (smal() ? 2.9 : 1.8) + 4, lut: 1.13, vrid: rikt })
-    } else flygTill({ ...mitt, ...sida, av: vid * (smal() ? 2.75 : 2.05) + 3, lut: vid > 50 ? 0.84 : 0.98, vrid: 0.42 })
+      flygTill(iRuta(p, { ...mitt, ...sida, av: vid * (smal() ? 2.9 : 1.8) + 4, lut: 1.13, vrid: rikt }))
+    } else flygTill(iRuta(p, { ...mitt, ...sida, av: vid * (smal() ? 2.75 : 2.05) + 3, lut: vid > 50 ? 0.84 : 0.98, vrid: 0.42 }))
     for (const s of skyltar) s.viktig = null
   }
 
@@ -938,6 +993,7 @@ export function skapaKarta3d(
     flyg = null
     vald = dag
     valtStalle = null
+    slappTopp()
     ligger = false
     taBortForslag()
     for (const s of skyltar) s.viktig = null
@@ -1216,6 +1272,7 @@ export function skapaKarta3d(
   return {
     visa,
     visaStalle,
+    visaTopp,
     slappStalle,
     forslag,
     valjForslag,

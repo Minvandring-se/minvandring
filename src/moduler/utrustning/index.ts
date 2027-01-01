@@ -25,7 +25,7 @@ export { matcharSok } from './logik/forradslista'
 // Används av packning.
 export { granskning } from './logik/granskning'
 // Används av packning.
-export { listnamn, patrontext, versionstext, versionUtanGas } from './logik/forradsrad'
+export { listnamn, patrontext, styckvikt, versionstext, versionUtanGas } from './logik/forradsrad'
 export { konEtikett, storlekarFor, storlekHjalp, utanKon, viktstorlek } from './logik/kladstorlek'
 // Används av jamfor, packning.
 export { arKlader, egenskaperFor, visaEgenskaper } from './logik/produktegenskaper'

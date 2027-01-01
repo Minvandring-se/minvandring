@@ -1,6 +1,6 @@
 // Raden under namnet i förrådets lista: bara det som tillför något. Allt finns kvar i den utfällda delen.
 // Rena funktioner utan databas.
-import { formateraVikt, kategoriFor, underkategoriFor } from './forrad'
+import { arPar, formateraVikt, kategoriFor, underkategoriFor, viktstatus } from './forrad'
 import { konEtikett, utanKon } from './kladstorlek'
 import { arKlader } from './produktegenskaper'
 import type { ForradsProdukt, Forradssak } from '@/lib/typer'
@@ -35,10 +35,39 @@ export function versionstext(sak: MedVersion): string | null {
  * Gasen i en patron, så att det framgår vad som är innehåll och vad som är vikt att bära: "230 g gas, hela patronen 390 g".
  * null när katalogen inte säger hur mycket gas det är. Väger saken inte mer än gasen går hela patronen inte att säga.
  */
-export function patrontext({ vikt_g, produkter, egenskaper }: Pick<Forradssak, 'vikt_g' | 'produkter' | 'egenskaper'>): string | null {
+export function patrontext(sak: Forradssak): string | null {
+  const gas = gasIPatronen(sak)
+  if (gas === null) return null
+  return sak.vikt_g !== null && sak.vikt_g > gas ? `${formateraVikt(gas)} gas, hela patronen ${enVikt(sak)}` : `${formateraVikt(gas)} gas i patronen`
+}
+
+/** Gasen i gram i en skruvpatron, när katalogen vet det. */
+function gasIPatronen({ produkter, egenskaper }: Forradssak): number | null {
   const { typ, bransle_g: gas } = (produkter?.egenskaper ?? egenskaper ?? {}) as { typ?: unknown; bransle_g?: unknown }
-  if (typ !== 'skruvpatron' || typeof gas !== 'number') return null
-  return vikt_g !== null && vikt_g > gas ? `${formateraVikt(gas)} gas, hela patronen ${formateraVikt(vikt_g)}` : `${formateraVikt(gas)} gas i patronen`
+  return typ === 'skruvpatron' && typeof gas === 'number' ? gas : null
+}
+
+/** Vikten för ett exemplar, med "cirka" när den är uppskattad. */
+const enVikt = (sak: Forradssak) => `${viktstatus(sak) === 'uppskattad' ? 'cirka ' : ''}${formateraVikt(sak.vikt_g ?? 0)}`
+
+/**
+ * Det som förklarar totalvikten för flera exemplar: "60 g per styck", "72 g per par" eller gasen och hela patronen.
+ * antal är det man tar med, annars det man har. null när vikten till höger redan säger allt.
+ */
+export function styckvikt(sak: Forradssak, antal = sak.antal): string | null {
+  return patrontext(sak) ?? (antal > 1 && sak.vikt_g !== null ? `${enVikt(sak)} per ${arPar(sak.underkategori) ? 'par' : 'styck'}` : null)
+}
+
+/** Raden under namnet i en smal lista: "3 st · 60 g per styck". null när man har ett exemplar och inget mer behöver sägas. */
+export function antalsrad(sak: Forradssak): string | null {
+  const antal = sak.antal > 1 ? `${sak.antal} ${arPar(sak.underkategori) ? 'par' : 'st'}` : null
+  return [antal, styckvikt(sak)].filter(Boolean).join(' · ') || null
+}
+
+/** Varianten i en egen kolumn i en bred lista. För en patron står det att vikten är gasens: "230 g gas". */
+export function variantkolumn(sak: Forradssak): string | null {
+  const gas = gasIPatronen(sak)
+  return [gas !== null && versionUtanGas(sak) === null ? null : radvariant(sak), gas === null ? null : `${formateraVikt(gas)} gas`].filter(Boolean).join(', ') || null
 }
 
 /** Versionen under namnet när gasen också står där. En patrons version är ofta bara gasens vikt, "230 g", och sägs inte två gånger. */

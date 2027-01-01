@@ -12,7 +12,7 @@ export interface Merrad {
   onOppna?: () => void
 }
 
-/** Raderna under packlistan: Vem bär maten, Gas till köket, Det gruppen behöver och Packlistor. Raden säger läget och öppnar resten. */
+/** Raderna under packlistan: Vem bär maten, Gas till köket, Det gruppen behöver och Sparade listor. Raden säger läget och öppnar resten. */
 export function Merrader({ rader }: { rader: readonly Merrad[] }) {
   if (rader.length === 0) return null
   return (

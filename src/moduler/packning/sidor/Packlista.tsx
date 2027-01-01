@@ -49,7 +49,7 @@ function Tillbaka() {
   return (
     <Link to="/packlistor" className={lank}>
       <ArrowLeft className="size-4" aria-hidden />
-      Packlistor
+      Sparade listor
     </Link>
   )
 }
@@ -101,21 +101,21 @@ function Rader({
 export function Packlista() {
   const { id = '' } = useParams()
   const { lage, laddaOm } = usePackmall(id)
-  useSidtitel(lage.lage === 'klar' ? lage.mall.namn : 'Packlista')
+  useSidtitel(lage.lage === 'klar' ? lage.mall.namn : 'Sparad lista')
 
   if (lage.lage === 'laddar')
     return (
-      <Laddar text="Hämtar packlistan" className="space-y-4">
+      <Laddar text="Hämtar listan" className="space-y-4">
         <Skelett className="h-24 rounded-lg" />
         <Skelett className="h-72 rounded-lg" />
       </Laddar>
     )
-  if (lage.lage === 'fel') return <Laddfel vad="packlistan" onForsokIgen={laddaOm} />
+  if (lage.lage === 'fel') return <Laddfel vad="listan" onForsokIgen={laddaOm} />
   if (lage.lage === 'saknas')
     return (
       <div className="space-y-4">
         <Tillbaka />
-        <TomtLage rubrik="Packlistan finns inte" text="Den kan ha tagits bort. Dina packlistor finns under Packlistor." />
+        <TomtLage rubrik="Listan finns inte" text="Den kan ha tagits bort. Dina listor finns under Sparade listor." />
       </div>
     )
   return <Mallvy mall={lage.mall} laddaOm={laddaOm} />
@@ -142,7 +142,7 @@ function Mallvy({ mall, laddaOm }: { mall: Packmall; laddaOm: () => Promise<void
   }
 
   async function taBort() {
-    if (!window.confirm(`Ta bort packlistan ”${mall.namn}”? Turerna du har lagt den i påverkas inte.`)) return
+    if (!window.confirm(`Ta bort listan ”${mall.namn}”? Turerna du har lagt den i påverkas inte.`)) return
     if (await taBortPackmall(mall.id)) navigate('/packlistor', { replace: true })
     else setFel('Det gick inte att ta bort. Kontrollera uppkopplingen och försök igen.')
   }
@@ -168,7 +168,7 @@ function Mallvy({ mall, laddaOm }: { mall: Packmall; laddaOm: () => Promise<void
               <Button variant="ghost" size="ikon" aria-label="Byt namn" onClick={() => setByter(true)}>
                 <Pencil className="size-4" aria-hidden />
               </Button>
-              <Button variant="ghost" size="ikon" aria-label="Ta bort packlistan" onClick={taBort}>
+              <Button variant="ghost" size="ikon" aria-label="Ta bort listan" onClick={taBort}>
                 <Trash2 className="size-4" aria-hidden />
               </Button>
             </>
@@ -180,7 +180,7 @@ function Mallvy({ mall, laddaOm }: { mall: Packmall; laddaOm: () => Promise<void
       {/* Två spalter först när innehållet är brett nog, oavsett skärm, så att listan aldrig kläms ihop bredvid vikten. */}
       <div className="grid grid-cols-1 gap-6 @3xl:grid-cols-[minmax(0,1fr)_20rem] @3xl:items-start">
         <Sektion
-          rubrik="Packlistan"
+          rubrik="Listan"
           className="@3xl:order-1"
           atgard={
             <Button onClick={() => setPanel(true)}>
@@ -190,7 +190,7 @@ function Mallvy({ mall, laddaOm }: { mall: Packmall; laddaOm: () => Promise<void
           }
         >
           {rader.length === 0 ? (
-            <TomtLage kompakt text="Packlistan är tom. Lägg till utrustning ur ditt förråd, eller skriv in en ny sak." />
+            <TomtLage kompakt text="Listan är tom. Lägg till utrustning ur ditt förråd, eller skriv in en ny sak." />
           ) : (
             <Rader
               rader={rader}
@@ -209,7 +209,7 @@ function Mallvy({ mall, laddaOm }: { mall: Packmall; laddaOm: () => Promise<void
               onTaBort={(r) => void gor(() => taBortMallrad(r.id))}
             />
           )}
-          <p className="text-sm text-muted-foreground">Lägg packlistan i en tur med Från packlista under Packning.</p>
+          <p className="text-sm text-muted-foreground">Du lägger in listan i en tur under Packning.</p>
         </Sektion>
         <div className="@3xl:order-2 @3xl:sticky @3xl:top-6">
           <Mallvikt vikter={mallvikter(rader)} saker={s.saker} utanVikt={s.utanVikt} />
@@ -245,7 +245,7 @@ function Mallvy({ mall, laddaOm }: { mall: Packmall; laddaOm: () => Promise<void
             })
             if (!ok) return false
             // Som i turens packlista: saken ligger redan i listan, så panelen stängs och felet säger vad som saknas.
-            if (svar === 'utan-forrad') setFel('Saken ligger i packlistan, men sparades inte i Mitt förråd. Lägg till den i Mitt förråd själv.')
+            if (svar === 'utan-forrad') setFel('Saken ligger i listan, men sparades inte i Mitt förråd. Lägg till den i Mitt förråd själv.')
             else if (spara) forrad.forsokIgen()
             setPanel(false)
             return true
@@ -270,7 +270,7 @@ function BytNamn({ mall, onKlar, onAvbryt }: { mall: Packmall; onKlar: () => voi
     setSparar(true)
     const r = await bytMallnamn(mall.id, t.namn)
     setSparar(false)
-    if (r === 'namnet-finns') return setFel('Du har redan en packlista med det namnet.')
+    if (r === 'namnet-finns') return setFel('Du har redan en lista med det namnet.')
     if (r) return setFel(FEL)
     onKlar()
   }
@@ -278,7 +278,7 @@ function BytNamn({ mall, onKlar, onAvbryt }: { mall: Packmall; onKlar: () => voi
   return (
     <form onSubmit={spara} noValidate className="space-y-2">
       <label htmlFor={id} className="block text-sm font-medium">
-        Namn på packlistan
+        Namn på listan
       </label>
       <div className="flex flex-wrap gap-2">
         <Input id={id} value={namn} maxLength={MALLNAMN_MAX} onChange={(e) => setNamn(e.target.value)} className="min-w-0 flex-1 basis-56" autoFocus />
@@ -324,7 +324,7 @@ export function Startmallsida() {
   const egna = usePackmallar()
   const [sparar, setSparar] = useState(false)
   const [fel, setFel] = useState<string | null>(null)
-  useSidtitel(mall?.namn ?? 'Packlista')
+  useSidtitel(mall?.namn ?? 'Färdig lista')
   if (!mall) return <Navigate to="/packlistor" replace />
   const rader = somMallrader(mall)
   const s = sammanfatta(rader)
@@ -336,7 +336,7 @@ export function Startmallsida() {
     const finns = egna.lage.lage === 'klar' ? egna.lage.mallar.map((m) => m.namn) : []
     const r = await kopieraStartmall(mall, ledigtMallnamn(mall.namn, finns))
     setSparar(false)
-    if ('fel' in r) return setFel('Det gick inte att skapa packlistan. Kontrollera uppkopplingen och försök igen.')
+    if ('fel' in r) return setFel('Det gick inte att skapa listan. Kontrollera uppkopplingen och försök igen.')
     navigate(`/packlistor/${r.id}`)
   }
 
@@ -358,9 +358,9 @@ export function Startmallsida() {
           {fel}
         </p>
       )}
-      <Sektion rubrik="Packlistan" atgard={<span className="text-sm text-muted-foreground">{sakerText(s.saker)}</span>}>
+      <Sektion rubrik="Listan" atgard={<span className="text-sm text-muted-foreground">{sakerText(s.saker)}</span>}>
         <Rader rader={rader} redigerbar={false} sparar={false} />
-        <p className="text-sm text-muted-foreground">Lägg den i en tur med Från packlista under Packning.</p>
+        <p className="text-sm text-muted-foreground">Du lägger in den i en tur under Packning.</p>
       </Sektion>
     </div>
   )

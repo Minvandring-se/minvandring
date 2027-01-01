@@ -15,9 +15,9 @@ import { useSidtitel } from '@/hooks/useSidtitel'
 import { MALLNAMN_MAX, tolkaMallnamn } from '@/moduler/packning/logik/packmallar'
 import { STARTMALLAR } from '@/moduler/packning/logik/startmallar'
 
-/** Packlistor: dina egna packlistor, som bara du ser, och MinVandrings startmallar. Ett kort öppnar listan. */
+/** Sparade listor: dina egna listor, som bara du ser, och MinVandrings startmallar. Ett kort öppnar listan. */
 export function Packlistor() {
-  useSidtitel('Packlistor')
+  useSidtitel('Sparade listor')
   const { lage, laddaOm } = usePackmallar()
   const [ny, setNy] = useState(false)
 
@@ -25,13 +25,13 @@ export function Packlistor() {
     <div className="space-y-6">
       <Sidflikar sida="forrad" />
       <SidRubrik
-        rubrik="Packlistor"
-        text="Dina egna packlistor och färdiga listor att starta från. Lägg en packlista i en tur med Från packlista under Packning."
+        rubrik="Sparade listor"
+        text="Listor att använda igen, tur efter tur. Du lägger in dem i en tur under Packning."
         knappar={
           !ny && (
             <Button onClick={() => setNy(true)}>
               <Plus className="size-4" aria-hidden />
-              Ny packlista
+              Ny lista
             </Button>
           )
         }
@@ -40,19 +40,19 @@ export function Packlistor() {
 
       <section aria-labelledby="dina-packlistor" className="space-y-3">
         <h2 id="dina-packlistor" className="text-xl lg:text-2xl">
-          Dina packlistor
+          Dina listor
         </h2>
         <p className="text-sm text-muted-foreground">Gör en ny, spara en från Packning i en tur eller gör en färdig lista till din egen. Bara du ser dem.</p>
         {lage.lage === 'laddar' && (
-          <Laddar text="Hämtar dina packlistor" className="grid gap-3 md:grid-cols-2">
+          <Laddar text="Hämtar dina listor" className="grid gap-3 md:grid-cols-2">
             <Skelett className="h-32 rounded-lg" />
             <Skelett className="h-32 rounded-lg" />
           </Laddar>
         )}
-        {lage.lage === 'fel' && <Laddfel vad="dina packlistor" onForsokIgen={laddaOm} />}
+        {lage.lage === 'fel' && <Laddfel vad="dina listor" onForsokIgen={laddaOm} />}
         {lage.lage === 'klar' &&
           (lage.mallar.length === 0 ? (
-            <TomtLage kompakt rubrik="Inga packlistor än" text="Börja med en färdig lista nedanför, eller gör en ny packlista." />
+            <TomtLage kompakt rubrik="Inga listor än" text="Börja med en färdig lista nedanför, eller gör en ny." />
           ) : (
             <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {lage.mallar.map((m) => (
@@ -92,14 +92,14 @@ function NyPacklista({ onAvbryt }: { onAvbryt: () => void }) {
     setSparar(true)
     const r = await skapaMall(t.namn)
     setSparar(false)
-    if ('fel' in r) return setFel(r.fel === 'namnet-finns' ? 'Du har redan en packlista med det namnet.' : 'Det gick inte att skapa packlistan. Kontrollera uppkopplingen och försök igen.')
+    if ('fel' in r) return setFel(r.fel === 'namnet-finns' ? 'Du har redan en lista med det namnet.' : 'Det gick inte att skapa listan. Kontrollera uppkopplingen och försök igen.')
     navigate(`/packlistor/${r.id}`)
   }
 
   return (
     <form onSubmit={skapa} noValidate className="space-y-2 rounded-lg border border-border bg-card p-4">
       <label htmlFor={id} className="block text-sm font-medium">
-        Namn på packlistan
+        Namn på listan
       </label>
       <div className="flex flex-wrap gap-2">
         <Input

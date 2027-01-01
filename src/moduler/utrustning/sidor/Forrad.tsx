@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, ListChecks, MoreHorizontal, Scale, Pencil, Plus, RotateCcw, Trash2, Undo2, X } from 'lucide-react'
+import { ChevronDown, ChevronRight, ClipboardList, History, ListChecks, MoreHorizontal, Scale, Pencil, Plus, RotateCcw, Trash2, Undo2, X } from 'lucide-react'
 import { Kategoriikon } from '@/moduler/utrustning/komponenter/Kategoriikon'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
@@ -6,7 +6,7 @@ import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
 import { Sidflikar } from '@/components/app/Sidflikar'
 import { TomtLage } from '@/components/app/TomtLage'
-import { HelaForradet, Onskelista, StorstaVinsten, ViktPerKategori } from '@/moduler/utrustning/komponenter/Forradsoversikt'
+import { HelaForradet, Onskelista, StorstaVinsten, TillViktoversikt, ViktPerKategori } from '@/moduler/utrustning/komponenter/Forradsoversikt'
 import { Detaljlista } from '@/moduler/utrustning/komponenter/Detaljlista'
 import { borttagenText, hamtaTurfraga, liggerI, skiljerText, turerAttUppdatera, UppdateraTurer, useSakernasTurer, type SakITur, type Turfraga } from '@/moduler/packning'
 import { datumIntervall, packningsAdress } from '@/moduler/turer'
@@ -101,7 +101,7 @@ import { utrustningsbild } from '@/lib/kategoribilder'
  * formuläret för en sak som ändras, viktöversikten, Fyll i vikter eller valet av packlista för de markerade sakerna, en enda sak eller ett kök.
  */
 type Oppet =
-  | { sok: true; kategori?: KategoriNyckel; underkategori?: UnderkategoriNyckel; lista?: boolean }
+  | { sok: true; kategori?: KategoriNyckel; underkategori?: UnderkategoriNyckel; borjaMed: 'sok' | 'tur' | 'lista' }
   | { ny: Forval }
   | { sakId: string; falt?: 'vikt' }
   | { oversikt: true }
@@ -245,11 +245,11 @@ export function Forrad() {
   const dold = tillagd !== null && doljsAvFiltret(tillagd.sakId, alla, visade)
   // Rutan visas först när förrådet har hämtats om och saken finns i det, så att Ändra alltid öppnar något.
   const tillagdNamn = tillagd ? alla.find((s) => s.id === tillagd.sakId)?.namn : undefined
-  const oppnaSok = (kategori?: KategoriNyckel, underkategori?: UnderkategoriNyckel, lista = false) => {
+  const oppnaSok = (kategori?: KategoriNyckel, underkategori?: UnderkategoriNyckel, borjaMed: 'sok' | 'tur' | 'lista' = 'sok') => {
     setTillagd(null)
     setFlera(null)
     setIRutan([])
-    setOppet({ sok: true, kategori, underkategori, lista })
+    setOppet({ sok: true, kategori, underkategori, borjaMed })
   }
   /** Stänger Lägg till utrustning och visar det som lades till: namnet på en sak, eller antalet. */
   const stangSok = () => {
@@ -311,6 +311,7 @@ export function Forrad() {
           <Sidflikar sida="forrad" />
           <Forradstopp
             saker={alla}
+            hamtat={saker !== null && !laddfel}
             sok={val.sok}
             onSok={setSok}
             onFyllIVikter={() => {
@@ -396,7 +397,7 @@ export function Forrad() {
             finnsRedan={finnsRedan}
             forrad={alla}
             saknade={saknadeGrundsaker(alla)}
-            borjaMedLista={sok.lista}
+            borjaMed={sok.borjaMed}
             onListaAndrad={setListaAndrad}
             onTillagd={(sakId) => {
               setIRutan((r) => [...r, sakId])
@@ -509,11 +510,18 @@ export function Forrad() {
               <div className="flex flex-wrap items-center justify-between gap-x-10 gap-y-4">
                 <div className="min-w-0 space-y-1">
                   <h2 className="text-[1.5625rem] leading-tight">Har du redan en packlista?</h2>
-                  <p className="max-w-prose text-muted-foreground">Klistra in den från ett kalkylark eller en annan app, så slipper du skriva in allt.</p>
+                  <p className="max-w-prose text-muted-foreground">Hämta det du bär på en tur i MinVandring, eller klistra in en lista från ett kalkylark eller en annan app. Då slipper du skriva in allt.</p>
                 </div>
-                <Button variant="outline" aria-haspopup="dialog" onClick={() => oppnaSok(undefined, undefined, true)}>
-                  Ta in din lista
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="outline" aria-haspopup="dialog" onClick={() => oppnaSok(undefined, undefined, 'tur')}>
+                    <History className="size-4" aria-hidden />
+                    Hämta från en tur
+                  </Button>
+                  <Button variant="outline" aria-haspopup="dialog" onClick={() => oppnaSok(undefined, undefined, 'lista')}>
+                    <ClipboardList className="size-4" aria-hidden />
+                    Ta in en lista
+                  </Button>
+                </div>
               </div>
             </Band>
             <Forslag rubrik="Börja med det tunga" saknade={saknade} kategorier={fler} onSaknad={(s) => oppnaSok(s.kategori, s.underkategori)} onKategori={(k) => oppnaSok(k)} />
@@ -563,6 +571,11 @@ export function Forrad() {
                     />
                   ))}
                 </div>
+                {heltForrad && (
+                  <div className="mt-4">
+                    <TillViktoversikt onOppna={() => setOppet({ oversikt: true })} />
+                  </div>
+                )}
               </Innehall>
             </>
           )}
@@ -676,7 +689,7 @@ export function Forrad() {
               {iPacklista.text}
             </p>
             <Link ref={kvittolank} to={iPacklista.lank} aria-describedby="kvitto-packlista" className={cn(textlankStil, 'shrink-0 text-sm')}>
-              {iPacklista.tur ? 'Öppna packningen' : 'Öppna packlistan'}
+              {iPacklista.tur ? 'Öppna packningen' : 'Öppna listan'}
             </Link>
           </div>
           <IkonKnapp etikett="Stäng" onClick={() => setIPacklista(null)}>

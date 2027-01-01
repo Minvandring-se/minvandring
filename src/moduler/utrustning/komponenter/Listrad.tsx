@@ -5,11 +5,11 @@ import { useLangtryck } from '@/moduler/utrustning/hookar/useLangtryck'
 import { cn } from '@/lib/utils'
 
 /**
- * Kolumnerna i förrådets lista efter hur bred listan är: namnet och vikten, sedan underkategorin och till sist varianten
- * och antalet i egna kolumner. Den sista smala spalten ligger under kortets pil och har kryssrutan i markeringsläget.
+ * Kolumnerna i förrådets lista efter hur bred listan är: namnet och vikten, och i en bred lista också varianten och
+ * antalet i egna kolumner. Underkategorin står bara i rubriken ovanför raderna. Den sista smala spalten ligger under kortets pil och har kryssrutan i markeringsläget.
  */
 export const radkolumner =
-  'grid items-center gap-x-2.5 pr-3 pl-3.5 grid-cols-[minmax(0,1fr)_auto_1.375rem] @xl:grid-cols-[minmax(0,1fr)_12rem_5.75rem_1.375rem] @4xl:grid-cols-[minmax(0,1fr)_minmax(9.5rem,15rem)_7.5rem_3.5rem_6.875rem_1.375rem]'
+  'grid items-center gap-x-2.5 pr-3 pl-3.5 grid-cols-[minmax(0,1fr)_auto_1.375rem] @4xl:grid-cols-[minmax(0,1fr)_minmax(7.5rem,18rem)_7rem_6.875rem_1.375rem]'
 
 /** Det dämpade efter namnet och i kolumnerna. */
 export const dampad = 'text-sm font-normal text-muted-foreground'

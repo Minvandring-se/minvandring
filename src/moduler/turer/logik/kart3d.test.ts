@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Dagslinje, Punkt } from '@/moduler/turer/logik/karta'
-import { dagFran, lagetext, passerar3D, passerarPaDagen, slaIhopNamn, sokStugor, stallen3D, stalletext, type Stalle3D } from '@/moduler/turer/logik/kart3d'
+import { dagFran, lagetext, passerar3D, passerarPaDagen, slaIhopNamn, sokStugor, sokToppar, stallen3D, stalletext, type Stalle3D } from '@/moduler/turer/logik/kart3d'
 import type { Kartplats } from '@/moduler/turer/logik/kartlager'
 import type { Platsnamn } from '@/moduler/turer/logik/platsnamn'
 import type { Etapp } from '@/lib/typer'
@@ -106,5 +106,18 @@ describe('sokStugor', () => {
       ['Pieskehaure', '24 km från leden'],
     ])
     expect(lagetext(alla[0])).toBe('På turen')
+  })
+})
+
+describe('sokToppar', () => {
+  const toppar = [
+    { namn: 'Lilla Áhkká', punkt: [17, 67] as Punkt, hojd: 1900 },
+    { namn: 'Áhkká', punkt: [17, 67] as Punkt, hojd: 2015 },
+    { namn: 'Kierkevare', punkt: [17, 67] as Punkt, hojd: 0 },
+  ]
+
+  it('hittar toppen utan de samiska tecknen, och visar inga innan man har skrivit något', () => {
+    expect(sokToppar(toppar, 'ahkka').map((t) => t.namn)).toEqual(['Áhkká', 'Lilla Áhkká'])
+    expect(sokToppar(toppar, ' ')).toEqual([])
   })
 })

@@ -20,7 +20,7 @@ const rad = (r: Partial<Packmallrad>): Packmallrad => ({
 describe('tolkaMallnamn', () => {
   it('tar bort mellanslag och stoppar tomma och för långa namn', () => {
     expect(tolkaMallnamn('  Fjällen ')).toEqual({ namn: 'Fjällen' })
-    expect(tolkaMallnamn('   ')).toEqual({ fel: 'Skriv ett namn på packlistan.' })
+    expect(tolkaMallnamn('   ')).toEqual({ fel: 'Skriv ett namn på listan.' })
     expect(tolkaMallnamn('a'.repeat(81))).toHaveProperty('fel')
     expect(tolkaMallnamn('a'.repeat(80))).toEqual({ namn: 'a'.repeat(80) })
   })
