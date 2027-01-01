@@ -60,6 +60,8 @@ export interface Forradssak {
   underkategori: string | null
   antal: number
   vikt_g: number | null
+  /** Vikten man har vägt själv i Fyll i vikter. Är den samma som vikt_g är vikten säker (viktstatus). */
+  vagd_g?: number | null
   typ: Typ
   notering: string | null
   /** När saken lades till, när listan hämtas med det. Används för sorteringen Senast tillagd. */

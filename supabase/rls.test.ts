@@ -1520,6 +1520,18 @@ describe('Mitt förråd', () => {
     expect(r.rows[0].storlek).toBe('L')
   })
 
+  it('ägaren sparar vikten hen har vägt, aldrig under noll, och ingen annan ser eller ändrar den', async () => {
+    const vag = (vem: string, g: number | null) => som(vem, (tx) => tx.query('update public.forradssaker set vagd_g = $2 where id = $1', [annasSak, g]))
+    expect((await vag(A, 2400)).affectedRows).toBe(1)
+    expect((await vag(B, 1)).affectedRows).toBe(0)
+    expect((await som(B, (tx) => tx.query('select vagd_g from public.forradssaker where id = $1', [annasSak]))).rows).toEqual([])
+    await forvantaFel(somAnon((tx) => tx.query('select vagd_g from public.forradssaker')))
+    await forvantaFel(vag(A, -1))
+    const r = await db.query<{ vagd_g: number }>('select vagd_g from public.forradssaker where id = $1', [annasSak])
+    expect(r.rows[0].vagd_g).toBe(2400)
+    expect((await vag(A, null)).affectedRows).toBe(1)
+  })
+
   it('ägaren sätter egenskaperna på en egen produkt, som måste vara ett objekt i rimlig storlek, och ingen annan ser eller ändrar dem', async () => {
     const satt = (vem: string, varde: string | null) =>
       som(vem, (tx) => tx.query('update public.forradssaker set egenskaper = $2::jsonb where id = $1', [annasSak, varde]))

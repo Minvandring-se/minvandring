@@ -595,6 +595,12 @@ describe('valdaSummor', () => {
 })
 
 describe('viktstatus och behoverGranskas', () => {
+  it('är känd när man har vägt saken, också när vikten är exakt katalogens, men inte när vikten sedan har ändrats', () => {
+    const produkter = katalogprodukt({ packvikt_g: 1700, kalla_typ: 'butik' })
+    const vagd = (vikt_g: number | null, vagd_g: number | null) => viktstatus(sak({ produkt_id: 'p', produkter, vikt_g, vagd_g }))
+    expect([vagd(1700, 1700), vagd(1700, 1650), vagd(1700, null), vagd(null, null)]).toEqual(['kand', 'uppskattad', 'uppskattad', 'saknas'])
+  })
+
   const fran = (vikt_g: number | null, p = katalogprodukt()) => sak({ produkt_id: 'p1', kategori: 'talt', vikt_g, produkter: p })
 
   it('saknas när vikten saknas', () => {

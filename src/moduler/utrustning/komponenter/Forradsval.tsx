@@ -26,7 +26,7 @@ export function Forradsval({
   const id = useId()
   const [oppen, setOppen] = useState(false)
   const granskbara = saker.filter(behoverGranskas).length
-  const filtrerat = val.kategori !== '' || !!val.granska || !!val.utanVikt
+  const filtrerat = val.kategori !== '' || !!val.granska
   return (
     <>
       <Button variant="outline" aria-haspopup="dialog" aria-label={filtrerat ? 'Visa och sortera, filter är på' : 'Visa och sortera'} onClick={() => setOppen(true)} className="relative h-14 w-12 shrink-0 px-0 sm:w-14">

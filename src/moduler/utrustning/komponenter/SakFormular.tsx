@@ -126,13 +126,15 @@ export function SakFormular({ sak, forval, borjaMed, onKlar, onTaBort, ram }: Pr
       ...(egen && { egenskaper: egna.ok ? egna.varden : null }),
       ...((plagg || egen) && { storlek: (plagg || egetPlagg) && storlek ? storlek : null }),
     }
+    // Öppnades formuläret för att skriva sin vikt räknas den som vägd, också när den är samma som katalogens.
+    const sparas = borjaMed === 'vikt' ? { ...varden, vagd_g: varden.vikt_g } : varden
     setArbetar(true)
     setFel('')
     // Id:t läses tillbaka, så att förrådet kan säga till om ett filter döljer en ny sak.
     const { data, error } = sak
       ? await supabase
           .from('forradssaker')
-          .update(varden)
+          .update(sparas)
           .eq('id', sak.id)
           .select('id')
       : // En sak från katalogen sparas med sin produkt, som när man väljer produkten i Lägg till utrustning.

@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
-import type { Forradssak } from '@/lib/typer'
-import { andradForTurer, tolkaKopplingar, turerAttUppdatera, type HamtadKoppling, type Koppling, type SakITur, type TurAttUppdatera, type Turuppgift, type Uppdaterad } from '@/moduler/packning/logik/sakensTurer'
+import { andradForTurer, tolkaKopplingar, turerAttUppdatera, type HamtadKoppling, type Koppling, type SakITur, type Turfraga, type Turuppgift, type Uppdaterad } from '@/moduler/packning/logik/sakensTurer'
 
 const SAK_I_TUR = 'sak_id, kopierad, deltagare(id, roll), packrader(namn, vikt_g, storlek, antal, typ, kategori, underkategori, alla, turer(id, namn, avresa, hemkomst, dagar), packstatus(deltagare_id, namn, vikt_g))'
 
@@ -71,10 +70,10 @@ export function useKoppling(radId: string | null): string | null {
   return koppling && koppling.radId === radId ? koppling.sakId : null
 }
 
-async function hamtaTurerFor(sakId?: string): Promise<SakITur[]> {
+async function hamtaTurerFor(sakIdn?: readonly string[]): Promise<SakITur[]> {
   if (!supabase) return []
   const fraga = supabase.from('packrad_sak').select(SAK_I_TUR)
-  const { data } = await (sakId ? fraga.eq('sak_id', sakId) : fraga)
+  const { data } = await (sakIdn ? fraga.in('sak_id', [...sakIdn]) : fraga)
   return tolkaKopplingar((data as unknown as HamtadKoppling[] | null) ?? [])
 }
 
@@ -91,18 +90,14 @@ export function useSakernasTurer(omgang: number): SakITur[] {
   return turer
 }
 
-export interface Turfraga {
-  sak: Pick<Forradssak, 'id' | 'namn'>
-  turer: TurAttUppdatera[]
-}
-
-/** Frågan om mina turer efter att en sak har ändrats. null när inget som turerna kopierar ändrades eller inget skiljer. */
-export async function hamtaTurfraga(fore: Turuppgift): Promise<Turfraga | null> {
-  const svar = await supabase?.from('forradssaker').select('id, namn, vikt_g, storlek, antal, typ, kategori, underkategori').eq('id', fore.id).maybeSingle()
-  const sak = svar?.data as Turuppgift | null | undefined
-  if (!sak || !andradForTurer(fore, sak)) return null
-  const turer = turerAttUppdatera(sak, await hamtaTurerFor(sak.id))
-  return turer.length > 0 ? { sak, turer } : null
+/** Frågan om mina turer efter att saker har ändrats. null när inget som turerna kopierar ändrades eller inget skiljer. */
+export async function hamtaTurfraga(fore: readonly Turuppgift[]): Promise<Turfraga | null> {
+  const svar = await supabase?.from('forradssaker').select('id, namn, vikt_g, storlek, antal, typ, kategori, underkategori').in('id', fore.map((s) => s.id))
+  const andrade = ((svar?.data ?? []) as Turuppgift[]).filter((sak) => fore.some((f) => f.id === sak.id && andradForTurer(f, sak)))
+  if (andrade.length === 0) return null
+  const i = await hamtaTurerFor(andrade.map((s) => s.id))
+  const fraga = andrade.map((sak) => ({ sak, turer: turerAttUppdatera(sak, i) })).filter((f) => f.turer.length > 0)
+  return fraga.length > 0 ? fraga : null
 }
 
 /** Ger raderna i turerna sakens uppgifter, men inte ett antal eller en sort man har valt själv i turen. Databasen ändrar aldrig en tur som är slut. */

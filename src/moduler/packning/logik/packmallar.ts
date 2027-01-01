@@ -27,6 +27,8 @@ export interface Packmallrad {
   /** Det som följer med när mallen blir gruppens lista: produkten på min egen modell och min sak i förrådet. */
   egen_produkt_id?: string | null
   sak_id?: string | null
+  /** Det saken i förrådet har vägts till. */
+  sak?: { vagd_g: number | null } | null
   /** Vikten och storleken raden fick från saken, så att en ändrad vikt räknas som ens egen. */
   kopierad?: Kopierad | null
   produkter?: Pick<ForradsProdukt, 'packvikt_g' | 'granskad' | 'kontrollerad' | 'kalla_typ' | 'underkategori' | 'egenskaper'> | null
@@ -34,11 +36,12 @@ export interface Packmallrad {
 
 /**
  * Är radens vikt uppskattad? Det är den när den är katalogens vikt och katalogen inte har granskat den mot
- * tillverkaren, som i förrådet. En egen modell eller en vikt man har ändrat själv räknas som känd.
+ * tillverkaren, som i förrådet. En egen modell, en vikt man har ändrat själv
+ * och en sak man har vägt räknas som känd.
  */
 export function uppskattadVikt(r: Packmallrad): boolean {
   const p = r.produkter
-  if (!p || r.egen_namn || r.vikt_g === null || r.vikt_g !== p.packvikt_g) return false
+  if (!p || r.egen_namn || r.vikt_g === null || r.vikt_g !== p.packvikt_g || r.vikt_g === r.sak?.vagd_g) return false
   return granskning(p).niva === 'ingen'
 }
 

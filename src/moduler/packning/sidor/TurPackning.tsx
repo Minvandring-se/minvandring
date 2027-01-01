@@ -17,7 +17,8 @@ import { PackaVy } from '@/moduler/packning/komponenter/PackaVy'
 import { PlaneraVy, type Packpanel } from '@/moduler/packning/komponenter/PlaneraVy'
 import { useProvaIgen, useUppkopplad } from '@/hooks/useUppkopplad'
 import { useAlltidMed, useAlltidMedITur } from '@/moduler/packning/hookar/useAlltidMed'
-import { hamtaKoppling, hamtaTurfraga, useKoppling, type Turfraga } from '@/moduler/packning/hookar/kopplingar'
+import { hamtaKoppling, hamtaTurfraga, useKoppling } from '@/moduler/packning/hookar/kopplingar'
+import type { Turfraga } from '@/moduler/packning/logik/sakensTurer'
 import { useBockar } from '@/moduler/packning/hookar/useBockar'
 import { alltidMedNyckel, antalAndringar, arBockad, bockfelText, medBockar } from '@/moduler/packning/logik/bockar'
 import { dagsAttPacka, LAGE_PARAM, lagesrad, lasPacklage, packaText, sparaPacklage, valtLage, type Packningslage } from '@/moduler/packning/logik/packlage'
@@ -574,7 +575,7 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
             if (!(await gor(() => sparaRadOchSak(oppenRad, minSak.id, sak, sparaRaden)))) return
             radParam.stang()
             forrad.forsokIgen()
-            setTurfraga(await hamtaTurfraga(minSak))
+            setTurfraga(await hamtaTurfraga([minSak]))
           }}
           byt={
             mittId && farValja && !behoverInte(oppenRad, statusMap, mittId) ? (
