@@ -627,6 +627,7 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
           saker={forrad.saker}
           mittId={mittId}
           iListan={Array.isArray(forrad.saker) ? iPacklistan(forrad.saker, rader, status.filter((s) => s.deltagare_id === mittId)) : undefined}
+          produkterIListan={new Set([...rader, ...status.filter((s) => s.deltagare_id === mittId)].flatMap((r) => r.produkt_id ?? []))}
           onForsokIgen={forrad.forsokIgen}
           onStang={() => setPanel(null)}
           mal={{ tur: { turId: tur.id, deltagareId: mittId, namn: tur.namn }, onKlar: (text) => void tillagt(text) }}

@@ -22,14 +22,14 @@ import {
   markenMedAntal,
   produktnamn,
   sakFranProdukt,
-  sorteraTraffar,
   variantnamn,
   varianterEfterModellval,
   varianterText,
   type Marke,
   type Modell,
 } from '@/moduler/utrustning/logik/produktsok'
-import { gArAttSoka, sokfilter, type Sokforslag } from '@/moduler/utrustning/logik/katalogsokning'
+import { useKatalogsok, type Katalogsvar } from '@/moduler/utrustning/hookar/useKatalogsok'
+import type { Sokforslag } from '@/moduler/utrustning/logik/katalogsokning'
 import { KOKVARMARE } from '@/moduler/utrustning/logik/kokkarl'
 import { allaSidor } from '@/lib/allaSidor'
 import { supabase } from '@/lib/supabase'
@@ -71,16 +71,8 @@ interface Props {
   onListaAndrad?: (andrad: boolean) => void
 }
 
-/** Flest produkter som hämtas åt gången. Listan scrollar, så alla i en kategori ska få plats. */
-const MAX_PRODUKTER = 500
 /** En produkt som lades till sedan rutan öppnades, och saken den blev i förrådet. */
 type Nyss = { produktId: string; sakId: string }
-
-/** Väntan efter senaste tangenttryckningen innan sökningen skickas. */
-const FORDROJNING_MS = 250
-
-/** Resultatet av en sökning. nyckel säger vilken kategori, underkategori, vilket märke och vilken söktext det hör till. */
-type Lage = { nyckel: string; modeller: Modell[]; avkortad: boolean } | { nyckel: string; fel: true } | null
 
 const radKlass =
   'flex min-h-14 w-full items-center gap-3 px-3 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:opacity-60'
@@ -101,7 +93,6 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
   const [marke, setMarke] = useState(startKategori ? startMarke : '')
   // Märkena i den valda kategorin och underkategorin. Hör till valet i `for`, så att en gammal lista inte visas för ett nytt val.
   const [marken, setMarken] = useState<{ for: string; lista: Marke[] } | null>(null)
-  const [lage, setLage] = useState<Lage>(null)
   const [utfalld, setUtfalld] = useState<string | null>(null)
   const [laggerTill, setLaggerTill] = useState<string | null>(null)
   const [fel, setFel] = useState('')
@@ -157,35 +148,7 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
     }
   }, [kategori, underkategori])
 
-  // Det går att söka när en kategori är vald eller när texten är lång nog.
-  const harText = gArAttSoka(text)
-  const sokbar = harText || kategori !== ''
-  const nyckel = `${kategori}|${underkategori}|${marke}|${text}`
-
-  useEffect(() => {
-    if (!supabase || !sokbar) return
-    const klient = supabase
-    let avbruten = false
-    const timer = window.setTimeout(async () => {
-      let fraga = klient.from('produkter').select('id, marke, modell, version, kategori, underkategori, packvikt_g, kontrollerad, granskad, kalla_typ, egenskaper').limit(MAX_PRODUKTER)
-      if (kategori) fraga = fraga.eq('kategori', kategori)
-      if (kategori && underkategori) fraga = fraga.eq('underkategori', underkategori)
-      if (marke) fraga = fraga.eq('marke', marke)
-      if (harText) for (const filter of sokfilter(text)) fraga = fraga.or(filter)
-      const { data, error } = await fraga.order('marke').order('modell')
-      if (avbruten) return
-      const produkter = (data as Produkt[] | null) ?? []
-      setLage(
-        error
-          ? { nyckel, fel: true }
-          : { nyckel, modeller: grupperaModeller(sorteraTraffar(produkter, harText ? text : '')), avkortad: produkter.length === MAX_PRODUKTER },
-      )
-    }, FORDROJNING_MS)
-    return () => {
-      avbruten = true
-      window.clearTimeout(timer)
-    }
-  }, [text, kategori, underkategori, marke, harText, sokbar, nyckel])
+  const { sokbar, harText, svar: aktuellt } = useKatalogsok({ text, kategori, underkategori, marke })
 
   /** En ny sökning börjar högst upp, så att fältet och de första träffarna syns även när man har skrollat i den förra. */
   function skriv(nyText: string) {
@@ -239,8 +202,6 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
     if (tillKok) setKokSteg({ sakId, namn: sak.namn, produktId: p.id })
   }
 
-  // Resultatet gäller bara om det hör till det som är valt just nu.
-  const aktuellt = sokbar && lage?.nyckel === nyckel ? lage : null
   const modeller = aktuellt && 'modeller' in aktuellt ? aktuellt.modeller : null
   const markeslista = kategori && marken?.for === valt ? marken.lista : []
   const underkategorier = kategori ? underkategorierFor(kategori) : []
@@ -474,7 +435,7 @@ function Traffar({
 }: {
   id: string
   sokbar: boolean
-  aktuellt: Lage
+  aktuellt: Katalogsvar | null
   modeller: Modell[] | null
   /** Söktexten, eller null när man bara har valt en kategori. */
   sok: string | null
