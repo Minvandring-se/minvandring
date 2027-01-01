@@ -145,7 +145,14 @@ function langstaVag(graf: Graf, bit: readonly string[]): Punkt[] {
 
 /** Så stor del av leden måste rundan vara, och så lång, för att den ska gå att dela på dagar. */
 const MIN_RUNDA = 0.7
+/** En lokal led (public/osm/slingor) har ofta genvägar och ett spår till parkeringen, och går ändå att gå runt. */
+const MIN_RUNDA_LOKAL = 0.5
+/** Så börjar namnet på filen för en lokal led, som har en egen fil i stället för att ligga i kartans rutor. */
+export const LOKAL = 'slingor/'
+/** Filen för en ruta eller en lokal led, under public/osm. */
+export const rutfil = (ruta: string) => (ruta.startsWith(LOKAL) ? `${ruta}.json` : `rutor/${ruta}.json`)
 const MIN_RUNDA_KM = 4
+const MIN_RUNDA_LOKAL_KM = 3.5
 
 /** Så långt får ett stickspår vara för att räknas in i rundan, och så nära dess slut ska platsen ligga, i km. */
 const MAX_STICK_KM = 5
@@ -294,6 +301,15 @@ export function ledvag(filer: readonly { ruta: string; fil: Lagerfil }[], led: s
   let delar = kedja(vagar)
   const a = delar[0][0]
   const b = delar[delar.length - 1].at(-1)!
+  const lokal = filer.every((f) => f.ruta.startsWith(LOKAL))
+  const minstaRunda = lokal ? Math.max(hela * MIN_RUNDA_LOKAL, MIN_RUNDA_LOKAL_KM) : Math.max(hela * MIN_RUNDA, MIN_RUNDA_KM)
+  const alla = filer.flatMap(({ ruta, fil }) => kartplatser(ruta, fil))
+  // En lokal led som nästan möter sig själv är en runda, till exempel på var sin sida om en parkering.
+  if (lokal && delar.length === 1 && avstandKm(a, b) <= MAX_LAGNING_KM) {
+    koppla(graf, a, b)
+    const runda = rundan(graf, minstaRunda, alla)
+    if (runda) return runda
+  }
   const norrut = Math.abs(a[1] - b[1]) * 2 >= Math.abs(a[0] - b[0])
   if (norrut ? a[1] < b[1] : a[0] > b[0]) delar = delar.toReversed().map((d) => d.toReversed())
 
@@ -309,13 +325,12 @@ export function ledvag(filer: readonly { ruta: string; fil: Lagerfil }[], led: s
       km.push(langd)
     })
   }
-  const platser = filer.flatMap(({ ruta, fil }) => kartplatser(ruta, fil))
-  if (langd < hela * MIN_ANDEL) return rundan(graf, hela, platser)
-  return { linje, km, langd, glapp, platser: platserLangs(linje, km, platser) }
+  if (langd < hela * MIN_ANDEL) return rundan(graf, minstaRunda, alla)
+  return { linje, km, langd, glapp, platser: platserLangs(linje, km, alla) }
 }
 
-/** Leden som två varv av sin runda, eller null när den inte går i en. */
-function rundan(graf: Graf, hela: number, platser: readonly Kartplats[]): Ledvag | null {
+/** Leden som två varv av sin runda, eller null när den inte går i en som är minst så här lång, i km. */
+function rundan(graf: Graf, minst: number, platser: readonly Kartplats[]): Ledvag | null {
   const stugor = platser.flatMap((p) => (p.sort === 'stuga' ? [p.punkt] : []))
   const runda = bitar(graf)
     .flatMap((b) => {
@@ -326,7 +341,7 @@ function rundan(graf: Graf, hela: number, platser: readonly Kartplats[]): Ledvag
   if (!runda) return null
   const ett = kmLangs(runda)
   const varv = ett[ett.length - 1]
-  if (varv < hela * MIN_RUNDA || varv < MIN_RUNDA_KM) return null
+  if (varv < minst) return null
   const langs = platserLangs(runda, ett, platser)
   return {
     linje: [...runda, ...runda.slice(1)],
