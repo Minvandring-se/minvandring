@@ -246,6 +246,8 @@ export function mallvikter(rader: readonly Packmallrad[]): Mallvikter {
 
 /** En ny rad i en mall, som den skickas till packmallrader. */
 export interface NyMallrad {
+  /** Sätts bara när raden ska gå att hitta igen direkt efter att den sparats. */
+  id?: string
   mall_id: string
   namn: string
   kategori: string

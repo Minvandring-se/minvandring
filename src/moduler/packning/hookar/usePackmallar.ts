@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { forvaldTyp } from '@/moduler/utrustning'
+import { forvaldTyp, type SakVarden } from '@/moduler/utrustning'
 import { nyMallrad, type NyMallrad, type Packmall, type Packmallrad } from '@/moduler/packning/logik/packmallar'
 import type { Startmall } from '@/moduler/packning/logik/startmallar'
 import { supabase } from '@/lib/supabase'
@@ -108,6 +108,22 @@ export async function laggTillMallrader(rader: NyMallrad[]): Promise<boolean> {
   if (!supabase || rader.length === 0) return false
   const { error } = await supabase.from('packmallrader').insert(rader)
   return !error
+}
+
+/**
+ * Lägger en ny egen sak i mallen och, om man vill, också i Mitt förråd, och minns att raden är den. Raden sparas först.
+ * Går förrådet inte att spara ligger saken ändå i mallen, så att ett nytt försök inte lägger den dubbelt, och svaret är
+ * 'utan-forrad'.
+ */
+export async function laggTillNySak(rad: NyMallrad, varden: SakVarden, sparaIForradet: boolean): Promise<'ok' | 'fel' | 'utan-forrad'> {
+  const id = crypto.randomUUID()
+  if (!supabase || !(await laggTillMallrader([{ ...rad, id }]))) return 'fel'
+  if (!sparaIForradet) return 'ok'
+  const { data, error } = await supabase.from('forradssaker').insert({ ...varden, produkt_id: null }).select('id').single()
+  if (error) return 'utan-forrad'
+  // Går kopplingen inte att spara finns saken ändå på båda ställena, som för rader utan koppling.
+  await andraMallrad(id, { sak_id: (data as { id: string }).id })
+  return 'ok'
 }
 
 /** Ändrar en rad i en egen mall. Ger true när det gick. */
