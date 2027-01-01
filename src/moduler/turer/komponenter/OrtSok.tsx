@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { SokFalt } from '@/components/ui/sokfalt'
 import { Ikon } from '@/components/ikoner/Ikon'
 import { hamtaLeder } from '@/moduler/turer/hookar/hamtaKartlager'
@@ -16,12 +16,15 @@ const forslagsrad =
 
 /**
  * Sök en led, en ort eller en plats och välj bland förslagen medan man skriver, med landet eller länet till höger.
- * Lederna söks i appens egen lista och visas direkt och först. Orterna kommer från Photon.
+ * Lederna söks i appens egen lista och visas direkt och först. Orterna kommer från Photon. Förslagen ligger ovanpå det
+ * som står under fältet, så att sidan inte hoppar, och stängs med Esc eller ett tryck utanför.
  */
-export function OrtSok({ onValj, onValjLed, doldEtikett = false, lugn = false, placeholder = doldEtikett ? 'Sök led, stuga eller ort' : 'Till exempel Kungsleden' }: { doldEtikett?: boolean; /** Hjälptexten med källan visas först när man har börjat skriva. */ lugn?: boolean; placeholder?: string; onValj: (plats: Plats) => void; onValjLed: (led: Ledpost) => void }) {
+export function OrtSok({ onValj, onValjLed, doldEtikett = false, placeholder = doldEtikett ? 'Sök led, stuga eller ort' : 'Till exempel Kungsleden' }: { doldEtikett?: boolean; placeholder?: string; onValj: (plats: Plats) => void; onValjLed: (led: Ledpost) => void }) {
   const [text, setText] = useState('')
   const [lage, setLage] = useState<Lage>({ lage: 'tom' })
   const [leder, setLeder] = useState<Ledpost[]>([])
+  const [oppen, setOppen] = useState(false)
+  const ram = useRef<HTMLDivElement>(null)
   const senast = useRef('')
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const pagaende = useRef<AbortController | null>(null)
@@ -33,6 +36,15 @@ export function OrtSok({ onValj, onValjLed, doldEtikett = false, lugn = false, p
     },
     [],
   )
+
+  useEffect(() => {
+    if (!oppen) return
+    const utanfor = (e: PointerEvent) => {
+      if (!ram.current?.contains(e.target as Node)) setOppen(false)
+    }
+    document.addEventListener('pointerdown', utanfor)
+    return () => document.removeEventListener('pointerdown', utanfor)
+  }, [oppen])
 
   async function sok(t: string) {
     pagaende.current?.abort()
@@ -47,6 +59,7 @@ export function OrtSok({ onValj, onValjLed, doldEtikett = false, lugn = false, p
 
   function andra(t: string) {
     setText(t)
+    setOppen(true)
     senast.current = t
     // Går ledlistan inte att hämta söks bara orterna.
     hamtaLeder().then(
@@ -70,6 +83,7 @@ export function OrtSok({ onValj, onValjLed, doldEtikett = false, lugn = false, p
   function valj(namn: string) {
     senast.current = ''
     setText(namn)
+    setOppen(false)
     setLeder([])
     clearTimeout(timer.current)
     pagaende.current?.abort()
@@ -77,9 +91,27 @@ export function OrtSok({ onValj, onValjLed, doldEtikett = false, lugn = false, p
   }
 
   const platser = lage.lage === 'klar' ? lage.platser : []
+  const antal = leder.length + platser.length
+  const visas = oppen && (antal > 0 || lage.lage !== 'tom')
+
+  function tangent(e: KeyboardEvent) {
+    if (e.key !== 'Escape' || !visas) return
+    // Esc stänger bara förslagen, inte rutan runt om.
+    e.preventDefault()
+    ram.current?.querySelector('input')?.focus()
+    setOppen(false)
+  }
 
   return (
-    <div className="space-y-2">
+    <div
+      ref={ram}
+      className="relative"
+      onKeyDown={tangent}
+      onFocus={() => setOppen(true)}
+      onBlur={(e) => {
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOppen(false)
+      }}
+    >
       <SokFalt
         etikett="Sök led, ort eller plats"
         doldEtikett={doldEtikett}
@@ -87,49 +119,53 @@ export function OrtSok({ onValj, onValjLed, doldEtikett = false, lugn = false, p
         onAndra={andra}
         onKlar={direkt}
         placeholder={placeholder}
-        hjalp={lugn && !text ? undefined : 'Förslagen kommer medan du skriver. Från OpenStreetMap, orterna via Photon.'}
       />
-      <div aria-live="polite" className="space-y-2">
-        {leder.length + platser.length > 0 && (
-          <ul className="divide-y divide-border rounded-ruta border border-border bg-background" aria-label="Förslag">
-            {leder.map((l) => (
-              <li key={`led-${l.namn}`}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onValjLed(l)
-                    valj(l.namn)
-                  }}
-                  className={forslagsrad}
-                >
-                  <span className="flex min-w-0 items-center gap-2 font-medium">
-                    <Ikon namn="ledkryss" storlek={20} className="text-primary" />
-                    <span className="min-w-0 break-words">{l.namn}</span>
-                  </span>
-                  <span className="shrink-0 text-right text-sm text-muted-foreground">Led, {varLeden(l)}</span>
-                </button>
-              </li>
-            ))}
-            {platser.map((p) => (
-              <li key={`${p.punkt[0]},${p.punkt[1]}`}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onValj(p)
-                    valj(p.namn)
-                  }}
-                  className={forslagsrad}
-                >
-                  <span className="min-w-0 font-medium break-words">{p.namn}</span>
-                  {p.lan && <span className="shrink-0 text-right text-sm text-muted-foreground">{p.lan}</span>}
-                </button>
-              </li>
-            ))}
-          </ul>
+      <div aria-live="polite">
+        {visas && (
+          <div className="tunn-scroll absolute inset-x-0 top-full z-30 mt-2 max-h-[min(24rem,50dvh)] divide-y divide-border overflow-y-auto overscroll-contain rounded-ruta border border-border bg-card shadow-lyft">
+            {antal > 0 && (
+              <ul className="divide-y divide-border" aria-label="Förslag">
+                {leder.map((l) => (
+                  <li key={`led-${l.namn}`}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onValjLed(l)
+                        valj(l.namn)
+                      }}
+                      className={forslagsrad}
+                    >
+                      <span className="flex min-w-0 items-center gap-2 font-medium">
+                        <Ikon namn="ledkryss" storlek={20} className="text-primary" />
+                        <span className="min-w-0 break-words">{l.namn}</span>
+                      </span>
+                      <span className="shrink-0 text-right text-sm text-muted-foreground">Led, {varLeden(l)}</span>
+                    </button>
+                  </li>
+                ))}
+                {platser.map((p) => (
+                  <li key={`${p.punkt[0]},${p.punkt[1]}`}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onValj(p)
+                        valj(p.namn)
+                      }}
+                      className={forslagsrad}
+                    >
+                      <span className="min-w-0 font-medium break-words">{p.namn}</span>
+                      {p.lan && <span className="shrink-0 text-right text-sm text-muted-foreground">{p.lan}</span>}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {lage.lage === 'soker' && <p className="p-3 text-sm text-muted-foreground">Söker orter …</p>}
+            {lage.lage === 'fel' && <p className="p-3 text-sm font-semibold text-accent-strong">Det gick inte att söka orter just nu. Försök igen om en stund.</p>}
+            {lage.lage === 'klar' && antal === 0 && <p className="p-3 text-sm text-muted-foreground">Ingen led, ort eller plats hittades.</p>}
+            <p className="px-3 py-2 text-sm text-muted-foreground">Från OpenStreetMap, orterna via Photon.</p>
+          </div>
         )}
-        {lage.lage === 'soker' && <p className="text-sm text-muted-foreground">Söker orter …</p>}
-        {lage.lage === 'fel' && <p className="text-sm font-semibold text-accent-strong">Det gick inte att söka orter just nu. Försök igen om en stund.</p>}
-        {lage.lage === 'klar' && leder.length + platser.length === 0 && <p className="text-sm text-muted-foreground">Ingen led, ort eller plats hittades.</p>}
       </div>
     </div>
   )
