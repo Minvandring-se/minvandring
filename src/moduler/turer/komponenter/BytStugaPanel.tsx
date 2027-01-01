@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronRight } from 'lucide-react'
+import { ArrowLeft, ChevronRight, PencilLine } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Ikon } from '@/components/ikoner/Ikon'
 import { Laddar, Skelett } from '@/components/app/Laddar'
@@ -11,14 +11,18 @@ import { TAL } from '@/moduler/turer/komponenter/etappstil'
 import { Hojdkurva } from '@/moduler/turer/komponenter/Hojdkurva'
 import { Hojdmeter } from '@/moduler/turer/komponenter/Hojdmeter'
 import { LAGERIKONER } from '@/moduler/turer/komponenter/lagerikoner'
-import { MAX_DAG_KM, type Stugval } from '@/moduler/turer/logik/bytstuga'
+import { Delningsval } from '@/moduler/turer/komponenter/DelaDag'
+import type { Turandring } from '@/moduler/turer/logik/dagval'
+import { LANG_DAG_KM, MAX_DAG_KM, type Delning, type Stugval } from '@/moduler/turer/logik/bytstuga'
 import { kmText, type Etappdag } from '@/moduler/turer/logik/etapper'
 import { utanBokning } from '@/moduler/turer/logik/ledfakta'
 import { hojdText } from '@/moduler/turer/logik/ledhojd'
 import type { Vag } from '@/moduler/turer/logik/lednat'
+import { stangdStuga } from '@/moduler/turer/logik/stugtider'
+import { datumText } from '@/lib/datum'
+import type { Tur } from '@/lib/typer'
 import { cn } from '@/lib/utils'
 
-const LANG_DAG = 25
 const avrundad = (vag: Vag) => kmText(Math.round(vag.langd * 10) / 10).replace(' ', '\u00a0')
 
 /**
@@ -29,7 +33,11 @@ export function BytStugaPanel({
   byt,
   dag,
   nasta,
+  tur,
+  dagar,
+  onRita,
   onByt,
+  onDela,
   onAvbryt,
   onAndel,
 }: {
@@ -37,6 +45,12 @@ export function BytStugaPanel({
   dag: Etappdag
   /** Nästa dag, om den är planerad. */
   nasta: Etappdag | null
+  tur: Tur
+  dagar: readonly Etappdag[]
+  /** Öppnar kartan där man ritar dagen själv. */
+  onRita: () => void
+  /** Sparar bytet och delar en lång dag i två. */
+  onDela: (val: Stugval, delning: Delning, andring: Turandring) => Promise<string | null>
   /** Sparar bytet. Svarar med ett fel att visa, eller null när det gick. */
   onByt: (val: Stugval) => Promise<string | null>
   onAvbryt: () => void
@@ -48,7 +62,7 @@ export function BytStugaPanel({
   useEffect(() => rubrik.current?.focus({ preventScroll: true }), [vald])
   const nu = dag.etapp?.till ?? ''
 
-  if (vald && val) return <Forslaget key={vald.id} val={vald} fran={val.fran.ort} dag={dag} nasta={nasta} rubrik={rubrik} onByt={onByt} onTillbaka={() => byt.valj(null)} onAndel={onAndel} />
+  if (vald && val) return <Forslaget key={vald.id} val={vald} fran={val.fran.ort} dag={dag} nasta={nasta} rubrik={rubrik} tur={tur} dagar={dagar} delbar={byt.delbar} onByt={onByt} onDela={onDela} onTillbaka={() => byt.valj(null)} onAndel={onAndel} />
   return (
     <div className="space-y-4">
       <div>
@@ -84,15 +98,26 @@ export function BytStugaPanel({
             </p>
           )}
           {byt.fler > 0 && (
-            <button type="button" className={textknappStil} onClick={byt.visaFler}>
-              Visa {byt.fler} till
-            </button>
+            <div>
+              <button type="button" className={textknappStil} onClick={byt.visaFler}>
+                Visa {byt.fler} till
+              </button>
+            </div>
           )}
         </>
       )}
-      <Button variant="outline" onClick={onAvbryt}>
-        Avbryt
-      </Button>
+      <div className="space-y-2">
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={onRita}>
+            <PencilLine className="size-4" aria-hidden />
+            Rita egen väg
+          </Button>
+          <Button variant="ghost" onClick={onAvbryt}>
+            Avbryt
+          </Button>
+        </div>
+        <p className="text-sm text-muted-foreground">Listan följer lederna på kartan. Går ni en annan väg kan ni rita den själva.</p>
+      </div>
     </div>
   )
 }
@@ -127,7 +152,11 @@ function Forslaget({
   dag,
   nasta,
   rubrik,
+  tur,
+  dagar,
+  delbar,
   onByt,
+  onDela,
   onTillbaka,
   onAndel,
 }: {
@@ -136,17 +165,22 @@ function Forslaget({
   dag: Etappdag
   nasta: Etappdag | null
   rubrik: React.RefObject<HTMLHeadingElement | null>
+  tur: Tur
+  dagar: readonly Etappdag[]
+  delbar: BytStuga['delbar']
   onByt: (val: Stugval) => Promise<string | null>
+  onDela: (val: Stugval, delning: Delning, andring: Turandring) => Promise<string | null>
   onTillbaka: () => void
   onAndel: (andel: number | null) => void
 }) {
   const [sparar, setSparar] = useState(false)
   const [fel, setFel] = useState<string | null>(null)
   const { plats, vag } = val
-  async function spara() {
+  const stangt = dag.etapp && dag.etapp.boende !== 'ingen' ? stangdStuga(tur.avresa, { ...dag, etapp: { ...dag.etapp, till: plats.ort, natt: plats.namn, boende: 'stuga' } }) : null
+  async function spara(sparas: Promise<string | null>) {
     setSparar(true)
     setFel(null)
-    const svar = await onByt(val)
+    const svar = await sparas
     if (svar === null) return
     setFel(svar)
     setSparar(false)
@@ -166,7 +200,7 @@ function Forslaget({
         <p className={cn(TAL, 'text-4xl lg:text-5xl')}>{avrundad(vag)}</p>
         {vag.profil && <Hojdmeter profil={vag.profil} />}
       </div>
-      {vag.langd > LANG_DAG && (
+      {vag.langd > LANG_DAG_KM && (
         <p className="mt-2">
           <Bricka ton="rost">Lång dag</Bricka>
         </p>
@@ -197,8 +231,13 @@ function Forslaget({
                 : `Vi hittar ingen led från ${plats.ort} till nästa stopp, så dag ${nasta.dag} får ni planera om.`}
           </p>
         )}
-        {nasta && val.nasta && val.nasta.langd > LANG_DAG && <p>Det blir en lång dag. Byt var den slutar också, om ni vill.</p>}
-        {dag.etapp?.boende !== 'ingen' && <p>{utanBokning(plats.namn) ? 'Stugan går inte att boka i förväg.' : 'Kolla att stugan är öppen och boka den själva.'}</p>}
+        {nasta && val.nasta && val.nasta.langd > LANG_DAG_KM && <p>{delbar?.dag === nasta.dag ? 'Det blir en lång dag, men den går att dela upp.' : 'Det blir en lång dag. Byt var den slutar också, om ni vill.'}</p>}
+        {stangt && (
+          <p className="font-semibold text-accent-strong">
+            {plats.ort} är stängd då{stangt.oppnar && ` och öppnar ${datumText(stangt.oppnar)}`}.
+          </p>
+        )}
+        {dag.etapp?.boende !== 'ingen' && !stangt && <p>{utanBokning(plats.namn) ? 'Stugan går inte att boka i förväg.' : 'Kolla att stugan är öppen och boka den själva.'}</p>}
         {dag.etapp?.bokad && <p>Ni har bokat {dag.etapp.natt ?? dag.etapp.till}. Avboka den själva om ni byter.</p>}
       </div>
       {fel && (
@@ -207,10 +246,18 @@ function Forslaget({
         </p>
       )}
       <div className="mt-4 flex flex-wrap gap-2">
-        <Button disabled={sparar} onClick={spara}>
+        <Button disabled={sparar} onClick={() => spara(onByt(val))}>
           {sparar ? 'Sparar …' : `Byt till ${plats.ort}`}
         </Button>
       </div>
+      {delbar && (
+        <section aria-labelledby="dela-dagen" className="mt-6 space-y-2 border-t border-border pt-4">
+          <h3 id="dela-dagen" className="text-xl">
+            Dela upp dag {delbar.dag}?
+          </h3>
+          <Delningsval delbar={delbar} tur={tur} dagar={dagar} sparar={sparar} knapp={(ort) => `Byt och sov i ${ort} på vägen`} onSpara={(d) => spara(onDela(val, d, delbar.andring(d)!))} />
+        </section>
+      )}
     </>
   )
 }

@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { IkonKnapp } from '@/components/ui/ikonKnapp'
 import { visaKartnamn } from '@/moduler/turer/komponenter/kartnamn'
 import { visaTerrang } from '@/moduler/turer/komponenter/terranglager'
-import { dagmarken, namnsidor, perioder } from '@/moduler/turer/logik/etappvy'
+import { bredvid, dagmarken, namnsidor, perioder } from '@/moduler/turer/logik/etappvy'
 import { avstandKm, forvaldKalla, kartkallor, omrade, type Dagslinje, type Punkt } from '@/moduler/turer/logik/karta'
 import { ikonDom } from '@/components/ikoner/ikonDom'
 import { LAGERIKONER } from '@/moduler/turer/komponenter/lagerikoner'
@@ -27,6 +27,8 @@ const SVEP_PX = 50
 const NARMAST_ZOOM = 15
 /** Så mycket får zoomen skilja sig från utsnittet innan kartan räknas som inzoomad. */
 const ZOOM_MARGINAL = 0.15
+/** Så långt bredvid den valda dagen ritas nästa dag där de går på samma led, i px. */
+const BREDVID_PX = 11
 /** Så länge efter att sidan har rullat räknas scrollhjulet fortfarande till sidan, i ms. */
 const RULLAR_MS = 200
 
@@ -50,7 +52,7 @@ interface Bild {
   linjer: readonly Dagslinje[]
   vald: number | null
   prick: Punkt | null
-  forhand: Forhand | null
+  forhand: (Forhand & { sida: number[] }) | null
   /** Hur mycket av leden och av den valda dagen som är ritad, 0 till 1. */
   ritat: number
   dag: number
@@ -61,6 +63,7 @@ interface Forhand {
   id: string
   dag: readonly Punkt[]
   nasta: readonly Punkt[] | null
+  nastaDag: number | null
 }
 
 /**
@@ -173,6 +176,31 @@ export function Etappkartvy({
       g.globalAlpha = 1
       g.setLineDash([])
     }
+    /** Nästa dag som en egen linje: bredvid den valda dagen där de går på samma led. */
+    const dragBredvid = (linje: readonly Punkt[], sida: readonly number[], andel: number, lager: readonly (readonly [bredd: number, farg: string])[]) => {
+      const punkter: { x: number; y: number; s: number }[] = []
+      for (let i = 0; i <= Math.floor(andel * (linje.length - 1)); i++) {
+        const p = plats(k, linje[i])
+        const forra = punkter.at(-1)
+        // Glesare punkter ger en jämn linje i stället för en som hackar i varje krök.
+        if (forra && i < linje.length - 1 && Math.hypot(p.x - forra.x, p.y - forra.y) < 5) continue
+        punkter.push({ x: p.x, y: p.y, s: sida[i] })
+      }
+      if (punkter.length < 2) return
+      g.beginPath()
+      punkter.forEach(({ x, y, s }, i) => {
+        const [a, b] = [punkter[Math.max(0, i - 2)], punkter[Math.min(punkter.length - 1, i + 2)]]
+        const langd = Math.hypot(b.x - a.x, b.y - a.y) || 1
+        const [px, py] = [x - ((b.y - a.y) / langd) * s * BREDVID_PX, y + ((b.x - a.x) / langd) * s * BREDVID_PX]
+        if (i === 0) g.moveTo(px, py)
+        else g.lineTo(px, py)
+      })
+      for (const [bredd, farg] of lager) {
+        g.lineWidth = bredd
+        g.strokeStyle = farg
+        g.stroke()
+      }
+    }
     const allt = (bredd: number, farg: string, styrka: number, streck?: number[]) => {
       let fore = 0
       for (const { linje } of linjer) {
@@ -185,8 +213,10 @@ export function Etappkartvy({
     const valdLinje = linjer.find((l) => l.dag.dag === vald)
     if (forhand) {
       if (forhand.nasta) {
-        drag(forhand.nasta, 1, 10, kant)
-        drag(forhand.nasta, dag, 5, dagfarg, 1, [2, 9])
+        dragBredvid(forhand.nasta, forhand.sida, dag, [
+          [10, kant],
+          [5, led],
+        ])
       }
       drag(forhand.dag, 1, 13, kant)
       drag(forhand.dag, dag, 8, dagfarg)
@@ -219,9 +249,12 @@ export function Etappkartvy({
       el.classList.toggle('inne', ritat >= (dag === 0 ? 0 : (slutAndel.get(dag) ?? 0)) - 0.001)
       const arVald = dag !== 0 && vald !== null && dagar.includes(vald)
       el.classList.toggle('vald', arVald)
-      el.classList.toggle('dov', valdLinje !== undefined && (!arVald || !!forhand) && !dagar.includes(forraDag))
+      el.classList.toggle('dov', valdLinje !== undefined && (!arVald || !!forhand) && !dagar.includes(forraDag) && !(forhand?.nastaDag && dagar.includes(forhand.nastaDag)))
     }
-    for (const { id, el } of stugor.current) {
+    const nastaMarke = forhand?.nastaDag && markor.current.find((m) => m.dagar.includes(forhand.nastaDag!))
+    for (const { id, el, punkt } of stugor.current) {
+      // Där nästa dag slutar syns dagens siffra i stället för stugan.
+      el.classList.toggle('gomd', !!nastaMarke && id !== forhand?.id && avstandKm(nastaMarke.punkt, punkt) < 1)
       el.classList.toggle('vald', id === forhand?.id)
       el.classList.toggle('dov', !!forhand && id !== forhand.id)
     }
@@ -591,7 +624,7 @@ export function Etappkartvy({
     if (!k) return
     // Har hela turen fått en ny väg, till exempel åt andra hållet, ritas den upp från början.
     const ritaUpp = vald === null && bild.current.vald === null
-    bild.current = { ...bild.current, vald, forhand, prick: null, ritat: ritaUpp ? 0 : 1, dag: 0 }
+    bild.current = { ...bild.current, vald, forhand: forhand && { ...forhand, sida: forhand.nasta ? bredvid(forhand.nasta, forhand.dag) : [] }, prick: null, ritat: ritaUpp ? 0 : 1, dag: 0 }
     const r = ram(vald)
     begransa(k, vald)
     if (r) {

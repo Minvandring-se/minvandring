@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { bytesrader, bytesval, garAttByta, raderNu, vandaPlatser, vandTuren, type Bytesrad } from '@/moduler/turer/logik/bytstuga'
+import { bytesrader, bytesval, delningar, garAttByta, raderNu, vandaPlatser, vandTuren, type Bytesrad } from '@/moduler/turer/logik/bytstuga'
+import { bytOchDela } from '@/moduler/turer/logik/dagval'
+import { bredvid } from '@/moduler/turer/logik/etappvy'
+import { utanforLed, utanforText } from '@/moduler/turer/logik/utanforled'
 import { etappdagar, type Etappdag } from '@/moduler/turer/logik/etapper'
 import type { Lagerfil, Ledpost } from '@/moduler/turer/logik/kartlager'
 import { packaUppHojder, type Hojdfil } from '@/moduler/turer/logik/ledhojd'
@@ -117,5 +120,58 @@ describe('vända turen', () => {
     expect(vandTuren(etappdagar(3, [])).rader).toEqual([])
     const glest = vandTuren(etappdagar(4, [etapp(1, { fran: 'A', till: 'B' }), etapp(3, { fran: 'C', till: 'D' })])).rader
     expect(glest.map((r) => [r.dag, r.fran, r.till])).toEqual([[1, 'D', 'C'], [2, null, null], [3, 'B', 'A']])
+  })
+})
+
+describe('en dag som blir för lång', () => {
+  const lang = etappdagar(4, [
+    pad(1, 'Kvikkjokk', 'Njunjes', 15.7),
+    pad(2, 'Njunjes', 'Såmmarlappa', 18.3),
+    pad(3, 'Såmmarlappa', 'Darreluoppal', 14.8, { bokad: true, notering: 'Köp bröd' }),
+    pad(4, 'Darreluoppal', 'Duottar', 9.6, { bokad: true }),
+  ])
+  const val = bytesval(nat, lang, linjerFor(lang), 2)!
+  const vaimok = val.val.find((v) => v.plats.ort === 'Vaimok')!
+  const [delning] = delningar(nat, vaimok.plats, val.nasta!, vaimok.nasta!.langd)
+
+  it('delas vid Såmmarlappa när man går från Vaimok till Darreluoppal', () => {
+    expect(vaimok.nasta!.langd).toBeGreaterThan(40)
+    expect(delning.plats.ort).toBe('Såmmarlappa')
+    expect(delning.forst.langd + delning.sedan.langd).toBeCloseTo(vaimok.nasta!.langd, 0)
+    const andring = bytOchDela(nat, lang, bytesrader(nat, lang, 2, vaimok, kanda), 3, delning, kanda)!
+    expect(andring.rader.map((r) => [r.dag, r.fran, r.till, r.bokad, r.notering])).toEqual([
+      [2, 'Njunjes', 'Vaimok', false, null],
+      [3, 'Vaimok', 'Såmmarlappa', false, null],
+      [4, 'Såmmarlappa', 'Darreluoppal', false, 'Köp bröd'],
+      [5, 'Darreluoppal', 'Duottar', false, null],
+    ])
+    expect(andring).toMatchObject({ dagar: 5, bokningar: [3, 4] })
+  })
+
+  it('delas inte när den är lagom lång', () => {
+    expect(delningar(nat, val.fran, val.nu, 18.3)).toEqual([])
+  })
+
+  it('ritas bredvid dagen före där de går på samma led, och ensam sedan', () => {
+    const sida = bredvid(vaimok.nasta!.linje, vaimok.vag.linje)
+    expect(Math.abs(sida[0])).toBe(1)
+    expect(sida.at(-1)).toBe(0)
+    // Leden viker av norrut, till vänster.
+    expect(sida[0]).toBe(-1)
+  })
+})
+
+describe('utanför led', () => {
+  it('varnar för en rak linje mellan stugorna men inte för leden', () => {
+    const { linje } = linjerFor(tur)[0]
+    const filer = rutor.map((r) => r.fil)
+    expect(utanforLed(filer, linje)).toBe(0)
+    expect(utanforText(0, 23)).toBeNull()
+    const rak = [[16.3, 67.0], [16.3, 67.2]] as [number, number][]
+    const km = utanforLed(filer, rak)
+    expect(km).toBeGreaterThan(15)
+    expect(utanforText(6.2, 22.2)).toContain('Ungefär 6 km går utanför')
+    expect(utanforText(22, 22.2)).toContain('ingen markerad led')
+    expect(utanforText(null, 22)).toBeNull()
   })
 })

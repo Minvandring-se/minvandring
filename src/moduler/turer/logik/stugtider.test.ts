@@ -24,6 +24,10 @@ describe('stängda stugor', () => {
     expect(stangdStuga(null, natt('Sylarna'))).toBeNull()
   })
 
+  it('säger till att Vaimok är stängd i mitten av februari', () => {
+    expect(stangdStuga('2027-02-11', natt('Vaimok Fjällstuga'))).toMatchObject({ oppnar: '2027-02-26' })
+  })
+
   it('har perioder i ordning', () => {
     for (const { oppet } of STUGTIDER) expect(oppet.flat()).toEqual([...oppet.flat()].sort())
   })

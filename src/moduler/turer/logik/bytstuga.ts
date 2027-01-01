@@ -81,6 +81,46 @@ export function bytesval(nat: Nat, dagar: readonly Etappdag[], linjer: readonly 
   return { fran, nu, nasta, val }
 }
 
+/** Längre än så är en lång dag, och då föreslår appen att man delar upp den. */
+export const LANG_DAG_KM = 25
+/** Så mycket längre får vägen bli när man sover någonstans på vägen. */
+const MAX_OMVAG = 1.1
+/** Så långt går man minst på var och en av dagarna, och så mycket kortare måste den längsta av dem bli. */
+const MINST_KM = 4
+/** Så många stugor att välja mellan. */
+const MAX_DELNINGAR = 6
+
+/** En stuga på vägen en lång dag, och de två dagarna om man sover där. */
+export interface Delning {
+  plats: Natplats
+  forst: Vag
+  sedan: Vag
+}
+
+/** Stugorna på vägen en lång dag, den som delar dagen jämnast först. Tom när dagen inte är lång eller ingen stuga passar. */
+export function delningar(nat: Nat, fran: Natplats, till: Natplats, langd: number): Delning[] {
+  if (langd <= LANG_DAG_KM) return []
+  const max = langd * MAX_OMVAG
+  const [avFran, avTill] = [avstandFran(nat, fran, max), avstandFran(nat, till, max)]
+  const langst = (d: Delning) => Math.max(d.forst.langd, d.sedan.langd)
+  return nat.platser
+    .filter((p) => p.sort === 'stuga' && p.ort !== fran.ort && p.ort !== till.ort && avstandKm(p.punkt, fran.punkt) + avstandKm(p.punkt, till.punkt) <= max)
+    .flatMap((plats): Delning[] => {
+      const forst = vagMellan(nat, fran, plats, avFran)
+      const sedan = vand(vagMellan(nat, till, plats, avTill))
+      if (!forst || !sedan || forst.langd + sedan.langd > max || Math.min(forst.langd, sedan.langd) < MINST_KM) return []
+      return [{ plats, forst, sedan }]
+    })
+    .filter((d) => langst(d) <= langd - MINST_KM)
+    .sort((a, b) => langst(a) - langst(b))
+    .slice(0, MAX_DELNINGAR)
+}
+
+/** Dagens början och slut i nätet, för en dag som finns på kartan. */
+export function dagensPlatser(nat: Nat, { dag: { etapp }, linje }: Dagslinje): { fran: Natplats; till: Natplats } {
+  return { fran: platsFor(nat, etapp?.fran, linje[0]), till: platsFor(nat, etapp?.till, linje[linje.length - 1]) }
+}
+
 /** Samma väg åt andra hållet. Nästa dag räknas från sitt mål, så att en sökning räcker till alla stugor. */
 function vand(vag: Vag | null): Vag | null {
   if (!vag) return null

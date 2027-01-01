@@ -923,6 +923,9 @@ input::-ms-clear {
 .etappkarta .etappmarke.dov {
   opacity: 0.55;
 }
+.etappkarta .etappmarke.gomd {
+  visibility: hidden;
+}
 .etappkarta .etappmarke b {
   position: absolute;
   top: 14px;

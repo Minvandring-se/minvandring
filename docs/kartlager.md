@@ -63,6 +63,10 @@ I etappvyn byter man stugan där en dag slutar (`src/moduler/turer/logik/bytstug
 
 Jämfört 2026-12-29: Låddejåhkå till Kutjaure blir 17,0 km (Naturkartan 17,0 och ut.no 17,2) och Kutjaure till Vaisaluokta 17,0 km (Naturkartan 18,0 och ut.no 15,3). Höjdmetrarna blir ungefär 240 och 300 mot 319 och 347 på ut.no, så de är ungefärliga.
 
+Medan man väljer stuga ritas nästa dag bredvid dagen där de går på samma led (`bredvid` i `logik/etappvy.ts`). Är dagen eller nästa dag över 25 km föreslås stugor som ligger på vägen (`delningar`, högst 10 procents omväg), och `delaDag` lägger in en dag till.
+
+En ritad dag jämförs med de markerade lederna i rutorna (`logik/utanforled.ts`). Ligger minst en kilometer mer än 300 meter från alla leder visas en varning, både när man ritar och på dagen. Linjen ritas alltid för hand, och punkter från kartdatan kopieras aldrig in i den.
+
 ## Förslag på platser i Från och Till
 
 När man ändrar en dag föreslår fälten stugor, stationer och orter (`logik/platsnamn.ts`, `hookar/usePlatsforslag.ts`). De som går att nå längs lederna från där dagen börjar kommer först, med km. Namnen ligger i `public/osm/namn/platser.json`, och namnen på sjöar och toppar på kartan i `public/osm/namn/karta`. `npm run kartlager` rör dem inte. Så görs de om:
