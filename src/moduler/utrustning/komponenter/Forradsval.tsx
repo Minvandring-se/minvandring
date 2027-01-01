@@ -1,5 +1,5 @@
-import { ChartColumn, ListChecks, SlidersHorizontal } from 'lucide-react'
-import { useId, useState, type Ref } from 'react'
+import { ChartColumn, SlidersHorizontal } from 'lucide-react'
+import { useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Segmentval } from '@/components/ui/segmentval'
 import { Filterpanel } from '@/components/ui/sokruta'
@@ -11,33 +11,25 @@ import type { Forradssak } from '@/lib/typer'
 
 const ORDNING = SORTERINGAR.map((s) => ({ varde: s.varde, namn: s.etikett }))
 
-/** Ikonen vid sökfältet, och panelen den öppnar: ordningen, filtren, Viktöversikt och Markera flera. */
+/** Ikonen vid sökfältet, och panelen den öppnar: ordningen, filtren och Viktöversikt. */
 export function Forradsval({
   val,
   onVal,
   saker,
   onOversikt,
-  onMarkera,
-  ref,
 }: {
   val: Listval
   onVal: (val: Listval) => void
   saker: readonly Forradssak[]
   onOversikt: () => void
-  onMarkera: () => void
-  ref?: Ref<HTMLButtonElement>
 }) {
   const id = useId()
   const [oppen, setOppen] = useState(false)
   const granskbara = saker.filter(behoverGranskas).length
   const filtrerat = val.kategori !== '' || !!val.granska || !!val.utanVikt
-  const sedan = (gor: () => void) => () => {
-    setOppen(false)
-    gor()
-  }
   return (
     <>
-      <Button ref={ref} variant="outline" aria-haspopup="dialog" aria-label={filtrerat ? 'Visa och sortera, filter är på' : 'Visa och sortera'} onClick={() => setOppen(true)} className="relative h-14 w-12 shrink-0 px-0 sm:w-14">
+      <Button variant="outline" aria-haspopup="dialog" aria-label={filtrerat ? 'Visa och sortera, filter är på' : 'Visa och sortera'} onClick={() => setOppen(true)} className="relative h-14 w-12 shrink-0 px-0 sm:w-14">
         <SlidersHorizontal className="size-5" aria-hidden />
         {filtrerat && <span aria-hidden className="absolute top-2 right-2 size-2.5 rounded-full bg-primary" />}
       </Button>
@@ -66,14 +58,14 @@ export function Forradsval({
               </span>
             </label>
           )}
-          <div className="grid gap-2 border-t border-border pt-5 sm:grid-cols-2">
-            <Button variant="outline" aria-haspopup="dialog" onClick={sedan(onOversikt)}>
+          <div className="grid border-t border-border pt-5">
+            <Button variant="outline" aria-haspopup="dialog" onClick={() => {
+                setOppen(false)
+                onOversikt()
+              }}
+            >
               <ChartColumn className="size-4" aria-hidden />
               Viktöversikt
-            </Button>
-            <Button variant="outline" onClick={sedan(onMarkera)}>
-              <ListChecks className="size-4" aria-hidden />
-              Markera flera
             </Button>
           </div>
         </Filterpanel>

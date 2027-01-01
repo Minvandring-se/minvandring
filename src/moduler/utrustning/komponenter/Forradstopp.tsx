@@ -11,7 +11,8 @@ import { cn } from '@/lib/utils'
 
 /**
  * Toppen på Mitt förråd: hela vikten stort, med "minst" eller ≈ när någon vikt saknas eller är uppskattad, antalet och
- * vikterna som saknas, som visar just de sakerna. Sökningen filtrerar listan direkt, och Lägg till står bredvid.
+ * vikterna som saknas, som visar just de sakerna. Sökningen filtrerar listan direkt. Under
+ * den står Lägg till utrustning och Välj till packlista bredvid varandra.
  */
 export function Forradstopp({
   saker,
@@ -21,6 +22,7 @@ export function Forradstopp({
   onUtanVikt,
   onLaggTill,
   val,
+  markera,
   minimera,
 }: {
   saker: readonly Forradssak[]
@@ -32,6 +34,8 @@ export function Forradstopp({
   onLaggTill: () => void
   /** Knappen Visa och sortera. */
   val: ReactNode
+  /** Knappen Välj till packlista, när det finns saker att välja. */
+  markera: ReactNode
   /** Öppna alla eller Stäng alla, till höger på raden med antalet. */
   minimera?: ReactNode
 }) {
@@ -76,28 +80,32 @@ export function Forradstopp({
           </>
         )}
       </div>
-      <div className="mt-2 flex gap-2 lg:mb-1.5">
+      <div className="mt-2 space-y-2 lg:mb-1.5">
         {!tomt && (
-          <div ref={sokdel} className="min-w-0 flex-1">
-            <SokFalt
-              etikett="Sök i förrådet"
-              doldEtikett
-              varde={text}
-              onAndra={(t) => {
-                setText(t)
-                onSok(t)
-              }}
-              placeholder="Sök"
-            />
+          <div className="flex gap-2">
+            <div ref={sokdel} className="min-w-0 flex-1">
+              <SokFalt
+                etikett="Sök i förrådet"
+                doldEtikett
+                varde={text}
+                onAndra={(t) => {
+                  setText(t)
+                  onSok(t)
+                }}
+                placeholder="Sök"
+              />
+            </div>
+            {val}
           </div>
         )}
-        {!tomt && val}
-        <Button aria-haspopup="dialog" onClick={onLaggTill} className={cn('h-14 shrink-0 px-4', tomt && 'max-sm:w-full')}>
-          <Plus className="size-5 shrink-0" aria-hidden />
-          <span>
-            Lägg till<span className={tomt ? undefined : 'sr-only'}> utrustning</span>
-          </span>
-        </Button>
+        {/* Båda ska synas utskrivna i mobil, så ikonerna visas först när de får plats. */}
+        <div className={cn(!tomt && 'grid grid-cols-2 gap-2')}>
+          <Button aria-haspopup="dialog" onClick={onLaggTill} className={cn('min-h-12 px-2 text-[0.9375rem]', tomt && 'px-4 max-sm:w-full')}>
+            <Plus className={cn('size-5 shrink-0', !tomt && 'max-sm:hidden')} aria-hidden />
+            Lägg till utrustning
+          </Button>
+          {!tomt && markera}
+        </div>
       </div>
     </div>
   )

@@ -1,6 +1,6 @@
-import { Minus, Plus } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useFoljMed } from '@/hooks/useFoljMed'
+import { Antalsfalt } from '@/components/ui/antalsfalt'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Panel } from '@/components/ui/panel'
@@ -36,6 +36,7 @@ export function RadPanel({
   onSpara,
   packat,
   byt,
+  aterfokus,
   onTaMed,
   onTaBort,
   onStang,
@@ -62,6 +63,7 @@ export function RadPanel({
   packat: string | null
   /** Listan med det man kan byta till, när man får byta. */
   byt: ReactNode
+  aterfokus: () => HTMLElement | null
   onTaMed: (ta: boolean) => void
   onTaBort: () => void
   onStang: () => void
@@ -82,6 +84,7 @@ export function RadPanel({
     <Panel
       etikett={rad.namn}
       andrat={andrat}
+      aterfokus={aterfokus}
       onStang={onStang}
       rubrik={
         <div>
@@ -253,17 +256,7 @@ function Formular({
           <p id={`${id}-antal`} className="text-sm font-medium">
             Antal
           </p>
-          <div role="group" aria-labelledby={`${id}-antal`} className="flex items-center gap-1">
-            <Button variant="outline" size="ikon" type="button" aria-label="Minska antal" disabled={falt.antal <= 1} onClick={() => andra({ antal: falt.antal - 1 })}>
-              <Minus className="size-4" aria-hidden />
-            </Button>
-            <span aria-live="polite" className="min-w-9 text-center font-semibold tabular-nums">
-              {falt.antal}
-            </span>
-            <Button variant="outline" size="ikon" type="button" aria-label="Öka antal" disabled={falt.antal >= MAX_PACKANTAL} onClick={() => andra({ antal: falt.antal + 1 })}>
-              <Plus className="size-4" aria-hidden />
-            </Button>
-          </div>
+          <Antalsfalt labelledby={`${id}-antal`} antal={falt.antal} max={MAX_PACKANTAL} onAntal={(antal) => andra({ antal })} />
         </div>
         <div className="space-y-1">
           <label htmlFor={`${id}-vikt`} className="block text-sm font-medium">

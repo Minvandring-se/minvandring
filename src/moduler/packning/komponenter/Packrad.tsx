@@ -1,13 +1,15 @@
 import { formateraVikt, listnamn, versionstext } from '@/moduler/utrustning'
 import { behoverInte, statusnyckel, vantarPaMig, visadRadvikt } from '@/moduler/packning/logik/packlista'
-import { radtext } from '@/moduler/packning/logik/radandring'
+import { radknappId, radtext } from '@/moduler/packning/logik/radandring'
 import type { PackradRad, PackstatusRad } from '@/lib/typer'
 import { hallIhop } from '@/lib/texter'
 import { cn } from '@/lib/utils'
 
 /**
  * En rad i packlistan i Planera: namnet och vikten, och under namnet bara det man inte redan vet, till exempel vem som
- * tar med saken när det inte är jag. Det jag inte har valt min sak på än är dämpat, med en streckad Välj din. Hela raden öppnar panelen där saken ändras (RadPanel). Bockarna finns i Packa.
+ * tar med saken när det inte är jag. Det jag inte har valt min sak på än är dämpat, med en streckad Välj din. Samma Välj
+ * din står på det gruppen behöver och ingen tar med än, när man får välja sin sak till raden. Hela raden öppnar panelen
+ * där saken ändras (RadPanel). Bockarna finns i Packa.
  */
 export function Packrad({
   rad,
@@ -15,6 +17,7 @@ export function Packrad({
   status,
   namn,
   bararMitt,
+  kanFyllas,
   onOppna,
   className,
 }: {
@@ -24,6 +27,8 @@ export function Packrad({
   namn: ReadonlyMap<string, string>
   /** Listan visar bara mitt, så "du" och "Din" behöver inte sägas. */
   bararMitt: boolean
+  /** Ingen tar med saken än, och jag får välja min sak till raden. */
+  kanFyllas: boolean
   onOppna: () => void
   className?: string
 }) {
@@ -44,6 +49,7 @@ export function Packrad({
     <li className={className}>
       <button
         type="button"
+        id={radknappId(rad.id)}
         onClick={onOppna}
         className="-mx-4 flex min-h-12 w-[calc(100%+2rem)] items-center justify-between gap-3 px-4 py-1.5 sm:-mx-6 sm:w-[calc(100%+3rem)] sm:px-6 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
       >
@@ -56,7 +62,7 @@ export function Packrad({
           {version && <span className="block text-sm text-muted-foreground">{version}</span>}
           {under && !(valjDin && bararMitt) && <span className={cn('block text-sm break-words', rad.gemensam && !rad.bars_av ? 'font-medium text-accent-strong' : 'text-muted-foreground')}>{under}</span>}
         </span>
-        {valjDin ? (
+        {valjDin || kanFyllas ? (
           <span className="inline-flex min-h-9 shrink-0 items-center rounded-full border border-dashed border-muted-foreground/70 px-3 text-sm font-medium text-primary">Välj din</span>
         ) : behovsInte ? (
           <span className="shrink-0 text-sm text-muted-foreground">Behövs inte</span>

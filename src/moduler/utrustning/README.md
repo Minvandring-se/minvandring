@@ -14,7 +14,7 @@ Mitt förråd, ens egna saker med vikt, och Utrustningskatalogen med MinVandring
 ## Det viktigaste
 
 - `logik/forrad.ts`: kategorierna (`KATEGORIER`, samma nycklar som i databasen), `tolkaSak` och `formateraVikt`.
-- `logik/egnaKok.ts` och `hookar/useEgnaKok.ts`: egna kök med namn och delar ur förrådet (`kok` och `kokdelar`). `komponenter/EgnaKokDel.tsx` visar köken i förrådets lista och `komponenter/EgnaKok.tsx` köket i detaljvyn, Bygg ett kök och Dina kök i en saks detaljvy.
+- `logik/egnaKok.ts` och `hookar/useEgnaKok.ts`: egna kök med namn och delar ur förrådet (`kok` och `kokdelar`). `komponenter/EgnaKokDel.tsx` visar köken i förrådets lista och `komponenter/EgnaKok.tsx` köket i detaljvyn, Bygg ett kök och Dina kök i en saks detaljvy. Ta med på tur öppnar `LaggIPacklista` med kökets delar. Köket är aldrig en egen rad i turen, så bara delarnas vikt räknas.
 - `logik/katalogsokning.ts`: vad en söktext betyder i katalogen (vardagsord, stavning utan prickar, antal personer) och filtret till databasen. Ett nytt vardagsord läggs i `VARDAGSORD`, och testet kör sökningarna mot CSV-filerna.
 - `logik/produktsok.ts`: ordningen på träffarna och `grupperaModeller` för herr och dam.
 - `komponenter/ProduktSok.tsx`: katalogsöket i Lägg till utrustning, som också används för att välja en produkt till något annat. Ångra på raden visas bara när `onAngrad` finns.
@@ -23,8 +23,8 @@ Mitt förråd, ens egna saker med vikt, och Utrustningskatalogen med MinVandring
 - `logik/egenProdukt.ts`: Skapa egen produkt: vilka egenskaper man kan fylla i för sorten, hur de tolkas och sorten som föreslås från namnet. `komponenter/SakFormular.tsx` är formuläret, med `Sortval.tsx` och `Egenskapsfalt.tsx`. Egenskaperna sparas i `forradssaker.egenskaper`.
 - `logik/listimport.ts` och `komponenter/FranLista.tsx`: Ta in en lista. Läser en inklistrad lista eller en CSV-fil (kalkylark, andra packappar, vanlig text) i webbläsaren och visar raderna att kontrollera innan de sparas i `forradssaker`.
 - `logik/produktmatch.ts`, `hookar/hamtaKatalogforslag.ts` och `komponenter/BytTillProdukt.tsx`: Välj märke och modell till en rad i listan eller en egen sak i förrådet. Namnen i en lista jämförs i webbläsaren, och bara märkena som hittas skickas till databasen, eftersom en lista kan innehålla mediciner.
-- `logik/forradTillTur.ts`: att lägga saker i en tur (`turerAttPackaI`, `packraderTillTur`).
+- `komponenter/LaggIPacklista.tsx` och `logik/forradTillTur.ts`: Lägg till i packlista, från de valda sakerna, en enda sak eller ett eget kök. Först vart (`turerAttPackaI`, `givenTur` när bara en tur är möjlig), sedan vad som händer med varje sak, som packning räknar ut och sparar (`useTillPacklistan`, `Packplanrader`, `Packplanfot`).
 - `logik/katalogimport.ts` och `logik/granskning.ts`: läser katalogens CSV-filer, och granskningsnivåerna.
-- `komponenter/Forradstopp.tsx`, `Forradsval.tsx` och `Kategoriringar.tsx`: vikten och sökningen överst, panelen Visa och sortera och ringarna som hoppar i listan.
-- `komponenter/Kategoridel.tsx`, `EgnaKokDel.tsx`, `Sakrader.tsx` och `Sakrad.tsx`: förrådets lista. `Listkort.tsx` och `Listrad.tsx` är kortet och raden de delar, med kolumnerna i `radkolumner`. `logik/forradslista.ts` avgör ringarna, vilka kort som är öppna och filtren i adressen, och `logik/forradsrad.ts` namnet och varianten på raden.
+- `komponenter/Forradstopp.tsx`, `Forradsval.tsx` och `Kategoriringar.tsx`: vikten, sökningen, Lägg till utrustning och Välj till packlista överst, panelen Visa och sortera och ringarna som hoppar i listan.
+- `komponenter/Kategoridel.tsx`, `EgnaKokDel.tsx`, `Sakrader.tsx` och `Sakrad.tsx`: förrådets lista. `Listkort.tsx` och `Listrad.tsx` är kortet och raden de delar, med kolumnerna i `radkolumner`. `logik/forradslista.ts` avgör ringarna, vilka kort som är öppna och filtren i adressen, och `logik/forradsrad.ts` namnet och varianten på raden, och gasen i en patron (`patrontext`).
 - `komponenter/SakPanel.tsx`: panelen för en sak, som andra moduler också visar.

@@ -1,8 +1,9 @@
 import { ListFilter, X } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Angrarad } from '@/components/app/Angrarad'
+import { Kvittorad } from '@/components/app/Kvittorad'
 import { Laddfel } from '@/components/app/Laddfel'
 import { SparatNotis } from '@/components/app/SparatNotis'
 import { Gasbehov } from '@/moduler/packning/komponenter/Gasbehov'
@@ -21,18 +22,19 @@ import { useBockar } from '@/moduler/packning/hookar/useBockar'
 import { alltidMedNyckel, antalAndringar, arBockad, bockfelText, medBockar } from '@/moduler/packning/logik/bockar'
 import { dagsAttPacka, LAGE_PARAM, lagesrad, lasPacklage, packaText, sparaPacklage, valtLage, type Packningslage } from '@/moduler/packning/logik/packlage'
 import { gasIPacklistan, gaslage } from '@/moduler/packning/logik/gaslage'
-import { packadtext } from '@/moduler/packning/logik/radandring'
 import { kanLamnas } from '@/moduler/packning/logik/viktgrans'
 import { privataVikter } from '@/moduler/packning/logik/alltidMed'
 import { UppdateraTurer } from '@/moduler/packning/komponenter/UppdateraTurer'
 import { UppdateratFranForrad } from '@/moduler/packning/komponenter/UppdateratFranForrad'
 import { ViktPanel, type Matlage } from '@/moduler/packning/komponenter/ViktPanel'
 import { tyngst } from '@/moduler/packning/logik/vikt'
+import { packadtext, PACKLISTRUBRIK_ID, radknappId } from '@/moduler/packning/logik/radandring'
 import { RadPanel } from '@/moduler/packning/komponenter/RadPanel'
 import { SparaSomMall } from '@/moduler/packning/komponenter/SparaSomMall'
 import { Bytlista } from '@/moduler/packning/komponenter/Bytlista'
-import { medSaken, nyaRader, nyRadFranVarden } from '@/moduler/packning/logik/behov'
-import { harSak, byteTill, kanByta, skillnadstext, type Bytesval } from '@/moduler/packning/logik/byt'
+import { TaMedSak } from '@/moduler/packning/komponenter/TaMedSak'
+import { medSaken, nyRadFranVarden } from '@/moduler/packning/logik/behov'
+import { harSak, byteTill, kanByta, kanFylla, skillnadstext, type Bytesval } from '@/moduler/packning/logik/byt'
 import { LardomarFran } from '@/moduler/komihag'
 import { listnamn, ValjSak } from '@/moduler/utrustning'
 import { lage as turlage, lokaltDatum, useTur, viktPerDeltagare, kanAndra as rollKanAndra } from '@/moduler/turer'
@@ -77,7 +79,7 @@ import {
   utanBarare,
   viktrader,
 } from '@/moduler/packning/logik/packlista'
-import type { PackradRad } from '@/lib/typer'
+import type { Forradssak, PackradRad } from '@/lib/typer'
 import { arstidFor } from '@/lib/arstid'
 import { lasTur, sparaDel, telefonen } from '@/lib/utanNat'
 import { useDetaljParam } from '@/hooks/useDetaljParam'
@@ -140,6 +142,10 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
   const kanAndra = rollKanAndra(minRoll) && !utanNat
 
   const angraByte = useAngra()
+  /** Vad som hände när saker lades till ur förrådet. */
+  const [kvitto, setKvitto] = useState<string | null>(null)
+  /** Min sak på väg till raden som är öppen (TaMedSak). Den hör till raden och försvinner när raden stängs. */
+  const [tillRaden, setTillRaden] = useState<Forradssak | null>(null)
 
   const { rader } = lista
   const status = useMemo(() => medBockar(lista.status, bockar, hamtad, tur.id, rader, mittId), [lista.status, bockar, hamtad, tur.id, rader, mittId])
@@ -148,6 +154,8 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
   const behov = useDetaljParam('saknas')
   // Saken som är öppen i Planera. Finns den inte kvar, till exempel när någon tog bort den, visas ingen panel.
   const radParam = useDetaljParam('rad')
+  /** Knappen som öppnade raden. */
+  const oppnadFran = useRef<HTMLElement | null>(null)
   // Katalogen för raden som är öppen, med radens id, när man inte har saken i förrådet.
   const valjParam = useDetaljParam('valj')
   // Vikterna, från startvikten i Planera. Öppnas en sak därifrån går bakåtknappen tillbaka till vikterna.
@@ -272,9 +280,23 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
     bytParam(LAGE_PARAM, nytt)
   }
 
+  function oppnaPanel(p: Packpanel) {
+    setKvitto(null)
+    setPanel(p)
+  }
+
   function oppnaRad(r: PackradRad) {
+    const knapp = document.activeElement
+    oppnadFran.current = knapp instanceof HTMLElement && knapp !== document.body ? knapp : null
     setFel(null)
+    setKvitto(null)
     radParam.oppna(r.id)
+  }
+
+  /** Radens paneler avlöser varandra, så fokus går till knappen som öppnade raden, annars till raden eller listans rubrik. */
+  function radfokus(radId: string): HTMLElement | null {
+    if (oppnadFran.current?.isConnected) return oppnadFran.current
+    return document.getElementById(radknappId(radId)) ?? document.getElementById(PACKLISTRUBRIK_ID)
   }
 
   async function byt(rad: PackradRad, { sak, skillnad }: Pick<Bytesval, 'sak' | 'skillnad'>): Promise<boolean> {
@@ -287,11 +309,25 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
     return true
   }
 
+  /** Min sak till raden: ett byte sparas direkt, och på en rad som ingen tar med väljer man först vem och hur många. */
+  async function valjTill(rad: PackradRad, val: Pick<Bytesval, 'sak' | 'skillnad'>): Promise<boolean> {
+    if (!kanFylla(rad, mittId, kanAndra)) return byt(rad, val)
+    setTillRaden(val.sak)
+    return true
+  }
+
   /** Saken som nyss lades i förrådet blir min på raden. */
   async function valjSak(rad: PackradRad, sakId: string): Promise<boolean> {
     const sak = await hamtaSak(sakId)
     forrad.forsokIgen()
-    return sak !== null && (await byt(rad, { sak, skillnad: null }))
+    return sak !== null && (await valjTill(rad, { sak, skillnad: null }))
+  }
+
+  /** Sakerna ligger i listan. Kvittot säger vilka rader de fyllde. */
+  async function tillagt(text: string) {
+    setPanel(null)
+    setKvitto(text)
+    await laddaOm()
   }
 
   function visaBehov() {
@@ -303,7 +339,10 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
   // Min sak i förrådet som den öppna raden kommer från, så att namnet och vikten går att spara där också.
   const minSakId = useKoppling(oppenRad && !utanNat ? oppenRad.id : null)
   const minSak = Array.isArray(forrad.saker) ? (forrad.saker.find((s) => s.id === minSakId) ?? null) : null
-  const valjer = oppenRad !== undefined && valjParam.id === oppenRad.id && !utanNat && kanByta(oppenRad, mittId, kanAndra) && Array.isArray(forrad.saker)
+  if (tillRaden && !oppenRad) setTillRaden(null)
+  const tarMed = utanNat ? null : tillRaden
+  const farValja = oppenRad !== undefined && !utanNat && (kanByta(oppenRad, mittId, kanAndra) || kanFylla(oppenRad, mittId, kanAndra))
+  const valjer = oppenRad !== undefined && !tarMed && valjParam.id === oppenRad.id && farValja && Array.isArray(forrad.saker)
   // Från xl står vikterna bredvid listan och behöver ingen panel.
   const bred = useMinBredd(80)
   const matinfo: { mat: Matlage; reservmat: boolean; utanBarare: readonly PackradRad[] } = { mat: matlage, reservmat: matplan !== null && harReservmat(matplan, dagar), utanBarare: ingenTarMed }
@@ -319,7 +358,7 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
     ...(gasrad ? [{ nyckel: 'gas', namn: 'Gas till köket', ...gasrad, onOppna: () => gas.oppna('1') }] : []),
     ...(behover ? [{ nyckel: 'behov', namn: 'Det gruppen behöver', text: behover, varning: ingenTarMed.length > 0 || dubblett.length > 0, onOppna: visaBehov }] : []),
     ...(rader.length > 0 && mittId && !utanNat
-      ? [{ nyckel: 'packlistor', namn: 'Packlistor', text: kanAndra ? 'Hämta en, eller spara den här' : 'Spara den här till nästa tur', onOppna: () => setPanel({ typ: 'packlistor' }) }]
+      ? [{ nyckel: 'packlistor', namn: 'Packlistor', text: kanAndra ? 'Hämta en, eller spara den här' : 'Spara den här till nästa tur', onOppna: () => oppnaPanel({ typ: 'packlistor' }) }]
       : []),
   ]
   async function listaInlagd() {
@@ -328,8 +367,11 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
   }
   const feltext = fel ?? (bockfel.length > 0 ? bockfelText(bockfel) : null)
 
+  const visaKvitto = kvitto !== null && !feltext && !oppenRad && !panel && !angraByte.text
+
   return (
-    <div className="space-y-4 sm:space-y-5">
+    // Kvittot står kvar längst ner, så det sista i listan behöver luft för att synas.
+    <div className={cn('space-y-4 sm:space-y-5', visaKvitto && 'pb-20')}>
       {kanPacka && (
         // I Packa står valet kvar under turens flikar i mobil när man skrollar, så att man alltid ser hur mycket som är kvar.
         <div className={cn('space-y-1.5', lage === 'packa' && 'max-sm:sticky max-sm:top-12 max-sm:z-10 max-sm:-mx-4 max-sm:-mt-2 max-sm:mb-2 max-sm:bg-background max-sm:px-4 max-sm:py-2')}>
@@ -404,7 +446,7 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
           onVisaBehov={visaBehov}
           onVisaVikt={() => viktParam.oppna('1')}
           onSattGrans={sattGrans}
-          onOppna={setPanel}
+          onOppna={oppnaPanel}
         />
       )}
 
@@ -427,6 +469,8 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
       )}
 
       {angraByte.text && !feltext && !oppenRad && <Angrarad text={angraByte.text} sekunder={angraByte.sekunder} onAngra={angraByte.angra} />}
+
+      {visaKvitto && <Kvittorad text={kvitto} onStang={() => setKvitto(null)} />}
 
       {behov.id && (
         <Gruppbehov
@@ -483,6 +527,7 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
           underkategori={oppenRad.underkategori}
           forrad={forrad.saker}
           onVald={(sakId) => valjSak(oppenRad, sakId)}
+          aterfokus={() => radfokus(oppenRad.id)}
           onStang={() => {
             setFel(null)
             valjParam.stang()
@@ -490,9 +535,25 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
         />
       )}
 
-      {oppenRad && !valjer && (
+      {oppenRad && tarMed && mittId && (
+        <TaMedSak
+          sak={tarMed}
+          rad={oppenRad}
+          tur={{ turId: tur.id, deltagareId: mittId, namn: tur.namn }}
+          aterfokus={() => radfokus(oppenRad.id)}
+          onKlar={(text) => {
+            radParam.stang()
+            void tillagt(text)
+          }}
+          onAnnan={() => setTillRaden(null)}
+          onStang={radParam.stang}
+        />
+      )}
+
+      {oppenRad && !valjer && !tarMed && (
         <RadPanel
           rad={oppenRad}
+          aterfokus={() => radfokus(oppenRad.id)}
           min={mittId ? statusMap.get(statusnyckel(oppenRad.id, mittId)) : undefined}
           mittId={mittId}
           deltagare={deltagare}
@@ -516,15 +577,15 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
             setTurfraga(await hamtaTurfraga(minSak))
           }}
           byt={
-            mittId && !utanNat && kanByta(oppenRad, mittId, kanAndra) && !behoverInte(oppenRad, statusMap, mittId) ? (
+            mittId && farValja && !behoverInte(oppenRad, statusMap, mittId) ? (
               <Bytlista
                 rad={oppenRad}
                 min={statusMap.get(statusnyckel(oppenRad.id, mittId))}
                 saker={forrad.saker}
-                start={personvikter.find((p) => p.jag)?.vikt ?? null}
+                start={kanFylla(oppenRad, mittId, kanAndra) ? null : (personvikter.find((p) => p.jag)?.vikt ?? null)}
                 sparar={sparar}
                 onForsokIgen={forrad.forsokIgen}
-                onByt={(val) => void byt(oppenRad, val)}
+                onByt={(val) => void valjTill(oppenRad, val)}
                 onKatalog={() => valjParam.oppna(oppenRad.id)}
               />
             ) : null
@@ -567,14 +628,7 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
           iListan={Array.isArray(forrad.saker) ? iPacklistan(forrad.saker, rader, status.filter((s) => s.deltagare_id === mittId)) : undefined}
           onForsokIgen={forrad.forsokIgen}
           onStang={() => setPanel(null)}
-          onLaggTill={async (saker, bars) => {
-            const svar = await laggTillNyaRader(nyaRader(saker, tur.id, bars, mittId))
-            if (svar === 'fel') return false
-            if (svar === 'utan-modell') setFel(UTAN_MODELL)
-            setPanel(null)
-            await laddaOm()
-            return true
-          }}
+          mal={{ tur: { turId: tur.id, deltagareId: mittId, namn: tur.namn }, onKlar: (text) => void tillagt(text) }}
           onNySak={async (varden, bars, spara) => {
             const nya = nyRadFranVarden(varden, tur.id, bars, mittId)
             const svar = await laggTillNyaRader(nya)

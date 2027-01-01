@@ -1,7 +1,5 @@
 // Att lägga saker ur förrådet direkt i en turs packlista. Rena funktioner utan databas.
-import { nyaRader, type Bars, type Mallvem } from '@/moduler/packning'
 import { datumIntervall, lage } from '@/moduler/turer'
-import type { Forradssak } from '@/lib/typer'
 
 /** En tur man är med i, från ens rad i deltagare. */
 export interface MinTur {
@@ -38,11 +36,8 @@ export function turdatum(t: Pick<MinTur, 'avresa' | 'hemkomst' | 'dagar'>, idag:
   return lage(t, idag) === 'tidigare' ? `Tidigare, ${datum.charAt(0).toLowerCase()}${datum.slice(1)}` : datum
 }
 
-/**
- * Sakerna som rader i turens packlista. Jag och Gemensam bärs av en själv. Med Alla har var sin är raden behovet och
- * saken ens egen modell.
- */
-export function packraderTillTur(saker: readonly Forradssak[], tur: Pick<MinTur, 'turId' | 'deltagareId'>, vem: Mallvem) {
-  const bars: Bars = vem === 'alla' ? { som: 'alla' } : { som: vem, id: tur.deltagareId }
-  return nyaRader(saker, tur.turId, bars, tur.deltagareId)
+/** Turen som är given när man lägger saker i en packlista: den enda som inte har varit. Annars väljer man själv. */
+export function givenTur(turer: readonly MinTur[], idag: string): MinTur | null {
+  const kommande = turer.filter((t) => lage(t, idag) !== 'tidigare')
+  return kommande.length === 1 ? kommande[0] : null
 }
