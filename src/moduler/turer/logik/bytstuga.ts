@@ -3,6 +3,7 @@
 import { arPlanerad, kmFran, MAX_KM, MAX_NOTERING, MAX_TEXT, stannarKvar, type Etappdag } from '@/moduler/turer/logik/etapper'
 import { avstandKm, kmForLinje, type Dagslinje, type Punkt } from '@/moduler/turer/logik/karta'
 import { avstandFran, platsMedNamn, platsVid, vagMellan, type Nat, type Natplats, type Vag } from '@/moduler/turer/logik/lednat'
+import { farUtanLed } from '@/moduler/turer/logik/utanledfakta'
 import type { Etapp, Tur } from '@/lib/typer'
 
 /** Så långt går man högst på en dag när man letar efter en annan stuga. */
@@ -78,7 +79,7 @@ export function bytesval(nat: Nat, dagar: readonly Etappdag[], linjer: readonly 
       if (led && led.langd < 1) return []
       const utanLed = !led || led.langd > MAX_DAG_KM
       const rakt = avstandKm(fran.punkt, plats.punkt)
-      if (utanLed && (plats.sort !== 'stuga' || rakt < 1 || rakt > MAX_UTAN_LED_KM)) return []
+      if (utanLed && (plats.sort !== 'stuga' || rakt < 1 || rakt > MAX_UTAN_LED_KM || !farUtanLed(fran.ort, plats.ort))) return []
       const vag: Vag = utanLed ? { linje: [fran.punkt, plats.punkt], km: [0, rakt], langd: rakt, profil: null, leder: [], hinder: [], texter: [] } : led
       const id = plats.punkt.join()
       const mark = utanLed ? { utanLed } : {}

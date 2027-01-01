@@ -53,7 +53,7 @@ Jämfört 2026-12-28: Kungsleden mot STF och Padjelantaleden mot Länsstyrelsen 
 
 ## Byta stuga och vända turen
 
-I etappvyn byter man stugan där en dag slutar (`src/moduler/turer/logik/bytstuga.ts`). Då läggs alla leder i rutorna runt dagen ihop till ett nät (`lednat.ts`), och vägen är den kortaste längs markerade leder, också när den byter led på vägen. Så går det att gå via Kutjaure i stället för Kisuris på Padjelantaleden.
+I etappvyn byter man stugan där en dag slutar (`src/moduler/turer/logik/bytstuga.ts`). Då läggs alla leder i rutorna runt dagen ihop till ett nät (`lednat.ts`), och vägen är den kortaste längs markerade leder, också när den byter led på vägen. Så går det att gå via Kutjaure i stället för Kisuris på Padjelantaleden. En lös ände som slutar inom 300 meter från en annan led kopplas till den, också mitt emellan två punkter, och en stuga fäster hellre vid en riktig led än vid en lös slinga kortare än 2 km.
 
 - Ligger båda platserna på en led som turen följer går vägen längs den, så att båtar och texter ur `ledfakta.ts` följer med.
 - Bitar som går minst 300 m över vatten är båtar och räknas aldrig som väg. De hittas i höjdmodellen.

@@ -4,7 +4,7 @@ import { Ikon } from '@/components/ikoner/Ikon'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Bricka } from '@/components/ui/bricka'
 import { Button } from '@/components/ui/button'
-import { textknappStil } from '@/components/ui/knappStil'
+import { textknappStil, textlankStil } from '@/components/ui/knappStil'
 import { SokFalt } from '@/components/ui/sokfalt'
 import type { BytStuga } from '@/moduler/turer/hookar/useBytStuga'
 import { TAL } from '@/moduler/turer/komponenter/etappstil'
@@ -20,6 +20,7 @@ import { utanBokning } from '@/moduler/turer/logik/ledfakta'
 import { hojdText } from '@/moduler/turer/logik/ledhojd'
 import type { Vag } from '@/moduler/turer/logik/lednat'
 import { stangdStuga } from '@/moduler/turer/logik/stugtider'
+import { utanLedFakta, type UtanLedFakta } from '@/moduler/turer/logik/utanledfakta'
 import { datumText } from '@/lib/datum'
 import type { Tur } from '@/lib/typer'
 import { cn } from '@/lib/utils'
@@ -92,7 +93,7 @@ export function BytStugaPanel({
             <ul aria-label="Stugor i närheten" className="border-b border-border">
               {byt.synliga.map((v) => (
                 <li key={v.id} className="border-t border-border">
-                  <Stugrad val={v} onVald={() => byt.valj(v)} />
+                  <Stugrad val={v} fran={byt.val?.fran.ort ?? null} onVald={() => byt.valj(v)} />
                 </li>
               ))}
             </ul>
@@ -126,7 +127,19 @@ export function BytStugaPanel({
   )
 }
 
-function Stugrad({ val, onVald }: { val: Stugval; onVald: () => void }) {
+/** Det vi vet om vägen när leden saknas, med källan. */
+function Faktatext({ fakta, className }: { fakta: UtanLedFakta; className?: string }) {
+  return (
+    <div className={className}>
+      <p className="text-pretty">{fakta.text}</p>
+      <a href={fakta.lasMer} target="_blank" rel="noopener noreferrer" className={textlankStil}>
+        Läs mer hos Naturkartan
+      </a>
+    </div>
+  )
+}
+
+function Stugrad({ val, fran, onVald }: { val: Stugval; fran: string | null; onVald: () => void }) {
   const { plats, vag, nasta } = val
   return (
     <button
@@ -140,7 +153,7 @@ function Stugrad({ val, onVald }: { val: Stugval; onVald: () => void }) {
       <span className="min-w-0 flex-1">
         <span className="block font-semibold break-words">{plats.ort}</span>
         <span className="block text-sm text-muted-foreground">
-          {val.utanLed && 'Ingen led dit'}
+          {val.utanLed && (utanLedFakta(fran, plats.ort)?.led ? 'Leden saknas på vår karta' : 'Ingen led dit')}
           {vag.profil && `${hojdText(vag.profil.upp)} upp`}
           {nasta !== undefined && `${vag.profil || val.utanLed ? '. ' : ''}${nasta ? `Nästa dag ${avrundad(nasta)}` : 'Ingen led till nästa stopp'}`}
         </span>
@@ -188,6 +201,8 @@ function Forslaget({
   const [fel, setFel] = useState<string | null>(null)
   const { plats, vag } = val
   const rakt = val.utanLed ? null : omvag(vag)
+  const fakta = utanLedFakta(fran, plats.ort)
+  const nastaFakta = val.nasta === null || (val.nasta && omvag(val.nasta) !== null) ? utanLedFakta(plats.ort, nasta?.etapp?.till) : null
   const stangt = dag.etapp && dag.etapp.boende !== 'ingen' ? stangdStuga(tur.avresa, { ...dag, etapp: { ...dag.etapp, till: plats.ort, natt: plats.namn, boende: 'stuga' } }) : null
   async function spara(sparas: Promise<string | null>) {
     setSparar(true)
@@ -209,20 +224,26 @@ function Forslaget({
       </h2>
       <p className="mt-0.5 text-muted-foreground">från {fran}</p>
       <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <p className={cn(TAL, 'text-4xl lg:text-5xl')}>{avrundad(vag)}</p>
-        {val.utanLed && <p className="text-muted-foreground">fågelvägen</p>}
+        {val.utanLed ? <p className="text-muted-foreground">Ungefär {Math.round(vag.langd)} km fågelvägen</p> : <p className={cn(TAL, 'text-4xl lg:text-5xl')}>{avrundad(vag)}</p>}
         {vag.profil && <Hojdmeter profil={vag.profil} />}
       </div>
       {val.utanLed && (
-        <p className="mt-4 flex gap-2.5 rounded-ruta bg-accent-soft px-4 py-3 text-pretty">
+        <div className="mt-4 flex gap-2.5 rounded-ruta bg-accent-soft px-4 py-3 text-pretty">
           <Ledtriangel className="mt-0.5" />
-          <span>
-            <span className="font-semibold">Vi hittar ingen markerad led mellan {fran} och {plats.ort} som går på en dag.</span> Rita er egen väg på kartan, och kolla terräng, vattendrag och väder själva.
-          </span>
-        </p>
+          <div className="space-y-1.5">
+            <p>
+              <span className="font-semibold">
+                {fakta?.led ? `Det finns en led mellan ${fran} och ${plats.ort}, men den saknas på vår karta.` : `Vi hittar ingen markerad led mellan ${fran} och ${plats.ort} som går på en dag.`}
+              </span>{' '}
+              Rita er egen väg på kartan, och kolla terräng, vattendrag och väder själva.
+            </p>
+            {fakta && <Faktatext fakta={fakta} />}
+          </div>
+        </div>
       )}
       {rakt !== null && <p className="mt-2 text-pretty text-muted-foreground">Leden går en omväg. Fågelvägen är det {avrundad({ langd: rakt })}, men där går ingen markerad led på vår karta.</p>}
-      {vag.langd > LANG_DAG_KM && (
+      {rakt !== null && fakta && <Faktatext fakta={fakta} className="mt-2" />}
+      {!val.utanLed && vag.langd > LANG_DAG_KM && (
         <p className="mt-2">
           <Bricka ton="rost">Lång dag</Bricka>
         </p>
@@ -253,6 +274,7 @@ function Forslaget({
                 : `Vi hittar ingen led från ${plats.ort} till nästa stopp, så dag ${nasta.dag} får ni planera om.`}
           </p>
         )}
+        {nastaFakta && <Faktatext fakta={nastaFakta} />}
         {nasta && val.nasta && val.nasta.langd > LANG_DAG_KM && <p>{delbar?.dag === nasta.dag ? 'Det blir en lång dag, men den går att dela upp.' : 'Det blir en lång dag. Byt var den slutar också, om ni vill.'}</p>}
         {stangt && (
           <p className="font-semibold text-accent-strong">
