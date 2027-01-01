@@ -96,6 +96,27 @@ function skillnader(sak: Turuppgift, i: SakITur): string[] {
   return ut
 }
 
+/** Frågan om mina turer: sakerna som har ändrats, var och en med turerna där något skiljer. */
+export type Turfraga = { sak: Pick<Forradssak, 'id' | 'namn'>; turer: TurAttUppdatera[] }[]
+
+/** Turerna i frågan, var och en en gång. Gäller frågan flera saker står sakens namn före det som ändras: "Kåsa: får vikten 90 g". */
+export function samlaTurer(fraga: Turfraga): TurAttUppdatera[] {
+  const turer = new Map<string, TurAttUppdatera>()
+  for (const { sak, turer: sakens } of fraga)
+    for (const { tur, andringar } of sakens) {
+      const nya = andringar.map((a) => (fraga.length > 1 ? `${sak.namn}: ${a}` : a.charAt(0).toUpperCase() + a.slice(1)))
+      turer.set(tur.id, { tur, andringar: [...(turer.get(tur.id)?.andringar ?? []), ...nya] })
+    }
+  return [...turer.values()].sort((a, b) => iOrdning(a.tur, b.tur))
+}
+
+/** Kvittot: "Nallo är uppdaterad i 2 turer." eller "3 saker är uppdaterade i 1 tur.", bara det som ligger i de valda turerna. */
+export function uppdateradText(fraga: Turfraga, valda: ReadonlySet<string>): string {
+  const saker = fraga.filter((f) => f.turer.some((t) => valda.has(t.tur.id)))
+  const i = valda.size === 1 ? '1 tur' : `${valda.size} turer`
+  return saker.length === 1 ? `${saker[0].sak.namn} är uppdaterad i ${i}.` : `${saker.length} saker är uppdaterade i ${i}.`
+}
+
 export interface TurAttUppdatera {
   tur: Turuppgifter
   andringar: string[]

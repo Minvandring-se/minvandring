@@ -391,14 +391,3 @@ describe('kategoriringar', () => {
     expect(kategoriringar([kniv]).map((r) => r.nyckel)).toEqual(['verktyg'])
   })
 })
-
-describe('Vikter som saknas', () => {
-  it('visar bara saker utan vikt, sparas i adressen och tas bort med Visa hela förrådet', () => {
-    const val = { ...FORVALDA_VAL, utanVikt: true }
-    expect(namn(filtrera(alla, val))).toEqual(['Kniv', 'Karta'])
-    expect(adressFranVal(val)).toEqual({ vikt: 'saknas' })
-    expect(valFranAdress(new URLSearchParams('vikt=saknas'))).toEqual(val)
-    expect(harFilter(val)).toBe(true)
-    expect(utanFilter(val)).toEqual(FORVALDA_VAL)
-  })
-})

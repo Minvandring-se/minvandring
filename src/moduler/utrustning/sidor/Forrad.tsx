@@ -18,6 +18,7 @@ import { LaggIPacklista, type Tillagda } from '@/moduler/utrustning/komponenter/
 import { ProduktSok } from '@/moduler/utrustning/komponenter/ProduktSok'
 import { LISTANS_SLUT } from '@/moduler/utrustning/komponenter/kategorihuvud'
 import { Forradstopp } from '@/moduler/utrustning/komponenter/Forradstopp'
+import { FyllIVikter } from '@/moduler/utrustning/komponenter/FyllIVikter'
 import { Forradsval } from '@/moduler/utrustning/komponenter/Forradsval'
 import { Kategoriringar } from '@/moduler/utrustning/komponenter/Kategoriringar'
 import { SakPanel } from '@/moduler/utrustning/komponenter/SakPanel'
@@ -80,6 +81,7 @@ import { kanVaraIKatalogen } from '@/moduler/utrustning/logik/produktmatch'
 import { BytTillProdukt } from '@/moduler/utrustning/komponenter/BytTillProdukt'
 import { KokPanel, KokVy, SakensKok } from '@/moduler/utrustning/komponenter/EgnaKok'
 import { egenskapsfalt } from '@/moduler/utrustning/logik/egenProdukt'
+import { sparadeText } from '@/moduler/utrustning/logik/fyllIVikter'
 import { granskning } from '@/moduler/utrustning/logik/granskning'
 import { felrapportLank } from '@/lib/kontakt'
 import { Angrarad } from '@/components/app/Angrarad'
@@ -96,13 +98,15 @@ import { utrustningsbild } from '@/lib/kategoribilder'
 
 /**
  * Vad som är öppet: sökningen i katalogen (dialogen Lägg till utrustning), formuläret för en egen sak,
- * formuläret för en sak som ändras, viktöversikten eller valet av packlista för de markerade sakerna, en enda sak eller ett kök.
+ * formuläret för en sak som ändras, viktöversikten, Fyll i vikter eller valet av packlista för de markerade sakerna, en enda sak eller ett kök.
  */
 type Oppet =
   | { sok: true; kategori?: KategoriNyckel; underkategori?: UnderkategoriNyckel; lista?: boolean }
   | { ny: Forval }
   | { sakId: string; falt?: 'vikt' }
   | { oversikt: true }
+  /** Fyll i vikter: alla saker utan säker vikt. */
+  | { vikter: true }
   | { packlista: 'valda' | { sakId: string } | { kokId: string } }
   /** Välj märke och modell till en egen sak. */
   | { koppla: string }
@@ -166,7 +170,15 @@ export function Forrad() {
   async function fragaOmTurer(sakId: string) {
     const fore = saker?.find((s) => s.id === sakId)
     setUppdaterad(null)
-    if (fore) setTurfraga(await hamtaTurfraga(fore))
+    if (fore) setTurfraga(await hamtaTurfraga([fore]))
+  }
+
+  /** Efter Fyll i vikter: kvittot, och en enda fråga om turerna för alla sakerna. */
+  async function vikterSparade(fore: Forradssak[]) {
+    setOppet(null)
+    hamtaOm()
+    setUppdaterad(sparadeText(fore.length))
+    setTurfraga(await hamtaTurfraga(fore))
   }
 
   function klar() {
@@ -301,8 +313,11 @@ export function Forrad() {
             saker={alla}
             sok={val.sok}
             onSok={setSok}
-            baraUtanVikt={!!val.utanVikt}
-            onUtanVikt={() => setVal(val.utanVikt ? utanFilter(val) : { ...utanFilter(val), utanVikt: true })}
+            onFyllIVikter={() => {
+              setUppdaterad(null)
+              setIPacklista(null)
+              setOppet({ vikter: true })
+            }}
             onLaggTill={() => oppnaSok()}
             minimera={
               heltForrad && delar.length > 1 ? (
@@ -400,6 +415,8 @@ export function Forrad() {
           />
         </Panel>
       )}
+
+      {oppet !== null && 'vikter' in oppet && <FyllIVikter saker={alla} onSparat={(fore) => void vikterSparade(fore)} onStang={() => setOppet(null)} />}
 
       {oppet !== null && 'oversikt' in oppet && (
         <Panel etikett="Viktöversikt" rubrik={<h2 className="text-2xl">Viktöversikt</h2>} onStang={() => setOppet(null)}>
@@ -508,7 +525,7 @@ export function Forrad() {
             <Innehall>
               <TomtLage
                 kompakt
-                text={val.utanVikt ? 'Alla saker har en vikt.' : val.underkategori && !val.sok.trim() ? 'Inga saker i den här underkategorin.' : 'Inga saker i förrådet matchar.'}
+                text={val.underkategori && !val.sok.trim() ? 'Inga saker i den här underkategorin.' : 'Inga saker i förrådet matchar.'}
                 knapp={
                   <Button variant="outline" onClick={() => setVal(utanFilter(val))}>
                     Visa hela förrådet
@@ -581,7 +598,7 @@ export function Forrad() {
           onUppdateraTurer={() => {
             detalj.stang()
             setUppdaterad(null)
-            setTurfraga({ sak: visad, turer: turerAttUppdatera(visad, sakernasTurer) })
+            setTurfraga([{ sak: visad, turer: turerAttUppdatera(visad, sakernasTurer) }])
           }}
           onAndrad={hamtaOm}
           onViktAndrad={() => {
@@ -688,7 +705,7 @@ function useHamtaForradet(omgang: number, setSaker: (s: Forradssak[]) => void, s
   useEffect(() => {
     supabase
       ?.from('forradssaker')
-      .select('id, produkt_id, namn, kategori, underkategori, antal, vikt_g, typ, notering, skapad, storlek, egenskaper, produkter(id, marke, modell, packvikt_g, kontrollerad, granskad, kalla_typ, version, underkategori, minvikt_g, kalla, egenskaper)')
+      .select('id, produkt_id, namn, kategori, underkategori, antal, vikt_g, vagd_g, typ, notering, skapad, storlek, egenskaper, produkter(id, marke, modell, packvikt_g, kontrollerad, granskad, kalla_typ, version, underkategori, minvikt_g, kalla, egenskaper)')
       .then(({ data, error }) => {
         setLaddfel(!!error)
         if (!error) setSaker((data as unknown as Forradssak[] | null) ?? [])
@@ -720,8 +737,8 @@ function Filterrad({ val, onVal, saker, visas }: { val: Listval; onVal: (val: Li
         <p role="status" className="text-sm text-muted-foreground">
           Visar {visas} av {saker.length} saker.
         </p>
-        {/* Filtren tas bort med Rensa allt, och Vikter saknas med Visa alla saker ovanför. */}
-        {aktiva.length === 0 && !val.utanVikt && (
+        {/* Filtren tas bort med Rensa allt. */}
+        {aktiva.length === 0 && (
           <button type="button" onClick={() => onVal(utanFilter(val))} className={cn(textlankStil, 'text-sm')}>
             Visa hela förrådet
           </button>

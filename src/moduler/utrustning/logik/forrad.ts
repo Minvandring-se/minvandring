@@ -644,10 +644,12 @@ export function valdaSummor(saker: readonly Forradssak[], valda: ReadonlySet<str
 
 /**
  * Vikten för en sak i förrådet: saknas (ingen vikt), uppskattad (katalogens vikt som inte är granskad mot
- * tillverkaren, till exempel en butiks vikt) eller känd (granskad katalogvikt, eller en vikt man har skrivit själv).
+ * tillverkaren, till exempel en butiks vikt) eller känd (granskad katalogvikt, eller en vikt man har skrivit själv eller
+ * vägt, också när den är samma som katalogens).
  */
 export function viktstatus(sak: Forradssak): 'saknas' | 'uppskattad' | 'kand' {
   if (sak.vikt_g === null) return 'saknas'
+  if (sak.vagd_g === sak.vikt_g) return 'kand'
   if (sak.produkter && !viktjamforelse(sak).egen && granskning(sak.produkter).niva === 'ingen') return 'uppskattad'
   return 'kand'
 }

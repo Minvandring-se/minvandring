@@ -179,6 +179,8 @@ describe('förrådets uppgifter i packlistan', () => {
     expect(uppskattadVikt(rad({ vikt_g: 530, produkter: { ...regnjacka, kalla_typ: 'tillverkare', granskad: '2026-11-01' } }))).toBe(false)
     expect(uppskattadVikt(rad({ vikt_g: 530, alla: true, egen_namn: 'Min jacka', produkter: regnjacka }))).toBe(false)
     expect(uppskattadVikt(rad({ vikt_g: 530 }))).toBe(false)
+    expect(uppskattadVikt(rad({ vikt_g: 530, produkter: regnjacka, sak: { vagd_g: 530 } }))).toBe(false)
+    expect(uppskattadVikt(rad({ vikt_g: 530, produkter: regnjacka, sak: { vagd_g: 500 } }))).toBe(true)
   })
 
   it('ett klädesplagg visas utan M sist, med kön och storlek för sig', () => {
