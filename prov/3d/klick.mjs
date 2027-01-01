@@ -216,6 +216,15 @@ const PROV = {
     await s.karta.locator('.karta3d-skylt.sokt').waitFor()
     return s
   },
+  async 'Kvikkjokk till Ammarnäs i mobilen'() {
+    const s = await oppna(MOBIL, { led: 'Kungsleden', fran: 'Kvikkjokk', till: 'Ammarnäs', dagar: '8' })
+    await s.klar()
+    await vanta(1500)
+    assert.ok((await s.detaljer()) > 0.02, 'kartan är tom')
+    await s.sok('pielj', 'Pieljekaisestugan')
+    await s.karta.getByText(/fyra bäddar/).waitFor()
+    return s
+  },
   async 'Ammarnäs till Hemavan på datorn'() {
     const s = await oppna(DATOR, { led: 'Kungsleden', fran: 'Ammarnäs', till: 'Hemavan', dagar: '5' })
     await s.klar()

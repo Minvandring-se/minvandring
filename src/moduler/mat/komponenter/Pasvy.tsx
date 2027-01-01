@@ -232,7 +232,7 @@ function Pasfot({ pase, skafferi, laddaOm }: { pase: Matprodukt; skafferi: Skaff
             Lägg i skafferiet
           </Button>
         )}
-        <JamforKnapp sak={paseTillSak(pase)} />
+        <JamforKnapp vy="pase" sak={paseTillSak(pase)} />
         <FavoritKnapp medText favorit={favorit} namn={pasnamn(pase)} disabled={sparar || !egna} onVaxla={() => gor(() => sattFavorit(pase.id, !favorit))} />
       </div>
     </div>

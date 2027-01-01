@@ -550,7 +550,7 @@ function Produktpanel({
             <Plus className="size-4" aria-hidden />
             Lägg i Mitt förråd
           </Button>
-          <JamforKnapp sak={produktTillSak(vald)} />
+          <JamforKnapp vy="produkt" rad={modell.nyckel} sak={produktTillSak(vald)} />
           <Button variant="outline" disabled>
             Lägg på önskelistan
             <KommerSnartEtikett />

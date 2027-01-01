@@ -1032,7 +1032,7 @@ function Sakvy({
             <Pencil className="size-4" aria-hidden />
             Ändra
           </Button>
-          {jamforsak(sak) && <JamforKnapp sak={jamforsak(sak)!} />}
+          {jamforsak(sak) && <JamforKnapp vy="sak" sak={jamforsak(sak)!} />}
         </div>
       }
     >

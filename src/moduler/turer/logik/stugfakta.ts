@@ -18,6 +18,8 @@ const STF = 'https://www.svenskaturistforeningen.se/'
 const stf = (slut: string) => ({ namn: 'STF', adress: `${STF}${slut}` })
 const blt = (slut: string) => ({ namn: 'Badjelánnda Laponia Turism', adress: `https://padjelanta.com/stugor/${slut}/` })
 const ut = (slut: string) => ({ namn: 'ut.no', adress: `https://ut.no/hytte/${slut}` })
+const natur = (slut: string) => ({ namn: 'Naturkartan', adress: `https://www.naturkartan.se/sv/${slut}` })
+const LAST = 'Den är låst, och nyckeln bokar och betalar man i förväg.'
 const BLT = 'med butik. En stuga är öppen hela året. Den går inte att boka i förväg.'
 
 export const STUGFAKTA: readonly Stugfakta[] = [
@@ -88,6 +90,16 @@ export const STUGFAKTA: readonly Stugfakta[] = [
   { stuga: 'Vålåstug', text: 'STF:s stuga med 44 bäddar och en stor butik, men ingen bastu. Hund får följa med till vissa rum. Kort eller kontanter.', lank: stf('boende/stf-valastugan-fjallstuga/') },
   { stuga: 'Nedalshytta', text: 'Norsk stuga som Trondhjems Turistforening har. På sommaren och i påsken är den bemannad och serverar mat, annars sköter man sig själv. Det finns ett hundrum.', lank: ut('10679/nedalshytta') },
   { stuga: 'Storerikvollen', text: 'Norsk stuga som Trondhjems Turistforening har, med 65 bäddar. På sommaren och i påsken är den bemannad, med middag och frukost. Annars behöver ni DNT:s nyckel. Det finns ett hundrum.', lank: ut('10683/storerikvollen') },
+  // Kungsleden mellan Kvikkjokk och Ammarnäs, och Vindelvaggileden. Kontrollerat 2027-01-02.
+  { stuga: 'Vuonatjviken', text: 'Stugby med 49 bäddar och bastu. Härifrån går båten över Riebnes, som man måste åka. Hör av dig till stugbyn i förväg om båten.', lank: { namn: 'Fjelds of Sweden', adress: 'https://fjeldsofsweden.com/facility/Vuonatjviken' } },
+  { stuga: 'Pieljekaise', text: 'Länsstyrelsens stuga. Ett rum med bord, kamin och kök är alltid öppet. Rummet med fyra bäddar är låst, och nyckeln hyr man i affären i Jäkkvik eller i Adolfström. Vatten finns i en källa bredvid.', lank: natur('norrbottenslan/raststuga-pieljekajse') },
+  { stuga: 'Adolfström', text: '50 bäddar i tio stugor, bastu, dusch och kafé. Boka i förväg.', lank: { namn: 'Adolfström', adress: 'https://en.adolfstrom.com/boka-stuga-i-adolfstrom-handelsbod' } },
+  { stuga: 'Rävfallsstugan', text: 'Länsstyrelsens stuga med 12 bäddar och vedeldad bastu. Den är låst, och nyckeln bokar och betalar man i förväg. Köket har två bäddar och är alltid öppet. Hund får följa med.', lank: natur('vasterbotten/ravfallsstugan-vindelfjallen') },
+  { stuga: 'Vitnjul östra', text: `Länsstyrelsens stuga med 6 bäddar. ${LAST} Farstun har två britsar och kamin och är alltid öppen. Hund får följa med.`, lank: natur('vasterbottens-lan/ostra-vitnjulstugan') },
+  { stuga: 'Vitnjul västra', text: 'Länsstyrelsens stuga med 6 bäddar och vedspis. Rummet med fyra av dem är olåst och går inte att boka. Hund får följa med.', lank: natur('vasterbotten/vastra-vitnjulstugan') },
+  { stuga: 'Mankefors', text: `Länsstyrelsens stuga med 6 bäddar. ${LAST} Farstun har två britsar och kamin och är alltid öppen. Hund får följa med.`, lank: natur('vasterbotten/mankeforsstugan') },
+  { stuga: 'Dalavardo', text: `Länsstyrelsens stuga med 4 bäddar. ${LAST} Övervåningen har madrasser på golvet och är alltid öppen. Hund får följa med.`, lank: natur('vasterbotten/dalavardostugan') },
+  { stuga: 'Skidbäcksstugan', text: 'Länsstyrelsens stuga med två rum och vedspis. Den är olåst och går inte att boka. Hund får följa med.', lank: natur('vasterbottens-lan/skidbacksstugan') },
 ]
 
 const dag = (iso: string) => `${Number(iso.slice(8))} ${MANADER[Number(iso.slice(5, 7)) - 1]}`
