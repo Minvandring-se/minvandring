@@ -2,15 +2,16 @@ import type { IkonNamn } from '@/components/ikoner/Ikon'
 import { ikonDom } from '@/components/ikoner/ikonDom'
 import type { Paket3D } from '@/moduler/turer/hookar/hamta3d'
 import { STUGA, TALT } from '@/moduler/turer/komponenter/karta3dModeller'
-import { HIMMEL, LED, MARK, MODELL } from '@/moduler/turer/komponenter/karta3dSkuggare'
-import { OMLAND_RUTOR, type Omrade3D, type Passerar3D, type Stalle3D, type Terrang3D } from '@/moduler/turer/logik/kart3d'
+import { HIMMEL, LED, MARK, MODELL, VATTEN } from '@/moduler/turer/komponenter/karta3dSkuggare'
+import type { Passerar3D, Stalle3D } from '@/moduler/turer/logik/kart3d'
+import { mattKm, type Omrade3D } from '@/moduler/turer/logik/rutor3d'
+import { HOJNING } from '@/moduler/turer/logik/terrang3d'
+import { vattennamn } from '@/moduler/turer/logik/vattendrag3d'
 import type { Dagslinje, Punkt } from '@/moduler/turer/logik/karta'
 
 // Kartan i Visa i 3D, ritad direkt i WebGL 2 utan bibliotek. Måtten är km, med x mot öster, y uppåt och z mot söder, och
 // mitten av området i origo. Den ritas bara om när något har ändrats, så att telefonen vilar när man bara tittar.
 
-/** Så många gånger högre än i verkligheten är bergen. Annars ser fjället platt ut från håll. */
-export const HOJNING = 1.5
 /** Kamerans synfält uppifrån och ner, i radianer. */
 const SYNFALT = 0.62
 const NARMAST_KM = 1.8
@@ -28,6 +29,15 @@ const FLYGTID_MS = 1300
 const MS_PER_KM = 1100
 /** Leden ligger strax ovanför marken, i km. */
 const OVANFOR = 0.025
+/** Vattendragen efter storlek: bredden i bildpunkter, och hur långt bort de syns, räknat i kamerans avstånd. */
+const VATTENDRAG = { 3: { bredd: 3, racker: 4 }, 2: { bredd: 2.2, racker: 2.2 }, 1: { bredd: 1.5, racker: 1.5 } } as const
+/** Kameran måste vara närmare än så för att visa de minsta bäckarna, och namnen på älvar och bäckar. */
+const BACK_KM = 50
+const VATTENNAMN_KM = 32
+/** På långa turer, där kartan är grövre, syns de minsta bäckarna bara så här nära turen. */
+const BACK_VID_TUREN_KM = 12
+/** På satellitbilden är sjöarna mörka, och då behöver bäckarna vara ljusa. */
+const VATTEN_PA_SATELLIT: Trippel = [0.56, 0.8, 0.9]
 
 type Trippel = [number, number, number]
 type Kamera = { x: number; y: number; z: number; vrid: number; lut: number; av: number; dx: number; dy: number }
@@ -50,8 +60,8 @@ const FARGER = {
 
 interface Skylt {
   el: HTMLElement
-  /** topp, sjo och passerar är bara namn, och forslag är numret på en väg. */
-  sort: Stalle3D['sort'] | 'topp' | 'sjo' | 'passerar' | 'forslag'
+  /** topp, sjo, vatten och passerar är bara namn, och forslag är numret på en väg. */
+  sort: Stalle3D['sort'] | 'topp' | 'sjo' | 'vatten' | 'passerar' | 'forslag'
   x: number
   y: number
   z: number
@@ -135,7 +145,7 @@ const rgb = (hex: string): Trippel => {
 
 /** Om webbläsaren klarar kartan. */
 export function klarar3d(): boolean {
-  return typeof WebGL2RenderingContext !== 'undefined' && typeof DecompressionStream !== 'undefined'
+  return typeof WebGL2RenderingContext !== 'undefined' && typeof DecompressionStream !== 'undefined' && typeof OffscreenCanvas !== 'undefined'
 }
 
 /**
@@ -166,23 +176,31 @@ export function skapaKarta3d(
   const [vast, syd, ost, nord] = omrade.ram
   const { hojder, foto } = paket
   /** Områdets bredd och höjd i km. */
-  const BX = (ost - vast) * 111.32 * Math.cos(((syd + nord) / 2) * (Math.PI / 180))
-  const BZ = (nord - syd) * 111.32
+  const { bredd: BX, hojd: BZ } = mattKm(omrade, omrade)
   const LANGST_KM = Math.max(BX, BZ) * 2.25
-  /** Omlandets sida i km. */
-  const UT = omrade.omland * 2
+  /** Omlandets mått, och den sida i km som säkert ryms i det. */
+  const utanfor = mattKm(omrade.omland, omrade)
+  const UT = Math.min(utanfor.bredd, utanfor.hojd) - 2
   let hogst = 0
   for (const h of hojder) if (h > hogst) hogst = h
   const TAK_KM = (hogst / 1000) * HOJNING + 0.05
 
   const plan = ([lng, lat]: Punkt): [number, number] => [((lng - vast) / (ost - vast) - 0.5) * BX, (0.5 - (lat - syd) / (nord - syd)) * BZ]
-  /** Markens höjd i km på kartan, med höjningen. */
+  /** Markens höjd i km på kartan, med höjningen. Utanför området är det kantens höjd. */
   function markhojd(x: number, z: number): number {
     const u = klam((x / BX + 0.5) * W - 0.5, 0, W - 1.001)
     const v = klam((z / BZ + 0.5) * H - 0.5, 0, H - 1.001)
     const [i, j] = [Math.floor(u), Math.floor(v)]
     const [p, q, k] = [u - i, v - j, j * W + i]
     return (((hojder[k] * (1 - p) + hojder[k + 1] * p) * (1 - q) + (hojder[k + W] * (1 - p) + hojder[k + W + 1] * p) * q) / 1000) * HOJNING
+  }
+
+  /** Omlandets höjd i km, grövre. */
+  function uthojd(x: number, z: number): number {
+    const { bredd: w, hojd: h } = omrade.omland
+    const i = klam(Math.round(((x - utanfor.mitt[0]) / utanfor.bredd + 0.5) * w - 0.5), 0, w - 1)
+    const j = klam(Math.round(((z - utanfor.mitt[1]) / utanfor.hojd + 0.5) * h - 0.5), 0, h - 1)
+    return (paket.omland.hojder[j * w + i] / 1000) * HOJNING
   }
 
   // Program och bilder på grafikkortet.
@@ -205,7 +223,7 @@ export function skapaKarta3d(
     }
     return { p, u }
   }
-  const [mark, led, modell, himmel] = [program(MARK), program(LED), program(MODELL), program(HIMMEL)]
+  const [mark, led, vatten, modell, himmel] = [program(MARK), program(LED), program(VATTEN), program(MODELL), program(HIMMEL)]
 
   const skarphet = gl.getExtension('EXT_texture_filter_anisotropic')
   function bild(plats: number, mjukt: boolean, fyll: () => void) {
@@ -220,31 +238,14 @@ export function skapaKarta3d(
     if (mjukt && skarphet) gl.texParameterf(gl.TEXTURE_2D, skarphet.TEXTURE_MAX_ANISOTROPY_EXT, liten ? 4 : 8)
   }
   bild(0, false, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, W, H, 0, gl.RED, gl.FLOAT, hojder))
-  bild(1, true, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, ljusbild(paket, W, H, BX, BZ)))
+  bild(1, true, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, paket.ljus))
   bild(2, true, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, foto))
   foto.close()
   const { omland } = paket
-  bild(3, false, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, OMLAND_RUTOR, OMLAND_RUTOR, 0, gl.RED, gl.FLOAT, omland.hojder))
-  bild(4, true, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, OMLAND_RUTOR, OMLAND_RUTOR, 0, gl.RGBA, gl.UNSIGNED_BYTE, ljusbild(omland, OMLAND_RUTOR, OMLAND_RUTOR, UT, UT)))
+  bild(3, false, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, omrade.omland.bredd, omrade.omland.hojd, 0, gl.RED, gl.FLOAT, omland.hojder))
+  bild(4, true, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, omrade.omland.bredd, omrade.omland.hojd, 0, gl.RGBA, gl.UNSIGNED_BYTE, omland.ljus))
   bild(5, true, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, omland.foto))
   omland.foto.close()
-
-  /** Ljuset på varje ruta, från nordväst som på vanliga kartor, och vattnet. */
-  function ljusbild({ hojder: h, vatten: v }: Terrang3D, w: number, rader: number, bx: number, bz: number): Uint8Array {
-    const ut = new Uint8Array(w * rader * 4)
-    const [dx, dz] = [(2000 * bx) / w / HOJNING, (2000 * bz) / rader / HOJNING]
-    for (let y = 0, i = 0; y < rader; y++) {
-      const [upp, ner] = [y ? -w : 0, y < rader - 1 ? w : 0]
-      for (let x = 0; x < w; x++, i++) {
-        const nx = (h[x ? i - 1 : i] - h[x < w - 1 ? i + 1 : i]) / dx
-        const nz = (h[i + upp] - h[i + ner]) / dz
-        ut[i * 4] = klam((nx * -0.58 + 0.62 + nz * -0.53) / Math.sqrt(nx * nx + 1 + nz * nz), 0, 1) * 255
-        ut[i * 4 + 1] = v[i]
-        ut[i * 4 + 3] = 255
-      }
-    }
-    return ut
-  }
 
   function buffert(mal: number, data: Float32Array | Uint32Array) {
     gl.bindBuffer(mal, gl.createBuffer())
@@ -345,6 +346,40 @@ export function skapaKarta3d(
     const r = remsan(l.linje)
     return { dag: l.dag.dag, ...r, vila: !!l.vila || r.langd === 0 }
   })
+  /** Vattendragen av varje storlek, de största först. Där de rinner genom en sjö ritas de inte. */
+  const vattnen = ([3, 2, 1] as const).map((storlek) => {
+    const data: number[] = []
+    const iSjo = (x: number, z: number) => paket.ljus[(Math.round(klam((z / BZ + 0.5) * H - 0.5, 0, H - 1)) * W + Math.round(klam((x / BX + 0.5) * W - 0.5, 0, W - 1))) * 4 + 1] > 128
+    const turen = omrade.niva === 0 || storlek > 1 ? null : linjer.flatMap((l) => l.linje.filter((_, i) => i % 8 === 0).map(plan))
+    for (const { linje } of paket.vattendrag.filter((v) => v.storlek === storlek)) {
+      const r = linje.map(plan)
+      if (!r.some(([x, z]) => Math.abs(x) < BX / 2 && Math.abs(z) < BZ / 2)) continue
+      if (turen && !turen.some(([x, z]) => Math.hypot(x - r[0][0], z - r[0][1]) < BACK_VID_TUREN_KM)) continue
+      let borjar = true
+      const punkt = (x: number, z: number) => {
+        if (iSjo(x, z)) borjar = true
+        else {
+          data.push(x, ledhojd(x, z), z, borjar ? 0 : storlek)
+          borjar = false
+        }
+      }
+      punkt(...r[0])
+      for (let i = 1; i < r.length; i++) {
+        const [[ax, az], [bx, bz]] = [r[i - 1], r[i]]
+        const antal = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.09)
+        for (let k = 1; k <= antal; k++) punkt(ax + ((bx - ax) * k) / antal, az + ((bz - az) * k) / antal)
+      }
+    }
+    const vao = gl.createVertexArray()
+    gl.bindVertexArray(vao)
+    buffert(gl.ARRAY_BUFFER, new Float32Array(data))
+    for (const i of [0, 1]) {
+      gl.enableVertexAttribArray(i)
+      gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 16, i * 16)
+      gl.vertexAttribDivisor(i, 1)
+    }
+    return { ...VATTENDRAG[storlek], storlek, vao, antal: Math.max(0, data.length / 4 - 1) }
+  })
   const stuga = { vao: hornlista(STUGA, [3, 3, 3]), antal: STUGA.length / 9 }
   const talt = { vao: hornlista(TALT, [3, 3, 3]), antal: TALT.length / 9 }
   gl.bindVertexArray(null)
@@ -372,19 +407,19 @@ export function skapaKarta3d(
   }
   for (const s of stallen) skylt(s.namn, s.sort, ...plan(s.punkt), { dagar: s.dagar, vidLeden: s.fran < 1, stalle: s })
   for (const [namn, lng, lat, hojd] of paket.toppar) {
-    // Toppens läge i kartdatan är inte exakt den högsta rutan i höjdmodellen.
-    const [px, pz] = plan([lng, lat])
-    let bast: Trippel = [px, markhojd(px, pz), pz]
-    for (let i = -6; i <= 6; i++) {
-      for (let j = -6; j <= 6; j++) {
-        const [x, z] = [px + i * 0.08, pz + j * 0.08]
-        const y = markhojd(x, z)
-        if (y > bast[1]) bast = [x, y, z]
-      }
+    // Toppens läge i kartdatan är inte exakt den högsta rutan i höjdmodellen, så skylten går uppför tills det är slut.
+    let [x, z] = plan([lng, lat])
+    for (let steg = 0; steg < 6; steg++) {
+      const grannar = [-1, 0, 1].flatMap((i) => [-1, 0, 1].map((j): [number, number] => [x + i * 0.06, z + j * 0.06]))
+      const bast = grannar.reduce((a, b) => (markhojd(...b) > markhojd(...a) ? b : a), [x, z])
+      if (bast[0] === x && bast[1] === z) break
+      ;[x, z] = bast
     }
-    skylt(namn, 'topp', bast[0], bast[2], { matt: hojd }, `${Math.round(hojd).toLocaleString('sv-SE')} m`)
+    // Några toppar saknar höjd i kartdatan. De får namnet, och höjden på kartan avgör vilka som får plats först.
+    skylt(namn, 'topp', x, z, { matt: hojd || (markhojd(x, z) / HOJNING) * 1000 }, hojd ? `${hojd.toLocaleString('sv-SE')} m` : undefined)
   }
   for (const [namn, lng, lat, bredd] of paket.sjoar) skylt(namn, 'sjo', ...plan([lng, lat]), { matt: bredd })
+  for (const v of vattennamn(paket.vattendrag)) skylt(v.namn, 'vatten', ...plan(v.punkt), { matt: v.storlek })
   for (const p of passerar) skylt(p.namn, 'passerar', ...plan(p.punkt), { dagar: p.dagar, vidLeden: true }, undefined, p.ikon)
   const prickEl = document.createElement('div')
   prickEl.className = 'karta3d-prick'
@@ -399,7 +434,7 @@ export function skapaKarta3d(
   // Det som ändras.
   const kam: Kamera = { x: 0, y: 0, z: 0, vrid: 0.35, lut: 0.9, av: LANGST_KM, dx: 0, dy: 0 }
   let flyg: { fran: Kamera; till: Kamera; start: number } | null = null
-  let gang: { dag: Dagsled; vidare: boolean; start: number; fran: Kamera; plats: Trippel } | null = null
+  let gang: { dag: Dagsled; vidare: boolean; start: number; igang: boolean; fran: Kamera; plats: Trippel } | null = null
   let vald: number | null = null
   let valtStalle: Stalle3D | null = null
   let forslagen: ReturnType<typeof remsan>[][] = []
@@ -456,8 +491,8 @@ export function skapaKarta3d(
   function raknaVy() {
     const s = Math.sin(kam.lut)
     oga = [kam.x + Math.sin(kam.vrid) * s * kam.av, kam.y + Math.cos(kam.lut) * kam.av, kam.z + Math.cos(kam.vrid) * s * kam.av]
-    // Kameran går aldrig ner i marken.
-    if (Math.abs(oga[0]) < BX / 2 && Math.abs(oga[2]) < BZ / 2) oga[1] = Math.max(oga[1], markhojd(oga[0], oga[2]) + 0.25)
+    // Kameran går aldrig ner i marken, inte heller i fjällen utanför området.
+    oga[1] = Math.max(oga[1], (Math.abs(oga[0]) < BX / 2 && Math.abs(oga[2]) < BZ / 2 ? markhojd : uthojd)(oga[0], oga[2]) + 0.25)
     const z = enhet([oga[0] - kam.x, oga[1] - kam.y, oga[2] - kam.z])
     const x = enhet(kryss([0, 1, 0], z))
     const y = kryss(z, x)
@@ -523,9 +558,10 @@ export function skapaKarta3d(
     gl.useProgram(mark.p)
     gl.uniformMatrix4fv(mark.u('vy'), false, vy)
     gl.uniform2f(mark.u('matt'), BX, BZ)
-    gl.uniform2f(mark.u('utmatt'), UT, UT)
+    gl.uniform2f(mark.u('utmatt'), utanfor.bredd, utanfor.hojd)
+    gl.uniform2f(mark.u('utmitt'), ...utanfor.mitt)
     gl.uniform2f(mark.u('storlek'), W, H)
-    gl.uniform2f(mark.u('utstorlek'), OMLAND_RUTOR, OMLAND_RUTOR)
+    gl.uniform2f(mark.u('utstorlek'), omrade.omland.bredd, omrade.omland.hojd)
     gl.uniform1f(mark.u('hojning'), HOJNING)
     for (const [plats, namn] of ['hojder', 'ljus', 'foto', 'uthojder', 'utljus', 'utfoto'].entries()) gl.uniform1i(mark.u(namn), plats)
     gl.uniform1i(mark.u('satellit'), satellit ? 1 : 0)
@@ -537,13 +573,29 @@ export function skapaKarta3d(
     gl.bindVertexArray(markhorn)
     gl.drawElements(gl.TRIANGLES, index.length, gl.UNSIGNED_INT, 0)
 
-    gl.useProgram(led.p)
     gl.enable(gl.BLEND)
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
     gl.depthMask(false)
+    const lyft = Math.min(0.004, 0.05 / kam.av)
+    gl.useProgram(vatten.p)
+    gl.uniformMatrix4fv(vatten.u('vy'), false, vy)
+    gl.uniform2f(vatten.u('ruta'), w, h)
+    gl.uniform2f(vatten.u('matt'), BX, BZ)
+    gl.uniform3f(vatten.u('oga'), ...oga)
+    gl.uniform3f(vatten.u('farg'), ...(satellit ? VATTEN_PA_SATELLIT : farger.sjo))
+    gl.uniform1f(vatten.u('skala'), skala)
+    gl.uniform1f(vatten.u('lyft'), lyft)
+    for (const v of vattnen) {
+      if (!v.antal || (v.storlek === 1 && kam.av > BACK_KM)) continue
+      gl.uniform1f(vatten.u('bredd'), v.bredd)
+      gl.uniform1f(vatten.u('racker'), Math.max(14, kam.av * v.racker))
+      gl.bindVertexArray(v.vao)
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, v.antal)
+    }
+
+    gl.useProgram(led.p)
     gl.uniformMatrix4fv(led.u('vy'), false, vy)
     gl.uniform2f(led.u('ruta'), w, h)
-    const lyft = Math.min(0.004, 0.05 / kam.av)
     const remsa = (d: Pick<Dagsled, 'vao' | 'punkter'>, tjock: number, farg: Trippel, synlighet: number, streck: number, narmare: number, sid = 0) => {
       gl.bindVertexArray(d.vao)
       gl.uniform1f(led.u('bredd'), tjock * skala)
@@ -610,12 +662,14 @@ export function skapaKarta3d(
   const visarPasserar = (s: Skylt) => kam.av < 30 || (arDagens(s) && kam.av < 70)
   const arDagens = (s: Skylt) => vald !== null && s.dagar.includes(vald)
   const arViktig = (s: Skylt) => (s.stalle !== null && s.stalle === valtStalle) || (vald === null ? s === start || s === slut : arDagens(s))
-  const arNamn = (s: Skylt) => s.sort === 'topp' || s.sort === 'sjo' || s.sort === 'passerar'
+  const arNamn = (s: Skylt) => s.sort === 'topp' || s.sort === 'sjo' || s.sort === 'vatten' || s.sort === 'passerar'
   const narmast = (p: Punkt | undefined) => {
     if (!p) return null
     const [x, z] = plan(p)
     return skyltar.reduce<Skylt | null>((b, s) => (arNamn(s) || (b && Math.hypot(b.x - x, b.z - z) <= Math.hypot(s.x - x, s.z - z)) ? b : s), null)
   }
+  /** De högsta topparna får sina namn före stugorna runt omkring. */
+  const hogsta = new Set(skyltar.filter((s) => s.sort === 'topp').sort((a, b) => b.matt - a.matt).slice(0, 3))
   const start = narmast(linjer[0]?.linje[0])
   const slut = narmast(linjer[linjer.length - 1]?.linje.at(-1))
 
@@ -651,10 +705,25 @@ export function skapaKarta3d(
     const upptaget = [...tackt]
     const bubblan = placeraBubbla()
     if (bubblan) upptaget.push(bubblan)
-    const vikt = (s: Skylt) => (s.sort === 'topp' ? 4 : s.sort === 'sjo' ? 5 : s.sort === 'passerar' ? 3 : s.sort === 'forslag' || arViktig(s) ? 0 : s.vidLeden || s.iForslag ? 1 : 2)
-    for (const s of [...skyltar].sort((a, b) => vikt(a) - vikt(b) || b.matt - a.matt)) {
+    const vikt = (s: Skylt) => (s.sort === 'topp' ? 4 : s.sort === 'sjo' ? 5 : s.sort === 'vatten' ? 6 : s.sort === 'passerar' ? 3 : s.sort === 'forslag' || arViktig(s) ? 0 : s.vidLeden || s.iForslag ? 1 : 2)
+    // Namnen på kartan läggs inte över husen och tälten.
+    const hus = skyltar.flatMap((s): [number, number, number, number][] => {
+      if (!s.storlek) return []
+      const [[x, y, w], [, botten]] = [paSkarmen(s.x, s.y + s.storlek * 1.1, s.z), paSkarmen(s.x, s.y, s.z)]
+      const halv = Math.max(5, (botten - y) * 0.55)
+      return w > 0 ? [[x - halv, y, x + halv, botten]] : []
+    })
+    /** Vattendragen som redan har fått sitt namn på skärmen. */
+    const namngivna = new Set<string>()
+    const ordning = (s: Skylt) => (hogsta.has(s) ? 0.5 : vikt(s))
+    for (const s of [...skyltar].sort((a, b) => ordning(a) - ordning(b) || b.matt - a.matt)) {
       const v = vikt(s)
       const naramn = arNamn(s)
+      // Namnen är många, så de som ligger för långt bort mäts inte ens.
+      if (v > 3 && (Math.hypot(s.x - oga[0], s.z - oga[2]) > (v === 6 ? granne() * 0.7 : granne()) || (v === 6 && (kam.av > VATTENNAMN_KM || namngivna.has(s.el.textContent))))) {
+        s.el.style.visibility = 'hidden'
+        continue
+      }
       if (s.viktig !== (v === 0)) {
         s.viktig = v === 0
         s.el.classList.toggle('vald', v === 0)
@@ -675,17 +744,18 @@ export function skapaKarta3d(
       const [x, y, w] = paSkarmen(s.x, topp, s.z)
       const bort = Math.hypot(s.x - oga[0], s.z - oga[2])
       const lage = (sid: number): [number, number, number, number] => [x + sid - s.bredd / 2 - 4, y - s.hojd - 3, x + sid + s.bredd / 2 + 4, y - 1]
-      const ledig = (q: [number, number, number, number]) => q[0] > 2 && q[2] < bredd - 2 && q[1] > 6 && y < hojd - 8 && !upptaget.some((u) => q[0] < u[2] && q[2] > u[0] && q[1] < u[3] && q[3] > u[1])
+      const ledig = (q: [number, number, number, number]) => q[0] > 2 && q[2] < bredd - 2 && q[1] > 6 && y < hojd - 8 && ![upptaget, v > 3 ? hus : []].some((l) => l.some((u) => q[0] < u[2] && q[2] > u[0] && q[1] < u[3] && q[3] > u[1]))
       let sid: number | undefined
       if (w > 0 && !(v === 3 && !visarPasserar(s)) && !(v === 2 && !visarRunt(bort)) && !(v > 2 && bort > granne()) && !(s.sort === 'sjo' && bort > s.matt * 14)) {
-        // Dagens start och mål flyttas hellre lite i sidled än tappar namnet.
-        sid = (v === 0 ? [0, -20, 20, -40, 40, -58, 58] : [0]).find((f) => (f === 0 || Math.abs(f) < s.bredd / 2 - 10) && ledig(lage(f)))
+        // Stugorna och topparna flyttas hellre lite i sidled än tappar namnet.
+        sid = (v < 3 || v === 4 ? [0, -20, 20, -40, 40, -58, 58] : [0]).find((f) => (f === 0 || Math.abs(f) < s.bredd / 2 - 10) && ledig(lage(f)))
         if (sid !== undefined && v > 0 && !syns(s.x, topp + (s.sort === 'passerar' ? 0.25 : 0.06), s.z)) sid = undefined
       }
       s.el.style.visibility = sid === undefined ? 'hidden' : 'visible'
       if (sid === undefined) continue
       upptaget.push(lage(sid))
-      if (!naramn) (s.el.lastChild as HTMLElement).style.transform = sid ? `translateX(${-sid}px)` : ''
+      if (v === 6) namngivna.add(s.el.textContent)
+      if (!naramn || v === 4) (s.el.lastChild as HTMLElement).style.transform = sid ? `translateX(${-sid}px)` : ''
       s.el.style.transform = `translate(${(x - s.bredd / 2 + sid).toFixed(1)}px,${(y - s.hojd).toFixed(1)}px)`
     }
     prickEl.hidden = !gang
@@ -871,7 +941,7 @@ export function skapaKarta3d(
     ligger = false
     taBortForslag()
     for (const s of skyltar) s.viktig = null
-    gang = { dag: d, vidare, start: ogonblicket(), fran: { ...kam }, plats: punktPa(d, 0) }
+    gang = { dag: d, vidare, start: ogonblicket(), igang: false, fran: { ...kam }, plats: punktPa(d, 0) }
     onAndel(0)
     onFoljer(dag)
     begar()
@@ -900,6 +970,9 @@ export function skapaKarta3d(
     }
     if (gang) {
       const { dag: d, fran } = gang
+      // Har man varit i en annan app fortsätter den där den var.
+      if (gick > 400 && gang.igang) gang.start += gick
+      gang.igang = true
       const t = klam((nu - gang.start) / (d.langd * MS_PER_KM), 0, 1)
       const km = t * d.langd
       gang.plats = punktPa(d, km)
@@ -1065,7 +1138,8 @@ export function skapaKarta3d(
     const [x, y] = iRutan(e.clientX, e.clientY)
     const stalle = stalleVid(x, y)
     const vag = stalle ? null : forslagVid(x, y)
-    const dag = stalle || vag !== null ? null : dagVid(x, y)
+    // Medan man jämför förslag byter ett tryck på turen inte dag, för då försvinner de.
+    const dag = stalle || vag !== null || forslagen.length ? null : dagVid(x, y)
     if (stalle) {
       // Stugan är redan öppen, kanske med förslag som man jämför.
       if (stalle !== valtStalle) onStalle(stalle)

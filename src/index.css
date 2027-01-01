@@ -1016,7 +1016,8 @@ input::-ms-clear {
   background: var(--color-accent);
 }
 .karta3d-skylt.topp,
-.karta3d-skylt.sjo {
+.karta3d-skylt.sjo,
+.karta3d-skylt.vatten {
   --skugga: var(--color-background);
   color: var(--color-foreground);
   text-align: center;
@@ -1025,12 +1026,14 @@ input::-ms-clear {
     0 0 3px var(--skugga),
     0 1px 6px var(--skugga);
 }
-.karta3d-skylt.sjo {
+.karta3d-skylt.sjo,
+.karta3d-skylt.vatten {
   font-weight: 500;
   color: var(--color-primary);
 }
 .karta3d-skylt.topp span,
-.karta3d-skylt.sjo span {
+.karta3d-skylt.sjo span,
+.karta3d-skylt.vatten span {
   padding: 0;
   color: inherit;
   background: none;
@@ -1046,8 +1049,13 @@ input::-ms-clear {
   background: currentcolor;
   clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
-.karta3d-skylt.sjo i {
+.karta3d-skylt.sjo i,
+.karta3d-skylt.vatten i {
   display: none;
+}
+.karta3d-skylt.vatten {
+  font-size: 0.8125rem;
+  font-style: italic;
 }
 .karta3d-skylt.passerar {
   font-size: 0.8125rem;
@@ -1118,7 +1126,8 @@ input::-ms-clear {
 }
 /* På satellitbilden är namnen ljusa i båda lägena. */
 .karta3d-skyltar.satellit .topp,
-.karta3d-skyltar.satellit .sjo {
+.karta3d-skyltar.satellit .sjo,
+.karta3d-skyltar.satellit .vatten {
   --skugga: var(--color-bildton);
   color: var(--color-pa-bild);
 }
