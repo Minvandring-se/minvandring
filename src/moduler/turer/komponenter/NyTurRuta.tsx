@@ -1,19 +1,16 @@
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
-import { MapPin, X } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import type { TurMedDeltagare } from '@/moduler/turer/komponenter/TurKort'
 import { glomTurlistan, mindTurlista } from '@/moduler/turer/komponenter/turlistaMinne'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Panel } from '@/components/ui/panel'
-import { IkonKnapp } from '@/components/ui/ikonKnapp'
 import { Valchips } from '@/components/ui/valchips'
-import { Ikon } from '@/components/ikoner/Ikon'
-import { OrtSok } from '@/moduler/turer/komponenter/OrtSok'
+import { VarSok } from '@/moduler/turer/komponenter/VarSok'
 import { varLeden, type Ledpost } from '@/moduler/turer/logik/kartlager'
 import { VanVal, useGrupper, laggTillVannerITur, useMinaVanner, valjGrupp, sammaSom, turerMedVanner } from '@/moduler/vanner'
 import { ledadress, type Ledstracka } from '@/moduler/turer/logik/strackor'
-import { forstaSidan, MAX_TURNAMN, platsnamn, tolkaNyTur, turnamn, type Nar, type Narfel, type Turplats } from '@/moduler/turer/logik/nytur'
+import { forstaSidan, MAX_TURNAMN, tolkaNyTur, turnamn, type Nar, type Narfel, type Turplats } from '@/moduler/turer/logik/nytur'
 import { ValdLed } from '@/moduler/turer/komponenter/ValdLed'
 import { NarFalt } from '@/moduler/turer/komponenter/NarFalt'
 import { usePanelvakt, type Panelvakt } from '@/hooks/useUtkast'
@@ -168,7 +165,7 @@ export function NyTurInnehall({
     setPlats(p)
     if (falt?.falt === 'namn') setFalt(null)
   }
-  const valjLed = (l: Ledpost, s?: Ledstracka) => valjPlats({ sort: 'led', namn: l.namn, var: varLeden(l), ...(s && { fran: s.fran, ...(s.till && { till: s.till }) }) })
+  const valjLed = (l: Ledpost, s?: Pick<Ledstracka, 'fran' | 'till'>) => valjPlats({ sort: 'led', namn: l.namn, var: varLeden(l), ...(s && { fran: s.fran, ...(s.till && { till: s.till }) }) })
 
   return ram(
     <form id={`${id}-formular`} onSubmit={skapa} noValidate>
@@ -208,21 +205,8 @@ export function NyTurInnehall({
             }}
           >
             <legend className="mb-2 font-medium">Var ska ni gå?</legend>
-            {plats ? (
-              <div className="flex min-h-14 items-center gap-3 rounded-ruta bg-primary-soft py-1.5 pr-1.5 pl-4">
-                {plats.sort === 'led' ? <Ikon namn="ledkryss" storlek={22} className="shrink-0 text-primary" /> : <MapPin className="size-5 shrink-0 text-primary" aria-hidden />}
-                <p className="min-w-0 flex-1" role="status">
-                  <span className="block font-semibold break-words">{platsnamn(plats)}</span>
-                  <span className="block text-sm text-muted-foreground">{plats.fran && plats.till ? `Del av ${plats.namn}` : [plats.sort === 'led' && 'Led', plats.var].filter(Boolean).join(', ')}</span>
-                </p>
-                <IkonKnapp etikett={`Ta bort ${plats.namn}`} onClick={() => valjPlats(null)}>
-                  <X className="size-5" aria-hidden />
-                </IkonKnapp>
-              </div>
-            ) : (
-              <OrtSok doldEtikett onValjLed={valjLed} onValjStracka={valjLed} onValj={(p) => valjPlats({ sort: 'plats', namn: p.namn, var: p.lan })} />
-            )}
-            {plats?.sort === 'led' && <ValdLed led={plats.namn} fran={plats.fran} till={plats.till} onDel={(del) => valjPlats({ sort: 'led', namn: plats.namn, var: plats.var, ...del })} />}
+            <VarSok plats={plats} onLed={valjLed} onPlats={(p) => valjPlats({ sort: 'plats', namn: p.namn, var: p.lan })} onRensa={() => valjPlats(null)} />
+            {plats?.sort === 'led' && <ValdLed led={plats.namn} fran={plats.fran} till={plats.till} />}
           </fieldset>
 
           <fieldset className="space-y-1">

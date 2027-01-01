@@ -9,9 +9,7 @@ import { useLedkarta } from '@/moduler/turer/hookar/useLedkarta'
 import { omLeden } from '@/moduler/turer/logik/etappvy'
 import { etapperForDel } from '@/moduler/turer/logik/ledetapper'
 import { kartaForDel } from '@/moduler/turer/logik/ledkarta'
-import { helaLeden, startstallen, strackKm } from '@/moduler/turer/logik/ledplan'
 import { strackaMedNamn } from '@/moduler/turer/logik/strackor'
-import { Strackval } from '@/moduler/turer/komponenter/Strackval'
 import { dagarFor } from '@/moduler/turer/logik/ledforslag'
 import { cn } from '@/lib/utils'
 
@@ -24,7 +22,7 @@ const MAX_SIFFROR = 8
 
 /**
  * Leden man har valt i Ny tur: på kartan, och bredvid den (under i mobil) längden, dagarna och en kort text.
- * Överst väljer man var man börjar och slutar, om man bara vill gå en del. Under ligger etapperna med ställena att sova på. Ett tryck på en etapp visar den på kartan.
+ * Under ligger etapperna med ställena att sova på. Ett tryck på en etapp visar den på kartan.
  */
 export function ValdLed(props: Props) {
   return <Leden key={props.led} {...props} />
@@ -35,11 +33,9 @@ interface Props {
   /** Delen av leden man vill gå. Saknas de visas hela. */
   fran?: string
   till?: string
-  /** Man har valt var man börjar och slutar. Tomt när det är hela leden. */
-  onDel: (del: { fran?: string; till?: string }) => void
 }
 
-function Leden({ led, fran, till, onDel }: Props) {
+function Leden({ led, fran, till }: Props) {
   const [vald, setVald] = useState<number | null>(null)
   const kartruta = useRef<HTMLDivElement>(null)
   const { karta: hela, lage, forsokIgen } = useLedkarta(led)
@@ -69,19 +65,7 @@ function Leden({ led, fran, till, onDel }: Props) {
   const harInfo = !!(km || vag || fakta.length > 0 || text || lasMer)
 
   return (
-    <div className="@container space-y-4">
-      {plan && !plan.varv && startstallen(plan).length > 2 && (
-        <Strackval
-          plan={plan}
-          stracka={del ?? helaLeden(plan)}
-          onAndra={(ny) => {
-            setVald(null)
-            // Börjar och slutar man på samma ställe gäller det man just valde, och den andra blir ledens bortre ände.
-            if (strackKm(ny) < 1) return onDel(ny.start === (del ?? helaLeden(plan)).start ? { till: ny.slut.ort } : { fran: ny.start.ort })
-            onDel(strackKm(ny) >= plan.gangKm(plan.slut) - 0.1 && ny.slut.pos > ny.start.pos ? {} : { fran: ny.start.ort, till: ny.slut.ort })
-          }}
-        />
-      )}
+    <div className="@container">
       <section aria-label={`Om ${led}`} className={cn('grid gap-4 @2xl:gap-8', harInfo && '@2xl:grid-cols-[3fr_2fr]')}>
         {lage === 'fel' ? (
           <Laddfel vad="kartan" onForsokIgen={forsokIgen} />

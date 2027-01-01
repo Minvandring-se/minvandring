@@ -359,7 +359,7 @@ export function KortaTuren({ dagar, tur, onSpara }: { dagar: readonly Etappdag[]
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="min-w-0 space-y-1">
                 <label htmlFor={`${id}-fran`} className="block text-sm font-medium">
-                  Börja i
+                  Från
                 </label>
                 <Select
                   id={`${id}-fran`}
@@ -379,7 +379,7 @@ export function KortaTuren({ dagar, tur, onSpara }: { dagar: readonly Etappdag[]
               </div>
               <div className="min-w-0 space-y-1">
                 <label htmlFor={`${id}-till`} className="block text-sm font-medium">
-                  Sluta i
+                  Till
                 </label>
                 <Select id={`${id}-till`} value={sist} onChange={(e) => setSist(Number(e.target.value))}>
                   {gar

@@ -4,7 +4,7 @@ import type { Ledpost } from '@/moduler/turer/logik/kartlager'
 import { etapperForDel, type Etappfil } from '@/moduler/turer/logik/ledetapper'
 import { skapaLedplan, startstallen, strackKm, type Ledplan } from '@/moduler/turer/logik/ledplan'
 import { ledvag } from '@/moduler/turer/logik/ledvag'
-import { arLedstallen, ledadress, sokFranStalle, sokStrackor, stallenForSok, strackaMedNamn, tolkaLedadress } from '@/moduler/turer/logik/strackor'
+import { andarPaLed, arLedstallen, ledadress, sokFranStalle, sokStrackor, stallenForSok, stallforslag, strackaMedNamn, tolkaLedadress } from '@/moduler/turer/logik/strackor'
 
 const filer = import.meta.glob<string>(['/public/osm/ledstallen.json', '/public/osm/etapper.json', '/public/osm/leder.json', '/public/osm/namn/andar.json', '/public/osm/rutor/*.json'], { query: '?raw', import: 'default', eager: true })
 const las = (fil: string) => JSON.parse(filer[`/public/osm/${fil}`])
@@ -39,6 +39,38 @@ describe('sök mellan två stugor', () => {
     expect(sokFranStalle(stallen, 'Saltoluokta')).toEqual([{ led: 'Kungsleden', fran: 'Saltoluokta', till: null, km: null }])
     expect(sokFranStalle(stallen, 'Saltoluokta till ')).toHaveLength(1)
     expect(sokFranStalle(stallen, 'sa')).toEqual([])
+  })
+})
+
+describe('Från och Till', () => {
+  it('visar bara det man når från det andra stället, med leden och hur långt det är', () => {
+    const fran = stallforslag(stallen, 'kvikk', null, null)
+    expect(fran[0].ort).toBe('Kvikkjokk')
+    expect(fran[0].leder).toEqual(expect.arrayContaining(['Kungsleden', 'Padjelantaleden']))
+    const till = stallforslag(stallen, 'salto', 'Kvikkjokk', null)
+    expect(till).toHaveLength(1)
+    expect(till[0]).toMatchObject({ ort: 'Saltoluokta', leder: ['Kungsleden'], andra: { ort: 'Kvikkjokk' } })
+    expect(Math.round(till[0].andra!.km)).toBe(64)
+    expect(stallforslag(stallen, 'Storulvån', 'Kvikkjokk', null)).toEqual([])
+    expect(stallforslag(stallen, '', null, null)).toEqual([])
+  })
+
+  it('räknar Abisko och Abisko Turiststation som samma ställe', () => {
+    expect(stallforslag(stallen, 'nikka', 'Abisko', null)[0]).toMatchObject({ ort: 'Nikkaluokta', leder: ['Dag Hammarskjöldsleden'], andra: { ort: 'Abisko Turiststation' } })
+  })
+
+  it('visar den valda ledens ställen i ordning när man inte har skrivit något', () => {
+    const f = stallforslag(stallen, '', 'Kvikkjokk', 'Padjelantaleden')
+    expect(new Set(f.flatMap((x) => x.leder))).toEqual(new Set(['Padjelantaleden']))
+    expect(f[0].ort).toBe('Njunjes')
+    // Nordkalottleden går samma väg till Njunjes, och visas inte en gång till.
+    expect(stallforslag(stallen, 'njunjes', 'Kvikkjokk', null).map((x) => x.leder)).toEqual([['Padjelantaleden']])
+  })
+
+  it('vet ledens ändar, och den bortre när bara ett ställe är valt', () => {
+    expect(andarPaLed(stallen, 'Kungsleden')).toEqual({ fran: 'Abisko', till: 'Hemavan' })
+    expect(andarPaLed(stallen, 'Kungsleden', 'Aigert')).toEqual({ fran: 'Aigert', till: 'Abisko' })
+    expect(andarPaLed(stallen, 'Jämtlandstriangeln')).toBeNull()
   })
 })
 

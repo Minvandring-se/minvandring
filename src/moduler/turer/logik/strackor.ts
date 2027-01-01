@@ -17,9 +17,9 @@ export function arLedstallen(v: unknown): v is Ledstallen {
 /** Ändarna utan namn heter efter väderstrecken, och dem söker man inte på. */
 const UTAN_NAMN = /^Ledens .+ ände$/
 
-/** Ställena på en led som går att söka på. En runda går man hela, så den har inga. */
+/** Ställena på en led. En runda går man hela, så den har inga. */
 export function stallenForSok(plan: Ledplan): Sokstalle[] {
-  return plan.varv ? [] : startstallen(plan).filter((s) => !UTAN_NAMN.test(s.ort) && !INGEN_PLATS.test(s.ort) && !s.ort.startsWith('(')).map((s) => [s.ort, Math.round(s.km * 10) / 10])
+  return plan.varv ? [] : startstallen(plan).filter((s) => !INGEN_PLATS.test(s.ort) && !s.ort.startsWith('(')).map((s) => [s.ort, Math.round(s.km * 10) / 10])
 }
 
 /** En del av en led. till är null när man bara har sagt var man börjar. */
@@ -55,7 +55,7 @@ function tvaDelar(text: string): [string, string][] {
 export function sokStrackor({ leder }: Ledstallen, text: string, max = 5): (Ledstracka & { till: string; km: number })[] {
   const traffar = tvaDelar(text).flatMap(([a, b]) =>
     Object.entries(leder).flatMap(([led, stallen]) => {
-      const passar = (t: string) => stallen.flatMap(([ort, km]) => { const n = niva(ort, t); return n === null ? [] : [{ ort, km, n }] })
+      const passar = (t: string) => stallen.flatMap(([ort, km]) => { const n = UTAN_NAMN.test(ort) ? null : niva(ort, t); return n === null ? [] : [{ ort, km, n }] })
       const till = passar(b)
       return till.length === 0 ? [] : passar(a).flatMap((f) => till.map((t) => ({ led, fran: f.ort, till: t.ort, km: Math.abs(t.km - f.km), niva: f.n + t.n })))
     }),
@@ -75,12 +75,80 @@ export function sokFranStalle({ leder }: Ledstallen, text: string, max = 3): Led
   if (t.length < 3) return []
   return Object.entries(leder)
     .flatMap(([led, stallen]) => {
-      const bast = stallen.flatMap(([ort]) => { const n = niva(ort, t); return n === null || n > 1 ? [] : [{ ort, n }] }).sort((a, b) => a.n - b.n)[0]
+      const bast = stallen.flatMap(([ort]) => { const n = UTAN_NAMN.test(ort) ? null : niva(ort, t); return n === null || n > 1 ? [] : [{ ort, n }] }).sort((a, b) => a.n - b.n)[0]
       return bast ? [{ led, fran: bast.ort, till: null, km: null, n: bast.n }] : []
     })
     .sort((a, b) => a.n - b.n)
     .slice(0, max)
     .map(({ n: _n, ...s }) => s)
+}
+
+/** Ett förslag i Från eller Till. */
+export interface Stallforslag {
+  ort: string
+  /** Leden mellan ställena, eller alla leder som går förbi när det andra stället inte är valt. */
+  leder: string[]
+  /** Det andra stället som det heter på den leden, och hur långt det är dit. null när det inte är valt. */
+  andra: { ort: string; km: number } | null
+}
+
+/** Abisko och Abisko Turiststation är samma ställe när man letar efter en väg. */
+function sammaStalle(a: string, b: string): boolean {
+  const [x, y] = [utanAccent(a), utanAccent(b)]
+  return x === y || x.startsWith(`${y} `) || y.startsWith(`${x} `)
+}
+
+/**
+ * Det man kan välja i Från eller Till. Är det andra stället valt visas bara det som ligger på samma led, med hur långt
+ * det är. Utan text visas ställena längs leden man har valt, i ledens ordning, annars de närmaste först.
+ */
+export function stallforslag({ leder }: Ledstallen, text: string, andra: string | null, led: string | null): Stallforslag[] {
+  const t = utanAccent(text).trim()
+  // Den kortaste leden först: Padjelantaleden säger mer än Nordkalottleden där de går samma väg.
+  const efterLangd = Object.entries(leder).sort(([, a], [, b]) => a.length - b.length)
+  const passar = (ort: string) => (t ? niva(ort, t) : 0)
+  if (!andra) {
+    if (!t) return []
+    const orter = new Map<string, { n: number; leder: string[] }>()
+    for (const [namn, stallen] of efterLangd)
+      for (const [ort] of stallen) {
+        const n = UTAN_NAMN.test(ort) ? null : passar(ort)
+        if (n === null) continue
+        const finns = orter.get(ort)
+        if (!finns) orter.set(ort, { n, leder: [namn] })
+        else if (!finns.leder.includes(namn)) finns.leder.push(namn)
+      }
+    return [...orter].sort(([, a], [, b]) => a.n - b.n || b.leder.length - a.leder.length).slice(0, 8).map(([ort, o]) => ({ ort, leder: o.leder, andra: null }))
+  }
+  const traffar = efterLangd.flatMap(([namn, stallen]) => {
+    if (!t && led && namn !== led) return []
+    const har = stallen.find(([ort]) => ort === andra) ?? stallen.find(([ort]) => sammaStalle(ort, andra))
+    if (!har) return []
+    return stallen.flatMap(([ort, km], i) => {
+      const n = UTAN_NAMN.test(ort) && namn !== led ? null : passar(ort)
+      const langd = Math.abs(km - har[1])
+      return n === null || langd < MINST_KM ? [] : [{ ort, leder: [namn], andra: { ort: har[0], km: langd }, n, i, egen: namn === led ? 0 : 1 }]
+    })
+  })
+  return traffar
+    .sort((a, b) => a.egen - b.egen || a.n - b.n || (led && !t ? a.i - b.i : Math.round(a.andra.km) - Math.round(b.andra.km)))
+    // Går två leder samma väg dit räcker det med den ena.
+    .filter((a, i, alla) => !alla.slice(0, i).some((b) => b.ort === a.ort && Math.abs(b.andra.km - a.andra.km) < 1))
+    .slice(0, 60)
+    .map(({ n: _n, i: _i, egen: _egen, ...f }) => f)
+}
+
+/** Var man börjar och slutar när bara leden, eller ena änden, är vald. null när leden inte finns i listan. */
+export function andarPaLed({ leder }: Ledstallen, led: string, fran?: string | null, till?: string | null): { fran: string; till: string } | null {
+  const stallen = Object.hasOwn(leder, led) ? leder[led] : []
+  if (stallen.length < 2) return null
+  const [forst, sist] = [stallen[0], stallen[stallen.length - 1]]
+  const bortre = (ort: string) => {
+    const km = stallen.find((s) => s[0] === ort)?.[1] ?? 0
+    return sist[1] - km >= km - forst[1] ? sist[0] : forst[0]
+  }
+  if (fran) return { fran, till: till ?? bortre(fran) }
+  return till ? { fran: bortre(till), till } : { fran: forst[0], till: sist[0] }
 }
 
 const heter = (stallen: readonly Ledstalle[], namn: string | null | undefined) => (namn ? stallen.find((s) => s.ort.toLowerCase() === namn.trim().toLowerCase()) : undefined)
