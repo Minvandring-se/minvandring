@@ -11,7 +11,7 @@ import { BytStugaPanel } from '@/moduler/turer/komponenter/BytStugaPanel'
 import { DelaDag } from '@/moduler/turer/komponenter/DelaDag'
 import { UtanforLed, UtanforLedMarke } from '@/moduler/turer/komponenter/UtanforLed'
 import type { Angraval } from '@/moduler/turer/komponenter/Visa3D'
-import { SammaVagTillbaka, StannaKvar, TaBortDag, type SparaTurandring } from '@/moduler/turer/komponenter/Vistelse'
+import { KortaTuren, SammaVagTillbaka, StannaKvar, TaBortDag, type SparaTurandring } from '@/moduler/turer/komponenter/Vistelse'
 import { Sovruta, type SparaNatt } from '@/moduler/turer/komponenter/Sovruta'
 import { EtappFormular } from '@/moduler/turer/komponenter/EtappFormular'
 import { TAL } from '@/moduler/turer/komponenter/etappstil'
@@ -366,6 +366,7 @@ export function Etappvy({
                   if (fel === null) tillKartan()
                   return fel
                 }} />}
+                {kanAndra && <KortaTuren dagar={dagar} tur={tur} onSpara={onSparaAndring} />}
                 {kanAndra && <SammaVagTillbaka dagar={dagar} tur={tur} onSpara={onSparaAndring} />}
                 {linjer.some((l) => !l.vila) && <LaddaNerGpx turnamn={tur.namn} linjer={linjer} profiler={profiler} />}
               </div>

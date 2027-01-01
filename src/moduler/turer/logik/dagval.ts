@@ -210,6 +210,37 @@ export function utanDag(dagar: readonly Etappdag[], dag: number): (Turandring & 
   return { rader, bokningar, taBort: [slut], ...((tom || slut === antal) && { dagar: antal - 1 }) }
 }
 
+/** Dagarna man går, som en kortare tur kan börja eller sluta med. Vilodagar och dagsturer hör till dagen före. */
+export const gangdagar = (dagar: readonly Etappdag[]): Etappdag[] => dagar.filter((d) => !d.efterTuren && d.etapp?.fran && d.etapp.till && !arVila(d.etapp) && !arDagstur(d.etapp))
+
+/**
+ * En kortare bit av turen: dagarna från forst till sist blir kvar och de andra tas bort. flyttas är bokade nätter som får
+ * ett nytt datum, och avbokas bokade nätter som inte längre är med. Båda är dagarnas nummer innan turen kortas. null när
+ * dagarna inte finns eller när inget ändras.
+ */
+export function kortaTuren(dagar: readonly Etappdag[], forst: number, sist: number): (Turandring & { dagar: number; flyttas: number[]; avbokas: number[] }) | null {
+  const slut = sista(dagar)
+  const antal = sist - forst + 1
+  if (forst < 1 || sist > slut || antal < 1 || antal === slut) return null
+  const steg = 1 - forst
+  const bokade = dagar.filter((d) => !d.efterTuren && d.etapp?.bokad).map((d) => d.dag)
+  const rader = dagar
+    .filter((d) => d.dag >= forst && d.dag <= sist)
+    .map((d): Bytesrad => {
+      const rad = { ...(d.etapp ? bytesrad(d.etapp) : tomRad(d.dag)), dag: d.dag + steg }
+      // Sista dagen åker man hem, om turen inte redan slutade där.
+      if (d.dag === sist && sist < slut) return { ...rad, natt: null, boende: 'ingen', bokad: false }
+      return steg === 0 ? rad : { ...rad, bokad: false }
+    })
+  return {
+    rader,
+    taBort: dagar.filter((d) => d.etapp && d.dag > antal && d.dag <= slut).map((d) => d.dag),
+    dagar: antal,
+    flyttas: steg === 0 ? [] : bokade.filter((d) => d >= forst && (d < sist || (d === sist && sist === slut))),
+    avbokas: bokade.filter((d) => d < forst || (d >= sist && sist < slut)),
+  }
+}
+
 /** Boendet som passar platsen, för fälten i formuläret. */
 export function nattVid(plats: { namn: string; typ: string } | null): Pick<Etappvarden, 'natt' | 'boende'> {
   if (!plats || plats.typ === 'ort') return { natt: null, boende: null }

@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
-    { "source": "/hojdrutor/11/:x(\\d+)/:y(\\d+).png", "destination": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/11/:x/:y.png" },
+    { "source": "/hojdrutor/:z(10|11)/:x(\\d+)/:y(\\d+).png", "destination": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/:z/:x/:y.png" },
     { "source": "/((?!assets/).*)", "destination": "/index.html" }
   ],
   "headers": [

@@ -1,5 +1,6 @@
 // Ny tur och turens datum: det man fyller i om när turen är. Allt annat ställs in i turen efteråt.
 import { dagarMellan } from '@/lib/datum'
+import { ledadress } from '@/moduler/turer/logik/strackor'
 
 export const MAX_TURNAMN = 80
 /** Samma gräns som turer.dagar i databasen. */
@@ -72,20 +73,29 @@ export interface Turplats {
   namn: string
   /** Landet eller länet. */
   var: string
+  /** Delen av leden man vill gå. Saknas de går man hela. */
+  fran?: string
+  till?: string
+}
+
+/** Det man ska gå, i ord: "Saltoluokta till Kvikkjokk", "Kungsleden från Saltoluokta" eller bara leden eller platsen. */
+export function platsnamn({ namn, fran, till }: Pick<Turplats, 'namn' | 'fran' | 'till'>): string {
+  if (fran && till) return `${fran} till ${till}`
+  return fran ? `${namn} från ${fran}` : namn
 }
 
 /** Namnet turen får av platsen och årtalet, tills man skriver ett eget: "Jämtlandstriangeln 2027". */
-export function turnamn(plats: Pick<Turplats, 'namn'> | null, avresa: string): string {
+export function turnamn(plats: Pick<Turplats, 'namn' | 'fran' | 'till'> | null, avresa: string): string {
   if (!plats) return ''
   const ar = /^\d{4}(?=-)/.exec(avresa)?.[0]
   const slut = ar ? ` ${ar}` : ''
-  return `${plats.namn.slice(0, MAX_TURNAMN - slut.length)}${slut}`
+  return `${platsnamn(plats).slice(0, MAX_TURNAMN - slut.length)}${slut}`
 }
 
 /** Sidan man kommer till när turen är skapad: leden delas upp på dagar direkt, och en plats öppnar etapperna. */
 export function forstaSidan(turId: string, plats: Turplats | null): string {
   if (!plats) return `/tur/${turId}`
-  return `/tur/${turId}/etapper${plats.sort === 'led' ? `?led=${encodeURIComponent(plats.namn)}` : ''}`
+  return `/tur/${turId}/etapper${plats.sort === 'led' ? `?led=${encodeURIComponent(ledadress(plats.namn, plats.fran, plats.till))}` : ''}`
 }
 
 /** Raden som skapas i turer. Reservdagarna skickas alltid med, eftersom databasens standard är 1. */

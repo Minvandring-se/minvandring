@@ -17,11 +17,12 @@ import { useDetaljParam } from '@/hooks/useDetaljParam'
 import { useTurlinjer } from '@/moduler/turer/hookar/useTurrutt'
 import { EtappFormular } from '@/moduler/turer/komponenter/EtappFormular'
 import { Etappvy, type Ritmal } from '@/moduler/turer/komponenter/Etappvy'
-import { LaggTillDag, SammaVagTillbaka, StannaKvar, TaBortDag, type SparaTurandring } from '@/moduler/turer/komponenter/Vistelse'
+import { KortaTuren, LaggTillDag, SammaVagTillbaka, StannaKvar, TaBortDag, type SparaTurandring } from '@/moduler/turer/komponenter/Vistelse'
 import { Ledplanering } from '@/moduler/turer/komponenter/Ledplanering'
 import { ValjLed, type Planval } from '@/moduler/turer/komponenter/ValjLed'
 import { hamtaLeder } from '@/moduler/turer/hookar/hamtaKartlager'
 import type { Plats } from '@/moduler/turer/hookar/sokPlats'
+import { ledadress, tolkaLedadress } from '@/moduler/turer/logik/strackor'
 import type { Ledpost } from '@/moduler/turer/logik/kartlager'
 import type { Dagslinje } from '@/moduler/turer/logik/karta'
 import { hamtaEtapper, sparaEtapp, sparaEtapper, sparaLinje, sparaTurdagar, sparaTurplatser, taBortDagar, taBortEtapp, useEtapper } from '@/moduler/turer/hookar/useEtapper'
@@ -229,7 +230,8 @@ export function TurEtapper() {
 
   const ledplanering = ledparam.id && kanAndra && (
     <Ledplanering
-      led={ledparam.id}
+      key={ledparam.id}
+      {...tolkaLedadress(ledparam.id)}
       tur={tur}
       etapper={lage.etapper}
       onSparad={async (ny) => {
@@ -240,7 +242,7 @@ export function TurEtapper() {
       }}
       onAndrad={laddaOm}
       onKarta={async () => {
-        const led = (await hamtaLeder().catch(() => [])).find((l) => l.namn === ledparam.id)
+        const led = (await hamtaLeder().catch(() => [])).find((l) => l.namn === tolkaLedadress(ledparam.id ?? '').led)
         setBorjar({ satt: 'karta', led })
         setForslagNr((n) => n + 1)
         ledparam.stang()
@@ -252,7 +254,7 @@ export function TurEtapper() {
   if (tom && kanAndra && !borjar) {
     return (
       <>
-        <ValjLed destination={tur.destination} onLed={(l) => ledparam.oppna(l.namn)} onPlats={(plats) => setBorjar({ satt: 'karta', plats })} onVal={(satt) => setBorjar({ satt })} />
+        <ValjLed destination={tur.destination} onLed={(l, s) => ledparam.oppna(ledadress(l.namn, s?.fran, s?.till))} onPlats={(plats) => setBorjar({ satt: 'karta', plats })} onVal={(satt) => setBorjar({ satt })} />
         {ledplanering}
       </>
     )
@@ -324,7 +326,7 @@ export function TurEtapper() {
       </Suspense>}
       {ritaDag === null && vader}
       {ledplanering}
-      {ritaDag === null && !(tom && borjar && borjar.satt !== 'sjalv') && <Sektion rubrik="Dag för dag" atgard={kanAndra && <SammaVagTillbaka dagar={dagar} tur={tur} onSpara={sparaAndring} />}>
+      {ritaDag === null && !(tom && borjar && borjar.satt !== 'sjalv') && <Sektion rubrik="Dag för dag" atgard={kanAndra && <div className="flex flex-wrap gap-2"><KortaTuren dagar={dagar} tur={tur} onSpara={sparaAndring} /><SammaVagTillbaka dagar={dagar} tur={tur} onSpara={sparaAndring} /></div>}>
         <ol>
           {dagar.map((d, i) => (
             <Dag
