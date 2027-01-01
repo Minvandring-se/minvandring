@@ -1,0 +1,223 @@
+// Gå till en stuga som turen inte går till: var man lämnar turen, stugorna på vägen dit och var man är tillbaka. Räknas
+// i nätet av leder, och både en natt till på vägen och en omväg på flera dagar blir samma sak. Rena funktioner.
+import { avstandKm, type Dagslinje, type Punkt } from '@/moduler/turer/logik/karta'
+import { bytesrad, dagensPlatser, etappkm, LANG_DAG_KM, ledFor, MAX_DAG_KM, nyNotering, tomRad, type Bytesrad } from '@/moduler/turer/logik/bytstuga'
+import type { Turandring } from '@/moduler/turer/logik/dagval'
+import { MAX_TEXT, stannarKvar, type Etappdag } from '@/moduler/turer/logik/etapper'
+import { avstandFran, vagMellan, type Nat, type Natplats, type Vag } from '@/moduler/turer/logik/lednat'
+import { MAX_DAGAR } from '@/moduler/turer/logik/ledplan'
+
+/** Så långt från stugan på kartan får stugan i nätet ligga. */
+const SAMMA_KM = 0.8
+/** Fler dagar än så går man inte åt något håll för att nå stugan. */
+const MAX_DAGAR_DIT = 4
+/** Längre omvägar än så är en annan tur. */
+const MAX_NYA = 6
+/** Så många dagar mer än det första förslaget får ett annat förslag ta. */
+const MAX_FLER_AN_FORST = 2
+/** Så många förslag att välja mellan. */
+const MAX_FORSLAG = 3
+/** En dag kostar lika mycket som så många km, så att få och lagom långa dagar kommer först. */
+const KM_PER_DAG = 12
+
+/** En dag i förslaget. */
+export interface NyEtapp {
+  fran: Natplats
+  till: Natplats
+  vag: Vag
+}
+
+export interface Stugforslag {
+  id: string
+  mal: Natplats
+  /** Den nya turens dag när man börjar gå dit. */
+  forsta: number
+  dagar: NyEtapp[]
+  /** Dagarna i turen som förslaget ersätter, som de är nu. */
+  ersatter: number[]
+  /** Platserna där turen inte stannar längre. */
+  hoppar: string[]
+  /** Turen slutar i stugan. */
+  slutar: boolean
+  /** Hur många dagar längre turen blir. Kortare är under noll. */
+  fler: number
+  andring: Turandring & { bokningar: number[] }
+}
+
+interface Stopp {
+  plats: Natplats
+  /** Dagen som slutar här, 0 där turen börjar. */
+  ankomst: number
+  /** Sista dagen man är här, efter vilodagar. */
+  kvar: number
+}
+
+const kostnad = (km: number) => KM_PER_DAG + km + Math.max(0, km - LANG_DAG_KM) * 3
+
+/** Ställena där turens dagar börjar och slutar, så länge dagarna hänger ihop på kartan. */
+function turensStopp(nat: Nat, linjer: readonly Dagslinje[]): Stopp[] {
+  const ut: Stopp[] = []
+  for (const l of linjer) {
+    if (stannarKvar(l.dag.etapp) && ut.length > 0) {
+      ut[ut.length - 1].kvar = l.dag.dag
+      continue
+    }
+    const { fran, till } = dagensPlatser(nat, l)
+    if (ut.length === 0) ut.push({ plats: fran, ankomst: l.dag.dag - 1, kvar: l.dag.dag - 1 })
+    ut.push({ plats: till, ankomst: l.dag.dag, kvar: l.dag.dag })
+  }
+  return ut
+}
+
+/** Dagarna från målet till varje plats man når, med natt i stugor på vägen. Varje dags väg går bort från målet. */
+function dagarFran(nat: Nat, mal: Natplats, stopp: readonly Natplats[]): Map<Natplats, { pris: number; dagar: NyEtapp[] }> {
+  const klara = new Map<Natplats, { pris: number; dagar: NyEtapp[] }>()
+  const ko = new Map<Natplats, { pris: number; forra: Natplats | null; vag: Vag | null }>([[mal, { pris: 0, forra: null, vag: null }]])
+  const mojliga = [...new Set([...nat.platser.filter((p) => p.sort === 'stuga'), ...stopp])]
+  while (ko.size > 0) {
+    const [plats, steg] = [...ko].reduce((a, b) => (b[1].pris < a[1].pris ? b : a))
+    ko.delete(plats)
+    const dagar = steg.forra ? [...klara.get(steg.forra)!.dagar, { fran: steg.forra, till: plats, vag: steg.vag! }] : []
+    klara.set(plats, { pris: steg.pris, dagar })
+    // Är man framme vid turen går man inte vidare förbi den.
+    if (dagar.length >= MAX_DAGAR_DIT || (plats !== mal && stopp.some((s) => s === plats))) continue
+    const avstand = avstandFran(nat, plats, MAX_DAG_KM + 10)
+    for (const till of mojliga) {
+      if (klara.has(till) || avstandKm(plats.punkt, till.punkt) > MAX_DAG_KM) continue
+      const vag = vagMellan(nat, plats, till, avstand)
+      if (!vag || vag.langd < 1 || vag.langd > MAX_DAG_KM) continue
+      const pris = steg.pris + kostnad(vag.langd)
+      if (pris < (ko.get(till)?.pris ?? Infinity)) ko.set(till, { pris, forra: plats, vag })
+    }
+  }
+  return klara
+}
+
+/** Samma väg åt andra hållet, dag för dag. */
+function ditat(nat: Nat, dagar: readonly NyEtapp[]): NyEtapp[] | null {
+  const ut: NyEtapp[] = []
+  for (const { fran, till, vag } of dagar.toReversed()) {
+    // Räknas om och vänds inte, så att texter om båtar och vägen följer riktningen.
+    const tillbaka = vagMellan(nat, till, fran, avstandFran(nat, till, vag.langd + 5))
+    if (!tillbaka) return null
+    ut.push({ fran: till, till: fran, vag: tillbaka })
+  }
+  return ut
+}
+
+const korta = (namn: string) => namn.slice(0, MAX_TEXT)
+
+/** Dagarna att spara. Dagarna före är orörda, och dagarna efter flyttas lika många steg som turen blir längre. */
+function andringen(nat: Nat, dagar: readonly Etappdag[], efter: number, igen: number | null, nya: readonly NyEtapp[], kanda: ReadonlySet<string>): Stugforslag['andring'] {
+  const iTuren = dagar.filter((d) => !d.efterTuren)
+  const slut = igen ?? iTuren.length
+  const steg = efter + nya.length - slut
+  const gamla = iTuren.filter((d) => d.dag > efter && d.dag <= slut)
+  const turens = gamla.find((d) => d.etapp?.led)?.etapp?.led ?? iTuren.find((d) => d.etapp?.led)?.etapp?.led ?? null
+  const sista = iTuren.at(-1)?.etapp
+  const bokningar: number[] = []
+  const kvar = new Set<number>()
+  const rader = nya.map(({ fran, till, vag }, i): Bytesrad => {
+    const dag = efter + 1 + i
+    const nasta = i === nya.length - 1
+    const gammal = nasta && igen !== null ? gamla.find((d) => d.dag === igen)?.etapp : null
+    const grund = { fran: korta(fran.ort), km: etappkm(vag), led: ledFor(vag, kanda, turens), linje: null }
+    if (gammal) {
+      const samma = gammal.dag === dag
+      if (samma && gammal.bokad) kvar.add(dag)
+      return { ...bytesrad(gammal), dag, ...grund, bokad: samma && gammal.bokad, notering: nyNotering(nat, gammal.notering, vag) }
+    }
+    const hem = nasta && igen === null && sista?.boende === 'ingen'
+    return { ...tomRad(dag), ...grund, till: korta(till.ort), ...(hem ? { boende: 'ingen' as const } : { natt: korta(till.namn), boende: till.sort === 'stuga' ? ('stuga' as const) : null }), notering: nyNotering(nat, null, vag) }
+  })
+  for (const d of gamla) if (d.etapp?.bokad && !kvar.has(d.dag)) bokningar.push(d.dag)
+  if (igen !== null && steg !== 0) {
+    for (const d of iTuren.filter((d) => d.dag > slut)) {
+      if (d.etapp?.bokad) bokningar.push(d.dag)
+      rader.push({ ...(d.etapp ? bytesrad(d.etapp) : tomRad(d.dag)), dag: d.dag + steg, bokad: false })
+    }
+  }
+  const antal = iTuren.length + steg
+  return { rader, bokningar, dagar: antal, taBort: iTuren.filter((d) => d.dag > antal && d.etapp).map((d) => d.dag) }
+}
+
+/**
+ * Sätten att sova i stugan på punkten och komma tillbaka till turen, det enklaste först. Tom när ingen led går dit.
+ * Dagar man har ritat själv, vilodagar och dagar som saknas på kartan ersätts aldrig.
+ */
+export function stugforslag(nat: Nat, dagar: readonly Etappdag[], linjer: readonly Dagslinje[], punkt: Punkt, kanda: ReadonlySet<string>): Stugforslag[] {
+  const mal = nat.platser
+    .filter((p) => avstandKm(p.punkt, punkt) < SAMMA_KM)
+    .sort((a, b) => avstandKm(a.punkt, punkt) - avstandKm(b.punkt, punkt))[0]
+  const iTuren = linjer.filter((l) => !l.dag.efterTuren)
+  const stopp = turensStopp(nat, iTuren)
+  const antal = dagar.filter((d) => !d.efterTuren).length
+  if (!mal || stopp.length < 2 || stopp.some((s) => s.plats === mal)) return []
+  const vagar = dagarFran(nat, mal, stopp.map((s) => s.plats))
+  const garAttErsatta = (fran: number, till: number) => {
+    for (let n = fran; n <= till; n++) {
+      const l = iTuren.find((l) => l.dag.dag === n)
+      if (!l || l.dag.etapp?.linje || stannarKvar(l.dag.etapp)) return false
+    }
+    return true
+  }
+  const gamla = (fran: number, till: number) => iTuren.filter((l) => l.dag.dag >= fran && l.dag.dag <= till).reduce((s, l) => s + kostnad(l.vag?.km.at(-1) ?? 0), 0)
+  const sist = stopp.length - 1
+  const funna = stopp.flatMap((a, i) => {
+    const dit = vagar.get(a.plats)
+    if (!dit?.dagar.length) return []
+    const hem = stopp.flatMap((b, j) => {
+      const fran = vagar.get(b.plats)
+      // Från starten och tillbaka till den, eller förbi målet och tillbaka, är en annan tur.
+      if (j < i || (j === i && (i === 0 || i === sist)) || !fran?.dagar.length || !garAttErsatta(a.kvar + 1, b.ankomst)) return []
+      return [{ i, j: j as number | null, dit: dit.dagar, fran: fran.dagar, pris: dit.pris + fran.pris - gamla(a.kvar + 1, b.ankomst) }]
+    })
+    // Turen kan också sluta i stugan, om den ligger en dag från slutet eller från den sista natten.
+    const slutar = i >= sist - 1 && dit.dagar.length === 1 && garAttErsatta(a.kvar + 1, antal) ? [{ i, j: null, dit: dit.dagar, fran: [] as NyEtapp[], pris: dit.pris - gamla(a.kvar + 1, antal) + (i === sist ? 0 : KM_PER_DAG) }] : []
+    return [...hem, ...slutar]
+  })
+  const ut: Stugforslag[] = []
+  const tagna = new Set<string>()
+  for (const { i, j, dit, fran } of funna.sort((a, b) => a.pris - b.pris)) {
+    if (ut.length === MAX_FORSLAG) break
+    const efter = stopp[i].kvar
+    const igen = j === null ? null : j === i ? efter : stopp[j].ankomst
+    const nya = dit.length + fran.length
+    const fler = efter + nya - (igen ?? antal)
+    // Ett förslag till ska ge något annat: ett annat antal dagar.
+    const slag = `${j === null}/${fler}`
+    if (tagna.has(slag) || nya > MAX_NYA || antal + fler > MAX_DAGAR || fler > (ut[0]?.fler ?? Infinity) + MAX_FLER_AN_FORST) continue
+    const vagenDit = ditat(nat, dit)
+    if (!vagenDit) continue
+    tagna.add(slag)
+    const etapper = [...vagenDit, ...fran]
+    const orter = new Set(etapper.flatMap((e) => [e.fran.ort, e.till.ort]))
+    ut.push({
+      id: `${i}-${j ?? 'slut'}`,
+      mal,
+      forsta: efter + 1,
+      dagar: etapper,
+      ersatter: iTuren.map((l) => l.dag.dag).filter((d) => d > efter && d <= (igen ?? antal)),
+      hoppar: stopp.slice(i + 1, j ?? undefined).map((s) => s.plats.ort).filter((o) => !orter.has(o)),
+      slutar: j === null,
+      fler,
+      andring: andringen(nat, dagar, efter, igen, etapper, kanda),
+    })
+  }
+  return ut
+}
+
+/** Vart förslaget går, till exempel "Från Njunjes till Stáloluokta". */
+export function forslagsnamn({ mal, dagar, slutar }: Pick<Stugforslag, 'mal' | 'dagar' | 'slutar'>): string {
+  const fran = dagar[0].fran.ort
+  if (slutar) return `Avsluta turen i ${mal.ort}`
+  const till = dagar[dagar.length - 1].till.ort
+  return fran === till ? `Från ${fran} och tillbaka dit` : `Från ${fran} till ${till}`
+}
+
+/** Hur turen ändras, till exempel "4 dagar, 88 km. Turen blir 1 dag längre.". */
+export function dagskillnad({ dagar, fler }: Pick<Stugforslag, 'dagar' | 'fler'>): string {
+  const d = (n: number) => `${n} ${n === 1 ? 'dag' : 'dagar'}`
+  const km = Math.round(dagar.reduce((s, e) => s + e.vag.langd, 0))
+  return `${d(dagar.length)}, ${km} km. Turen blir ${fler === 0 ? 'lika lång' : `${d(Math.abs(fler))} ${fler > 0 ? 'längre' : 'kortare'}`}.`
+}

@@ -10,6 +10,7 @@ import { useFokusTillbaka } from '@/hooks/useFokusTillbaka'
 import { BytStugaPanel } from '@/moduler/turer/komponenter/BytStugaPanel'
 import { DelaDag } from '@/moduler/turer/komponenter/DelaDag'
 import { UtanforLed, UtanforLedMarke } from '@/moduler/turer/komponenter/UtanforLed'
+import type { Angraval } from '@/moduler/turer/komponenter/Visa3D'
 import { SammaVagTillbaka, StannaKvar, TaBortDag, type SparaTurandring } from '@/moduler/turer/komponenter/Vistelse'
 import { Sovruta, type SparaNatt } from '@/moduler/turer/komponenter/Sovruta'
 import { EtappFormular } from '@/moduler/turer/komponenter/EtappFormular'
@@ -71,6 +72,7 @@ export function Etappvy({
   onSparaRader,
   onSparaAndring,
   onSparaNatt,
+  angra,
   nyDag,
 }: {
   tur: Tur
@@ -89,13 +91,15 @@ export function Etappvy({
   onSparaAndring: SparaTurandring
   /** Sparar hur man sover. text visas med Ångra när något behöver sägas. */
   onSparaNatt: SparaNatt
+  /** Ändringen som går att ångra, för 3D-kartan som täcker raden med Ångra. */
+  angra: Angraval | null
   /** Knappen som lägger in en dag i turen. */
   nyDag: ReactNode
 }) {
   const param = useDetaljParam('dag')
   const vald = dagar.find((d) => String(d.dag) === param.id)?.dag ?? null
   const profiler = useHojdprofiler(linjer)
-  // Kartan i 3D visar turen men ändrar inget. Den finns bara runt några leder.
+  // Kartan i 3D visar turen, och där går det att lägga in en stuga till. Den finns bara runt några leder.
   const vy3d = useDetaljParam('vy')
   const omrade3d = useMemo(() => omradeForTuren(linjer), [linjer])
   const visaI3D = omrade3d && (
@@ -203,7 +207,20 @@ export function Etappvy({
     <div ref={topp} className="scroll-mt-20 space-y-8 lg:space-y-10">
       {omrade3d && vy3d.id === '3d' && (
         <Suspense fallback={null}>
-          <Visa3D key={linjer.map((l) => l.dag.dag).join()} omrade={omrade3d} dagar={dagar} linjer={linjer} profiler={profiler} forst={vald} onStang={vy3d.stang} />
+          <Visa3D
+            // Ändras turens vägar börjar kartan om med de nya.
+            key={linjer.map((l) => [l.dag.dag, l.linje.length, l.linje[0], l.linje.at(-1)].join()).join(';')}
+            omrade={omrade3d}
+            tur={tur}
+            dagar={dagar}
+            linjer={linjer}
+            profiler={profiler}
+            forst={vald}
+            angra={angra}
+            onSpara={kanAndra ? onSparaAndring : null}
+            onRita={kanAndra ? ({ dag, fran, val, rader }) => onRitaDag(dag, { ort: val.plats.ort, fokus: [fran.punkt, val.plats.punkt], rader, dagar }) : null}
+            onStang={vy3d.stang}
+          />
         </Suspense>
       )}
       <div className="lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-7">

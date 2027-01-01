@@ -1,24 +1,35 @@
-import { Compass, Minus, Play, Plus, RotateCw, Satellite, Square, X } from 'lucide-react'
+import { Compass, Minus, Play, Plus, RotateCw, Satellite, Square, Undo2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Laddfel } from '@/components/app/Laddfel'
 import { Ikon } from '@/components/ikoner/Ikon'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { IkonKnapp } from '@/components/ui/ikonKnapp'
+import { textknappStil } from '@/components/ui/knappStil'
+import type { Tur } from '@/lib/typer'
 import { cn } from '@/lib/utils'
 import { hamta3d } from '@/moduler/turer/hookar/hamta3d'
 import { hamtaPlatser, hamtaRuta, hamtaRutor } from '@/moduler/turer/hookar/hamtaKartlager'
+import type { Egenvag } from '@/moduler/turer/hookar/useStugforslag'
 import { TAL } from '@/moduler/turer/komponenter/etappstil'
 import { Minikurva } from '@/moduler/turer/komponenter/Hojdkurva'
 import { Hojdmeter } from '@/moduler/turer/komponenter/Hojdmeter'
 import { klarar3d, skapaKarta3d, type Karta3D } from '@/moduler/turer/komponenter/karta3d'
+import { GaHit, Stuginfo } from '@/moduler/turer/komponenter/Stugruta3D'
+import type { SparaTurandring } from '@/moduler/turer/komponenter/Vistelse'
 import { etapprubrik, etappsumma, kmFran, kmText, type Etappdag } from '@/moduler/turer/logik/etapper'
 import { helaTuren, kurvskala, turrubrik, turstracka } from '@/moduler/turer/logik/etappvy'
 import { dagFran, passerar3D, passerarPaDagen, stallen3D, stalletext, type Omrade3D, type Passerar3D, type Stalle3D } from '@/moduler/turer/logik/kart3d'
-import type { Dagslinje } from '@/moduler/turer/logik/karta'
+import { avstandKm, type Dagslinje } from '@/moduler/turer/logik/karta'
 import { kartplatser, rutorIOmradet, type Kartplats } from '@/moduler/turer/logik/kartlager'
 import type { Hojdprofil } from '@/moduler/turer/logik/ledhojd'
 import { tolkaPlats } from '@/moduler/turer/logik/platsnamn'
+
+export interface Angraval {
+  text: string
+  sekunder: number
+  onAngra: () => void
+}
 
 /** Vindskydden, vadställena och de andra platserna i området. */
 async function platserIOmradet([vast, syd, ost, nord]: Omrade3D['ram']): Promise<Kartplats[]> {
@@ -27,23 +38,35 @@ async function platserIOmradet([vast, syd, ost, nord]: Omrade3D['ram']): Promise
 }
 
 /**
- * Turen i 3D över hela skärmen. Man vrider och zoomar, väljer dag och åker längs leden, men ändrar inget:
- * det gör man på den vanliga kartan, och nästa gång 3D öppnas är ändringen med. Stängs med krysset, Esc och bakåtknappen.
+ * Turen i 3D över hela skärmen. Man vrider och zoomar, väljer dag och åker längs leden. Det enda man ändrar här är att
+ * lägga in en stuga som turen inte stannar vid, resten gör man på den vanliga kartan. Etappvyn börjar om med en ny karta
+ * när turens vägar har ändrats. Stängs med krysset, Esc och bakåtknappen.
  */
 export function Visa3D({
   omrade,
+  tur,
   dagar,
   linjer,
   profiler,
   forst,
+  angra,
+  onSpara,
+  onRita,
   onStang,
 }: {
   omrade: Omrade3D
+  tur: Tur
   dagar: readonly Etappdag[]
   linjer: readonly Dagslinje[]
   profiler: ReadonlyMap<number, Hojdprofil>
   /** Dagen som var vald på den vanliga kartan, eller null för hela turen. */
   forst: number | null
+  /** Ändringen som nyss sparades och går att ångra. */
+  angra: Angraval | null
+  /** Sparar en stuga i turen, och null för den som bara får titta. */
+  onSpara: SparaTurandring | null
+  /** Öppnar den vanliga kartan där man ritar vägen till en stuga utan led. */
+  onRita: ((egen: Egenvag) => void) | null
   onStang: () => void
 }) {
   const ruta = useRef<HTMLDivElement>(null)
@@ -63,8 +86,12 @@ export function Visa3D({
   const satellitNu = useRef(satellit)
   const [hjalp, setHjalp] = useState(true)
   const [passerar, setPasserar] = useState<readonly Passerar3D[]>([])
+  /** Platserna ur kartlagret, med det som står om stugorna där. */
+  const [lagret, setLagret] = useState<readonly Kartplats[]>([])
   /** Stugan man har tryckt på. */
   const [stalle, setStalle] = useState<Stalle3D | null>(null)
+  /** Ett förslag som visas på kartan. Då får det hela rutan. */
+  const [forhand, setForhand] = useState(false)
   const dagrad = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -79,6 +106,7 @@ export function Visa3D({
         const stallen = stallen3D(turen.linjer, stugor, turen.omrade.ram)
         const langs = passerar3D(turen.linjer, lagret, paket, stallen)
         setPasserar(langs)
+        setLagret(lagret)
         try {
           karta.current = skapaKarta3d(el, {
             ...turen,
@@ -92,6 +120,7 @@ export function Visa3D({
             },
             onStalle: (s) => {
               setStalle(s)
+              setForhand(false)
               setHjalp(false)
               karta.current?.visaStalle(s)
             },
@@ -156,6 +185,7 @@ export function Visa3D({
   const klar = lage === 'klar'
   const langs = vald === null ? [] : passerarPaDagen(passerar, vald)
   const vidare = stalle && dagFran(linjer, stalle)
+  const ikartan = stalle && (lagret.find((p) => (p.sort === 'stuga' || p.sort === 'obemannad') && p.namn && avstandKm(p.punkt, stalle.punkt) < 0.5) ?? null)
 
   return (
     <Dialog etikett="Turen i 3D" fokusPaDialogen onStang={onStang} className="m-0 h-dvh max-h-none w-full max-w-none overflow-hidden rounded-none bg-background">
@@ -232,7 +262,7 @@ export function Visa3D({
         <section
           ref={panel}
           aria-label={stalle ? stalle.namn : vald === null ? 'Hela turen' : `Dag ${vald}`}
-          className={cn('absolute inset-x-2 bottom-[calc(1.75rem+env(safe-area-inset-bottom))] rounded-yta bg-background px-4 pt-1.5 pb-3 shadow-lyft sm:right-auto sm:left-4 sm:w-128 lg:left-6', !klar && 'invisible')}
+          className={cn('absolute inset-x-2 bottom-[calc(1.75rem+env(safe-area-inset-bottom))] max-h-[56dvh] overflow-y-auto rounded-yta bg-background px-4 pt-1.5 pb-3 shadow-lyft sm:max-h-[calc(100dvh-10rem)] sm:right-auto sm:left-4 sm:w-128 lg:left-6', !klar && 'invisible')}
         >
           <div ref={dagrad} role="group" aria-label="Välj dag" className="relative -mx-4 flex gap-0.5 overflow-x-auto px-4 pt-1.5 pb-1 [scrollbar-width:none] sm:flex-wrap">
             {val.map((d) => (
@@ -251,10 +281,21 @@ export function Visa3D({
               </button>
             ))}
           </div>
+          {angra && (
+            <div className="my-1 flex items-center gap-3 rounded-ruta bg-primary-soft px-3 py-1">
+              <p role="status" className="min-w-0 flex-1 font-semibold text-pretty">
+                {angra.text}
+              </p>
+              <button type="button" className={textknappStil} onClick={angra.onAngra}>
+                <Undo2 className="size-4" aria-hidden />
+                Ångra <span aria-hidden>({angra.sekunder})</span>
+              </button>
+            </div>
+          )}
           {stalle ? (
             <div aria-live="polite">
               <h3 className="mt-1 text-xl leading-tight break-words">{stalle.namn}</h3>
-              <p className="mt-1 text-pretty text-muted-foreground">
+              <p className={cn('mt-1 text-pretty text-muted-foreground', forhand && 'hidden')}>
                 {stalletext(linjer, stalle)}
                 {stalle.dagar.length > 0 && vidare === null && ' Det är slutet på turen.'}
               </p>
@@ -263,6 +304,24 @@ export function Visa3D({
                   <Play className="size-4" aria-hidden />
                   Visa turen härifrån
                 </Button>
+              )}
+              {!forhand && <Stuginfo stalle={stalle} ikartan={ikartan} avresa={tur.avresa} />}
+              {stalle.sort === 'stuga' && stalle.dagar.length === 0 && (
+                <GaHit
+                  key={stalle.punkt.join()}
+                  stalle={stalle}
+                  tur={tur}
+                  dagar={dagar}
+                  linjer={linjer}
+                  onVisa={(f) => {
+                    setForhand(!!f)
+                    panel.current?.scrollTo({ top: 0 })
+                    if (f) karta.current?.forslag(f.dagar.map((d) => d.vag.linje))
+                    else karta.current?.visaStalle(stalle)
+                  }}
+                  onSpara={onSpara}
+                  onRita={onRita}
+                />
               )}
             </div>
           ) : (

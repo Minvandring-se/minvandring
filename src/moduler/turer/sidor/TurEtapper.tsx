@@ -217,6 +217,7 @@ export function TurEtapper() {
           onSparaRader={sparaRader}
           onSparaAndring={sparaAndring}
           onSparaNatt={sparaNatt}
+          angra={angra.text ? { text: angra.text, sekunder: angra.sekunder, onAngra: angra.angra } : null}
           nyDag={nyDagrad}
         />
         {vader}

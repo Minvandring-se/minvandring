@@ -38,6 +38,7 @@ const FARGER = {
   topp: '--color-karta3d-himmel',
   led: '--color-etapp-led',
   ledkant: '--color-etapp-kant',
+  forslag: '--color-primary',
 } as const
 
 interface Skylt {
@@ -74,6 +75,8 @@ export interface Karta3D {
   visa: (dag: number | null) => void
   /** Flyger fram till ett ställe. */
   visaStalle: (stalle: Stalle3D) => void
+  /** Ritar vägarna i ett förslag och flyger ut så att de syns. null tar bort dem. */
+  forslag: (linjer: readonly (readonly Punkt[])[] | null) => void
   /**
    * Åker längs dagen, och med vidare också dagarna efter. onAndel får hur långt man har kommit på dagen (0 till 1), och
    * null när det är slut eller avbrutet.
@@ -298,8 +301,9 @@ export function skapaKarta3d(
   }
   const ledhojd = (x: number, z: number) => Math.max(markhojd(x, z), ritadHojd(x, z)) + OVANFOR
 
-  const dagar: Dagsled[] = linjer.map((l) => {
-    const r = l.linje.map(plan)
+  /** Linjen som en remsa på marken. */
+  function remsan(linje: readonly Punkt[]) {
+    const r = linje.map(plan)
     const punkter: Dagsled['punkter'] = [[r[0][0], ledhojd(...r[0]), r[0][1], 0]]
     let km = 0
     for (let i = 1; i < r.length; i++) {
@@ -317,8 +321,11 @@ export function skapaKarta3d(
       const [f, e] = [punkter[Math.max(0, i - 2)], punkter[Math.min(punkter.length - 1, i + 2)]]
       for (const s of [-1, 1]) data.push(x, y, z, f[0], f[1], f[2], e[0], e[1], e[2], s, k)
     })
-    const vila = !!l.vila || km === 0
-    return { dag: l.dag.dag, punkter, langd: km, vila, vao: vila ? null : hornlista(new Float32Array(data), [3, 3, 3, 2]) }
+    return { punkter, langd: km, vao: km === 0 ? null : hornlista(new Float32Array(data), [3, 3, 3, 2]) }
+  }
+  const dagar: Dagsled[] = linjer.map((l) => {
+    const r = remsan(l.linje)
+    return { dag: l.dag.dag, ...r, vila: !!l.vila || r.langd === 0 }
   })
   const stuga = { vao: hornlista(STUGA, [3, 3, 3]), antal: STUGA.length / 9 }
   const talt = { vao: hornlista(TALT, [3, 3, 3]), antal: TALT.length / 9 }
@@ -372,6 +379,7 @@ export function skapaKarta3d(
   let gang: { dag: Dagsled; vidare: boolean; start: number; fran: Kamera; plats: Trippel } | null = null
   let vald: number | null = null
   let valtStalle: Stalle3D | null = null
+  let forslaget: ReturnType<typeof remsan>[] = []
   let nara = false
   let satellit = false
   let farger = lasFarger()
@@ -501,7 +509,7 @@ export function skapaKarta3d(
     gl.uniformMatrix4fv(led.u('vy'), false, vy)
     gl.uniform2f(led.u('ruta'), w, h)
     const lyft = Math.min(0.004, 0.05 / kam.av)
-    const remsa = (d: Dagsled, tjock: number, farg: Trippel, synlighet: number, streck: number, narmare: number) => {
+    const remsa = (d: Pick<Dagsled, 'vao' | 'punkter'>, tjock: number, farg: Trippel, synlighet: number, streck: number, narmare: number) => {
       gl.bindVertexArray(d.vao)
       gl.uniform1f(led.u('bredd'), tjock * skala)
       gl.uniform1f(led.u('lyft'), narmare)
@@ -515,15 +523,20 @@ export function skapaKarta3d(
     const ordning = dennaDag ? [...gar.filter((d) => d !== dennaDag), dennaDag] : gar
     // Det som ligger bakom ett berg syns svagt.
     gl.depthFunc(gl.GREATER)
-    for (const d of ordning) if (!dennaDag || d === dennaDag) remsa(d, 3, farger.led, 0.4, 0, lyft)
+    for (const d of forslaget) remsa(d, 3, farger.forslag, 0.4, 0, lyft)
+    for (const d of ordning) if (!forslaget.length && (!dennaDag || d === dennaDag)) remsa(d, 3, farger.led, 0.4, 0, lyft)
     gl.depthFunc(gl.LEQUAL)
     for (const d of ordning) {
-      if (dennaDag && d !== dennaDag) {
+      if (forslaget.length || (dennaDag && d !== dennaDag)) {
         remsa(d, 4, farger.led, 1, Math.max(0.35, kam.av * 0.018), lyft)
         continue
       }
       remsa(d, dennaDag ? 11 : 8, farger.ledkant, 0.95, 0, lyft)
       remsa(d, dennaDag ? 6.5 : 4.5, farger.led, 1, 0, lyft * 1.3)
+    }
+    for (const d of forslaget) {
+      remsa(d, 11, farger.ledkant, 0.95, 0, lyft * 1.3)
+      remsa(d, 6.5, farger.forslag, 1, 0, lyft * 1.6)
     }
     gl.depthMask(true)
     gl.disable(gl.BLEND)
@@ -618,8 +631,31 @@ export function skapaKarta3d(
     begar()
   }
 
+  function taBortForslag() {
+    for (const d of forslaget) gl.deleteVertexArray(d.vao)
+    forslaget = []
+  }
+  /** Mitten av punkterna och hur långt det är tvärs över dem. */
+  function utstrackning(p: readonly Dagsled['punkter'][number][]) {
+    const [xs, zs] = [p.map((q) => q[0]), p.map((q) => q[2])]
+    const [minX, maxX, minZ, maxZ] = [xs, zs].flatMap((l) => [l.reduce((a, b) => Math.min(a, b)), l.reduce((a, b) => Math.max(a, b))])
+    const [x, z] = [(minX + maxX) / 2, (minZ + maxZ) / 2]
+    return { x, z, y: markhojd(x, z), vid: Math.hypot(maxX - minX, maxZ - minZ) }
+  }
+  function forslag(linjer: readonly (readonly Punkt[])[] | null) {
+    slutaFolja()
+    taBortForslag()
+    if (linjer) {
+      forslaget = linjer.map(remsan)
+      gl.bindVertexArray(null)
+      const { vid, ...mitt } = utstrackning(forslaget.flatMap((d) => d.punkter))
+      flygTill({ ...mitt, av: vid * (smal() ? 2.9 : 1.9) + 4, lut: 0.95 })
+    }
+    begar()
+  }
   function visaStalle(stalle: Stalle3D) {
     slutaFolja()
+    taBortForslag()
     valtStalle = stalle
     const [x, z] = plan(stalle.punkt)
     flygTill({ x, z, y: markhojd(x, z), av: Math.min(kam.av, smal() ? 11 : 8), lut: klam(kam.lut, 0.95, 1.2) })
@@ -627,20 +663,19 @@ export function skapaKarta3d(
   }
   function visa(dag: number | null) {
     slutaFolja()
+    taBortForslag()
     vald = dag
     valtStalle = null
     const d = dagar.find((x) => x.dag === dag)
     const p = (d ? [d] : dagar).flatMap((x) => x.punkter)
-    const [xs, zs] = [p.map((q) => q[0]), p.map((q) => q[2])]
-    const [minX, maxX, minZ, maxZ] = [xs, zs].flatMap((l) => [l.reduce((a, b) => Math.min(a, b)), l.reduce((a, b) => Math.max(a, b))])
-    const [x, z, vid] = [(minX + maxX) / 2, (minZ + maxZ) / 2, Math.hypot(maxX - minX, maxZ - minZ)]
+    const { vid, ...mitt } = utstrackning(p)
     const [forst, sist] = [p[0], p[p.length - 1]]
-    if (d?.vila) flygTill({ x, z, y: markhojd(x, z), av: 9, lut: 1.1 })
+    if (d?.vila) flygTill({ ...mitt, av: 9, lut: 1.1 })
     else if (d) {
       // Går dagen runt och slutar där den börjar finns ingen riktning att titta åt.
       const rikt = Math.hypot(forst[0] - sist[0], forst[2] - sist[2]) > 1 ? Math.atan2(forst[0] - sist[0], forst[2] - sist[2]) + 0.55 : kam.vrid
-      flygTill({ x, z, y: markhojd(x, z), av: vid * (smal() ? 2.9 : 1.8) + 4, lut: 1.13, vrid: rikt })
-    } else flygTill({ x, z, y: markhojd(x, z), av: vid * (smal() ? 2.75 : 2.05) + 3, lut: vid > 50 ? 0.84 : 0.98, vrid: 0.42 })
+      flygTill({ ...mitt, av: vid * (smal() ? 2.9 : 1.8) + 4, lut: 1.13, vrid: rikt })
+    } else flygTill({ ...mitt, av: vid * (smal() ? 2.75 : 2.05) + 3, lut: vid > 50 ? 0.84 : 0.98, vrid: 0.42 })
     for (const s of skyltar) s.viktig = null
   }
 
@@ -667,6 +702,7 @@ export function skapaKarta3d(
     flyg = null
     vald = dag
     valtStalle = null
+    taBortForslag()
     for (const s of skyltar) s.viktig = null
     gang = { dag: d, vidare, start: ogonblicket(), fran: { ...kam }, plats: punktPa(d, 0) }
     onAndel(0)
@@ -910,6 +946,7 @@ export function skapaKarta3d(
   return {
     visa,
     visaStalle,
+    forslag,
     folj,
     stanna: avbryt,
     zooma(faktor) {

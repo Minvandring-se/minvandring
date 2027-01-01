@@ -155,13 +155,15 @@ Texterna om ledernas delar står i `ledfakta.ts`. De är skrivna av oss efter ST
 
 ## Visa i 3D
 
-Knappen Visa i 3D på Etapper visar turen på en karta i 3D (`komponenter/Visa3D.tsx`, `karta3d.ts`, `logik/kart3d.ts`). Den visar bara turen som den är, och allt ändras på den vanliga kartan. Den är ritad direkt i WebGL 2, utan nytt paket.
+Knappen Visa i 3D på Etapper visar turen på en karta i 3D (`komponenter/Visa3D.tsx`, `karta3d.ts`, `logik/kart3d.ts`). Där går det att lägga in en stuga som turen inte stannar vid, och allt annat ändras på den vanliga kartan. Den är ritad direkt i WebGL 2, utan nytt paket.
 
 - Knappen syns när hela turen ligger i ett område med ett kartpaket (`OMRADEN_3D`): runt Padjelantaleden, med Vaimok, Kutjaure och Ritsem, och runt Jämtlandstriangeln, med Helags och Storerikvollen. Går en dag utanför visas bara den vanliga kartan.
 - Paketen ligger i `public/3d` och hämtas först när man trycker. Telefonen hämtar ungefär 1,2 MB för Jämtlandstriangeln och 2 MB för Padjelantaleden, och stora skärmar 1,4 och 2,6 MB.
 - Runt området ligger omlandet (`omland.bin` och `omland.webp`): samma landskap fast grövre, 13 eller 20 mil åt varje håll, så att kartan inte tar slut. Höjderna är från Copernicus, och bilden och vattnet från ESA WorldCover. Bilden är årets medelvärde, så skriptet byter vårsnön mot barmark och anpassar färgerna till området. Vid kanten går det ena över i det andra i skuggaren (`karta3dSkuggare.ts`), och längst bort försvinner landet i diset.
 - Man drar för att flytta, som på den vanliga kartan, och zoomar mot det man pekar på. Höger musknapp, skift eller två fingrar vrider och lutar, och två tryck zoomar in.
 - Man väljer dag i raden i panelen eller genom att trycka på leden. Trycker man på en stuga flyger kartan dit, och Visa turen härifrån åker längs leden från den och vidare genom dagarna efter. Följ leden för hela turen går också vidare dag för dag, men för en vald dag stannar den när dagen är slut.
+- Trycker man på en stuga står det när den är öppen (`logik/stugtider.ts`), vad som finns där och en länk till dess sida (`logik/stugfakta.ts`, skrivet för hand efter källan). En stuga utan egen text får det som kartdatan vet. Uppgifterna kollas om varje år tillsammans med öppettiderna.
+- Stannar turen inte vid stugan visas högst tre sätt att gå dit (`stugforslag` i `logik/stugaitur.ts`): var man lämnar turen, stugorna på vägen och var man är tillbaka. Vägen räknas i nätet av leder, högst 35 km per dag. Förslaget ritas i blått på kartan och läggs in med en knapp av den som får ändra turen, och det går att ångra. Dagar man har ritat själv och vilodagar ersätts aldrig. Finns ingen led dit får man rita egen väg på den vanliga kartan.
 - Broar, vadställen, båtar, vindskydd, tältplatser, vatten, eldplatser, rastplatser och utsiktsplatser nära turen visas för dagen man har valt (`passerar3D`), med en ikon på håll och namnet när man har zoomat in. Broarna och båtarna ligger i `namn.json` och kommer från Overture Maps (OpenStreetMap), och resten från `public/osm/rutor`. Alla broar och vadställen finns inte i OpenStreetMap, så texten säger vad kartan visar.
 - Områdets höjder är från Copernicus, sjöarna från terrängkartan, namnen ur `public/osm/namn/karta` och bilden från Sentinel-2. Färgerna är `--color-karta3d-*` i `src/index.css`.
 
