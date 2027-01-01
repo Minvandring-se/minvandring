@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowLeftRight, Compass, Minus, Play, Plus, RotateCw, Satellite, Search, Square, Undo2, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Laddfel } from '@/components/app/Laddfel'
 import { Ikon } from '@/components/ikoner/Ikon'
 import { Button } from '@/components/ui/button'
@@ -109,6 +109,23 @@ export function Visa3D({
   /** På breda skärmar ligger det om stugan i en ruta bredvid den på kartan, och annars i panelen längst ner. */
   const bred = useMinBredd(64)
   const dagrad = useRef<HTMLDivElement>(null)
+  const tappade = useRef(0)
+
+  /** Telefonen kan ta tillbaka grafikminnet, oftast när man har varit i en annan app. Då ritas kartan om av sig själv. */
+  const tappad = useEffectEvent((signal: AbortSignal) => {
+    karta.current?.stang()
+    karta.current = null
+    setStalle(null)
+    setForslag(null)
+    setByter(null)
+    setSok(null)
+    setFoljer(false)
+    if (++tappade.current > 3) return setLage('fel')
+    setLage('laddar')
+    const igen = () => setForsok((n) => n + 1)
+    if (document.hidden) document.addEventListener('visibilitychange', igen, { once: true, signal })
+    else igen()
+  })
 
   useEffect(() => {
     const el = ruta.current
@@ -155,7 +172,7 @@ export function Visa3D({
               setStalle(null)
               karta.current?.visa(d)
             },
-            onFel: () => setLage('fel'),
+            onTappad: () => tappad(avbryt.signal),
           })
         } catch {
           setLage('gar-inte')
@@ -216,6 +233,20 @@ export function Visa3D({
     setByter(null)
     karta.current?.slappStalle()
   }
+  // Esc stänger det innersta först, och hela 3D-kartan när inget annat är öppet.
+  const esc = useEffectEvent((e: KeyboardEvent) => {
+    if (e.key !== 'Escape' || (!stalle && sok === null)) return
+    e.preventDefault()
+    e.stopPropagation()
+    if (forslag !== null) setForslag(null)
+    else if (stalle) stangStalle()
+    else setSok(null)
+  })
+  useEffect(() => {
+    const ner = (e: KeyboardEvent) => esc(e)
+    window.addEventListener('keydown', ner, true)
+    return () => window.removeEventListener('keydown', ner, true)
+  }, [])
   // Den valda dagen syns alltid i raden, också när man valde den på kartan.
   useEffect(() => {
     const rad = dagrad.current
@@ -293,7 +324,10 @@ export function Visa3D({
           hundparker={hundparker}
           vald={forslag}
           onValj={setForslag}
-          onForslag={(alla) => karta.current?.forslag(alla.map((f) => f.dagar.map((d) => d.vag.linje)))}
+          onForslag={(alla) => {
+            karta.current?.forslag(alla.map((f) => f.dagar.map((d) => d.vag.linje)))
+            karta.current?.valjForslag(forslag)
+          }}
           onSpara={onSpara}
           onRita={onRita}
         />
@@ -376,9 +410,9 @@ export function Visa3D({
         <section
           ref={panel}
           aria-label={stalle && !bred ? stalle.namn : stalle ? 'Dagarna' : vald === null ? 'Hela turen' : `Dag ${vald}`}
-          className={cn('absolute inset-x-2 bottom-[calc(1.75rem+env(safe-area-inset-bottom))] max-h-[56dvh] overflow-y-auto rounded-yta bg-background px-4 pt-1.5 pb-3 shadow-lyft sm:max-h-[calc(100dvh-10rem)] sm:right-auto sm:left-4 sm:w-128 lg:left-6', !klar && 'invisible')}
+          className={cn('absolute inset-x-2 bottom-[calc(1.75rem+env(safe-area-inset-bottom))] max-h-[56dvh] overflow-y-auto rounded-yta bg-background px-4 pt-1.5 pb-3 shadow-lyft sm:max-h-[calc(100dvh-10rem)] sm:right-auto sm:left-4 sm:w-128 lg:left-6 [@media(min-width:40rem)_and_(max-height:30rem)]:max-h-[calc(100dvh-6.5rem)] [@media(min-width:40rem)_and_(max-height:30rem)]:w-96', !klar && 'invisible')}
         >
-          <div ref={dagrad} role="group" aria-label="Välj dag" className="relative -mx-4 flex gap-0.5 overflow-x-auto px-4 pt-1.5 pb-1 [scrollbar-width:none] sm:flex-wrap">
+          <div ref={dagrad} role="group" aria-label="Välj dag" className="relative -mx-4 flex gap-0.5 overflow-x-auto px-4 pt-1.5 pb-1 [scrollbar-width:none] [@media(min-width:40rem)_and_(min-height:30rem)]:flex-wrap">
             {val.map((d) => (
               <button
                 key={d ?? 'hela'}
@@ -470,7 +504,7 @@ export function Visa3D({
             </div>
           )}
           <Hundvarning stopp={hundstoppNu} kort={vald !== null} className="mt-2" />
-          <div className="mt-3 grid auto-cols-fr grid-flow-col gap-2">
+          <div className="sticky -bottom-3 -mx-4 -mb-3 grid auto-cols-fr grid-flow-col gap-2 bg-background px-4 py-3">
             {!linje?.vila && (
               <Button
                 className="px-3"

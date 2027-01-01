@@ -145,7 +145,7 @@ export function klarar3d(): boolean {
  */
 export function skapaKarta3d(
   ruta: HTMLElement,
-  { omrade, paket, linjer, stallen, passerar, hinder, bubbla, onAndel, onDag, onFoljer, onStalle, onForslag, onFel }: { omrade: Omrade3D; paket: Paket3D; linjer: readonly Dagslinje[]; stallen: readonly Stalle3D[]; passerar: readonly Passerar3D[]; hinder: () => HTMLElement[]; bubbla: () => HTMLElement | null; onAndel: (andel: number | null) => void; onDag: (dag: number) => void; onFoljer: (dag: number) => void; onStalle: (stalle: Stalle3D) => void; onForslag: (nr: number) => void; onFel: () => void },
+  { omrade, paket, linjer, stallen, passerar, hinder, bubbla, onAndel, onDag, onFoljer, onStalle, onForslag, onTappad }: { omrade: Omrade3D; paket: Paket3D; linjer: readonly Dagslinje[]; stallen: readonly Stalle3D[]; passerar: readonly Passerar3D[]; hinder: () => HTMLElement[]; bubbla: () => HTMLElement | null; onAndel: (andel: number | null) => void; onDag: (dag: number) => void; onFoljer: (dag: number) => void; onStalle: (stalle: Stalle3D) => void; onForslag: (nr: number) => void; onTappad: () => void },
 ): Karta3D {
   const duk = document.createElement('canvas')
   duk.className = 'karta3d-duk'
@@ -446,7 +446,8 @@ export function skapaKarta3d(
     begar()
   }
 
-  const smal = () => bredd <= 820
+  /** Panelen ligger längs hela nederkanten. På en låg skärm, som en telefon på tvären, ligger den till vänster. */
+  const smal = () => bredd <= 820 && !(panel && hojd < bredd && panel[2] < bredd * 0.72)
   /** Panelen och på telefonen knapparna täcker en del av kartan, så mitten flyttas till den fria ytan. */
   const mitten = () => ({ dx: panel && !smal() ? (panel[2] / bredd) * 0.72 : -0.13, dy: panel && smal() ? ((hojd - panel[1]) / hojd) * 0.86 : 0 })
   /** Där rutan om stället får ligga: från vänster, uppifrån, till höger och nerifrån. */
@@ -730,7 +731,8 @@ export function skapaKarta3d(
     const nu = { ...kam }
     const el = bubbla()
     const [vanster, topp, hoger, botten] = bubbelyta()
-    const yta = [vanster + 36, topp + 44, hoger - (el ? el.offsetWidth + SPETS : 0) - 20, botten - 16]
+    const bredvid = !el && panel && !smal()
+    const yta = [(bredvid ? panel![2] : vanster) + 36, topp + 44, hoger - (el ? el.offsetWidth + SPETS : 0) - 20, (bredvid ? hojd - 28 : botten) - 16]
     const [cx, cy] = [(yta[0] + yta[2]) / 2, (yta[1] + yta[3]) / 2]
     const sida = el ? { dx: (cx / bredd) * 2 - 1, dy: 1 - (cy / hojd) * 2 } : mitten()
     const [xs, zs] = [punkter.map((p) => p[0]), punkter.map((p) => p[2])]
@@ -784,6 +786,11 @@ export function skapaKarta3d(
       skyltar[skyltar.length - 1].el.classList.add(`nr${nr}`)
     })
     matt()
+    visaForslagen()
+  }
+  /** Flyger så att alla förslagen syns. */
+  function visaForslagen() {
+    if (!valtStalle || !forslagen.length) return
     const [x, z] = plan(valtStalle.punkt)
     const stalle: Trippel = [x, markhojd(x, z), z]
     flygTill(passa([stalle, ...forslagen.flat().flatMap((d) => d.punkter.filter((_, i) => i % 25 === 0).map(([a, b, c]): Trippel => [a, b, c]))], stalle))
@@ -1059,8 +1066,10 @@ export function skapaKarta3d(
     const stalle = stalleVid(x, y)
     const vag = stalle ? null : forslagVid(x, y)
     const dag = stalle || vag !== null ? null : dagVid(x, y)
-    if (stalle) onStalle(stalle)
-    else if (vag !== null) onForslag(vag)
+    if (stalle) {
+      // Stugan är redan öppen, kanske med förslag som man jämför.
+      if (stalle !== valtStalle) onStalle(stalle)
+    } else if (vag !== null) onForslag(vag)
     else if (dag !== null && dag !== vald) onDag(dag)
   }
   /** Två tryck på marken zoomar in dit. */
@@ -1108,7 +1117,7 @@ export function skapaKarta3d(
   const ingenMeny = (e: Event) => e.preventDefault()
   const tappad = (e: Event) => {
     e.preventDefault()
-    if (!stangd) onFel()
+    if (!stangd) onTappad()
   }
   duk.addEventListener('pointerdown', ner)
   duk.addEventListener('pointermove', dra)
@@ -1119,7 +1128,12 @@ export function skapaKarta3d(
   duk.addEventListener('keydown', tangent)
   duk.addEventListener('contextmenu', ingenMeny)
   duk.addEventListener('webglcontextlost', tappad)
-  const storlek = new ResizeObserver(matt)
+  const storlek = new ResizeObserver(() => {
+    const forut = [bredd, hojd]
+    matt()
+    // När telefonen vrids ska förslagen fortfarande synas.
+    if (Math.abs(bredd - forut[0]) > 80) visaForslagen()
+  })
   storlek.observe(ruta)
   for (const e of hinder()) storlek.observe(e)
   matt()
