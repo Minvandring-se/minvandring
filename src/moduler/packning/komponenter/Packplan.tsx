@@ -52,7 +52,8 @@ export function Packplanfot({ plan, namn, onSpara, onStang }: { plan: Packplan; 
   const andrade = klar?.forslag.filter((f) => harAndring(f, klar.valen.get(f.sak.id)!)) ?? []
   const antal = andrade.length
   // Är saken redan med ändras bara antalet eller vem som bär den, och inget läggs till.
-  const baraAndring = antal > 0 && andrade.every((f) => klar?.valen.get(f.sak.id)?.mal?.typ === 'finns')
+  const redanMed = andrade.filter((f) => klar?.valen.get(f.sak.id)?.mal?.typ === 'finns').length
+  const spara = antal > 0 && redanMed === antal ? (antal === 1 ? 'Spara ändringen' : 'Spara ändringarna') : redanMed > 0 ? `Spara i ${namn}` : antal > 0 ? `Lägg till ${sakerText(antal)} i ${namn}` : `Lägg till i ${namn}`
   const alltMed = klar !== null && antal === 0 && attValja.length === 0
   const vemBar = klar ? vemBarText(klar.forslag, klar.valen, klar.lista) : ''
   return (
@@ -62,7 +63,7 @@ export function Packplanfot({ plan, namn, onSpara, onStang }: { plan: Packplan; 
           {plan.fel}
         </p>
       )}
-      <p aria-live="polite" className="text-sm text-muted-foreground empty:hidden">
+      <p aria-live="polite" className="text-sm break-words text-muted-foreground empty:hidden">
         {attValja.length > 0 ? <span className="font-medium text-accent-strong">Välj rad för {attValja.length === 1 ? listnamn(attValja[0].sak) : sakerText(attValja.length)}.</span> : alltMed ? `Allt är redan med i ${namn}.` : hallIhop(vemBar)}
       </p>
       {alltMed ? (
@@ -71,7 +72,7 @@ export function Packplanfot({ plan, namn, onSpara, onStang }: { plan: Packplan; 
         </Button>
       ) : (
         <Button className="w-full" disabled={plan.sparar || klar === null || attValja.length > 0} onClick={onSpara}>
-          <span className="truncate">{plan.sparar ? 'Sparar …' : baraAndring ? (antal === 1 ? 'Spara ändringen' : 'Spara ändringarna') : antal > 0 ? `Lägg till ${sakerText(antal)} i ${namn}` : `Lägg till i ${namn}`}</span>
+          <span className="truncate">{plan.sparar ? 'Sparar …' : spara}</span>
         </Button>
       )}
     </div>
@@ -107,7 +108,7 @@ function Sakrad({ forslag: f, val, valen, lista, sparar, onValen }: { forslag: S
   return (
     <li className="space-y-3 py-5 first:pt-1">
       <div className="flex items-baseline justify-between gap-3">
-        <h3 className="min-w-0 text-lg leading-snug break-words">
+        <h3 id={`${id}-namn`} className="min-w-0 text-lg leading-snug break-words">
           {hallIhop(namn)}
           {version && <span className="block text-sm font-normal text-muted-foreground">{version}</span>}
         </h3>
@@ -115,13 +116,22 @@ function Sakrad({ forslag: f, val, valen, lista, sparar, onValen }: { forslag: S
       </div>
 
       {oppen ? (
-        <div role="radiogroup" aria-labelledby={`${id}-fraga`} className={cn('space-y-2 rounded-ruta border-[1.5px] p-3', val.mal === null ? 'border-dashed border-accent' : 'border-border')}>
+        <div role="radiogroup" aria-labelledby={`${id}-namn ${id}-fraga`} className={cn('space-y-2 rounded-ruta border-[1.5px] p-3', val.mal === null ? 'border-dashed border-accent' : 'border-border')}>
           <p id={`${id}-fraga`} className={cn('font-medium', val.mal === null && 'text-accent-strong')}>
-            {!maste ? 'Vilken rad ska den ligga på?' : lediga.length > 1 ? `${lediga.length} öppna rader passar. Välj en.` : 'En öppen rad kan passa. Ska saken ligga där?'}
+            {!maste ? 'Vilken rad ska den ligga på?' : lediga.length > 1 ? `${lediga.length} öppna rader passar. Välj en.` : lediga.length === 1 ? 'En öppen rad kan passa. Ska saken ligga där?' : 'Raden som kunde passa har fått en annan sak.'}
           </p>
           {mal.map((m) => (
             <label key={nyckelFor(m)} className={VALRAD}>
-              <input type="radio" name={`${id}-rad`} className="size-5 shrink-0 accent-primary" disabled={sparar} checked={nyckelFor(m) === nyckelFor(val.mal)} onChange={() => valj(m)} />
+              <input
+                type="radio"
+                name={`${id}-rad`}
+                className="size-5 shrink-0 accent-primary"
+                disabled={sparar}
+                // Knappen som öppnade valen är borta, så fokus går till det som gäller nu.
+                autoFocus={!maste && nyckelFor(m) === nyckelFor(val.mal)}
+                checked={nyckelFor(m) === nyckelFor(val.mal)}
+                onChange={() => valj(m)}
+              />
               <span className="min-w-0">
                 <span className="block font-medium break-words">{radFor(m)?.namn ?? 'En egen rad'}</span>
                 <span className="block text-sm text-muted-foreground">{radtext(m, radFor(m))}</span>
@@ -153,31 +163,35 @@ function Sakrad({ forslag: f, val, valen, lista, sparar, onValen }: { forslag: S
                   {f.antalMed > rad.antal && ` ${f.antalMed - rad.antal} till ligger på en annan rad.`}
                 </>
               )}
-              {val.mal?.typ === 'ny' && (val.vem === ALLA ? `Ny rad, ${behovsnamn([sak])[0]}. Alla har var sin, och din gäller bara dig.` : `Ny rad under ${kategoriFor(sak.kategori).etikett}.`)}
+              {val.mal?.typ === 'ny' && (val.vem === ALLA ? `Ny rad, ${behovsnamn([sak])[0]}. Alla har var sin, och de andra väljer sina egna.` : `Ny rad under ${kategoriFor(sak.kategori).etikett}.`)}
               {hemma > 0 && ` ${hemma} blir kvar hemma.`}
             </span>
           </p>
           {andra.length === 1 && (
-            <button type="button" disabled={sparar} onClick={() => valj(andra[0])} className={cn(textlankStil, 'text-left text-sm')}>
-              {andra[0].typ === 'ny' ? (finns ? 'Lägg fler som en egen rad' : 'Lägg som egen rad i stället') : andra[0].typ === 'fyll' ? `Fyll ${radFor(andra[0])?.namn} i stället` : 'Låt den ligga där den finns'}
+            <button type="button" disabled={sparar} onClick={() => valj(andra[0])} className={cn(textlankStil, 'max-w-full text-left text-sm')}>
+              <span className="min-w-0 wrap-anywhere">
+                {andra[0].typ === 'ny' ? (finns ? 'Lägg till fler på en egen rad' : 'Lägg som egen rad i stället') : andra[0].typ === 'fyll' ? `Fyll ${radFor(andra[0])?.namn} i stället` : 'Låt den ligga där den finns'}
+                <span className="sr-only">, {namn}</span>
+              </span>
             </button>
           )}
           {andra.length > 1 && (
             <button type="button" disabled={sparar} onClick={() => setOppen(true)} className={cn(textlankStil, 'text-left text-sm')}>
               Välj en annan rad
+              <span className="sr-only"> för {namn}</span>
             </button>
           )}
         </div>
       )}
 
-      {f.hosAndra && <p className="text-sm text-muted-foreground">{namnFor(f.hosAndra.bars_av!)} har också {f.hosAndra.namn} med sig.</p>}
+      {f.hosAndra && <p className="text-sm break-words text-muted-foreground">{namnFor(f.hosAndra.bars_av!)} har också {f.hosAndra.namn} med sig.</p>}
 
       {val.mal !== null && !fastRad && (
         <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
           {!ensam && (
             <div className="min-w-40 flex-1 space-y-1">
               <label htmlFor={`${id}-vem`} className="block text-sm font-medium">
-                {flera ? 'Vem bär dem?' : 'Vem bär den?'}
+                {flera ? 'Vem tar med dem?' : 'Vem tar med den?'}
                 <span className="sr-only"> {namn}</span>
               </label>
               <Select id={`${id}-vem`} value={val.vem} disabled={sparar} onChange={(e) => andraVal({ vem: e.target.value })}>
@@ -205,6 +219,7 @@ function Sakrad({ forslag: f, val, valen, lista, sparar, onValen }: { forslag: S
               <input type="checkbox" className="size-5 shrink-0 accent-primary" checked={val.gemensam} disabled={sparar} onChange={(e) => andraVal({ gemensam: e.target.checked })} />
               <span className="text-sm">
                 <span className="font-medium">Gemensam.</span> <span className="text-muted-foreground">Hela gruppen använder {flera ? 'dem' : 'den'}.</span>
+                <span className="sr-only"> {namn}</span>
               </span>
             </label>
           )}

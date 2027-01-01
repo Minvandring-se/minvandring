@@ -55,7 +55,7 @@ const SPARFEL = 'Det gick inte att lägga till sakerna. Kontrollera uppkopplinge
  * en kommande tur är den redan vald. I en tur ser man sedan vad som händer med varje sak innan något sparas (Packplanrader).
  * Bara turer där man får ändra packlistan visas. En ny packlista får samma namnkontroll som på Packlistor.
  */
-export function LaggIPacklista({ saker, onKlar, onStang }: { saker: readonly Forradssak[]; onKlar: (t: Tillagda) => void; onStang: () => void }) {
+export function LaggIPacklista({ saker, aterfokus, onKlar, onStang }: { saker: readonly Forradssak[]; /** Vart fokus går när panelen stängs, null för dit det var. */ aterfokus?: () => HTMLElement | null; onKlar: (t: Tillagda) => void; onStang: () => void }) {
   const id = useId()
   const { lage, laddaOm } = usePackmallar()
   const [turer, setTurer] = useState<MinTur[] | null | 'fel'>(null)
@@ -94,6 +94,7 @@ export function LaggIPacklista({ saker, onKlar, onStang }: { saker: readonly For
     <Panel
       etikett="Lägg till i packlista"
       onStang={onStang}
+      aterfokus={aterfokus}
       rubrik={
         <div className="space-y-1">
           <h2 ref={rubrik} tabIndex={-1} className="text-2xl outline-none">
@@ -118,7 +119,7 @@ export function LaggIPacklista({ saker, onKlar, onStang }: { saker: readonly For
             <span className="block font-medium break-words">{malet.namn}</span>
             <span className="block text-sm text-muted-foreground">{malet.under}</span>
           </p>
-          <button type="button" disabled={plan.sparar || mallformular.sparar} onClick={() => ga({ typ: 'vart' })} className={cn(textlankStil, 'shrink-0')}>
+          <button type="button" disabled={plan.sparar || mallformular.sparar} onClick={() => ga({ typ: 'vart' })} className={cn(textlankStil, 'min-w-11 shrink-0 justify-end')}>
             Byt<span className="sr-only"> tur eller packlista</span>
           </button>
         </div>

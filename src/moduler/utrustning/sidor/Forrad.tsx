@@ -135,6 +135,7 @@ export function Forrad() {
   const [flera, setFlera] = useState<number | null>(null)
   // Packlistan de markerade sakerna senast lades i.
   const [iPacklista, setIPacklista] = useState<Tillagda | null>(null)
+  const kvittolank = useRef<HTMLAnchorElement>(null)
   const [valda, setValda] = useState<ReadonlySet<string>>(new Set())
   // Markeringsläget: kryssrutorna och raden längst ner. Att markera en sak på annat sätt, som ett helt kök, slår också på det.
   const [markeringslage, setMarkeringslage] = useState(false)
@@ -393,6 +394,8 @@ export function Forrad() {
       {tillPacklistan.length > 0 && (
         <LaggIPacklista
           saker={tillPacklistan}
+          // Knappen som öppnade panelen är borta efteråt, så fokus går till kvittot.
+          aterfokus={() => kvittolank.current}
           onStang={() => setOppet(null)}
           onKlar={(t) => {
             setOppet(null)
@@ -632,10 +635,10 @@ export function Forrad() {
       {iPacklista && !visaRad && bort.vantar.length === 0 && (
         <div className={cn(fastRad, 'flex-nowrap items-start sm:items-center')}>
           <div className="min-w-0 flex-1 pt-2.5 sm:flex sm:items-center sm:justify-between sm:gap-4 sm:pt-0">
-            <p role="status" className="text-sm font-medium break-words">
+            <p id="kvitto-packlista" role="status" className="text-sm font-medium break-words">
               {iPacklista.text}
             </p>
-            <Link to={iPacklista.lank} className={cn(textlankStil, 'shrink-0 text-sm')}>
+            <Link ref={kvittolank} to={iPacklista.lank} aria-describedby="kvitto-packlista" className={cn(textlankStil, 'shrink-0 text-sm')}>
               {iPacklista.tur ? 'Öppna packningen' : 'Öppna packlistan'}
             </Link>
           </div>

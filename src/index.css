@@ -1210,3 +1210,12 @@ html {
     scroll-padding-bottom: 1rem;
   }
 }
+/* Ligger den fasta raden (fastRad) framme rullas det som får fokus upp ovanför den. */
+html:has(.fast-rad) {
+  scroll-padding-bottom: calc(11rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 64rem) {
+  html:has(.fast-rad) {
+    scroll-padding-bottom: 6.5rem;
+  }
+}
