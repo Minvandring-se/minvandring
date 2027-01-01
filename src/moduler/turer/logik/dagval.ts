@@ -1,6 +1,6 @@
 // Ändra dagarna i en tur: skriva om en dag så att nästa dag följer med, stanna kvar på samma ställe, gå samma väg
 // tillbaka och ta bort en dag. Rena funktioner utan karta och databas.
-import { bytesrad, ledFor, etappkm, nyNotering, tomRad, vandTuren, type Bytesrad } from '@/moduler/turer/logik/bytstuga'
+import { bytesrad, ledFor, etappkm, nyNotering, tomRad, vandTuren, type Bytesrad, type Delning } from '@/moduler/turer/logik/bytstuga'
 import { arDagstur, arPlanerad, arVila, kanBokas, MAX_NOTERING, MAX_TEXT, nyDag, stannarKvar, type Etappdag, type Etappvarden } from '@/moduler/turer/logik/etapper'
 import type { Punkt } from '@/moduler/turer/logik/karta'
 import type { Etapp } from '@/lib/typer'
@@ -145,6 +145,37 @@ export function laggInDag(
     ...(val.sort === 'dagstur' && { km: val.km ?? null, notering: mal ? `Dagstur till ${mal}`.slice(0, MAX_NOTERING) : null }),
   }
   return { rader: [...(nu ? [nu] : []), ny, ...rader], ...resten }
+}
+
+/**
+ * Delar en dag i två, med natten i en stuga på vägen. Dagarna efter flyttas en dag fram, och turen blir en dag längre.
+ * bokningar är dagarna vars bokning får ett nytt datum. null när turen är full.
+ */
+export function delaDag(nat: Nat, dagar: readonly Etappdag[], dag: number, { plats, forst, sedan }: Delning, kanda: ReadonlySet<string>): (Turandring & { bokningar: number[] }) | null {
+  const etapp = dagar.find((d) => d.dag === dag)?.etapp
+  if (!etapp || !nyDag(dagar)) return null
+  const ort = plats.ort.slice(0, MAX_TEXT)
+  const resten = flyttade(dagar, dag + 1, 1)
+  return {
+    rader: [
+      { ...tomRad(dag), fran: etapp.fran, till: ort, km: etappkm(forst), natt: plats.namn.slice(0, MAX_TEXT), boende: 'stuga', notering: nyNotering(nat, null, forst), led: ledFor(forst, kanda, etapp.led) },
+      // Egna ord om dagen hör ihop med platsen den slutar på.
+      { ...bytesrad(etapp), dag: dag + 1, fran: ort, km: etappkm(sedan), bokad: false, notering: nyNotering(nat, etapp.notering, sedan), led: ledFor(sedan, kanda, etapp.led), linje: null },
+      ...resten.rader,
+    ],
+    bokningar: [...(etapp.bokad ? [dag] : []), ...resten.bokningar],
+    dagar: dagar.filter((d) => !d.efterTuren).length + 1,
+  }
+}
+
+/** Byter stuga, och delar sedan dagen eller nästa dag i två. */
+export function bytOchDela(nat: Nat, dagar: readonly Etappdag[], byte: readonly Bytesrad[], dag: number, delning: Delning, kanda: ReadonlySet<string>): (Turandring & { bokningar: number[] }) | null {
+  const bytt = dagar.map((d) => {
+    const rad = byte.find((r) => r.dag === d.dag)
+    return rad && d.etapp ? { ...d, etapp: { ...d.etapp, ...rad } } : d
+  })
+  const delad = delaDag(nat, bytt, dag, delning, kanda)
+  return delad && { ...delad, rader: [...byte.filter((r) => !delad.rader.some((d) => d.dag === r.dag)), ...delad.rader] }
 }
 
 /** Dagarna hem igen, samma väg, efter den sista planerade dagen. Vilodagar och dagsturer gör man inte om. */

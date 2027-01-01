@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, ArrowUpDown, ExternalLink, House, Pencil, Plus, Route } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowUpDown, ExternalLink, House, Pencil, PencilLine, Plus, Route } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react'
 import { Ikon } from '@/components/ikoner/Ikon'
 import { Skelett } from '@/components/app/Laddar'
@@ -8,6 +8,8 @@ import { textlankStil } from '@/components/ui/knappStil'
 import { useDetaljParam } from '@/hooks/useDetaljParam'
 import { useFokusTillbaka } from '@/hooks/useFokusTillbaka'
 import { BytStugaPanel } from '@/moduler/turer/komponenter/BytStugaPanel'
+import { DelaDag } from '@/moduler/turer/komponenter/DelaDag'
+import { UtanforLed, UtanforLedMarke } from '@/moduler/turer/komponenter/UtanforLed'
 import { SammaVagTillbaka, StannaKvar, TaBortDag, type SparaTurandring } from '@/moduler/turer/komponenter/Vistelse'
 import { Sovruta, type SparaNatt } from '@/moduler/turer/komponenter/Sovruta'
 import { EtappFormular } from '@/moduler/turer/komponenter/EtappFormular'
@@ -34,6 +36,16 @@ import { cn } from '@/lib/utils'
 // Leaflet är stort, så kartan laddas för sig.
 const Etappkartvy = lazy(() => import('@/moduler/turer/komponenter/Etappkartvy').then((m) => ({ default: m.Etappkartvy })))
 
+/** En annan stuga än i dag som man ritar vägen till. */
+export interface Ritmal {
+  ort: string
+  /** Stugan man går från och den man går till, så att båda syns på kartan. */
+  fokus: Punkt[]
+  /** Dagarna att spara, utan linjen, och dagarna de räknades från. */
+  rader: Bytesrad[]
+  dagar: readonly Etappdag[]
+}
+
 /** Så länge glider den förra dagen ut innan nästa kommer in, i ms. */
 const UT_MS = 130
 
@@ -49,6 +61,7 @@ export function Etappvy({
   summa,
   kanAndra,
   onAndraRutten,
+  onRitaDag,
   onSpara,
   onTaBort,
   onSparaRader,
@@ -62,6 +75,8 @@ export function Etappvy({
   summa: Etappsumma
   kanAndra: boolean
   onAndraRutten: () => void
+  /** Öppnar kartan där man ritar just den dagen. */
+  onRitaDag: (dag: number, mal?: Ritmal) => void
   onSpara: (dag: number, ...varden: Parameters<ComponentProps<typeof EtappFormular>['onSpara']>) => Promise<string | null>
   onTaBort: (id: string) => Promise<boolean>
   /** Sparar flera dagar på en gång. text är det som går att ångra. Svarar med ett fel att visa, eller null när det gick. */
@@ -122,12 +137,22 @@ export function Etappvy({
 
   const synliga = byt?.synliga
   const forslag = useMemo(() => synliga?.map((v) => ({ id: v.id, ort: v.plats.ort, punkt: v.plats.punkt })) ?? null, [synliga])
-  const forhand = byt?.vald ? { id: byt.vald.id, dag: byt.vald.vag.linje, nasta: byt.vald.nasta?.linje ?? null } : null
+  const forhand = byt?.vald ? { id: byt.vald.id, dag: byt.vald.vag.linje, nasta: byt.vald.nasta?.linje ?? null, nastaDag: (byter !== null && nastaDag(dagar, byter)?.dag) || null, rak: !!byt.vald.utanLed } : null
   function tillKartan() {
     const lugn = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     // Syns kartan redan står sidan still.
     const y = topp.current?.getBoundingClientRect().top ?? 0
     if (y < 0 || y > window.innerHeight / 3) topp.current?.scrollIntoView({ behavior: lugn ? 'instant' : 'smooth' })
+  }
+
+  /** Stänger bytet av stuga när det är sparat. */
+  function bytt(fel: string | null) {
+    if (fel === null) {
+      setAndel(null)
+      setByter(null)
+      tillKartan()
+    }
+    return fel
   }
 
   const namn = useCallback((dag: number) => dagar.find((d) => d.dag === dag)?.etapp?.till ?? null, [dagar])
@@ -223,6 +248,7 @@ export function Etappvy({
                 setByter(visadDag.dag)
                 tillKartan()
               } : null}
+              onRita={visadDag.etapp?.linje ? () => onRitaDag(visadDag.dag) : null}
               sista={nastaDag(dagar, visadDag.dag) === null}
               byter={
                 byt &&
@@ -238,17 +264,14 @@ export function Etappvy({
                     }}
                     dag={visadDag}
                     nasta={nastaDag(dagar, visadDag.dag)}
+                    tur={tur}
+                    dagar={dagar}
+                    onRita={() => onRitaDag(visadDag.dag)}
+                    onRitaTill={(v) => byt.val && onRitaDag(visadDag.dag, { ort: v.plats.ort, fokus: [byt.val.fran.punkt, v.plats.punkt], rader: byt.rader(v), dagar })}
                     onAndel={setAndel}
                     onAvbryt={() => setByter(null)}
-                    onByt={async (val) => {
-                      const fel = await onSparaRader(byt.rader(val), `Dag ${visadDag.dag} slutar nu i ${val.plats.ort}.`)
-                      if (fel === null) {
-                        setAndel(null)
-                        setByter(null)
-                        tillKartan()
-                      }
-                      return fel
-                    }}
+                    onByt={async (val) => bytt(await onSparaRader(byt.rader(val), `Dag ${visadDag.dag} slutar nu i ${val.plats.ort}.`))}
+                    onDela={async (val, { plats }, andring) => bytt(await onSparaAndring(andring, `Ni sover nu i ${val.plats.ort} och ${plats.ort}.`))}
                   />
                 )
               }
@@ -417,6 +440,7 @@ function Dagpanel({
   onTaBort,
   onAndel,
   onByt,
+  onRita,
   sista,
   byter,
 }: {
@@ -438,6 +462,8 @@ function Dagpanel({
   onAndel: (andel: number | null) => void
   /** Öppnar byte av stuga, eller null när det inte går den här dagen. */
   onByt: (() => void) | null
+  /** Öppnar en ritad dag för att ändra eller ta bort linjen. null när dagen inte är ritad. */
+  onRita: (() => void) | null
   /** Ingen planerad dag kommer efter. */
   sista: boolean
   /** Bytet av stuga, när det är öppet. */
@@ -503,6 +529,11 @@ function Dagpanel({
             </div>
           )}
           {utraknad && <p className="mt-3 text-pretty">{utraknad}</p>}
+          {etapp?.linje && (
+            <div className="mt-3">
+              <UtanforLed linje={etapp.linje} />
+            </div>
+          )}
           <Sovruta key={etapp?.id} dag={dag} dagar={dagar} avresa={tur.avresa} kanAndra={kanAndra} sista={sista} onSpara={onSparaNatt} />
           {etapp?.notering && <p className="mt-3 border-l-2 border-border pl-3 break-words whitespace-pre-line text-muted-foreground">{etapp.notering}</p>}
           <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -512,6 +543,13 @@ function Dagpanel({
                 {sista ? 'Byt slutmål' : 'Byt stuga'}
               </Button>
             )}
+            {kanAndra && onRita && (
+              <Button variant="outline" onClick={onRita}>
+                <PencilLine className="size-4" aria-hidden />
+                Ändra linjen
+              </Button>
+            )}
+            {kanAndra && <DelaDag dagar={dagar} linje={linje} tur={tur} onSpara={onSparaAndring} />}
             {kanAndra && (
               <Button ref={knapp} variant="outline" onClick={() => onAndra(true)}>
                 {etapp ? <Pencil className="size-4" aria-hidden /> : <Plus className="size-4" aria-hidden />}
@@ -551,7 +589,7 @@ function Rad({ dag, sista, vald, profil, skala, onVald }: { dag: Etappdag; sista
       >
         <span className={cn('grid size-9 place-items-center rounded-full font-semibold transition-colors', vald ? 'bg-hjortron text-yta-stark' : 'bg-primary text-primary-foreground')}>{dag.dag}</span>
         <span className="min-w-0">
-          <span className="block font-semibold break-words">{etapprubrik(dag.etapp) ?? (arPlanerad(dag.etapp) ? 'Utan plats' : 'Inte planerad')}</span>
+          <span className="block font-semibold break-words">{etapprubrik(dag.etapp) ?? (arPlanerad(dag.etapp) ? 'Utan plats' : 'Inte planerad')}{dag.etapp?.linje && <UtanforLedMarke linje={dag.etapp.linje} />}</span>
           {boende && (
             <span className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground">
               {dag.etapp?.boende && <Ikon namn={dag.etapp.boende === 'talt' ? 'talt' : 'hem'} storlek={16} />}

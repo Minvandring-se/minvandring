@@ -43,7 +43,7 @@ function Fel({ text }: { text: string | null }) {
 }
 
 /** Vad som händer med resten av turen: hemkomsten, bokningarna och maten. */
-function Foljder({ tur, dagar, nya, bokningar, flyttas }: { tur: Tur; dagar: number; nya: number | undefined; bokningar: readonly number[]; flyttas: boolean }) {
+export function Foljder({ tur, dagar, nya, bokningar, flyttas }: { tur: Tur; dagar: number; nya: number | undefined; bokningar: readonly number[]; flyttas: boolean }) {
   const { hemkomst } = nyaTurdagar(tur, nya ?? dagar)
   return (
     <>

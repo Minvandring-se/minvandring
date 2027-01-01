@@ -25,7 +25,9 @@ export function arNatfil(v: unknown): v is Natfil {
 /** Så långt från närmaste led får en stuga ligga. */
 const MAX_FRAN_LED_KM = 1
 /** En lös ände så här nära en annan led hör ihop med den. */
-const MAX_LAGNING_KM = 0.15
+const MAX_LAGNING_KM = 0.3
+/** En slinga som är kortare än så och inte hänger ihop med något, till exempel runt en parkering, räknas inte som led till en stuga. */
+const MINST_LED_KM = 2
 /** Så långt ifrån varandra kan två platser med samma namn ligga och ändå vara samma. */
 const SAMMA_PLATS_KM = 3
 
@@ -77,11 +79,35 @@ export interface Vag {
 
 const nyckel = (p: Punkt) => `${Math.round(p[0] * 1e5)},${Math.round(p[1] * 1e5)}`
 
+/** Punkterna på bitar som inte hänger ihop med något och är kortare än MINST_LED_KM. */
+function kortaBitar(graf: ReadonlyMap<string, Nod>): Set<string> {
+  const korta = new Set<string>()
+  const sedda = new Set<string>()
+  for (const start of graf.keys()) {
+    if (sedda.has(start)) continue
+    sedda.add(start)
+    const bit = [start]
+    let km = 0
+    // Listan växer medan den gås igenom, tills hela biten är med.
+    for (const k of bit)
+      for (const [g, kant] of graf.get(k)!.till) {
+        km += kant.km / 2
+        if (sedda.has(g)) continue
+        sedda.add(g)
+        bit.push(g)
+      }
+    if (km < MINST_LED_KM) for (const k of bit) korta.add(k)
+  }
+  return korta
+}
+
 /** Punkterna i ett rutnät på ungefär en kilometer, för att hitta den närmaste. */
 class Rutnat {
   private readonly nat = new Map<string, [string, Punkt][]>()
+  private readonly korta: ReadonlySet<string>
 
   constructor(graf: ReadonlyMap<string, Nod>) {
+    this.korta = kortaBitar(graf)
     for (const [k, { punkt }] of graf) {
       const r = this.ruta(punkt).join('/')
       const lista = this.nat.get(r)
@@ -94,16 +120,18 @@ class Rutnat {
     return [Math.floor(lng / 0.02), Math.floor(lat / 0.01)]
   }
 
-  narmast(p: Punkt, max: number, utom?: (k: string) => boolean): { k: string; d: number } | null {
+  /** Den närmaste punkten på en riktig led, och annars på vilken bit som helst. */
+  narmast(p: Punkt, max: number): string | null {
     const [x, y] = this.ruta(p)
-    let bast: { k: string; d: number } | null = null
+    let bast: { k: string; d: number; kort: boolean } | null = null
     for (let dx = -2; dx <= 2; dx++)
       for (let dy = -1; dy <= 1; dy++)
         for (const [k, q] of this.nat.get(`${x + dx}/${y + dy}`) ?? []) {
           const d = avstandKm(p, q)
-          if (d <= max && (!bast || d < bast.d) && !utom?.(k)) bast = { k, d }
+          const kort = this.korta.has(k)
+          if (d <= max && (!bast || (kort === bast.kort ? d < bast.d : bast.kort))) bast = { k, d, kort }
         }
-    return bast
+    return bast && bast.k
   }
 }
 
@@ -115,6 +143,77 @@ function koppla(graf: Map<string, Nod>, a: Punkt, b: Punkt, kant: Kant) {
   if (finns && finns.km <= kant.km) return
   graf.get(ka)!.till.set(kb, kant)
   graf.get(kb)!.till.set(ka, { ...kant, hojd: kant.hojd && { hojder: kant.hojd.hojder, fran: kant.hojd.till, till: kant.hojd.fran } })
+}
+
+/** Noderna man når från en nod inom ett antal km, för att inte laga en ände mot sin egen led. */
+function nara(graf: ReadonlyMap<string, Nod>, k: string, max: number): Set<string> {
+  const km = new Map([[k, 0]])
+  const ko = [k]
+  for (let n = ko.pop(); n !== undefined; n = ko.pop())
+    for (const [g, kant] of graf.get(n)!.till) {
+      const d = km.get(n)! + kant.km
+      if (d > max || d >= (km.get(g) ?? Infinity)) continue
+      km.set(g, d)
+      ko.push(g)
+    }
+  return new Set(km.keys())
+}
+
+/**
+ * Binder ihop lösa ändar med leden de slutar vid. Kartans linjer är förenklade, så änden ligger ofta mitt emellan två
+ * punkter på den andra leden. Då får den leden en ny punkt där.
+ */
+function lagaAndar(graf: Map<string, Nod>) {
+  const andar = [...graf].filter(([, nod]) => nod.till.size === 1).map(([k]) => k)
+  const [BX, BY] = [0.01, 0.005]
+  const kanter = new Map<string, [string, string][]>()
+  const rutor = (punkter: readonly Punkt[], kant: number): string[] => {
+    const [x, y] = [0, 1].map((i) => punkter.map((p) => p[i]))
+    const ut: string[] = []
+    for (let i = Math.floor(Math.min(...x) / BX) - kant; i <= Math.floor(Math.max(...x) / BX) + kant; i++)
+      for (let j = Math.floor(Math.min(...y) / BY) - kant; j <= Math.floor(Math.max(...y) / BY) + kant; j++) ut.push(`${i}/${j}`)
+    return ut
+  }
+  const laggIn = (a: string, b: string) => {
+    for (const r of rutor([graf.get(a)!.punkt, graf.get(b)!.punkt], 0)) {
+      const lista = kanter.get(r)
+      if (lista) lista.push([a, b])
+      else kanter.set(r, [[a, b]])
+    }
+  }
+  for (const [a, nod] of graf) for (const b of nod.till.keys()) if (a < b) laggIn(a, b)
+  for (const k of andar) {
+    const { punkt } = graf.get(k)!
+    const [kx, ky] = [111.32 * Math.cos((punkt[1] * Math.PI) / 180), 111.2]
+    const egna = nara(graf, k, MAX_LAGNING_KM * 4)
+    let bast: { a: string; b: string; t: number; d: number } | null = null
+    for (const r of rutor([punkt], 1))
+      for (const [a, b] of kanter.get(r) ?? []) {
+        if ((egna.has(a) && egna.has(b)) || !graf.get(a)!.till.has(b)) continue
+        const [p, q] = [graf.get(a)!.punkt, graf.get(b)!.punkt]
+        const [ax, ay, bx, by] = [(p[0] - punkt[0]) * kx, (p[1] - punkt[1]) * ky, (q[0] - punkt[0]) * kx, (q[1] - punkt[1]) * ky]
+        const [dx, dy] = [bx - ax, by - ay]
+        const t = Math.min(1, Math.max(0, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)))
+        const d = Math.hypot(ax + t * dx, ay + t * dy)
+        if (d <= MAX_LAGNING_KM && (!bast || d < bast.d)) bast = { a, b, t, d }
+      }
+    if (!bast) continue
+    const { a, b, t, d } = bast
+    const [p, q] = [graf.get(a)!.punkt, graf.get(b)!.punkt]
+    const mitt: Punkt = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]
+    const m = nyckel(mitt)
+    if (m !== a && m !== b) {
+      const kant = graf.get(a)!.till.get(b)!
+      const vid = kant.hojd && kant.hojd.fran + (kant.hojd.till - kant.hojd.fran) * t
+      graf.get(a)!.till.delete(b)
+      graf.get(b)!.till.delete(a)
+      koppla(graf, p, mitt, { ...kant, km: kant.km * t, hojd: kant.hojd && { ...kant.hojd, till: vid! } })
+      koppla(graf, mitt, q, { ...kant, km: kant.km * (1 - t), hojd: kant.hojd && { ...kant.hojd, fran: vid! } })
+      laggIn(a, m)
+      laggIn(m, b)
+    }
+    koppla(graf, punkt, mitt, { km: Math.max(d, 0.001), leder: [], hojd: null })
+  }
 }
 
 function byggGraf(rutor: readonly { fil: Lagerfil; nat: Natfil | null }[]): Map<string, Nod> {
@@ -136,12 +235,7 @@ function byggGraf(rutor: readonly { fil: Lagerfil; nat: Natfil | null }[]): Map<
         }
       })
     })
-  const rutnat = new Rutnat(graf)
-  for (const [k, nod] of graf) {
-    if (nod.till.size !== 1) continue
-    const granne = rutnat.narmast(nod.punkt, MAX_LAGNING_KM, (n) => n === k || nod.till.has(n))
-    if (granne) koppla(graf, nod.punkt, graf.get(granne.k)!.punkt, { km: granne.d, leder: [], hojd: null })
-  }
+  lagaAndar(graf)
   return graf
 }
 
@@ -160,7 +254,7 @@ function byggPlatser(rutor: readonly { ruta: string; fil: Lagerfil }[], planer: 
       if (lage && !finns.lagen.has(lage[0])) finns.lagen.set(...lage)
       return
     }
-    platser.push({ ort, namn, sort, punkt, nod: rutnat.narmast(punkt, MAX_FRAN_LED_KM)?.k ?? null, lagen: new Map(lage ? [lage] : []) })
+    platser.push({ ort, namn, sort, punkt, nod: rutnat.narmast(punkt, MAX_FRAN_LED_KM), lagen: new Map(lage ? [lage] : []) })
   }
   for (const plan of planer)
     for (const s of plan.stallen) {
@@ -218,7 +312,7 @@ function rutnatFor(graf: Nat['graf']): Rutnat {
 
 /** En punkt på kartan som en plats, till exempel där en ritad dag slutar. */
 export function platsVid(nat: Nat, ort: string, punkt: Punkt, namn = ort, sort: Natplats['sort'] = 'annat'): Natplats {
-  return { ort, namn, sort, punkt, nod: rutnatFor(nat.graf).narmast(punkt, MAX_FRAN_LED_KM)?.k ?? null, lagen: new Map() }
+  return { ort, namn, sort, punkt, nod: rutnatFor(nat.graf).narmast(punkt, MAX_FRAN_LED_KM), lagen: new Map() }
 }
 
 /** Avståndet längs lederna från en plats till alla punkter inom max km, och vägen dit. */

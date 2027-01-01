@@ -12,8 +12,10 @@ import { Kartvy } from '@/moduler/turer/komponenter/Kartvy'
 import { dagenEfter, etappfalt, etapprubrik, kmFran, kmText, MAX_TEXT, nyDag, type Etappdag } from '@/moduler/turer/logik/etapper'
 import { dagsslut, flyttbart, forenkla, gpxDagar, lasGpx, MAX_GPX_BYTE, narmasteIndex, slaIhop } from '@/moduler/turer/logik/gpx'
 import { sokPlats, type Plats } from '@/moduler/turer/hookar/sokPlats'
+import { UtanforLed } from '@/moduler/turer/komponenter/UtanforLed'
+import { kmLangsLeden } from '@/moduler/turer/hookar/useDelaDag'
 import { OrtSok } from '@/moduler/turer/komponenter/OrtSok'
-import { allaDagslinjer, dagslinjer, foljandeLinjer, kmMedLinje, platsfraga, ritfokus, startutkast, forvaldKalla, kartkallor, linjeKm, MAX_PUNKTER, MIN_PUNKTER, type Dagslinje, type Kartkalla, type Punkt } from '@/moduler/turer/logik/karta'
+import { allaDagslinjer, dagslinjer, foljandeLinjer, kmForLinje, kmMedLinje, platsfraga, ritfokus, startutkast, forvaldKalla, kartkallor, linjeKm, MAX_PUNKTER, MIN_PUNKTER, type Dagslinje, type Kartkalla, type Punkt } from '@/moduler/turer/logik/karta'
 import { DELAS_INTE, forvaldaDagar, MAX_DAGAR } from '@/moduler/turer/logik/ledplan'
 import { useLedplan } from '@/moduler/turer/hookar/useLedplan'
 import { hamtaLeder, hamtaPlatser } from '@/moduler/turer/hookar/hamtaKartlager'
@@ -49,6 +51,9 @@ export function EtappKarta({
   destination = null,
   onSparaLinje,
   borja = null,
+  ritaDag = null,
+  ritaMal = null,
+  onRitad,
 }: {
   dagar: readonly Etappdag[]
   /** Linjerna för dagarna som är planerade efter en led. De visas bara, och får aldrig bli punkter i en ritad linje. */
@@ -65,6 +70,11 @@ export function EtappKarta({
   onSparaLinje: (dag: number, linje: Punkt[] | null, varden?: { km?: number; fran?: string; till?: string }) => Promise<boolean>
   /** Vad kartan öppnas med på en ny tur: leden eller platsen man sökte fram, eller att man ritar första dagen. */
   borja?: { led?: Ledpost; plats?: Plats; rita?: true; gpx?: true } | null
+  /** Dagen man kom hit för att rita. onRitad anropas när den är sparad eller man avbryter. */
+  ritaDag?: number | null
+  /** Stugan man ritar vägen till, när det är en annan än dagens. */
+  ritaMal?: { fran: string | null; ort: string; fokus: Punkt[]; onSpara: (linje: Punkt[]) => Promise<boolean> } | null
+  onRitad?: () => void
 }) {
   const kallor = useMemo(() => kartkallor(import.meta.env.VITE_THUNDERFOREST_KEY), [])
   const linjer = useMemo(() => dagslinjer(dagar), [dagar])
@@ -75,7 +85,7 @@ export function EtappKarta({
   // Leden som är markerad på kartan, från sökningen eller när man trycker på den.
   const [led, setLed] = useState<Ledpost | null>(borja?.led ?? null)
   const ledplan = useLedplan(kanAndra ? (led?.namn ?? null) : null).lage
-  const [ritar, setRitar] = useState<number | null>(borja?.rita ? 1 : null)
+  const [ritar, setRitar] = useState<number | null>(borja?.rita ? 1 : ritaDag)
   const [utkast, setUtkast] = useState<Punkt[]>([])
   // Utkastet före varje ändring, för Ångra. Börjar om för varje dag man ritar.
   const [historik, setHistorik] = useState<Punkt[][]>([])
@@ -92,7 +102,7 @@ export function EtappKarta({
   // Vad kartan visar. Varje gång n ökar flyttar kartan sig: till fokus, eller till alla linjer när fokus är tomt.
   const [vy, setVy] = useState<{ n: number; fokus: Punkt[] | null; text: string | null }>(() => ({
     n: 0,
-    fokus: borja?.led ? ledram(borja.led) : borja?.plats ? [borja.plats.punkt] : null,
+    fokus: borja?.led ? ledram(borja.led) : borja?.plats ? [borja.plats.punkt] : ritaMal ? ritaMal.fokus : ritaDag !== null ? ritfokus(visade, ritaDag) : null,
     text: borja?.plats ? platstext(borja.plats) : null,
   }))
   // Orten man senast valde i sökningen. Kartan börjar där när man ritar en dag som inte har något att visa.
@@ -208,14 +218,18 @@ export function EtappKarta({
   }
 
   async function borjaRita(dag: number) {
-    borjaMed(startutkast(linjer, dag))
+    // Ligger en dag som följer en led emellan börjar dagen inte där den senast ritade slutade.
+    const forraRitad = linjer.findLast((l) => l.dag.dag < dag)
+    const ledEmellan = ledlinjer.some((l) => l.dag.dag < dag && l.dag.dag > (forraRitad?.dag.dag ?? 0))
+    borjaMed(ledEmellan && !linjer.some((l) => l.dag.dag === dag) ? [] : startutkast(linjer, dag))
     const i = ritbara.findIndex((d) => d.dag === dag)
     const { fran, till } = etappfalt(ritbara[i]?.etapp ?? null, ritbara[i - 1]?.etapp ?? null, dag === 1 ? startpunkt : null)
     setNamn({ fran, till })
     setRitar(dag)
     setSparfel(false)
     const fokus = ritfokus(visade, dag)
-    if (fokus) return visa(fokus)
+    // Kom man hit för att rita dagen visar kartan den redan.
+    if (fokus || ritaMal) return dag === ritaDag ? undefined : visa(fokus)
     // Har dagen inget att visa: orten man sökte fram, annars dagens Från, startpunkten eller destinationen.
     if (valdPlats) return visa([valdPlats.punkt], platstext(valdPlats))
     const fraga = platsfraga(dagar.find((d) => d.dag === dag)?.etapp?.fran, startpunkt, destination)
@@ -229,10 +243,23 @@ export function EtappKarta({
 
   async function spara(linje: Punkt[] | null, vidare = false) {
     if (ritar === null) return
+    if (ritaMal && linje) {
+      setSparar(true)
+      setSparfel(false)
+      const ok = await ritaMal.onSpara(linje)
+      setSparar(false)
+      if (!ok) return setSparfel(true)
+      return onRitad?.()
+    }
     const dag = dagar.find((d) => d.dag === ritar)
     setSparar(true)
     setSparfel(false)
-    const km = linje ? kmMedLinje(linje, kmFran(dag?.etapp?.km), linjer.find((l) => l.dag.dag === ritar)?.linje ?? null) : undefined
+    const gammal = linjer.find((l) => l.dag.dag === ritar)
+    const nu = kmFran(dag?.etapp?.km)
+    let km: number | undefined
+    // Följde dagen en led gällde sträckan leden, så den nya vägen får sin egen. Och tvärtom när linjen tas bort.
+    if (linje) km = kmMedLinje(linje, ledlinjer.some((l) => l.dag.dag === ritar) ? null : nu, gammal?.linje ?? null)
+    else if (gammal && dag?.etapp?.led && nu === kmForLinje(gammal.linje)) km = (await kmLangsLeden(dagar, gammal)) ?? undefined
     const [fran, till] = [namn.fran.trim(), namn.till.trim()]
     // Dagarna intill som satt ihop med punkten man flyttade följer med. De sparas först, så att ett nytt försök efter ett
     // fel fortfarande vet vad som återstår.
@@ -242,7 +269,7 @@ export function EtappKarta({
       const grannkm = kmMedLinje(g.linje, kmFran(granne.dag.etapp?.km), granne.linje)
       ok = ok && (await onSparaLinje(g.dag, g.linje, grannkm === undefined ? {} : { km: grannkm }))
     }
-    ok = ok && (await onSparaLinje(ritar, linje, linje ? { ...(km !== undefined && { km }), ...(fran && fran !== dag?.etapp?.fran && { fran }), ...(till && till !== dag?.etapp?.till && { till }) } : {}))
+    ok = ok && (await onSparaLinje(ritar, linje, linje ? { ...(km !== undefined && { km }), ...(fran && fran !== dag?.etapp?.fran && { fran }), ...(till && till !== dag?.etapp?.till && { till }) } : km !== undefined ? { km } : {}))
     setSparar(false)
     if (!ok) {
       setSparfel(true)
@@ -262,11 +289,13 @@ export function EtappKarta({
     }
     setRitar(null)
     borjaMed([])
+    if (ritaDag !== null) return onRitad?.()
     visa(null)
   }
 
   const valId = useId()
   const oppna = useEffectEvent(() => {
+    if (ritaDag !== null) return void Promise.resolve(ritaDag).then(borjaRita)
     const fraga = borja?.rita && platsfraga(null, startpunkt, destination)
     if (fraga) void sokPlats(fraga).then((plats) => plats && visa([plats.punkt], platstext(plats)))
   })
@@ -344,7 +373,7 @@ export function EtappKarta({
           />
         )}
         {vy.text && <p className="text-sm text-muted-foreground">{vy.text}</p>}
-        {!gpx && !borja?.gpx && (
+        {!gpx && !borja?.gpx && ritaDag === null && (
           <OrtSok
             onValjLed={(l) => {
               setLed(l)
@@ -412,11 +441,11 @@ export function EtappKarta({
             <div>
               <p className="font-semibold">
                 Dag {ritar}
-                {ritdag && etapprubrik(ritdag.etapp) ? `: ${etapprubrik(ritdag.etapp)}` : ''}
+                {ritaMal ? `: ${ritaMal.fran ? `${ritaMal.fran} till ` : ''}${ritaMal.ort}` : ritdag && etapprubrik(ritdag.etapp) ? `: ${etapprubrik(ritdag.etapp)}` : ''}
               </p>
               <p className="text-sm text-muted-foreground">Tryck på kartan längs leden, i ordning. Sista punkten är där ni sover. Blev det fel, dra punkten dit den ska. Högerklicka på den, eller håll fingret stilla på den, för att ta bort den.{!detaljerad && ' Välj Detaljerad ovanför kartan för att se vägar och stigar.'}</p>
             </div>
-            <div className="grid grid-cols-1 gap-3 min-[28rem]:grid-cols-2">
+            {!ritaMal && <div className="grid grid-cols-1 gap-3 min-[28rem]:grid-cols-2">
               {(['fran', 'till'] as const).map((k) => (
                 <div key={k} className="space-y-1">
                   <label htmlFor={`${valId}-${k}`} className="block text-sm font-medium">
@@ -425,19 +454,20 @@ export function EtappKarta({
                   <Input id={`${valId}-${k}`} maxLength={MAX_TEXT} value={namn[k]} onChange={(e) => setNamn((n) => ({ ...n, [k]: e.target.value }))} placeholder={k === 'fran' ? 'T.ex. parkeringen' : 'T.ex. stugan'} />
                 </div>
               ))}
-            </div>
+            </div>}
             <p className={cn('text-sm', utkast.length < MIN_PUNKTER && 'text-muted-foreground')} aria-live="polite">
               {utkast.length === 0
                 ? 'Inga punkter än.'
                 : `${utkast.length} ${utkast.length === 1 ? 'punkt' : 'punkter'}${utkast.length >= MIN_PUNKTER ? `, ${kmText(Math.round(linjeKm(utkast) * 10) / 10)} längs linjen` : ''}`}
               {utkast.length >= MAX_PUNKTER && ` Högst ${MAX_PUNKTER} punkter.`}
             </p>
+            {utkast.length >= MIN_PUNKTER && <UtanforLed linje={utkast} />}
             {sparfel && <p className="text-sm font-semibold text-accent-strong">Det gick inte att spara. Kontrollera uppkopplingen och försök igen.</p>}
             <div className="flex flex-wrap gap-2">
               <Button disabled={sparar || utkast.length < MIN_PUNKTER} onClick={() => spara(utkast)}>
                 Spara linjen
               </Button>
-              {nastaAttRita && (
+              {nastaAttRita && ritaDag === null && (
                 <Button variant="outline" disabled={sparar || utkast.length < MIN_PUNKTER} onClick={() => spara(utkast, true)}>
                   Spara och rita dag {ritar + 1}
                 </Button>
@@ -466,6 +496,7 @@ export function EtappKarta({
                   setRitar(null)
                   borjaMed([])
                   setSparfel(false)
+                  if (ritaDag !== null) onRitad?.()
                 }}
               >
                 Avbryt

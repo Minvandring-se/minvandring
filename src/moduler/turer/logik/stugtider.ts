@@ -1,5 +1,5 @@
 // När STF:s stugor och fjällstationer är öppna, så att appen säger till om en natt hamnar när det är stängt. Skrivna för
-// hand från STF:s sida om varje stuga, kontrollerade 2026-12-30. Bara år som står här ger en varning, och en stuga som
+// hand från STF:s sida om varje stuga, kontrollerade 2026-12-30, Vaimok och Pieskehaure 2027-01-01. Bara år som står här ger en varning, och en stuga som
 // saknas ger aldrig någon. Fyll på med nya år när STF har publicerat dem, aldrig med en gissning.
 import { arVila, kanBokas, type Etappdag } from '@/moduler/turer/logik/etapper'
 
@@ -26,6 +26,8 @@ export const STUGTIDER: readonly Stugtid[] = [
   { stuga: 'Njunjes', oppet: TARRADALEN, adress: `${STF}njunjes` },
   { stuga: 'Såmmarlappa', oppet: TARRADALEN, adress: `${STF}sammarlappa` },
   { stuga: 'Kutjaure', oppet: [['2027-03-27', '2027-04-25'], ['2027-07-02', '2027-09-05']], adress: `${STF}facilities/stf-kutjaure-mountain-cabin/` },
+  { stuga: 'Vaimok', oppet: [['2027-02-26', '2027-04-25'], ['2027-07-02', '2027-08-29']], adress: 'https://www.svenskaturistforeningen.se/boende/stf-vaimok-fjallstuga/' },
+  { stuga: 'Pieskehaure', oppet: [['2027-02-26', '2027-04-25'], ['2027-07-02', '2027-09-05']], adress: 'https://www.svenskaturistforeningen.se/boende/stf-pieskehaure-fjallstuga/' },
   { stuga: 'Storulvån', oppet: [['2027-02-25', '2027-04-18'], ['2027-06-24', '2027-10-03']], adress: `${STF}facilities/stf-storulvan-mountain-station/` },
   { stuga: 'Sylarna', oppet: [['2027-03-05', '2027-04-18'], ['2027-07-15', '2027-09-26']], adress: `${STF}facilities/stf-sylarna-mountain-station/` },
   { stuga: 'Blåhammaren', oppet: [['2027-03-05', '2027-04-18'], ['2027-07-01', '2027-09-26']], adress: `${STF}facilities/stf-blahammaren/` },

@@ -53,7 +53,7 @@ Jämfört 2026-12-28: Kungsleden mot STF och Padjelantaleden mot Länsstyrelsen 
 
 ## Byta stuga och vända turen
 
-I etappvyn byter man stugan där en dag slutar (`src/moduler/turer/logik/bytstuga.ts`). Då läggs alla leder i rutorna runt dagen ihop till ett nät (`lednat.ts`), och vägen är den kortaste längs markerade leder, också när den byter led på vägen. Så går det att gå via Kutjaure i stället för Kisuris på Padjelantaleden.
+I etappvyn byter man stugan där en dag slutar (`src/moduler/turer/logik/bytstuga.ts`). Då läggs alla leder i rutorna runt dagen ihop till ett nät (`lednat.ts`), och vägen är den kortaste längs markerade leder, också när den byter led på vägen. Så går det att gå via Kutjaure i stället för Kisuris på Padjelantaleden. En lös ände som slutar inom 300 meter från en annan led kopplas till den, också mitt emellan två punkter, och en stuga fäster hellre vid en riktig led än vid en lös slinga kortare än 2 km.
 
 - Ligger båda platserna på en led som turen följer går vägen längs den, så att båtar och texter ur `ledfakta.ts` följer med.
 - Bitar som går minst 300 m över vatten är båtar och räknas aldrig som väg. De hittas i höjdmodellen.
@@ -62,6 +62,12 @@ I etappvyn byter man stugan där en dag slutar (`src/moduler/turer/logik/bytstug
 - Texter om sträckor som inte följer en led hela vägen står i `STUGTEXTER` i `ledfakta.ts`.
 
 Jämfört 2026-12-29: Låddejåhkå till Kutjaure blir 17,0 km (Naturkartan 17,0 och ut.no 17,2) och Kutjaure till Vaisaluokta 17,0 km (Naturkartan 18,0 och ut.no 15,3). Höjdmetrarna blir ungefär 240 och 300 mot 319 och 347 på ut.no, så de är ungefärliga.
+
+Medan man väljer stuga ritas nästa dag bredvid dagen där de går på samma led (`bredvid` i `logik/etappvy.ts`). Är dagen eller nästa dag över 25 km föreslås stugor som ligger på vägen (`delningar`, högst 10 procents omväg), och `delaDag` lägger in en dag till.
+
+En stuga som ingen led når på 35 km men som ligger inom 20 km fågelvägen får `utanLed` i `bytesval`. Den går bara att välja genom att rita vägen, och linjen sparas med bytet (`ritaderader`).
+
+En ritad dag jämförs med de markerade lederna i rutorna (`logik/utanforled.ts`). Ligger minst en kilometer mer än 300 meter från alla leder visas en varning, både när man ritar och på dagen. Linjen ritas alltid för hand, och punkter från kartdatan kopieras aldrig in i den.
 
 ## Förslag på platser i Från och Till
 
