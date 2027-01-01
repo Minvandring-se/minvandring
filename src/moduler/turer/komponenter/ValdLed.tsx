@@ -4,7 +4,6 @@ import { Laddfel } from '@/components/app/Laddfel'
 import { Skelett } from '@/components/app/Laddar'
 import { textlankStil } from '@/components/ui/knappStil'
 import { Ledetapper } from '@/moduler/turer/komponenter/Ledetapper'
-import { Ledkurva } from '@/moduler/turer/komponenter/Ledkurva'
 import { useHittaleder } from '@/moduler/turer/hookar/useHittaleder'
 import { useLedkarta } from '@/moduler/turer/hookar/useLedkarta'
 import { omLeden } from '@/moduler/turer/logik/etappvy'
@@ -15,13 +14,11 @@ import { cn } from '@/lib/utils'
 const Etappkartvy = lazy(() => import('@/moduler/turer/komponenter/Etappkartvy').then((m) => ({ default: m.Etappkartvy })))
 
 const KARTA = 'h-64 rounded-ruta @2xl:h-80'
-/** Skalan i höjdkurvan är aldrig mindre än så här, i meter, så att en led vid havet ser platt ut. */
-const MINSTA_TOPP = 150
 /** Fler etapper än så ligger på varandra på den lilla kartan, och då visas bara ledens ändar. */
 const MAX_SIFFROR = 8
 
 /**
- * Leden man har valt i Ny tur: på kartan, och bredvid den (under i mobil) längden, dagarna, höjdkurvan och en kort text.
+ * Leden man har valt i Ny tur: på kartan, och bredvid den (under i mobil) längden, dagarna och en kort text.
  * Under ligger etapperna med ställena att sova på. Ett tryck på en etapp visar den på kartan.
  */
 export function ValdLed({ led }: { led: string }) {
@@ -73,7 +70,6 @@ function Leden({ led }: { led: string }) {
                 <span className="text-muted-foreground">{post?.vag}</span>
               </p>
             )}
-            {post?.km && <Ledkurva led={led} max={Math.max(MINSTA_TOPP, post.hogst ?? 0)} dagstur={dagar === 1} varv={post.varv} className="h-14" />}
             {fakta.length > 0 && <p className="text-muted-foreground">{fakta.join(' ')}</p>}
             {text && <p>{text}</p>}
             {lasMer && (

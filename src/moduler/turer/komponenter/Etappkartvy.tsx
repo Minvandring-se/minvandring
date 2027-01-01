@@ -107,7 +107,7 @@ export function Etappkartvy({
   liten?: boolean
   /** Hela leden innan turen finns (Ny tur): ändarna i stället för dagarnas siffror, inget att trycka på och ingen rörelse. */
   andar?: readonly { punkt: Punkt; text: string | null }[] | null
-  /** Linjerna är ledens etapper och inte en turs dagar, så texterna säger leden och etapp. */
+  /** Linjerna är ledens etapper och inte en turs dagar, så texterna säger leden och etapp. Ritas utan rörelse. */
   avLeden?: boolean
   className?: string
 }) {
@@ -350,6 +350,7 @@ export function Etappkartvy({
   const foreslar = useEffectEvent(() => forslag !== null)
   const arLiten = useEffectEvent(() => liten)
   const arLeden = useEffectEvent(() => andar !== null)
+  const stilla = useEffectEvent(() => andar !== null || avLeden)
   const bladdra = useEffectEvent((steg: 1 | -1) => {
     // Ett svep mitt i ett byte av stuga skulle stänga det.
     if (forslag) return
@@ -372,7 +373,7 @@ export function Etappkartvy({
     if (r) k.fitBounds(r, { ...luft(k, vald), animate: false })
     // Efter ett drag eller en zoom ligger kartan kvar inom gränsen.
     if (k.options.maxBounds) k.setMaxBounds(k.options.maxBounds)
-    bild.current = { ...bild.current, vald, ritat: vald === null && !andar ? 0 : 1, dag: 0 }
+    bild.current = { ...bild.current, vald, ritat: vald === null && !andar && !avLeden ? 0 : 1, dag: 0 }
     rita()
   })
   /** Leden ritas från start till mål första gången kartan syns, i takt med höjdkurvan. */
@@ -421,7 +422,7 @@ export function Etappkartvy({
         if (!post.isIntersecting) return
         syns.disconnect()
         // Har man hunnit välja en dag ritas den redan.
-        if (kor.current === 0 && !arLeden()) ritaFram()
+        if (kor.current === 0 && !stilla()) ritaFram()
       },
       { threshold: 0.35 },
     )
