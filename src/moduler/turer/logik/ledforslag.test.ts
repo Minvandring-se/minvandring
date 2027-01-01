@@ -10,7 +10,7 @@ describe('ledförslagen', () => {
     expect(leder).toContain(l.led)
     if (!l.km) return expect(l.dagar).toBeGreaterThan(0)
     const fil = JSON.parse(filer[`/public/osm/hojd/${hojdfil(l.led)}`]) as Hojdfil
-    expect(l.km).toBe(Math.round(fil.langd))
+    expect(l.km).toBe(Math.round(l.varv ? fil.langd / 2 : fil.langd))
     expect(l.hogst).toBe(Math.max(...packaUppHojder(fil.hojder)))
   })
 

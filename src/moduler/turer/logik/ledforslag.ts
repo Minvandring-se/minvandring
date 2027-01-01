@@ -18,12 +18,15 @@ export interface Ledforslag {
   /** Saknas när kartan inte ger en säker längd. Då står dagar i stället, och ingen höjdkurva visas. */
   km?: number
   hogst?: number
+  /** Går före dagarna som räknas ur km. */
   dagar?: number
+  /** Höjdfilen har två varv av rundan. km är ett varv, och kurvan visar ett. */
+  varv?: true
   land?: 'Norge'
 }
 
 export const LEDFORSLAG: readonly Ledforslag[] = [
-  { led: 'Jämtlandstriangeln', landskap: 'fjall', vag: 'Storulvån, Blåhammaren och Sylarna', dagar: 3 },
+  { led: 'Jämtlandstriangeln', landskap: 'fjall', vag: 'Storulvån, Blåhammaren och Sylarna', km: 46, hogst: 1083, dagar: 3, varv: true },
   { led: 'Dag Hammarskjöldsleden', landskap: 'fjall', vag: 'Abisko till Nikkaluokta', km: 102, hogst: 1132 },
   { led: 'Padjelantaleden', landskap: 'fjall', vag: 'Änonjálmme till Kvikkjokk', km: 136, hogst: 951 },
   { led: 'Lapplandsleden', landskap: 'fjall', vag: 'Hemavan till Borgafjäll', km: 184, hogst: 1176 },

@@ -9,8 +9,8 @@ import { LEDFORSLAG, lokaltDatum, useEfterTuren } from '@/moduler/turer'
 import { useGrunden } from '@/moduler/utrustning'
 import { useMinaVanner } from '@/moduler/vanner'
 
-/** Lederna som kan vara veckans led: de i Sverige med känd längd, så att höjdkurvan går att visa. */
-const VECKOLEDER = LEDFORSLAG.filter((l) => l.km && !l.land)
+/** Lederna som kan vara veckans led: de i Sverige med känd längd, så att höjdkurvan går att visa. En runda med två varv i höjdfilen är inte med. */
+const VECKOLEDER = LEDFORSLAG.filter((l) => l.km && !l.land && !l.varv)
 
 /** Hem, första sidan efter inloggning. Hämtar turerna, förrådet, recepten och vännerna, och visar dem med HemVy. */
 export function Hem() {
