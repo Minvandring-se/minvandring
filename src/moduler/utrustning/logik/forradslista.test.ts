@@ -15,7 +15,7 @@ import {
   sortera,
   underkategorivalIForradet,
   valFranAdress,
-  valjKategori, visaSummering, arOppen, lasKategorilage, sparaKategorilage, vaxlaKategori } from './forradslista'
+  valjKategori, visaSummering, visaUnderrubriker, kategoriringar } from './forradslista'
 import type { Forradssak } from '@/lib/typer'
 
 function sak(delar: Partial<Forradssak>): Forradssak {
@@ -358,30 +358,35 @@ describe('underrubriker i en kategori', () => {
   })
 })
 
-describe('kategorierna i förrådet', () => {
-  it('är infällda från start, och valet sparas på enheten', () => {
-    let sparat: string | null = null
-    const l = { getItem: () => sparat, setItem: (_: string, v: string) => void (sparat = v) }
-    expect(lasKategorilage(() => l)).toBe('infallda')
-    expect(sparaKategorilage(() => l, 'utfallda')).toBe(true)
-    expect(lasKategorilage(() => l)).toBe('utfallda')
-    sparat = 'trasigt'
-    expect(lasKategorilage(() => l)).toBe('infallda')
-    const sparrad = () => {
-      throw new Error('blockerad')
-    }
-    expect(lasKategorilage(sparrad)).toBe('infallda')
-    expect(sparaKategorilage(sparrad, 'utfallda')).toBe(false)
+describe('visaUnderrubriker', () => {
+  it('delar upp en kategori med många saker av flera sorter', () => {
+    expect(visaUnderrubriker(8, 2)).toBe(true)
+    expect(visaUnderrubriker(7, 5)).toBe(false)
+    expect(visaUnderrubriker(20, 1)).toBe(false)
+  })
+})
+
+describe('kategoriringar', () => {
+  it('har en hel ring för det som finns och en streckad för det som saknas, i listans ordning', () => {
+    expect(kategoriringar([flaskor, akto], ['kok', 'talt']).map((r) => [r.kort, r.finns])).toEqual([
+      ['Tält', true],
+      ['Kök', false],
+      ['Vatten', true],
+    ])
   })
 
-  it('en kategori går att öppna och stänga oavsett standardläget', () => {
-    for (const alla of [true, false]) {
-      const fore = { alla, utom: new Set<string>() }
-      const efter = vaxlaKategori(fore, 'kok')
-      expect(arOppen(fore, 'kok')).toBe(alla)
-      expect(arOppen(efter, 'kok')).toBe(!alla)
-      expect(arOppen(efter, 'sova')).toBe(alla)
-      expect(arOppen(vaxlaKategori(efter, 'kok'), 'kok')).toBe(alla)
-    }
+  it('har bara det som finns när inget räknas som saknat', () => {
+    expect(kategoriringar([kniv]).map((r) => r.nyckel)).toEqual(['verktyg'])
+  })
+})
+
+describe('Vikter som saknas', () => {
+  it('visar bara saker utan vikt, sparas i adressen och tas bort med Visa hela förrådet', () => {
+    const val = { ...FORVALDA_VAL, utanVikt: true }
+    expect(namn(filtrera(alla, val))).toEqual(['Kniv', 'Karta'])
+    expect(adressFranVal(val)).toEqual({ vikt: 'saknas' })
+    expect(valFranAdress(new URLSearchParams('vikt=saknas'))).toEqual(val)
+    expect(harFilter(val)).toBe(true)
+    expect(utanFilter(val)).toEqual(FORVALDA_VAL)
   })
 })

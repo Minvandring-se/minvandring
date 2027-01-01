@@ -199,7 +199,7 @@ export function PlaneraVy({
               <div className={KOLUMNER}>
                 {perKategori(synliga).map((k) => (
                   <div key={k.nyckel} className="break-inside-avoid">
-                    <Kategoriband kategori={k.nyckel} hoger={bandvikt(k.rader, status, mittId)}>
+                    <Kategoriband hoger={bandvikt(k.rader, status, mittId)}>
                       {k.etikett}
                     </Kategoriband>
                     <ul className="mx-4 divide-y divide-border sm:mx-6">{k.rader.map((r) => packrad(r))}</ul>

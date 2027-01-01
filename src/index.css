@@ -108,16 +108,6 @@
   --color-person-g: #74492a;
   --color-person-h: #4a5a63;
   --color-person-foreground: #ffffff;
-  /*
-   * Kategorierna i utrustningen: fem kalla nyanser bredvid det mörkblå, så att listan håller ihop med resten av appen.
-   * kat är ytan i kategorins huvud. Cirkeln bakom ikonen är primary för alla. Vilken kategori som har vilken färg står i
-   * kategorifarg.ts. De betyder aldrig något, som ett fel eller en varning, och är därför aldrig rost.
-   */
-  --color-kat-fjallsjo: #d3e5ef;
-  --color-kat-skiffer: #dfe4f1;
-  --color-kat-fjallback: #d5e9eb;
-  --color-kat-ljung: #e7e4f1;
-  --color-kat-sten: #e6eaed;
 
   /* Skärmar från 1920 px, utöver Tailwinds egna brytpunkter (2xl är 1536 px). */
   --breakpoint-3xl: 120rem;
@@ -217,11 +207,6 @@ html[data-tema='mork'] {
   --color-person-g: #dfb991;
   --color-person-h: #b9c6cd;
   --color-person-foreground: #0e2230;
-  --color-kat-fjallsjo: #22445b;
-  --color-kat-skiffer: #353f5a;
-  --color-kat-fjallback: #1f474d;
-  --color-kat-ljung: #3f3d58;
-  --color-kat-sten: #36454f;
   --color-background: #14212b;
   --color-foreground: #eaf1f5;
   --color-card: #20303c;
@@ -295,11 +280,6 @@ html[data-tema='mork'] {
     --color-person-g: #dfb991;
     --color-person-h: #b9c6cd;
     --color-person-foreground: #0e2230;
-    --color-kat-fjallsjo: #22445b;
-    --color-kat-skiffer: #353f5a;
-    --color-kat-fjallback: #1f474d;
-    --color-kat-ljung: #3f3d58;
-    --color-kat-sten: #36454f;
     --color-background: #14212b;
     --color-foreground: #eaf1f5;
     --color-card: #20303c;

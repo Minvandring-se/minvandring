@@ -11,8 +11,6 @@ const ljust = fargvariabler(css.slice(temaStart, css.indexOf('\n}\n', temaStart)
 const valtMorkt = fargvariabler(/html\[data-tema='mork'\] \{([^}]*)\}/.exec(css)?.[1] ?? '')
 const enhetensMorka = fargvariabler(/html:not\(\[data-tema\]\) \{([^}]*)\}/.exec(css)?.[1] ?? '')
 
-const KATEGORIFARGER = ['fjallsjo', 'skiffer', 'fjallback', 'ljung', 'sten']
-
 // Text och yta som används tillsammans. Text kräver 4,5:1 (WCAG AA), accent och fokusring som markering 3:1.
 const PAR: [text: string, yta: string, krav: number][] = [
   ['foreground', 'background', 4.5],
@@ -58,12 +56,6 @@ const PAR: [text: string, yta: string, krav: number][] = [
   ['accent', 'background', 3],
   ['ring', 'background', 3],
   ['ring', 'card', 3],
-  // Kategoriernas huvuden: namnet, antalet och "1 vikt saknas" på ytan.
-  ...KATEGORIFARGER.flatMap((f): [string, string, number][] => [
-    ['primary', `kat-${f}`, 4.5],
-    ['muted-foreground', `kat-${f}`, 4.5],
-    ['accent-strong', `kat-${f}`, 4.5],
-  ]),
   // Initialen i deltagarens färg, och färgen som syns mot ytan.
   ['person-foreground', 'person-a', 4.5],
   ['person-a', 'card', 3],

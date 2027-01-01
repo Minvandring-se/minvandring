@@ -27,12 +27,14 @@ export interface Listval {
   vy: Vy
   /** Bara saker vars vikt saknas eller är uppskattad (Granska vikter). Utelämnat betyder alla. */
   granska?: boolean
+  /** Bara saker utan vikt, från "2 vikter saknas" överst i förrådet. */
+  utanVikt?: boolean
 }
 
 export const FORVALDA_VAL: Listval = { sok: '', sortering: 'tyngst', kategori: '', underkategori: '', vy: 'lista' }
 
 /** Valen som begränsar vilka saker som visas. Underkategorin kan utelämnas och betyder då alla. */
-type Filter = Pick<Listval, 'sok' | 'kategori'> & { underkategori?: string; granska?: boolean }
+type Filter = Pick<Listval, 'sok' | 'kategori'> & { underkategori?: string; granska?: boolean; utanVikt?: boolean }
 
 function arSortering(varde: unknown): varde is Sortering {
   return SORTERINGAR.some((s) => s.varde === varde)
@@ -50,6 +52,7 @@ export function valFranAdress(parametrar: URLSearchParams): Listval {
     sortering: arSortering(sortering) ? sortering : FORVALDA_VAL.sortering,
     vy: parametrar.get('vy') === 'rutnat' ? 'rutnat' : 'lista',
     ...(parametrar.get('granska') === '1' ? { granska: true } : {}),
+    ...(parametrar.get('vikt') === 'saknas' ? { utanVikt: true } : {}),
   }
   return valjKategori(grund, parametrar.get('kategori') ?? '', parametrar.get('under') ?? '')
 }
@@ -63,6 +66,7 @@ export function adressFranVal(val: Listval): Record<string, string> {
   if (val.kategori && val.underkategori) ut.under = val.underkategori
   if (val.vy !== FORVALDA_VAL.vy) ut.vy = val.vy
   if (val.granska) ut.granska = '1'
+  if (val.utanVikt) ut.vikt = 'saknas'
   return ut
 }
 
@@ -83,12 +87,12 @@ export function valjKategori(val: Listval, kategori: string, underkategori: stri
 
 /** Visas inte hela förrådet? Sök, kategori och underkategori döljer saker. Sortering och vy gör det inte. */
 export function harFilter(val: Filter): boolean {
-  return val.sok.trim() !== '' || val.kategori !== '' || !!val.underkategori || !!val.granska
+  return val.sok.trim() !== '' || val.kategori !== '' || !!val.underkategori || !!val.granska || !!val.utanVikt
 }
 
 /** Valen utan sök, kategori och underkategori, för knappen Visa alla. Sortering och vy är kvar. */
 export function utanFilter(val: Listval): Listval {
-  const { granska: _, ...ovrigt } = val
+  const { granska: _, utanVikt: __, ...ovrigt } = val
   return { ...ovrigt, sok: '', kategori: '', underkategori: '' }
 }
 
@@ -137,6 +141,7 @@ export function filtrera(saker: readonly Forradssak[], val: Filter): Forradssak[
       (!val.kategori || kategoriFor(s.kategori).nyckel === val.kategori) &&
       (!val.underkategori || s.underkategori === val.underkategori) &&
       (!val.granska || behoverGranskas(s)) &&
+      (!val.utanVikt || s.vikt_g === null) &&
       matcharSok(s, val.sok),
   )
 }
@@ -224,43 +229,37 @@ export function visaSummering(antal: number): boolean {
   return antal >= 2
 }
 
-/** Hur kategorierna i förrådet visas när man går in: med sakerna dolda under rubriken, eller öppna. */
-export type Kategorilage = 'infallda' | 'utfallda'
+/** Från så här många saker får en kategori med flera sorter underrubriker. Färre läses lättare i en följd. */
+const MIN_UNDERRUBRIKER = 8
 
-const KATEGORILAGE = 'minvandring-forrad-kategorier'
-
-/** Standardläget på den här enheten. Utan ett val, eller när lagringen inte går att nå, är kategorierna infällda. */
-export function lasKategorilage(lagring: () => Pick<Storage, 'getItem'>): Kategorilage {
-  try {
-    return lagring().getItem(KATEGORILAGE) === 'utfallda' ? 'utfallda' : 'infallda'
-  } catch {
-    return 'infallda'
-  }
+export function visaUnderrubriker(saker: number, grupper: number): boolean {
+  return saker >= MIN_UNDERRUBRIKER && grupper > 1
 }
 
-/** Sparar standardläget. false när det inte gick, till exempel i privat läge. */
-export function sparaKategorilage(lagring: () => Pick<Storage, 'setItem'>, lage: Kategorilage): boolean {
-  try {
-    lagring().setItem(KATEGORILAGE, lage)
-    return true
-  } catch {
-    return false
-  }
+export interface Kategoriring {
+  nyckel: KategoriNyckel
+  etikett: string
+  /** Namnet under ringen, kort nog för en rad. */
+  kort: string
+  /** false: inga saker än, och ringen är streckad. */
+  finns: boolean
 }
 
-/** Vilka kategorier som är öppna just nu: alla eller inga, utom de som man har öppnat eller stängt själv. */
-export interface Oppna {
-  alla: boolean
-  utom: ReadonlySet<string>
+const KORTA_NAMN: Partial<Record<KategoriNyckel, string>> = {
+  packning: 'Ryggsäck',
+  talt: 'Tält',
+  prylar: 'Prylar',
+  sakerhet: 'Säkerhet',
+  medicin: 'Medicin',
 }
 
-export function arOppen(o: Oppna, kort: string): boolean {
-  return o.alla !== o.utom.has(kort)
-}
-
-/** Öppnar en stängd kategori eller stänger en öppen. */
-export function vaxlaKategori(o: Oppna, kort: string): Oppna {
-  const utom = new Set(o.utom)
-  if (!utom.delete(kort)) utom.add(kort)
-  return { alla: o.alla, utom }
+/** Ringarna i förrådet, i samma ordning som listan: kategorierna som har saker, och de i saknas som inte har några. */
+export function kategoriringar(saker: readonly Forradssak[], saknas: readonly KategoriNyckel[] = []): Kategoriring[] {
+  const antal = antalPerKategori(saker)
+  return KATEGORIER.filter((k) => antal[k.nyckel] || saknas.includes(k.nyckel)).map((k) => ({
+    nyckel: k.nyckel,
+    etikett: k.etikett,
+    kort: KORTA_NAMN[k.nyckel] ?? k.etikett,
+    finns: !!antal[k.nyckel],
+  }))
 }

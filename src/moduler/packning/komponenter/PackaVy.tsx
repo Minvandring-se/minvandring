@@ -142,7 +142,6 @@ function Packgrupp({ grupp, saker, onBockat }: { grupp: Grupp; saker: readonly S
   return (
     <div className="break-inside-avoid">
       <Kategoriband
-        kategori={grupp.nyckel}
         ikon={grupp.ikon}
         hoger={
           <span className={cn('inline-flex items-center gap-1', klar && 'font-medium text-primary')}>

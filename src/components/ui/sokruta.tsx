@@ -171,12 +171,12 @@ export function AktivaFilter({ filter, onRensaAllt }: { filter: readonly AktivtF
  * Filtren i en panel, i samma skal som de andra panelerna. Visa stänger panelen och kan säga hur många träffar det
  * blir, till exempel "Visa 412 livsmedel". Rensa, en länk bredvid, tar bort alla filter i panelen.
  */
-export function Filterpanel({ visa, onStang, onRensaAllt, harFilter, children }: { visa: string; onStang: () => void; onRensaAllt: () => void; harFilter: boolean; children: ReactNode }) {
+export function Filterpanel({ visa, rubrik = 'Filter', onStang, onRensaAllt, harFilter, children }: { visa: string; /** När panelen har mer än filter. */ rubrik?: string; onStang: () => void; onRensaAllt: () => void; harFilter: boolean; children: ReactNode }) {
   return (
     <Panel
-      etikett="Filter"
+      etikett={rubrik}
       onStang={onStang}
-      rubrik={<h2 className="text-2xl text-primary">Filter</h2>}
+      rubrik={<h2 className="text-2xl text-primary">{rubrik}</h2>}
       fot={
         <div className="flex flex-wrap items-center gap-2">
           <Button className="flex-1 sm:flex-none" onClick={onStang}>
