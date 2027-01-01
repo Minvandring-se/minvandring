@@ -114,6 +114,7 @@ export function AndraTurPanel({
             setNarfel(null)
             setFel('')
           }}
+          borjaOppen={baraDatum && !nar.avresa}
           reserv={baraDatum ? undefined : { varde: reservdagar, onAndra: setReservdagar }}
         />
         {varning && (
