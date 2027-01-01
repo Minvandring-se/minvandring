@@ -6,7 +6,7 @@ import { packaUppHojder, type Hojdfil } from '@/moduler/turer/logik/ledhojd'
 import { byggNat, natlinjerForDagar, type Natfil } from '@/moduler/turer/logik/lednat'
 import { ledlinjerForDagar, skapaLedplan } from '@/moduler/turer/logik/ledplan'
 import { ledvag } from '@/moduler/turer/logik/ledvag'
-import { dagskillnad, forslagsnamn, forslagsprofil, stugforslag, svart, type Stugforslag } from '@/moduler/turer/logik/stugaitur'
+import { dagskillnad, forslagsnamn, forslagsprofil, forslagsvia, stugforslag, svart, type Stugforslag } from '@/moduler/turer/logik/stugaitur'
 import type { Etapp } from '@/lib/typer'
 
 const filer = import.meta.glob<string>(['/public/osm/leder.json', '/public/osm/rutor/1[67]_13[345].json', '/public/osm/nat/1[67]_13[345].json', '/public/osm/hojd/padjelantaleden.json'], { query: '?raw', import: 'default', eager: true })
@@ -51,7 +51,7 @@ describe('gå till en stuga som turen inte går till', () => {
     const dagar = tur({ 3: { bokad: true }, 6: { bokad: true } })
     const [forst, andra] = forslagTill('Pieskehaure', dagar)
     expect(vagen(forst)).toEqual(['Njunjes', 'Vaimok', 'Pieskehaure', 'Stáddajåhkå', 'Stáloluokta'])
-    expect(forst).toMatchObject({ forsta: 2, fler: 0, slutar: false, ersatter: [2, 3, 4, 5], hoppar: ['Såmmarlappa', 'Darreluoppal', 'Duottar'] })
+    expect(forst).toMatchObject({ forsta: 2, fler: 0, slutar: null, ersatter: [2, 3, 4, 5], hoppar: ['Såmmarlappa', 'Darreluoppal', 'Duottar'] })
     // Bara de fyra dagarna ändras, och bokningen dag 6 står kvar.
     expect(forst.andring).toMatchObject({ dagar: 8, taBort: [], bokningar: [3] })
     expect(forst.andring.rader.map((r) => r.dag)).toEqual([2, 3, 4, 5])
@@ -87,11 +87,29 @@ describe('gå till en stuga som turen inte går till', () => {
     expect(vaimok.andring.rader.find((r) => r.dag === 7)).toMatchObject({ till: 'Låddejåhkå', bokad: false })
   })
 
-  it('kan sluta i stugan och tar bort det som blir över', () => {
-    const slut = forslagTill('Vaisaluokta').find((f) => f.slutar && f.fler === 0)!
-    expect(vagen(slut)).toEqual(['Kisuris', 'Vaisaluokta'])
-    expect(slut.andring.rader).toMatchObject([{ dag: 8, till: 'Vaisaluokta', natt: null, boende: 'ingen' }])
-    expect(forslagsnamn(slut)).toBe('Avsluta turen i Vaisaluokta')
+  it('föreslår vägen via Kutjaure till Vaisaluokta, där båten också går', () => {
+    const [forst, andra] = forslagTill('Vaisaluokta')
+    expect(vagen(forst)).toEqual(['Låddejåhkå', 'Kutjaure', 'Vaisaluokta'])
+    expect([forslagsnamn(forst), forslagsvia(forst)]).toEqual(['Från Låddejåhkå till Vaisaluokta', 'via Kutjaure'])
+    expect(dagskillnad(forst)).toBe('2 dagar, 34 km. Turen slutar i Vaisaluokta och blir lika lång.')
+    expect(forst.hoppar).toEqual(['Kisuris', 'Änonjálmme'])
+    expect(forst.andring.rader).toMatchObject([
+      { dag: 7, till: 'Kutjaure', boende: 'stuga' },
+      { dag: 8, till: 'Vaisaluokta', natt: null, boende: 'ingen' },
+    ])
+    expect(vagen(andra)).toEqual(['Kisuris', 'Vaisaluokta'])
+    // Trycker man på Kutjaure går det att både sluta som förut och i Vaisaluokta.
+    const kutjaure = forslagTill('Kutjaure')
+    expect(kutjaure[0]).toMatchObject({ slutar: null, fler: 0 })
+    expect(kutjaure.map(vagen)).toContainEqual(['Låddejåhkå', 'Kutjaure', 'Vaisaluokta'])
+  })
+
+  it('kan börja i Vaisaluokta när turen går åt andra hållet', () => {
+    const vand = etappdagar(8, orter.toReversed().map(([till, fran, km], i) => etapp(i + 1, { fran, till, km, led: 'Padjelantaleden' })))
+    const forst = forslagTill('Vaisaluokta', vand).find((f) => f.borjar)!
+    expect(vagen(forst)).toEqual(['Vaisaluokta', 'Kutjaure', 'Låddejåhkå'])
+    expect(forst).toMatchObject({ forsta: 1, fler: 0, borjar: 'Vaisaluokta', slutar: null })
+    expect(dagskillnad(forst)).toBe('2 dagar, 34 km. Turen börjar i Vaisaluokta och blir lika lång.')
   })
 
   it('ersätter aldrig en dag man har ritat själv', () => {

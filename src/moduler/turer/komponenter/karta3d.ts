@@ -88,6 +88,8 @@ export interface Karta3D {
   visa: (dag: number | null) => void
   /** Flyger fram till ett ställe. */
   visaStalle: (stalle: Stalle3D) => void
+  /** Släpper stället utan att flytta kartan. */
+  slappStalle: () => void
   /** Ritar förslagen på vägar till stället man har valt, var sin färg och ett nummer, och flyger så att alla syns. */
   forslag: (vagar: readonly (readonly (readonly Punkt[])[])[]) => void
   /** Gör en av vägarna tydligare än de andra, och med null är alla lika tydliga. */
@@ -404,6 +406,8 @@ export function skapaKarta3d(
   let valtForslag: number | null = null
   /** Från stället till rutan om det, i bildpunkter. */
   let bubbelavstand = SPETS
+  /** Rutan om ett ställe har stängts och kartan ligger kvar, så att mitten inte flyttas till panelen förrän man väljer något. */
+  let ligger = false
   let nara = false
   let satellit = false
   let farger = lasFarger()
@@ -435,7 +439,7 @@ export function skapaKarta3d(
     })
     panel = tackt[0] ?? null
     for (const s of skyltar) s.viktig = null
-    if (!bubbla()) {
+    if (!bubbla() && !ligger) {
       Object.assign(kam, mitten())
       if (flyg) Object.assign(flyg.till, mitten())
     }
@@ -792,6 +796,7 @@ export function skapaKarta3d(
   function visaStalle(stalle: Stalle3D) {
     slutaFolja()
     taBortForslag()
+    ligger = false
     valtStalle = stalle
     for (const s of skyltar) s.viktig = null
     matt()
@@ -804,11 +809,21 @@ export function skapaKarta3d(
     const av = stalle.dagar.length ? Math.min(kam.av, smal() ? 11 : 8) : Math.min(kam.av, 26)
     flygTill({ x, z, y: markhojd(x, z), av, lut: klam(kam.lut, 0.95, 1.2), ...sida })
   }
+  function slappStalle() {
+    slutaFolja()
+    flyg = null
+    taBortForslag()
+    ligger = true
+    valtStalle = null
+    for (const s of skyltar) s.viktig = null
+    begar()
+  }
   function visa(dag: number | null) {
     slutaFolja()
     taBortForslag()
     vald = dag
     valtStalle = null
+    ligger = false
     const sida = mitten()
     const d = dagar.find((x) => x.dag === dag)
     const p = (d ? [d] : dagar).flatMap((x) => x.punkter)
@@ -846,6 +861,7 @@ export function skapaKarta3d(
     flyg = null
     vald = dag
     valtStalle = null
+    ligger = false
     taBortForslag()
     for (const s of skyltar) s.viktig = null
     gang = { dag: d, vidare, start: ogonblicket(), fran: { ...kam }, plats: punktPa(d, 0) }
@@ -1111,6 +1127,7 @@ export function skapaKarta3d(
   return {
     visa,
     visaStalle,
+    slappStalle,
     forslag,
     valjForslag,
     folj,

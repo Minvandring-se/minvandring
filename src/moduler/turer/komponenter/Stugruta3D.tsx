@@ -19,7 +19,7 @@ import type { Stalle3D } from '@/moduler/turer/logik/kart3d'
 import type { Dagslinje } from '@/moduler/turer/logik/karta'
 import type { Kartplats } from '@/moduler/turer/logik/kartlager'
 import { hojdText } from '@/moduler/turer/logik/ledhojd'
-import { dagskillnad, forslagsnamn, forslagsprofil, svart, type Stugforslag } from '@/moduler/turer/logik/stugaitur'
+import { dagskillnad, forslagsnamn, forslagsprofil, forslagsvia, svart, type Stugforslag } from '@/moduler/turer/logik/stugaitur'
 import { oppettider, stugfakta } from '@/moduler/turer/logik/stugfakta'
 
 const avrundad = (km: number) => kmText(Math.round(km * 10) / 10).replace(' ', '\u00a0')
@@ -120,6 +120,7 @@ export function GaHit({
           )}
         </div>
         <h4 className="text-lg font-semibold leading-tight">{forslagsnamn(vald)}</h4>
+        {vald.dagar.length > 1 && <p className="text-pretty text-muted-foreground">{forslagsvia(vald)}</p>}
         <div className="mt-1 flex flex-wrap items-baseline gap-x-4">
           <p className={cn(TAL, 'text-3xl')}>{avrundad(vald.dagar.reduce((s, d) => s + d.vag.langd, 0))}</p>
           {profil && <Hojdmeter profil={profil} />}
@@ -152,6 +153,8 @@ export function GaHit({
           ))}
         </ol>
         <div className="mt-1 space-y-1 rounded-ruta bg-primary-soft px-4 py-3 text-pretty">
+          {vald.borjar && <p>Turen börjar då i {vald.borjar}.</p>}
+          {vald.slutar && <p>Turen slutar då i {vald.slutar}.</p>}
           {vald.hoppar.length > 0 && <p>Ni går då inte till {new Intl.ListFormat('sv').format(vald.hoppar)}.</p>}
           {vald.fler === 0 && <p>Turen blir lika många dagar som nu.</p>}
           <Foljder tur={tur} dagar={antal} nya={vald.andring.dagar} bokningar={vald.andring.bokningar} flyttas={vald.fler !== 0 && vald.forsta <= antal} />
@@ -188,6 +191,7 @@ export function GaHit({
         <h4 id="ga-hit" className="text-lg font-semibold leading-tight">
           Så kan ni gå hit
         </h4>
+        <p className="mt-0.5 text-sm text-pretty text-muted-foreground">Välj en väg här eller på kartan. Den streckade linjen är turen som den är nu.</p>
         <ul className="mt-1 border-b border-border">
           {forslag.map((f, i) => (
             <li key={f.id} className="border-t border-border">
@@ -198,7 +202,9 @@ export function GaHit({
               >
                 <Nummer nr={i} />
                 <span className="min-w-0 flex-1">
-                  <span className="block font-semibold text-pretty">{forslagsnamn(f)}</span>
+                  <span className="block font-semibold text-pretty">
+                    {forslagsnamn(f)} <span className="font-normal">{forslagsvia(f)}</span>
+                  </span>
                   <span className="block text-sm text-muted-foreground">{dagskillnad(f)}</span>
                   {svart(f) && <span className="block text-sm text-muted-foreground">{svart(f)}</span>}
                 </span>

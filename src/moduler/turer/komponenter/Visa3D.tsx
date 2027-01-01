@@ -193,6 +193,12 @@ export function Visa3D({
     valdNu.current = dag
     karta.current?.visa(dag)
   }
+  /** Stänger rutan om stället, och kartan ligger kvar där man är. */
+  function stangStalle() {
+    setStalle(null)
+    setForslag(null)
+    karta.current?.slappStalle()
+  }
   // Den valda dagen syns alltid i raden, också när man valde den på kartan.
   useEffect(() => {
     const rad = dagrad.current
@@ -213,11 +219,9 @@ export function Visa3D({
     <div aria-live="polite">
       <div className="flex items-start gap-2">
         <h3 className="mt-1 min-w-0 flex-1 text-xl leading-tight break-words">{stalle.namn}</h3>
-        {bred && (
-          <IkonKnapp etikett={`Stäng ${stalle.namn}`} className="-mt-1 -mr-2" onClick={() => valj(vald)}>
-            <X className="size-5" aria-hidden />
-          </IkonKnapp>
-        )}
+        <IkonKnapp etikett={`Stäng ${stalle.namn}`} className="-mt-1 -mr-2" onClick={stangStalle}>
+          <X className="size-5" aria-hidden />
+        </IkonKnapp>
       </div>
       {forslag === null && (
         <p className="mt-1 text-pretty text-muted-foreground">
