@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowLeftRight, Compass, Minus, Play, Plus, RotateCw, Satellite, Search, Square, Undo2, X } from 'lucide-react'
+import { ArrowLeft, Compass, Minus, Play, Plus, RotateCw, Satellite, Search, Square, Undo2, X } from 'lucide-react'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Laddfel } from '@/components/app/Laddfel'
 import { Ikon } from '@/components/ikoner/Ikon'
@@ -18,16 +18,18 @@ import { Minikurva } from '@/moduler/turer/komponenter/Hojdkurva'
 import { Hojdmeter } from '@/moduler/turer/komponenter/Hojdmeter'
 import { Hundvarning } from '@/moduler/turer/komponenter/Hundvarning'
 import { klarar3d, skapaKarta3d, type Karta3D } from '@/moduler/turer/komponenter/karta3d'
-import { GaHit, Stuginfo } from '@/moduler/turer/komponenter/Stugruta3D'
+import { BytKnapp, GaHit, Oppettid, Stuginfo } from '@/moduler/turer/komponenter/Stugruta3D'
 import type { SparaTurandring } from '@/moduler/turer/komponenter/Vistelse'
 import { etapprubrik, etappsumma, kmFran, kmText, type Etappdag } from '@/moduler/turer/logik/etapper'
 import { helaTuren, kurvskala, turrubrik, turstracka } from '@/moduler/turer/logik/etappvy'
+import { allaStugor } from '@/moduler/turer/logik/egnastugor'
 import { dagFran, lagetext, passerar3D, passerarPaDagen, sokStugor, stallen3D, stalletext, type Omrade3D, type Passerar3D, type Stalle3D } from '@/moduler/turer/logik/kart3d'
 import { gangarna, hundstopp, type Hundpark } from '@/moduler/turer/logik/hundregler'
 import { avstandKm, type Dagslinje } from '@/moduler/turer/logik/karta'
 import { kartplatser, rutorIOmradet, type Kartplats } from '@/moduler/turer/logik/kartlager'
 import type { Hojdprofil } from '@/moduler/turer/logik/ledhojd'
 import { tolkaPlats } from '@/moduler/turer/logik/platsnamn'
+import { utanVandring } from '@/moduler/turer/logik/stugfakta'
 import { bytbarDag } from '@/moduler/turer/logik/stugaitur'
 
 export interface Angraval {
@@ -135,7 +137,7 @@ export function Visa3D({
     Promise.all([hamta3d(turen.omrade, stor, avbryt.signal), hamtaPlatser().catch(() => []), platserIOmradet(turen.omrade.ram).catch(() => [])]).then(
       ([paket, platser, lagret]) => {
         if (avbryt.signal.aborted) return
-        const stugor = platser.map(tolkaPlats).filter((p) => p.typ === 'stuga')
+        const stugor = allaStugor(platser).map(tolkaPlats)
         const stallen = stallen3D(turen.linjer, stugor, turen.omrade.ram)
         const langs = passerar3D(turen.linjer, lagret, paket, stallen)
         setPasserar(langs)
@@ -172,6 +174,7 @@ export function Visa3D({
               setStalle(null)
               karta.current?.visa(d)
             },
+            onTom: () => tom(),
             onTappad: () => tappad(avbryt.signal),
           })
         } catch {
@@ -233,6 +236,10 @@ export function Visa3D({
     setByter(null)
     karta.current?.slappStalle()
   }
+  /** Ett tryck bredvid allt på kartan stänger stugan, men aldrig ett förslag man läser. */
+  const tom = useEffectEvent(() => {
+    if (stalle && forslag === null && byter === null) stangStalle()
+  })
   // Esc stänger det innersta först, och hela 3D-kartan när inget annat är öppet.
   const esc = useEffectEvent((e: KeyboardEvent) => {
     if (e.key !== 'Escape' || (!stalle && sok === null)) return
@@ -269,6 +276,8 @@ export function Visa3D({
   const arByte = stalle !== null && byter === stalle
   const traffar = sok === null ? [] : sokStugor(stallena, sok)
 
+  const batHit = stalle && utanVandring(stalle.namn)
+
   const omStallet = stalle && (
     <div aria-live="polite">
       <div className="flex items-start gap-2">
@@ -291,12 +300,7 @@ export function Visa3D({
               Visa härifrån
             </Button>
           )}
-          {byt !== null && (
-            <Button variant="outline" className="px-3" onClick={() => setByter(stalle)}>
-              <ArrowLeftRight className="size-4" aria-hidden />
-              Byt stuga
-            </Button>
-          )}
+          {byt !== null && <BytKnapp key={byt} stalle={stalle} dagar={dagar} linjer={linjer} dag={byt} onByt={() => setByter(stalle)} />}
         </div>
       )}
       {arByte && forslag === null && (
@@ -312,8 +316,9 @@ export function Visa3D({
           Tillbaka
         </button>
       )}
-      {forslag === null && !arByte && <Stuginfo stalle={stalle} ikartan={ikartan} avresa={tur.avresa} />}
-      {stalle.sort === 'stuga' && (stalle.dagar.length === 0 || arByte) && (
+      {forslag === null && !arByte && <Oppettid stalle={stalle} avresa={tur.avresa} />}
+      {stalle.sort === 'stuga' && stalle.dagar.length === 0 && batHit && <p className="mt-1.5 text-pretty">{batHit}</p>}
+      {stalle.sort === 'stuga' && ((stalle.dagar.length === 0 && !batHit) || arByte) && (
         <GaHit
           key={stalle.punkt.join()}
           stalle={stalle}
@@ -332,6 +337,7 @@ export function Visa3D({
           onRita={onRita}
         />
       )}
+      {forslag === null && !arByte && <Stuginfo stalle={stalle} ikartan={ikartan} rubrik={stalle.dagar.length === 0 && !batHit} />}
     </div>
   )
 

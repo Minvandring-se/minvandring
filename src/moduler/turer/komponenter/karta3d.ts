@@ -145,7 +145,7 @@ export function klarar3d(): boolean {
  */
 export function skapaKarta3d(
   ruta: HTMLElement,
-  { omrade, paket, linjer, stallen, passerar, hinder, bubbla, onAndel, onDag, onFoljer, onStalle, onForslag, onTappad }: { omrade: Omrade3D; paket: Paket3D; linjer: readonly Dagslinje[]; stallen: readonly Stalle3D[]; passerar: readonly Passerar3D[]; hinder: () => HTMLElement[]; bubbla: () => HTMLElement | null; onAndel: (andel: number | null) => void; onDag: (dag: number) => void; onFoljer: (dag: number) => void; onStalle: (stalle: Stalle3D) => void; onForslag: (nr: number) => void; onTappad: () => void },
+  { omrade, paket, linjer, stallen, passerar, hinder, bubbla, onAndel, onDag, onFoljer, onStalle, onForslag, onTom, onTappad }: { omrade: Omrade3D; paket: Paket3D; linjer: readonly Dagslinje[]; stallen: readonly Stalle3D[]; passerar: readonly Passerar3D[]; hinder: () => HTMLElement[]; bubbla: () => HTMLElement | null; onAndel: (andel: number | null) => void; onDag: (dag: number) => void; onFoljer: (dag: number) => void; onStalle: (stalle: Stalle3D) => void; onForslag: (nr: number) => void; onTom: () => void; onTappad: () => void },
 ): Karta3D {
   const duk = document.createElement('canvas')
   duk.className = 'karta3d-duk'
@@ -1071,6 +1071,7 @@ export function skapaKarta3d(
       if (stalle !== valtStalle) onStalle(stalle)
     } else if (vag !== null) onForslag(vag)
     else if (dag !== null && dag !== vald) onDag(dag)
+    else onTom()
   }
   /** Två tryck på marken zoomar in dit. */
   function dubbel(e: MouseEvent) {

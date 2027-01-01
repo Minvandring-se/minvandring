@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronRight, ExternalLink, PencilLine } from 'lucide-react'
+import { ArrowLeft, ArrowLeftRight, ChevronRight, ExternalLink, PencilLine } from 'lucide-react'
 import { useEffect, useEffectEvent, useState } from 'react'
 import { Laddar } from '@/components/app/Laddar'
 import { Bricka } from '@/components/ui/bricka'
@@ -26,23 +26,39 @@ import { oppettider, stugfakta } from '@/moduler/turer/logik/stugfakta'
 
 const avrundad = (km: number) => kmText(Math.round(km * 10) / 10).replace(' ', '\u00a0')
 
-/** Det som gäller för stugan: när den är öppen, vad som finns där och en länk till dess egen sida. */
-export function Stuginfo({ stalle, ikartan, avresa }: { stalle: Stalle3D; ikartan: Kartplats | null; avresa: string | null }) {
-  if (stalle.sort !== 'stuga') return null
-  const oppet = oppettider(stalle.namn, avresa?.slice(0, 4) ?? null)
-  const fakta = stugfakta(stalle.namn, ikartan)
-  if (!oppet && !fakta) return null
+/** När stugan är öppen. Det står först, eftersom det avgör om man kan gå dit. */
+export function Oppettid({ stalle, avresa }: { stalle: Stalle3D; avresa: string | null }) {
+  const oppet = stalle.sort === 'stuga' && oppettider(stalle.namn, avresa?.slice(0, 4) ?? null)
+  return oppet ? <p className="mt-1.5 font-semibold text-pretty">{oppet}</p> : null
+}
+
+/** Det som gäller för stugan: vad som finns där och en länk till dess egen sida. rubrik när det står under vägarna dit. */
+export function Stuginfo({ stalle, ikartan, rubrik }: { stalle: Stalle3D; ikartan: Kartplats | null; rubrik: boolean }) {
+  const fakta = stalle.sort === 'stuga' ? stugfakta(stalle.namn, ikartan) : null
+  if (!fakta) return null
   return (
-    <div className="mt-1.5">
-      {oppet && <p className="font-semibold text-pretty">{oppet}</p>}
-      {fakta?.text && <p className="text-pretty">{fakta.text}</p>}
-      {fakta?.lank && (
+    <div className={rubrik ? 'mt-4' : 'mt-1.5'}>
+      {rubrik && <h4 className="text-lg font-semibold leading-tight">Om stugan</h4>}
+      {fakta.text && <p className="text-pretty">{fakta.text}</p>}
+      {fakta.lank && (
         <a href={fakta.lank.adress} target="_blank" rel="noopener noreferrer" className={textlankStil}>
           Läs mer hos {fakta.lank.namn}
           <ExternalLink className="size-4 shrink-0" aria-hidden />
         </a>
       )}
     </div>
+  )
+}
+
+/** Byt stuga. Finns ingen annan stuga som går att nå samma dag visas ingen knapp. */
+export function BytKnapp({ stalle, dagar, linjer, dag, onByt }: { stalle: Stalle3D; dagar: readonly Etappdag[]; linjer: readonly Dagslinje[]; dag: number; onByt: () => void }) {
+  const svar = useStugforslag(dagar, linjer, stalle.punkt, dag)
+  if (svar.lage === 'klar' && svar.forslag.length === 0) return null
+  return (
+    <Button variant="outline" className="px-3" disabled={svar.lage === 'laddar'} onClick={onByt}>
+      <ArrowLeftRight className="size-4" aria-hidden />
+      Byt stuga
+    </Button>
   )
 }
 
