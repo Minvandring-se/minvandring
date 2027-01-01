@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import type { Forradssak } from '@/lib/typer'
-import { andradForTurer, tolkaKopplingar, turerAttUppdatera, type HamtadKoppling, type Koppling, type SakITur, type TurAttUppdatera, type Uppdaterad } from '@/moduler/packning/logik/sakensTurer'
+import { andradForTurer, tolkaKopplingar, turerAttUppdatera, type HamtadKoppling, type Koppling, type SakITur, type TurAttUppdatera, type Turuppgift, type Uppdaterad } from '@/moduler/packning/logik/sakensTurer'
 
-const SAK_I_TUR = 'sak_id, deltagare(id, roll), packrader(namn, vikt_g, storlek, alla, turer(id, namn, avresa, hemkomst, dagar), packstatus(deltagare_id, namn, vikt_g))'
+const SAK_I_TUR = 'sak_id, kopierad, deltagare(id, roll), packrader(namn, vikt_g, storlek, antal, typ, kategori, underkategori, alla, turer(id, namn, avresa, hemkomst, dagar), packstatus(deltagare_id, namn, vikt_g))'
 
 /**
  * Sparar vilka saker nya rader kommer från. Går det inte ligger raderna ändå i turen, precis som för rader utan koppling,
@@ -96,15 +96,15 @@ export interface Turfraga {
 }
 
 /** Frågan om mina turer efter att en sak har ändrats. null när inget som turerna kopierar ändrades eller inget skiljer. */
-export async function hamtaTurfraga(fore: Pick<Forradssak, 'id' | 'namn' | 'vikt_g' | 'storlek'>): Promise<Turfraga | null> {
-  const svar = await supabase?.from('forradssaker').select('id, namn, vikt_g, storlek').eq('id', fore.id).maybeSingle()
-  const sak = svar?.data as Pick<Forradssak, 'id' | 'namn' | 'vikt_g' | 'storlek'> | null | undefined
+export async function hamtaTurfraga(fore: Turuppgift): Promise<Turfraga | null> {
+  const svar = await supabase?.from('forradssaker').select('id, namn, vikt_g, storlek, antal, typ, kategori, underkategori').eq('id', fore.id).maybeSingle()
+  const sak = svar?.data as Turuppgift | null | undefined
   if (!sak || !andradForTurer(fore, sak)) return null
   const turer = turerAttUppdatera(sak, await hamtaTurerFor(sak.id))
   return turer.length > 0 ? { sak, turer } : null
 }
 
-/** Ger raderna i turerna sakens namn, vikt och storlek. Databasen ändrar aldrig en tur som är slut. */
+/** Ger raderna i turerna sakens uppgifter, men inte ett antal eller en sort man har valt själv i turen. Databasen ändrar aldrig en tur som är slut. */
 export async function uppdateraTurer(sakId: string, turer: readonly string[]): Promise<boolean> {
   if (!supabase) return false
   const { data, error } = await supabase.rpc('uppdatera_turer_fran_sak', { sak: sakId, i_turer: [...turer] })

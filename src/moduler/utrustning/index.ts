@@ -15,7 +15,7 @@ export { SakPanel } from './komponenter/SakPanel'
 export { Sortval } from './komponenter/Sortval'
 export { ValjSak } from './komponenter/ValjSak'
 // Används av det gemensamma, jamfor, mat, packning, start, turer.
-export { arPar, faltFran, formateraVikt, MAX_NAMN, katalogvikt, forvaldTyp, KATEGORIER, kategoriFor, medKategori, medUnderkategori, tolkaSak, TYPVAL, typEfterVal, underkategorierFor, underkategoriFor } from './logik/forrad'
+export { arPar, faltFran, formateraVikt, MAX_NAMN, katalogvikt, forvaldTyp, KATEGORIER, kategoriFor, medKategori, medUnderkategori, tolkaSak, TYPNAMN, TYPVAL, typEfterVal, underkategorierFor, underkategoriFor } from './logik/forrad'
 export type { KategoriNyckel, SakVarden, UnderkategoriNyckel } from './logik/forrad'
 // Används av packning.
 export { useEgnaKok } from './hookar/useEgnaKok'
