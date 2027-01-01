@@ -164,7 +164,7 @@ npm run ledhojder -- skriv <mapp>
 
 Mappen ska ligga utanför repot och behöver ungefär 8 GB. Det tar runt tio minuter. Ska bara bilderna göras om räcker raden med `rita`. Ska bara nätet göras om: lägg till `nat` i stället. Ska bara nya leder få höjder: `npm run ledhojder -- punkter <mapp> nya`, `terrang.py <mapp> leder` och `npm run ledhojder -- skriv <mapp> nya`.
 
-Ritade dagar och GPX, också helt utanför led, får sina höjder när kartan öppnas (`logik/hojdrutor.ts`): webbläsaren hämtar höjdrutor från Mapzens Terrain Tiles genom vår egen adress `/hojdrutor` (`vercel.json`, och `vite.config.ts` lokalt), så att besökarens adress aldrig når dem. Höjderna sparas inte i databasen.
+Ritade dagar och GPX, också helt utanför led, får sina höjder när kartan öppnas (`logik/hojdrutor.ts`): webbläsaren hämtar höjdrutor från Mapzens Terrain Tiles genom vår egen adress `/hojdrutor` (`vercel.json`, och `vite.config.ts` lokalt), så att besökarens adress aldrig når dem. Höjderna sparas inte i databasen. Samma höjdrutor ritar terrängkartan när man har zoomat in (`logik/finterrang.ts`). De hämtas vid zoom 10 och inte 11: vid 11 är delar av norra Sverige från ArcticDEM, som ligger ungefär 30 meter för högt, och då blir det prickiga kanter i kartan och backar som inte finns.
 
 Höjderna jämnas ut över 250 m, och skillnader under 5 m räknas inte som upp eller ner. Antalet höjdmeter beror mycket på hur man räknar, så appen kallar dem ungefärliga. Kontrollerat 2026-12-29: högsta punkten på Padjelantaleden blir 953 m, och STF anger 960 m.
 

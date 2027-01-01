@@ -3,8 +3,11 @@
 import { kmLangs, type Punkt } from '@/moduler/turer/logik/karta'
 import { profilAv, punkterVarje, type Hojdprofil } from '@/moduler/turer/logik/ledhojd'
 
-/** Zoomen som hämtas. En bildpunkt är då ungefär 25 till 35 meter i Sverige, ungefär som Copernicus. */
-export const HOJDZOOM = 11
+/**
+ * Zoomen som hämtas. En bildpunkt är då ungefär 50 till 85 meter i Sverige. Zoom 11 går inte att använda: där är en del av norra Sverige från ArcticDEM, som räknar höjden från en annan nollnivå och ligger ungefär
+ * 30 meter för högt, så att det blir kanter i kartan och backar som inte finns i höjdkurvan.
+ */
+export const HOJDZOOM = 10
 const RUTA_PX = 256
 /** Så tätt läses höjden, i km. Sedan jämnas den ut och sparas var 100:e meter, som för lederna. */
 const STEG_KM = 0.05
