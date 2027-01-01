@@ -5,7 +5,7 @@ import {
   nyaPortioner,
   portionertext,
   rattForHemma,
-  rattMedNamn,
+  ratterMedNamn,
   rattnamnFel,
   ratterHemma,
   sorteraRatter,
@@ -33,8 +33,8 @@ describe('namnet på en rätt hemma', () => {
 
   it('hittas oavsett stora och små bokstäver och mellanslag runt om', () => {
     const ratter = [ratt('Mammas korvstroganoff')]
-    expect(rattMedNamn(ratter, ' mammas KORVSTROGANOFF ')?.id).toBe('r-Mammas korvstroganoff')
-    expect(rattMedNamn(ratter, 'Korvstroganoff')).toBeUndefined()
+    expect(ratterMedNamn(ratter, ' mammas KORVSTROGANOFF ').map((r) => r.id)).toEqual(['r-Mammas korvstroganoff'])
+    expect(ratterMedNamn(ratter, 'Korvstroganoff')).toEqual([])
   })
 })
 
@@ -62,6 +62,11 @@ describe('rätterna hemma', () => {
     expect(ratterHemma(ratter, '2026-11-26').map((r) => r.namn)).toEqual(['Ny', 'Utan datum'])
     // Jämförs med turens första dag.
     expect(ratterHemma(ratter, '2027-02-01').map((r) => r.namn)).toEqual(['Utan datum'])
+  })
+
+  it('räknar ihop samma rätt med olika bäst före, utan den som har passerat', () => {
+    const ratter = [ratt('Gryta', 1, '2026-08-31'), ratt('Gryta', 2, '2027-06-30'), ratt('gryta', 3, '2027-03-31')]
+    expect(ratterHemma(ratter, '2027-01-01')).toEqual([ratt('gryta', 5, '2027-03-31')])
   })
 })
 

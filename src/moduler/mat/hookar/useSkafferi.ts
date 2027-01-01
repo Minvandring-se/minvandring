@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
-import { bokningarFranRader, nyttAntal, tidigasteDatum, type Bokning, type Bokningstur } from '@/moduler/mat/logik/skafferi'
+import { bokningarFranRader, nyttAntal, type Bokning, type Bokningstur } from '@/moduler/mat/logik/skafferi'
 import { turportioner } from '@/moduler/mat/logik/mat'
-import { nyaPortioner, type Receptfavoriter } from '@/moduler/mat/logik/skafferiratter'
+import { nyaPortioner, ratterMedNamn, type Receptfavoriter } from '@/moduler/mat/logik/skafferiratter'
 import { lage, lokaltDatum } from '@/moduler/turer'
 import { supabase } from '@/lib/supabase'
 import type { Receptkoppling, Skafferiratt, Skafferirad } from '@/lib/typer'
@@ -151,24 +151,60 @@ export function useAndraTurer(turId: string, userId: string | null): AndraTurer 
 // Funktionerna svarar true när det gick. En ändring som RLS stoppar ger inget fel, bara noll rader,
 // så de läser tillbaka raden och räknar.
 
+/** Det som lades till: hur många man har hemma sammanlagt, och hur många av dem som har datumet. */
+export interface Tillagt {
+  totalt: number
+  medDatum: number
+  bastFore: string | null
+}
+
 /**
- * Lägger påsar i skafferiet. Finns påsen redan hemma läggs antalet till (högst 999) och det tidigaste bäst före
- * behålls. Svarar med raden som den blev, eller null när det inte gick.
+ * Lägger påsar i skafferiet. rader är alla rader man har. Finns påsen redan hemma med samma bäst före läggs antalet till
+ * (högst 999), annars blir det en egen rad. Svarar null när det inte gick.
  */
-export async function laggISkafferi(
-  matproduktId: string,
-  befintlig: Skafferirad | undefined,
-  antal = 1,
-  bastFore: string | null = null,
-): Promise<{ antal: number; bast_fore: string | null } | null> {
+export async function laggISkafferi(matproduktId: string, rader: readonly Skafferirad[], antal = 1, bastFore: string | null = null): Promise<Tillagt | null> {
   if (!supabase) return null
-  if (befintlig) {
-    const rad = { antal: nyttAntal(befintlig.antal, antal), bast_fore: tidigasteDatum(befintlig.bast_fore, bastFore) }
-    return (await andraSkafferirad(befintlig.id, rad)) ? rad : null
-  }
-  const rad = { antal: nyttAntal(0, antal), bast_fore: bastFore }
-  const { error } = await supabase.from('skafferi').insert({ matprodukt_id: matproduktId, ...rad })
-  return error ? null : rad
+  const samma = rader.filter((r) => r.matprodukt_id === matproduktId)
+  const befintlig = samma.find((r) => r.bast_fore === bastFore)
+  const medDatum = nyttAntal(befintlig?.antal ?? 0, antal)
+  const ok = befintlig ? await andraSkafferirad(befintlig.id, { antal: medDatum }) : !(await supabase.from('skafferi').insert({ matprodukt_id: matproduktId, antal: medDatum, bast_fore: bastFore })).error
+  return ok ? { totalt: samma.reduce((s, r) => s + (r === befintlig ? 0 : r.antal), medDatum), medDatum, bastFore } : null
+}
+
+/**
+ * Byter bäst före på en rad. Finns en annan rad av samma sak med det datumet läggs antalen ihop där, och den här raden
+ * tas bort. Går det inte att ta bort den får den andra tillbaka sitt antal, så att inget räknas två gånger.
+ */
+async function bytDatum(
+  rad: { id: string; antal: number },
+  annan: { id: string; antal: number } | undefined,
+  satt: (id: string, andring: { antal?: number; bast_fore?: string | null }) => Promise<boolean>,
+  taBort: (id: string) => Promise<boolean>,
+  bastFore: string | null,
+): Promise<boolean> {
+  if (!annan) return satt(rad.id, { bast_fore: bastFore })
+  if (!(await satt(annan.id, { antal: nyttAntal(annan.antal, rad.antal) }))) return false
+  if (await taBort(rad.id)) return true
+  await satt(annan.id, { antal: annan.antal })
+  return false
+}
+
+/** Byter bäst före på en rad med påsar. Se bytDatum. */
+export function bytPasdatum(rad: Skafferirad, rader: readonly Skafferirad[], bastFore: string | null): Promise<boolean> {
+  const annan = rader.find((r) => r.id !== rad.id && r.matprodukt_id === rad.matprodukt_id && r.bast_fore === bastFore)
+  return bytDatum(rad, annan, andraSkafferirad, taBortUrSkafferi, bastFore)
+}
+
+/** Byter bäst före på en egen rätt. Se bytDatum. */
+export function bytRattdatum(ratt: Skafferiratt, ratter: readonly Skafferiratt[], bastFore: string | null): Promise<boolean> {
+  const annan = ratterMedNamn(ratter, ratt.namn).find((r) => r.id !== ratt.id && r.bast_fore === bastFore)
+  return bytDatum(
+    { id: ratt.id, antal: ratt.portioner },
+    annan && { id: annan.id, antal: annan.portioner },
+    (id, { antal, ...resten }) => andraSkafferiratt(id, { ...resten, ...(antal !== undefined && { portioner: antal }) }),
+    taBortSkafferiratt,
+    bastFore,
+  )
 }
 
 /** Ändrar antalet eller bäst-före-datumet. null tar bort datumet. */
@@ -199,27 +235,20 @@ export async function sattFavorit(matproduktId: string, favorit: boolean): Promi
 // ─── Egna rätter hemma ─────────────────────────────────────────────────────
 
 /**
- * Lägger portioner av en egen rätt i skafferiet. Finns en rätt med samma namn hemma läggs portionerna till (högst 999),
- * det tidigaste bäst före behålls och en ny koppling till ett recept ersätter den gamla. Svarar true när det gick.
+ * Lägger portioner av en egen rätt i skafferiet. Finns en rätt med samma namn och bäst före hemma läggs portionerna till
+ * (högst 999) och en ny koppling till ett recept ersätter den gamla, annars blir det en egen rad. Svarar null när det
+ * inte gick.
  */
-export async function laggRattISkafferi(
-  namn: string,
-  befintlig: Skafferiratt | undefined,
-  portioner: number,
-  bastFore: string | null,
-  koppling: Receptkoppling | null,
-): Promise<boolean> {
-  if (!supabase) return false
+export async function laggRattISkafferi(namn: string, ratter: readonly Skafferiratt[], portioner: number, bastFore: string | null, koppling: Receptkoppling | null): Promise<Tillagt | null> {
+  if (!supabase) return null
   const recept = koppling ? { recept_id: null, receptkatalog_id: null, ...koppling } : {}
-  if (befintlig) {
-    return andraSkafferiratt(befintlig.id, {
-      portioner: nyaPortioner(befintlig.portioner, portioner),
-      bast_fore: tidigasteDatum(befintlig.bast_fore, bastFore),
-      ...recept,
-    })
-  }
-  const { error } = await supabase.from('skafferiratter').insert({ namn: namn.trim(), portioner: nyaPortioner(0, portioner), bast_fore: bastFore, ...recept })
-  return !error
+  const samma = ratterMedNamn(ratter, namn)
+  const befintlig = samma.find((r) => r.bast_fore === bastFore)
+  const medDatum = nyaPortioner(befintlig?.portioner ?? 0, portioner)
+  const ok = befintlig
+    ? await andraSkafferiratt(befintlig.id, { portioner: medDatum, ...recept })
+    : !(await supabase.from('skafferiratter').insert({ namn: namn.trim(), portioner: medDatum, bast_fore: bastFore, ...recept })).error
+  return ok ? { totalt: samma.reduce((s, r) => s + (r === befintlig ? 0 : r.portioner), medDatum), medDatum, bastFore } : null
 }
 
 /** Ändrar portionerna eller bäst-före-datumet på en rätt hemma. null tar bort datumet. */

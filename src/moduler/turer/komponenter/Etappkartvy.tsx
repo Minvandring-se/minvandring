@@ -85,6 +85,7 @@ export function Etappkartvy({
   forhand = null,
   onForslag,
   liten = false,
+  andar = null,
   className,
 }: {
   linjer: readonly Dagslinje[]
@@ -103,6 +104,8 @@ export function Etappkartvy({
   onForslag?: (id: string) => void
   /** I översikten: utan knappar, och ett tryck på en dag leder till etappsidan. */
   liten?: boolean
+  /** Hela leden innan turen finns (Ny tur): ändarna i stället för dagarnas siffror, inget att trycka på och ingen rörelse. */
+  andar?: readonly { punkt: Punkt; text: string | null }[] | null
   className?: string
 }) {
   const behallare = useRef<HTMLDivElement>(null)
@@ -343,6 +346,7 @@ export function Etappkartvy({
   const valjStuga = useEffectEvent((id: string) => onForslag?.(id))
   const foreslar = useEffectEvent(() => forslag !== null)
   const arLiten = useEffectEvent(() => liten)
+  const arLeden = useEffectEvent(() => andar !== null)
   const bladdra = useEffectEvent((steg: 1 | -1) => {
     // Ett svep mitt i ett byte av stuga skulle stänga det.
     if (forslag) return
@@ -365,7 +369,7 @@ export function Etappkartvy({
     if (r) k.fitBounds(r, { ...luft(k, vald), animate: false })
     // Efter ett drag eller en zoom ligger kartan kvar inom gränsen.
     if (k.options.maxBounds) k.setMaxBounds(k.options.maxBounds)
-    bild.current = { ...bild.current, vald, ritat: vald === null ? 0 : 1, dag: 0 }
+    bild.current = { ...bild.current, vald, ritat: vald === null && !andar ? 0 : 1, dag: 0 }
     rita()
   })
   /** Leden ritas från start till mål första gången kartan syns, i takt med höjdkurvan. */
@@ -414,7 +418,7 @@ export function Etappkartvy({
         if (!post.isIntersecting) return
         syns.disconnect()
         // Har man hunnit välja en dag ritas den redan.
-        if (kor.current === 0) ritaFram()
+        if (kor.current === 0 && !arLeden()) ritaFram()
       },
       { threshold: 0.35 },
     )
@@ -449,6 +453,7 @@ export function Etappkartvy({
 
     /** Dagen vars linje ligger närmast ett tryck, om den ligger nära nog. */
     const narmast = (p: L.Point): number | null => {
+      if (arLeden()) return null
       let bast: number | null = null
       let kort = TRAFF_PX
       for (const l of bild.current.linjer)
@@ -557,7 +562,7 @@ export function Etappkartvy({
     const k = karta.current
     if (!k || linjer.length === 0) return
     bild.current.linjer = linjer
-    const lista = dagmarken(linjer, start, namn)
+    const lista = andar ? andar.map((a) => ({ dag: 0, dagar: [0], ...a })) : dagmarken(linjer, start, namn)
     const grupp = L.layerGroup().addTo(k)
     markor.current = lista.map(({ dag, dagar, punkt, text }) => {
       const siffra = document.createElement('i')
@@ -571,7 +576,8 @@ export function Etappkartvy({
       }
       const m = L.marker(latlng(punkt), {
         icon: L.divIcon({ className: cn('etappmarke', dag === 0 && 'start', dagar.length > 1 && 'flera'), html: innehall, iconSize: [44, 44] }),
-        keyboard: true,
+        keyboard: !andar,
+        interactive: !andar,
         riseOnHover: true,
         zIndexOffset: dag === 0 ? -500 : dag * 10,
       })
@@ -582,7 +588,7 @@ export function Etappkartvy({
         })
         .addTo(grupp)
       const el = m.getElement()!
-      el.setAttribute('aria-label', dag === 0 ? `Start${text ? ` i ${text}` : ''}. Visa dag ${linjer[0].dag.dag}` : `Visa dag ${perioder(dagar)}${text ? `, till ${text}` : ''}`)
+      if (!andar) el.setAttribute('aria-label', dag === 0 ? `Start${text ? ` i ${text}` : ''}. Visa dag ${linjer[0].dag.dag}` : `Visa dag ${perioder(dagar)}${text ? `, till ${text}` : ''}`)
       return { dag, dagar, el, punkt }
     })
     placeraOm()
@@ -591,7 +597,7 @@ export function Etappkartvy({
       grupp.remove()
       markor.current = []
     }
-  }, [linjer, namn, start])
+  }, [linjer, namn, start, andar])
 
   // Stugorna man kan byta till.
   useEffect(() => {
@@ -660,17 +666,18 @@ export function Etappkartvy({
 
   return (
     <div className={cn('relative isolate overflow-hidden bg-terrang-mark', liten && 'etappkarta-liten', className)}>
-      <div role="region" aria-label="Karta över etapperna" className="absolute inset-0">
+      <div role="region" aria-label={andar ? 'Karta över leden' : 'Karta över etapperna'} className="absolute inset-0">
         {/* Leaflet lägger egna klasser på rutan, så den har en fast className som React aldrig skriver om. */}
         <div ref={behallare} className="etappkarta absolute inset-0" />
       </div>
       <Button
+        type="button"
         variant="outline"
         onClick={() => (vald === null ? tillbaka() : onVald(null))}
         inert={!harTillbaka}
         className={cn('absolute top-3 left-3 z-[1000] border-transparent bg-card font-semibold shadow-soft transition-all duration-300 motion-reduce:transition-none', !harTillbaka && 'pointer-events-none -translate-y-3 opacity-0')}
       >
-        Hela turen
+        {andar ? 'Hela leden' : 'Hela turen'}
       </Button>
       {!liten && (
           <IkonKnapp
@@ -685,7 +692,7 @@ export function Etappkartvy({
       )}
       {fel && (
         <p role="status" className="absolute inset-x-3 bottom-12 z-[1000] rounded-knapp bg-card p-3 text-sm font-semibold text-accent-strong shadow-soft">
-          Kartbilden går inte att hämta just nu. Leden och dagarna fungerar ändå.
+          Kartbilden går inte att hämta just nu. {andar ? 'Leden syns ändå.' : 'Leden och dagarna fungerar ändå.'}
         </p>
       )}
     </div>

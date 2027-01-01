@@ -23,6 +23,8 @@ import { useReceptkatalognamn } from '@/moduler/mat/hookar/useReceptkatalog'
 import {
   andraSkafferirad,
   andraSkafferiratt,
+  bytPasdatum,
+  bytRattdatum,
   laggISkafferi,
   laggRattISkafferi,
   sattFavorit,
@@ -33,7 +35,7 @@ import {
   type Skafferi as SkafferiData } from '@/moduler/mat/hookar/useSkafferi'
 import { useSidtitel } from '@/hooks/useSidtitel'
 import { pasnamn } from '@/moduler/mat/logik/mat'
-import { datumrad, MAX_ANTAL, SKAFFERISORTERINGAR, sorteraSkafferiEfter, tolkaBastFore, valFranDatum, type Skafferisortering } from '@/moduler/mat/logik/skafferi'
+import { antalPerPase, datumrad, manadOchAr, MAX_ANTAL, SKAFFERISORTERINGAR, sorteraSkafferiEfter, tolkaBastFore, valFranDatum, type Skafferisortering } from '@/moduler/mat/logik/skafferi'
 import { arReceptfavorit, kopplingsnyckel, portionertext, sorteraRatter } from '@/moduler/mat/logik/skafferiratter'
 import { lokaltDatum } from '@/moduler/turer'
 import type { Matprodukt, Recept, Receptkoppling, Skafferiratt } from '@/lib/typer'
@@ -50,8 +52,8 @@ const listKlass = `divide-y divide-border overflow-hidden rounded-lg border bord
 
 type Vy = 'hemma' | 'favoriter' | 'recept'
 
-/** Vad Lägg till öppnar: en påse, en egen rätt, eller en egen rätt från ett recept. */
-type LaggTill = { typ: 'pase' } | { typ: 'ratt'; forval?: { namn: string; nyckel: string } } | null
+/** Vad Lägg till öppnar: en påse (pase är redan vald när man lägger till fler av en man har), en egen rätt, eller en egen rätt från ett recept. */
+type LaggTill = { typ: 'pase'; pase?: Matprodukt } | { typ: 'ratt'; forval?: { namn: string; nyckel: string } } | null
 
 /** Ett recept i skafferiet, eget eller MinVandrings, med adressen det öppnas på. */
 interface Receptrad {
@@ -173,6 +175,8 @@ function Innehall({
     (r) => pasar.get(r.matprodukt_id)!,
   )
   const ratterHemma = sorteraRatter(ratter)
+  // Samma påse eller rätt med olika bäst före är egna rader men räknas en gång.
+  const sorter = new Set([...hemma.map((r) => r.matprodukt_id), ...ratterHemma.map((r) => r.namn.toLowerCase())]).size
   const favoritpasar = [...favoriter]
     .flatMap((id) => pasar.get(id) ?? [])
     .sort((a, b) => pasnamn(a).localeCompare(pasnamn(b), 'sv'))
@@ -202,7 +206,7 @@ function Innehall({
       <Delval<Vy>
         etikett="Visa"
         delar={[
-          { nyckel: 'hemma', namn: `Hemma (${hemma.length + ratterHemma.length})` },
+          { nyckel: 'hemma', namn: `Hemma (${sorter})` },
           { nyckel: 'favoriter', namn: `Favoriter (${favoritpasar.length + favoritrecept.length})` },
           { nyckel: 'recept', namn: `Recept (${recept.length})` },
         ]}
@@ -250,7 +254,7 @@ function Innehall({
                           key={`${r.id}:${r.bast_fore ?? ''}`}
                           overtext={pase.marke}
                           namn={pase.namn}
-                          etikett={pasnamn(pase)}
+                          etikett={medDatum(pasnamn(pase), r.bast_fore)}
                           antal={r.antal}
                           antalText={`${r.antal} st`}
                           antalRubrik="Antal"
@@ -266,7 +270,8 @@ function Innehall({
                           }
                           gor={gor}
                           onAntal={(antal) => andraSkafferirad(r.id, { antal })}
-                          onDatum={(bast_fore) => andraSkafferirad(r.id, { bast_fore })}
+                          onDatum={(bastFore) => bytPasdatum(r, rader, bastFore)}
+                          onFler={() => onLaggTill({ typ: 'pase', pase })}
                           onTaBort={() => taBortUrSkafferi(r.id)}
                         />
                       )
@@ -283,7 +288,7 @@ function Innehall({
                         <Hemmarad
                           key={`${r.id}:${r.bast_fore ?? ''}`}
                           namn={r.namn}
-                          etikett={r.namn}
+                          etikett={medDatum(r.namn, r.bast_fore)}
                           antal={r.portioner}
                           antalText={portionertext(r.portioner)}
                           antalRubrik="Portioner"
@@ -294,7 +299,8 @@ function Innehall({
                           lank={fran && <Receptlank recept={fran} className={lankKlass}>Visa receptet</Receptlank>}
                           gor={gor}
                           onAntal={(portioner) => andraSkafferiratt(r.id, { portioner })}
-                          onDatum={(bast_fore) => andraSkafferiratt(r.id, { bast_fore })}
+                          onDatum={(bastFore) => bytRattdatum(r, ratter, bastFore)}
+                          onFler={() => onLaggTill({ typ: 'ratt', forval: { namn: r.namn, nyckel: kopplingsnyckel(r) } })}
                           onTaBort={() => taBortSkafferiratt(r.id)}
                         />
                       )
@@ -372,6 +378,11 @@ function Innehall({
       )}
     </div>
   )
+}
+
+/** Namnet med bäst före för skärmläsare, så att två rader av samma sak går att skilja åt. */
+function medDatum(namn: string, bastFore: string | null): string {
+  return bastFore ? `${namn}, bäst före ${manadOchAr(bastFore)}` : namn
 }
 
 /** Kopplingen med båda fälten, som på en rad i databasen. */
@@ -455,10 +466,9 @@ function LaggTillPanel({
   onStang: () => void
   onSparad: () => Promise<void>
 }) {
-  const [vald, setVald] = useState<Matprodukt | null>(null)
+  const [vald, setVald] = useState<Matprodukt | null>((laggTill.typ === 'pase' && laggTill.pase) || null)
   const { rader, favoriter, ratter } = skafferi
-  const hemma = new Map(rader.map((r) => [r.matprodukt_id, r.antal]))
-  const befintlig = vald ? rader.find((r) => r.matprodukt_id === vald.id) : undefined
+  const hemma = antalPerPase(rader)
   const rubrik = laggTill.typ === 'pase' ? 'Lägg till påse' : 'Lägg till egen rätt'
   return (
     <Panel
@@ -490,19 +500,19 @@ function LaggTillPanel({
             egnaRecept={egnaRecept}
             katalogrecept={katalogrecept}
             forval={laggTill.forval}
-            onSpara={async (namn, befintligRatt, portioner, bastFore, koppling) => {
-              const ok = await laggRattISkafferi(namn, befintligRatt, portioner, bastFore, koppling)
-              if (ok) await onSparad()
-              return ok
+            onSpara={async (namn, portioner, bastFore, koppling) => {
+              const ny = await laggRattISkafferi(namn, ratter, portioner, bastFore, koppling)
+              if (ny) await onSparad()
+              return ny
             }}
             onKlar={onStang}
           />
         ) : vald ? (
           <LaggISkafferi
             namn={pasnamn(vald)}
-            hemma={befintlig?.antal ?? 0}
+            hemma={hemma.get(vald.id) ?? 0}
             onSpara={async (antal, bastFore) => {
-              const ny = await laggISkafferi(vald.id, befintlig, antal, bastFore)
+              const ny = await laggISkafferi(vald.id, rader, antal, bastFore)
               if (ny) await onSparad()
               return ny
             }}
@@ -536,6 +546,7 @@ function Hemmarad({
   gor,
   onAntal,
   onDatum,
+  onFler,
   onTaBort,
 }: {
   /** Märket på en påse. */
@@ -556,6 +567,8 @@ function Hemmarad({
   gor: Gor
   onAntal: (antal: number) => Promise<boolean>
   onDatum: (bastFore: string | null) => Promise<boolean>
+  /** Öppnar Lägg till för samma sak, till exempel med ett annat bäst före. */
+  onFler: () => void
   onTaBort: () => Promise<boolean>
 }) {
   const id = useId()
@@ -624,6 +637,9 @@ function Hemmarad({
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           {lank}
+          <Button variant="ghost" onClick={onFler}>
+            Lägg till med annat datum
+          </Button>
           <Button variant="ghost" className="text-accent-strong" onClick={() => gor(onTaBort)}>
             Ta bort
             <span className="sr-only"> {etikett}</span>

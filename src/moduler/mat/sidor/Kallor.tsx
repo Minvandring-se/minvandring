@@ -45,7 +45,14 @@ export function Kallor() {
           Lederna, stugorna, sjöarna, vindskydden och de andra platserna på kartan kommer från OpenStreetMap, © OpenStreetMap-bidragsgivarna, och används under licensen
           ODbL. De lokala lederna är hämtade via Overture Maps. Vem som helst kan bidra till OpenStreetMap, så uppgifterna kan vara fel eller gamla.
         </p>
+        <p>
+          Några leder och stugor som saknades har vi lagt till ur Naturvårdsverkets öppna data, som får användas fritt (CC0). Andra stugor har vi placerat efter uppgifter från
+          dem som sköter stugorna. Där finns en länk till deras sida på kartan.
+        </p>
         <ul className="space-y-0.5">
+          <li>
+            <Extern href="https://geodata.naturvardsverket.se">Naturvårdsverkets öppna data</Extern>
+          </li>
           <li>
             <Extern href="https://www.openstreetmap.org/copyright">OpenStreetMap och licensen ODbL</Extern>
           </li>

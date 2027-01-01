@@ -21,10 +21,13 @@ export function portionertext(portioner: number): string {
   return portioner === 1 ? '1 portion' : `${portioner} portioner`
 }
 
-/** Rätten hemma med samma namn, oavsett stora och små bokstäver och mellanslag runt om. Namnet är unikt per person. */
-export function rattMedNamn<T extends Pick<Skafferiratt, 'namn'>>(ratter: readonly T[], namn: string): T | undefined {
+/**
+ * Rätterna hemma med samma namn, oavsett stora och små bokstäver och mellanslag runt om. De är flera när samma rätt har
+ * olika bäst före.
+ */
+export function ratterMedNamn<T extends Pick<Skafferiratt, 'namn'>>(ratter: readonly T[], namn: string): T[] {
   const t = namn.trim().toLowerCase()
-  return ratter.find((r) => r.namn.toLowerCase() === t)
+  return ratter.filter((r) => r.namn.toLowerCase() === t)
 }
 
 /** Rätterna i den ordning de visas: det som går ut först överst, rätter utan datum sist, sedan efter namn. */
@@ -32,9 +35,17 @@ export function sorteraRatter<T extends Pick<Skafferiratt, 'namn' | 'bast_fore'>
   return sorteraSkafferi(ratter, (r) => r.namn)
 }
 
-/** Rätterna man har hemma vid datumet: utan dem vars bäst före har passerat. */
-export function ratterHemma<T extends Pick<Skafferiratt, 'namn' | 'bast_fore'>>(ratter: readonly T[], datum: string): T[] {
-  return sorteraRatter(ratter.filter((r) => bastForeStatus(r.bast_fore, datum) !== 'passerat'))
+/**
+ * Rätterna man har hemma vid datumet: utan dem vars bäst före har passerat. Samma rätt med olika bäst före blir en, med
+ * portionerna ihop och det datum som går ut först.
+ */
+export function ratterHemma<T extends Pick<Skafferiratt, 'namn' | 'bast_fore' | 'portioner'>>(ratter: readonly T[], datum: string): T[] {
+  const ut = new Map<string, T>()
+  for (const r of sorteraRatter(ratter.filter((r) => bastForeStatus(r.bast_fore, datum) !== 'passerat'))) {
+    const forst = ut.get(r.namn.toLowerCase())
+    ut.set(r.namn.toLowerCase(), forst ? { ...forst, portioner: forst.portioner + r.portioner } : r)
+  }
+  return [...ut.values()]
 }
 
 /** Portionerna efter att några lagts till: minst 1 och högst 999. */

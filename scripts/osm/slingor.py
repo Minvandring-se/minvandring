@@ -65,6 +65,8 @@ geo={w:[(list(wkb.loads(a).coords),c) for a,c in W[w]] for r in out.values() for
 ram={l['namn'].lower():l['ram'] for l in json.load(open(LEDER))['leder']}
 har={l['namn'].lower() for l in json.load(open(LEDER))['leder']}
 NAT={'iwn','nwn','rwn'}
+# Korta leder som ska med ändå, för att många åker dit för dem: id i OpenStreetMap och namnet.
+KORTA={3432165:'Urskogsstigen',5471676:'Kroppekärrsrundan',6464058:'Njupeskärsslingan',7207460:'Bändan',7207461:'Kungsslingan',7466347:'Stenkällerundan',7466415:'Vitsandsrundan',9964783:'Kårsafallen',13115206:'Strandslingan, Bjurkärr',15489090:'Rihtonjira',15584223:'Skiren runt'}
 def km(a,b):
     k=math.cos(math.radians((a[1]+b[1])/2));return 111.2*math.hypot((a[0]-b[0])*k,a[1]-b[1])
 far=defaultdict(set)
@@ -161,7 +163,7 @@ for i,r in out.items():
     if samma:
         b=ram[n.lower()];p=L[0][0] if L else (0,0)
         if b[0]-.2<p[0]<b[2]+.2 and b[1]-.1<p[1]<b[3]+.1: bort['finns redan']+=1;continue
-    if l<3.9: bort['kort']+=1;continue
+    if l<3.9 and i not in KORTA: bort['kort']+=1;continue
     vg=sum(km(a,b) for a_ in w for c,k in geo.get(a_,[]) if k in('primary','secondary','tertiary','trunk','motorway') for a,b in zip(c,c[1:]))
     if re.search(r' [–-] ',snygg(n)) : bort['sträcka']+=1;continue
     if sum(a in gamla for a in w)>.9*len(w) and len(w)>2 and not re.search(r'runt|rund|sling',n,re.I): bort['på annan led']+=1;continue
@@ -207,7 +209,7 @@ for u in sorted(ut,key=lambda u:-u['km']):
     c[u['n'].lower()]+=1;k=c[u['n'].lower()]
     if k>1: u['n']+=f' {k}'
     assert u['n'].lower() not in har,u['n']
-json.dump([dict(id=u['id'],namn=u['n'],vid=u['n'].rsplit(', ',1)[1] if ', ' in u['namn'] and not u['allm'] else u['vidtext'],plats=u['vid'],lan=u['lan'],kust=u['kust'],far=u['far'],barn=u['barn'],orter=[[o[1],round(o[2],5),round(o[3],5)] for o in u['orter']],linjer=[forenkla(l) for l in u['L']]) for u in ut],open('slingor.json','w'),ensure_ascii=False)
+json.dump([dict(**({'kort':True} if u['id'] in KORTA else {}),id=u['id'],namn=u['n'],vid=u['n'].rsplit(', ',1)[1] if ', ' in u['namn'] and not u['allm'] else u['vidtext'],plats=u['vid'],lan=u['lan'],kust=u['kust'],far=u['far'],barn=u['barn'],orter=[[o[1],round(o[2],5),round(o[3],5)] for o in u['orter']],linjer=[forenkla(l) for l in u['L']]) for u in ut],open('slingor.json','w'),ensure_ascii=False)
 print(len(ut),'leder valda. Bortvalda:',dict(bort))
 
 

@@ -4,8 +4,9 @@ import { BastForeVal } from '@/moduler/mat/komponenter/BastForeVal'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
-import { MAX_ANTAL, manadOchAr, tidigasteDatum, tolkaBastFore } from '@/moduler/mat/logik/skafferi'
-import { MAX_RATTNAMN, nyaPortioner, portionertext, rattMedNamn, rattnamnFel, tolkaKoppling } from '@/moduler/mat/logik/skafferiratter'
+import { MAX_ANTAL, skafferibesked, tolkaBastFore } from '@/moduler/mat/logik/skafferi'
+import { MAX_RATTNAMN, portionertext, ratterMedNamn, rattnamnFel, tolkaKoppling } from '@/moduler/mat/logik/skafferiratter'
+import type { Tillagt } from '@/moduler/mat/hookar/useSkafferi'
 import { lokaltDatum } from '@/moduler/turer'
 import type { Receptkoppling, Skafferiratt } from '@/lib/typer'
 
@@ -18,7 +19,7 @@ export interface Receptval {
 /**
  * Formuläret för att lägga en egen rätt man har lagat i skafferiet: namn, portioner med minus och plus (1–999),
  * bäst före och frivilligt receptet den kommer från. Väljs ett recept medan namnet är tomt tar rätten receptets namn.
- * Finns en rätt med samma namn hemma läggs portionerna till och det tidigaste bäst före gäller.
+ * Finns en rätt med samma namn och bäst före hemma läggs portionerna till, annars blir det en egen rad.
  */
 export function LaggRattHemma({
   ratter,
@@ -34,7 +35,7 @@ export function LaggRattHemma({
   katalogrecept: readonly Receptval[]
   /** När man kommer från ett recept: namnet och kopplingen är ifyllda. */
   forval?: { namn: string; nyckel: string }
-  onSpara: (namn: string, befintlig: Skafferiratt | undefined, portioner: number, bastFore: string | null, koppling: Receptkoppling | null) => Promise<boolean>
+  onSpara: (namn: string, portioner: number, bastFore: string | null, koppling: Receptkoppling | null) => Promise<Tillagt | null>
   onKlar: () => void
 }) {
   const id = useId()
@@ -49,7 +50,7 @@ export function LaggRattHemma({
   const [sparar, setSparar] = useState(false)
   const [fel, setFel] = useState(false)
   const [besked, setBesked] = useState<string | null>(null)
-  const befintlig = rattMedNamn(ratter, namn)
+  const hemma = ratterMedNamn(ratter, namn).reduce((s, r) => s + r.portioner, 0)
 
   function valjRecept(ny: string) {
     setNyckel(ny)
@@ -66,12 +67,10 @@ export function LaggRattHemma({
     if (nf || !datum.ok) return
     setFel(false)
     setSparar(true)
-    const ok = await onSpara(namn, befintlig, portioner, datum.datum, tolkaKoppling(nyckel))
+    const ny = await onSpara(namn, portioner, datum.datum, tolkaKoppling(nyckel))
     setSparar(false)
-    if (!ok) return setFel(true)
-    const totalt = nyaPortioner(befintlig?.portioner ?? 0, portioner)
-    const bastFore = befintlig ? tidigasteDatum(befintlig.bast_fore, datum.datum) : datum.datum
-    setBesked(`Nu har du ${portionertext(totalt)} hemma${bastFore ? `, bäst före ${manadOchAr(bastFore)}` : ''}.`)
+    if (!ny) return setFel(true)
+    setBesked(skafferibesked(ny.totalt, ny.medDatum, ny.bastFore, portionertext))
   }
 
   if (besked) {
@@ -100,7 +99,7 @@ export function LaggRattHemma({
           autoFocus={!forval}
           placeholder="Till exempel Mammas korvstroganoff"
           aria-invalid={!!namnfel}
-          aria-describedby={namnfel ? `${id}-namnfel` : befintlig ? `${id}-finns` : undefined}
+          aria-describedby={namnfel ? `${id}-namnfel` : hemma > 0 ? `${id}-finns` : undefined}
           onChange={(e) => {
             setNamn(e.target.value)
             setNamnfel(null)
@@ -111,9 +110,9 @@ export function LaggRattHemma({
             {namnfel}
           </p>
         )}
-        {befintlig && !namnfel && (
+        {hemma > 0 && !namnfel && (
           <p id={`${id}-finns`} className="text-sm text-muted-foreground">
-            Du har {portionertext(befintlig.portioner)} hemma. Det du lägger till räknas ihop med det, och det tidigaste bäst före gäller.
+            Du har {portionertext(hemma)} hemma. Portioner med ett annat bäst före får en egen rad.
           </p>
         )}
       </div>

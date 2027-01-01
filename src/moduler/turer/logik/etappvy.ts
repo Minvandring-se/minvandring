@@ -171,6 +171,13 @@ function lankOm(led: string): { namn: string; adress: string } | null {
   return (Object.hasOwn(LEDFAKTA, led) && LEDFAKTA[led].lasMer) || ledtext(led)?.lasMer || null
 }
 
+/** Den korta texten om en hel led och var man läser mer. Tomt när ingen text är skriven ur en källa. */
+export function omLeden(led: string): { text: string | null; lasMer: { namn: string; adress: string } | null } {
+  const kort = Object.hasOwn(LEDFAKTA, led) ? LEDFAKTA[led].kort : undefined
+  const om = ledtext(led)
+  return { text: kort ?? (om ? `${led} ${om.text}` : null), lasMer: lankOm(led) }
+}
+
 /** Länken att läsa mer om leden som flest av dagarna går längs, eller null när ingen av lederna har en. */
 export function lasMerOm(dagar: readonly Etappdag[]): { led: string; namn: string; adress: string } | null {
   const leder = dagar.flatMap((d) => (d.etapp?.led ? [d.etapp.led] : []))

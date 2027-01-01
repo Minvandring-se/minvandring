@@ -3909,7 +3909,7 @@ describe('skafferiet', () => {
     expect(await har('authenticated', 'public.matfavoriter', 'update')).toBe(false)
   })
 
-  it('kräver ett antal mellan 1 och 999, en påse i katalogen och en rad per påse', async () => {
+  it('kräver ett antal mellan 1 och 999, en påse i katalogen och en rad per påse och bäst före', async () => {
     const r = await som(SARA, (tx) => tx.query<{ id: string }>('insert into public.skafferi (matprodukt_id) values ($1) returning id', [grot]))
     const grotRad = r.rows[0].id
     await forvantaFel(som(SARA, (tx) => tx.query('insert into public.skafferi (matprodukt_id, antal) values ($1, 0)', [crypto.randomUUID()])))
@@ -3917,6 +3917,12 @@ describe('skafferiet', () => {
     await forvantaFel(som(SARA, (tx) => tx.query('update public.skafferi set antal = 1000 where id = $1', [grotRad])))
     expect((await som(SARA, (tx) => tx.query('update public.skafferi set antal = 999 where id = $1', [grotRad]))).affectedRows).toBe(1)
     await forvantaFel(som(SARA, (tx) => tx.query('insert into public.skafferi (matprodukt_id) values ($1)', [crypto.randomUUID()])))
+    // Samma påse med ett annat bäst före är en egen rad, men bara en gång per datum.
+    const gammal = `insert into public.skafferi (matprodukt_id, bast_fore) values ($1, '2026-08-31') returning id`
+    const gammalRad = (await som(SARA, (tx) => tx.query<{ id: string }>(gammal, [grot]))).rows[0].id
+    await expect(som(SARA, (tx) => tx.query(gammal, [grot]))).rejects.toMatchObject({ code: '23505' })
+    await expect(som(SARA, (tx) => tx.query('update public.skafferi set bast_fore = null where id = $1', [gammalRad]))).rejects.toMatchObject({ code: '23505' })
+    await som(SARA, (tx) => tx.query('delete from public.skafferi where id = $1', [gammalRad]))
     // Samma påse två gånger, både som ny rad och genom att byta påse på en befintlig.
     const unik = (p: Promise<unknown>) => expect(p).rejects.toMatchObject({ code: '23505' })
     await unik(som(SARA, (tx) => tx.query('insert into public.skafferi (matprodukt_id) values ($1)', [grot])))
@@ -5724,7 +5730,7 @@ describe('egna rätter hemma och favoritrecept', () => {
     expect(await har('authenticated', 'public.skafferiratter', 'update')).toBe(true)
   })
 
-  it('kräver portioner 1 till 999, ett namn, högst ett recept och ett unikt namn per person', async () => {
+  it('kräver portioner 1 till 999, ett namn, högst ett recept och ett unikt namn per person och bäst före', async () => {
     for (const fel of [
       `insert into public.skafferiratter (namn, portioner) values ('Noll', 0)`,
       `insert into public.skafferiratter (namn, portioner) values ('Tusen', 1000)`,
@@ -5739,6 +5745,11 @@ describe('egna rätter hemma och favoritrecept', () => {
     ])
       await forvantaFel(som(SIV, (tx) => tx.query(fel)))
     expect((await som(SIV, (tx) => tx.query('update public.skafferiratter set portioner = 999 where id = $1', [sivsRatt]))).affectedRows).toBe(1)
+    // Samma rätt med ett annat bäst före är en egen rad, men bara en gång per datum.
+    const daterad = `insert into public.skafferiratter (namn, bast_fore) values ('Mammas korvstroganoff', '2026-08-31')`
+    expect((await som(SIV, (tx) => tx.query(daterad))).affectedRows).toBe(1)
+    await expect(som(SIV, (tx) => tx.query(daterad))).rejects.toMatchObject({ code: '23505' })
+    await som(SIV, (tx) => tx.query(`delete from public.skafferiratter where bast_fore = '2026-08-31'`))
     // Tage får ha en rätt med samma namn.
     expect((await som(TAGE, (tx) => tx.query(`insert into public.skafferiratter (namn) values ('Mammas korvstroganoff')`))).affectedRows).toBe(1)
   })

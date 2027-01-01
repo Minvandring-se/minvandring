@@ -114,7 +114,7 @@ export function HittaVandring() {
             </h2>
             <SokTillNyTur />
           </section>
-          <p className="text-sm text-muted-foreground">Lederna och längderna kommer från OpenStreetMap. Dagarna är räknade på 15 km om dagen.</p>
+          <p className="text-sm text-muted-foreground">Lederna och längderna kommer från OpenStreetMap och Naturvårdsverket. Dagarna är räknade på 15 km om dagen.</p>
         </div>
       </div>
     </div>
