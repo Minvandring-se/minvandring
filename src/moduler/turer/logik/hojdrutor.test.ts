@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { hojdrutorFor, hojdUrFarg, profilForLinje } from '@/moduler/turer/logik/hojdrutor'
+import { HOJDZOOM, hojdrutorFor, hojdUrFarg, profilForLinje } from '@/moduler/turer/logik/hojdrutor'
 import type { Punkt } from '@/moduler/turer/logik/karta'
 
-/** En ruta där höjden bara beror på bildpunktens x: 2 meter högre för varje steg åt öster. */
+/** En ruta där höjden bara beror på bildpunktens x: 4 meter högre för varje steg åt öster. */
 function sluttning(): number[] {
   const ut: number[] = []
   for (let i = 0; i < 256 * 256; i++) {
-    const h = 32768 + 400 + (i % 256) * 2
+    const h = 32768 + 400 + (i % 256) * 4
     ut.push(Math.floor(h / 256), h % 256, 0, 255)
   }
   return ut
@@ -19,7 +19,7 @@ describe('höjder utanför lederna', () => {
   })
 
   it('följer en sluttning upp och ner', () => {
-    // Mitt i rutan 1109/469 vid zoom 11.
+    // Mitt i rutan 554/234 vid zoom 10.
     const linje: Punkt[] = [[14.98, 68.03], [15.04, 68.03]]
     const rutor = hojdrutorFor(linje)
     expect(rutor).toHaveLength(1)
@@ -31,6 +31,8 @@ describe('höjder utanför lederna', () => {
     const ner = profilForLinje(linje.toReversed(), data)!
     expect(ner.ner).toBeCloseTo(upp.upp, -1)
   })
+
+  it('hämtar aldrig zoom 11, där ArcticDEM ligger 30 meter för högt och ger kanter i kartan', () => expect(HOJDZOOM).toBe(10))
 
   it('ger ingen kurva när en ruta saknas', () => expect(profilForLinje([[15, 60], [15.1, 60]], new Map())).toBeNull())
 })
