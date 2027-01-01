@@ -23,7 +23,7 @@ import type { SparaTurandring } from '@/moduler/turer/komponenter/Vistelse'
 import { etapprubrik, etappsumma, kmFran, kmText, type Etappdag } from '@/moduler/turer/logik/etapper'
 import { helaTuren, kurvskala, turrubrik, turstracka } from '@/moduler/turer/logik/etappvy'
 import { allaStugor } from '@/moduler/turer/logik/egnastugor'
-import { dagFran, lagetext, passerar3D, passerarPaDagen, sokStugor, stallen3D, stalletext, type Passerar3D, type Stalle3D } from '@/moduler/turer/logik/kart3d'
+import { dagFran, lagetext, passerar3D, passerarPaDagen, sokStugor, sokToppar, stallen3D, stalletext, type Passerar3D, type Stalle3D, type Topp3D } from '@/moduler/turer/logik/kart3d'
 import type { Omrade3D } from '@/moduler/turer/logik/rutor3d'
 import { gangarna, hundstopp, type Hundpark } from '@/moduler/turer/logik/hundregler'
 import { avstandKm, type Dagslinje } from '@/moduler/turer/logik/karta'
@@ -38,6 +38,9 @@ export interface Angraval {
   sekunder: number
   onAngra: () => void
 }
+
+/** En rad i det man har sökt fram. */
+const TRAFF = 'flex min-h-12 w-full items-baseline justify-between gap-3 px-1 py-2.5 text-left transition-colors hover:bg-primary-soft/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring'
 
 /** Vindskydden, vadställena och de andra platserna i området. */
 async function platserIOmradet([vast, syd, ost, nord]: Omrade3D['ram']): Promise<Kartplats[]> {
@@ -103,6 +106,7 @@ export function Visa3D({
   /** Stugan man har tryckt på. */
   const [stalle, setStalle] = useState<Stalle3D | null>(null)
   const [stallena, setStallena] = useState<readonly Stalle3D[]>([])
+  const [topparna, setTopparna] = useState<readonly Topp3D[]>([])
   /** Det man söker på, och null när man inte söker. */
   const [sok, setSok] = useState<string | null>(null)
   /** Stugan på turen som man byter mot en annan. */
@@ -130,6 +134,11 @@ export function Visa3D({
     else igen()
   })
 
+  /** Kartan räknar ut vyn när panelen har fått sin nya höjd. */
+  function visaSnart(dag: number | null) {
+    requestAnimationFrame(() => karta.current?.visa(dag))
+  }
+
   // Dagarna med en linje, och hela turen först.
   const val: (number | null)[] = [null, ...linjer.map((l) => l.dag.dag)]
   function valj(dag: number | null) {
@@ -137,7 +146,7 @@ export function Visa3D({
     setStalle(null)
     setSok(null)
     valdNu.current = dag
-    karta.current?.visa(dag)
+    visaSnart(dag)
   }
   /** Stänger rutan om stället, och kartan ligger kvar där man är. */
   function stangStalle() {
@@ -165,6 +174,7 @@ export function Visa3D({
         setPasserar(langs)
         setLagret(lagret)
         setStallena(stallen)
+        setTopparna(paket.toppar.map(([namn, lng, lat, hojd]) => ({ namn, punkt: [lng, lat], hojd })))
         try {
           karta.current = skapaKarta3d(el, {
             ...turen,
@@ -194,7 +204,8 @@ export function Visa3D({
               valdNu.current = d
               setVald(d)
               setStalle(null)
-              karta.current?.visa(d)
+              setSok(null)
+              visaSnart(d)
             },
             onTom: () => tom(),
             onTappad: () => tappad(avbryt.signal),
@@ -204,8 +215,8 @@ export function Visa3D({
           return
         }
         karta.current.satellit(satellitNu.current)
-        karta.current.visa(valdNu.current)
         setLage('klar')
+        visaSnart(valdNu.current)
       },
       () => {
         if (!avbryt.signal.aborted) setLage('fel')
@@ -242,6 +253,28 @@ export function Visa3D({
     return () => storlek.disconnect()
   }, [stalle, bred])
 
+  // Tangentbordet på telefonen täcker nederkanten, så när man söker ligger panelen ovanför det.
+  const soker = sok !== null
+  useEffect(() => {
+    const [el, syn] = [panel.current, window.visualViewport]
+    if (!soker || !el || !syn) return
+    const flytta = () => {
+      const tackt = syn.scale > 1.05 ? 0 : Math.max(0, window.innerHeight - syn.height - syn.offsetTop)
+      el.style.setProperty('--tangentbord', `${Math.round(tackt)}px`)
+      // Ytan som är kvar, utom en remsa av kartan högst upp.
+      el.style.maxHeight = tackt > 80 ? `${Math.round(Math.max(160, syn.height - 72))}px` : ''
+    }
+    flytta()
+    syn.addEventListener('resize', flytta)
+    syn.addEventListener('scroll', flytta)
+    return () => {
+      syn.removeEventListener('resize', flytta)
+      syn.removeEventListener('scroll', flytta)
+      el.style.removeProperty('--tangentbord')
+      el.style.maxHeight = ''
+    }
+  }, [soker])
+
   // Esc stänger det innersta först, och hela 3D-kartan när inget annat är öppet.
   const esc = useEffectEvent((e: KeyboardEvent) => {
     if (e.key !== 'Escape' || (!stalle && sok === null)) return
@@ -277,6 +310,7 @@ export function Visa3D({
   const byt = stalle && onSpara && stalle.sort === 'stuga' && stalle.dagar.length > 0 ? bytbarDag(dagar, linjer, stalle.punkt) : null
   const arByte = stalle !== null && byter === stalle
   const traffar = sok === null ? [] : sokStugor(stallena, sok)
+  const topptraffar = sokToppar(topparna, sok ?? '')
 
   const batHit = stalle && utanVandring(stalle.namn)
 
@@ -348,7 +382,7 @@ export function Visa3D({
       <div className="relative h-dvh overflow-hidden select-none">
         <div ref={ruta} className="absolute inset-0" onPointerDown={() => setHjalp(false)} />
         <div ref={rubrik} className="pointer-events-none absolute top-[max(0.75rem,env(safe-area-inset-top))] left-4 max-w-[calc(100%-6rem)] rounded-ruta bg-background/85 px-3 py-2 lg:left-6">
-          <h2 className="text-xl leading-tight text-balance lg:text-3xl">{turrubrik(dagar)}</h2>
+          <h2 className="text-lg leading-tight text-balance sm:text-xl lg:text-3xl">{turrubrik(dagar)}</h2>
           {klar && hjalp && (
             <p className="mt-0.5 text-sm text-muted-foreground">
               <span className="pointer-fine:hidden">Dra för att flytta. Tryck på en stuga.</span>
@@ -418,7 +452,7 @@ export function Visa3D({
         <section
           ref={panel}
           aria-label={stalle && !bred ? stalle.namn : stalle ? 'Dagarna' : vald === null ? 'Hela turen' : `Dag ${vald}`}
-          className={cn('absolute inset-x-2 bottom-[calc(1.75rem+env(safe-area-inset-bottom))] max-h-[56dvh] overflow-y-auto rounded-yta bg-background px-4 pt-1.5 pb-3 shadow-lyft sm:max-h-[calc(100dvh-10rem)] sm:right-auto sm:left-4 sm:w-128 lg:left-6 [@media(min-width:40rem)_and_(max-height:30rem)]:max-h-[calc(100dvh-6.5rem)] [@media(min-width:40rem)_and_(max-height:30rem)]:w-96', !klar && 'invisible')}
+          className={cn('absolute inset-x-2 bottom-[max(calc(1.75rem+env(safe-area-inset-bottom)),calc(var(--tangentbord,0px)+0.5rem))] max-h-[min(56dvh,max(15rem,100dvh-20rem))] overflow-y-auto rounded-yta bg-background px-4 pt-1.5 pb-3 shadow-lyft sm:max-h-[calc(100dvh-10rem)] sm:right-auto sm:left-4 sm:w-128 lg:left-6 [@media(min-width:40rem)_and_(max-height:30rem)]:max-h-[calc(100dvh-6.5rem)] [@media(min-width:40rem)_and_(max-height:30rem)]:w-96', !klar && 'invisible')}
         >
           <div ref={dagrad} role="group" aria-label="Välj dag" className="relative -mx-4 flex gap-0.5 overflow-x-auto px-4 pt-1.5 pb-1 [scrollbar-width:none] [@media(min-width:40rem)_and_(min-height:30rem)]:flex-wrap">
             {val.map((d) => (
@@ -452,14 +486,14 @@ export function Visa3D({
           {!stalle && sok !== null && (
             <div>
               <div className="flex items-center gap-1">
-                <SokFalt etikett="Sök stuga" doldEtikett placeholder="Sök stuga" varde={sok} onAndra={setSok} autofokus className="min-w-0 flex-1" />
+                <SokFalt etikett="Sök stuga eller topp" doldEtikett placeholder="Sök stuga eller topp" varde={sok} onAndra={setSok} autofokus className="min-w-0 flex-1" />
                 <IkonKnapp etikett="Stäng sökningen" onClick={() => setSok(null)}>
                   <X className="size-5" aria-hidden />
                 </IkonKnapp>
               </div>
               <div aria-live="polite">
                 {!sok.trim() && traffar.length > 0 && <p className="mt-2 text-sm text-muted-foreground">Närmast leden</p>}
-                {traffar.length === 0 && <p className="mt-3">Vi hittar ingen stuga som heter så på den här kartan.</p>}
+                {traffar.length + topptraffar.length === 0 && <p className="mt-3 text-pretty">Vi hittar ingen stuga eller topp som heter så här. Prova med bara början av namnet.</p>}
                 <ul className="mt-1">
                   {traffar.map((s) => (
                     <li key={s.punkt.join()} className="border-t border-border first:border-t-0">
@@ -472,10 +506,26 @@ export function Visa3D({
                           setSok(null)
                           setHjalp(false)
                         }}
-                        className="flex min-h-12 w-full items-baseline justify-between gap-3 px-1 py-2.5 text-left transition-colors hover:bg-primary-soft/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                        className={TRAFF}
                       >
                         <span className="min-w-0 font-semibold break-words">{s.namn}</span>
                         <span className="shrink-0 text-sm text-muted-foreground">{lagetext(s)}</span>
+                      </button>
+                    </li>
+                  ))}
+                  {topptraffar.map((t) => (
+                    <li key={t.punkt.join()} className="border-t border-border first:border-t-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSok(null)
+                          setHjalp(false)
+                          requestAnimationFrame(() => karta.current?.visaTopp(t.punkt))
+                        }}
+                        className={TRAFF}
+                      >
+                        <span className="min-w-0 font-semibold break-words">{t.namn}</span>
+                        <span className="shrink-0 text-sm text-muted-foreground">Topp{t.hojd > 0 && `, ${t.hojd.toLocaleString('sv-SE')} m`}</span>
                       </button>
                     </li>
                   ))}
@@ -490,9 +540,9 @@ export function Visa3D({
           {linje?.vila ? (
             <p className="mt-1 text-muted-foreground">Ni stannar här hela dagen</p>
           ) : (
-            <div className="mt-1.5 flex flex-wrap items-baseline gap-x-4">
-              {km !== null && km > 0 && <p className={cn(TAL, 'text-3xl')}>{kmText(km)}</p>}
-              {profil && <Hojdmeter profil={profil} />}
+            <div className="mt-1.5 flex flex-wrap items-baseline gap-x-3 sm:gap-x-4">
+              {km !== null && km > 0 && <p className={cn(TAL, 'text-2xl sm:text-3xl')}>{kmText(km)}</p>}
+              {profil && <Hojdmeter profil={profil} mindre />}
             </div>
           )}
           {langs.length > 0 && (
@@ -538,7 +588,7 @@ export function Visa3D({
               }}
             >
               <Search className="size-4" aria-hidden />
-              Sök stuga
+              Sök
             </Button>
           </div>
             </>

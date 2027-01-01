@@ -10,7 +10,7 @@ import { useLedplan } from '@/moduler/turer/hookar/useLedplan'
 import { useTurlinjer } from '@/moduler/turer/hookar/useTurrutt'
 import { Etappvy } from '@/moduler/turer/komponenter/Etappvy'
 import { etappdagar, etappsumma } from '@/moduler/turer/logik/etapper'
-import { etapprader, foreslaNatter, helaLeden, plandagar } from '@/moduler/turer/logik/ledplan'
+import { etapprader, foreslaNatter, helaLeden, plandagar, startstallen } from '@/moduler/turer/logik/ledplan'
 
 const fragan = new URLSearchParams(location.search)
 const ritad = fragan.get('rita')
@@ -30,7 +30,10 @@ function Prov() {
       return
     }
     if (plan?.lage !== 'klar') return
-    const hela = helaLeden(plan.plan)
+    // ?fran=Vakkotavare&till=Kvikkjokk visar en del av leden.
+    const ort = (namn: string) => startstallen(plan.plan).find((s) => s.ort.startsWith(fragan.get(namn) ?? '-'))
+    const [start, slut] = [ort('fran'), ort('till')]
+    const hela = start && slut ? { start, slut } : helaLeden(plan.plan)
     const rader = etapprader(plan.plan, plandagar(plan.plan, hela, foreslaNatter(plan.plan, hela, Number(fragan.get('dagar') ?? LEDER[led] ?? 5), 'stuga')), [])
     setEtapper(rader.map((r, i) => ({ ...r, id: String(i), tur_id: 't' }) as Etapp))
   }, [plan, led])

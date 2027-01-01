@@ -292,7 +292,7 @@ Förslag: en migrering som tar bort checken och de två kolumnerna, när appen h
 
 ## Kartan i 3D på Etapper
 
-Byggd för Padjelantaleden, Jämtlandstriangeln och Kungsleden mellan Abisko och Nikkaluokta (beslut 1 januari 2027, Oscar). Den visar turen, och där går det att lägga in en stuga till och byta en där turen stannar. Allt annat ändras på den vanliga kartan. Hur den fungerar och hur ett nytt område görs står i `docs/kartlager.md` under Visa i 3D.
+Byggd för Padjelantaleden, Jämtlandstriangeln och Kungsleden mellan Abisko, Nikkaluokta och Kvikkjokk och mellan Ammarnäs och Hemavan (beslut 1 januari 2027, Oscar). Den visar turen, och där går det att lägga in en stuga till och byta en där turen stannar. Allt annat ändras på den vanliga kartan. Hur den fungerar och hur ett nytt område görs står i `docs/kartlager.md` under Visa i 3D.
 
 Kan komma senare:
 - Fler områden. Varje område är en rad i skriptet, och resten av fjällen tas efter lanseringen.
