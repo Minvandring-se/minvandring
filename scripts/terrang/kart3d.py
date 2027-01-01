@@ -60,6 +60,11 @@ OMRADEN = {
     'abisko': {'ram': (17.5, 67.5, 19.5, 68.75)},
     'saltoluokta': {'ram': (18, 66.75, 19, 67.5)},
     'hemavan': {'ram': (14.5, 65.5, 16.5, 66.25)},
+    'arjeplog': {'ram': (15.5, 66, 18.5, 66.75)},
+    'rogen': {'ram': (11.5, 61.75, 13.5, 62.75)},
+    'salen': {'ram': (12.5, 61, 13.5, 61.75)},
+    'valadalen': {'ram': (13, 62.75, 13.5, 63.5)},
+    'borgafjall': {'ram': (14, 64.5, 16, 65.5)},
 }
 # Somrarna som skriptet letar i, och månaderna när fjällen är barmark och gröna.
 AR, MANADER = range(2018, 2027), (7, 8)
