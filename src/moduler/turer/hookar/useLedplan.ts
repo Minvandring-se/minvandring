@@ -25,7 +25,8 @@ async function hamta(namn: string): Promise<Ledplanlage> {
   return plan && startstallen(plan).length > 0 ? { lage: 'klar', plan } : { lage: 'delas-inte' }
 }
 
-function hamtaLedplan(namn: string): Promise<Ledplanlage> {
+/** Leden med platserna längs vägen, en gång per sidladdning. */
+export function hamtaLedplan(namn: string): Promise<Ledplanlage> {
   const finns = rakna.get(namn)
   if (finns) return finns
   const ny = hamta(namn)
