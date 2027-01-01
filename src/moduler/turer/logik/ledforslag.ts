@@ -38,7 +38,7 @@ export const LEDFORSLAG: readonly Ledforslag[] = [
   { led: 'Skåneleden 4: Österlen', landskap: 'kust', vag: 'En runda från Ystad', km: 159, hogst: 132 },
   { led: 'Roslagsleden', landskap: 'kust', vag: 'Grisslehamn till Danderyd', km: 173, hogst: 68 },
   { led: 'Kuststigen', landskap: 'kust', vag: 'Svinesund till Öckerö', km: 376, hogst: 222 },
-  { led: 'Vildmarksleden', landskap: 'skog', vag: 'Hindås till Skatås', km: 39, hogst: 183 },
+  { led: 'Vildmarksleden', landskap: 'skog', vag: 'Skatås till Hindås', km: 39, hogst: 183 },
   { led: 'John Bauerleden', landskap: 'skog', vag: 'Gränna till Huskvarna', km: 50, hogst: 328 },
   { led: 'Gotaleden', landskap: 'skog', vag: 'Göteborg till Alingsås', km: 76, hogst: 182 },
   { led: 'Vasaloppsleden', landskap: 'skog', vag: 'Berga by i Sälen till Mora', km: 89, hogst: 533 },

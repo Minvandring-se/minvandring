@@ -11,7 +11,7 @@ export function Laddfel({ vad, onForsokIgen }: { vad: string; onForsokIgen?: () 
     <div role="alert" className="space-y-3">
       <p className="text-destructive">{laddfelText(vad)}</p>
       {onForsokIgen && (
-        <Button variant="outline" onClick={onForsokIgen}>
+        <Button type="button" variant="outline" onClick={onForsokIgen}>
           <RefreshCw className="size-4" aria-hidden />
           Försök igen
         </Button>
