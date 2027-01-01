@@ -290,13 +290,6 @@ Efter `20261206120000_kostbehov_laktos_och_turdagar.sql` står gluten och laktos
 
 Förslag: en migrering som tar bort checken och de två kolumnerna, när appen har varit ute en tid.
 
-## Spara som packlista: det man har valt bort
-
-Har man tryckt Behövs inte för mig på en rad och sedan sparar turens packlista som en egen (`spara_packmall`) följer raden med utan egen modell. Använder man listan igen står det Välj din på den raden.
-
-Förslag: hoppa över rader där ens egen `packstatus.behovs_inte` är sann, nästa gång funktionen ändå skrivs om.
-
-
 ## Kartan i 3D på Etapper
 
 Byggd för Padjelantaleden och Jämtlandstriangeln (beslut 1 januari 2027, Oscar). Den visar turen, och där går det att lägga in en stuga till och byta en där turen stannar. Allt annat ändras på den vanliga kartan. Hur den fungerar och hur ett nytt område görs står i `docs/kartlager.md` under Visa i 3D.
