@@ -64,15 +64,9 @@ export function antalsrad(sak: Forradssak): string | null {
   return [antal, styckvikt(sak)].filter(Boolean).join(', ') || null
 }
 
-/**
- * Raden under namnet i förrådets lista: sorten (inte när namnet eller kategorin redan säger den), storleken eller
- * versionen, och antalet med vikten per styck. Till exempel "Regnkläder, L" eller "Kokkärl och stekpannor, 2 st, 130 g per styck".
- */
+/** Raden under namnet i förrådets lista: storleken eller versionen, och antalet med vikten per styck, till exempel "XL, 2 st, 340 g per styck". Sorten står i mellanrubriken. */
 export function detaljrad(sak: Forradssak): string | null {
-  const sort = underkategoriFor(sak.kategori, sak.underkategori)?.etikett
-  const sagt = `${sak.namn} ${kategoriFor(sak.kategori).etikett}`.toLowerCase()
-  const variant = versionUtanGas(sak) === null ? null : radvariant(sak)
-  return [sort && !sagt.includes(sort.toLowerCase()) ? sort : null, variant, antalsrad(sak)].filter(Boolean).join(', ') || null
+  return [versionUtanGas(sak) === null ? null : radvariant(sak), antalsrad(sak)].filter(Boolean).join(', ') || null
 }
 
 /** Versionen under namnet när gasen också står där. En patrons version är ofta bara gasens vikt, "230 g", och sägs inte två gånger. */

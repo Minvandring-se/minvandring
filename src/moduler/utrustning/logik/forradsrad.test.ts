@@ -94,10 +94,10 @@ describe('raden i förrådets lista', () => {
     expect(radvariant({ namn: 'Kåsa' })).toBeNull()
   })
 
-  it('säger sorten, storleken och antalet, men inte det namnet eller kategorin redan säger', () => {
+  it('säger storleken och antalet, men inte sorten, som står i mellanrubriken', () => {
     const egen = (delar: Partial<Forradssak>) => detaljrad(sak({ produkt_id: null, produkter: null, antal: 1, ...delar }))
-    expect(egen({ namn: 'Primus Litech', kategori: 'kok', underkategori: 'kastrull', vikt_g: 130, antal: 2 })).toBe('Kokkärl och stekpannor, 2 st, 130 g per styck')
-    expect(egen({ namn: 'Min jacka', kategori: 'klader', underkategori: 'regnklader', storlek: 'L' })).toBe('Regnkläder, L')
+    expect(egen({ namn: 'Primus Litech', kategori: 'kok', underkategori: 'kastrull', vikt_g: 130, antal: 2 })).toBe('2 st, 130 g per styck')
+    expect(egen({ namn: 'Min jacka', kategori: 'klader', underkategori: 'regnklader', storlek: 'L' })).toBe('L')
     expect(egen({ namn: 'Kåsa', kategori: 'kok', underkategori: null })).toBeNull()
   })
 })

@@ -1,12 +1,14 @@
 import { useId, type ReactNode } from 'react'
+import { underrubrik } from '@/moduler/utrustning/komponenter/Listrad'
 import { Sakrader, type Radhjalp } from '@/moduler/utrustning/komponenter/Sakrader'
 import { Viktsumma } from '@/moduler/utrustning/komponenter/Viktsumma'
 import type { Kategorigrupp } from '@/moduler/utrustning/logik/forrad'
 import { sortera, type Listval } from '@/moduler/utrustning/logik/forradslista'
+import { grupperaKategori } from '@/moduler/utrustning/logik/plaggtyp'
 
 /**
- * En kategori i listan: namnet och vikten över en blå linje, och sakerna under i vald ordning. Sorten står på varje rad.
- * forst är en egen del före sakerna, som Anpassade kök i Kök.
+ * En kategori i listan: namnet och vikten över en blå linje, och sakerna under, grupperade efter sort (kläderna
+ * efter plaggtyp, annat efter underkategori) med en mellanrubrik. Ordningen gäller inom varje sort. forst är en egen del före sakerna, som Anpassade kök i Kök.
  */
 export function Kategoridel({ grupp, sortering, forst, ...radhjalp }: { grupp: Kategorigrupp; sortering: Listval['sortering']; forst?: ReactNode } & Radhjalp) {
   const id = useId()
@@ -23,7 +25,14 @@ export function Kategoridel({ grupp, sortering, forst, ...radhjalp }: { grupp: K
         )}
       </div>
       {forst}
-      <Sakrader saker={sortera(grupp.saker, sortering)} etikett={id} {...radhjalp} />
+      {grupperaKategori(grupp.kategori.nyckel, sortera(grupp.saker, sortering)).map((g) => (
+        <div key={g.nyckel}>
+          <h3 id={`${id}-${g.nyckel}`} className={underrubrik}>
+            {g.etikett}
+          </h3>
+          <Sakrader saker={g.saker} etikett={`${id}-${g.nyckel}`} {...radhjalp} />
+        </div>
+      ))}
     </section>
   )
 }

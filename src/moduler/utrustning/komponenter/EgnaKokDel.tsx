@@ -2,7 +2,7 @@ import { Plus } from 'lucide-react'
 import { useId } from 'react'
 import { Forklaring } from '@/components/ui/forklaring'
 import { textlankStil } from '@/components/ui/knappStil'
-import { dampad, Listrad } from '@/moduler/utrustning/komponenter/Listrad'
+import { dampad, Listrad, underrubrik } from '@/moduler/utrustning/komponenter/Listrad'
 import type { Radhjalp } from '@/moduler/utrustning/komponenter/Sakrader'
 import { Viktsumma } from '@/moduler/utrustning/komponenter/Viktsumma'
 import { antalDelar, kokssaker, markeradeDelar, type Kok } from '@/moduler/utrustning/logik/egnaKok'
@@ -29,9 +29,9 @@ export function EgnaKokDel({
 } & Pick<Radhjalp, 'valda' | 'onVaxla'>) {
   const id = useId()
   return (
-    <div className="pt-3">
-      <div className="flex items-center">
-        <h3 id={id} className="text-[1.0625rem] leading-snug font-semibold tracking-normal text-primary">
+    <div>
+      <div className="flex items-end">
+        <h3 id={id} className={underrubrik}>
           Anpassade kök
         </h3>
         <Forklaring

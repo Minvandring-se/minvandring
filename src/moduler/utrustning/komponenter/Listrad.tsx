@@ -3,6 +3,9 @@ import type { ReactNode } from 'react'
 import { DETALJ_ATTRIBUT } from '@/components/ui/detaljvy'
 import { cn } from '@/lib/utils'
 
+/** Mellanrubriken för en sort i en kategori. */
+export const underrubrik = 'pt-5 text-[1.0625rem] leading-snug font-semibold tracking-normal text-primary'
+
 /** Raden under namnet. */
 export const dampad = 'text-[0.9375rem] leading-snug font-normal text-muted-foreground'
 
