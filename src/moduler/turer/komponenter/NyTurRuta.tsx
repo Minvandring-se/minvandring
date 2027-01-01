@@ -13,6 +13,7 @@ import { OrtSok } from '@/moduler/turer/komponenter/OrtSok'
 import { varLeden, type Ledpost } from '@/moduler/turer/logik/kartlager'
 import { VanVal, useGrupper, laggTillVannerITur, useMinaVanner, valjGrupp, sammaSom, turerMedVanner } from '@/moduler/vanner'
 import { forstaSidan, MAX_TURNAMN, tolkaNyTur, turnamn, type Nar, type Narfel, type Turplats } from '@/moduler/turer/logik/nytur'
+import { ValdLed } from '@/moduler/turer/komponenter/ValdLed'
 import { NarFalt } from '@/moduler/turer/komponenter/NarFalt'
 import { usePanelvakt, type Panelvakt } from '@/hooks/useUtkast'
 import { supabase } from '@/lib/supabase'
@@ -41,7 +42,7 @@ function useTurerMedDeltagare(anvandarId: string | null): TurMedDeltagare[] {
 /**
  * Ny tur i en panel mitt på skärmen (Panel med mitten och stor): ett ark nerifrån i mobil, en ruta i mitten från md och
  * från lg en stor ruta lika stor som recepten, med vännerna i en egen kolumn. Bara
- * det viktigaste: vad turen heter, vart man ska, när och vilka som ska med. Leden eller platsen fyller i ett namn om man inte har skrivit ett eget. Skapa
+ * det viktigaste: vad turen heter, vart man ska, när och vilka som ska med. En vald led syns på kartan med lite info (ValdLed). Leden eller platsen fyller i ett namn om man inte har skrivit ett eget. Skapa
  * tur står i foten, och krysset stänger. Skapa tur skapar turen, lägger till vännerna som redigerare och öppnar etapperna,
  * med förslaget på dagar när man valde en led. Antalet dagar är frivilligt och följer etapperna när de ändras, och allt annat ställs in i turen efteråt. grupp är en grupp från adressen (?grupp=, Ny tur med gruppen på Vänner).
  */
@@ -220,6 +221,7 @@ export function NyTurInnehall({
             ) : (
               <OrtSok doldEtikett onValjLed={valjLed} onValj={(p) => valjPlats({ sort: 'plats', namn: p.namn, var: p.lan })} />
             )}
+            {plats?.sort === 'led' && <ValdLed led={plats.namn} />}
           </fieldset>
 
           <fieldset className="space-y-1">

@@ -31,7 +31,7 @@ Hämtat 2026-12-03: 3 354 leder och etapper, varav 257 leder att söka på, 2 57
 
 ## De lokala lederna
 
-Kartan visar de stora lederna. De markerade lederna nära hemma (Åkulla bokskogar, Tyresta, Billingen) är för många för den: de skulle göra kartan plottrig och nätet av leder långsamt. De har i stället en egen fil var, går att söka på, syns i Hitta och går att planera som alla andra leder. 1 januari 2027: 882 stycken, varav drygt 600 är rundor.
+Kartan visar de stora lederna. De markerade lederna nära hemma (Åkulla bokskogar, Tyresta, Billingen) är för många för den: de skulle göra kartan plottrig och nätet av leder långsamt. De har i stället en egen fil var, går att söka på, syns i Hitta och går att planera som alla andra leder. 1 januari 2027: 901 stycken, varav drygt 600 är rundor.
 
 - `slingor.json`: listan, med länet, platsen den ligger vid och orten där den börjar och slutar.
 - `slingor/<led>.json`: leden med stugorna och tältplatserna intill, i samma format som en ruta.
@@ -44,6 +44,7 @@ pip install pyarrow shapely numpy osmium
 python scripts/osm/hamta.py <mapp>
 npm run ledhojder -- punkter <mapp>
 python scripts/osm/slingor.py <mapp>
+python scripts/osm/naturvard.py <mapp> Leder.geojson
 npm run slingor -- <mapp>
 npm run ledhojder -- punkter <mapp> nya
 python scripts/terrang/terrang.py <mapp> leder
@@ -53,10 +54,16 @@ npm run hitta -- <mapp>
 
 - **Källan:** lederna kommer ur OpenStreetMaps planetfil och vägarnas form ur Overture Maps, som bygger på samma data. Båda är ODbL. Ingen led är hämtad ur en bok eller från en annan sajt.
 - **Med är** märkta leder (`route=hiking` eller `foot`) på minst 4 km som går att gå från ena änden till den andra eller runt.
+- **Korta leder** som många åker dit för, till exempel Njupeskärsslingan och Urskogsstigen, är med fast de är kortare. De står i `KORTA` i `slingor.py`.
+- **Sju leder** som saknas i OpenStreetMap kommer från Naturvårdsverkets öppna data (CC0) med `naturvard.py`, bland annat Vålådalsfyrkanten och Hovfjällsrundan. Lagret Leder laddas ner från geodata.naturvardsverket.se. Klintkustleden finns bara i två delar där, och heter därför så. Skriptet stannar om en led har hål eller om längden inte stämmer.
 - **Borta är** elljusspår, motionsspår, tillgängliga spår, etapper, länkar och leder där vägen har hål. Lederna som har många grenar utan en tydlig runda går inte att planera och är också borta.
 - **Namnen:** heter leden bara en färg får den reservatet eller orten efter sig, till exempel "Gul led, Malmslätt". Saknar den namn heter den "Vandringsled vid" och orten.
 - **En runda** (`ledvag.ts`) får vara hälften av ledens hela längd, eftersom lokala leder ofta har genvägar och ett spår till parkeringen.
 - **Landskapet:** fjäll är leder norr om Dalarnas södra del som når 650 m, kust är de där minst hälften ligger inom 2 km från havet, och resten är skog.
+
+## Stugorna vi har lagt till
+
+Stugor som saknas i OpenStreetMap, eller som står där utan namn, ligger i `src/moduler/turer/logik/egnastugor.ts` och läggs på kartan när en ruta hämtas. De ligger alltså inte i utdraget, och `npm run kartlager` tar inte bort dem. Med är bara stugor där läget är bekräftat av Naturvårdsverkets öppna data eller av den som sköter stugan, och där man får sova. Varje stuga har en länk till sidan med uppgifterna. Gå igenom listan en gång om året. Har en stuga kommit med i OpenStreetMap med namn tas den bort här. Kör `npm run slingor` och `npm run hitta` efter en ändring.
 
 Kör `npm run hitta` också efter `npm run kartlager`, annars stämmer inte längderna i Hitta.
 
