@@ -10,6 +10,8 @@ export interface Stugfakta {
   stuga: string
   text: string
   lank: { namn: string; adress: string }
+  /** Hur man kommer dit, när det inte går att vandra. Då föreslås ingen väg. */
+  hit?: string
 }
 
 const STF = 'https://www.svenskaturistforeningen.se/'
@@ -36,6 +38,12 @@ export const STUGFAKTA: readonly Stugfakta[] = [
   { stuga: 'Kutjaure', text: 'STF:s stuga med 20 bäddar. Bara kontanter, inte kort eller Swish. Hund får bo i ett av rummen, men inte följa med i Padjelanta nationalpark på sommaren. Ett säkerhetsrum är öppet hela året.', lank: stf('boende/stf-kutjaure-fjallstuga/') },
   { stuga: 'Akka', text: 'STF:s stuga med 30 bäddar. Kort, Swish eller kontanter. Hund får bo i ett av rummen, men inte följa med i Stora Sjöfallets nationalpark på sommaren. Ett säkerhetsrum med 2 bäddar är öppet när stugan är stängd.', lank: stf('boende/stf-akka-fjallstuga/') },
   { stuga: 'Vaisaluokta', text: 'STF:s stuga med 20 bäddar. Båten från Ritsem stannar nära stugan på sommaren. Hund får följa med till vissa rum. Kort går bra. Stugan är obemannad på vintern, men ett säkerhetsrum är öppet.', lank: stf('boende/stf-vaisaluokta-fjallstuga/') },
+  {
+    stuga: 'Ritsem',
+    text: 'STF:s stuga vid vägen med 26 till 50 bäddar och butik. Hund får följa med till vissa rum. Bussen från Gällivare går hit.',
+    lank: stf('boende/stf-ritsem/'),
+    hit: 'Hit åker man båt över sjön Akkajaure. Båten går på sommaren från Änonjálmme och Vaisaluokta.',
+  },
   { stuga: 'Pårte', text: 'STF:s stuga vid Kungsleden med 26 bäddar. Hund får följa med till vissa rum. Kort går oftast bra, men ta med kontanter. Ett säkerhetsrum är öppet hela året.', lank: stf('boende/stf-parte-fjallstuga/') },
   { stuga: 'Kvikkjokk', text: 'STF:s fjällstation med restaurang, butik, bastu och kök att laga mat i. Hund får följa med till vissa rum. Bussen från Jokkmokk går hit på vardagar.', lank: stf('boende/stf-kvikkjokk-fjallstation/') },
   { stuga: 'Tsielejåkk', text: 'En rastplats med kamin, torrdass och nödtelefon, öppen hela året. Källan nämner inga bäddar, så räkna inte med att kunna sova här.', lank: { namn: 'Naturkartan', adress: 'https://naturkartan.se/en/norrbottenslan/tsielekjakkstugan' } },
@@ -63,6 +71,9 @@ export function oppettider(namn: string, ar: string | null): string | null {
   const valt = alla.some(([fran]) => fran.slice(0, 4) === ar) ? ar! : alla[alla.length - 1][0].slice(0, 4)
   return `Öppen ${alla.filter(([fran]) => fran.startsWith(valt)).map(([fran, till]) => `${dag(fran)} till ${dag(till)}`).join(' och ')} ${valt}.`
 }
+
+/** Hur man kommer till en stuga som man inte kan vandra till, eller null. */
+export const utanVandring = (namn: string): string | null => STUGFAKTA.find((s) => namn.toLowerCase().startsWith(s.stuga.toLowerCase()))?.hit ?? null
 
 /** Det som gäller för en stuga: vår egen text, annars det som står i kartdatan. null när vi inte vet något. */
 export function stugfakta(namn: string, ikartan: Kartplats | null): { text: string | null; lank: Stugfakta['lank'] | null } | null {
