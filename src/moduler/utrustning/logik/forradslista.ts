@@ -229,13 +229,6 @@ export function visaSummering(antal: number): boolean {
   return antal >= 2
 }
 
-/** Från så här många saker får en kategori med flera sorter underrubriker. Färre läses lättare i en följd. */
-const MIN_UNDERRUBRIKER = 8
-
-export function visaUnderrubriker(saker: number, grupper: number): boolean {
-  return saker >= MIN_UNDERRUBRIKER && grupper > 1
-}
-
 export interface Kategoriring {
   nyckel: KategoriNyckel
   etikett: string
@@ -262,4 +255,25 @@ export function kategoriringar(saker: readonly Forradssak[], saknas: readonly Ka
     kort: KORTA_NAMN[k.nyckel] ?? k.etikett,
     finns: !!antal[k.nyckel],
   }))
+}
+
+const STANGDA = 'minvandring-forrad-minimerade'
+
+/** Kategorierna man har minimerat på den här enheten. Inga från start, eller när lagringen inte går att nå. */
+export function lasStangda(lagring: () => Pick<Storage, 'getItem'>): ReadonlySet<string> {
+  try {
+    const sparat: unknown = JSON.parse(lagring().getItem(STANGDA) ?? '[]')
+    return new Set(Array.isArray(sparat) ? sparat.filter((n) => typeof n === 'string') : [])
+  } catch {
+    return new Set()
+  }
+}
+
+/** Sparar vilka som är minimerade. Går det inte, till exempel i privat läge, gäller valet tills man laddar om. */
+export function sparaStangda(lagring: () => Pick<Storage, 'setItem'>, stangda: ReadonlySet<string>): void {
+  try {
+    lagring().setItem(STANGDA, JSON.stringify([...stangda]))
+  } catch {
+    // Valet gäller ändå på sidan.
+  }
 }

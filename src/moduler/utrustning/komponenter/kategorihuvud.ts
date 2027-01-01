@@ -2,3 +2,6 @@
 export function kategorihuvud(nyckel: string): string {
   return `forrad-${nyckel}`
 }
+
+/** Id på den tomma ytan efter listan, som växer när en av de sista kategorierna ska nå upp. */
+export const LISTANS_SLUT = 'forrad-slut'

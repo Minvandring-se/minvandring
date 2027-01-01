@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { BANDLUFT } from '@/components/ui/band'
 import { Kategoriikon } from '@/moduler/utrustning/komponenter/Kategoriikon'
-import { kategorihuvud } from '@/moduler/utrustning/komponenter/kategorihuvud'
+import { kategorihuvud, LISTANS_SLUT } from '@/moduler/utrustning/komponenter/kategorihuvud'
 import type { KategoriNyckel } from '@/moduler/utrustning/logik/forrad'
 import type { Kategoriring } from '@/moduler/utrustning/logik/forradslista'
 import { cn } from '@/lib/utils'
@@ -10,11 +11,11 @@ import { cn } from '@/lib/utils'
 const EGEN_SKROLL = ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const
 
 /**
- * Kategorierna som ringar på en rad, som Fyll på ditt förråd på Hem. Hel ring är en kategori man har saker i: den hoppar
- * dit, och raden följer med när man skrollar och visar var man är. Streckad ring i rost saknar saker och öppnar Lägg till
+ * Kategorierna som ringar på en rad, som Fyll på ditt förråd på Hem. Hel ring är en kategori man har saker i: den öppnar
+ * kategorin och lägger den överst, och raden följer med när man skrollar och visar var man är. Streckad ring i rost saknar saker och öppnar Lägg till
  * utrustning. Raden går att svepa i sidled.
  */
-export function Kategoriringar({ ringar, onLaggTill }: { ringar: readonly Kategoriring[]; onLaggTill: (k: KategoriNyckel) => void }) {
+export function Kategoriringar({ ringar, onOppna, onLaggTill }: { ringar: readonly Kategoriring[]; /** Öppnar kategorin om den är minimerad. */ onOppna: (k: KategoriNyckel) => void; onLaggTill: (k: KategoriNyckel) => void }) {
   const rad = useRef<HTMLUListElement>(null)
   // Ringen man tryckte på är markerad tills man skrollar själv, också när sidan tar slut innan rubriken når raden.
   const tryckt = useRef(false)
@@ -31,9 +32,14 @@ export function Kategoriringar({ ringar, onLaggTill }: { ringar: readonly Katego
       if (tryckt.current) return
       const kant = (rad.current?.getBoundingClientRect().bottom ?? 0) + 48
       let sista: string | null = null
+      let sistaTopp = -Infinity
       for (const n of nycklar.split(' ')) {
         const topp = document.getElementById(kategorihuvud(n))?.getBoundingClientRect().top
-        if (topp !== undefined && topp <= kant) sista = n
+        // På dator står två delar bredvid varandra. Då är man i den vänstra.
+        if (topp !== undefined && topp <= kant && topp > sistaTopp + 2) {
+          sista = n
+          sistaTopp = topp
+        }
       }
       setAktiv(sista)
     }
@@ -59,13 +65,25 @@ export function Kategoriringar({ ringar, onLaggTill }: { ringar: readonly Katego
     if (ul && ring) ul.scrollTo({ left: ring.offsetLeft - (ul.clientWidth - ring.clientWidth) / 2 })
   }, [vald])
 
-  function hoppa(nyckel: string) {
+  function hoppa(nyckel: KategoriNyckel) {
+    // Kategorin ska vara utfälld innan platsen räknas.
+    flushSync(() => {
+      onOppna(nyckel)
+      setAktiv(nyckel)
+    })
     const rubrik = document.getElementById(kategorihuvud(nyckel))
+    const slut = document.getElementById(LISTANS_SLUT)
     if (!rubrik) return
     tryckt.current = true
-    setAktiv(nyckel)
-    rubrik.scrollIntoView({ block: 'start' })
-    rubrik.focus({ preventScroll: true })
+    // De sista kategorierna når inte upp till raden om sidan tar slut. Då får listan så mycket luft som saknas under sig.
+    if (slut) {
+      slut.style.height = ''
+      const marginal = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) + parseFloat(getComputedStyle(rubrik).scrollMarginTop)
+      const saknas = rubrik.getBoundingClientRect().top - marginal + window.scrollY + window.innerHeight - document.documentElement.scrollHeight
+      if (saknas > 0) slut.style.height = `${Math.ceil(saknas)}px`
+    }
+    rubrik.scrollIntoView({ block: 'start', behavior: 'instant' })
+    ;(rubrik.querySelector('button') ?? rubrik).focus({ preventScroll: true })
   }
 
   return (

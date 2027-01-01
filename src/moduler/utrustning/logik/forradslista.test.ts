@@ -15,7 +15,7 @@ import {
   sortera,
   underkategorivalIForradet,
   valFranAdress,
-  valjKategori, visaSummering, visaUnderrubriker, kategoriringar } from './forradslista'
+  valjKategori, visaSummering, lasStangda, sparaStangda, kategoriringar } from './forradslista'
 import type { Forradssak } from '@/lib/typer'
 
 function sak(delar: Partial<Forradssak>): Forradssak {
@@ -358,11 +358,23 @@ describe('underrubriker i en kategori', () => {
   })
 })
 
-describe('visaUnderrubriker', () => {
-  it('delar upp en kategori med många saker av flera sorter', () => {
-    expect(visaUnderrubriker(8, 2)).toBe(true)
-    expect(visaUnderrubriker(7, 5)).toBe(false)
-    expect(visaUnderrubriker(20, 1)).toBe(false)
+describe('minimerade kategorier', () => {
+  it('är inga från start, och valet sparas på enheten', () => {
+    let sparat: string | null = null
+    const l = { getItem: () => sparat, setItem: (_: string, v: string) => void (sparat = v) }
+    expect(lasStangda(() => l).size).toBe(0)
+    sparaStangda(() => l, new Set(['kok', 'sova']))
+    expect([...lasStangda(() => l)]).toEqual(['kok', 'sova'])
+    sparat = 'trasigt'
+    expect(lasStangda(() => l).size).toBe(0)
+  })
+
+  it('fungerar också när lagringen är spärrad', () => {
+    const sparrad = () => {
+      throw new Error('blockerad')
+    }
+    expect(lasStangda(sparrad).size).toBe(0)
+    expect(() => sparaStangda(sparrad, new Set(['kok']))).not.toThrow()
   })
 })
 

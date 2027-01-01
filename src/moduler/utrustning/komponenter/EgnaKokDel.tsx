@@ -16,6 +16,8 @@ export function EgnaKokDel({
   kok,
   saker,
   plats,
+  oppen,
+  onVaxlaOppen,
   onVisa,
   onBygg,
   markerar,
@@ -25,11 +27,13 @@ export function EgnaKokDel({
   kok: readonly Kok[]
   saker: readonly Forradssak[]
   plats: number
+  oppen: boolean
+  onVaxlaOppen?: () => void
   onVisa: (kokId: string) => void
   onBygg: () => void
 } & Pick<Radhjalp, 'markerar' | 'valda' | 'onVaxla'>) {
   return (
-    <Forradsdel nyckel="egna-kok" etikett="Egna kök" antal={kok.length || undefined} plats={plats}>
+    <Forradsdel nyckel="egna-kok" etikett="Egna kök" antal={kok.length || undefined} plats={plats} oppen={oppen} onVaxlaOppen={onVaxlaOppen}>
       {kok.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           Bygg ett kök av brännaren, kokkärlen och bränslet i förrådet. Då ser du vad allt väger tillsammans och kan ta med hela köket i en packlista.

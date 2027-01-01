@@ -21,6 +21,7 @@ export function Forradstopp({
   onUtanVikt,
   onLaggTill,
   val,
+  minimera,
 }: {
   saker: readonly Forradssak[]
   sok: string
@@ -31,6 +32,8 @@ export function Forradstopp({
   onLaggTill: () => void
   /** Knappen Visa och sortera. */
   val: ReactNode
+  /** Minimera alla eller Öppna alla, till höger på raden med antalet. */
+  minimera?: ReactNode
 }) {
   // Söktexten hålls i fältet medan man skriver, eftersom adressen uppdateras efter fältet. Ändras sökningen utifrån
   // (till exempel Visa hela förrådet) medan fältet inte har fokus följer fältet med.
@@ -68,6 +71,7 @@ export function Forradstopp({
                   </button>
                 </>
               )}
+              {minimera && <span className="ml-auto">{minimera}</span>}
             </p>
           </>
         )}
