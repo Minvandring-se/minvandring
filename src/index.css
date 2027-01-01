@@ -42,7 +42,8 @@
   --color-karta3d-berg: #d3e0e8;
   --color-karta3d-is: #ffffff;
   --color-karta3d-sjo: #4f94bd;
-  --color-karta3d-kant: #b9c9d4;
+  --color-karta3d-dis: #dce8ef;
+  --color-karta3d-himmel: #a9c8da;
   --color-etapp-led: #b5461f;
   --color-etapp-kant: #ffffff;
   --color-etapp-prick: #13212c;
@@ -244,7 +245,8 @@ html[data-tema='mork'] {
   --color-karta3d-berg: #6e8796;
   --color-karta3d-is: #eaf5fb;
   --color-karta3d-sjo: #0b1720;
-  --color-karta3d-kant: #0f1a23;
+  --color-karta3d-dis: #1c2c38;
+  --color-karta3d-himmel: #0f1a23;
   --color-etapp-led: #f39a66;
   --color-etapp-kant: #14212b;
   --color-etapp-prick: #eaf1f5;
@@ -323,7 +325,8 @@ html[data-tema='mork'] {
     --color-karta3d-berg: #6e8796;
     --color-karta3d-is: #eaf5fb;
     --color-karta3d-sjo: #0b1720;
-    --color-karta3d-kant: #0f1a23;
+    --color-karta3d-dis: #1c2c38;
+    --color-karta3d-himmel: #0f1a23;
     --color-etapp-led: #f39a66;
     --color-etapp-kant: #14212b;
     --color-etapp-prick: #eaf1f5;
@@ -1035,6 +1038,18 @@ input::-ms-clear {
 }
 .karta3d-skylt.sjo i {
   display: none;
+}
+.karta3d-skylt.passerar {
+  font-size: 0.8125rem;
+}
+.karta3d-skylt.passerar span {
+  padding: 3px 7px;
+  color: var(--color-foreground);
+  background: var(--color-background);
+  border: 1.5px solid var(--color-primary);
+}
+.karta3d-skylt.passerar i {
+  height: 12px;
 }
 /* På satellitbilden är namnen ljusa i båda lägena. */
 .karta3d-skyltar.satellit .topp,

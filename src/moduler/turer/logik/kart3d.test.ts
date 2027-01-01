@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Dagslinje, Punkt } from '@/moduler/turer/logik/karta'
-import { OMRADEN_3D, omradeForTuren, packaUppTerrang, stallen3D } from '@/moduler/turer/logik/kart3d'
+import { OMRADEN_3D, omradeForTuren, packaUppTerrang, passerar3D, passerarText, stallen3D } from '@/moduler/turer/logik/kart3d'
+import type { Kartplats } from '@/moduler/turer/logik/kartlager'
 import type { Platsnamn } from '@/moduler/turer/logik/platsnamn'
 import type { Etapp } from '@/lib/typer'
 
@@ -53,6 +54,34 @@ describe('stallen3D', () => {
       ['Njunjes', [1, 2]],
       ['Kvikkjokk', [1, 2]],
     ])
+  })
+})
+
+describe('passerar3D', () => {
+  const linjer = [dag(1, [KVIKKJOKK, NJUNJES], { fran: 'Kvikkjokk', till: 'Njunjes' }), dag(2, [NJUNJES, TARREKAISE], { fran: 'Njunjes', till: 'Tarrekaise' })]
+  const stallen = stallen3D(linjer, [], PADJELANTA.ram)
+  const mitt: Punkt = [(KVIKKJOKK[0] + NJUNJES[0]) / 2, (KVIKKJOKK[1] + NJUNJES[1]) / 2]
+  const plats = (sort: Kartplats['sort'], punkt: Punkt): Kartplats => ({ id: sort, sort, punkt, namn: null, fakta: {} })
+  const ut = passerar3D(
+    linjer,
+    [plats('vad', mitt), plats('vindskydd', [mitt[0], mitt[1] + 0.002]), plats('vindskydd', [mitt[0], mitt[1] + 0.02]), plats('eld', NJUNJES), plats('toalett', mitt)],
+    { broar: [mitt, [mitt[0] + 0.0005, mitt[1]], [mitt[0], mitt[1] + 0.005]], batar: [['Padjelantaleden - Kvikkjokk', [[17.9, 66.9], KVIKKJOKK]]] },
+    stallen,
+  )
+
+  it('tar med det som ligger vid vägen, en gång, men inte det som ligger en bit bort eller vid stugan', () => {
+    expect(ut.map((p) => [p.sort, p.dagar])).toEqual([
+      ['bro', [1]],
+      ['bat', [1]],
+      ['vad', [1]],
+      ['vindskydd', [1]],
+    ])
+  })
+
+  it('skriver ut vad man passerar', () => {
+    expect(passerarText(ut, 1)).toBe('1 bro, 1 vadställe, 1 båt och 1 vindskydd')
+    expect(passerarText([...ut, { ...ut[0] }], 1)).toMatch(/^2 broar/)
+    expect(passerarText(ut, 2)).toBeNull()
   })
 })
 

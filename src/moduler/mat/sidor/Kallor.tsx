@@ -70,6 +70,10 @@ export function Kallor() {
         <p lang="en" className="text-sm text-muted-foreground">
           Contains modified Copernicus Sentinel data 2021, 2022, 2023 and 2025.
         </p>
+        <p>Landskapet längre bort i Visa i 3D kommer från ESA WorldCover (CC BY 4.0). Vi har anpassat färgerna och tagit bort vårsnön. Broarna och båtarna kommer från OpenStreetMap via Overture Maps.</p>
+        <p lang="en" className="text-sm text-muted-foreground">
+          © ESA WorldCover project / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium.
+        </p>
         <p>Höjderna för vägar som ni ritar själva eller läser in från en GPX-fil, och terrängkartan när ni zoomar in, kommer från de öppna höjdrutorna Terrain Tiles.</p>
         <p lang="en" className="text-sm text-muted-foreground">
           Terrain Tiles by Mapzen: terrain data for Norway © Kartverket, EU-DEM produced using Copernicus data and information funded by the European Union, SRTM

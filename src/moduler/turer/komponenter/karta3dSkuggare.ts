@@ -1,36 +1,47 @@
 // Programmen som körs på grafikkortet för Visa i 3D (GLSL).
 
-const HOJD = `uniform sampler2D hojder;uniform vec2 storlek;
-float hojd(vec2 uv){vec2 q=clamp(uv*storlek-.5,vec2(0.),storlek-1.001);ivec2 i=ivec2(q);vec2 f=q-vec2(i);
-return mix(mix(texelFetch(hojder,i,0).r,texelFetch(hojder,i+ivec2(1,0),0).r,f.x),mix(texelFetch(hojder,i+ivec2(0,1),0).r,texelFetch(hojder,i+ivec2(1,1),0).r,f.x),f.y);}`
+// Området har skarpa höjder och bilder. Runt omkring ligger omlandet, grövre och mycket större. Vid områdets kant går det
+// ena över i det andra, så att skarven inte syns. inat är hur långt innanför kanten en punkt ligger, i km.
+const HOJD = `uniform sampler2D hojder,uthojder;uniform vec2 matt,utmatt,storlek,utstorlek;
+float las(sampler2D t,vec2 st,vec2 uv){vec2 q=clamp(uv*st-.5,vec2(0.),st-1.001);ivec2 i=ivec2(q);vec2 f=q-vec2(i);
+return mix(mix(texelFetch(t,i,0).r,texelFetch(t,i+ivec2(1,0),0).r,f.x),mix(texelFetch(t,i+ivec2(0,1),0).r,texelFetch(t,i+ivec2(1,1),0).r,f.x),f.y);}
+float inat(vec2 p){vec2 d=matt*.5-abs(p);return min(d.x,d.y);}
+float hojd(vec2 p){float d=inat(p),h=las(hojder,storlek,p/matt+.5);return d>=0.?h:mix(h,las(uthojder,utstorlek,p/utmatt+.5),smoothstep(0.,4.,-d));}`
 
-/** Marken. a är läget i området (0 till 1) och 0 för ytan, 1 för överkanten av sidan och 2 för underkanten. */
+/** Marken, både området och omlandet. a är läget i km, och 1 för kjolen som döljer glipor i skarven. */
 export const MARK = {
-  horn: `layout(location=0) in vec3 a;uniform mat4 vy;uniform vec2 matt;uniform float hojning;out vec2 uv;out vec3 pos;out float sidan;${HOJD}
-void main(){uv=a.xy;sidan=a.z;float h=hojd(uv)/1000.*hojning;if(a.z>1.5)h=-1.1;pos=vec3((uv.x-.5)*matt.x,h,(uv.y-.5)*matt.y);gl_Position=vy*vec4(pos,1.);}`,
+  horn: `layout(location=0) in vec3 a;uniform mat4 vy;uniform float hojning;out vec3 pos;${HOJD}
+void main(){pos=vec3(a.x,hojd(a.xy)/1000.*hojning-a.z*.12,a.y);gl_Position=vy*vec4(pos,1.);}`,
   // ljus: rött är ljuset från nordväst och grönt är vattnet.
-  punkt: `in vec2 uv;in vec3 pos;in float sidan;out vec4 ut;uniform sampler2D ljus,foto;uniform bool satellit;uniform float dagsljus,dimma,styrka,hojning;uniform vec3 skog,hed,berg,is,sjo,kurva,himmel,kant,oga;${HOJD}
+  punkt: `in vec3 pos;out vec4 ut;uniform sampler2D ljus,foto,utljus,utfoto;uniform bool satellit;uniform float dagsljus,dimma,styrka;uniform vec3 skog,hed,berg,is,sjo,kurva,himmel,oga;${HOJD}
 float linje(float h,float steg,float bredd){float v=h/steg,f=fwidth(v);float d=abs(fract(v-.5)-.5)/max(f,1e-5);return (1.-smoothstep(bredd-.5,bredd+.5,d))*(1.-smoothstep(.12,.38,f));}
 void main(){
-float bort=distance(pos,oga);
-if(sidan>.5){vec3 s=mix(kant,kurva,.14*linje(pos.y/hojning*1000.,100.,.7));ut=vec4(mix(s,himmel,smoothstep(.2,-1.1,pos.y)),1.);return;}
-vec4 n=texture(ljus,uv);float h=hojd(uv),s=n.r,v=smoothstep(.35,.6,n.g);
-vec3 b=texture(foto,uv).rgb;float gl=dot(b,vec3(.333));
+vec2 uv=pos.xz/matt+.5,uu=pos.xz/utmatt+.5;float bort=distance(pos,oga),inne=smoothstep(0.,3.,inat(pos.xz));
+vec4 n=mix(texture(utljus,uu),texture(ljus,uv),inne);float h=hojd(pos.xz),s=n.r,v=smoothstep(.35,.6,n.g);
+vec3 b=mix(texture(utfoto,uu).rgb,texture(foto,uv).rgb,inne);float gl=dot(b,vec3(.333));
+// Längst bort försvinner landet i diset.
+vec2 k=abs(pos.xz)/utmatt*2.;float slut=smoothstep(.62,.97,max(k.x,k.y));
 if(satellit){
 b*=mix(.72,1.13,smoothstep(.05,.9,s));
 b=mix(b,mix(vec3(.10,.27,.36),clamp(b,vec3(0.),vec3(.34,.62,.66)),.55),v);
-float k=max(linje(h,50.,.3)*.16,linje(h,250.,.7)*.40)*(1.-v);
-b=mix(b,gl>.62?vec3(.20,.34,.44):vec3(1.,.97,.88),k)*dagsljus;
-ut=vec4(mix(b,himmel,smoothstep(dimma*.7,dimma*2.,bort)*.8),1.);return;}
+float l=max(linje(h,50.,.3)*.16,linje(h,250.,.7)*.40)*(1.-v)*inne;
+b=mix(b,gl>.62?vec3(.20,.34,.44):vec3(1.,.97,.88),l)*dagsljus;
+ut=vec4(mix(b,himmel,max(smoothstep(dimma*.7,dimma*2.,bort)*.8,slut)),1.);return;}
 // Bilden i våra färger: satellitbilden säger vad som är skog, hed, berg och snö, och variablerna hur det ser ut.
-float runt=dot(textureLod(foto,uv,5.).rgb,vec3(.333)),gront=b.g-.5*(b.r+b.b);
+float runt=dot(mix(textureLod(utfoto,uu,4.).rgb,textureLod(foto,uv,5.).rgb,inne),vec3(.333)),gront=b.g-.5*(b.r+b.b);
 float arSkog=smoothstep(.03,.13,gront)*(1.-smoothstep(900.,1150.,h)),arBerg=smoothstep(.36,.60,gl)*(1.-smoothstep(.04,.10,gront)),arSno=smoothstep(.70,.86,gl)*smoothstep(600.,900.,h);
 vec3 f=mix(mix(mix(hed,skog,arSkog),berg,arBerg),is,arSno);
 f*=mix(.60,1.07,smoothstep(.05,.80,s))*(1.+clamp((gl-runt)*1.1,-.22,.22)*(1.-arSno));
-f=mix(f,kurva,max(linje(h,50.,.35)*.20,linje(h,250.,.75)*.42)*styrka);
+f=mix(f,kurva,max(linje(h,50.,.35)*.20,linje(h,250.,.75)*.42)*styrka*mix(.35,1.,inne));
 f=mix(f,sjo,v);
-f=mix(f,kurva,(1.-smoothstep(0.,.16,abs(n.g-.48)))*.25*(1.-smoothstep(20.,60.,bort)));
-ut=vec4(mix(f,himmel,smoothstep(dimma*.55,dimma*1.5,bort)*.72),1.);}`,
+f=mix(f,kurva,(1.-smoothstep(0.,.16,abs(n.g-.48)))*.25*inne*(1.-smoothstep(20.,60.,bort)));
+ut=vec4(mix(f,himmel,max(smoothstep(dimma*.55,dimma*1.5,bort)*.72,slut)),1.);}`,
+}
+
+/** Himlen: diset vid horisonten och en djupare ton uppåt. */
+export const HIMMEL = {
+  horn: `layout(location=0) in vec2 a;out float y;void main(){y=a.y;gl_Position=vec4(a,.99999,1.);}`,
+  punkt: `in float y;out vec4 ut;uniform vec3 himmel,topp;uniform float horisont;void main(){ut=vec4(mix(himmel,topp,smoothstep(0.,.9,y-horisont)),1.);}`,
 }
 
 /** Leden: en remsa som är lika bred på skärmen hur långt bort den än är. */

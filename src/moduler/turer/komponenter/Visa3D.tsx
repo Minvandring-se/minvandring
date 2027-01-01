@@ -6,20 +6,27 @@ import { Dialog } from '@/components/ui/dialog'
 import { IkonKnapp } from '@/components/ui/ikonKnapp'
 import { cn } from '@/lib/utils'
 import { hamta3d } from '@/moduler/turer/hookar/hamta3d'
-import { hamtaPlatser } from '@/moduler/turer/hookar/hamtaKartlager'
+import { hamtaPlatser, hamtaRuta, hamtaRutor } from '@/moduler/turer/hookar/hamtaKartlager'
 import { TAL } from '@/moduler/turer/komponenter/etappstil'
 import { Minikurva } from '@/moduler/turer/komponenter/Hojdkurva'
 import { Hojdmeter } from '@/moduler/turer/komponenter/Hojdmeter'
 import { klarar3d, skapaKarta3d, type Karta3D } from '@/moduler/turer/komponenter/karta3d'
 import { etapprubrik, etappsumma, kmFran, kmText, type Etappdag } from '@/moduler/turer/logik/etapper'
 import { helaTuren, kurvskala, turrubrik, turstracka } from '@/moduler/turer/logik/etappvy'
-import { stallen3D, type Omrade3D } from '@/moduler/turer/logik/kart3d'
+import { passerar3D, passerarText, stallen3D, type Omrade3D, type Passerar3D } from '@/moduler/turer/logik/kart3d'
 import type { Dagslinje } from '@/moduler/turer/logik/karta'
+import { kartplatser, rutorIOmradet, type Kartplats } from '@/moduler/turer/logik/kartlager'
 import type { Hojdprofil } from '@/moduler/turer/logik/ledhojd'
 import { tolkaPlats } from '@/moduler/turer/logik/platsnamn'
 
+/** Vindskydden, vadställena och de andra platserna i området. */
+async function platserIOmradet([vast, syd, ost, nord]: Omrade3D['ram']): Promise<Kartplats[]> {
+  const rutor = rutorIOmradet({ vast, syd, ost, nord }, await hamtaRutor())
+  return (await Promise.all(rutor.map(async (r) => kartplatser(r, await hamtaRuta(r))))).flat()
+}
+
 /**
- * Turen i 3D över hela skärmen. Man vrider och zoomar, bläddrar mellan dagarna och åker längs leden, men ändrar inget:
+ * Turen i 3D över hela skärmen. Man vrider och zoomar, väljer dag och åker längs leden, men ändrar inget:
  * det gör man på den vanliga kartan, och nästa gång 3D öppnas är ändringen med. Stängs med krysset, Esc och bakåtknappen.
  */
 export function Visa3D({
@@ -54,25 +61,36 @@ export function Visa3D({
   const [satellit, setSatellit] = useState(false)
   const satellitNu = useRef(satellit)
   const [hjalp, setHjalp] = useState(true)
+  const [passerar, setPasserar] = useState<readonly Passerar3D[]>([])
+  const dagrad = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const el = ruta.current
     if (!el || !klarar3d()) return
     const avbryt = new AbortController()
     const stor = Math.min(screen.width, screen.height) >= 700
-    Promise.all([hamta3d(turen.omrade, stor, avbryt.signal), hamtaPlatser().catch(() => [])]).then(
-      ([paket, platser]) => {
+    Promise.all([hamta3d(turen.omrade, stor, avbryt.signal), hamtaPlatser().catch(() => []), platserIOmradet(turen.omrade.ram).catch(() => [])]).then(
+      ([paket, platser, lagret]) => {
         if (avbryt.signal.aborted) return
         const stugor = platser.map(tolkaPlats).filter((p) => p.typ === 'stuga')
+        const stallen = stallen3D(turen.linjer, stugor, turen.omrade.ram)
+        const langs = passerar3D(turen.linjer, lagret, paket, stallen)
+        setPasserar(langs)
         try {
           karta.current = skapaKarta3d(el, {
             ...turen,
             paket,
-            stallen: stallen3D(turen.linjer, stugor, turen.omrade.ram),
+            stallen,
+            passerar: langs,
             hinder: () => [panel.current, verktyg.current, rubrik.current].filter((e) => e !== null),
             onAndel: (andel) => {
               setFoljer(andel !== null)
               if (markor.current) markor.current.style.left = `${(andel ?? 0) * 100}%`
+            },
+            onDag: (d) => {
+              valdNu.current = d
+              setVald(d)
+              karta.current?.visa(d)
             },
             onFel: () => setLage('fel'),
           })
@@ -81,7 +99,7 @@ export function Visa3D({
           return
         }
         karta.current.satellit(satellitNu.current)
-        karta.current.visa(valdNu.current, true)
+        karta.current.visa(valdNu.current)
         setLage('klar')
       },
       () => {
@@ -104,12 +122,17 @@ export function Visa3D({
 
   // Dagarna med en linje, och hela turen först.
   const val: (number | null)[] = [null, ...linjer.map((l) => l.dag.dag)]
-  const nr = val.indexOf(vald)
   function valj(dag: number | null) {
     setVald(dag)
     valdNu.current = dag
     karta.current?.visa(dag)
   }
+  // Den valda dagen syns alltid i raden, också när man valde den på kartan.
+  useEffect(() => {
+    const rad = dagrad.current
+    const knapp = rad?.querySelector<HTMLElement>('[aria-pressed="true"]')
+    if (rad && knapp) rad.scrollTo({ left: knapp.offsetLeft - (rad.clientWidth - knapp.offsetWidth) / 2, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  }, [vald, lage])
   const linje = linjer.find((l) => l.dag.dag === vald)
   const dag = dagar.find((d) => d.dag === vald)
   const hela = helaTuren(dagar, profiler)
@@ -125,8 +148,8 @@ export function Visa3D({
           <h2 className="text-xl leading-tight text-balance lg:text-3xl">{turrubrik(dagar)}</h2>
           {klar && hjalp && (
             <p className="mt-0.5 text-sm text-muted-foreground">
-              <span className="pointer-fine:hidden">Dra för att vrida. Flytta med två fingrar.</span>
-              <span className="hidden pointer-fine:inline">Dra för att vrida och rulla för att zooma. Håll skift och dra för att flytta.</span>
+              <span className="pointer-fine:hidden">Dra för att vrida. Tryck på leden för en dag.</span>
+              <span className="hidden pointer-fine:inline">Dra för att vrida och rulla för att zooma. Tryck på leden för att välja dag.</span>
             </p>
           )}
         </div>
@@ -189,19 +212,26 @@ export function Visa3D({
         <section
           ref={panel}
           aria-label={vald === null ? 'Hela turen' : `Dag ${vald}`}
-          className={cn('absolute inset-x-2 bottom-[calc(1.75rem+env(safe-area-inset-bottom))] rounded-yta bg-background px-4 pt-1.5 pb-3 shadow-lyft sm:right-auto sm:left-4 sm:w-110 lg:left-6', !klar && 'invisible')}
+          className={cn('absolute inset-x-2 bottom-[calc(1.75rem+env(safe-area-inset-bottom))] rounded-yta bg-background px-4 pt-1.5 pb-3 shadow-lyft sm:right-auto sm:left-4 sm:w-128 lg:left-6', !klar && 'invisible')}
         >
-          <div className="-mx-2.5 flex items-center justify-between">
-            <Button variant="ghost" className="px-3" disabled={nr <= 0} onClick={() => valj(val[nr - 1])}>
-              Förra
-            </Button>
-            <p className="text-muted-foreground" aria-live="polite">
-              {vald === null ? 'Hela turen' : `Dag ${vald} av ${dagar.filter((d) => !d.efterTuren).length}`}
-            </p>
-            <Button variant="ghost" className="px-3" disabled={nr === val.length - 1} onClick={() => valj(val[nr + 1])}>
-              Nästa
-            </Button>
+          <div ref={dagrad} role="group" aria-label="Välj dag" className="relative -mx-4 flex gap-0.5 overflow-x-auto px-4 pt-1.5 pb-1 [scrollbar-width:none] sm:flex-wrap">
+            {val.map((d) => (
+              <button
+                key={d ?? 'hela'}
+                type="button"
+                aria-pressed={d === vald}
+                aria-label={d === null ? undefined : `Dag ${d}`}
+                onClick={() => valj(d)}
+                className={cn(
+                  'min-h-11 min-w-11 shrink-0 rounded-knapp px-3 font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+                  d === vald ? 'bg-primary-soft text-primary' : 'text-muted-foreground hover:bg-muted',
+                )}
+              >
+                {d ?? 'Hela turen'}
+              </button>
+            ))}
           </div>
+          {vald !== null && <p className="text-sm text-muted-foreground">Dag {vald} av {dagar.filter((d) => !d.efterTuren).length}</p>}
           <h3 className="text-xl leading-tight break-words">{vald === null ? turstracka(dagar) : (etapprubrik(dag?.etapp ?? null) ?? 'Utan plats')}</h3>
           {linje?.vila ? (
             <p className="mt-1 text-muted-foreground">Ni stannar här hela dagen</p>
@@ -211,6 +241,7 @@ export function Visa3D({
               {profil && <Hojdmeter profil={profil} />}
             </div>
           )}
+          {vald !== null && !linje?.vila && passerarText(passerar, vald) && <p className="mt-1 text-sm text-pretty text-muted-foreground">Kartan visar {passerarText(passerar, vald)} längs dagen</p>}
           {profil && !linje?.vila && (
             <div className="relative mt-2">
               <Minikurva profil={profil} skala={kurvskala(profil)} className="h-10 w-full sm:h-14" />
@@ -234,15 +265,10 @@ export function Visa3D({
                 {foljer ? 'Stanna' : 'Följ leden'}
               </Button>
             )}
-            {vald !== null && (
-              <Button variant="outline" className="px-3" onClick={() => valj(null)}>
-                Hela turen
-              </Button>
-            )}
           </div>
         </section>
         <p className="absolute inset-x-0 bottom-0 truncate bg-background/85 px-4 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] text-sm text-muted-foreground lg:px-6">
-          Copernicus, ©{' '}
+          Copernicus, <span className="hidden sm:inline">ESA WorldCover, </span>©{' '}
           <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline">
             OpenStreetMap
           </a>

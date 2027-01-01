@@ -1,12 +1,14 @@
-"""Gör kartpaketen för Visa i 3D i public/3d: höjderna, sjöarna, satellitbilden och namnen runt en led.
+"""Gör kartpaketen för Visa i 3D i public/3d: höjderna, sjöarna, satellitbilden, namnen, broarna och båtarna runt en led,
+och omlandet: samma sak fast grövre långt ut åt alla håll, så att kartan inte tar slut.
 
-    pip install numpy pillow rasterio
+    pip install numpy pillow rasterio pyarrow shapely
     python scripts/terrang/kart3d.py <mapp> [nyckel]
 
-Mappen ska ligga utanför repot. Hämtar Copernicus höjdmodell och Sentinel-2 från Copernicus öppna arkiv på AWS.
+Mappen ska ligga utanför repot. Hämtar Copernicus höjdmodell och Sentinel-2 från Copernicus öppna arkiv på AWS, omlandets
+bild och vatten från ESA WorldCover och broarna och båtarna från Overture Maps (OpenStreetMap).
 Ett nytt område läggs till i OMRADEN här och i src/moduler/turer/logik/kart3d.ts.
 
-Filen hojder.bin är gzip. Uppackad har den en byte per värde i tre lager: de låga och de höga åtta bitarna av
+Filerna hojder.bin och omland.bin är gzip. Uppackade har de en byte per värde i tre lager: de låga och de höga åtta bitarna av
 höjdernas skillnad mot grannarna (i halvmeter, zigzag), och sedan vattnet (0 till 255).
 """
 import gzip
@@ -30,17 +32,20 @@ from rasterio.warp import reproject
 REPO = Path(__file__).resolve().parents[2]
 
 # ram: [väst, syd, öst, nord]. matt: höjdrutans bredd och höjd (ungefär 60 meter per ruta), och bilden är dubbelt så stor.
+# omland: så långt från mitten omlandet når, i km åt varje håll.
 # dagar: dagarna med klart väder, den bästa först. Nästa dag fyller i där det finns moln.
 OMRADEN = {
     'padjelanta': {
         'ram': (16.25, 66.84, 17.995, 67.76),
         'matt': (1280, 1600),
+        'omland': 200,
         'dagar': ('20230818', '20220818', '20250827', '20250713'),
         'brickor': ('WWQ', 'WXQ', 'WWR', 'WXR'),
     },
     'jamtland': {
         'ram': (11.86, 62.79, 13.0, 63.33),
         'matt': (960, 1008),
+        'omland': 130,
         'dagar': ('20210828', '20180705'),
         'brickor': ('VUL', 'VUK'),
         'ljus': 1.2,
@@ -48,6 +53,11 @@ OMRADEN = {
 }
 S2 = 'https://sentinel-cogs.s3.us-west-2.amazonaws.com/'
 DEM = 'https://copernicus-dem-30m.s3.amazonaws.com/'
+WC_BILD = 'https://esa-worldcover-s2.s3.eu-central-1.amazonaws.com/rgbnir/2021/'
+WC_KLASS = 'https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/'
+OVERTURE = '2026-12-16.0'
+# Omlandets höjdruta och bild, i bildpunkter. Samma som OMLAND_RUTOR i kart3d.ts.
+OMLAND_RUTOR, OMLAND_BILD = 640, 1280
 
 
 def hojder(ram, w, h):
@@ -135,6 +145,109 @@ def packa(z, v):
     return gzip.compress(b''.join(a.tobytes() for a in lager), 9, mtime=0)
 
 
+def omlandsram(ram, km):
+    v, s, o, n = ram
+    mx, my = (v + o) / 2, (s + n) / 2
+    dx, dy = km / (111.32 * math.cos(math.radians(my))), km / 111.32
+    return mx - dx, my - dy, mx + dx, my + dy
+
+
+def grovt(adresser, ram, n, klasser=None, lager=1):
+    """Många filer hopsatta till en liten ruta. Havet har inga filer. klasser ger andelen av dem i stället för värdet."""
+    def las_en(adress):
+        try:
+            with rasterio.open(f'/vsicurl/{adress}') as k:
+                steg = max(1, int(k.width / (k.bounds.right - k.bounds.left) * (ram[2] - ram[0]) / n / 1.5))
+                d = k.read(list(range(1, lager + 1)), out_shape=(lager, k.height // steg, k.width // steg), resampling=Resampling.nearest if klasser else Resampling.average)
+                return d, from_bounds(*k.bounds, d.shape[2], d.shape[1])
+        except rasterio.errors.RasterioIOError:
+            return None
+
+    with ThreadPoolExecutor(12) as e:
+        bitar = [b for b in e.map(las_en, adresser) if b]
+    ut = np.full((lager, n, n), np.nan, np.float32)
+    for d, t in bitar:
+        d = np.isin(d, klasser).astype(np.float32) if klasser else d.astype(np.float32)
+        if lager > 1:
+            d[:, (d == 0).all(0)] = np.nan
+        for i in range(lager):
+            ny = np.full((n, n), np.nan, np.float32)
+            reproject(d[i], ny, src_transform=t, src_crs='EPSG:4326', dst_transform=from_bounds(*ram, n, n), dst_crs='EPSG:4326', resampling=Resampling.average, src_nodata=np.nan, dst_nodata=np.nan)
+            ut[i] = np.where(np.isnan(ut[i]), ny, ut[i])
+    return ut
+
+
+def omland(ram, km, innanfor):
+    """Höjderna, vattnet och bilden långt ut. innanfor är den skarpa bilden av området, som färgerna ska stämma med."""
+    om = omlandsram(ram, km)
+    grader = [(a, b) for a in range(math.floor(om[1]), math.ceil(om[3])) for b in range(math.floor(om[0]), math.ceil(om[2]))]
+    hojdfil = lambda a, b: f'Copernicus_DSM_COG_10_N{a:02d}_00_E{b:03d}_00_DEM'
+    z = np.nan_to_num(grovt([f'{DEM}{hojdfil(a, b)}/{hojdfil(a, b)}.tif' for a, b in grader], om, OMLAND_RUTOR)[0]).clip(0)
+    klassfiler = sorted({f'{WC_KLASS}ESA_WorldCover_10m_2021_v200_N{a // 3 * 3:02d}E{b // 3 * 3:03d}_Map.tif' for a, b in grader})
+    vatten_ = grovt(klassfiler, om, OMLAND_RUTOR, (80, 0))[0]
+    vatten_ = np.where(np.isnan(vatten_) | (z <= 0.5), 1, vatten_)
+    stor = lambda a: np.asarray(Image.fromarray(a.astype(np.float32)).resize((OMLAND_BILD, OMLAND_BILD), Image.Resampling.BILINEAR))
+    bild = np.nan_to_num(grovt([f'{WC_BILD}N{a:02d}/ESA_WorldCover_10m_2021_v200_N{a:02d}E{b:03d}_S2RGBNIR.tif' for a, b in grader], om, OMLAND_BILD, lager=3))
+    glaciar, hog, blott = stor(grovt(klassfiler, om, OMLAND_RUTOR, (70,))[0]), stor(z), stor(vatten_)
+
+    # Området inne i omlandets bild.
+    v, s, o, n = ram
+    kol = [round((x - om[0]) / (om[2] - om[0]) * OMLAND_BILD) for x in (v, o)]
+    rad = [round((om[3] - y) / (om[3] - om[1]) * OMLAND_BILD) for y in (n, s)]
+    inne = (slice(*rad), slice(*kol))
+    facit = np.asarray(innanfor.resize((kol[1] - kol[0], rad[1] - rad[0]), Image.Resampling.BOX)).astype(np.float32)
+    land = blott[inne] < 0.2
+
+    # Bilden är årets medelvärde och har snö långt in på våren. Där läggs färgen som marken har på samma höjd i området.
+    ljus = bild.mean(0)
+    sno = np.clip((ljus - 900) / 700, 0, 1) * (1 - np.clip(glaciar * 1.5, 0, 1))
+    hojdsteg = np.arange(0, 2001, 100)
+    farg = np.zeros((len(hojdsteg), 3), np.float32)
+    lagst = np.percentile(hog[inne][land], 2)
+    for i, h in enumerate(hojdsteg):
+        nara = land & (np.abs(hog[inne] - max(h, lagst)) < 120)
+        farg[i] = np.median(facit[nara], axis=0) if nara.sum() > 40 else farg[i - 1]
+    barmark = land & (sno[inne] < 0.05)
+    ut = np.zeros((OMLAND_BILD, OMLAND_BILD, 3), np.float32)
+    kvant = np.linspace(0, 100, 41)
+    for c in range(3):
+        # Samma fördelning av ljust och mörkt som i området.
+        ut[..., c] = np.interp(bild[c], np.maximum.accumulate(np.percentile(bild[c][inne][barmark], kvant) + np.arange(41) * 1e-3), np.percentile(facit[..., c][barmark], kvant))
+        ut[..., c] += (np.interp(hog, hojdsteg, farg[:, c]) - ut[..., c]) * sno
+        ut[..., c] += (235 - ut[..., c]) * np.clip(glaciar * 1.5, 0, 1)
+        ut[..., c] += (np.median(facit[..., c][blott[inne] > 0.9]) - ut[..., c]) * np.clip(blott * 1.4 - 0.2, 0, 1)
+    return packa(np.round(z / 2) * 2, (vatten_ * 255).astype(np.uint8)), Image.fromarray(ut.clip(0, 255).astype(np.uint8))
+
+
+def overfarter(ram):
+    """Broarna på stigarna som [longitud, latitud], och båtarna som [namn, [punkter]]."""
+    import pyarrow.compute as pc
+    import pyarrow.dataset as ds
+    import pyarrow.fs as fs
+    import shapely
+    from shapely import ops
+
+    f, (v, s, o, n) = pc.field, ram
+    d = ds.dataset(f'overturemaps-us-west-2/release/{OVERTURE}/theme=transportation/type=segment', filesystem=fs.S3FileSystem(anonymous=True, region='us-west-2'), format='parquet')
+    rader = d.to_table(
+        filter=(f('bbox', 'xmin') < o) & (f('bbox', 'xmax') > v) & (f('bbox', 'ymin') < n) & (f('bbox', 'ymax') > s),
+        columns={'typ': f('subtype'), 'klass': f('class'), 'namn': f('names', 'primary'), 'flaggor': f('road_flags'), 'form': f('geometry')},
+    ).to_pylist()
+    broar, batar = set(), []
+    for r in rader:
+        linje = shapely.from_wkb(r['form'])
+        if r['typ'] == 'water':
+            batar.append([r['namn'] or '', [[round(x, 4), round(y, 4)] for x, y in linje.simplify(0.0005).coords]])
+        elif r['klass'] in ('path', 'footway', 'track', 'bridleway', 'cycleway'):
+            for g in r['flaggor'] or []:
+                if 'is_bridge' in g['values']:
+                    a, b = g['between'] or (0, 1)
+                    p = ops.substring(linje, a, b, normalized=True).interpolate(0.5, normalized=True)
+                    if v < p.x < o and s < p.y < n:
+                        broar.add((round(p.x, 5), round(p.y, 5)))
+    return {'broar': sorted(broar), 'batar': sorted(batar)}
+
+
 def namn(ram):
     """Topparna och sjöarna ur public/osm/namn/karta, de största först."""
     v, s, o, n = ram
@@ -173,13 +286,16 @@ def main():
         ut = REPO / 'public/3d' / nyckel
         ut.mkdir(parents=True, exist_ok=True)
         (ut / 'hojder.bin').write_bytes(packa(hojder(ram, w, h), vatten(ram, w, h)))
-        (ut / 'namn.json').write_text(json.dumps({'kalla': '© OpenStreetMap', 'licens': 'ODbL 1.0', **namn(ram)}, ensure_ascii=False, separators=(',', ':')), 'utf8')
+        (ut / 'namn.json').write_text(json.dumps({'kalla': '© OpenStreetMap', 'licens': 'ODbL 1.0', **namn(ram), **overfarter(ram)}, ensure_ascii=False, separators=(',', ':')), 'utf8')
         # Bilden sparas i mappen, så att bara det andra görs om nästa gång. Ta bort den för att hämta en ny.
         ra = mapp / f'{nyckel}.png'
         if not ra.exists():
             satellit(ram, w * 2, h * 2, om['dagar'], om['brickor']).save(ra)
         # Bilderna är mörka. Färgerna i appen är inställda efter den här ljusheten.
         bild = Image.open(ra).point([round(min(1, i / 255 * om.get('ljus', 1)) ** 0.6 * 255) for i in range(256)] * 3)
+        hojd_, bild_ = omland(ram, om['omland'], bild)
+        (ut / 'omland.bin').write_bytes(hojd_)
+        bild_.save(ut / 'omland.webp', quality=62, method=6)
         bild.save(ut / 'mark-stor.webp', quality=62, method=6)
         bild.resize((w, h), Image.Resampling.LANCZOS).save(ut / 'mark.webp', quality=72, method=6)
         print('  ', {f.name: f.stat().st_size for f in sorted(ut.iterdir())})

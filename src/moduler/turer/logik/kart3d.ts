@@ -2,6 +2,7 @@
 // nät. Paketen ligger i public/3d och görs av scripts/terrang/kart3d.py.
 import { avstandKm, type Dagslinje, type Punkt } from '@/moduler/turer/logik/karta'
 import { dagmarken } from '@/moduler/turer/logik/etappvy'
+import type { Kartplats, Platssort } from '@/moduler/turer/logik/kartlager'
 import type { Namnpost, Platsnamn } from '@/moduler/turer/logik/platsnamn'
 
 export interface Omrade3D {
@@ -12,12 +13,17 @@ export interface Omrade3D {
   /** Höjdrutans bredd och höjd. */
   bredd: number
   hojd: number
+  /** Så långt från mitten omlandet når, i km åt varje håll. */
+  omland: number
 }
+
+/** Omlandets höjdruta, samma på bredden och höjden. */
+export const OMLAND_RUTOR = 640
 
 /** Lederna med 3D: Padjelantaleden och Jämtlandstriangeln, med stugorna runt dem. Samma som OMRADEN i skriptet. */
 export const OMRADEN_3D: readonly Omrade3D[] = [
-  { nyckel: 'padjelanta', ram: [16.25, 66.84, 17.995, 67.76], bredd: 1280, hojd: 1600 },
-  { nyckel: 'jamtland', ram: [11.86, 62.79, 13.0, 63.33], bredd: 960, hojd: 1008 },
+  { nyckel: 'padjelanta', ram: [16.25, 66.84, 17.995, 67.76], bredd: 1280, hojd: 1600, omland: 200 },
+  { nyckel: 'jamtland', ram: [11.86, 62.79, 13.0, 63.33], bredd: 960, hojd: 1008, omland: 130 },
 ]
 
 /** Så långt från kanten måste turen hålla sig, i grader, så att det finns fjäll att se på alla sidor. */
@@ -59,16 +65,27 @@ export function packaUppTerrang(bytes: Uint8Array, bredd: number, hojd: number):
   return { hojder, vatten: bytes.slice(antal * 2) }
 }
 
-/** Topparna och sjöarna i ett kartpaket. */
+/** Topparna, sjöarna, broarna och båtarna i ett kartpaket. */
 export interface Namn3D {
   toppar: Namnpost[]
   sjoar: Namnpost[]
+  broar: Punkt[]
+  batar: [namn: string, linje: Punkt[]][]
 }
 
 export function arNamn3D(v: unknown): v is Namn3D {
   const n = v as Namn3D | null
   const arLista = (l: unknown) => Array.isArray(l) && l.every((p) => Array.isArray(p) && typeof p[0] === 'string' && p.slice(1).every(Number.isFinite))
-  return typeof n === 'object' && n !== null && arLista(n.toppar) && arLista(n.sjoar)
+  const arLinje = (l: unknown) => Array.isArray(l) && l.every((p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite))
+  return (
+    typeof n === 'object' &&
+    n !== null &&
+    arLista(n.toppar) &&
+    arLista(n.sjoar) &&
+    arLinje(n.broar) &&
+    Array.isArray(n.batar) &&
+    n.batar.every((b) => Array.isArray(b) && typeof b[0] === 'string' && arLinje(b[1]) && b[1].length > 1)
+  )
 }
 
 /** Ett ställe med skylt: där en dag börjar eller slutar, och stugorna i området. */
@@ -117,4 +134,79 @@ export function stallen3D(linjer: readonly Dagslinje[], stugor: readonly Platsna
     ut.push({ namn: ort, punkt, sort: 'stuga', dagar: [], fran: Math.min(...vag.map((p) => avstandKm(p, punkt))) })
   }
   return ut
+}
+
+/** Det man passerar: vad det heter på kartan, hur flera skrivs och hur nära turen det måste ligga, i km. */
+const PASSERAR = {
+  bro: { namn: 'Bro', flera: 'broar', inom: 0.06 },
+  vad: { namn: 'Vadställe', flera: 'vadställen', inom: 0.06 },
+  bat: { namn: 'Båt', flera: 'båtar', inom: 0.4 },
+  vindskydd: { namn: 'Vindskydd', flera: 'vindskydd', inom: 0.4 },
+  talt: { namn: 'Tältplats', flera: 'tältplatser', inom: 0.25 },
+  vatten: { namn: 'Vattenställe', flera: 'vattenställen', inom: 0.2 },
+  eld: { namn: 'Eldplats', flera: 'eldplatser', inom: 0.2 },
+  rast: { namn: 'Rastplats', flera: 'rastplatser', inom: 0.2 },
+  utsikt: { namn: 'Utsikt', flera: 'utsiktsplatser', inom: 0.3 },
+} as const
+export type Passersort = keyof typeof PASSERAR
+
+/** Sorterna i kartlagret som visas längs turen. Stugorna, topparna och rastskydden med dörr visas för sig. */
+const UR_LAGRET: Partial<Record<Platssort, Passersort>> = { vad: 'vad', vindskydd: 'vindskydd', vaderskydd: 'vindskydd', talt: 'talt', vatten: 'vatten', eld: 'eld', rast: 'rast', utsikt: 'utsikt' }
+
+export interface Passerar3D {
+  sort: Passersort
+  /** Det som står på skylten. */
+  namn: string
+  punkt: Punkt
+  /** Dagarna som går förbi. */
+  dagar: number[]
+}
+
+/** Närmaste avståndet från en punkt till linjen, i km. */
+function tillLinjen(p: Punkt, linje: readonly Punkt[]): number {
+  const k = Math.cos((p[1] * Math.PI) / 180)
+  let bast = Infinity
+  for (let i = 1; i < linje.length; i++) {
+    const [ax, ay] = [(linje[i - 1][0] - p[0]) * k, linje[i - 1][1] - p[1]]
+    const [dx, dy] = [(linje[i][0] - p[0]) * k - ax, linje[i][1] - p[1] - ay]
+    const t = Math.min(1, Math.max(0, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)))
+    bast = Math.min(bast, Math.hypot(ax + dx * t, ay + dy * t))
+  }
+  return bast * 111.32
+}
+
+/** Broarna, vadställena, båtarna och platserna som turen går förbi. Det som ligger vid en stuga där man stannar är inte med. */
+export function passerar3D(linjer: readonly Dagslinje[], platser: readonly Kartplats[], { broar, batar }: Pick<Namn3D, 'broar' | 'batar'>, stallen: readonly Stalle3D[]): Passerar3D[] {
+  const gar = linjer.filter((l) => !l.vila)
+  const kandidater = [
+    ...broar.map((punkt) => ({ sort: 'bro' as Passersort, punkt })),
+    // En båt som turen åker står mitt på vägen, och annars vid bryggan.
+    ...batar.flatMap(([, linje]) => [linje[Math.floor(linje.length / 2)], linje[0], linje[linje.length - 1]].map((punkt) => ({ sort: 'bat' as Passersort, punkt }))),
+    ...platser.flatMap((p) => {
+      const sort = UR_LAGRET[p.sort]
+      return sort ? [{ sort, punkt: p.punkt }] : []
+    }),
+  ]
+  const ut: Passerar3D[] = []
+  for (const { sort, punkt } of kandidater) {
+    const { namn, inom } = PASSERAR[sort]
+    const dagar = gar.filter((l) => tillLinjen(punkt, l.linje) < inom).map((l) => l.dag.dag)
+    if (!dagar.length) continue
+    const overfart = sort === 'bro' || sort === 'vad' || sort === 'bat'
+    if (!overfart && stallen.some((s) => s.dagar.length && avstandKm(s.punkt, punkt) < 0.4)) continue
+    // Två av samma sort intill varandra är en skylt, till exempel en bro i två delar.
+    const samma = ut.find((u) => u.sort === sort && avstandKm(u.punkt, punkt) < (sort === 'bat' ? 3 : 0.15))
+    if (samma) samma.dagar = [...new Set([...samma.dagar, ...dagar])]
+    else ut.push({ sort, namn, punkt, dagar })
+  }
+  return ut
+}
+
+/** Till exempel "3 broar, 1 vadställe och 1 vindskydd", eller null när dagen inte går förbi något. */
+export function passerarText(platser: readonly Passerar3D[], dag: number | null): string | null {
+  const delar = (Object.keys(PASSERAR) as Passersort[]).flatMap((sort) => {
+    const antal = platser.filter((p) => p.sort === sort && (dag === null || p.dagar.includes(dag))).length
+    return antal ? [`${antal} ${antal === 1 ? PASSERAR[sort].namn.toLowerCase() : PASSERAR[sort].flera}`] : []
+  })
+  return delar.length ? new Intl.ListFormat('sv').format(delar) : null
 }

@@ -1,8 +1,10 @@
-import { arNamn3D, packaUppTerrang, type Namn3D, type Omrade3D, type Terrang3D } from '@/moduler/turer/logik/kart3d'
+import { arNamn3D, OMLAND_RUTOR, packaUppTerrang, type Namn3D, type Omrade3D, type Terrang3D } from '@/moduler/turer/logik/kart3d'
 
 /** Ett kartpaket, uppackat. */
 export interface Paket3D extends Terrang3D, Namn3D {
   foto: ImageBitmap
+  /** Landskapet utanför, grövre. */
+  omland: Terrang3D & { foto: ImageBitmap }
 }
 
 async function hamta(nyckel: string, fil: string, signal: AbortSignal): Promise<Response> {
@@ -22,16 +24,23 @@ async function packaUpp(data: ArrayBuffer): Promise<Uint8Array> {
 /** Hämtar höjderna, bilden och namnen för ett område. stor ger den skarpare bilden, för stora skärmar. */
 export async function hamta3d(omrade: Omrade3D, stor: boolean, signal: AbortSignal): Promise<Paket3D> {
   const { nyckel, bredd, hojd } = omrade
-  const [terrang, foto, namn] = await Promise.all([
-    hamta(nyckel, 'hojder.bin', signal)
+  const hojder = (fil: string, b: number, h: number) =>
+    hamta(nyckel, fil, signal)
       .then((r) => r.arrayBuffer())
       .then(packaUpp)
-      .then((b) => packaUppTerrang(b, bredd, hojd)),
-    hamta(nyckel, stor ? 'mark-stor.webp' : 'mark.webp', signal)
+      .then((bytes) => packaUppTerrang(bytes, b, h))
+  const bild = (fil: string) =>
+    hamta(nyckel, fil, signal)
       .then((r) => r.blob())
-      .then((b) => createImageBitmap(b)),
+      .then((b) => createImageBitmap(b))
+  const [terrang, foto, utanfor, omlandsfoto, namn] = await Promise.all([
+    hojder('hojder.bin', bredd, hojd),
+    bild(stor ? 'mark-stor.webp' : 'mark.webp'),
+    hojder('omland.bin', OMLAND_RUTOR, OMLAND_RUTOR),
+    bild('omland.webp'),
     hamta(nyckel, 'namn.json', signal).then((r) => r.json() as Promise<unknown>),
   ])
   if (!arNamn3D(namn)) throw new Error('Namnen i kartpaketet har fel form')
-  return { ...terrang, foto, toppar: namn.toppar, sjoar: namn.sjoar }
+  const { toppar, sjoar, broar, batar } = namn
+  return { ...terrang, foto, omland: { ...utanfor, foto: omlandsfoto }, toppar, sjoar, broar, batar }
 }
