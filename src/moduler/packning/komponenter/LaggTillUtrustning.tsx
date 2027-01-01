@@ -10,15 +10,18 @@ import { Segmentval } from '@/components/ui/segmentval'
 import { SokFalt } from '@/components/ui/sokfalt'
 import { Select } from '@/components/ui/select'
 import { useEffect, useId, useRef, useState } from 'react'
-import { faltFran, KATEGORIER, kategoriFor, medKategori, medUnderkategori, tolkaSak, TYPVAL, typEfterVal, underkategorierFor, type SakVarden, anvandsIText, kokssaker, listnamn, matcharSok, patrontext, useEgnaKok, versionstext } from '@/moduler/utrustning'
+import { arKategori, faltFran, KATEGORIER, kategoriFor, medKategori, medUnderkategori, tolkaSak, TYPVAL, typEfterVal, underkategorierFor, type SakVarden, anvandsIText, kokssaker, listnamn, matcharSok, patrontext, useEgnaKok, useKatalogsok, versionstext, type KategoriNyckel } from '@/moduler/utrustning'
 import { useTillPacklistan, type Maltur } from '@/moduler/packning/hookar/useTillPacklistan'
+import { sparaNyaSaker } from '@/moduler/packning/hookar/usePacklista'
+import { Katalogtraffar, ValtUrKatalogen } from '@/moduler/packning/komponenter/Katalogval'
 import { Kategoriband } from '@/moduler/packning/komponenter/Kategoriband'
 import { Packplanfot, Packplanrader } from '@/moduler/packning/komponenter/Packplan'
+import { medProdukt, medStorlek, sakerFranKatalogen, utanEgna, type Valdaprodukter } from '@/moduler/packning/logik/katalogval'
 import type { Bars } from '@/moduler/packning/logik/packlista'
 import { MAX_PACKANTAL } from '@/moduler/packning/logik/radandring'
 import { laggTillText, medAntal, medKok, sakerPerKategori, sakvikttext, urvalstext, valdaSaker, type Valda } from '@/moduler/packning/logik/valdaSaker'
 import { hallIhop } from '@/lib/texter'
-import type { Forradssak } from '@/lib/typer'
+import type { Forradssak, Produkt } from '@/lib/typer'
 import { cn } from '@/lib/utils'
 
 type Vem = 'jag' | 'gemensam' | 'alla'
@@ -35,16 +38,21 @@ const VEM: readonly { varde: Vem; namn: string; forklaring: string }[] = [
  */
 type Lagtill =
   | { tur: Maltur & { namn: string }; /** Tar emot texten om det som hände. */ onKlar: (text: string) => void }
-  | { /** Sakerna med antalet man valde, som kan vara ett annat än i förrådet. */ onLaggTill: (saker: Forradssak[], bars: Bars) => Promise<boolean> }
+  | {
+      /** Sakerna med antalet man valde, som kan vara ett annat än i förrådet. utanForrad är id:na på dem ur katalogen som inte sparas där. */
+      onLaggTill: (saker: Forradssak[], bars: Bars, utanForrad: ReadonlySet<string>) => Promise<boolean>
+    }
 
 /**
- * Lägg till utrustning i en packlista: saker ur ens förråd eller en ny egen sak. Ett tryck på plus tar med en, och fler
- * tryck tar med fler. Saken kopieras in, så att en ändring i förrådet inte ändrar listan.
+ * Lägg till utrustning i en packlista: saker ur ens förråd, ur katalogen eller en ny egen sak. Samma sökning visar förrådet
+ * först och sedan katalogen. Ett tryck på plus tar med en, och fler tryck tar med fler. Det man väljer ligger kvar när man
+ * söker på något annat. Saken kopieras in, så att en ändring i förrådet inte ändrar listan.
  */
 export function LaggTillUtrustning({
   saker,
   mittId,
   iListan = new Set(),
+  produkterIListan = new Set(),
   onForsokIgen,
   mal,
   onNySak,
@@ -54,6 +62,8 @@ export function LaggTillUtrustning({
   mittId: string
   /** Sakerna i förrådet som redan finns i turens packlista. De går att välja, men märks. */
   iListan?: ReadonlySet<string>
+  /** Produkterna i katalogen som redan finns i turens packlista. */
+  produkterIListan?: ReadonlySet<string>
   onForsokIgen: () => void
   mal: Lagtill
   /** Sparar en ny egen sak i packlistan, och med sparaIForradet också i Mitt förråd. */
@@ -63,7 +73,11 @@ export function LaggTillUtrustning({
   const [vem, setVem] = useState<Vem>('jag')
   const [lage, setLage] = useState<'forrad' | 'ny'>('forrad')
   const [sok, setSok] = useState('')
+  const [kategori, setKategori] = useState<KategoriNyckel | ''>('')
   const [valda, setValda] = useState<Valda>(new Map())
+  const [valdaProdukter, setValdaProdukter] = useState<Valdaprodukter>(new Map())
+  /** Sakerna ur katalogen sparas också i förrådet, om man inte säger nej. */
+  const [katalogIForradet, setKatalogIForradet] = useState(true)
   const [falt, setFalt] = useState(() => faltFran())
   const [sparaIForradet, setSparaIForradet] = useState(false)
   const [fel, setFel] = useState<string | null>(null)
@@ -74,7 +88,8 @@ export function LaggTillUtrustning({
   const rubrik = useRef<HTMLHeadingElement>(null)
   const toppen = useRef<HTMLDivElement>(null)
   const tur = 'tur' in mal ? mal.tur : null
-  const plan = useTillPacklistan(granskas ?? [], granskas ? tur : null, { antal: valda })
+  const urKatalogen = sakerFranKatalogen(valdaProdukter)
+  const plan = useTillPacklistan(granskas ?? [], granskas ? tur : null, { antal: new Map([...valda, ...urKatalogen.map((s) => [s.id, s.antal] as const)]) })
   const bars: Bars = vem === 'alla' ? { som: 'alla' } : { som: vem, id: mittId }
 
   const allaSaker = Array.isArray(saker) ? saker : []
@@ -82,8 +97,24 @@ export function LaggTillUtrustning({
   const kokLista = Array.isArray(kok) ? kok : []
   // Ett kök väljer alla sina delar, och en del går sedan att ta bort för just den här turen.
   const kokMedDelar = kokLista.map((k) => ({ kok: k, delar: kokssaker(k, allaSaker) })).filter((k) => k.delar.length > 0)
-  const lista = allaSaker.filter((s) => matcharSok(s, sok))
-  const attLaggaTill = valdaSaker(allaSaker, valda)
+  const katalog = useKatalogsok({ text: sok, kategori })
+  const traffar = katalog.svar && 'modeller' in katalog.svar ? katalog.svar : null
+  const hittade = new Set(traffar?.modeller.flatMap((m) => m.varianter.map((v) => v.id)))
+  // Det man redan har står i förrådet och inte en gång till i katalogen, också när bara katalogens sökord hittade det.
+  const lista = allaSaker.filter((s) => (!kategori || kategoriFor(s.kategori).nyckel === kategori) && (matcharSok(s, sok) || (s.produkt_id !== null && hittade.has(s.produkt_id))))
+  const egna = new Set(allaSaker.flatMap((s) => s.produkt_id ?? []))
+  const modeller = traffar ? utanEgna(traffar.modeller, egna) : null
+  const visade = new Set(modeller?.flatMap((m) => m.varianter.map((v) => v.id)))
+  const attLaggaTill = [...valdaSaker(allaSaker, valda), ...urKatalogen]
+  // Med en sökning eller en kategori står förrådet i ett band och katalogen i nästa. Annars är förrådet delat per kategori.
+  const perKategori = sakerPerKategori(lista)
+  const grupper = katalog.sokbar && lista.length > 0 ? [{ nyckel: 'forrad', etikett: 'Ditt förråd', saker: perKategori.flatMap((g) => g.saker) }] : perKategori
+  const katalogval = {
+    valda: valdaProdukter,
+    iListan: produkterIListan,
+    onAntal: (p: Produkt, antal: number) => setValdaProdukter((v) => medProdukt(v, p, antal)),
+    onStorlek: (produktId: string, storlek: string | null) => setValdaProdukter((v) => medStorlek(v, produktId, storlek)),
+  }
 
   const steg = granskas ? 'granska' : lage
   const forraSteget = useRef(steg)
@@ -97,8 +128,10 @@ export function LaggTillUtrustning({
   }, [steg])
 
   async function sparaITuren() {
-    const text = await plan.spara()
-    if (text !== null && 'tur' in mal) mal.onKlar(text)
+    const text = await plan.spara({ saker: urKatalogen, iForradet: katalogIForradet })
+    if (text === null || !('tur' in mal)) return
+    if (katalogIForradet && urKatalogen.length > 0) onForsokIgen()
+    mal.onKlar(text)
   }
 
   async function spara() {
@@ -113,9 +146,13 @@ export function LaggTillUtrustning({
       setSparar(true)
       ok = await onNySak(tolkad.varden, bars, sparaIForradet)
     } else {
-      if ('tur' in mal) return setGranskas(allaSaker.filter((s) => valda.has(s.id)))
+      // Antalet i förrådet säger hur många man har kvar hemma. Det man nyss valde ur katalogen har man inga andra av.
+      if ('tur' in mal) return setGranskas([...allaSaker.filter((s) => valda.has(s.id)), ...urKatalogen.map((s) => ({ ...s, antal: 1 }))])
       setSparar(true)
-      ok = await mal.onLaggTill(attLaggaTill, bars)
+      const iForradet = katalogIForradet && urKatalogen.length > 0
+      // Förrådet först, så att raderna kan minnas sakerna. Ett nytt försök lägger inte dit dem en gång till.
+      ok = (!iForradet || (await sparaNyaSaker(urKatalogen))) && (await mal.onLaggTill(attLaggaTill, bars, new Set(iForradet ? [] : urKatalogen.map((s) => s.id))))
+      if (ok && iForradet) onForsokIgen()
     }
     setSparar(false)
     if (!ok) setFel('Det gick inte att spara. Kontrollera uppkopplingen och försök igen.')
@@ -130,7 +167,7 @@ export function LaggTillUtrustning({
           {granskas && tur ? `Lägg till i ${tur.namn}` : lage === 'ny' ? 'Ny egen sak' : 'Lägg till utrustning'}
         </h2>
       }
-      underRubrik={lage === 'forrad' && !granskas && <SokFalt etikett="Sök i ditt förråd" doldEtikett varde={sok} onAndra={setSok} placeholder="Sök i ditt förråd" className="pt-2" />}
+      underRubrik={lage === 'forrad' && !granskas && <SokFalt etikett="Sök i ditt förråd och i katalogen" doldEtikett varde={sok} onAndra={setSok} placeholder="Sök i förrådet och katalogen" className="pt-2" />}
       fot={
         granskas && tur ? (
           <Packplanfot plan={plan} namn={tur.namn} onSpara={() => void sparaITuren()} onStang={onStang} />
@@ -155,6 +192,7 @@ export function LaggTillUtrustning({
                 {VEM.find((v) => v.varde === vem)!.forklaring}
               </p>
             </div>
+            {lage === 'forrad' && urKatalogen.length > 0 && <SparaUrKatalogen vald={katalogIForradet} onValj={setKatalogIForradet} />}
             {fel && (
               <p role="alert" className="text-sm text-destructive">
                 {fel}
@@ -171,15 +209,30 @@ export function LaggTillUtrustning({
         {granskas ? (
           <>
             <div ref={toppen} className="mb-4 flex scroll-mt-4 items-center justify-between gap-3 rounded-ruta bg-muted px-4 py-2">
-              <p className="min-w-0 font-medium">Ur ditt förråd</p>
+              <p className="min-w-0 font-medium">{urKatalogen.length === 0 ? 'Ur ditt förråd' : urKatalogen.length === granskas.length ? 'Ur katalogen' : 'Ur ditt förråd och katalogen'}</p>
               <button type="button" disabled={plan.sparar} onClick={() => setGranskas(null)} className={cn(textlankStil, 'shrink-0')}>
                 Ändra valet
               </button>
             </div>
+            {urKatalogen.length > 0 && (
+              // Överst, så att man ser att sakerna också hamnar i förrådet innan man sparar.
+              <div className="mb-4">
+                <SparaUrKatalogen vald={katalogIForradet} sparar={plan.sparar} onValj={setKatalogIForradet} />
+              </div>
+            )}
             <Packplanrader plan={plan} />
           </>
         ) : lage === 'forrad' ? (
-          <div className="space-y-4">
+          // I mobil är rutan alltid hög, så att sökfältet inte flyttar sig när träffarna blir färre.
+          <div className="space-y-4 max-md:min-h-[calc(90dvh-15rem)]">
+            <Select aria-label="Kategori" value={kategori} onChange={(e) => setKategori(arKategori(e.target.value) ? e.target.value : '')}>
+              <option value="">Alla kategorier</option>
+              {KATEGORIER.map((k) => (
+                <option key={k.nyckel} value={k.nyckel}>
+                  {k.etikett}
+                </option>
+              ))}
+            </Select>
             {saker === null && (
               <Laddar text="Hämtar ditt förråd" className="space-y-2">
                 <Skelett className="h-11 rounded-lg" />
@@ -188,12 +241,17 @@ export function LaggTillUtrustning({
             )}
             {saker === 'fel' && <Laddfel vad="ditt förråd" onForsokIgen={onForsokIgen} />}
             {Array.isArray(saker) && lista.length === 0 && (
-              <TomtLage kompakt text={saker.length === 0 ? 'Ditt förråd är tomt. Skriv in saken som en ny egen sak.' : 'Inga saker i förrådet matchar.'} />
+              katalog.sokbar && saker.length > 0 ? (
+                <p className="text-sm text-muted-foreground">Inget i ditt förråd matchar.</p>
+              ) : (
+                !katalog.sokbar && <TomtLage kompakt text={saker.length === 0 ? 'Ditt förråd är tomt. Sök eller välj en kategori, så visas sakerna i katalogen.' : 'Inga saker i förrådet matchar.'} />
+              )
             )}
+            <ValtUrKatalogen produkter={[...valdaProdukter.values()].map((v) => v.produkt).filter((p) => !visade.has(p.id))} {...katalogval} />
             {lista.length > 0 && (
               // Banden går kant i kant, också med strecket under rubriken.
-              <div className="-mt-4">
-                {kokMedDelar.length > 0 && !sok.trim() && (
+              <div>
+                {kokMedDelar.length > 0 && !sok.trim() && (!kategori || kategori === 'kok') && (
                   <section aria-labelledby={`${id}-egna-kok`}>
                     <Kategoriband id={`${id}-egna-kok`} className="-mx-5 px-5 sm:-mx-6">
                       Anpassade kök
@@ -231,7 +289,7 @@ export function LaggTillUtrustning({
                     </ul>
                   </section>
                 )}
-                {sakerPerKategori(lista).map((g) => (
+                {grupper.map((g) => (
                   <section key={g.nyckel} aria-labelledby={`${id}-${g.nyckel}`}>
                     <Kategoriband id={`${id}-${g.nyckel}`} className="-mx-5 px-5 sm:-mx-6">
                       {g.etikett}
@@ -263,7 +321,31 @@ export function LaggTillUtrustning({
                 ))}
               </div>
             )}
-            <Button variant="outline" onClick={() => setLage('ny')}>
+            {katalog.sokbar && (
+              <Katalogtraffar
+                // En ny sökning börjar om med de första träffarna.
+                key={`${kategori}|${sok}`}
+                modeller={katalog.svar && 'fel' in katalog.svar ? 'fel' : modeller}
+                avkortad={traffar?.avkortad ?? false}
+                sok={katalog.harText ? sok : ''}
+                kategoriVald={kategori !== ''}
+                harEgna={(traffar?.modeller.length ?? 0) > 0}
+                onSok={(text) => {
+                  setSok(text)
+                  setKategori('')
+                }}
+                onForsokIgen={katalog.forsokIgen}
+                {...katalogval}
+              />
+            )}
+            <Button
+              variant="outline"
+              onClick={() => {
+                // Det man sökte på är oftast namnet på saken.
+                if (!falt.namn.trim() && sok.trim()) setFalt({ ...(kategori && !falt.kategori ? medKategori(falt, kategori) : falt), namn: sok.trim() })
+                setLage('ny')
+              }}
+            >
               Ny egen sak
             </Button>
           </div>
@@ -352,11 +434,21 @@ export function LaggTillUtrustning({
               </span>
             </label>
             <Button variant="outline" onClick={() => setLage('forrad')}>
-              Tillbaka till förrådet
+              Tillbaka till sökningen
             </Button>
           </div>
         )}
       </div>
     </Panel>
+  )
+}
+
+/** Om sakerna ur katalogen också ska ligga i Mitt förråd. Förvalt, så att man hittar dem till nästa tur. */
+function SparaUrKatalogen({ vald, sparar, onValj }: { vald: boolean; sparar?: boolean; onValj: (vald: boolean) => void }) {
+  return (
+    <label className="flex min-h-11 cursor-pointer items-center gap-3 py-1">
+      <input type="checkbox" className="size-5 shrink-0 accent-primary" checked={vald} disabled={sparar} onChange={(e) => onValj(e.target.checked)} />
+      <span className="min-w-0 font-medium">Spara det från katalogen i Mitt förråd</span>
+    </label>
   )
 }
