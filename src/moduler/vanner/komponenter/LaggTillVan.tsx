@@ -6,7 +6,7 @@ import { nyVanlank, skickaVanforfragan } from '@/moduler/vanner/hookar/useVanner
 import { giltigTillText, kontrolleraVanadress, vanfel, vanlankAdress, type Vanlank } from '@/moduler/vanner/logik/vanner'
 
 /**
- * Lägg till en vän: sidans enda mörkgröna yta. En förfrågan via mejladress får alltid samma svar, vare sig adressen
+ * Lägg till en vän: sidans enda mörkblå yta. En förfrågan via mejladress får alltid samma svar, vare sig adressen
  * har ett konto eller inte. Vänlänken kopieras, och Ny länk gör den gamla ogiltig.
  */
 export function LaggTillVan({ lank, onAndrad }: { lank: Vanlank | null; onAndrad: () => void }) {

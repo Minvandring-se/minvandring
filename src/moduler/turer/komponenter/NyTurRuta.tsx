@@ -45,11 +45,12 @@ function useTurerMedDeltagare(anvandarId: string | null): TurMedDeltagare[] {
  * tur står i foten, och krysset stänger. Skapa tur skapar turen, lägger till vännerna som redigerare och öppnar etapperna,
  * med förslaget på dagar när man valde en led. Antalet dagar är frivilligt och följer etapperna när de ändras, och allt annat ställs in i turen efteråt. grupp är en grupp från adressen (?grupp=, Ny tur med gruppen på Vänner).
  */
-export function NyTurRuta({ anvandarId, grupp, onStang }: { anvandarId: string | null; grupp: string | null; onStang: () => void }) {
+export function NyTurRuta({ anvandarId, grupp, plats = null, onStang }: { anvandarId: string | null; grupp: string | null; plats?: Turplats | null; onStang: () => void }) {
   return (
     <NyTurInnehall
       anvandarId={anvandarId}
       grupp={grupp}
+      valdPlats={plats}
       ram={(falt, fot, vakt) => (
         <Panel {...vakt} etikett="Ny tur" rubrik={<h2 className="text-2xl">Ny tur</h2>} mitten stor onStang={onStang} fot={fot}>
           {falt}
@@ -74,6 +75,7 @@ interface Ifyllt {
 export function NyTurInnehall({
   anvandarId,
   grupp = null,
+  valdPlats = null,
   ram = (falt, fot) => (
     <>
       {falt}
@@ -83,14 +85,16 @@ export function NyTurInnehall({
 }: {
   anvandarId: string | null
   grupp?: string | null
+  /** Leden eller platsen man valde på Hem eller Hitta. */
+  valdPlats?: Turplats | null
   /** Lägger formuläret i en ram, till exempel en panel: fälten blir innehållet och Skapa tur blir foten. */
   ram?: (falt: ReactNode, fot: ReactNode, vakt: Panelvakt) => ReactNode
 }) {
   const navigate = useNavigate()
   const id = useId()
-  const minnesnyckel = `ny-tur:${grupp ?? ''}`
+  const minnesnyckel = `ny-tur:${grupp ?? ''}${valdPlats ? `:${valdPlats.namn}` : ''}`
   const [forut] = useState(() => lasMinne<Ifyllt>(minnesnyckel))
-  const [plats, setPlats] = useState<Turplats | null>(forut?.plats ?? null)
+  const [plats, setPlats] = useState<Turplats | null>(forut ? forut.plats : valdPlats)
   const [egetNamn, setEgetNamn] = useState<string | null>(forut?.namn ?? null)
   const [nar, setNar] = useState<Nar>(forut?.nar ?? { avresa: '', hemkomst: '', dagar: '' })
   const namn = egetNamn ?? turnamn(plats, nar.avresa)
@@ -118,7 +122,7 @@ export function NyTurInnehall({
   }
 
   const ifyllt: Ifyllt = { plats, namn: egetNamn, nar, valda: [...valda], fran, valdeVanner }
-  const vakt = usePanelvakt(minnesnyckel, !!plats || !!namn.trim() || !!nar.avresa || !!nar.hemkomst || !!nar.dagar || valdeVanner, ifyllt)
+  const vakt = usePanelvakt(minnesnyckel, (!!plats && plats !== valdPlats) || !!egetNamn?.trim() || !!nar.avresa || !!nar.hemkomst || !!nar.dagar || valdeVanner, ifyllt)
 
   async function skapa(e: FormEvent) {
     e.preventDefault()

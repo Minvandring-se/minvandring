@@ -16,7 +16,7 @@ import { useSidtitel } from '@/hooks/useSidtitel'
 import { maltidsAdress, matdagar, matplanstext, matstatus, saknasText, type Matstatus } from '@/moduler/mat/logik/mat'
 
 /**
- * Mina matplaner, den första delen av Matplanering: nästa tur överst på den mörkgröna ytan, och sedan övriga kommande
+ * Mina matplaner, den första delen av Matplanering: nästa tur överst på den mörkblå ytan, och sedan övriga kommande
  * och tidigare turer som tunna rader. Kommande turer visar hur många måltider som saknas, tidigare turer bara om planen är klar.
  */
 export function Matplanering() {

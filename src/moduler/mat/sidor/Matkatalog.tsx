@@ -89,7 +89,7 @@ function aktivaNaringsfilter(f: Naringsfilter, del: 'varor' | 'livsmedel', andra
 
 
 /**
- * Matkatalogen i fyra delar: påsar, butiksvaror, livsmedel och Torka själv (recept och råvaror att torka hemma). Överst en mörkgrön ruta med sökfältet,
+ * Matkatalogen i fyra delar: påsar, butiksvaror, livsmedel och Torka själv (recept och råvaror att torka hemma). Överst en mörkblå ruta med sökfältet,
  * sedan delarna, filtret och måltiderna eller grupperna som rutor. Listan är tom tills man har sökt eller valt en ruta.
  * Delen, måltiden, gruppen, filtret och sorteringen står i adressen.
  *

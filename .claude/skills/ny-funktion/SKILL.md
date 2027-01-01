@@ -9,7 +9,7 @@ Målet är att det nya beter sig som resten av appen utan att något byggs på n
 
 ## 1. Läs först
 
-- `docs/design/riktning.md`: listan **Bygger du X, använd Y** och **Så ska det kännas**.
+- `docs/design/riktning.md`: **Det viktigaste i korthet** (designen från 1 januari 2027), listan **Bygger du X, använd Y** och **Så ska det kännas**.
 - Den sida i appen som liknar det du ska bygga mest, till exempel `src/moduler/mat/sidor/Matkatalog.tsx` för en katalog med filter, eller `src/moduler/mat/sidor/Skafferi.tsx` för en personlig lista.
 
 ## 2. Välj komponenter ur listan
@@ -18,6 +18,7 @@ Skriv ner vilka gemensamma komponenter du använder innan du börjar. Behövs n�
 
 ## 3. Checklistan
 
+- [ ] **Designen följs**: band från kant till kant (`Band`) i stället för kort med ramar, högst en fylld knapp per del, rost bara för nästa steg och det som är kvar, och stor skillnad i storlek.
 - [ ] **Adressparameter** för det som öppnas (`useDetaljParam`), och för filter. En ny parameter läggs till under Adressparametrar i `riktning.md`.
 - [ ] **Tomt läge, laddning och fel** överallt där något hämtas (`TomtLage`, `Laddar` med `Skelett`, `Laddfel`).
 - [ ] **Ljust och mörkt läge**, bara med färgvariablerna.
@@ -34,7 +35,7 @@ Skriv ner vilka gemensamma komponenter du använder innan du börjar. Behövs n�
 En önskelista med saker man vill köpa, kopplad till katalogen:
 
 1. **Logik och data.** Tabellen görs med `ny-migrering` (personlig, `user_id = auth.uid()`). Sortering och summor läggs som rena funktioner i `src/moduler/utrustning/logik/onskelista.ts`, med `onskelista.test.ts`, och sidan i `src/moduler/utrustning/sidor/` och modulens `rutter.tsx`.
-2. **Sidan.** `SidRubrik` med huvudknappen "Lägg till", en `Sektion` med listan, och `TomtLage` när listan är tom.
+2. **Sidan.** `SidRubrik` med huvudknappen "Lägg till", ett `Band` med listan, och `TomtLage` när listan är tom.
 3. **Öppna en sak.** Varje rad är en länk som öppnar produkten i detaljvyn där man står, utan att lämna sidan:
 
    ```tsx

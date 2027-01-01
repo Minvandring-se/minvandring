@@ -107,7 +107,7 @@ export function MinaTurer() {
             text="Skapa en tur, bjud in de som ska med och samla datum, startpunkt och deltagare på ett ställe."
             knapp={
               <Button size="lg" onClick={visaFormular}>
-                <Plus className="size-5 text-hjortron-ikon" aria-hidden />
+                <Plus className="size-5" aria-hidden />
                 Ny tur
               </Button>
             }

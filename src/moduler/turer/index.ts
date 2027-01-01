@@ -31,3 +31,9 @@ export { datumIntervall, delaUppTurer, kortNedrakning, lage, lokaltDatum } from 
 export type { TurIListan } from './logik/turlista'
 // Används av start.
 export { minaKvar } from './logik/uppgifter'
+export type { Turplats } from './logik/nytur'
+export { OrtSok } from './komponenter/OrtSok'
+export { Ledkurva } from './komponenter/Ledkurva'
+export { dagarFor, langdFor, LANDSKAP, LANGDER, LEDFORSLAG, lederFor, tillPlats } from './logik/ledforslag'
+export type { Landskap, Langd, Ledforslag } from './logik/ledforslag'
+export { landText } from './logik/kartlager'

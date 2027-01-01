@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
  * Bricka: en kort uppgift i en rund form. Tonen säger vad den betyder (docs/design/riktning.md):
  * gra för fakta (storlek, typ, kost), rost för det man ska lägga märke till (avfärd, det som saknas),
  * hjortron för det positiva (det man har, mest energi), gron för det som är klart (alla har mat). band och reserv är för
- * fakta på dagvyns mörka band (den mörkgröna ytan och reservdagens skiffer). Den lilla är alltid 24 px hög med texten
+ * fakta på dagvyns mörka band (den mörkblå ytan och reservdagens skiffer). Den lilla är alltid 24 px hög med texten
  * centrerad, så att brickor i samma rad står på samma linje. Stor används bara i turens huvud, på turkortet och för
  * etiketten Reserv.
  */

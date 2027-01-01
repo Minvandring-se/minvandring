@@ -1,16 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { andringstext, uppdateratRubrik, andradForTurer, borttagenText, liggerI, tolkaKopplingar, turerAttUppdatera, type HamtadKoppling, type SakITur } from './sakensTurer'
+import { andringstext, skiljerText, uppdateratRubrik, andradForTurer, borttagenText, liggerI, tolkaKopplingar, turerAttUppdatera, type HamtadKoppling, type SakITur, type Turuppgift } from './sakensTurer'
 
 const idag = '2026-12-22'
 const tur = (id: string, t: Partial<SakITur['tur']> = {}) => ({ id, namn: id, avresa: '2027-07-01', hemkomst: '2027-07-05', dagar: 5, ...t })
-const i = (t: SakITur['tur'], s: Partial<SakITur> = {}): SakITur => ({ sakId: 's', tur: t, namn: 'Nallo', vikt_g: 1400, storlek: null, alla: false, farAndra: true, ...s })
-const sak = (s: object = {}) => ({ id: 's', namn: 'Nallo', vikt_g: 1200, storlek: null, ...s })
+const sort = { antal: 1, typ: 'ryggsack', kategori: 'talt', underkategori: 'talt' } as const
+const kopierad = { vikt_g: 1400, storlek: null, ...sort }
+const i = (t: SakITur['tur'], s: Partial<SakITur> = {}): SakITur => ({ sakId: 's', kopierad, ...sort, tur: t, namn: 'Nallo', vikt_g: 1400, storlek: null, alla: false, farAndra: true, ...s })
+const sak = (s: object = {}): Turuppgift => ({ id: 's', namn: 'Nallo', vikt_g: 1200, storlek: null, ...sort, ...s })
 
 describe('raderna som sakerna ligger på', () => {
   const rad = (r: object = {}, roll = 'editor'): HamtadKoppling => ({
     sak_id: 's',
+    kopierad,
     deltagare: { id: 'jag', roll },
-    packrader: { namn: 'Tält', vikt_g: null, storlek: null, alla: false, turer: tur('a'), packstatus: [{ deltagare_id: 'elis', namn: 'Hans', vikt_g: 1 }, { deltagare_id: 'jag', namn: 'Min', vikt_g: 900 }], ...r },
+    packrader: { ...sort, namn: 'Tält', vikt_g: null, storlek: null, alla: false, turer: tur('a'), packstatus: [{ deltagare_id: 'elis', namn: 'Hans', vikt_g: 1 }, { deltagare_id: 'jag', namn: 'Min', vikt_g: 900 }], ...r },
   })
 
   it('är radens uppgifter, och på det alla har var sin av min egen modell', () => {
@@ -23,14 +26,14 @@ describe('raderna som sakerna ligger på', () => {
   })
 
   it('hoppar över det som saknar tur eller modell', () => {
-    expect(tolkaKopplingar([rad({ turer: null }), rad({ alla: true, packstatus: [] }), { sak_id: 's', deltagare: null, packrader: null }])).toEqual([])
+    expect(tolkaKopplingar([rad({ turer: null }), rad({ alla: true, packstatus: [] }), { sak_id: 's', kopierad: null, deltagare: null, packrader: null }])).toEqual([])
   })
 })
 
 describe('Uppdatera dina turer?', () => {
-  it('gäller namnet, vikten och storleken, inte antal eller anteckning', () => {
-    expect(andradForTurer(sak(), sak({ antal: 3, notering: 'x', storlek: ' ' }))).toBe(false)
-    for (const andring of [{ namn: 'Ny' }, { vikt_g: 1 }, { vikt_g: null }, { storlek: 'M' }]) expect(andradForTurer(sak(), sak(andring))).toBe(true)
+  it('gäller det som turerna kopierar, inte anteckningen', () => {
+    expect(andradForTurer(sak(), sak({ notering: 'x', storlek: ' ' }))).toBe(false)
+    for (const andring of [{ namn: 'Ny' }, { vikt_g: 1 }, { vikt_g: null }, { storlek: 'M' }, { antal: 2 }, { typ: 'kropp' }, { kategori: 'sova', underkategori: null }, { underkategori: 'tarp' }]) expect(andradForTurer(sak(), sak(andring))).toBe(true)
   })
 
   it('frågar bara om turer som inte är slut, där något skiljer och jag får ändra', () => {
@@ -50,6 +53,17 @@ describe('Uppdatera dina turer?', () => {
     const t = tur('a')
     const [svar] = turerAttUppdatera(sak({ namn: 'Nallo GT', storlek: 'L' }), [i(t, { storlek: 'M' }), i(t, { alla: true }), i(t, { vikt_g: null })], idag)
     expect(svar.andringar.map((x) => x.replaceAll('\u00a0', ' '))).toEqual(['Nallo blir Nallo GT', '1,4 kg blir 1,2 kg', 'storlek M blir L', 'får vikten 1,2 kg', 'får storlek L'])
+  })
+
+  it('antalet, sorten och var saken bärs följer med när raden har kvar det den fick', () => {
+    const ny = sak({ vikt_g: 1400, antal: 2, typ: 'kropp', underkategori: 'tarp' })
+    expect(turerAttUppdatera(ny, [i(tur('a'))], idag)[0].andringar).toEqual(['1 st blir 2 st', 'i ryggsäcken blir på kroppen', 'flyttas till Tarp'])
+  })
+
+  it('det man har valt själv i turen lämnas, liksom gruppens rad när alla har var sin', () => {
+    const ny = sak({ vikt_g: 1400, antal: 4, typ: 'kropp', underkategori: 'tarp' })
+    const egna = i(tur('a'), { antal: 2, typ: 'forbrukas', underkategori: null })
+    expect(turerAttUppdatera(ny, [egna, i(tur('b'), { alla: true }), i(tur('c'), { kopierad: null }), i(tur('d'), { kopierad: { vikt_g: 1400, storlek: null } })], idag)).toEqual([])
   })
 
   it('en sak utan vikt eller storlek lämnar turens', () => {
@@ -79,6 +93,13 @@ describe('raden om det som uppdaterades från förrådet', () => {
     expect(andringstext({ fore: sak('Kåsa', null), efter: sak('Kåsa', 0) })).toBe('Kåsa: fick vikten 0 g')
     expect(andringstext({ fore: sak('Jacka', 300, 'M'), efter: sak('Ny jacka', 300, 'L') })).toBe('Ny jacka: hette Jacka, storlek M blev L')
     expect(andringstext({ fore: sak('Byxa', 300), efter: sak('Byxa', 310, 'S') })).toBe('Byxa: 300 g blev 310 g, fick storlek S')
+  })
+  it('säger också när antalet, sorten och var saken bärs ändrades', () => {
+    const fore = { ...sak('Kåsa', 50), antal: 1, typ: 'ryggsack', kategori: 'kok', underkategori: 'kasa' } as const
+    expect(andringstext({ fore, efter: { ...fore, antal: 2, typ: 'kropp', underkategori: 'bestick' } })).toMatch(/^Kåsa: 1 st blev 2 st, i ryggsäcken blev på kroppen, flyttades till /)
+  })
+  it('räknar turerna som skiljer sig', () => {
+    expect([skiljerText(1), skiljerText(2)]).toEqual(['Skiljer sig från 1 kommande tur.', 'Skiljer sig från 2 kommande turer.'])
   })
   it('räknar sakerna', () => {
     expect([uppdateratRubrik(1), uppdateratRubrik(3)]).toEqual(['1 sak uppdaterades från ditt förråd', '3 saker uppdaterades från ditt förråd'])

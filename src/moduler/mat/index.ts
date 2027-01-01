@@ -60,3 +60,5 @@ export type { Naring100 } from './logik/naringsvy'
 export { guideFor, tipsadress } from './logik/tips'
 // Används av jamfor.
 export { varumonster } from './logik/varukatalog'
+// Används av start.
+export { receptbildFri } from './logik/receptbildfri'

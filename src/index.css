@@ -2,69 +2,71 @@
 
 /*
  * Färger och former. Använd variablerna (bg-primary, text-muted-foreground …) i stället för Tailwinds egna färger.
- * Ljust läge är Fjällskog och står här. Mörkt läge är Polarnatt och skriver över samma variabler längre ner.
+ * Ljust läge står här. Mörkt läge, Polarnatt, skriver över samma variabler längre ner.
  * Alla par av text och yta klarar WCAG AA (4,5:1) i båda lägena, och accent och ring klarar 3:1 mot ytorna.
  */
 @theme {
-  /* Nästan vit, så att de vita ytorna med tunn kant blir skarpa. */
-  --color-background: #f7f8f5;
-  --color-foreground: #1c2420;
+  /* Vit. Delarna på en sida skiljs åt med varannan bakgrund (band), inte med ramar. */
+  --color-background: #ffffff;
+  --color-foreground: #13212c;
   --color-card: #ffffff;
-  --color-card-foreground: #1c2420;
-  /* Samma gröna som logotypen. primary-hover är färgen för hover och fokus. */
-  --color-primary: #1f3d2e;
-  --color-primary-hover: #2e5945;
+  --color-card-foreground: #13212c;
+  /* Samma mörkblå som logotypen. primary-hover är färgen för hover och fokus. */
+  --color-primary: #16415c;
+  --color-primary-hover: #22587a;
   --color-primary-foreground: #ffffff;
-  --color-primary-soft: #dfe9e2;
-  --color-muted: #e3e8e2;
-  --color-muted-foreground: #59625c;
-  /* Den enda accentfärgen: rost, som ledkrysset på en fjälled. */
-  --color-accent: #a8553a;
+  --color-primary-soft: #d5e6ef;
+  --color-muted: #e4edf2;
+  --color-muted-foreground: #4a5b67;
+  /* Rost: nästa steg, leden och det som är kvar. Sparsamt. */
+  --color-accent: #b5461f;
   /* Linjerna på kartan. Samma i ljust och mörkt läge, eftersom kartbilden alltid är ljus. */
-  --color-kartlinje: #b3402a;
+  --color-kartlinje: #b5461f;
   --color-kartlinje-kant: #ffffff;
-  --color-kartled: #2c6e58;
-  --color-kartled-vald: #14503a;
-  --color-kartdag-1: #b3402a;
+  --color-kartled: #2f6a8c;
+  --color-kartled-vald: #16415c;
+  --color-kartdag-1: #b5461f;
   --color-kartdag-2: #7a2418;
   --color-kartdag-3: #d8692e;
   --color-kartdag-4: #9b2f55;
   --color-kartdag-5: #a9561c;
   --color-kartdag-6: #c23a3a;
   /* Terrängkartan i etappvyn: sjöar, skuggsidor, låg mark och höga fjäll. Leden, dess kant och punkten man pekar på. */
-  --color-terrang-vatten: #abcdd3;
-  --color-terrang-skugga: #6b857b;
-  --color-terrang-mark: #dbe6d8;
-  --color-terrang-ljus: #fcfdfb;
-  --color-etapp-led: #1f3d2e;
+  --color-terrang-vatten: #a6cbe0;
+  --color-terrang-skugga: #6c8396;
+  --color-terrang-mark: #dde7ee;
+  --color-terrang-ljus: #fcfdfe;
+  --color-etapp-led: #b5461f;
   --color-etapp-kant: #ffffff;
-  --color-etapp-prick: #1c2420;
-  --color-accent-soft: #f5e4dc;
+  --color-etapp-prick: #13212c;
+  --color-accent-soft: #f3e3db;
   /* Text i accentfärg, på accent-soft eller på ytorna. */
-  --color-accent-strong: #7a3a24;
+  --color-accent-strong: #9c3a17;
   /*
-   * Hjortron: möjligheter och det positiva (tips, vinster, lägg till), sparsamt. Aldrig som text på ljusa ytor,
-   * bara på yta-stark eller som fyllning. Text på hjortron-soft är hjortron-strong eller foreground.
+   * Hjortron är den ljusa rosten, för den mörkblå ytan (yta-stark) och som fyllning. Aldrig som text på ljusa ytor.
+   * Namnet är kvar från den förra designen. Använd accent i ny kod.
    */
-  --color-hjortron: #e8a33d;
-  --color-hjortron-soft: #fbefd3;
-  --color-hjortron-strong: #7a5410;
-  /* Ikon i hjortron på huvudknappen (bg-primary). Knappen är ljus i mörkt läge, så där är ikonen mörk hjortron. */
-  --color-hjortron-ikon: #e8a33d;
-  --color-sand: #e8dcc4;
+  --color-hjortron: #f39a66;
+  --color-hjortron-soft: #f3e3db;
+  --color-hjortron-strong: #9c3a17;
+  --color-sand: #f3e3db;
   /* Fyllda ytor i illustrationerna. Ljusare än primary så att detaljerna syns mot de mörka konturerna. */
-  --color-illustration: #356854;
+  --color-illustration: #2f6a8c;
   /* Ledkrysset vid början av leden på startsidan. Dov roströd. */
-  --color-trail-marker: #9e5a43;
-  --color-destructive: #b3261e;
-  --color-border: #dde2db;
-  --color-ring: #2e5945;
-  /* Den mörkgröna ytan för en eller två saker per sida, till exempel färdplanen. Mörk i båda lägena. */
-  --color-yta-stark: #1f3d2e;
+  --color-trail-marker: #b5461f;
+  --color-destructive: #8f1147;
+  --color-border: #cbd6dd;
+  /* Kanten på fält och knappar med kant: tydligare än border, minst 3:1 mot ytorna. */
+  --color-kontroll: #6c7d89;
+  /* Varannan del av en sida och sidomenyn (Band). */
+  --color-band: #edf3f6;
+  --color-ring: #0a66d0;
+  /* Den mörkblå ytan för en eller två saker per sida, till exempel färdplanen. Mörk i båda lägena. */
+  --color-yta-stark: #16415c;
   --color-yta-stark-foreground: #ffffff;
-  --color-yta-stark-muted: #c9dacf;
-  /* Tunna linjer, kanter och förloppslistens spår på den mörkgröna ytan. */
-  --color-yta-stark-linje: #4b6a5a;
+  --color-yta-stark-muted: #cfe0ea;
+  /* Tunna linjer, kanter och förloppslistens spår på den mörkblå ytan. */
+  --color-yta-stark-linje: #4a7590;
   /* Reservdagen: en mörk skiffer-blågrå, så att den syns som reserv och inte som en vanlig dag. Bandet i dagvyn och
      bakom dagnamnet i rutnätet (reserv), texten på det (reserv-foreground och reserv-muted), etiketterna på bandet
      (reserv-chip), etiketten Reserv (reserv-etikett), kolumnernas och rutornas blå yta (reserv-soft) och den streckade
@@ -79,23 +81,25 @@
   --color-reserv-linje: #7a8fa5;
   /* Text och symboler ovanpå foton. Ljus i båda lägena, eftersom fotot inte byter färg. */
   --color-pa-bild: #ffffff;
+  /* Den mörka tonen nertill på ett foto, under texten. Samma i båda lägena. */
+  --color-bildton: #0a141c;
   /*
    * Papperet i Astras receptbilder. Fyller kolumnen runt den höga bilden i receptets stora vy, så att bilden kan visas
    * hel utan kant. Samma i båda lägena, eftersom bilden inte byter färg.
    */
   --color-receptyta: #f8efd4;
   /* Sidomenyn: vit mot den tonade innehållsytan, och i mörkt läge mörkare än innehållet. */
-  --color-meny: #ffffff;
-  /* Sökfältet på den mörkgröna ytan. Ljust med mörk text i båda lägena. */
-  --color-sokfalt: #f7faf7;
-  --color-sokfalt-foreground: #1c2420;
+  --color-meny: #edf3f6;
+  /* Sökfältet på den mörkblå ytan. Ljust med mörk text i båda lägena. */
+  --color-sokfalt: #ffffff;
+  --color-sokfalt-foreground: #13212c;
   /* Slöjan bakom ett blad eller en dialog. */
-  --color-sloja: rgb(20 30 25 / 0.35);
+  --color-sloja: rgb(14 24 33 / 0.45);
   /*
    * En färg per deltagare i matplanen, i deltagarnas ordning (a, b, c …), så att man ser vem som bär vad.
    * Dova naturfärger: skog, fjällsjö, lingon, mossa, ljung, hav, bark och granit. Initialen står i person-foreground.
    */
-  --color-person-a: #2e5945;
+  --color-person-a: #16415c;
   --color-person-b: #3b5f86;
   --color-person-c: #8c3b54;
   --color-person-d: #5f5424;
@@ -106,7 +110,7 @@
   --color-person-foreground: #ffffff;
   /*
    * Kategorierna i utrustningen, dova nyanser ur fjällnaturen. kat är ytan i kategorins huvud, katmarke cirkeln bakom
-   * ikonen och katmarke-ikon ikonen. Cirkeln är skogsgrön i ljust läge och ljus i kategorins färg i mörkt läge.
+   * ikonen och katmarke-ikon ikonen. Cirkeln är mörkblå i ljust läge och ljus i kategorins färg i mörkt läge.
    * Vilken kategori som har vilken färg står i kategorifarg.ts. De betyder aldrig något, som ett fel eller en varning.
    */
   --color-kat-barrskog: #d1e1d7;
@@ -118,16 +122,16 @@
   --color-kat-sandsten: #f0e4da;
   --color-kat-skiffer: #e1e6f0;
   --color-kat-sten: #e7e6e2;
-  --color-katmarke-barrskog: #1f3d2e;
-  --color-katmarke-fjallhed: #1f3d2e;
-  --color-katmarke-fjallsjo: #1f3d2e;
-  --color-katmarke-hjortron: #1f3d2e;
-  --color-katmarke-fjallback: #1f3d2e;
-  --color-katmarke-lav: #1f3d2e;
-  --color-katmarke-sandsten: #1f3d2e;
-  --color-katmarke-skiffer: #1f3d2e;
-  --color-katmarke-sten: #1f3d2e;
-  --color-katmarke-ikon: #e8a33d;
+  --color-katmarke-barrskog: #16415c;
+  --color-katmarke-fjallhed: #16415c;
+  --color-katmarke-fjallsjo: #16415c;
+  --color-katmarke-hjortron: #16415c;
+  --color-katmarke-fjallback: #16415c;
+  --color-katmarke-lav: #16415c;
+  --color-katmarke-sandsten: #16415c;
+  --color-katmarke-skiffer: #16415c;
+  --color-katmarke-sten: #16415c;
+  --color-katmarke-ikon: #ffffff;
 
   /* Skärmar från 1920 px, utöver Tailwinds egna brytpunkter (2xl är 1536 px). */
   --breakpoint-3xl: 120rem;
@@ -143,16 +147,15 @@
   --radius-md: var(--radius-knapp);
   --radius-lg: var(--radius-yta);
 
-  --shadow-soft: 0 1px 2px rgb(31 42 36 / 0.06), 0 6px 20px rgb(31 42 36 / 0.06);
+  --shadow-soft: 0 1px 2px rgb(19 33 44 / 0.06), 0 6px 20px rgb(19 33 44 / 0.06);
   /* Kort som lyfts vid hovring och fokus (utility lyft). */
-  --shadow-lyft: 0 2px 4px rgb(31 42 36 / 0.08), 0 12px 28px rgb(31 42 36 / 0.12);
+  --shadow-lyft: 0 2px 4px rgb(19 33 44 / 0.08), 0 12px 28px rgb(19 33 44 / 0.12);
 
-  /* Typsnitten laddas lokalt från @fontsource-variable i main.tsx. Inter för text, knappar och formulär. */
-  --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  /* Rubriker. */
-  --font-heading: 'Fraunces Variable', Georgia, serif;
-  /* Bara logotypen. */
-  --font-logo: 'Montserrat Variable', ui-sans-serif, system-ui, sans-serif;
+  /* Familjen Grotesk till allt, laddas lokalt från @fontsource-variable i main.tsx. Skillnaden ligger i storlek och vikt. */
+  --font-sans: 'Familjen Grotesk Variable', 'Familjen Grotesk', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Rubriker och logotypen: samma typsnitt, egna namn så att äldre klasser följer med. */
+  --font-heading: var(--font-sans);
+  --font-logo: var(--font-sans);
 
   /* Detaljvyn glider upp nerifrån i mobil och in från höger på dator. Används med motion-safe. */
   --animate-ark-upp: ark-upp 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -219,7 +222,7 @@
 }
 html[data-tema='mork'] {
   color-scheme: dark;
-  --color-person-a: #9fcbb3;
+  --color-person-a: #bfe0f2;
   --color-person-b: #a9c3e3;
   --color-person-c: #e3a9bc;
   --color-person-d: #d4c58f;
@@ -227,7 +230,7 @@ html[data-tema='mork'] {
   --color-person-f: #9fd3d3;
   --color-person-g: #dfb991;
   --color-person-h: #b9c6cd;
-  --color-person-foreground: #122019;
+  --color-person-foreground: #0e2230;
   --color-kat-barrskog: #293f32;
   --color-kat-fjallhed: #373c2a;
   --color-kat-fjallsjo: #273c4d;
@@ -246,51 +249,52 @@ html[data-tema='mork'] {
   --color-katmarke-sandsten: #e7b8a4;
   --color-katmarke-skiffer: #bac2e5;
   --color-katmarke-sten: #c6c4bb;
-  --color-katmarke-ikon: #122019;
-  --color-background: #0e1512;
-  --color-foreground: #e8efe9;
-  --color-card: #1b2620;
-  --color-card-foreground: #e8efe9;
-  --color-primary: #cfe3d6;
-  --color-primary-hover: #b7d3c1;
-  --color-primary-foreground: #122019;
-  --color-primary-soft: #24372f;
-  --color-muted: #2a3830;
-  --color-muted-foreground: #a3b3a9;
-  --color-accent: #e0a37f;
-  --color-kartlinje: #b3402a;
+  --color-katmarke-ikon: #0e2230;
+  --color-background: #14212b;
+  --color-foreground: #eaf1f5;
+  --color-card: #20303c;
+  --color-card-foreground: #eaf1f5;
+  --color-primary: #bfe0f2;
+  --color-primary-hover: #a3d0e8;
+  --color-primary-foreground: #0e2230;
+  --color-primary-soft: #294a60;
+  --color-muted: #2c3f4d;
+  --color-muted-foreground: #a9bac5;
+  --color-accent: #f39a66;
+  --color-kartlinje: #b5461f;
   --color-kartlinje-kant: #ffffff;
-  --color-kartled: #2c6e58;
-  --color-kartled-vald: #14503a;
-  --color-kartdag-1: #b3402a;
+  --color-kartled: #2f6a8c;
+  --color-kartled-vald: #16415c;
+  --color-kartdag-1: #b5461f;
   --color-kartdag-2: #7a2418;
   --color-kartdag-3: #d8692e;
   --color-kartdag-4: #9b2f55;
   --color-kartdag-5: #a9561c;
   --color-kartdag-6: #c23a3a;
-  --color-terrang-vatten: #09120f;
-  --color-terrang-skugga: #101b16;
-  --color-terrang-mark: #283a31;
-  --color-terrang-ljus: #6b8a7a;
-  --color-etapp-led: #cfe3d6;
-  --color-etapp-kant: #0e1512;
-  --color-etapp-prick: #e8efe9;
-  --color-accent-soft: #3a2a22;
-  --color-accent-strong: #f0c2a6;
-  --color-hjortron: #f0b84a;
-  --color-hjortron-soft: #3a2f1a;
-  --color-hjortron-strong: #f5d58f;
-  --color-hjortron-ikon: #7a5410;
-  --color-sand: #4a4234;
-  --color-illustration: #5f8a72;
-  --color-trail-marker: #d08a6c;
-  --color-destructive: #f2a097;
-  --color-border: #2a3830;
-  --color-ring: #b7d3c1;
-  --color-yta-stark: #24372f;
-  --color-yta-stark-foreground: #e8efe9;
-  --color-yta-stark-muted: #a3b3a9;
-  --color-yta-stark-linje: #3d5a4c;
+  --color-terrang-vatten: #0d1821;
+  --color-terrang-skugga: #13202a;
+  --color-terrang-mark: #253845;
+  --color-terrang-ljus: #5a7283;
+  --color-etapp-led: #f39a66;
+  --color-etapp-kant: #14212b;
+  --color-etapp-prick: #eaf1f5;
+  --color-accent-soft: #3d342f;
+  --color-accent-strong: #f7b48c;
+  --color-hjortron: #f39a66;
+  --color-hjortron-soft: #3d342f;
+  --color-hjortron-strong: #f7b48c;
+  --color-sand: #4a4038;
+  --color-illustration: #6f9db8;
+  --color-trail-marker: #f39a66;
+  --color-destructive: #ff9fc0;
+  --color-border: #3b4e5c;
+  --color-kontroll: #8a9ca8;
+  --color-band: #20303c;
+  --color-ring: #ffd166;
+  --color-yta-stark: #25455b;
+  --color-yta-stark-foreground: #eaf1f5;
+  --color-yta-stark-muted: #c3d5e0;
+  --color-yta-stark-linje: #4d7088;
   --color-reserv: #33465a;
   --color-reserv-foreground: #f2f6fa;
   --color-reserv-muted: #c3d0dc;
@@ -299,9 +303,9 @@ html[data-tema='mork'] {
   --color-reserv-etikett-foreground: #1c2733;
   --color-reserv-soft: #1b2631;
   --color-reserv-linje: #5a6f85;
-  --color-meny: #090e0c;
-  --color-sokfalt: #f7faf7;
-  --color-sokfalt-foreground: #1c2420;
+  --color-meny: #20303c;
+  --color-sokfalt: #14212b;
+  --color-sokfalt-foreground: #eaf1f5;
   --color-receptyta: #f8efd4;
   --color-sloja: rgb(0 0 0 / 0.55);
   --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 20px rgb(0 0 0 / 0.25);
@@ -310,7 +314,7 @@ html[data-tema='mork'] {
 @media (prefers-color-scheme: dark) {
   html:not([data-tema]) {
     color-scheme: dark;
-    --color-person-a: #9fcbb3;
+    --color-person-a: #bfe0f2;
     --color-person-b: #a9c3e3;
     --color-person-c: #e3a9bc;
     --color-person-d: #d4c58f;
@@ -318,7 +322,7 @@ html[data-tema='mork'] {
     --color-person-f: #9fd3d3;
     --color-person-g: #dfb991;
     --color-person-h: #b9c6cd;
-    --color-person-foreground: #122019;
+    --color-person-foreground: #0e2230;
     --color-kat-barrskog: #293f32;
     --color-kat-fjallhed: #373c2a;
     --color-kat-fjallsjo: #273c4d;
@@ -337,51 +341,52 @@ html[data-tema='mork'] {
     --color-katmarke-sandsten: #e7b8a4;
     --color-katmarke-skiffer: #bac2e5;
     --color-katmarke-sten: #c6c4bb;
-    --color-katmarke-ikon: #122019;
-    --color-background: #0e1512;
-    --color-foreground: #e8efe9;
-    --color-card: #1b2620;
-    --color-card-foreground: #e8efe9;
-    --color-primary: #cfe3d6;
-    --color-primary-hover: #b7d3c1;
-    --color-primary-foreground: #122019;
-    --color-primary-soft: #24372f;
-    --color-muted: #2a3830;
-    --color-muted-foreground: #a3b3a9;
-    --color-accent: #e0a37f;
-    --color-kartlinje: #b3402a;
+    --color-katmarke-ikon: #0e2230;
+    --color-background: #14212b;
+    --color-foreground: #eaf1f5;
+    --color-card: #20303c;
+    --color-card-foreground: #eaf1f5;
+    --color-primary: #bfe0f2;
+    --color-primary-hover: #a3d0e8;
+    --color-primary-foreground: #0e2230;
+    --color-primary-soft: #294a60;
+    --color-muted: #2c3f4d;
+    --color-muted-foreground: #a9bac5;
+    --color-accent: #f39a66;
+    --color-kartlinje: #b5461f;
     --color-kartlinje-kant: #ffffff;
-    --color-kartled: #2c6e58;
-    --color-kartled-vald: #14503a;
-    --color-kartdag-1: #b3402a;
+    --color-kartled: #2f6a8c;
+    --color-kartled-vald: #16415c;
+    --color-kartdag-1: #b5461f;
     --color-kartdag-2: #7a2418;
     --color-kartdag-3: #d8692e;
     --color-kartdag-4: #9b2f55;
     --color-kartdag-5: #a9561c;
     --color-kartdag-6: #c23a3a;
-    --color-terrang-vatten: #09120f;
-    --color-terrang-skugga: #101b16;
-    --color-terrang-mark: #283a31;
-    --color-terrang-ljus: #6b8a7a;
-    --color-etapp-led: #cfe3d6;
-    --color-etapp-kant: #0e1512;
-    --color-etapp-prick: #e8efe9;
-    --color-accent-soft: #3a2a22;
-    --color-accent-strong: #f0c2a6;
-    --color-hjortron: #f0b84a;
-    --color-hjortron-soft: #3a2f1a;
-    --color-hjortron-strong: #f5d58f;
-    --color-hjortron-ikon: #7a5410;
-    --color-sand: #4a4234;
-    --color-illustration: #5f8a72;
-    --color-trail-marker: #d08a6c;
-    --color-destructive: #f2a097;
-    --color-border: #2a3830;
-    --color-ring: #b7d3c1;
-    --color-yta-stark: #24372f;
-    --color-yta-stark-foreground: #e8efe9;
-    --color-yta-stark-muted: #a3b3a9;
-    --color-yta-stark-linje: #3d5a4c;
+    --color-terrang-vatten: #0d1821;
+    --color-terrang-skugga: #13202a;
+    --color-terrang-mark: #253845;
+    --color-terrang-ljus: #5a7283;
+    --color-etapp-led: #f39a66;
+    --color-etapp-kant: #14212b;
+    --color-etapp-prick: #eaf1f5;
+    --color-accent-soft: #3d342f;
+    --color-accent-strong: #f7b48c;
+    --color-hjortron: #f39a66;
+    --color-hjortron-soft: #3d342f;
+    --color-hjortron-strong: #f7b48c;
+    --color-sand: #4a4038;
+    --color-illustration: #6f9db8;
+    --color-trail-marker: #f39a66;
+    --color-destructive: #ff9fc0;
+    --color-border: #3b4e5c;
+    --color-kontroll: #8a9ca8;
+    --color-band: #20303c;
+    --color-ring: #ffd166;
+    --color-yta-stark: #25455b;
+    --color-yta-stark-foreground: #eaf1f5;
+    --color-yta-stark-muted: #c3d5e0;
+    --color-yta-stark-linje: #4d7088;
     --color-reserv: #33465a;
     --color-reserv-foreground: #f2f6fa;
     --color-reserv-muted: #c3d0dc;
@@ -390,9 +395,9 @@ html[data-tema='mork'] {
     --color-reserv-etikett-foreground: #1c2733;
     --color-reserv-soft: #1b2631;
     --color-reserv-linje: #5a6f85;
-    --color-meny: #090e0c;
-    --color-sokfalt: #f7faf7;
-    --color-sokfalt-foreground: #1c2420;
+    --color-meny: #20303c;
+    --color-sokfalt: #14212b;
+    --color-sokfalt-foreground: #eaf1f5;
     --color-receptyta: #f8efd4;
     --color-sloja: rgb(0 0 0 / 0.55);
     --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 20px rgb(0 0 0 / 0.25);
@@ -481,15 +486,15 @@ html[data-tema='mork'] {
   html[data-jamforlist] body {
     @apply pb-44 lg:pb-36;
   }
-  /* Rubrikerna i Fraunces, vikt 600, med lite tätare tecken på de stora. */
+  /* Rubrikerna är feta och täta, tätare ju större de är. */
   h1,
   h2,
   h3 {
-    @apply font-heading font-semibold;
-    letter-spacing: -0.01em;
+    @apply font-heading font-bold;
+    letter-spacing: -0.015em;
   }
   h1 {
-    letter-spacing: -0.02em;
+    letter-spacing: -0.035em;
   }
 }
 
@@ -585,27 +590,27 @@ input::-ms-clear {
   html:not([data-tema]) {
     color-scheme: light;
     --color-background: #ffffff;
-    --color-foreground: #1c2420;
-    --color-muted-foreground: #59625c;
-    --color-border: #59625c;
+    --color-foreground: #13212c;
+    --color-muted-foreground: #4a5b67;
+    --color-border: #4a5b67;
   }
 }
 
-/* Kartan och höjdkurvan på papper (Ruttbild) har Fjällskogs färger också när appen visas i Polarnatt. */
+/* Kartan och höjdkurvan på papper (Ruttbild) har det ljusa lägets färger också när appen visas i Polarnatt. */
 .ljusa-farger {
-  --color-primary: #1f3d2e;
-  --color-primary-soft: #dfe9e2;
-  --color-etapp-led: #1f3d2e;
+  --color-primary: #16415c;
+  --color-primary-soft: #d5e6ef;
+  --color-etapp-led: #b5461f;
   --color-etapp-kant: #ffffff;
 }
 /* Kartan där man ritar är också alltid ljus, eftersom ledernas och platsernas färger är gjorda för en ljus karta. */
 .ljusa-farger,
 .ritkarta {
-  --color-terrang-vatten: #abcdd3;
-  --color-terrang-skugga: #6b857b;
-  --color-terrang-mark: #dbe6d8;
-  --color-terrang-ljus: #fcfdfb;
-  --color-etapp-prick: #1c2420;
+  --color-terrang-vatten: #a6cbe0;
+  --color-terrang-skugga: #6c8396;
+  --color-terrang-mark: #dde7ee;
+  --color-terrang-ljus: #fcfdfe;
+  --color-etapp-prick: #13212c;
 }
 
 /*

@@ -1,4 +1,4 @@
-// Höjdkurvorna i sidomenyn och i de mörkgröna ytorna. Linjerna kommer från de godkända skisserna i
+// Höjdkurvorna i sidomenyn och i de mörkblå ytorna. Linjerna kommer från de godkända skisserna i
 // Claude outputs/design-skisser/hojdkurvor/ (meny-, band-, sok- och tur-kurvor.svg). De är samma punkter, bara
 // skrivna kortare med relativa steg. Rita inga egna: gör nya SVG:er där och skriv om dem hit.
 

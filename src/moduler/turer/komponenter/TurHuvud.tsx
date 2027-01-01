@@ -145,7 +145,7 @@ export function TurVerktyg({ tur, minRoll, prickar, className }: { tur: Tur; min
 }
 
 /**
- * Turens smala huvud på alla flikar utom översikten, från sm: en mörkgrön rad med turens namn, datum och Byt tur, så att det
+ * Turens smala huvud på alla flikar utom översikten, från sm: en mörkblå rad med turens namn, datum och Byt tur, så att det
  * man arbetar med kommer högt upp. I mobil står namnet och datumen i sidhuvudet (Turtopp). Byt tur leder till Matplanering från fliken Mat och annars till Mina turer.
  */
 export function Turrad({ tur, bytTill, className }: { tur: Tur; bytTill: string; className?: string }) {

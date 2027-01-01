@@ -15,7 +15,7 @@ export function Nyckeltal({
 }: {
   varden: readonly { etikett: string; varde: ReactNode }[]
   ram?: boolean
-  /** På den mörkgröna ytan. */
+  /** På den mörkblå ytan. */
   stark?: boolean
   /** Två kolumner i mobil, för fyra värden som annars blir för smala. */
   tvaKolumnerIMobil?: boolean

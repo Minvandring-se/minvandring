@@ -54,8 +54,6 @@ const PAR: [text: string, yta: string, krav: number][] = [
   ['hjortron', 'yta-stark', 4.5],
   // Antalet i den aktiva fliken och plusikonen i huvudknappen.
   ['yta-stark', 'hjortron', 4.5],
-  ['hjortron-ikon', 'primary', 3],
-  ['hjortron-ikon', 'primary-hover', 3],
   ['accent', 'card', 3],
   ['accent', 'background', 3],
   ['ring', 'background', 3],
@@ -93,8 +91,8 @@ describe('färgerna i index.css', () => {
   })
 
   it('har samma variabler i ljust och mörkt läge', () => {
-    // pa-bild är ljus i båda lägena och står bara i @theme.
-    const ljusaNamn = Object.keys(ljust).filter((n) => n !== 'pa-bild')
+    // pa-bild och bildton ligger på foton, är likadana i båda lägena och står bara i @theme.
+    const ljusaNamn = Object.keys(ljust).filter((n) => n !== 'pa-bild' && n !== 'bildton')
     expect(Object.keys(valtMorkt).sort()).toEqual(ljusaNamn.sort())
   })
 

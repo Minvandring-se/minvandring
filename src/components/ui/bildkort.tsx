@@ -27,7 +27,7 @@ export function Bildkort({
 }: {
   bild: ReactNode
   paBilden?: ReactNode
-  /** kort: vit yta. stark: den mörkgröna ytan. Bågen och toningen får samma färg som kortet. */
+  /** kort: vit yta. stark: den mörkblå ytan. Bågen och toningen får samma färg som kortet. */
   ton?: 'kort' | 'stark'
   klickbar?: boolean
   /** Bildrutans höjd i smalt kort i stället för 200 px, till exempel aspect-[5/2] för receptbilderna. */

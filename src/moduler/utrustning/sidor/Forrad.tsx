@@ -10,7 +10,7 @@ import { TomtLage } from '@/components/app/TomtLage'
 import { HelaForradet, Onskelista, StorstaVinsten, ViktPerKategori } from '@/moduler/utrustning/komponenter/Forradsoversikt'
 import { Detaljlista } from '@/moduler/utrustning/komponenter/Detaljlista'
 import { Kryssruta, Ungefar } from '@/moduler/utrustning/komponenter/Kryssruta'
-import { borttagenText, hamtaTurfraga, liggerI, UppdateraTurer, useSakernasTurer, vikterSaknas, type SakITur, type Turfraga } from '@/moduler/packning'
+import { borttagenText, hamtaTurfraga, liggerI, skiljerText, turerAttUppdatera, UppdateraTurer, useSakernasTurer, vikterSaknas, type SakITur, type Turfraga } from '@/moduler/packning'
 import { datumIntervall, packningsAdress } from '@/moduler/turer'
 import { Granskad } from '@/moduler/utrustning/komponenter/Granskad'
 import { Kategoridel, Kolumnrubriker } from '@/moduler/utrustning/komponenter/Kategoridel'
@@ -535,6 +535,11 @@ export function Forrad() {
             setOppet({ koppla: visad.id })
           }}
           turer={sakernasTurer}
+          onUppdateraTurer={() => {
+            detalj.stang()
+            setUppdaterad(null)
+            setTurfraga({ sak: visad, turer: turerAttUppdatera(visad, sakernasTurer) })
+          }}
           onAndrad={hamtaOm}
           onViktAndrad={() => {
             void fragaOmTurer(visad.id)
@@ -651,7 +656,7 @@ function Status({ onStang, children }: { onStang: () => void; children: ReactNod
   )
 }
 
-/** Den mörkgröna raden när något är markerat, så att den syns tydligt mot listan i både ljust och mörkt läge. */
+/** Den mörkblå raden när något är markerat, så att den syns tydligt mot listan i både ljust och mörkt läge. */
 const valRad = fastRad.replace('border border-border bg-card', 'border border-yta-stark-linje bg-yta-stark text-yta-stark-foreground').replace('shadow-soft', 'shadow-[var(--shadow-lyft)]')
 
 /**
@@ -881,7 +886,7 @@ function Atgardsknappar({
     )
   return (
     <Button aria-haspopup="dialog" onClick={onLaggTill} className="w-full sm:w-auto">
-      <Plus className="size-4 shrink-0 text-hjortron-ikon" aria-hidden />
+      <Plus className="size-4 shrink-0" aria-hidden />
       Lägg till utrustning
     </Button>
   )
@@ -1015,6 +1020,7 @@ function Sakvy({
   onKoppla,
   onAndrad,
   onViktAndrad,
+  onUppdateraTurer,
   onByt,
   onStang,
 }: {
@@ -1029,6 +1035,8 @@ function Sakvy({
   onKoppla: () => void
   onAndrad: () => void
   onViktAndrad: () => void
+  /** Öppnar frågan om turerna igen, när saken skiljer sig från kommande turer. */
+  onUppdateraTurer: () => void
   onByt: (id: string) => void
   onStang: () => void
 }) {
@@ -1070,7 +1078,7 @@ function Sakvy({
         </div>
       }
     >
-      <Sakinnehall key={sak.id} sak={sak} turer={turer} kokLista={kokLista} onAndrad={onAndrad} onViktAndrad={onViktAndrad} onKoppla={onKoppla} onVikt={() => onAndra('vikt')} onVisaKok={onVisaKok} />
+      <Sakinnehall key={sak.id} sak={sak} turer={turer} kokLista={kokLista} onAndrad={onAndrad} onViktAndrad={onViktAndrad} onUppdateraTurer={onUppdateraTurer} onKoppla={onKoppla} onVikt={() => onAndra('vikt')} onVisaKok={onVisaKok} />
       {produkt && <FinnsHos lankar={finnsHos([{ url: produkt.kalla, typ: produkt.kalla_typ === 'butik' ? 'butik' : 'tillverkare' }])} />}
     </DetaljVy>
   )
@@ -1089,6 +1097,7 @@ function Sakinnehall({
   kokLista,
   onAndrad,
   onViktAndrad,
+  onUppdateraTurer,
   onKoppla,
   onVikt,
   onVisaKok,
@@ -1098,12 +1107,14 @@ function Sakinnehall({
   kokLista: Kok[]
   onAndrad: () => void
   onViktAndrad: () => void
+  onUppdateraTurer: () => void
   onKoppla: () => void
   onVikt: () => void
   onVisaKok: (kokId: string) => void
 }) {
   const id = useId()
   const minaTurer = liggerI(sak.id, turer)
+  const skiljer = turerAttUppdatera(sak, turer).length
   const [visaAlla, setVisaAlla] = useState(false)
   const [aterstaller, setAterstaller] = useState(false)
   const [fel, setFel] = useState('')
@@ -1198,6 +1209,14 @@ function Sakinnehall({
             Ligger i
           </h3>
           <p className="text-sm text-muted-foreground">Bara du ser det här.</p>
+          {skiljer > 0 && (
+            <div className="flex flex-wrap items-center gap-x-3 rounded-md bg-accent-soft px-4 py-1 text-sm">
+              <p className="min-w-0 flex-1">{skiljerText(skiljer)}</p>
+              <button type="button" onClick={onUppdateraTurer} className={cn('min-h-11 font-medium underline decoration-1 underline-offset-4 transition-all hover:decoration-2', fokus)}>
+                Uppdatera
+              </button>
+            </div>
+          )}
           <ul className="divide-y divide-border">
             {minaTurer.map((t) => (
               <li key={t.id}>

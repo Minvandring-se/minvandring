@@ -97,7 +97,7 @@ export function HelaTurenBand({ band, data, onOppna }: { band: Turband; data: Ma
                 onClick={band.onLaggTill}
                 className="flex h-full min-h-13 w-full items-center gap-1.5 rounded-ruta border border-dashed border-border px-3 py-2.5 text-left text-sm text-primary transition-colors hover:bg-card hover:text-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
-                <Plus className="size-4 shrink-0 text-hjortron-ikon" aria-hidden />
+                <Plus className="size-4 shrink-0" aria-hidden />
                 Lägg till
                 <span className="sr-only"> i {SNACKS_OCH_FIKA}</span>
               </button>

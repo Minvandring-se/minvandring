@@ -28,8 +28,8 @@ export default defineConfig({
         scope: '/',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#FAF8F3',
-        theme_color: '#1F3D2E',
+        background_color: '#FFFFFF',
+        theme_color: '#16415C',
         // Ikonerna görs med design/logo/ikoner.cjs. Den maskerade har extra luft så att symbolen klarar runda och andra former.
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },

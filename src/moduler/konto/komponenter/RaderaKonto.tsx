@@ -15,7 +15,7 @@ export function RaderaKonto({ anvandarId, epost, onRaderat }: { anvandarId: stri
     <div className="space-y-2">
       <h2 className="font-sans text-base font-semibold">Radera kontot</h2>
       <p className="text-sm text-muted-foreground">Tar bort kontot och allt som bara är ditt. Turer du delar med andra som har konto finns kvar för dem.</p>
-      <Button variant="outline" className="text-destructive" onClick={() => setOppen(true)}>
+      <Button variant="ta-bort" onClick={() => setOppen(true)}>
         Radera kontot
       </Button>
       {oppen && <RaderaPanel anvandarId={anvandarId} epost={epost} onRaderat={onRaderat} onStang={() => setOppen(false)} />}
@@ -60,7 +60,7 @@ function RaderaPanel({ anvandarId, epost, onRaderat, onStang }: { anvandarId: st
       onStang={() => status === 'redo' && onStang()}
       fot={
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <Button type="submit" form={`${id}-formular`} variant="outline" className="w-full text-destructive sm:w-auto" disabled={!turer || status === 'raderar'}>
+          <Button type="submit" form={`${id}-formular`} variant="ta-bort" className="w-full sm:w-auto" disabled={!turer || status === 'raderar'}>
             {status === 'raderar' ? 'Raderar …' : 'Radera kontot'}
           </Button>
           <Button variant="ghost" className="w-full sm:w-auto" onClick={onStang} disabled={status === 'raderar'}>

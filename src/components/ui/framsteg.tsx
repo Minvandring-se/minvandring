@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils'
 
 /**
  * En stapel som visar hur långt något har kommit, till exempel packningen. Värdet är mellan 0 och 1.
- * Den glider när värdet ändras. stark används på den mörkgröna ytan, där spåret och fyllningen behöver ljusa färger.
+ * Den glider när värdet ändras. stark används på den mörkblå ytan, där spåret och fyllningen behöver ljusa färger.
  */
 export function Framsteg({
   varde,
@@ -15,7 +15,7 @@ export function Framsteg({
   varde: number
   etikett: string
   stark?: boolean
-  /** Fyllningens färg, till exempel bg-illustration. Standard är primary, eller ljus på den mörkgröna ytan. */
+  /** Fyllningens färg, till exempel bg-illustration. Standard är primary, eller ljus på den mörkblå ytan. */
   fargKlass?: string
   className?: string
 }) {

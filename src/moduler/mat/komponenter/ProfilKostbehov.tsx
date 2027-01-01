@@ -34,7 +34,7 @@ export function ProfilKostbehov({ anvandarId }: { anvandarId: string }) {
           <p className="text-sm text-muted-foreground">{PROFILKOST_TEXT}</p>
         </div>
         <Button variant="outline" onClick={() => setAndrar(true)} aria-label={lage.profil ? 'Ändra dina kostbehov' : 'Lägg till dina kostbehov'}>
-          {!lage.profil && <Plus className="size-4 text-hjortron-ikon" aria-hidden />}
+          {!lage.profil && <Plus className="size-4" aria-hidden />}
           {lage.profil ? 'Ändra' : 'Lägg till'}
         </Button>
       </div>

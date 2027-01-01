@@ -127,7 +127,7 @@ export function Mobildag({
       </ul>
       {onKopiera && (
           <Button variant="outline" onClick={onKopiera}>
-            <CopyPlus className="size-4 text-hjortron-ikon" aria-hidden />
+            <CopyPlus className="size-4" aria-hidden />
             Samma mat på fler dagar
           </Button>
       )}
