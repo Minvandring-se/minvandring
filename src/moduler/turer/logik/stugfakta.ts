@@ -66,6 +66,18 @@ export const STUGFAKTA: readonly Stugfakta[] = [
   { stuga: 'Kårsavagge', text: 'STF:s stuga med 15 bäddar. Hund får bo i säkerhetsrummet. Kort eller kontanter. Telia och Telenor har täckning.', lank: stf('boende/stf-karsavagge-fjallstuga/') },
   { stuga: 'Låktatjåkk', text: 'Fjällstation på 1 228 meters höjd med mat, bar och rum. Inga kontanter.', lank: { namn: 'Låktatjåkko', adress: 'https://laktatjakko.se/en/' } },
   { stuga: 'Hukejaure', text: 'STF:s stuga med 20 bäddar. Hund får bo i ett av rummen. Kort eller kontanter, inte Swish. Ingen mobiltäckning. Det finns ett säkerhetsrum med 2 bäddar.', lank: stf('boende/stf-hukejaure-fjallstuga/') },
+  // Kungsleden från Vakkotavare till Kvikkjokk
+  { stuga: 'Vakkotavare', text: 'STF:s stuga vid vägen med 16 bäddar. Hund får bo i ett rum med fyra bäddar. Kort, kontanter eller Swish. Mobilen har täckning med Telia. Bussen mellan Ritsem, Saltoluokta och Gällivare stannar här.', lank: stf('boende/stf-vakkotavare-fjallstuga/') },
+  { stuga: 'Saltoluokta', text: 'STF:s fjällstation med restaurang, butik och bastu. Hund får följa med till vissa rum. På sommaren går båten över sjön Langas varje dag till bussen vid Kebnats.', lank: stf('boende/stf-saltoluokta-fjallstation/') },
+  { stuga: 'Sitojaure', text: 'STF:s stuga med 22 bäddar. Hund får följa med till vissa rum. Kort, kontanter eller Swish. Mobilen har täckning med Telia. Över sjön åker man motorbåt, för det finns inga roddbåtar. Ett säkerhetsrum har fyra bäddar.', lank: stf('boende/stf-sitojaure-fjallstuga/') },
+  { stuga: 'Aktse', text: 'STF:s stuga med 34 bäddar, butik och bastu. Hund får följa med till vissa rum. Kort eller kontanter, och båten över sjön betalas kontant. På sommaren går den varje dag från båtplatsen en kilometer söder om stugan.', lank: stf('boende/stf-aktse-fjallstuga/') },
+  // Kungsleden mellan Ammarnäs och Hemavan
+  { stuga: 'Aigert', text: 'STF:s stuga med 26 bäddar, butik och vedeldad bastu. Hund får följa med. Kort eller Swish, men ta gärna med lite kontanter. Mobilen har täckning med Telia. Ett rum är öppet hela året.', lank: stf('boende/stf-aigert-fjallstuga/') },
+  { stuga: 'Serve', text: 'STF:s stuga med 30 bäddar. Hund får följa med. Kort går bra, men ta gärna med lite kontanter. Ingen mobiltäckning. Ett rum är öppet hela året.', lank: stf('boende/stf-serve-fjallstuga/') },
+  { stuga: 'Tärnasjö', text: 'STF:s stuga med 26 bäddar, butik och bastu. Hund får följa med. Kort går bra, men ta gärna med lite kontanter. Dålig mobiltäckning. Det finns ett säkerhetsrum.', lank: stf('boende/stf-tarnasjo-fjallstuga/') },
+  { stuga: 'Syter', text: 'STF:s stuga med 28 bäddar. Hund får följa med. Kort eller kontanter. Mobilen har täckning med Telia. Ett rum är öppet hela året.', lank: stf('boende/stf-syter-fjallstuga/') },
+  { stuga: 'Viterskalet', text: 'STF:s stuga med 32 bäddar och en stor butik. Hund får bo i den lilla stugan och i ett av rummen i den stora. Kort eller kontanter. Ingen mobiltäckning. Det finns ett säkerhetsrum.', lank: stf('boende/stf-viterskalet-fjallstuga/') },
+  { stuga: 'Hemavan', text: 'STF:s fjällstation med butik och bastu. Hund får följa med till vissa rum.', lank: { namn: 'STF', adress: 'https://www.swedishtouristassociation.com/facilities/stf-hemavan-mountain-station/' } },
   // Jämtlandstriangeln
   { stuga: 'Storulvån', text: 'STF:s fjällstation där vägen slutar, med restaurang, butik, bastu och kök att laga mat i. Hund får följa med till vissa rum.', lank: stf('boende/stf-storulvan-fjallstation/') },
   { stuga: 'Sylarna', text: 'STF:s fjällstation med ungefär 100 bäddar, restaurang, butik, bastu och kök att laga mat i. Hund får bo i annexet, och det rummet måste bokas under högsäsong. Bara kort.', lank: stf('boende/stf-sylarna-fjallstation/') },

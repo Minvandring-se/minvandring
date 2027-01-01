@@ -46,9 +46,10 @@ async function oppna([bredd, hojd], fraga, { trasig } = {}) {
   return {
     sida, karta, fel, filer, klar, knapp, kontext,
     async sok(text, stuga) {
-      await knapp('Sök stuga').click()
+      await knapp('Sök').click()
       await sida.getByRole('searchbox').fill(text)
-      await knapp(stuga).last().click()
+      // En topp kan heta samma sak som stugan.
+      await knapp(new RegExp(`^${stuga}.*(leden|turen)$`)).last().click()
       await knapp(`Stäng ${stuga}`).waitFor()
     },
     tryck: (x, y) => (mobil ? sida.touchscreen.tap(x, y) : sida.mouse.click(x, y)),
@@ -111,6 +112,26 @@ const PROV = {
     await vanta(1600)
     await s.tryck(120, 110)
     await s.knapp('Stäng Ritsem').waitFor({ state: 'detached' })
+    return s
+  },
+  async 'Kungsleden från Vakkotavare till Kvikkjokk i mobilen, och sökning på en topp'() {
+    const s = await oppna(MOBIL, { led: 'Kungsleden', fran: 'Vakkotavare', till: 'Kvikkjokk', dagar: '5' })
+    await s.klar()
+    await vanta(1500)
+    assert.ok((await s.detaljer()) > 0.02, 'kartan är tom')
+    await s.knapp('Sök').click()
+    await s.sida.getByRole('searchbox').fill('skierf')
+    await s.knapp(/Topp/).first().click()
+    await s.karta.locator('.karta3d-skylt.sokt').waitFor()
+    return s
+  },
+  async 'Ammarnäs till Hemavan på datorn'() {
+    const s = await oppna(DATOR, { led: 'Kungsleden', fran: 'Ammarnäs', till: 'Hemavan', dagar: '5' })
+    await s.klar()
+    await vanta(1500)
+    assert.ok((await s.detaljer()) > 0.02, 'kartan är tom')
+    await s.sok('Syter', 'Syter')
+    await s.karta.getByText(/28 bäddar/).waitFor()
     return s
   },
   async 'en egen ritad dag mellan två områden'() {

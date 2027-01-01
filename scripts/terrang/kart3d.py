@@ -58,6 +58,8 @@ OMRADEN = {
     'padjelanta': {'ram': (16, 66.75, 18, 68), 'dagar': ('20230818', '20220818', '20250827', '20250713')},
     'jamtland': {'ram': (11.5, 62.75, 13, 63.5), 'dagar': ('20210828', '20180705'), 'ljus': 1.2},
     'abisko': {'ram': (17.5, 67.5, 19.5, 68.75)},
+    'saltoluokta': {'ram': (18, 66.75, 19, 67.5)},
+    'hemavan': {'ram': (14.5, 65.5, 16.5, 66.25)},
 }
 # Somrarna som skriptet letar i, och månaderna när fjällen är barmark och gröna.
 AR, MANADER = range(2018, 2027), (7, 8)
@@ -149,7 +151,10 @@ def brickor(ram):
     import mgrs
 
     m, (v, s, o, n) = mgrs.MGRS(), ram
-    return sorted({m.toMGRS(float(b), float(a), MGRSPrecision=0) for a in np.linspace(v + 0.01, o - 0.01, 24) for b in np.linspace(s + 0.01, n - 0.01, 24)})
+    lng = list(np.linspace(v + 0.01, o - 0.01, 24))
+    # Brickorna närmast öster om en zongräns finns inte alltid i arkivet. Då täcker grannen väster om gränsen dem.
+    lng += [g - 0.01 for g in range(math.ceil(v / 6) * 6, math.ceil(o), 6) if g <= o]
+    return sorted({m.toMGRS(float(b), float(a), MGRSPrecision=0) for a in lng for b in np.linspace(s + 0.01, n - 0.01, 24)})
 
 
 def i_manaden(bricka, ar, manad):

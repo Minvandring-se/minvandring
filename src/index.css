@@ -1026,6 +1026,10 @@ input::-ms-clear {
     0 0 3px var(--skugga),
     0 1px 6px var(--skugga);
 }
+.karta3d-skylt.topp.sokt {
+  font-size: 1.125rem;
+  color: var(--color-accent);
+}
 .karta3d-skylt.sjo,
 .karta3d-skylt.vatten {
   font-weight: 500;
