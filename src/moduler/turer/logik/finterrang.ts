@@ -103,7 +103,7 @@ export function finTerrang(z: number, x: number, y: number, storlek: number, rut
 
   const linjer = kurvor(z)
   // Små lutningar syns mindre ju närmare man är, så de överdrivs mer.
-  const overdrift = 1.7 * 1.25 ** (z - HOJDZOOM)
+  const overdrift = 1.7 * 1.25 ** (z - 11)
   const S = Math.SQRT1_2
   const ut = new Uint8ClampedArray(storlek * storlek)
   for (let j = 0; j < storlek; j++) {

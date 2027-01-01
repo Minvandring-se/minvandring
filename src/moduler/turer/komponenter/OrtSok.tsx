@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { SokFalt } from '@/components/ui/sokfalt'
 import { Ikon } from '@/components/ikoner/Ikon'
-import { hamtaLeder } from '@/moduler/turer/hookar/hamtaKartlager'
+import { hamtaLeder, hamtaLedstallen } from '@/moduler/turer/hookar/hamtaKartlager'
 import { sokPlatser, type Plats } from '@/moduler/turer/hookar/sokPlats'
 import { varLeden, sokLeder, type Ledpost } from '@/moduler/turer/logik/kartlager'
+import { kmText } from '@/moduler/turer/logik/etapper'
+import { platsnamn } from '@/moduler/turer/logik/nytur'
+import { sokFranStalle, sokStrackor, type Ledstracka } from '@/moduler/turer/logik/strackor'
 import { MINSTA_FORSLAG, tolkaFraga } from '@/moduler/turer/logik/platssok'
 
 /** Hur länge appen väntar efter sista tangenttrycket innan den frågar, så att Photon inte får en fråga per bokstav. */
@@ -17,12 +20,14 @@ const forslagsrad =
 /**
  * Sök en led, en ort eller en plats och välj bland förslagen medan man skriver, med landet eller länet till höger.
  * Lederna söks i appens egen lista och visas direkt och först. Orterna kommer från Photon. Förslagen ligger ovanpå det
- * som står under fältet, så att sidan inte hoppar, och stängs med Esc eller ett tryck utanför.
+ * som står under fältet, så att sidan inte hoppar, och stängs med Esc eller ett tryck utanför. Skriver man två stugor på
+ * samma led, "Saltoluokta till Kvikkjokk", går det att välja biten mellan dem.
  */
-export function OrtSok({ onValj, onValjLed, doldEtikett = false, placeholder = doldEtikett ? 'Sök led, stuga eller ort' : 'Till exempel Kungsleden' }: { doldEtikett?: boolean; placeholder?: string; onValj: (plats: Plats) => void; onValjLed: (led: Ledpost) => void }) {
+export function OrtSok({ onValj, onValjLed, onValjStracka, doldEtikett = false, placeholder = doldEtikett ? 'Sök led, stuga eller ort' : 'Till exempel Kungsleden' }: { doldEtikett?: boolean; placeholder?: string; onValj: (plats: Plats) => void; onValjLed: (led: Ledpost) => void; /** En del av en led, mellan två ställen. Utan den söks bara hela leder. */ onValjStracka?: (led: Ledpost, stracka: Ledstracka) => void }) {
   const [text, setText] = useState('')
   const [lage, setLage] = useState<Lage>({ lage: 'tom' })
   const [leder, setLeder] = useState<Ledpost[]>([])
+  const [strackor, setStrackor] = useState<{ post: Ledpost; stracka: Ledstracka }[]>([])
   const [oppen, setOppen] = useState(false)
   const ram = useRef<HTMLDivElement>(null)
   const senast = useRef('')
@@ -57,6 +62,20 @@ export function OrtSok({ onValj, onValjLed, doldEtikett = false, placeholder = d
     setLage(platser ? { lage: 'klar', platser } : { lage: 'fel' })
   }
 
+  /** Biten mellan två stugor, eller lederna som går förbi den enda man har skrivit. Går ställena inte att hämta söks bara resten. */
+  async function sokLangsLederna(t: string) {
+    const [alla, stallen] = await Promise.all([hamtaLeder(), hamtaLedstallen()]).catch(() => [[], { leder: {} }] as const)
+    if (senast.current !== t) return
+    const poster = new Map(alla.map((l) => [l.namn, l]))
+    const mellan = sokStrackor(stallen, t)
+    setStrackor(
+      (mellan.length > 0 ? mellan : sokFranStalle(stallen, t)).flatMap((stracka) => {
+        const post = poster.get(stracka.led)
+        return post ? [{ post, stracka }] : []
+      }),
+    )
+  }
+
   function andra(t: string) {
     setText(t)
     setOppen(true)
@@ -66,6 +85,7 @@ export function OrtSok({ onValj, onValjLed, doldEtikett = false, placeholder = d
       (alla) => senast.current === t && setLeder(sokLeder(alla, t)),
       () => setLeder([]),
     )
+    if (onValjStracka) void sokLangsLederna(t)
     clearTimeout(timer.current)
     pagaende.current?.abort()
     const fraga = tolkaFraga(t)
@@ -85,13 +105,14 @@ export function OrtSok({ onValj, onValjLed, doldEtikett = false, placeholder = d
     setText(namn)
     setOppen(false)
     setLeder([])
+    setStrackor([])
     clearTimeout(timer.current)
     pagaende.current?.abort()
     setLage({ lage: 'tom' })
   }
 
   const platser = lage.lage === 'klar' ? lage.platser : []
-  const antal = leder.length + platser.length
+  const antal = leder.length + strackor.length + platser.length
   const visas = oppen && (antal > 0 || lage.lage !== 'tom')
 
   function tangent(e: KeyboardEvent) {
@@ -143,6 +164,30 @@ export function OrtSok({ onValj, onValjLed, doldEtikett = false, placeholder = d
                     </button>
                   </li>
                 ))}
+                {strackor.map(({ post, stracka }) => {
+                  const namn = platsnamn({ namn: post.namn, fran: stracka.fran, till: stracka.till ?? undefined })
+                  return (
+                    <li key={`${post.namn}-${stracka.fran}-${stracka.till}`}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onValjStracka?.(post, stracka)
+                          valj(namn)
+                        }}
+                        className={forslagsrad}
+                      >
+                        <span className="flex min-w-0 items-center gap-2 font-medium">
+                          <Ikon namn="ledkryss" storlek={20} className="text-primary" />
+                          <span className="min-w-0 break-words">{namn}</span>
+                        </span>
+                        <span className="shrink-0 text-right text-sm text-muted-foreground">
+                          {stracka.till ? post.namn : 'Del av leden'}
+                          {stracka.km !== null && <span className="block tabular-nums">{kmText(Math.round(stracka.km))}</span>}
+                        </span>
+                      </button>
+                    </li>
+                  )
+                })}
                 {platser.map((p) => (
                   <li key={`${p.punkt[0]},${p.punkt[1]}`}>
                     <button

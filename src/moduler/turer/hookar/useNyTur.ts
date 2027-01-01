@@ -1,11 +1,13 @@
 import { useLocation, useSearchParams } from 'react-router'
 import type { Turplats } from '@/moduler/turer/logik/nytur'
+import { ledadress, tolkaLedadress } from '@/moduler/turer/logik/strackor'
 import { useDetaljParam, type Detaljlage } from '@/hooks/useDetaljParam'
 
 function platsFranAdress(p: URLSearchParams): Turplats | null {
   const sort = p.get('led') ? 'led' : 'plats'
-  const namn = p.get(sort)?.trim().slice(0, 80)
-  return namn ? { sort, namn, var: p.get('var')?.slice(0, 80) ?? '' } : null
+  const varde = p.get(sort)?.trim().slice(0, 250) ?? ''
+  const { led: namn, fran, till } = sort === 'led' ? tolkaLedadress(varde) : { led: varde.slice(0, 80), fran: null, till: null }
+  return namn ? { sort, namn, var: p.get('var')?.slice(0, 80) ?? '', ...(fran && { fran }), ...(till && { till }) } : null
 }
 
 /**
@@ -31,7 +33,7 @@ export function useNyTur() {
     /** En länk som öppnar Ny tur med en led eller plats redan vald. */
     lankTill(plats: Turplats) {
       const l = ny.lank('1')
-      return { ...l, to: `${l.to}&${new URLSearchParams({ [plats.sort]: plats.namn, ...(plats.var ? { var: plats.var } : {}) })}` }
+      return { ...l, to: `${l.to}&${new URLSearchParams({ [plats.sort]: ledadress(plats.namn, plats.fran, plats.till), ...(plats.var ? { var: plats.var } : {}) })}` }
     },
     stang() {
       if (lage?.panel) return ny.stang()
