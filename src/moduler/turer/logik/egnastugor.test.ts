@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest'
+import { EGNA_STUGOR, forslagMedEgnaStugor, medEgnaStugor, rutaMedEgnaStugor } from '@/moduler/turer/logik/egnastugor'
+import { rutnyckel, sakerHemsida, type Filplats, type Lagerfil } from '@/moduler/turer/logik/kartlager'
+
+const matskan = EGNA_STUGOR.find((s) => s[3] === 'Matskanstugan')!
+const ruta = rutnyckel([matskan[1] / 1e5, matskan[2] / 1e5])
+
+describe('egna stugor', () => {
+  it('ligger i Sverige, har egna namn och en sida att läsa mer på', () => {
+    for (const [, lng, lat, namn, fakta] of EGNA_STUGOR) {
+      expect(lng, namn).toBeGreaterThan(10.9e5)
+      expect(lng, namn).toBeLessThan(24.2e5)
+      expect(lat, namn).toBeGreaterThan(55.3e5)
+      expect(lat, namn).toBeLessThan(69.1e5)
+      expect(sakerHemsida(fakta?.hemsida), namn).toMatch(/^https:/)
+    }
+    expect(new Set(EGNA_STUGOR.map((s) => s[3])).size).toBe(EGNA_STUGOR.length)
+  })
+
+  it('läggs till i sin ruta och byter ut stugan utan namn på samma ställe', () => {
+    const namnlos: Filplats = ['obemannad', matskan[1] + 20, matskan[2] + 20]
+    const granne: Filplats = ['obemannad', matskan[1] + 30, matskan[2], 'Grannen']
+    const topp: Filplats = ['topp', matskan[1], matskan[2]]
+    const langtBort: Filplats = ['hydda', matskan[1] + 2000, matskan[2]]
+    const ut = medEgnaStugor(ruta, [namnlos, granne, topp, langtBort])
+    expect(ut).toContain(matskan)
+    expect(ut).not.toContain(namnlos)
+    expect(ut).toEqual(expect.arrayContaining([granne, topp, langtBort]))
+  })
+
+  it('rör inte rutor utan egna stugor', () => {
+    const fil: Lagerfil = { leder: [], linjer: [], platser: [] }
+    expect(rutaMedEgnaStugor('0_0', fil)).toBe(fil)
+  })
+
+  it('går att skriva i Från och Till, en gång', () => {
+    const ut = forslagMedEgnaStugor([['Matskanstugan', '', 'stuga', 16.0, 65.11]])
+    expect(ut.filter((p) => p[0] === 'Matskanstugan')).toHaveLength(1)
+    expect(ut.some((p) => p[0] === 'Nattsjöstugan')).toBe(true)
+  })
+})

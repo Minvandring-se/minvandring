@@ -153,6 +153,9 @@ export const LOKAL = 'slingor/'
 export const rutfil = (ruta: string) => (ruta.startsWith(LOKAL) ? `${ruta}.json` : `rutor/${ruta}.json`)
 const MIN_RUNDA_KM = 4
 const MIN_RUNDA_LOKAL_KM = 3.5
+/** I en lokal led som är ännu kortare räcker den här delen av leden, både till en runda och till en bit. */
+const MIN_RUNDA_KORT = 0.8
+const MIN_BIT_KORT = 0.4
 
 /** Så långt får ett stickspår vara för att räknas in i rundan, och så nära dess slut ska platsen ligga, i km. */
 const MAX_STICK_KM = 5
@@ -294,18 +297,19 @@ export function ledvag(filer: readonly { ruta: string; fil: Lagerfil }[], led: s
   laga(graf)
   let hela = 0
   for (const n of graf.values()) for (const w of n.till.values()) hela += w / 2
+  const lokal = filer.every((f) => f.ruta.startsWith(LOKAL))
+  const minstaBit = lokal ? Math.min(MIN_BIT_KM, hela * MIN_BIT_KORT) : MIN_BIT_KM
   const vagar = bitar(graf)
     .map((b) => langstaVag(graf, b))
-    .filter((v) => langdAv(v) >= MIN_BIT_KM)
+    .filter((v) => langdAv(v) >= minstaBit)
   if (vagar.length === 0) return null
   let delar = kedja(vagar)
   const a = delar[0][0]
   const b = delar[delar.length - 1].at(-1)!
-  const lokal = filer.every((f) => f.ruta.startsWith(LOKAL))
-  const minstaRunda = lokal ? Math.max(hela * MIN_RUNDA_LOKAL, MIN_RUNDA_LOKAL_KM) : Math.max(hela * MIN_RUNDA, MIN_RUNDA_KM)
+  const minstaRunda = lokal ? Math.max(hela * MIN_RUNDA_LOKAL, Math.min(MIN_RUNDA_LOKAL_KM, hela * MIN_RUNDA_KORT)) : Math.max(hela * MIN_RUNDA, MIN_RUNDA_KM)
   const alla = filer.flatMap(({ ruta, fil }) => kartplatser(ruta, fil))
   // En lokal led som nästan möter sig själv är en runda, till exempel på var sin sida om en parkering.
-  if (lokal && delar.length === 1 && avstandKm(a, b) <= MAX_LAGNING_KM) {
+  if (lokal && delar.length === 1 && avstandKm(a, b) <= Math.min(MAX_LAGNING_KM, hela / 8)) {
     koppla(graf, a, b)
     const runda = rundan(graf, minstaRunda, alla)
     if (runda) return runda

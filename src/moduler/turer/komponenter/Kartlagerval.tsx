@@ -48,7 +48,7 @@ export function Kartlagerval({ val, onAndra }: { val: ReadonlySet<Lagertyp>; onA
           })}
         </div>
         <p className="text-sm text-muted-foreground">
-          Från OpenStreetMap, där vem som helst kan bidra. Kontrollera det ni är beroende av, som vatten och stugor, innan ni går.
+          Mest från OpenStreetMap, där vem som helst kan bidra. Kontrollera det ni är beroende av, som vatten och stugor, innan ni går.
         </p>
       </div>
     </div>
