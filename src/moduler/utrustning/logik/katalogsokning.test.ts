@@ -95,7 +95,7 @@ describe('sokfilter', () => {
 describe('vardagsorden', () => {
   it('pekar bara på sorter som finns', () => {
     const finns = new Set<string>(KATEGORIER.flatMap((k) => k.under.map((u) => u.nyckel)))
-    for (const ord of ['gasol', 'gasbrännare', 'gaskök', 'spritkök', 'stormkök', 'campingkök', 'kastrull', 'sked', 'regnjacka', 'regnbyxor', 'regnställ', 'vindjacka', 'dunjacka', 'vinterjacka', 'fleecejacka', 'vandringsbyxor', 'vandringskängor', 'vattenfilter', 'vattenflaska', 'vattenblåsa', 'liggmatta', 'gåstavar', 'mygghatt', 'inreach']) {
+    for (const ord of ['gasol', 'gasbrännare', 'gaskök', 'spritkök', 'stormkök', 'campingkök', 'kastrull', 'sked', 'regnjacka', 'regnbyxor', 'regnställ', 'vindjacka', 'dunjacka', 'vinterjacka', 'fleecejacka', 'vandringsbyxor', 'vandringskängor', 'vattenfilter', 'vattenflaska', 'vattenblåsa', 'liggmatta', 'gåstavar', 'mygghatt', 'inreach', 'nödsändare', 'PLB', 'satellitsändare']) {
       const sort = sokvillkor(ord)[0].find((v) => v.typ === 'sort')
       expect(sort?.sorter.every((s) => finns.has(s)), ord).toBe(true)
     }
@@ -140,9 +140,14 @@ describe('sökningar mot katalogens rader', () => {
     expect(sok('trangia gasbrännare').map((r) => r.modell)).toEqual(['Gas burner Storm', 'Multifuel burner X2'])
   })
 
+  it('hittar nödsändarna på vardagsorden', () => {
+    for (const text of ['nödsändare', 'PLB', 'inreach', 'satellit']) expect(sorter(sok(text)), text).toEqual(['kommunikation'])
+    expect(marken(sok('nödsändare'))).toEqual(['ACR', 'Garmin', 'Ocean Signal', 'SPOT', 'ZOLEO'])
+  })
+
   // Det här ger inga träffar förrän katalogen får produkterna. Då visar sidan förslag och Skapa egen produkt.
   it('ger inget påhittat för det som katalogen saknar', () => {
-    for (const text of ['inreach', 'kniv', 'mygghatt']) expect(sok(text), text).toEqual([])
+    for (const text of ['kniv', 'mygghatt']) expect(sok(text), text).toEqual([])
   })
 
   it('tappar aldrig en träff där varje ord står i namnet', () => {
