@@ -61,6 +61,10 @@ const PAR: [text: string, yta: string, krav: number][] = [
   ['accent-strong', 'primary-soft', 4.5],
   // Initialen i deltagarens färg, och färgen som syns mot ytan.
   ['person-foreground', 'person-a', 4.5],
+  // Numren på förslagen i 3D.
+  ['background', 'forslag-a', 4.5],
+  ['background', 'forslag-b', 4.5],
+  ['background', 'forslag-c', 4.5],
   ['person-a', 'card', 3],
   ['person-foreground', 'person-b', 4.5],
   ['person-b', 'card', 3],

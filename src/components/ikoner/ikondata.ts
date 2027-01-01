@@ -6,6 +6,172 @@ export type Ikonelement = readonly [tagg: "mask" | "rect" | "path" | "circle" | 
 export const MASK = 'MASK'
 
 export const IKONER = {
+  "bat": [
+    [
+      "mask",
+      {
+        "id": "MASK",
+        "maskUnits": "userSpaceOnUse",
+        "x": "0",
+        "y": "0",
+        "width": "24",
+        "height": "24"
+      },
+      [
+        [
+          "rect",
+          {
+            "width": "24",
+            "height": "24",
+            "fill": "white"
+          },
+          []
+        ],
+        [
+          "path",
+          {
+            "d": "M5.4 15.2H17.6",
+            "stroke": "black",
+            "strokeWidth": "1.2",
+            "strokeLinecap": "round"
+          },
+          []
+        ],
+        [
+          "path",
+          {
+            "d": "M10.2 8.9H13.6V11H9.6Z",
+            "fill": "black"
+          },
+          []
+        ]
+      ]
+    ],
+    [
+      "g",
+      {
+        "mask": "url(#MASK)"
+      },
+      [
+        [
+          "path",
+          {
+            "d": "M8.3 12.4L9.2 7.2H14.6L17.3 12.4Z",
+            "fill": "currentColor"
+          },
+          []
+        ],
+        [
+          "path",
+          {
+            "d": "M2 12.6H22C21.3 15.6 20 17.4 18.2 18.6H6.1C4 17.5 2.6 15.6 2 12.6Z",
+            "fill": "currentColor"
+          },
+          []
+        ],
+        [
+          "path",
+          {
+            "d": "M11.6 7V3.6",
+            "stroke": "currentColor",
+            "strokeWidth": "1.6",
+            "strokeLinecap": "round"
+          },
+          []
+        ],
+        [
+          "path",
+          {
+            "d": "M2.6 21.2C4.4 20 6.2 20 8 21.2S11.6 22.4 13.4 21.2 17 20 18.8 21.2 20.6 22 21.4 21.6",
+            "stroke": "currentColor",
+            "strokeWidth": "1.6",
+            "strokeLinecap": "round"
+          },
+          []
+        ]
+      ]
+    ]
+  ],
+  "bro": [
+    [
+      "mask",
+      {
+        "id": "MASK",
+        "maskUnits": "userSpaceOnUse",
+        "x": "0",
+        "y": "0",
+        "width": "24",
+        "height": "24"
+      },
+      [
+        [
+          "rect",
+          {
+            "width": "24",
+            "height": "24",
+            "fill": "white"
+          },
+          []
+        ],
+        [
+          "path",
+          {
+            "d": "M4.6 14.1C8.6 10.9 15.4 10.9 19.4 14.1",
+            "stroke": "black",
+            "strokeWidth": "1.1",
+            "strokeLinecap": "round"
+          },
+          []
+        ]
+      ]
+    ],
+    [
+      "g",
+      {
+        "mask": "url(#MASK)"
+      },
+      [
+        [
+          "path",
+          {
+            "d": "M2 12.6C7.4 7.9 16.6 7.9 22 12.6V17.4H18.9C17.2 14.6 14.8 13.4 12 13.4S6.8 14.6 5.1 17.4H2Z",
+            "fill": "currentColor"
+          },
+          []
+        ],
+        [
+          "path",
+          {
+            "d": "M2.9 12.5V7.6M7.4 10V5.1M12 9.2V4.2M16.6 10V5.1M21.1 12.5V7.6",
+            "stroke": "currentColor",
+            "strokeWidth": "1.7",
+            "strokeLinecap": "round"
+          },
+          []
+        ],
+        [
+          "path",
+          {
+            "d": "M2.9 7.8C8 3.1 16 3.1 21.1 7.8",
+            "stroke": "currentColor",
+            "strokeWidth": "1.5",
+            "strokeLinecap": "round"
+          },
+          []
+        ],
+        [
+          "path",
+          {
+            "d": "M2.6 20.6C4.4 19.4 6.2 19.4 8 20.6S11.6 21.8 13.4 20.6 17 19.4 18.8 20.6 20.6 21.4 21.4 21",
+            "stroke": "currentColor",
+            "strokeWidth": "1.7",
+            "strokeLinecap": "round"
+          },
+          []
+        ]
+      ]
+    ]
+  ],
   "droppe": [
     [
       "mask",
@@ -4076,6 +4242,8 @@ export const IKONER = {
 
 /** Omgången varje ikon kom i: 1 meny, 2 tur, 3 mat, 4 utrustning, 5 natur och folk, 0 extra (sovsäck, hygien och platserna på kartan). */
 export const IKONOMGANG = {
+  "bat": 0,
+  "bro": 0,
   "droppe": 0,
   "hygien": 0,
   "rastplats": 0,
