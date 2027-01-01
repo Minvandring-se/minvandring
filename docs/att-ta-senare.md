@@ -290,17 +290,10 @@ Efter `20261206120000_kostbehov_laktos_och_turdagar.sql` står gluten och laktos
 
 Förslag: en migrering som tar bort checken och de två kolumnerna, när appen har varit ute en tid.
 
-## Spara som packlista: det man har valt bort
-
-Har man tryckt Behövs inte för mig på en rad och sedan sparar turens packlista som en egen (`spara_packmall`) följer raden med utan egen modell. Använder man listan igen står det Välj din på den raden.
-
-Förslag: hoppa över rader där ens egen `packstatus.behovs_inte` är sann, nästa gång funktionen ändå skrivs om.
-
-
 ## Kartan i 3D på Etapper
 
-Byggd för Padjelantaleden och Jämtlandstriangeln (beslut 1 januari 2027, Oscar). Den visar turen, och där går det att lägga in en stuga till och byta en där turen stannar. Allt annat ändras på den vanliga kartan. Hur den fungerar och hur ett nytt område görs står i `docs/kartlager.md` under Visa i 3D.
+Byggd för Padjelantaleden, Jämtlandstriangeln och Kungsleden mellan Abisko och Nikkaluokta (beslut 1 januari 2027, Oscar). Den visar turen, och där går det att lägga in en stuga till och byta en där turen stannar. Allt annat ändras på den vanliga kartan. Hur den fungerar och hur ett nytt område görs står i `docs/kartlager.md` under Visa i 3D.
 
 Kan komma senare:
-- Fler leder. Kungsleden mellan Abisko och Nikkaluokta är närmast till hands. Varje område är en rad i skriptet och i `OMRADEN_3D`.
-- Hela Sverige i 3D, i etapper: fjällen först. Kräver en karta som hämtar rutor medan man rör sig, satellitbilder utan moln för hela landet, kanske 150 MB filer (uppskattat från Padjelanta) och någonstans att lägga dem utanför koden.
+- Fler områden. Varje område är en rad i skriptet, och resten av fjällen tas efter lanseringen.
+- Hela Sverige i 3D, i etapper: fjällen först. Rutnätet finns redan. Kräver satellitbilder utan moln för hela landet, kanske 150 MB filer (uppskattat från Padjelanta) och någonstans att lägga dem utanför koden.

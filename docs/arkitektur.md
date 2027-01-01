@@ -136,9 +136,10 @@ npm run dev
 npm test          # alla tester, också RLS-testerna mot Postgres i minnet
 npm run lint
 npm run build     # typkontroll och bygge
+npm run prov3d    # klickar runt i kartan i 3D, när den har ändrats (prov/3d)
 ```
 
-Kör alla tre innan du säger att något är klart.
+Kör de tre första innan du säger att något är klart.
 
 ### Fylla på katalogen
 

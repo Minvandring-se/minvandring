@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Dagslinje, Punkt } from '@/moduler/turer/logik/karta'
-import { dagFran, lagetext, OMRADEN_3D, omradeForTuren, packaUppTerrang, passerar3D, passerarPaDagen, sokStugor, stallen3D, stalletext, type Stalle3D } from '@/moduler/turer/logik/kart3d'
+import { dagFran, lagetext, passerar3D, passerarPaDagen, slaIhopNamn, sokStugor, stallen3D, stalletext, type Stalle3D } from '@/moduler/turer/logik/kart3d'
 import type { Kartplats } from '@/moduler/turer/logik/kartlager'
 import type { Platsnamn } from '@/moduler/turer/logik/platsnamn'
 import type { Etapp } from '@/lib/typer'
@@ -14,26 +14,12 @@ const KVIKKJOKK: Punkt = [17.7196, 66.9537]
 const NJUNJES: Punkt = [17.4114, 66.9603]
 const TARREKAISE: Punkt = [17.2916, 66.9903]
 const stuga = (ort: string, punkt: Punkt): Platsnamn => ({ ort, namn: ort, typ: 'stuga', punkt })
-const [PADJELANTA] = OMRADEN_3D
-
-describe('omradeForTuren', () => {
-  it('hittar området som rymmer alla dagar, också när man har bytt till Vaimok', () => {
-    expect(omradeForTuren([dag(1, [KVIKKJOKK, NJUNJES]), dag(2, [NJUNJES, [16.8845, 67.047]])])?.nyckel).toBe('padjelanta')
-    expect(omradeForTuren([dag(1, [[12.3621, 63.1693], [12.2736, 63.0426]])])?.nyckel).toBe('jamtland')
-  })
-
-  it('är null när en dag går utanför, när leden ligger någon annanstans och utan vandring', () => {
-    expect(omradeForTuren([dag(1, [KVIKKJOKK, NJUNJES]), dag(2, [KVIKKJOKK, [17.21, 66.48]])])).toBeNull()
-    expect(omradeForTuren([dag(1, [[18.78, 68.35], [18.6, 68.2]])])).toBeNull()
-    expect(omradeForTuren([dag(1, [NJUNJES, NJUNJES], {}, true)])).toBeNull()
-    expect(omradeForTuren([])).toBeNull()
-  })
-})
+const RAM: [number, number, number, number] = [16.25, 66.84, 17.995, 67.76]
 
 describe('stallen3D', () => {
   const linjer = [dag(1, [KVIKKJOKK, NJUNJES], { fran: 'Kvikkjokk', till: 'Njunjes', boende: 'talt' }), dag(2, [NJUNJES, TARREKAISE], { fran: 'Njunjes', till: 'Tarrekaise', boende: 'ingen' })]
   const stugor = [stuga('Kvikkjokk', KVIKKJOKK), stuga('Njunjes', NJUNJES), stuga('Pårte', [17.9432, 67.0425]), stuga('Abisko', [18.78, 68.35])]
-  const ut = stallen3D(linjer, stugor, PADJELANTA.ram)
+  const ut = stallen3D(linjer, stugor, RAM)
 
   it('visar tält där man tältar, stuga där det finns en och annars bara namnet', () => {
     expect(ut.slice(0, 3).map((s) => [s.namn, s.sort, s.dagar])).toEqual([
@@ -50,7 +36,7 @@ describe('stallen3D', () => {
 
   it('visar stället en gång när turen slutar där den börjar', () => {
     const runda = [dag(1, [KVIKKJOKK, NJUNJES], { fran: 'Kvikkjokk', till: 'Njunjes' }), dag(2, [NJUNJES, KVIKKJOKK], { fran: 'Njunjes', till: 'Kvikkjokk' })]
-    expect(stallen3D(runda, [], PADJELANTA.ram).map((s) => [s.namn, s.dagar])).toEqual([
+    expect(stallen3D(runda, [], RAM).map((s) => [s.namn, s.dagar])).toEqual([
       ['Njunjes', [1, 2]],
       ['Kvikkjokk', [1, 2]],
     ])
@@ -59,7 +45,7 @@ describe('stallen3D', () => {
 
 describe('passerar3D', () => {
   const linjer = [dag(1, [KVIKKJOKK, NJUNJES], { fran: 'Kvikkjokk', till: 'Njunjes' }), dag(2, [NJUNJES, TARREKAISE], { fran: 'Njunjes', till: 'Tarrekaise' })]
-  const stallen = stallen3D(linjer, [], PADJELANTA.ram)
+  const stallen = stallen3D(linjer, [], RAM)
   const mitt: Punkt = [(KVIKKJOKK[0] + NJUNJES[0]) / 2, (KVIKKJOKK[1] + NJUNJES[1]) / 2]
   const plats = (sort: Kartplats['sort'], punkt: Punkt): Kartplats => ({ id: sort, sort, punkt, namn: null, fakta: {} })
   const ut = passerar3D(
@@ -94,9 +80,12 @@ describe('passerar3D', () => {
   })
 })
 
-describe('packaUppTerrang', () => {
-  it('säger nej till en fil med fel storlek', () => {
-    expect(() => packaUppTerrang(new Uint8Array(10), 2, 2)).toThrow()
+describe('slaIhopNamn', () => {
+  it('tar det som ligger i området ur alla filer, och samma båt en gång', () => {
+    const bat: [string, Punkt[]] = ['Ritsem', [[17.4, 67.7], [17.5, 67.6]]]
+    const fil = (lng: number) => ({ toppar: [['Topp', lng, 67.1, 1500]] as [string, number, number, number][], sjoar: [], broar: [[lng, 67.2]] as Punkt[], batar: [bat] })
+    const ut = slaIhopNamn([fil(17), fil(17.9), fil(19)], RAM)
+    expect([ut.toppar.length, ut.broar.length, ut.batar]).toEqual([2, 2, [bat]])
   })
 })
 

@@ -289,7 +289,7 @@ Första svaret, från Andreas 22 december 2026: skillnaden mellan Planera och Pa
 - [ ] **6.1** Dela upp `Forrad.tsx` (1 296 rader) utan att ändra hur sidan fungerar. Egen PR.
 - [x] **6.2** Ändra öppnas i en panel. `SakPanel` finns redan.
 - [x] **6.3** Renare lista med markeringsläge. Hopfällda kategorier minns sitt läge. Knappen Lägg till i packlista är borttagen: Markera startar markeringen.
-- [ ] **6.4** Registrering: träffarna ovanför tangentbordet, egen sak som sista rad och Ångra på raden.
+- [x] **6.4** Registrering: träffarna ovanför tangentbordet, egen sak som sista rad och Ångra på raden. Gjord före 6.1, eftersom den nästan bara rör `ProduktSok.tsx`.
 - [ ] **6.5** På dator öppnas saken bredvid listan.
 
 **Prioritet, insats, risk:** P2, L, låg till medel. 6.4 är P1. **Beroenden:** 6.1 före resten.

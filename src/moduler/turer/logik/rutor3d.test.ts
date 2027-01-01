@@ -1,0 +1,81 @@
+import { describe, expect, it } from 'vitest'
+import type { Etapp } from '@/lib/typer'
+import type { Dagslinje, Punkt } from '@/moduler/turer/logik/karta'
+import { bildfiler, fonster, hojdfiler, mattKm, namnfiler, omradeForTuren, rutorI, type Rutlista } from '@/moduler/turer/logik/rutor3d'
+
+const dag = (nr: number, linje: Punkt[], vila = false): Dagslinje => ({ dag: { dag: nr, efterTuren: false, etapp: {} as Etapp } as Dagslinje['dag'], linje, ...(vila && { vila: true as const }) })
+const KVIKKJOKK: Punkt = [17.7196, 66.9537]
+const AKKA: Punkt = [17.55, 67.58]
+const ABISKO: Punkt = [18.7809, 68.3583]
+const NIKKALUOKTA: Punkt = [19.0132, 67.8506]
+
+/** Påhittade skarpa rutor för allt i en ram. */
+const lista = (ram: [number, number, number, number]): Rutlista => ({ 0: Object.fromEntries(rutorI(0, ram).map(([k, r]) => [`${k}_${r}`, 'x'])) })
+
+describe('omradeForTuren', () => {
+  it('täcker lederna och ritade turer i samma fjäll, med fjäll runt om', () => {
+    for (const linje of [[KVIKKJOKK, AKKA], [[12.3621, 63.1693], [12.2736, 63.0426]], [ABISKO, NIKKALUOKTA], [[17.1, 67.2], [17.3, 67.3]]] as Punkt[][]) {
+      const omrade = omradeForTuren([dag(1, linje)])!
+      expect(omrade.niva).toBe(0)
+      for (const [lng, lat] of linje) {
+        expect(lng - omrade.ram[0]).toBeGreaterThan(0.1)
+        expect(omrade.ram[3] - lat).toBeGreaterThan(0.05)
+      }
+      // 60 km, eller fram till där de skarpa rutorna tar slut.
+      expect(mattKm(omrade, omrade).bredd).toBeGreaterThan(40)
+    }
+  })
+
+  it('är null där det inte finns rutor och utan vandring', () => {
+    expect(omradeForTuren([dag(1, [KVIKKJOKK, AKKA]), dag(2, [KVIKKJOKK, [17.21, 66.48]])])).toBeNull()
+    expect(omradeForTuren([dag(1, [[13.1, 61.9], [13.2, 62]])])).toBeNull()
+    expect(omradeForTuren([dag(1, [AKKA, AKKA], true)])).toBeNull()
+    expect(omradeForTuren([])).toBeNull()
+  })
+
+  it('väljer en grövre skärpa för en lång tur', () => {
+    const allt = lista([14, 64, 21, 70])
+    expect(omradeForTuren([dag(1, [ABISKO, KVIKKJOKK])], allt)!.niva).toBe(1)
+    const kungsleden = omradeForTuren([dag(1, [ABISKO, [15.1, 65.8]])], allt)!
+    expect(kungsleden.niva).toBe(2)
+    expect(kungsleden.bredd * kungsleden.hojd).toBeLessThan(2_600_000)
+  })
+
+  it('drar in kanten när en ruta saknas där, men aldrig över turen', () => {
+    const omrade = omradeForTuren([dag(1, [[17.2, 67.2], [17.4, 67.3]])], lista([16.5, 67, 18, 67.5]))!
+    expect(omrade.ram[1]).toBeCloseTo(67, 3)
+    expect(omrade.ram[3]).toBeCloseTo(67.5, 3)
+    expect(omradeForTuren([dag(1, [[17.2, 66.99], [17.4, 67.3]])], lista([16.5, 67, 18, 67.5]))).toBeNull()
+  })
+
+  it('klarar en led på snedden, fast rutorna i hörnen saknas', () => {
+    const rutor = { 0: { ...lista([16, 66.75, 18, 68])[0], ...lista([17.5, 67.5, 19.5, 68.75])[0] } }
+    const omrade = omradeForTuren([dag(1, [KVIKKJOKK, AKKA, [18.1, 67.8], ABISKO])], rutor)!
+    expect(omrade.ram[0]).toBeLessThan(AKKA[0])
+    expect(omrade.ram[2]).toBeGreaterThan(ABISKO[0])
+    expect(hojdfiler(fonster(0, omrade.ram), rutor).length).toBeLessThan(rutorI(0, omrade.ram).length)
+  })
+})
+
+describe('filerna', () => {
+  const f = fonster(0, [17.1, 67.1, 17.9, 67.4])
+  const finnsHar: Rutlista = { 0: { '34_268': 'a', '35_268': 'b', '34_269': 'c', '35_269': 'd' }, 1: { '17_134': 'e' }, namn: { '8_67': 'n' } }
+
+  it('lägger rutorna kant i kant', () => {
+    const filer = hojdfiler(f, finnsHar)
+    expect(filer.map((r) => r.adress)).toContain('/3d/0/34_268.bin?v=a')
+    const [a, b] = [filer.find((r) => r.adress.includes('34_268'))!, filer.find((r) => r.adress.includes('35_269'))!]
+    expect([b.x - a.x, a.y - b.y]).toEqual([384, 448])
+    expect(Math.min(...filer.map((r) => r.x))).toBeLessThanOrEqual(0)
+    expect(Math.max(...filer.map((r) => r.y + r.hojd))).toBeGreaterThanOrEqual(f.hojd)
+  })
+
+  it('tar bilden från nästa nivå på små skärmar, på samma plats', () => {
+    const [liten, stor] = [bildfiler(f, false, finnsHar), bildfiler(f, true, finnsHar)]
+    expect([liten.skala, stor.skala]).toEqual([1, 2])
+    expect(liten.filer[0]).toMatchObject({ adress: '/3d/1/17_134.webp?v=e', bredd: 768, hojd: 896 })
+    const vast = stor.filer.find((r) => r.adress.includes('34_268'))!
+    expect(vast.x).toBe(liten.filer[0].x * 2)
+    expect(namnfiler(f, finnsHar)).toEqual(['/3d/namn/8_67.json?v=n'])
+  })
+})

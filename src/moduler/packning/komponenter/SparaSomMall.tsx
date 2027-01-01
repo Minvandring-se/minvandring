@@ -42,8 +42,8 @@ export function SparaSomMall({ turId, forslag, onStang }: { turId: string; forsl
       ) : (
         <form onSubmit={spara} className="space-y-4" noValidate>
           <p className="text-muted-foreground">
-            Packlistan tar med det du bär själv, det gemensamma och det alla ska ha, med din egen modell. Det de andra bär själva följer inte med.
-            Bara du ser dina packlistor.
+            Packlistan tar med det du bär själv, det gemensamma och det alla ska ha, med din egen modell. Det de andra bär själva
+            och det du har markerat Behövs inte för mig följer inte med. Bara du ser dina packlistor.
           </p>
           <div className="space-y-1.5">
             <label htmlFor={`${id}-namn`} className="text-sm font-medium">

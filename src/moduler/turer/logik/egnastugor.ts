@@ -8,7 +8,6 @@ import { ortnamn, RASTSTUGA } from '@/moduler/turer/logik/ledplan'
 import type { Platspost } from '@/moduler/turer/logik/platsnamn'
 
 export const EGNA_STUGOR: readonly Filplats[] = [
-  ['stuga', 1878363, 6835839, 'STF Abisko Turiststation', { agare: 'Svenska Turistföreningen', baddar: '377', avgift: 'ja', hemsida: 'https://www.svenskaturistforeningen.se/boende/stf-abisko-turiststation/' }],
   ['stuga', 1901331, 6785080, 'Nikkaluokta', { avgift: 'ja', hemsida: 'https://nikkaluokta.com/boende' }],
   ['stuga', 1746918, 6772250, 'STF Ritsem', { agare: 'Svenska Turistföreningen', baddar: '26–50', avgift: 'ja', hemsida: 'https://www.svenskaturistforeningen.se/boende/stf-ritsem/' }],
   ['stuga', 1583654, 6665614, 'Lomtjärn', { baddar: '4', avgift: 'ja', hemsida: 'https://www.naturkartan.se/sv/norrbottens-lan/raststuga-lomtjarn' }],
@@ -121,8 +120,20 @@ export function medEgnaStugor(ruta: string, platser: readonly Filplats[]): Filpl
   return [...platser.filter((p) => !bort.has(p)), ...egna]
 }
 
+/** Stugor som kartdatan kallar något annat än det de heter: det korta namnet och det långa, och fakta när kartdatans är gamla. */
+const BATTRE_NAMN: Record<string, [kort: string, langt: string, fakta?: Filplats[4]]> = {
+  'Kebnekaise Restaurant': ['Kebnekaise', 'Kebnekaise Fjällstation'],
+  Vistasstuga: ['Vistas', 'Vistas Fjällstuga'],
+  Abiskojåkka: ['Abisko Turiststation', ''],
+  'Abiskojåkka Fjällstuga': ['Abisko Turiststation', 'STF Abisko Turiststation', { agare: 'Svenska Turistföreningen', baddar: '377', avgift: 'ja', hemsida: 'https://www.svenskaturistforeningen.se/boende/stf-abisko-turiststation/' }],
+  'Kaskavagge shelter': ['Kaskavagge', 'Kaskavagge vindskydd'],
+}
+
+/** Platserna i en ruta med våra stugor och de rätta namnen. */
 export function rutaMedEgnaStugor(ruta: string, fil: Lagerfil): Lagerfil {
-  return perRuta.has(ruta) ? { ...fil, platser: medEgnaStugor(ruta, fil.platser) } : fil
+  const fel = fil.platser.some((p) => p[3] && Object.hasOwn(BATTRE_NAMN, p[3]))
+  if (!perRuta.has(ruta) && !fel) return fil
+  return { ...fil, platser: medEgnaStugor(ruta, fil.platser).map((p): Filplats => (p[3] && Object.hasOwn(BATTRE_NAMN, p[3]) ? [p[0], p[1], p[2], BATTRE_NAMN[p[3]][1], BATTRE_NAMN[p[3]][2] ?? p[4]] : p)) }
 }
 
 /** Platserna man får förslag på i Från och Till, med våra stugor. */
@@ -134,7 +145,7 @@ export function forslagMedEgnaStugor(platser: readonly Platspost[]): Platspost[]
     const finns = platser.some((p) => p[0].toLowerCase() === ort.toLowerCase() && avstandKm([p[3], p[4]], [lng, lat]) < SAMMA_PLATS_KM)
     return finns || RASTSTUGA.test(namn) ? [] : [[ort, namn === ort ? '' : namn, 'stuga', lng, lat]]
   })
-  return [...platser, ...egna]
+  return [...platser.map((p): Platspost => (Object.hasOwn(BATTRE_NAMN, p[0]) ? [BATTRE_NAMN[p[0]][0], BATTRE_NAMN[p[0]][1], p[2], p[3], p[4]] : p)), ...egna]
 }
 
 /** Stugorna i platslistan och våra egna, också när det redan finns en ort med samma namn, som Ritsem. */

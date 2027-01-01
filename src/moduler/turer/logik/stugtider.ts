@@ -1,5 +1,6 @@
 // När STF:s stugor och fjällstationer är öppna, så att appen säger till om en natt hamnar när det är stängt. Skrivna för
-// hand från STF:s sida om varje stuga, kontrollerade 2026-12-30, Vaimok, Pieskehaure, Helags, Fältjägaren, Stensdalen,
+// hand från STF:s sida om varje stuga, kontrollerade 2026-12-30, Tjäktja, Kebnekaise,
+// Tarfala, Vistas, Nallo, Unna Allakas, Kårsavagge, Hukejaure, Vaimok, Pieskehaure, Helags, Fältjägaren, Stensdalen,
 // Vålåstugan, Akka, Vaisaluokta, Ritsem och Pårte 2027-01-01. Bara år som står här ger en varning, och en stuga som
 // saknas ger aldrig någon. Fyll på med nya år när STF har publicerat dem, aldrig med en gissning.
 import { arVila, kanBokas, type Etappdag } from '@/moduler/turer/logik/etapper'
@@ -16,6 +17,7 @@ interface Stugtid {
 const STF = 'https://www.swedishtouristassociation.com/'
 const KUNGSLEDEN_NORRA: Stugtid['oppet'] = [['2027-02-19', '2027-04-18'], ['2027-06-18', '2027-09-19']]
 const TEUSAJAURE: Stugtid['oppet'] = [['2027-02-26', '2027-04-18'], ['2027-06-24', '2027-09-19']]
+const SIDODALARNA: Stugtid['oppet'] = [['2027-02-26', '2027-04-18'], ['2027-07-02', '2027-09-12']]
 const JAMTLANDS_STUGOR: Stugtid['oppet'] = [['2027-02-19', '2027-04-18'], ['2027-07-01', '2027-09-26']]
 const TARRADALEN: Stugtid['oppet'] = [['2027-02-26', '2027-04-18'], ['2027-06-24', '2027-09-05']]
 
@@ -26,6 +28,15 @@ export const STUGTIDER: readonly Stugtid[] = [
   { stuga: 'Singi', oppet: KUNGSLEDEN_NORRA, adress: `${STF}facilities/stf-singi-mountain-cabin/` },
   { stuga: 'Kaitumjaure', oppet: TEUSAJAURE, adress: `${STF}kaitumjaure` },
   { stuga: 'Teusajaure', oppet: TEUSAJAURE, adress: `${STF}facilities/stf-teusajaure-mountain-cabin` },
+  { stuga: 'Tjäktja', oppet: KUNGSLEDEN_NORRA, adress: 'https://www.svenskaturistforeningen.se/boende/stf-tjaktja-fjallstuga/' },
+  { stuga: 'Kebnekaise', oppet: [['2027-02-26', '2027-04-18'], ['2027-06-18', '2027-09-19']], adress: 'https://www.svenskaturistforeningen.se/boende/stf-kebnekaise-fjallstation/' },
+  { stuga: 'Tarfala', oppet: SIDODALARNA, adress: 'https://www.svenskaturistforeningen.se/boende/stf-tarfala-fjallstuga/' },
+  { stuga: 'Vistas', oppet: SIDODALARNA, adress: 'https://www.svenskaturistforeningen.se/boende/stf-vistas-fjallstuga/' },
+  { stuga: 'Nallo', oppet: SIDODALARNA, adress: 'https://www.svenskaturistforeningen.se/boende/stf-nallo-fjallstuga/' },
+  { stuga: 'Unna Allakas', oppet: SIDODALARNA, adress: 'https://www.svenskaturistforeningen.se/boende/stf-unna-allakas-fjallstuga/' },
+  { stuga: 'Kårsavagge', oppet: [['2027-02-26', '2027-04-18'], ['2027-06-18', '2027-09-12']], adress: 'https://www.svenskaturistforeningen.se/boende/stf-karsavagge-fjallstuga/' },
+  { stuga: 'Låktatjåkko', borjar: 'Låktatjåkk', oppet: [['2027-02-18', '2027-05-09']], adress: 'https://laktatjakko.se/en/' },
+  { stuga: 'Hukejaure', oppet: [['2027-02-26', '2027-04-25'], ['2027-07-02', '2027-09-12']], adress: 'https://www.svenskaturistforeningen.se/boende/stf-hukejaure-fjallstuga/' },
   { stuga: 'Tarrekaise', oppet: TARRADALEN, adress: `${STF}tarrekaise` },
   { stuga: 'Njunjes', oppet: TARRADALEN, adress: `${STF}njunjes` },
   { stuga: 'Såmmarlappa', oppet: TARRADALEN, adress: `${STF}sammarlappa` },

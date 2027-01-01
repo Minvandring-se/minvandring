@@ -387,6 +387,10 @@ export function Forrad() {
               setIRutan((r) => [...r, sakId])
               hamtaOm()
             }}
+            onAngrad={(sakId) => {
+              setIRutan((r) => r.filter((id) => id !== sakId))
+              hamtaOm()
+            }}
             onEgen={(soktext, kategori, underkategori) => {
               setTillagd(null)
               setFlera(iRutan.length > 0 ? iRutan.length : null)

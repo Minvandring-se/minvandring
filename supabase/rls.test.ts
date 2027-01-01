@@ -6518,6 +6518,36 @@ describe('packlistor (mallar)', () => {
     expect((await db.query('select 1 from public.packmallar where user_id = $1', [PIA])).rows).toHaveLength(0)
   })
 
+  it('det jag har markerat Behövs inte för mig följer inte med i min mall, men i andras', async () => {
+    const valj = (behovsInte: boolean) =>
+      som(OLLE, (tx) =>
+        tx.query(
+          `insert into public.packstatus (packrad_id, deltagare_id, tur_id, behovs_inte)
+           select id, $2, $1, $3 from public.packrader where tur_id = $1 and namn = 'Sovsäck'
+           on conflict (packrad_id, deltagare_id) do update set behovs_inte = excluded.behovs_inte`,
+          [tur, olle, behovsInte],
+        ),
+      )
+    const sparade = async (vem: string, namn: string) => {
+      const m = await som(vem, (tx) => tx.query<{ id: string }>('select public.spara_packmall($1, $2) as id', [tur, namn]))
+      const r = await som(vem, (tx) => tx.query<{ namn: string }>('select namn from public.packmallrader where mall_id = $1 order by sortering', [m.rows[0].id]))
+      await som(vem, (tx) => tx.query('delete from public.packmallar where id = $1', [m.rows[0].id]))
+      return r.rows.map((x) => x.namn)
+    }
+    await valj(true)
+    expect(await sparade(OLLE, 'Utan sovsäck')).toEqual(['Tält'])
+    expect(await sparade(MIA, 'Med sovsäck')).toEqual(['Mias ryggsäck', 'Tält', 'Sovsäck'])
+    // Ångrar jag valet följer raden med igen.
+    await valj(false)
+    expect(await sparade(OLLE, 'Med sovsäck')).toEqual(['Tält', 'Sovsäck'])
+    // Valet gäller bara rader som alla ska ha. Är raden gemensam i stället räknas det inte.
+    await valj(true)
+    await som(MIA, (tx) => tx.query(`update public.packrader set alla = false, gemensam = true where tur_id = $1 and namn = 'Sovsäck'`, [tur]))
+    expect(await sparade(OLLE, 'Gemensam')).toEqual(['Tält', 'Sovsäck'])
+    await som(MIA, (tx) => tx.query(`update public.packrader set alla = true, gemensam = false where tur_id = $1 and namn = 'Sovsäck'`, [tur]))
+    await valj(false)
+  })
+
   it('samma namn två gånger och ett tomt namn stoppas', async () => {
     await forvantaFel(som(MIA, (tx) => tx.query(`select public.spara_packmall($1, 'fjällen')`, [tur])))
     await forvantaFel(som(MIA, (tx) => tx.query(`select public.spara_packmall($1, '  ')`, [tur])))

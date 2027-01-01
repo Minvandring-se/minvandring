@@ -1,0 +1,167 @@
+// Klickar runt i Visa i 3D i en riktig webbläsare: npm run prov3d. Körs också på GitHub vid varje ändring.
+// Skärmbilder hamnar i node_modules/.prov3d/bilder när något faller, och alltid med --bilder.
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+import { chromium } from 'playwright-core'
+
+const rot = path.resolve(import.meta.dirname, '../..')
+const [bygget, publikt] = [path.join(rot, 'node_modules/.prov3d'), path.join(rot, 'public')]
+const bilder = path.join(bygget, 'bilder')
+const TYPER = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', svg: 'image/svg+xml' }
+const MOBIL = [390, 844]
+const DATOR = [1280, 800]
+
+// Molnets egen webbläsare när den finns, annars datorns Chrome.
+const egen = '/opt/pw-browsers/chromium'
+const webblasare = await chromium.launch({
+  ...(fs.existsSync(egen) ? { executablePath: egen } : { channel: 'chrome' }),
+  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+})
+
+async function oppna([bredd, hojd], fraga, { trasig } = {}) {
+  const mobil = bredd < 700
+  const kontext = await webblasare.newContext({ viewport: { width: bredd, height: hojd }, screen: { width: bredd, height: hojd }, isMobile: mobil, hasTouch: mobil, serviceWorkers: 'block' })
+  const sida = await kontext.newPage()
+  sida.setDefaultTimeout(20_000)
+  const fel = []
+  const filer = []
+  sida.on('pageerror', (e) => fel.push(e.message))
+  // Filer som saknas räknas nedan, med namn.
+  sida.on('console', (m) => m.type() === 'error' && !/Failed to load/.test(m.text()) && fel.push(m.text().slice(0, 300)))
+  await kontext.route('**/*', (r) => {
+    const fil = decodeURIComponent(new URL(r.request().url()).pathname).slice(1) || 'prov/3d/index.html'
+    if (fil.startsWith('3d/')) filer.push(fil)
+    if (trasig?.(fil)) return r.fulfill({ status: 500, body: '' })
+    const finns = [path.join(bygget, fil), path.join(publikt, fil)].find((f) => fs.existsSync(f))
+    // Höjderna för ritade dagar hämtas från en annan tjänst, och kartan ska klara sig utan dem.
+    if (!finns && !fil.startsWith('hojdrutor/')) fel.push(`saknas: ${fil}`)
+    return finns ? r.fulfill({ body: fs.readFileSync(finns), contentType: TYPER[fil.split('.').pop()] ?? 'application/octet-stream' }) : r.fulfill({ status: 404, body: '' })
+  })
+  await sida.goto(`http://localhost/?${new URLSearchParams(fraga)}`)
+  const karta = sida.locator('dialog')
+  await sida.getByRole('button', { name: 'Visa i 3D' }).first().click()
+  const klar = () => karta.getByRole('group', { name: 'Välj dag' }).waitFor()
+  const knapp = (namn, exakt = false) => karta.getByRole('button', { name: namn, exact: exakt })
+  return {
+    sida, karta, fel, filer, klar, knapp, kontext,
+    async sok(text, stuga) {
+      await knapp('Sök stuga').click()
+      await sida.getByRole('searchbox').fill(text)
+      await knapp(stuga).last().click()
+      await knapp(`Stäng ${stuga}`).waitFor()
+    },
+    tryck: (x, y) => (mobil ? sida.touchscreen.tap(x, y) : sida.mouse.click(x, y)),
+    /** Andelen av kartan som inte har samma färg som grannen. En tom karta ger noll. */
+    async detaljer() {
+      const bild = (await sida.screenshot({ clip: { x: 0, y: 80, width: bredd - 80, height: 220 } })).toString('base64')
+      return sida.evaluate(async (data) => {
+        const b = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob())
+        const d = new OffscreenCanvas(b.width, b.height).getContext('2d')
+        d.drawImage(b, 0, 0)
+        const p = d.getImageData(0, 0, b.width, b.height).data
+        let olika = 0
+        for (let i = 4; i < p.length; i += 4) if (Math.abs(p[i] - p[i - 4]) + Math.abs(p[i + 1] - p[i - 3]) > 6) olika++
+        return olika / (p.length / 4)
+      }, bild)
+    },
+  }
+}
+
+const vanta = (ms) => new Promise((klar) => setTimeout(klar, ms))
+
+async function leden([storlek, led, stuga]) {
+  const s = await oppna(storlek, { led })
+  await s.klar()
+  await vanta(1800)
+  assert.ok((await s.detaljer()) > 0.02, 'kartan är tom')
+  await s.knapp('Dag 2', true).click()
+  await vanta(1500)
+  assert.match(await s.karta.innerText(), /km/)
+  assert.ok(s.filer.some((f) => f.startsWith('3d/vatten/')), 'bäckarna hämtas inte')
+  const toppar = await s.karta.locator('.topp').evaluateAll((alla) => alla.filter((e) => e.style.visibility === 'visible').length)
+  assert.ok(toppar >= 2, `bara ${toppar} toppar har namn`)
+  await s.sok(stuga.slice(0, 5), stuga)
+  await s.knapp(`Stäng ${stuga}`).click()
+  await s.knapp('Följ leden').click()
+  await vanta(900)
+  await s.knapp('Stanna').click()
+  return s
+}
+
+const PROV = {
+  'Padjelantaleden i mobilen': () => leden([MOBIL, 'Padjelantaleden', 'Kisuris']),
+  'Jämtlandstriangeln på datorn': () => leden([DATOR, 'Jämtlandstriangeln', 'Sylarna']),
+  'Abisko till Nikkaluokta i mobilen': () => leden([MOBIL, 'Dag Hammarskjöldsleden', 'Alesjaure']),
+  async 'lägga in en stuga utanför turen'() {
+    const s = await oppna(DATOR, { led: 'Padjelantaleden' })
+    await s.klar()
+    await s.sok('pieske', 'Pieskehaure')
+    await s.karta.getByText('Så kan ni gå hit').waitFor()
+    await s.knapp(/Från .+ till /).first().click()
+    await s.knapp('Lägg in i turen').click()
+    await s.knapp('Ångra').waitFor()
+    return s
+  },
+  async 'Ritsem nås med båt, och ett tryck på tom karta stänger'() {
+    const s = await oppna(MOBIL, { led: 'Padjelantaleden' })
+    await s.klar()
+    await s.sok('rits', 'Ritsem')
+    await s.karta.getByText('Hit åker man båt').waitFor()
+    await vanta(1600)
+    await s.tryck(120, 110)
+    await s.knapp('Stäng Ritsem').waitFor({ state: 'detached' })
+    return s
+  },
+  async 'en egen ritad dag mellan två områden'() {
+    const s = await oppna(MOBIL, { rita: '[[17.9,67.62],[17.98,67.66],[18.05,67.69],[18.15,67.7]]' })
+    await s.klar()
+    await vanta(1500)
+    assert.ok((await s.detaljer()) > 0.02, 'kartan är tom')
+    return s
+  },
+  async 'en lång led på snedden, med grövre rutor där det saknas skarpa'() {
+    const s = await oppna(DATOR, { rita: '[[17.72,66.95],[17.5,67.3],[17.55,67.58],[18.1,67.8],[18.3,68],[18.78,68.35]]' })
+    await s.klar()
+    await vanta(1500)
+    assert.ok((await s.detaljer()) > 0.02, 'kartan är tom')
+    assert.ok(s.filer.some((f) => f.startsWith('3d/1/') && f.endsWith('.bin')), 'den långa leden ska använda nivå 1')
+    return s
+  },
+  async 'en karta som inte går att hämta går att försöka igen'() {
+    let trasig = true
+    const s = await oppna(MOBIL, { led: 'Jämtlandstriangeln' }, { trasig: (fil) => trasig && fil.endsWith('.bin') })
+    const igen = s.knapp(/igen/i)
+    await igen.waitFor()
+    trasig = false
+    await igen.click()
+    await s.klar()
+    return s
+  },
+}
+
+fs.mkdirSync(bilder, { recursive: true })
+let trasiga = 0
+// Två åt gången, så att det går fort utan att webbläsaren blir långsam.
+const ko = Object.entries(PROV)
+async function kor() {
+  for (let prov = ko.shift(); prov; prov = ko.shift()) {
+    const [namn, gor] = prov
+    const start = Date.now()
+    try {
+      const s = await gor()
+      if (process.argv.includes('--bilder')) await s.sida.screenshot({ path: path.join(bilder, `${namn}.png`) })
+      assert.equal(s.fel.join('; '), '')
+      await s.kontext.close()
+      console.log(`✓ ${namn} (${((Date.now() - start) / 1000).toFixed(1)} s, ${s.filer.length} kartfiler)`)
+    } catch (e) {
+      trasiga++
+      console.log(`✗ ${namn}\n  ${e instanceof Error ? e.message.split('\n').slice(0, 6).join('\n  ') : e}`)
+      const sida = webblasare.contexts().flatMap((k) => k.pages()).at(-1)
+      await sida?.screenshot({ path: path.join(bilder, `FEL ${namn}.png`) }).catch(() => {})
+    }
+  }
+}
+await Promise.all([kor(), kor()])
+await webblasare.close()
+process.exit(trasiga ? 1 : 0)
