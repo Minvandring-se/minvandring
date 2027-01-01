@@ -1,7 +1,7 @@
 import { Copy, RefreshCw } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
-import { Hojdkurvor } from '@/components/ui/sokruta'
+import { Hojdkurvor } from '@/components/ui/hojdkurvor'
 import { nyVanlank, skickaVanforfragan } from '@/moduler/vanner/hookar/useVanner'
 import { giltigTillText, kontrolleraVanadress, vanfel, vanlankAdress, type Vanlank } from '@/moduler/vanner/logik/vanner'
 

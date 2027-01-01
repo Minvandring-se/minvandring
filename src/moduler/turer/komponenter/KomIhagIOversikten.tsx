@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { Sektion } from '@/components/ui/sektion'
 import { useLardomar, delaUpp, franText } from '@/moduler/komihag'
+import { arBetyg } from '@/moduler/turer/logik/efterTuren'
 import { turdelAdress } from '@/moduler/turer/logik/turdelar'
 
 const VISAS = 3
@@ -9,7 +10,7 @@ const VISAS = 3
 export function KomIhagIOversikten({ turId, className }: { turId: string; className?: string }) {
   const { lage } = useLardomar()
   if (lage.lage !== 'klar') return null
-  const { tidigare } = delaUpp(lage.lardomar, turId)
+  const tidigare = delaUpp(lage.lardomar, turId).tidigare.filter((l) => !arBetyg(l.text))
   if (tidigare.length === 0) return null
   return (
     <Sektion rubrik="Kom ihåg till den här turen" variant="accent" className={className}>

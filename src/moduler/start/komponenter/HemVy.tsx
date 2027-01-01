@@ -9,7 +9,7 @@ import { Band, Bandrubrik, BANDLUFT } from '@/components/ui/band'
 import { Button } from '@/components/ui/button'
 import { knappStil, textlankStil } from '@/components/ui/knappStil'
 import { SokFalt } from '@/components/ui/sokfalt'
-import { Hojdkurvor } from '@/components/ui/sokruta'
+import { Hojdkurvor } from '@/components/ui/hojdkurvor'
 import { Landskapsbild } from '@/moduler/start/komponenter/Landskapsbild'
 import { Rostruta } from '@/moduler/start/komponenter/Rostruta'
 import { SokTillNyTur } from '@/moduler/start/komponenter/SokTillNyTur'
@@ -54,7 +54,7 @@ export function HemVy({
   grunden: Grunden | null | 'fel'
   /** Vännernas namn. Tom medan de hämtas. */
   vanner: readonly string[]
-  /** Turen som nyss tog slut, när man inte har svarat på de tre frågorna. */
+  /** Turen som nyss tog slut, när man inte har svarat på frågorna. */
   efterTuren?: { id: string; namn: string; inteNu: () => void } | null
 }) {
   const utanTurer = Array.isArray(turer) && turer.length === 0

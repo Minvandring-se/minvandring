@@ -1,4 +1,5 @@
-// De tre frågorna efter turen: vad användes aldrig, vad saknades och räckte maten och gasen. Svaren sparas som personliga
+// De fem frågorna efter turen: vad användes inte, vad saknades, räckte maten och gasen, vad är bra att komma ihåg och
+// vilket betyg får turen. Svaren sparas som personliga
 // lärdomar (Kom ihåg till nästa tur), så att de visas i nästa tur. Rena funktioner utan databas.
 import { dagarFran } from '@/lib/datum'
 import { MAX_LARDOM, type Amne } from '@/moduler/komihag'
@@ -12,6 +13,8 @@ export const FRAGA_DAGAR = 30
 const ANVANDE_INTE = 'Använde aldrig: '
 const SAKNADE = 'Saknade: '
 const MATEN = 'Maten och gasen: '
+const MINNS = 'Till nästa tur: '
+const BETYG = 'Betyg: '
 
 /** Högsta antalet tecken i ett fritt svar, så att lärdomen med sin inledning får plats. */
 export const SVAR_MAX = MAX_LARDOM - 40
@@ -24,20 +27,30 @@ export const MATSVAR = [
 
 export type Matsvar = (typeof MATSVAR)[number]['varde']
 
+export const BETYGSVAL = ['1', '2', '3', '4', '5'].map((b) => ({ varde: b, namn: b }))
+
 export interface Efterfragor {
   /** Namnen på sakerna man aldrig använde. */
   anvandeInte: readonly string[]
+  /** Något mer man inte använde, med egna ord. */
+  anvandeInteAnnat: string
   saknade: string
   mat: Matsvar | null
   matkommentar: string
+  minns: string
+  /** Ett av värdena i BETYGSVAL. */
+  betyg: string | null
 }
 
-export const INGA_SVAR: Efterfragor = { anvandeInte: [], saknade: '', mat: null, matkommentar: '' }
+export const INGA_SVAR: Efterfragor = { anvandeInte: [], anvandeInteAnnat: '', saknade: '', mat: null, matkommentar: '', minns: '', betyg: null }
 
-/** Är lärdomen ett svar på någon av de tre frågorna? Inledningen skiljer svaren från det man skriver själv under turen. */
+/** Är lärdomen ett svar på någon av frågorna? Inledningen skiljer svaren från det man skriver själv under turen. */
 export function arSvar(text: string): boolean {
-  return [ANVANDE_INTE, SAKNADE, MATEN].some((i) => text.startsWith(i))
+  return [ANVANDE_INTE, SAKNADE, MATEN, MINNS, BETYG].some((i) => text.startsWith(i))
 }
+
+/** Är lärdomen turens betyg? Det är inget att komma ihåg inför nästa tur. */
+export const arBetyg = (text: string) => text.startsWith(BETYG)
 
 /** Namnen i en eller flera lärdomar, så att en lång lista inte blir längre än vad en lärdom får vara. */
 function namnrader(namn: readonly string[]): string[] {
@@ -55,14 +68,18 @@ function namnrader(namn: readonly string[]): string[] {
 
 /** Svaren som lärdomar. Tomma svar hoppas över, och en kommentar om maten räcker som svar. */
 export function svarSomLardomar(svar: Efterfragor): { amne: Amne; text: string }[] {
+  const annat = svar.anvandeInteAnnat.trim()
   const saknade = svar.saknade.trim()
+  const minns = svar.minns.trim()
   const kommentar = svar.matkommentar.trim()
   const val = MATSVAR.find((m) => m.varde === svar.mat)?.namn.toLowerCase()
   const mat = [val, kommentar].filter(Boolean).join('. ')
   return [
-    ...namnrader(svar.anvandeInte).map((text) => ({ amne: 'packning' as const, text })),
+    ...namnrader(annat ? [...svar.anvandeInte, annat] : svar.anvandeInte).map((text) => ({ amne: 'packning' as const, text })),
     ...(saknade ? [{ amne: 'packning' as const, text: `${SAKNADE}${saknade}` }] : []),
     ...(mat ? [{ amne: 'mat' as const, text: `${MATEN}${mat}` }] : []),
+    ...(minns ? [{ amne: 'ovrigt' as const, text: `${MINNS}${minns}` }] : []),
+    ...(svar.betyg ? [{ amne: 'ovrigt' as const, text: `${BETYG}${svar.betyg} av 5` }] : []),
   ]
 }
 
