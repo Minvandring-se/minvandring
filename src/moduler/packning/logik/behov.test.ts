@@ -73,6 +73,9 @@ describe('när en rad byter till eller från Alla har var sin', () => {
       modell: status({ packad: true, namn: 'Fjällräven Abisko', vikt_g: 1250, produkt_id: 'p' }),
     })
     expect(medSaken(rad(), vem, bock).modell?.vikt_g).toBe(1300)
+    // Ett nytt namn hör till saken, och en ny sort till raden.
+    const bytt = medSaken(rad(), { ...vem, namn: 'Min säck', kategori: 'sova', underkategori: 'liggunderlag' }, bock)
+    expect([bytt.modell?.namn, bytt.andring.namn]).toEqual(['Min säck', 'Liggunderlag'])
   })
 
   it('från alla: raden blir den nya bärarens egen modell', () => {

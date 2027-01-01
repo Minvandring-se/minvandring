@@ -446,13 +446,16 @@ export function faltFran(sak?: Forradssak, forval?: Forval): SakFalt {
   }
 }
 
+/** Det i ett formulär som beror på vilken sort saken är. */
+export type Sortfalt = Pick<SakFalt, 'kategori' | 'underkategori' | 'typ'>
+
 /** Formuläret efter att en huvudkategori har valts: underkategorin nollställs och typen följer kategorin. */
-export function medKategori(falt: SakFalt, kategori: string): SakFalt {
+export function medKategori<T extends Sortfalt>(falt: T, kategori: string): T {
   return { ...falt, kategori, underkategori: '', typ: forvaldTyp(kategori) }
 }
 
 /** Formuläret efter att en underkategori har valts eller valts bort (tom text). Typen följer valet. */
-export function medUnderkategori(falt: SakFalt, underkategori: string): SakFalt {
+export function medUnderkategori<T extends Sortfalt>(falt: T, underkategori: string): T {
   return { ...falt, underkategori, typ: forvaldTyp(falt.kategori, underkategori) }
 }
 

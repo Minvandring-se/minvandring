@@ -5,7 +5,7 @@ import type { Koppling } from '@/moduler/packning/logik/sakensTurer'
 import type { NyaRader, Vemandring } from '@/moduler/packning/logik/behov'
 import { RADEN_FINNS_INTE } from '@/moduler/packning/logik/bockar'
 import type { Byte, Modell } from '@/moduler/packning/logik/byt'
-import type { Radandring } from '@/moduler/packning/logik/radandring'
+import type { Radandring, Sakandring } from '@/moduler/packning/logik/radandring'
 import { useHamtaIgen, useProvaIgen } from '@/hooks/useUppkopplad'
 import { RESERV_MS } from '@/lib/hamtaMedReserv'
 import { samla } from '@/lib/samla'
@@ -234,8 +234,8 @@ export async function laggInMinLista(modeller: readonly Modell[], valkopplingar:
   return (await laggTillNyaRader(nya)) === 'fel' ? (modeller.length > 0 ? 'delvis' : 'fel') : 'ok'
 }
 
-/** Ändrar en rad i listan: antal, vikt, vem som tar med den eller modellen. Bara ägare och redigerare (RLS). */
-export async function andraPackrad(id: string, andring: Radandring & Partial<Pick<PackradRad, 'namn' | 'produkt_id' | 'underkategori'>>): Promise<boolean> {
+/** Ändrar en rad i listan: namn, sort, antal, vikt, vem som tar med den eller modellen. Bara ägare och redigerare (RLS). */
+export async function andraPackrad(id: string, andring: Radandring & Partial<Pick<PackradRad, 'produkt_id'>>): Promise<boolean> {
   if (!supabase) return false
   const { data, error } = await supabase.from('packrader').update(andring).eq('id', id).select('id')
   return !error && (data?.length ?? 0) === 1
@@ -269,6 +269,18 @@ export async function sparaIForradet(varden: SakVarden, rad: { id: string; tur_i
   const { data, error } = await supabase.from('forradssaker').insert({ ...varden, produkt_id: null }).select('id').single()
   if (error) return false
   await sattKoppling(rad, (data as { id: string }).id)
+  return true
+}
+
+/**
+ * Sparar radens ändring och ger min sak i förrådet samma namn och vikt. Förrådet först: databasen behåller kopplingen när
+ * raden heter som saken. Kopplingen sparas om sist, så att raden räknas som orörd nästa gång turen kopieras.
+ */
+export async function sparaRadOchSak(rad: Pick<PackradRad, 'id' | 'tur_id'>, sakId: string, sak: Sakandring, sparaRaden: () => Promise<boolean>): Promise<boolean> {
+  if (!supabase) return false
+  const { data, error } = await supabase.from('forradssaker').update(sak).eq('id', sakId).select('id')
+  if (error || (data?.length ?? 0) !== 1 || !(await sparaRaden())) return false
+  await sattKoppling(rad, sakId)
   return true
 }
 

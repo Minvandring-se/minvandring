@@ -16,7 +16,7 @@ import { PackaVy } from '@/moduler/packning/komponenter/PackaVy'
 import { PlaneraVy, type Packpanel } from '@/moduler/packning/komponenter/PlaneraVy'
 import { useProvaIgen, useUppkopplad } from '@/hooks/useUppkopplad'
 import { useAlltidMed, useAlltidMedITur } from '@/moduler/packning/hookar/useAlltidMed'
-import { hamtaKoppling } from '@/moduler/packning/hookar/kopplingar'
+import { hamtaKoppling, hamtaTurfraga, useKoppling, type Turfraga } from '@/moduler/packning/hookar/kopplingar'
 import { useBockar } from '@/moduler/packning/hookar/useBockar'
 import { alltidMedNyckel, antalAndringar, arBockad, bockfelText, medBockar } from '@/moduler/packning/logik/bockar'
 import { dagsAttPacka, LAGE_PARAM, lagesrad, lasPacklage, packaText, sparaPacklage, valtLage, type Packningslage } from '@/moduler/packning/logik/packlage'
@@ -24,6 +24,7 @@ import { gasIPacklistan, gaslage } from '@/moduler/packning/logik/gaslage'
 import { packadtext } from '@/moduler/packning/logik/radandring'
 import { kanLamnas } from '@/moduler/packning/logik/viktgrans'
 import { privataVikter } from '@/moduler/packning/logik/alltidMed'
+import { UppdateraTurer } from '@/moduler/packning/komponenter/UppdateraTurer'
 import { UppdateratFranForrad } from '@/moduler/packning/komponenter/UppdateratFranForrad'
 import { ViktPanel, type Matlage } from '@/moduler/packning/komponenter/ViktPanel'
 import { tyngst } from '@/moduler/packning/logik/vikt'
@@ -49,6 +50,7 @@ import {
   hamtaSak,
   sparaByte,
   sparaIForradet,
+  sparaRadOchSak,
   taBortPackrad,
   sattBehovsInte,
   sattViktgrans,
@@ -128,6 +130,8 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
   const [sparar, setSparar] = useState(false)
   // Packa visar bara det som är kvar. Knappen står vid valet av läge i mobil och ovanför listan från sm.
   const [baraKvar, setBaraKvar] = useState(false)
+  /** Mina andra turer med saken som nyss ändrades i förrådet härifrån. */
+  const [turfraga, setTurfraga] = useState<Turfraga | null>(null)
   // Bockarna syns direkt och sparas i bakgrunden, så de låser inget och väntar inte på varandra. Utan nät väntar de.
   const { bockar, bocka, vantar, fel: bockfel, stangFel: stangBockfel } = useBockar(mittUserId, tur.id)
   // Bara bockarna går att spara senare. Allt annat är stängt tills nätet är tillbaka och bockarna är sparade.
@@ -296,6 +300,9 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
   }
 
   const oppenRad = lage === 'planera' ? rader.find((r) => r.id === radParam.id) : undefined
+  // Min sak i förrådet som den öppna raden kommer från, så att namnet och vikten går att spara där också.
+  const minSakId = useKoppling(oppenRad && !utanNat ? oppenRad.id : null)
+  const minSak = Array.isArray(forrad.saker) ? (forrad.saker.find((s) => s.id === minSakId) ?? null) : null
   const valjer = oppenRad !== undefined && valjParam.id === oppenRad.id && !utanNat && kanByta(oppenRad, mittId, kanAndra) && Array.isArray(forrad.saker)
   // Från xl står vikterna bredvid listan och behöver ingen panel.
   const bred = useMinBredd(80)
@@ -495,9 +502,18 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
           sparar={sparar}
           fel={fel}
           packat={packadtext(somPackar(oppenRad, deltagare, statusMap).filter((id) => statusMap.get(statusnyckel(oppenRad.id, id))?.packad).length, somPackar(oppenRad, deltagare, statusMap).length)}
-          onSpara={async (andring) => {
+          minSak={minSak}
+          onSpara={async (andring, sak) => {
             // Utan ändringar finns inget att spara, och då stängs panelen direkt.
-            if (Object.keys(andring).length === 0 || (await gor(() => sparaVemandring(oppenRad.id, medSaken(oppenRad, andring, (id) => statusMap.get(statusnyckel(oppenRad.id, id))))))) radParam.stang()
+            const sparaRaden = async () => Object.keys(andring).length === 0 || sparaVemandring(oppenRad.id, medSaken(oppenRad, andring, (id) => statusMap.get(statusnyckel(oppenRad.id, id))))
+            if (!sak || !minSak) {
+              if (Object.keys(andring).length === 0 || (await gor(sparaRaden))) radParam.stang()
+              return
+            }
+            if (!(await gor(() => sparaRadOchSak(oppenRad, minSak.id, sak, sparaRaden)))) return
+            radParam.stang()
+            forrad.forsokIgen()
+            setTurfraga(await hamtaTurfraga(minSak))
           }}
           byt={
             mittId && !utanNat && kanByta(oppenRad, mittId, kanAndra) && !behoverInte(oppenRad, statusMap, mittId) ? (
@@ -530,6 +546,17 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
             setFel(null)
             radParam.stang()
           }}
+        />
+      )}
+
+      {turfraga && (
+        <UppdateraTurer
+          fraga={turfraga}
+          onKlar={() => {
+            setTurfraga(null)
+            void laddaOm()
+          }}
+          onStang={() => setTurfraga(null)}
         />
       )}
 

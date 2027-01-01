@@ -1,7 +1,8 @@
 // En rad i turens packlista: det som står under namnet, och ändringarna från radens panel. Rena funktioner.
 import type { Typ } from '@/moduler/packning/logik/vikt'
 import { tolkaVikt } from '@/moduler/packning/logik/viktfalt'
-import type { PackradRad } from '@/lib/typer'
+import { MAX_NAMN } from '@/moduler/utrustning'
+import type { Forradssak, PackradRad } from '@/lib/typer'
 
 export const MAX_PACKANTAL = 999
 
@@ -12,6 +13,10 @@ export const ALLA = 'alla'
 
 /** Fälten i radens panel, som de står i formuläret. */
 export interface Radfalt {
+  namn: string
+  kategori: string
+  /** Tom när bara kategorin är vald. */
+  underkategori: string
   antal: number
   vikt: string
   typ: Typ
@@ -20,10 +25,13 @@ export interface Radfalt {
   gemensam: boolean
 }
 
-export type Radandring = Partial<Pick<PackradRad, 'antal' | 'vikt_g' | 'typ' | 'bars_av' | 'alla' | 'gemensam'>> & { storlek?: string | null }
+export type Radandring = Partial<Pick<PackradRad, 'namn' | 'kategori' | 'underkategori' | 'antal' | 'vikt_g' | 'typ' | 'bars_av' | 'alla' | 'gemensam'>> & { storlek?: string | null }
 
 export function radfaltFran(rad: PackradRad): Radfalt {
   return {
+    namn: rad.namn,
+    kategori: rad.kategori,
+    underkategori: rad.underkategori ?? '',
     antal: Math.max(1, rad.antal),
     vikt: rad.vikt_g === null ? '' : String(rad.vikt_g),
     typ: rad.typ,
@@ -32,15 +40,49 @@ export function radfaltFran(rad: PackradRad): Radfalt {
   }
 }
 
+/** Felet i namnet, eller null. Ett namn som inte är ändrat är aldrig fel, även om det är längre än i förrådet. */
+export function namnfel(falt: Pick<Radfalt, 'namn'>, rad: Pick<PackradRad, 'namn'>): string | null {
+  const namn = falt.namn.trim()
+  if (!namn) return 'Skriv vad saken heter.'
+  return namn !== rad.namn && namn.length > MAX_NAMN ? `Namnet får vara högst ${MAX_NAMN} tecken.` : null
+}
+
+/** Det som min sak i förrådet får av raden: ett nytt namn, en ny vikt eller båda. */
+export type Sakandring = Partial<Pick<Forradssak, 'namn' | 'vikt_g'>>
+
+/**
+ * Vad som skiljer formuläret från min sak i förrådet, eller null när inget går att spara där. En tom vikt tömmer aldrig
+ * förrådets. En rad alla har var sin av är behovet och inte min sak.
+ */
+export function sakandring(falt: Radfalt, rad: PackradRad, sak: Pick<Forradssak, 'namn' | 'vikt_g'> | null): Sakandring | null {
+  const vikt = tolkaVikt(falt.vikt)
+  if (!sak || rad.alla || falt.vem === ALLA || namnfel(falt, rad) || !vikt.ok) return null
+  const ut: Sakandring = {}
+  if (falt.namn.trim() !== sak.namn) ut.namn = falt.namn.trim()
+  if (vikt.g !== null && vikt.g !== sak.vikt_g) ut.vikt_g = vikt.g
+  return Object.keys(ut).length > 0 ? ut : null
+}
+
+/** Vad som ändras i förrådet: "Namnet och vikten ändras där". */
+export function sakandringstext(a: Sakandring): string {
+  if (a.namn !== undefined && a.vikt_g !== undefined) return 'Namnet och vikten ändras där'
+  return a.namn !== undefined ? 'Namnet ändras där' : 'Vikten ändras där'
+}
+
 /**
  * Det som ska sparas: bara det som skiljer sig från raden, så att man inte skriver över något som någon annan i turen
  * ändrade under tiden. Tomt när inget är ändrat.
  */
 export function tolkaRadfalt(falt: Radfalt, rad: PackradRad): { ok: true; andring: Radandring } | { ok: false; fel: string } {
+  const fel = namnfel(falt, rad)
+  if (fel) return { ok: false, fel }
   const vikt = tolkaVikt(falt.vikt)
   if (!vikt.ok) return vikt
   const andring: Radandring = {}
   const fore = radfaltFran(rad)
+  if (falt.namn.trim() !== rad.namn) andring.namn = falt.namn.trim()
+  // Underkategorin hör till kategorin, så de sparas ihop.
+  if (falt.kategori !== fore.kategori || falt.underkategori !== fore.underkategori) Object.assign(andring, { kategori: falt.kategori, underkategori: falt.underkategori || null })
   if (falt.antal !== fore.antal) andring.antal = Math.min(MAX_PACKANTAL, Math.max(1, falt.antal))
   if (vikt.g !== rad.vikt_g) andring.vikt_g = vikt.g
   if (falt.typ !== fore.typ) andring.typ = falt.typ
