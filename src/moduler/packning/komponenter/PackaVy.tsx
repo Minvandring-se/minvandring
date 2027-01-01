@@ -38,6 +38,8 @@ export function PackaVy({
   mittId,
   egnaSaker,
   packadeEgna,
+  baraKvar,
+  onBaraKvar,
   onBock,
   onBockEgen,
 }: {
@@ -46,6 +48,9 @@ export function PackaVy({
   mittId: string
   egnaSaker: readonly AlltidMedSak[]
   packadeEgna: ReadonlySet<string>
+  /** Visa bara det som är kvar. Läget ligger i TurPackning, eftersom knappen i mobil står vid valet av läge. */
+  baraKvar: boolean
+  onBaraKvar: (baraKvar: boolean) => void
   onBock: (rad: PackradRad, packad: boolean) => void
   onBockEgen: (sak: AlltidMedSak, packad: boolean) => void
 }) {
@@ -80,6 +85,7 @@ export function PackaVy({
 
   const alla = grupper.flatMap((g) => g.saker)
   const packade = alla.filter((s) => s.packad)
+  if (baraKvar !== (dolda !== null)) setDolda(baraKvar ? new Set(packade.map((s) => s.nyckel)) : null)
   const synliga = grupper
     .map((g) => ({ ...g, visas: g.saker.filter((s) => !(s.packad && dolda?.has(s.nyckel))) }))
     .filter((g) => g.visas.length > 0)
@@ -88,8 +94,9 @@ export function PackaVy({
 
   return (
     <div className="flex flex-col gap-1">
-      {/* Kvar under turens flikar när man skrollar, så att man alltid ser hur långt man har kommit. */}
-      <div className="sticky top-[4.25rem] z-10 -mt-2 space-y-1 bg-background pt-1 pb-2">
+      {/* Kvar under turens flikar när man skrollar, så att man alltid ser hur långt man har kommit. I mobil står antalet
+          och stapeln vid valet av läge i stället (TurPackning), så att listan börjar högre upp. */}
+      <div className="sticky top-[4.25rem] z-10 -mt-2 space-y-1 bg-background pt-1 pb-2 max-sm:hidden">
         {/* Samma höjd med och utan knappen, så att raderna inte flyttar sig när man bockar av. */}
         <div className="flex min-h-11 items-center justify-between gap-3">
           <h2 className="min-w-0 font-sans text-base font-medium">
@@ -102,7 +109,7 @@ export function PackaVy({
             packade
           </h2>
           {(dolda || (packade.length > 0 && packade.length < alla.length)) && (
-            <button type="button" onClick={() => setDolda(dolda ? null : new Set(packade.map((s) => s.nyckel)))} className={cn(textlankStil, 'shrink-0 text-sm')}>
+            <button type="button" onClick={() => onBaraKvar(!dolda)} className={cn(textlankStil, 'shrink-0 text-sm')}>
               {dolda ? 'Visa alla' : 'Visa kvar'}
             </button>
           )}

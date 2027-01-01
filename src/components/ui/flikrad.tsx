@@ -23,7 +23,8 @@ export interface Flik {
  * Flikar som byter del av en sida: turens delar, Matplaneringens delar och förrådets delar. Text med en rostfärgad
  * linje under den aktiva fliken, på en tunn linje över hela raden. I mobil går raden att svepa och skrollas fram till
  * den aktiva fliken. Turens delar är en segmentrad (segment): flikarna med ikon på en tonad bana och den aktiva fylld i
- * primary, som Segmentval.
+ * primary, som Segmentval. Flikarna överst på en sida (topp) sitter i mobil ihop med sidhuvudet, i full bredd och så
+ * tätt att fem flikar får plats i 360 px.
  */
 export function Flikrad({
   etikett,
@@ -32,6 +33,7 @@ export function Flikrad({
   lank,
   radbryt = false,
   segment = false,
+  topp = false,
   className,
 }: {
   etikett: string
@@ -43,6 +45,8 @@ export function Flikrad({
   radbryt?: boolean
   /** Segmentraden för turens delar. Går att svepa i mobil. */
   segment?: boolean
+  /** Raden står överst på sidan, direkt under sidhuvudet i mobil. */
+  topp?: boolean
   className?: string
 }) {
   const rad = useAktivFlikSynlig<HTMLElement>(aktiv)
@@ -72,12 +76,7 @@ export function Flikrad({
               >
                 {f.ikon}
                 {f.namn}
-                {f.prick && (
-                  <>
-                    <span aria-hidden className="-ml-0.5 size-2 shrink-0 rounded-full bg-accent" />
-                    <span className="sr-only"> (något att göra)</span>
-                  </>
-                )}
+                {f.prick && <Prick />}
               </Link>
             </li>
           ))}
@@ -89,16 +88,19 @@ export function Flikrad({
     <nav
       ref={rad}
       aria-label={etikett}
+      data-toppflikar={topp || undefined}
       className={cn(
         'relative',
+        topp && 'max-sm:border-b max-sm:border-border max-sm:bg-card',
         className,
         !radbryt && '-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:-mx-6 sm:px-6 md:mx-0 md:overflow-visible md:px-0',
+        topp && 'max-sm:px-2',
       )}
     >
       {/* Linjen ligger på listan och fliken lägger sin linje över den, så att inget sticker ut under raden som skrollar. */}
-      <ul className={cn('flex gap-2 border-b border-border md:gap-x-3', radbryt ? 'flex-wrap max-sm:gap-0' : 'w-max min-w-full md:w-auto md:flex-wrap')}>
+      <ul className={cn('flex gap-2 border-b border-border md:gap-x-3', radbryt ? 'flex-wrap max-sm:gap-0' : 'w-max min-w-full md:w-auto md:flex-wrap', topp && 'max-sm:border-b-0', topp && flikar.length > 3 && 'max-sm:gap-0')}>
         {flikar.map((f) => (
-          <li key={f.nyckel} className="-mb-px shrink-0">
+          <li key={f.nyckel} className={cn('-mb-px shrink-0', topp && 'max-sm:mb-0', topp && flikar.length > 3 && 'max-sm:grow')}>
             {f.till ? (
               <Link
                 to={f.till}
@@ -107,6 +109,8 @@ export function Flikrad({
                 className={cn(
                   bas,
                   radbryt && 'max-sm:px-1.5 max-sm:text-sm',
+                  // Mindre text under 375 px, så att alla får plats också där.
+                  topp && cn('max-sm:text-sm max-[23.4rem]:text-[0.8125rem]', flikar.length > 3 ? 'max-sm:px-1' : 'max-sm:px-2'),
                   'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
                   aktiv === f.nyckel ? 'border-accent font-semibold text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
                 )}
@@ -151,10 +155,24 @@ function useMarkor(aktiv: string | null) {
 const bas =
   'flex min-h-12 min-w-11 items-center justify-center gap-2 border-b-2 px-2 text-[0.9375rem] whitespace-nowrap transition-colors'
 
+/** Något i fliken behöver göras. */
+function Prick({ className = '-ml-0.5 size-2 shrink-0' }: { className?: string }) {
+  return (
+    <>
+      <span aria-hidden className={cn('rounded-full bg-accent', className)} />
+      <span className="sr-only"> (något att göra)</span>
+    </>
+  )
+}
+
 function Innehall({ flik }: { flik: Flik }): ReactNode {
   return (
     <>
-      {flik.namn}
+      <span className="relative">
+        {flik.namn}
+        {/* Pricken ligger utanför texten, så att den inte tar någon bredd i mobil. */}
+        {flik.prick && <Prick className="absolute top-0.5 -right-2 size-1.5" />}
+      </span>
       {flik.antal !== undefined && <FlikAntal antal={flik.antal} />}
     </>
   )

@@ -43,4 +43,5 @@ Turen själv: Mina turer, att skapa en tur, turens ram med flikarna, översikten
 - `logik/nytur.ts`: `tolkaNar` och `tolkaNyTur`, datum och vandringsdagar som kan stå samtidigt (Ny tur, där antalet dagar räcker utan datum, och `komponenter/AndraTurPanel.tsx`: Ändra i turens huvud med `?andra=1` och Välj datum i Nästa steg med `?datum=1`, båda visas av `TurRam`). Fälten är `komponenter/NarFalt.tsx`.
 - `logik/turdelar.ts`: turens delar, `BYGGDA_TURDELAR` för flikraden och `KOMMANDE` för Det här kommer längst ner på översikten.
 - `komponenter/turKontext.ts`: `useTur`, turen och deltagarna för flikarna i ramen, också i packning och mat.
+- `komponenter/Turtopp.tsx`: turens namn, datum och pilen tillbaka i mobilens sidhuvud, på alla flikar. Från sm visas i stället `TurHuvud` och `Turrad`.
 - `hookar/useDinaTurer.ts` och `hookar/useNyTur.ts`: turerna man är med i och att skapa en ny.
