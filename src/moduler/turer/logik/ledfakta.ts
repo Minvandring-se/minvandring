@@ -87,11 +87,12 @@ export function utanBokning(plats: string | null | undefined): boolean {
 /** Där de flesta börjar en runda. Annars föreslås det första stället på kartan. */
 export const BORJAR_I: Record<string, string> = { Jämtlandstriangeln: 'Storulvån' }
 
+const VAIMOKLEDEN = { namn: 'Naturkartan', adress: 'https://www.naturkartan.se/sv/norrbottens-lan/vandringsled-bd73-fran-sulitelma-via-pieskehaure-till-tarraalvshyddan' }
 const JAMTLAND = { namn: 'STF', adress: 'https://www.swedishtouristassociation.com/trails/trail-jamtland-triangle/' }
 
 /**
  * Texter om sträckor som inte följer någon av lederna i LEDFAKTA hela vägen, mellan platsernas korta namn. Skrivna av
- * oss efter källan i lasMer, kontrollerade 2026-12-29 och 2026-12-30.
+ * oss efter källan i lasMer, kontrollerade 2026-12-29 och 2026-12-30, Vaimok och Pieskehaure 2027-01-01.
  */
 export const STUGTEXTER: readonly { fran: string; till: string; text: string; lasMer: { namn: string; adress: string } }[] = [
   {
@@ -124,6 +125,24 @@ export const STUGTEXTER: readonly { fran: string; till: string; text: string; la
     text: 'Högst uppe vid Blåhammaren, med lätta fjällhedar och björkskog närmast Storulvån. En bäck måste vadas. Rastskyddet Ulvåtjärn ligger ungefär halvvägs.',
     lasMer: JAMTLAND,
   },
+  {
+    fran: 'Stáddajåhkå',
+    till: 'Pieskehaure',
+    text: 'En lång dag utan stugor på vägen, 8 till 12 timmar, så många delar den på två dagar med tält. Ån Hádditjåhkå ungefär halvvägs är ett långt vad som kan vara svårt. Stigen är otydlig på sina ställen och snön kan ligga kvar länge i dalen Gájlavágge.',
+    lasMer: { namn: 'Naturkartan', adress: 'https://www.naturkartan.se/sv/norrbottens-lan/vandringsled-bd72-fran-staddajakkstugorna-via-varvek-till-mavas' },
+  },
+  {
+    fran: 'Vaimok',
+    till: 'Pieskehaure',
+    text: 'Ungefär 6 till 8 timmar. Gräs och ris närmast Pieskehaure, sedan kargt med block och sten mot Vaimok. Det är brant ner till bron i dalen Vájmokvágge, och ni går över två vad som oftast är lätta.',
+    lasMer: VAIMOKLEDEN,
+  },
+  ...['Njunjes', 'Såmmarlappa'].map((till) => ({
+    fran: 'Vaimok',
+    till,
+    text: 'Block, sten och spång längs sjön Vájmok, sedan upptrampad stig genom dalen Gurávágge. Brant mellan fjället och björkskogen i Tarradalen, där en hängbro går över älven till Padjelantaleden.',
+    lasMer: VAIMOKLEDEN,
+  })),
 ]
 
 /** Texten om sträckan mellan två platser, åt vilket håll man än går. */

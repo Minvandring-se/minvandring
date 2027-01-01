@@ -1,0 +1,75 @@
+// Det som gäller för stugorna på kartan i 3D: vem som har dem, bäddar, butik, bastu, hund och betalning. Skrivet för hand
+// från stugans egen sida eller Naturkartan, kontrollerat 2027-01-01. Öppettiderna står i stugtider.ts. En stuga som inte
+// står här får det som kartdatan vet. Skriv aldrig en gissning: saknar källan en uppgift står den inte här.
+import { stugtid } from '@/moduler/turer/logik/stugtider'
+import { platsrader, sakerHemsida, type Kartplats } from '@/moduler/turer/logik/kartlager'
+import { MANADER } from '@/lib/datum'
+
+export interface Stugfakta {
+  /** Så börjar stugans korta namn på kartan. */
+  stuga: string
+  text: string
+  lank: { namn: string; adress: string }
+}
+
+const STF = 'https://www.svenskaturistforeningen.se/'
+const stf = (slut: string) => ({ namn: 'STF', adress: `${STF}${slut}` })
+const blt = (slut: string) => ({ namn: 'Badjelánnda Laponia Turism', adress: `https://padjelanta.com/stugor/${slut}/` })
+const ut = (slut: string) => ({ namn: 'ut.no', adress: `https://ut.no/hytte/${slut}` })
+const BLT = 'med butik. En stuga är öppen hela året. Den går inte att boka i förväg.'
+
+export const STUGFAKTA: readonly Stugfakta[] = [
+  // Padjelanta
+  { stuga: 'Pieskehaure', text: 'STF:s stuga med 26 bäddar, bastu och en liten butik. Hund får följa med till vissa rum. Kort eller kontanter, inte Swish. Ingen mobiltäckning. Ett säkerhetsrum är öppet hela året.', lank: stf('boende/stf-pieskehaure-fjallstuga/') },
+  { stuga: 'Vaimok', text: 'STF:s stuga med 26 bäddar. Hund får följa med till vissa rum. Bara kontanter, inte kort eller Swish. Ingen mobiltäckning. Ett säkerhetsrum är öppet hela året.', lank: stf('boende/stf-vaimok-fjallstuga/') },
+  { stuga: 'Sårjåsjaure', text: 'Liten obemannad STF-stuga med 8 bäddar. Den är alltid öppen. Det finns gasol att laga mat på, men ofta ingen ved.', lank: stf('boende/stf-sarjasjaure-fjallstuga/') },
+  { stuga: 'Stáddajåhkå', text: `18 bäddar, ${BLT}`, lank: blt('staddajahka') },
+  { stuga: 'Duottar', text: `32 bäddar, ${BLT}`, lank: blt('duottar') },
+  { stuga: 'Darreluoppal', text: `36 bäddar, ${BLT}`, lank: blt('darreluoppal') },
+  { stuga: 'Stáloluokta', text: `42 bäddar och bastu, ${BLT}`, lank: blt('staloluokta') },
+  { stuga: 'Árasluokta', text: `32 bäddar, ${BLT}`, lank: blt('arasluokta') },
+  { stuga: 'Låddejåhkå', text: `34 bäddar, ${BLT}`, lank: blt('laddejahka') },
+  { stuga: 'Kisuris', text: `34 bäddar, ${BLT}`, lank: blt('gisuris') },
+  { stuga: 'Njunjes', text: 'STF:s stuga med två rum med tio bäddar i varje. Hund får bo i ett av rummen. Kort går oftast bra, men ta med kontanter. Ett säkerhetsrum är öppet hela året.', lank: stf('boende/stf-njunjes-fjallstuga/') },
+  { stuga: 'Tarrekaise', text: 'STF:s stuga med 26 bäddar. Hund får bo i ett av rummen. Kort går oftast bra, men ta med kontanter. Ingen mobiltäckning. Ett säkerhetsrum är öppet hela året.', lank: stf('boende/stf-tarrekaise-fjallstuga/') },
+  { stuga: 'Såmmarlappa', text: 'STF:s stuga med 18 bäddar och en liten butik. Hund får bo i ett av rummen. Kort eller kontanter. Ingen mobiltäckning. Ett säkerhetsrum är öppet hela året.', lank: stf('boende/stf-sammarlappa-fjallstuga/') },
+  { stuga: 'Kutjaure', text: 'STF:s stuga med 20 bäddar. Bara kontanter, inte kort eller Swish. Hund får bo i ett av rummen, men inte följa med i Padjelanta nationalpark på sommaren. Ett säkerhetsrum är öppet hela året.', lank: stf('boende/stf-kutjaure-fjallstuga/') },
+  { stuga: 'Akka', text: 'STF:s stuga med 30 bäddar. Kort, Swish eller kontanter. Hund får bo i ett av rummen, men inte följa med i Stora Sjöfallets nationalpark på sommaren. Ett säkerhetsrum med 2 bäddar är öppet när stugan är stängd.', lank: stf('boende/stf-akka-fjallstuga/') },
+  { stuga: 'Vaisaluokta', text: 'STF:s stuga med 20 bäddar. Båten från Ritsem stannar nära stugan på sommaren. Hund får följa med till vissa rum. Kort går bra. Stugan är obemannad på vintern, men ett säkerhetsrum är öppet.', lank: stf('boende/stf-vaisaluokta-fjallstuga/') },
+  { stuga: 'Pårte', text: 'STF:s stuga vid Kungsleden med 26 bäddar. Hund får följa med till vissa rum. Kort går oftast bra, men ta med kontanter. Ett säkerhetsrum är öppet hela året.', lank: stf('boende/stf-parte-fjallstuga/') },
+  { stuga: 'Kvikkjokk', text: 'STF:s fjällstation med restaurang, butik, bastu och kök att laga mat i. Hund får följa med till vissa rum. Bussen från Jokkmokk går hit på vardagar.', lank: stf('boende/stf-kvikkjokk-fjallstation/') },
+  { stuga: 'Tsielejåkk', text: 'En rastplats med kamin, torrdass och nödtelefon, öppen hela året. Källan nämner inga bäddar, så räkna inte med att kunna sova här.', lank: { namn: 'Naturkartan', adress: 'https://naturkartan.se/en/norrbottenslan/tsielekjakkstugan' } },
+  { stuga: 'Sorjus', text: 'Obemannad norsk stuga med 16 bäddar. Den är låst, så ni behöver DNT:s nyckel. Hund får bara bo i den gamla stugan. Öppen hela året.', lank: ut('10965/sorjushytta') },
+  { stuga: 'Muorkihytta', text: 'Obemannad norsk stuga med 8 bäddar. Den är låst, så ni behöver DNT:s nyckel. Hund får följa med. Öppen hela året.', lank: ut('10121') },
+  { stuga: 'Mavas', text: 'Privat stuga som måste bokas i förväg. Fråga dem hur ni kommer över sjön Mávasjávrre, för båten dit har slutat gå.', lank: ut('10122') },
+  // Jämtlandstriangeln
+  { stuga: 'Storulvån', text: 'STF:s fjällstation där vägen slutar, med restaurang, butik, bastu och kök att laga mat i. Hund får följa med till vissa rum.', lank: stf('boende/stf-storulvan-fjallstation/') },
+  { stuga: 'Sylarna', text: 'STF:s fjällstation med ungefär 100 bäddar, restaurang, butik, bastu och kök att laga mat i. Hund får bo i annexet, och det rummet måste bokas under högsäsong. Bara kort.', lank: stf('boende/stf-sylarna-fjallstation/') },
+  { stuga: 'Blåhammaren', text: 'STF:s fjällstation med matsal, butik, bastu och kök att laga mat i. Bara kort.', lank: stf('boende/stf-blahammaren-fjallstation/') },
+  { stuga: 'Helags', text: 'STF:s fjällstation med restaurang, butik, bastu och kök att laga mat i. Hund får bo i huset Nordan. STF rekommenderar att man bokar i förväg.', lank: stf('boende/stf-helags-fjallstation/') },
+  { stuga: 'Fältjägaren', text: 'STF:s stuga med 20 bäddar. Hund får följa med till vissa rum. Kort eller Swish, och ta med lite kontanter. Det finns ett säkerhetsrum.', lank: stf('boende/stf-faltjagaren-fjallstuga/') },
+  { stuga: 'Stensdal', text: 'STF:s stuga med 34 bäddar, butik och bastu. Hund får bo i mittenstugan, där det också finns ett säkerhetsrum.', lank: stf('boende/stf-stensdalen-fjallstuga/') },
+  { stuga: 'Vålåstug', text: 'STF:s stuga med 44 bäddar och en stor butik, men ingen bastu. Hund får följa med till vissa rum. Kort eller kontanter.', lank: stf('boende/stf-valastugan-fjallstuga/') },
+  { stuga: 'Nedalshytta', text: 'Norsk stuga som Trondhjems Turistforening har. På sommaren och i påsken är den bemannad och serverar mat, annars sköter man sig själv. Det finns ett hundrum.', lank: ut('10679/nedalshytta') },
+  { stuga: 'Storerikvollen', text: 'Norsk stuga som Trondhjems Turistforening har, med 65 bäddar. På sommaren och i påsken är den bemannad, med middag och frukost. Annars behöver ni DNT:s nyckel. Det finns ett hundrum.', lank: ut('10683/storerikvollen') },
+]
+
+const dag = (iso: string) => `${Number(iso.slice(8))} ${MANADER[Number(iso.slice(5, 7)) - 1]}`
+
+/** När stugan är öppen, till exempel "Öppen 1 juli till 26 september 2027.". Året i första hand, annars det senaste vi har. */
+export function oppettider(namn: string, ar: string | null): string | null {
+  const alla = stugtid(namn)?.oppet
+  if (!alla) return null
+  const valt = alla.some(([fran]) => fran.slice(0, 4) === ar) ? ar! : alla[alla.length - 1][0].slice(0, 4)
+  return `Öppen ${alla.filter(([fran]) => fran.startsWith(valt)).map(([fran, till]) => `${dag(fran)} till ${dag(till)}`).join(' och ')} ${valt}.`
+}
+
+/** Det som gäller för en stuga: vår egen text, annars det som står i kartdatan. null när vi inte vet något. */
+export function stugfakta(namn: string, ikartan: Kartplats | null): { text: string | null; lank: Stugfakta['lank'] | null } | null {
+  const egen = STUGFAKTA.find((s) => namn.toLowerCase().startsWith(s.stuga.toLowerCase()))
+  if (egen) return egen
+  if (!ikartan) return null
+  const rader = platsrader(ikartan)
+  const hemsida = sakerHemsida(ikartan.fakta.hemsida)
+  return rader.length || hemsida ? { text: rader.length ? `${rader.join('. ')}.` : null, lank: hemsida ? { namn: new URL(hemsida).hostname.replace(/^www\./, ''), adress: hemsida } : null } : null
+}
