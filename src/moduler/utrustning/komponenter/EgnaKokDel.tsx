@@ -43,7 +43,7 @@ export function EgnaKokDel({
       {kok.length === 0 ? (
         <p className={dampad}>Du har inte byggt något kök än.</p>
       ) : (
-        <ul aria-labelledby={id}>
+        <ul aria-labelledby={id} className="divide-y divide-border">
           {kok.map((k) => {
             const delar = kokssaker(k, saker)
             return (
@@ -65,12 +65,10 @@ export function EgnaKokDel({
           })}
         </ul>
       )}
-      <div className="border-b border-border">
-        <button type="button" aria-haspopup="dialog" onClick={onBygg} className={cn(textlankStil, 'min-h-12')}>
-          <Plus className="size-4 shrink-0" aria-hidden />
-          Bygg ett kök
-        </button>
-      </div>
+      <button type="button" aria-haspopup="dialog" onClick={onBygg} className={textlankStil}>
+        <Plus className="size-4 shrink-0" aria-hidden />
+        Bygg ett kök
+      </button>
     </div>
   )
 }

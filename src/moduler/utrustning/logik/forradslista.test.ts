@@ -15,7 +15,7 @@ import {
   sortera,
   underkategorivalIForradet,
   valFranAdress,
-  valjKategori, kategoriknappar, lasOppna, sparaOppna } from './forradslista'
+  valjKategori, menyval, medSok, fininval, antalIBilden, valjZon, lasOppna, sparaOppna } from './forradslista'
 import type { Forradssak } from '@/lib/typer'
 
 function sak(delar: Partial<Forradssak>): Forradssak {
@@ -350,12 +350,20 @@ describe('Granska vikter', () => {
   })
 })
 
-describe('kategoriknappar', () => {
-  const rader = (...a: Parameters<typeof kategoriknappar>) => kategoriknappar(...a).map((k) => [k.kort, k.antal, k.saknas])
+const jacka = sak({ namn: 'Skaljacka', kategori: 'klader', underkategori: 'regnklader' })
+const regnbyxor = sak({ namn: 'Regnbyxor', kategori: 'klader', underkategori: 'regnklader' })
+const ull = sak({ namn: 'Ulltröja', kategori: 'klader', underkategori: 'understall' })
+const kangor = sak({ namn: 'Kängor', kategori: 'skor', underkategori: 'kangor' })
+const strumpor = sak({ namn: 'Strumpor', kategori: 'klader', underkategori: 'strumpor' })
+const kajka = sak({ namn: 'Kajka 65', kategori: 'packning', underkategori: 'ryggsack' })
+const garderob = [jacka, regnbyxor, ull, kangor, strumpor, kajka, akto]
 
-  it('har Allt först, sedan kategorierna i listans ordning med antal, och det som saknas som tomt', () => {
+describe('menyval', () => {
+  const rader = (...a: Parameters<typeof menyval>) => menyval(...a).utrustning.map((k) => [k.kort, k.antal, k.saknas])
+
+  it('har Ryggsäckar först och sedan kategorierna i listans ordning med antal, och det som saknas som tomt', () => {
     expect(rader([flaskor, akto], FORVALDA_VAL, ['kok', 'talt'])).toEqual([
-      ['Allt', 2, false],
+      ['Ryggsäckar', 0, true],
       ['Tält', 1, false],
       ['Kök', 0, true],
       ['Vatten', 1, false],
@@ -364,14 +372,65 @@ describe('kategoriknappar', () => {
 
   it('räknar sökningens träffar i alla kategorier, också när en är vald', () => {
     expect(rader([flaskor, akto], { ...FORVALDA_VAL, sok: akto.namn, kategori: 'vatten' })).toEqual([
-      ['Allt', 1, false],
+      ['Ryggsäckar', 0, true],
       ['Tält', 1, false],
       ['Vatten', 0, false],
     ])
   })
 
   it('behåller den valda kategorin när den är tom', () => {
-    expect(rader([akto], { ...FORVALDA_VAL, kategori: 'skor' }, ['kok']).map(([kort]) => kort)).toEqual(['Allt', 'Tält', 'Kök', 'Skor'])
+    expect(rader([akto], { ...FORVALDA_VAL, kategori: 'hygien' }, ['kok']).map(([kort]) => kort)).toEqual(['Ryggsäckar', 'Tält', 'Kök', 'Hygien'])
+  })
+
+  it('har kroppens zoner uppifrån och ner, och Övriga kläder bara när det behövs', () => {
+    const namn = (saker: Forradssak[]) => menyval(saker, FORVALDA_VAL).klader.map((k) => k.etikett)
+    expect(namn(garderob)).toEqual(['Huvud', 'Överkropp', 'Händer', 'Ben', 'Fötter'])
+    expect(namn([sak({ namn: 'Halsduk', kategori: 'klader' })])).toContain('Övriga kläder')
+  })
+
+  it('har samma antal som bilden', () => {
+    const meny = menyval(garderob, FORVALDA_VAL)
+    for (const scen of ['klader', 'utrustning'] as const) {
+      const bild = antalIBilden(garderob, scen)
+      for (const k of meny[scen]) if (k.nyckel in bild) expect(k.antal).toBe(bild[k.nyckel])
+    }
+  })
+})
+
+describe('zoner i valen', () => {
+  const overkropp = valjZon(FORVALDA_VAL, 'overkropp')
+
+  it('visar zonens saker, och en sort av dem', () => {
+    expect(namn(filtrera(garderob, overkropp))).toEqual(['Skaljacka', 'Ulltröja'])
+    expect(namn(filtrera(garderob, valjZon(overkropp, 'overkropp', 'regnklader')))).toEqual(['Skaljacka'])
+    expect(namn(filtrera(garderob, valjZon(FORVALDA_VAL, 'fotter')))).toEqual(['Kängor', 'Strumpor'])
+  })
+
+  it('sparas i adressen, och en sort som inte hör till zonen blir alla', () => {
+    const val = valjZon(FORVALDA_VAL, 'overkropp', 'regnklader')
+    expect(adressFranVal(val)).toEqual({ zon: 'overkropp', under: 'regnklader' })
+    expect(valFranAdress(new URLSearchParams(adressFranVal(val)))).toEqual(val)
+    expect(valFranAdress(new URLSearchParams('zon=overkropp&under=kangor')).underkategori).toBe('')
+    expect(valFranAdress(new URLSearchParams('zon=finns-inte'))).toEqual(FORVALDA_VAL)
+  })
+
+  it('försvinner när man väljer en kategori eller hela förrådet', () => {
+    expect(valjKategori(overkropp, 'kok', '').zon).toBeUndefined()
+    expect(utanFilter(overkropp)).toEqual(FORVALDA_VAL)
+  })
+
+  it('går att förfina med sorterna som finns, men inte när det bara finns en', () => {
+    expect(fininval(garderob, overkropp).map((v) => [v.etikett, v.antal])).toEqual([
+      ['Underställ', 1],
+      ['Skaljackor', 1],
+    ])
+    expect(fininval(garderob, valjZon(FORVALDA_VAL, 'ryggsackar'))).toEqual([])
+    expect(fininval(garderob, FORVALDA_VAL)).toEqual([])
+  })
+
+  it('en ny sökning gäller hela förrådet, men en kategori som väljs under sökningen är kvar', () => {
+    expect(namn(filtrera(garderob, medSok(overkropp, 'kajka')))).toEqual(['Kajka 65'])
+    expect(medSok({ ...overkropp, sok: 'ul' }, 'ull').zon).toBe('overkropp')
   })
 })
 

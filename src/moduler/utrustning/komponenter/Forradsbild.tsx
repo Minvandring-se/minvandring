@@ -1,0 +1,166 @@
+import { useState, type CSSProperties } from 'react'
+import { Delval } from '@/components/ui/delval'
+import { KONTURER } from '@/moduler/utrustning/komponenter/forradskonturer'
+import { sakerText } from '@/moduler/packning'
+import { BILDPLATSER, bildnyckel, SCENNAMN, type Bildval, type Scen } from '@/moduler/utrustning/logik/zoner'
+import { cn } from '@/lib/utils'
+
+/** Bildens mått, som allt annat här räknas i. */
+const BREDD = 998
+const HOJD = 481
+
+const SCENER: readonly { nyckel: Scen; namn: string }[] = [
+  { nyckel: 'klader', namn: SCENNAMN.klader },
+  { nyckel: 'utrustning', namn: SCENNAMN.utrustning },
+]
+
+type Punkt = readonly [number, number]
+
+/** Mitten av namnlappen, och punkten på vandraren som strecket går till. I mobil står kläderna i en spalt till höger. */
+const LAPPAR: Record<string, { lapp: Punkt; mobil?: Punkt; punkt?: Punkt }> = {
+  huvud: { lapp: [248, 40], mobil: [556, 48], punkt: [344, 17] },
+  overkropp: { lapp: [226, 116], mobil: [556, 144], punkt: [326, 134] },
+  hander: { lapp: [226, 226], mobil: [556, 240], punkt: [310, 211] },
+  ben: { lapp: [440, 306], mobil: [556, 336], punkt: [378, 314] },
+  fotter: { lapp: [440, 410], mobil: [556, 432], punkt: [362, 430] },
+  // På hyllan sitter lapparna på hyllkanterna, så att sakerna syns.
+  ryggsackar: { lapp: [555, 235] },
+  packpasar: { lapp: [905, 154] },
+  talt: { lapp: [775, 154] },
+  sova: { lapp: [770, 269] },
+  kok: { lapp: [775, 372] },
+  vatten: { lapp: [908, 372] },
+  prylar: { lapp: [632, 142] },
+  sakerhet: { lapp: [905, 269] },
+  verktyg: { lapp: [745, 458] },
+  medicin: { lapp: [878, 458] },
+  vinter: { lapp: [655, 330] },
+  hygien: { lapp: [508, 138] },
+  ovrigt: { lapp: [545, 444] },
+}
+
+/** Punkterna som ligger på andra sidan kroppen när lapparna står till höger. */
+const PUNKT_MOBIL: Record<string, Punkt> = { huvud: [358, 19], overkropp: [392, 140], hander: [412, 207] }
+
+const procent = (del: number, av: number) => `${(del / av) * 100}%`
+
+/**
+ * Bilden överst i Mitt förråd: en klädd vandrare, krokar och en hylla, med en sak för varje kategori i menyn. Ett tryck på jackan visar
+ * överdelarna och ett tryck på ryggsäcken ryggsäckarna, precis som i kategorimenyn. Det väljer bara vad man tittar på, och
+ * det man tittar på får en kontur. På dator syns hela rummet, i mobil ena halvan i taget. liten är läget på dator när man
+ * har valt något, så att sakerna får plats. Namnlapparna är knapparna, och sakerna i bilden är en genväg för mus och finger.
+ */
+export function Forradsbild({
+  scen,
+  onScen,
+  markerade,
+  antal,
+  liten,
+  onValj,
+}: {
+  /** Halvan som visas i mobil. */
+  scen: Scen
+  onScen: (scen: Scen) => void
+  markerade: ReadonlySet<string>
+  antal: Record<string, number>
+  liten: boolean
+  onValj: (val: Bildval) => void
+}) {
+  const [pekad, setPekad] = useState<string | null>(null)
+  const platser = SCENER.flatMap(({ nyckel }) => BILDPLATSER[nyckel].map((p) => ({ ...p, scen: nyckel, plats: bildnyckel(p.val) })))
+  const skuggad = 'mork:brightness-[0.68] mork:saturate-[0.85]'
+  return (
+    <div className="@container">
+      <Delval etikett="Visa i bilden" delar={SCENER} vald={scen} onValj={onScen} className="mb-2 lg:hidden" />
+      <div
+        data-rum
+        className={cn(
+          'relative mx-auto scroll-mt-2 overflow-hidden rounded-yta bg-band motion-safe:transition-[height] motion-safe:duration-300 max-sm:w-full max-lg:max-w-[34rem]',
+          scen === 'klader' ? 'h-[clamp(14rem,72.6cqw,24.7rem)]' : 'h-[clamp(14rem,86cqw,29.2rem)]',
+          liten ? 'lg:h-[min(22rem,48.19cqw)]' : 'lg:h-[48.19cqw]',
+        )}
+      >
+        <div
+          style={{ aspectRatio: `${BREDD} / ${HOJD}` }}
+          className={cn(
+            'absolute inset-y-0 h-full max-w-none',
+            // I mobil ligger rummets högra kant, eller väggen till höger om vandraren, mot bildens högra kant.
+            scen === 'klader' ? 'left-full -translate-x-[66.33%]' : 'left-full -translate-x-full',
+            'lg:left-1/2 lg:-translate-x-1/2',
+            liten && 'lg:@min-[46rem]:[mask-image:linear-gradient(to_right,transparent,black_5%,black_95%,transparent)]',
+          )}
+        >
+          <img src="/illustrationer/forrad-rum.webp" alt="" draggable={false} className={cn('absolute inset-0 size-full', skuggad, scen === 'klader' && 'max-lg:hidden')} />
+          {/* Väggen är tom bakom namnlapparna i mobil. */}
+          {scen === 'klader' && <img src="/illustrationer/forrad-vandrare.webp" alt="" draggable={false} className={cn('absolute inset-y-0 left-0 h-full w-[66.33%] max-w-none lg:hidden', skuggad)} />}
+          <svg viewBox={`0 0 ${BREDD} ${HOJD}`} aria-hidden focusable="false" className="absolute inset-0 size-full">
+            {platser.map(({ plats, val, scen: del }) => (
+              <g key={plats} className={cn('group cursor-pointer', del !== scen && 'max-lg:hidden')} onClick={() => onValj(val)} onPointerEnter={(e) => e.pointerType === 'mouse' && setPekad(plats)} onPointerLeave={() => setPekad(null)}>
+                {/* En osynlig kant gör det lättare att träffa med fingret. */}
+                <path d={KONTURER[plats]} className="fill-transparent stroke-transparent stroke-[14]" />
+                {markerade.has(plats) && <path d={KONTURER[plats]} className="fill-none stroke-accent-strong stroke-[6.5] mork:stroke-accent" strokeLinejoin="round" />}
+                {(markerade.has(plats) || pekad === plats) && <path d={KONTURER[plats]} className="fill-none stroke-pa-bild stroke-[3]" strokeLinejoin="round" />}
+              </g>
+            ))}
+            {platser.map(({ plats, scen: del }) => {
+              const { lapp, mobil, punkt } = LAPPAR[plats]
+              return (
+                punkt && (
+                  <g key={plats} className={cn('pointer-events-none fill-pa-bild stroke-pa-bild', del !== scen && 'max-lg:hidden')}>
+                    <Streck fran={lapp} till={punkt} className="max-lg:hidden" />
+                    {mobil && <Streck fran={mobil} till={PUNKT_MOBIL[plats] ?? punkt} className="lg:hidden" />}
+                  </g>
+                )
+              )
+            })}
+          </svg>
+          {SCENER.map(({ nyckel, namn }) => (
+            <div key={nyckel} role="group" aria-label={namn} data-scen={nyckel} className={cn(nyckel !== scen && 'max-lg:hidden')}>
+              {BILDPLATSER[nyckel].map(({ val, etikett }) => {
+                const plats = bildnyckel(val)
+                const { lapp, mobil = lapp } = LAPPAR[plats]
+                const vald = markerade.has(plats)
+                return (
+                  <button
+                    key={plats}
+                    type="button"
+                    aria-pressed={vald}
+                    aria-label={`${etikett}, ${sakerText(antal[plats] ?? 0)}`}
+                    style={{ '--x': procent(lapp[0], BREDD), '--y': procent(lapp[1], HOJD), '--mx': procent(mobil[0], BREDD), '--my': procent(mobil[1], HOJD) } as CSSProperties}
+                    onClick={() => onValj(val)}
+                    onPointerEnter={(e) => e.pointerType === 'mouse' && setPekad(plats)}
+                    onPointerLeave={() => setPekad(null)}
+                    onFocus={(e) => e.currentTarget.matches(':focus-visible') && setPekad(plats)}
+                    onBlur={() => setPekad(null)}
+                    className="group absolute top-(--my) left-(--mx) flex h-11 min-w-13 -translate-1/2 cursor-pointer items-center justify-center rounded-knapp hover:text-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring lg:top-(--y) lg:left-(--x)"
+                  >
+                    <span
+                      className={cn(
+                        'rounded-lg leading-snug font-semibold whitespace-nowrap shadow-sm transition-colors',
+                        // På hyllan är det trångt i mobil, så lapparna är mindre än tryckytan.
+                        nyckel === 'klader' ? 'px-2.5 py-1 text-[0.8125rem] lg:text-[0.9375rem]' : 'px-2 py-0.5 text-xs lg:px-2.5 lg:text-sm',
+                        vald ? 'bg-accent-strong text-background ring-2 ring-pa-bild' : 'bg-background group-hover:bg-primary-soft',
+                      )}
+                    >
+                      {etikett}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** Strecket från namnlappen till plagget, med en punkt i änden. */
+function Streck({ fran, till, className }: { fran: Punkt; till: Punkt; className: string }) {
+  return (
+    <g className={className}>
+      <line x1={fran[0]} y1={fran[1]} x2={till[0]} y2={till[1]} strokeWidth={2.5} />
+      <circle cx={till[0]} cy={till[1]} r={5} stroke="none" />
+    </g>
+  )
+}
