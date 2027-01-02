@@ -6,7 +6,7 @@ Jämför: välj två eller tre saker av samma sort och se dem sida vid sida. Det
 
 - `komponenter/JamforKnapp.tsx`: knappen Jämför på korten, som lägger saken i listen, och i detaljvyn (`vy`), som öppnar jämförelsen direkt.
 - `komponenter/Jamforforslag.tsx`: förslagen i en saks vy, ens andra saker av samma sort (`forslagAttJamfora`).
-- `komponenter/Jamforlist.tsx`: listen längst ner med de valda och knappen som öppnar jämförelsen.
+- `komponenter/Jamforlist.tsx`: listen längst ner med de valda, knappen som öppnar jämförelsen och Rensa som tömmer valet.
 - `komponenter/Jamforvy.tsx`: själva jämförelsen, och valet av den andra saken. Produkter visar ens egna i förrådet först.
 
 ## Tabeller i databasen
