@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from 'react'
 import { Delval } from '@/components/ui/delval'
-import { KONTURER, KONTURER_MOBIL } from '@/moduler/utrustning/komponenter/forradskonturer'
+import { KONTURER } from '@/moduler/utrustning/komponenter/forradskonturer'
 import { sakerText } from '@/moduler/packning'
 import type { Hundval } from '@/moduler/utrustning/logik/forradshund'
 import { BILDPLATSER, bildnyckel, SCENNAMN, type Bildval, type Scen } from '@/moduler/utrustning/logik/zoner'
@@ -17,14 +17,14 @@ const SCENER: readonly { nyckel: Scen; namn: string }[] = [
 
 type Punkt = readonly [number, number]
 
-/** Mitten av namnlappen, och punkten på vandraren som strecket går till. I mobil står kläderna i en spalt till höger. */
-const LAPPAR: Record<string, { lapp: Punkt; mobil?: Punkt; punkt?: Punkt }> = {
-  huvud: { lapp: [248, 40], mobil: [502, 48], punkt: [344, 17] },
-  overkropp: { lapp: [226, 116], mobil: [502, 144], punkt: [326, 134] },
-  hander: { lapp: [226, 226], mobil: [502, 240], punkt: [310, 211] },
-  ben: { lapp: [440, 306], mobil: [502, 336], punkt: [378, 314] },
-  fotter: { lapp: [440, 410], mobil: [502, 424], punkt: [362, 430] },
-  hund: { lapp: [72, 440], mobil: [72, 440], punkt: [156, 408] },
+/** Mitten av namnlappen. På vandraren sitter den tätt intill plagget, i mobil alltid till höger, så att det inte behövs några streck. */
+const LAPPAR: Record<string, { lapp: Punkt; mobil?: Punkt }> = {
+  huvud: { lapp: [288, 40], mobil: [428, 44] },
+  overkropp: { lapp: [234, 116], mobil: [474, 132] },
+  hander: { lapp: [256, 226], mobil: [460, 220] },
+  ben: { lapp: [428, 300], mobil: [426, 310] },
+  fotter: { lapp: [420, 436], mobil: [430, 436] },
+  hund: { lapp: [110, 440], mobil: [100, 440] },
   // På hyllan sitter lapparna på hyllkanterna, så att sakerna syns.
   ryggsackar: { lapp: [555, 235] },
   packpasar: { lapp: [905, 154] },
@@ -40,9 +40,6 @@ const LAPPAR: Record<string, { lapp: Punkt; mobil?: Punkt; punkt?: Punkt }> = {
   hygien: { lapp: [508, 138] },
   ovrigt: { lapp: [545, 444] },
 }
-
-/** Punkterna som ligger på andra sidan kroppen när lapparna står till höger. */
-const PUNKT_MOBIL: Record<string, Punkt> = { huvud: [358, 19], overkropp: [392, 140], hander: [412, 207] }
 
 const procent = (del: number, av: number) => `${(del / av) * 100}%`
 
@@ -104,22 +101,10 @@ export function Forradsbild({
               <g key={plats} className={cn('group cursor-pointer', del !== scen && 'max-lg:hidden')} onClick={() => onValj(val)} onPointerEnter={(e) => e.pointerType === 'mouse' && setPekad(plats)} onPointerLeave={() => setPekad(null)}>
                 {/* En osynlig kant gör det lättare att träffa med fingret. */}
                 <path d={KONTURER[plats]} className="fill-transparent stroke-transparent stroke-[14]" />
-                {KONTURER_MOBIL[plats] && <path d={KONTURER_MOBIL[plats]} className="fill-transparent lg:hidden" />}
-                {markerade.has(plats) && <path d={KONTURER[plats]} className="fill-none stroke-accent-strong stroke-[6.5] mork:stroke-accent" strokeLinejoin="round" />}
-                {(markerade.has(plats) || pekad === plats) && <path d={KONTURER[plats]} className="fill-none stroke-pa-bild stroke-[3]" strokeLinejoin="round" />}
+                {markerade.has(plats) && <path d={KONTURER[plats]} className="fill-none stroke-accent-strong stroke-[4.5] mork:stroke-accent" strokeLinejoin="round" />}
+                {(markerade.has(plats) || pekad === plats) && <path d={KONTURER[plats]} className="fill-none stroke-pa-bild stroke-[2]" strokeLinejoin="round" />}
               </g>
             ))}
-            {platser.map(({ plats, etikett, scen: del }) => {
-              const { lapp, mobil, punkt } = LAPPAR[plats]
-              return (
-                punkt && (
-                  <g key={plats} className={cn('pointer-events-none fill-pa-bild stroke-pa-bild opacity-60', del !== scen && 'max-lg:hidden')}>
-                    <Streck namn={etikett} fran={lapp} till={punkt} className="max-lg:hidden" />
-                    {mobil && <Streck namn={etikett} fran={mobil} till={PUNKT_MOBIL[plats] ?? punkt} className="lg:hidden" />}
-                  </g>
-                )
-              )
-            })}
           </svg>
           {SCENER.map(({ nyckel, namn }) => (
             <div key={nyckel} role="group" aria-label={namn} data-scen={nyckel} className={cn(nyckel !== scen && 'max-lg:hidden')}>
@@ -157,18 +142,5 @@ export function Forradsbild({
         </div>
       </div>
     </div>
-  )
-}
-
-/** Strecket från namnlappens kant till plagget, med en punkt i änden. Lappen är genomskinlig, så strecket får inte gå in under den. */
-function Streck({ namn, fran, till, className }: { namn: string; fran: Punkt; till: Punkt; className: string }) {
-  const [x, y] = fran
-  const halva = 12 + namn.length * 4
-  const del = Math.min(1, halva / Math.abs(till[0] - x))
-  return (
-    <g className={className}>
-      <line x1={x + (till[0] - x) * del} y1={y + (till[1] - y) * del} x2={till[0]} y2={till[1]} strokeWidth={2.5} />
-      <circle cx={till[0]} cy={till[1]} r={5} stroke="none" />
-    </g>
   )
 }
