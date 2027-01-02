@@ -25,8 +25,8 @@ const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visi
 type Grunden = readonly (Grunddel & { finns: boolean })[]
 
 /**
- * Sidan Hem, byggd av band: fotot med hälsningen och den rostfärgade rutan (nästa tur, eller Ny tur när ingen finns),
- * Hitta din nästa vandring, Fyll på ditt förråd, Veckans recept och Vem går du med. Allt kommer in som props, så att
+ * Sidan Hem, byggd av band: fotot med hälsningen, den rostfärgade rutan (nästa tur, eller Ny tur när ingen finns) och frågan
+ * om turen som nyss tog slut, Hitta din nästa vandring, Fyll på ditt förråd, Veckans recept och Vem går du med. Allt kommer in som props, så att
  * sidan går att rita utan databas. Att göra inför turen står i turens översikt, inte här.
  */
 export function HemVy({
@@ -60,20 +60,7 @@ export function HemVy({
   const utanTurer = Array.isArray(turer) && turer.length === 0
   return (
     <div data-hel-bredd>
-      <Topp namn={namn} idag={idag} turer={turer} nasta={nasta} senast={senast} />
-      {efterTuren && (
-        <Band className="pt-0 lg:pt-0">
-          <EfterTurenKort
-            namn={efterTuren.namn}
-            onInteNu={efterTuren.inteNu}
-            knapp={
-              <Link to={efteratAdress(efterTuren.id)} className={knappStil()}>
-                Svara på frågorna
-              </Link>
-            }
-          />
-        </Band>
-      )}
+      <Topp namn={namn} idag={idag} turer={turer} nasta={nasta} senast={senast} efterTuren={efterTuren} />
       <Hitta rubrik={utanTurer ? 'Hitta en led' : 'Hitta din nästa vandring'} led={led} />
       {grunden !== 'fel' && <Forrad grunden={grunden} />}
       {recept && <VeckansRecept recept={recept} />}
@@ -83,10 +70,10 @@ export function HemVy({
 }
 
 /** Fotot som tonar ut i sidan, med hälsningen och den rostfärgade rutan. Snö i ljust läge och norrsken i mörkt. */
-function Topp({ namn, idag, turer, nasta, senast }: { namn: string; idag: string; turer: HemTur[] | null | 'fel'; nasta: HemTur | null; senast: HemTur | null }) {
+function Topp({ namn, idag, turer, nasta, senast, efterTuren }: Pick<Parameters<typeof HemVy>[0], 'namn' | 'idag' | 'turer' | 'nasta' | 'senast' | 'efterTuren'>) {
   const nyTur = useNyTur().lank()
   const hej = fornamn(namn)
-  const ruta = hemruta(nasta, senast, idag)
+  const ruta = hemruta(nasta, senast ?? null, idag)
   const foto = 'absolute inset-0 size-full object-cover'
   return (
     <section data-toppfoto aria-labelledby="hem-rubrik" className={cn('relative isolate pt-[4.875rem] pb-11 lg:pt-10 lg:pb-16', BANDLUFT)}>
@@ -106,7 +93,8 @@ function Topp({ namn, idag, turer, nasta, senast }: { namn: string; idag: string
         <h1 id="hem-rubrik" className="text-[2.875rem] leading-none tracking-[-0.035em] break-words lg:pr-36 lg:text-7xl">
           {hej ? `Hej ${hej}!` : 'Hej!'}
         </h1>
-        <div className="mt-8.5 lg:mt-11">
+        {/* Alla rader är lika höga, så att frågan om turen blir lika hög som rutan ovanför. */}
+        <div className="mt-8.5 grid auto-rows-fr gap-3 lg:mt-11 lg:gap-4">
           {turer === null && <Skelett className="h-30 rounded-[1.375rem] lg:h-41" />}
           {turer === 'fel' && (
             <div className="rounded-[1.375rem] bg-background p-5">
@@ -119,6 +107,17 @@ function Topp({ namn, idag, turer, nasta, senast }: { namn: string; idag: string
             ) : (
               <Rostruta rad={ruta.rad} stort={ruta.stort} ikon="plus" to={nyTur.to} state={nyTur.state} />
             ))}
+          {efterTuren && (
+            <EfterTurenKort
+              namn={efterTuren.namn}
+              onInteNu={efterTuren.inteNu}
+              knapp={
+                <Link to={efteratAdress(efterTuren.id)} className={knappStil()}>
+                  Svara på frågorna
+                </Link>
+              }
+            />
+          )}
         </div>
       </div>
     </section>
