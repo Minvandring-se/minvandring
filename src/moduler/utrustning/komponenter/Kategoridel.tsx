@@ -11,7 +11,7 @@ import { grupperaZon, type ZonNyckel } from '@/moduler/utrustning/logik/zoner'
 import { cn } from '@/lib/utils'
 
 /**
- * En kategori i listan: en egen yta i bandets färg, med kategorins symbol, namnet och vikten överst. Hela rubriken är en
+ * En kategori i listan: på sidans vita bakgrund med en linje under, med kategorins symbol, namnet och vikten överst. Hela rubriken är en
  * knapp som fäller ihop och öppnar kategorin. Hopfälld visar den antalet och hur många som är valda. Under står sakerna, grupperade efter sort (kläderna
  * efter plaggtyp, annat efter underkategori) med en mellanrubrik. Ordningen gäller inom varje sort. forst är en egen del före sakerna, som Anpassade kök i Kök. Med zon är det en zon ur bilden, till exempel Överkropp,
  * och sakerna grupperas efter zonens sorter. Med rubrikrad går den inte att fälla ihop, och sorterna står efter rubriken.
@@ -46,7 +46,7 @@ export function Kategoridel({
   const grupper = zon ? grupperaZon(zon, ordnade) : grupperaKategori(grupp.kategori.nyckel, ordnade)
   const valda = grupp.saker.filter((s) => radhjalp.valda.has(s.id)).length
   return (
-    <section aria-labelledby={id} className="rounded-xl bg-band px-3 @xl:px-5">
+    <section aria-labelledby={id} className="border-b border-muted-foreground/35 pb-2 last-of-type:border-b-0 lg:pb-3">
       {rubrikrad ? (
         <div className="flex items-stretch border-b border-border pt-1.5 @xl:pt-3">
           <div className="flex max-w-[46%] shrink-0 flex-col justify-center py-1.5">
@@ -75,7 +75,7 @@ export function Kategoridel({
             onClick={onVaxlaOppen}
             className="flex min-h-12 w-full cursor-pointer items-center gap-1 rounded-xl py-1.5 text-left transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-ring @xl:min-h-15 @xl:gap-4"
           >
-            <span className="mr-1.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-background @xl:mr-0 @xl:size-9">
+            <span className="mr-1.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-band @xl:mr-0 @xl:size-9">
               <Zonikon val={zon ? { zon } : { kategori: grupp.kategori.nyckel as KategoriNyckel }} />
             </span>
             <span className="min-w-0 flex-1">
