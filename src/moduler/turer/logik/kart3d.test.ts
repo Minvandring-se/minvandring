@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Dagslinje, Punkt } from '@/moduler/turer/logik/karta'
-import { dagarFran, lagetext, passerar3D, passerarPaDagen, slaIhopNamn, sokStugor, sokToppar, stallen3D, stalletext, type Stalle3D } from '@/moduler/turer/logik/kart3d'
+import { dagarFran, lagetext, passerar3D, passerarPaDagen, slaIhopNamn, sokStugor, sokToppar, stallen3D, stalletext, type Stalle3D, natter3D } from '@/moduler/turer/logik/kart3d'
 import type { Kartplats } from '@/moduler/turer/logik/kartlager'
 import type { Platsnamn } from '@/moduler/turer/logik/platsnamn'
 import type { Etapp } from '@/lib/typer'
@@ -138,5 +138,21 @@ describe('sokToppar', () => {
   it('hittar toppen utan de samiska tecknen, och visar inga innan man har skrivit något', () => {
     expect(sokToppar(toppar, 'ahkka').map((t) => t.namn)).toEqual(['Áhkká', 'Lilla Áhkká'])
     expect(sokToppar(toppar, ' ')).toEqual([])
+  })
+})
+
+describe('natter3D', () => {
+  const dag = (nr: number, boende: string | null, vila = false) => ({ dag: { dag: nr, efterTuren: false, etapp: { boende } }, linje: [[17, 67], [17.1, 67]], ...(vila && { vila: true }) }) as unknown as Dagslinje
+
+  it('säger vilken natt det är och hur man sover', () => {
+    expect([...natter3D([dag(1, 'stuga'), dag(2, 'talt'), dag(3, null), dag(4, null)])]).toEqual([[1, 'Natt 1 i stuga'], [2, 'Natt 2 i tält'], [3, 'Natt 3']])
+  })
+  it('slår ihop nätterna när man vilar dagen efter', () => {
+    expect(natter3D([dag(1, 'stuga'), dag(2, 'stuga', true), dag(3, null)]).get(1)).toBe('Natt 1 och 2 i stuga')
+    expect(natter3D([dag(1, 'talt'), dag(2, 'talt', true), dag(3, 'talt', true), dag(4, 'ingen')]).get(1)).toBe('Natt 1 till 3 i tält')
+  })
+  it('har ingen natt när man åker hem, men väl om man sover kvar sista dagen', () => {
+    expect(natter3D([dag(1, 'ingen'), dag(2, 'ingen')]).size).toBe(0)
+    expect(natter3D([dag(1, 'stuga')]).get(1)).toBe('Natt 1 i stuga')
   })
 })

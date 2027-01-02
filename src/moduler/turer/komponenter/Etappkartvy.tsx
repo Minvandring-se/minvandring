@@ -137,7 +137,7 @@ export function Etappkartvy({
   /** Linjerna är ledens etapper och inte en turs dagar, så texterna säger leden och etapp. Ritas utan rörelse. */
   avLeden?: boolean
   /** Öppnar kartan i 3D, när den finns här. */
-  on3D?: (() => void) | null
+  on3D?: ((vy: '3d' | '2d') => void) | null
   className?: string
 }) {
   const behallare = useRef<HTMLDivElement>(null)
@@ -320,7 +320,7 @@ export function Etappkartvy({
         // Slutar en dag vid en stuga man kan byta till står namnet bara en gång.
         ...alla.map(({ punkt }, i) => ({ ...xy(px(punkt)), bredd: i < markor.current.length && stugor.current.some((s) => avstandKm(s.punkt, punkt) < 1) ? 0 : (namnen[i]?.offsetWidth ?? 0) })),
         // Knapparna uppe till höger är också upptagna.
-        ...(liten ? [25, 60] : on3D ? [25, 60, 95, 130, 180] : [25, 60, 95, 130]).map((y) => ({ x: b - 34, y, bredd: 0 })),
+        ...(liten ? [25, 60] : on3D ? [25, 60, 95, 130, 180, 232] : [25, 60, 95, 130]).map((y) => ({ x: b - 34, y, bredd: 0 })),
       ],
       bild.current.linjer.flatMap((l) => l.linje.map(px)),
       b,
@@ -796,9 +796,13 @@ export function Etappkartvy({
           </IkonKnapp>
       )}
       {on3D && (
-        <IkonKnapp yta="paBild" etikett="Visa i 3D" title="Visa i 3D" className={cn('absolute right-2.5 z-[1000] rounded-knapp font-bold', liten ? 'top-[6.75rem]' : 'top-[10rem]')} onClick={on3D}>
-          <span aria-hidden>3D</span>
-        </IkonKnapp>
+        <div className={cn('absolute right-2.5 z-[1000] grid gap-2', liten ? 'top-[6.75rem]' : 'top-[10rem]')}>
+          {(['3d', '2d'] as const).map((vy) => (
+            <IkonKnapp key={vy} yta="paBild" etikett={`Visa i ${vy.toUpperCase()}`} title={vy === '2d' ? '2D i helskärm' : 'Visa i 3D'} className="rounded-knapp font-bold" onClick={() => on3D(vy)}>
+              <span aria-hidden>{vy.toUpperCase()}</span>
+            </IkonKnapp>
+          ))}
+        </div>
       )}
       {fel && (
         <p role="status" className="absolute inset-x-3 bottom-12 z-[1000] rounded-knapp bg-card p-3 text-sm font-semibold text-accent-strong shadow-soft">

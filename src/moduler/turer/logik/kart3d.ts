@@ -89,6 +89,21 @@ export function stallen3D(linjer: readonly Dagslinje[], stugor: readonly Platsna
   return ut
 }
 
+/** Texten om natten efter varje dag, till exempel "Natt 3 i tält". Vilar man dagen efter är det flera nätter på samma ställe. */
+export function natter3D(linjer: readonly Dagslinje[]): Map<number, string> {
+  const ut = new Map<number, string>()
+  linjer.forEach(({ dag, vila }, i) => {
+    if (vila) return
+    const natter = [dag]
+    for (let j = i + 1; linjer[j]?.vila; j++) natter.push(linjer[j].dag)
+    const sover = natter.filter((d, j) => (d.etapp?.boende ? d.etapp.boende !== 'ingen' : i + j < linjer.length - 1)).map((d) => d.dag)
+    if (sover.length === 0) return
+    const hur = { stuga: ' i stuga', talt: ' i tält' }[dag.etapp?.boende as string] ?? ''
+    ut.set(dag.dag, `Natt ${sover[0]}${sover.length > 1 ? `${sover.length > 2 ? ' till' : ' och'} ${sover[sover.length - 1]}` : ''}${hur}`)
+  })
+  return ut
+}
+
 /** Det man passerar: ikonen, vad det heter på kartan, hur flera skrivs och hur nära turen det måste ligga, i km. */
 const PASSERAR = {
   bro: { ikon: 'bro', namn: 'Bro', flera: 'broar', inom: 0.06 },

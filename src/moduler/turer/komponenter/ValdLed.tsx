@@ -113,9 +113,9 @@ function Leden({ led, fran, till }: Props) {
           </div>
         )}
       </section>
-      {etapper && omrade3d && vy3d.id === '3d' && (
+      {etapper && omrade3d && (vy3d.id === '3d' || vy3d.id === '2d') && (
         <Suspense fallback={null}>
-          <Led3D led={led} etapper={etapper} omrade={omrade3d} onStang={vy3d.stangOversta} />
+          <Led3D led={led} etapper={etapper} omrade={omrade3d} platt={vy3d.id === '2d'} onPlatt={(platt) => vy3d.byt(platt ? '2d' : '3d')} onStang={vy3d.stangOversta} />
         </Suspense>
       )}
       {etapper && <Ledetapper lista={etapper} vald={vald} onVald={linjer ? visa : null} />}

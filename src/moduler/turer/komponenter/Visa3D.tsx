@@ -62,7 +62,7 @@ async function anslutningarna([vast, syd, ost, nord]: Omrade3D['ram'], linjer: r
 }
 
 /**
- * Turen i 3D över hela skärmen. Man vrider och zoomar, väljer dag och åker längs leden. Det enda man ändrar här är att
+ * Turen i 3D eller rakt uppifrån (2D) över hela skärmen. Man vrider och zoomar, väljer dag och åker längs leden. Det enda man ändrar här är att
  * lägga in en stuga som turen inte stannar vid eller byta en den stannar vid, resten gör man på den vanliga kartan. Etappvyn börjar om med en ny karta
  * när turens vägar har ändrats. Dagen man väljer är densamma som på den vanliga kartan. Stängs med krysset, Esc och
  * bakåtknappen. Med avLeden visas en led innan turen finns, och då går bara att titta.
@@ -80,6 +80,8 @@ export function Visa3D({
   angra,
   onSpara,
   onRita,
+  platt,
+  onPlatt,
   onStang,
 }: {
   omrade: Omrade3D
@@ -100,6 +102,9 @@ export function Visa3D({
   onSpara: SparaTurandring | null
   /** Öppnar den vanliga kartan där man ritar vägen till en stuga utan led. */
   onRita: ((egen: Egenvag) => void) | null
+  /** Kartan rakt uppifrån (2D) i stället för i 3D. Allt annat är detsamma. */
+  platt: boolean
+  onPlatt: (platt: boolean) => void
   onStang: () => void
 }) {
   const ruta = useRef<HTMLDivElement>(null)
@@ -120,6 +125,7 @@ export function Visa3D({
   const [hopfalld, setHopfalld] = useState(false)
   const [satellit, setSatellit] = useState(false)
   const satellitNu = useRef(satellit)
+  const plattNu = useEffectEvent(() => platt)
   const [hjalp, setHjalp] = useState(true)
   const [passerar, setPasserar] = useState<readonly Passerar3D[]>([])
   /** Platserna ur kartlagret, med det som står om stugorna där. */
@@ -218,6 +224,7 @@ export function Visa3D({
         try {
           karta.current = skapaKarta3d(el, {
             ...turen,
+            platt: plattNu(),
             paket,
             stallen,
             passerar: langs,
@@ -260,6 +267,10 @@ export function Visa3D({
       karta.current = null
     }
   }, [turen, forsok])
+
+  useEffect(() => {
+    karta.current?.platt(platt)
+  }, [platt])
 
   // Först när rutan om stället finns vet kartan hur mycket plats den tar.
   useEffect(() => {
@@ -443,20 +454,29 @@ export function Visa3D({
   )
 
   return (
-    <Dialog etikett={avLeden ? 'Leden i 3D' : 'Turen i 3D'} fokusPaDialogen onStang={onStang} className="m-0 h-dvh max-h-none w-full max-w-none overflow-hidden rounded-none bg-background">
+    <Dialog etikett={`${avLeden ? 'Leden' : 'Turen'} i ${platt ? '2D' : '3D'}`} fokusPaDialogen onStang={onStang} className="m-0 h-dvh max-h-none w-full max-w-none overflow-hidden rounded-none bg-background">
       <div className="relative h-dvh overflow-hidden select-none">
         <div ref={ruta} className="absolute inset-0" onPointerDown={() => setHjalp(false)} />
         <div ref={rubrik} className="pointer-events-none absolute top-[max(0.75rem,env(safe-area-inset-top))] left-4 max-w-[calc(100%-6rem)] rounded-ruta bg-background/85 px-3 py-2 lg:left-6">
           <h2 className="text-lg leading-tight text-balance sm:text-xl lg:text-3xl">{avLeden ? (dagar[0]?.etapp?.led ?? 'Leden') : turrubrik(dagar)}</h2>
           {klar && hjalp && (
             <p className="mt-0.5 text-sm text-muted-foreground">
-              <span className="pointer-fine:hidden">Dra för att flytta. Tryck på en stuga.</span>
-              <span className="hidden pointer-fine:inline">Dra för att flytta, rulla för att zooma och dra med höger musknapp för att vrida. Tryck på en stuga eller på leden.</span>
+              {foljer === 'aker' ? (
+                <>
+                  <span className="pointer-fine:hidden">{platt ? 'Nyp för att zooma' : 'Dra för att se dig om och nyp för att zooma'}. Tryck för att pausa.</span>
+                  <span className="hidden pointer-fine:inline">{platt ? 'Rulla för att zooma' : 'Dra för att se dig om och rulla för att zooma'}. Klicka för att pausa.</span>
+                </>
+              ) : (
+                <>
+                  <span className="pointer-fine:hidden">Dra för att flytta. Tryck på en stuga.</span>
+                  <span className="hidden pointer-fine:inline">Dra för att flytta{platt ? ' och rulla för att zooma' : ', rulla för att zooma och dra med höger musknapp för att vrida'}. Tryck på en stuga eller på leden.</span>
+                </>
+              )}
             </p>
           )}
         </div>
         <div ref={verktyg} className="absolute top-[max(0.75rem,env(safe-area-inset-top))] right-3 flex flex-col items-center rounded-knapp bg-background shadow-soft lg:right-4">
-          <IkonKnapp etikett="Stäng 3D" onClick={onStang}>
+          <IkonKnapp etikett={platt ? 'Stäng 2D' : 'Stäng 3D'} onClick={onStang}>
             <X className="size-5" aria-hidden />
           </IkonKnapp>
           {klar && (
@@ -467,12 +487,19 @@ export function Visa3D({
               <IkonKnapp etikett="Zooma ut" onClick={() => karta.current?.zooma(1 / 0.65)}>
                 <Minus className="size-5" aria-hidden />
               </IkonKnapp>
-              <IkonKnapp etikett="Vrid kartan" onClick={() => karta.current?.vrid()}>
-                <RotateCw className="size-5" aria-hidden />
+              <IkonKnapp etikett={platt ? 'Byt till 3D' : 'Byt till 2D'} className="font-bold" onClick={() => onPlatt(!platt)}>
+                <span aria-hidden>{platt ? '3D' : '2D'}</span>
               </IkonKnapp>
-              <IkonKnapp etikett="Norr uppåt" onClick={() => karta.current?.norr()}>
-                <Compass className="size-5" aria-hidden />
-              </IkonKnapp>
+              {!platt && (
+                <>
+                  <IkonKnapp etikett="Vrid kartan" onClick={() => karta.current?.vrid()}>
+                    <RotateCw className="size-5" aria-hidden />
+                  </IkonKnapp>
+                  <IkonKnapp etikett="Norr uppåt" onClick={() => karta.current?.norr()}>
+                    <Compass className="size-5" aria-hidden />
+                  </IkonKnapp>
+                </>
+              )}
               <IkonKnapp
                 etikett="Satellitbild"
                 aria-pressed={satellit}
@@ -498,7 +525,7 @@ export function Visa3D({
             )}
             {lage === 'fel' && (
               <Laddfel
-                vad="kartan i 3D"
+                vad={platt ? 'kartan' : 'kartan i 3D'}
                 onForsokIgen={() => {
                   setLage('laddar')
                   setForsok((n) => n + 1)
@@ -638,7 +665,7 @@ export function Visa3D({
                 className="px-3"
                 onClick={() => {
                   if (foljer === 'aker') return karta.current?.pausa()
-                  setHjalp(false)
+                  setHjalp(foljer === 'nej')
                   if (foljer === 'pausad') return karta.current?.fortsatt()
                   borja()
                 }}
@@ -680,8 +707,13 @@ export function Visa3D({
           <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline">
             OpenStreetMap
           </a>
-          . <span className="sm:hidden">Höjderna gånger 1,5.</span>
-          <span className="hidden sm:inline">Bergen är 1,5 gånger så höga som på riktigt.</span>
+          .{' '}
+          {!platt && (
+            <>
+              <span className="sm:hidden">Höjderna gånger 1,5.</span>
+              <span className="hidden sm:inline">Bergen är 1,5 gånger så höga som på riktigt.</span>
+            </>
+          )}
         </p>
       </div>
     </Dialog>

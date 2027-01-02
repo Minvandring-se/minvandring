@@ -104,6 +104,52 @@ async function leden([storlek, led, stuga]) {
 const PROV = {
   'Padjelantaleden i mobilen': () => leden([MOBIL, 'Padjelantaleden', 'Kisuris']),
   'Jämtlandstriangeln på datorn': () => leden([DATOR, 'Jämtlandstriangeln', 'Sylarna']),
+  async 'Följ leden stannar vid natten, och man zoomar och vrider utan att den pausar'() {
+    const s = await oppna(DATOR, { led: 'Jämtlandstriangeln' })
+    await s.klar()
+    await s.knapp('Dag 1', true).click()
+    await s.knapp('Följ leden').click()
+    await s.sida.mouse.move(900, 400)
+    for (let i = 0; i < 5; i++) await s.sida.mouse.wheel(0, -60)
+    await s.sida.mouse.down()
+    await s.sida.mouse.move(700, 380, { steps: 4 })
+    await s.sida.mouse.up()
+    await vanta(600)
+    await s.knapp('Pausa').waitFor()
+    if (process.argv.includes('--bilder')) await s.sida.screenshot({ path: path.join(bilder, 'folj-inzoomad.png') })
+    // Ett tryck pausar, och med kurvan går man nästan fram till natten.
+    await s.sida.mouse.click(900, 400)
+    await s.knapp('Fortsätt').waitFor()
+    await s.karta.getByRole('slider').focus()
+    await s.sida.keyboard.press('End')
+    await s.knapp('Fortsätt').click()
+    await s.karta.locator('.karta3d-skylt.natt').filter({ hasText: 'Natt 1 i stuga', visible: true }).waitFor()
+    await vanta(700)
+    return s
+  },
+  async '2D i helskärm har samma dagar, Följ leden och Sök, och går att byta till 3D och tillbaka'() {
+    const s = await oppna(MOBIL, { led: 'Jämtlandstriangeln' }, { direkt: false })
+    const adress = (vill) => s.sida.waitForFunction((v) => document.querySelector('[data-adress]').dataset.adress === v, vill)
+    await s.sida.getByRole('button', { name: 'Visa i 2D' }).first().click()
+    await s.klar()
+    await s.knapp('Dag 2', true).click()
+    await adress('?vy=2d&dag=2')
+    assert.equal(await s.knapp('Vrid kartan').count(), 0)
+    await s.knapp('Följ leden').click()
+    await s.knapp('Zooma in').click()
+    await vanta(600)
+    await s.knapp('Pausa').click()
+    await s.knapp('Byt till 3D').click()
+    await adress('?vy=3d&dag=2')
+    await s.knapp('Vrid kartan').waitFor()
+    await s.knapp('Byt till 2D').click()
+    await s.sok('Hel', 'Helags')
+    await s.knapp('Stäng Helags').click()
+    await s.knapp('Stäng 2D').click()
+    await s.karta.waitFor({ state: 'detached' })
+    await adress('?dag=2')
+    return s
+  },
   async 'satellitbilden blir skarpare när man zoomar in, och bara då'() {
     const s = await oppna(MOBIL, { led: 'Padjelantaleden' })
     const skarpa = () => s.filer.filter((f) => f.startsWith('3d/skarp/')).length
