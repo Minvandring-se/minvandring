@@ -42,7 +42,11 @@ it('hoppar över det som inte finns men behåller märket och sorten', () => {
 })
 
 it('hittar inte på något', () => {
-  for (const text of ['kniv', 'osprey kniv sovsäck', 'qwxzqwxz', '77777']) expect(namn(text), text).toEqual([])
+  for (const text of ['kniv', 'skål', 'osprey kniv sovsäck', 'qwxzqwxz', '77777']) expect(namn(text), text).toEqual([])
+})
+
+it('säger inget annat när katalogen saknar sorten', () => {
+  for (const text of ['torrsäck', 'första hjälpen', 'handduk', 'hängmatta', 'stövlar', 'snöskor']) expect(namn(text), text).toEqual([])
 })
 
 it('ger inget när sökningen har träffar utanför urvalet, så att Sök i alla kategorier visas', () => {

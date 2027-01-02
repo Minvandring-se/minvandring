@@ -31,9 +31,11 @@ function rattstavat(ordet: string, ordlista: Iterable<string>): string | null {
   // Dubbelteckning och ck är det som oftast blir fel, så "rygsek" jämförs som rygsek med rygsak.
   const enkelt = (o: string) => utanPrickar(o).replace(/(.)\1/g, '$1').replace(/ck/g, 'k')
   const sokt = enkelt(ordet)
-  if (sokt.length < 4) return null
+  // Korta ord liknar för mycket.
+  if (ordet.length < 5) return null
   let bast: string | null = null
-  let minst = sokt.length < 6 ? 2 : 3
+  // Ett fel per fyra bokstäver. Annars blir stövlar stavar.
+  let minst = Math.floor(sokt.length / 4) + 1
   for (const o of ordlista) {
     const s = skillnad(sokt, enkelt(o), minst - 1)
     if (s < minst) {
@@ -44,10 +46,10 @@ function rattstavat(ordet: string, ordlista: Iterable<string>): string | null {
   return bast
 }
 
-/** Märkena, sorterna och sist modellerna, utan prickar. */
+/** Märkena, sorterna och sist modellerna, utan prickar. Modellerna är många, så korta ord där liknar vad som helst. */
 function ordlistan(produkter: readonly Produkt[]): Set<string> {
   const ur = (texter: string[]) => [...new Set(texter)].flatMap((t) => ord(utanPrickar(t))).filter((o) => o.length >= 4 && !/\p{N}/u.test(o))
-  return new Set([...ur(produkter.map((p) => p.marke)), ...sortord(), ...ur(produkter.map((p) => p.modell))])
+  return new Set([...ur(produkter.map((p) => p.marke)), ...sortord(), ...ur(produkter.map((p) => p.modell)).filter((o) => o.length >= 5)])
 }
 
 /** Talen man skrev, till exempel volymen på en ryggsäck. */
@@ -83,6 +85,8 @@ export function narmaste<P extends Produkt>(produkter: readonly P[], text: strin
     const finns = (d: Sokdel) => produkter.some((p) => d.villkor.some((v) => passar(v, p)))
     let ratt: Sokdel | null = del
     if (!finns(del)) {
+      // Vi vet vad det är, men katalogen har inga. Då är något annat inte nära.
+      if (del.villkor.some((v) => v.typ === 'sort')) return []
       const ordet = rattstavat(del.ord, (ordlista ??= ordlistan(produkter)))
       ratt = ordet ? { ord: ordet, villkor: villkorForOrd(ordet) } : null
       if (!ratt || !finns(ratt)) continue

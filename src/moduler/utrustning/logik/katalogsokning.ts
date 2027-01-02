@@ -37,13 +37,16 @@ export function gArAttSoka(text: string): boolean {
 }
 
 /** Märken som ofta stavas så fel att mönstret i namnmonster inte räcker. */
-const FELSTAVNINGAR: Readonly<Record<string, string>> = { termarest: 'thermarest', termorest: 'thermarest', thermorest: 'thermarest' }
+const FELSTAVNINGAR: Readonly<Record<string, string>> = { termarest: 'thermarest', termorest: 'thermarest', thermorest: 'thermarest', telt: 'tält', kenger: 'kängor', tajts: 'tights' }
 
 type Sortvillkor = Omit<Extract<Villkor, { typ: 'sort' }>, 'typ'>
 
+const TEMPERATURER = (fran: number, till: number): string[] => Array.from({ length: till - fran + 1 }, (_, i) => String(fran + i))
+const AV_ULL = ['understall', 'mellanlager', 'trojor', 'byxor', 'strumpor', 'underklader', 'trosor', 'bh', 'huvudbonad', 'keps', 'pannband', 'buff', 'handskar']
+
 /**
  * Vardagsord som varken står i produkternas namn eller i sorternas namn. Ett sökord passar när det börjar med ordet,
- * så "regnjack" ger både regnjacka och regnjackor. Första raden som passar gäller. Skrivs utan prickar, som utanPrickar ger.
+ * så "regnjack" ger både regnjacka och regnjackor. Ett ord som slutar på $ måste vara hela sökordet. Första raden som passar gäller. Skrivs utan prickar, som utanPrickar ger.
  */
 const VARDAGSORD: readonly (readonly [borjan: readonly string[], villkor: Sortvillkor])[] = [
   [['gasol', 'gaspatron', 'gastub', 'gasflask', 'gasbehallar'], { sorter: ['bransle'] }],
@@ -68,6 +71,54 @@ const VARDAGSORD: readonly (readonly [borjan: readonly string[], villkor: Sortvi
   [['vattenblas'], { sorter: ['dricksystem'] }],
   [['liggmatta', 'liggmattor', 'luftmadrass'], { sorter: ['liggunderlag'] }],
   [['gastav', 'trekkingstav'], { sorter: ['stavar'] }],
+  [['dunsovsack'], { sorter: ['sovsack', 'quilt'], egenskap: ['fyllning', ['dun', 'blandning']] }],
+  [['syntetsovsack', 'fibersovsack'], { sorter: ['sovsack', 'quilt'], egenskap: ['fyllning', ['syntet', 'blandning']] }],
+  [['vintersovsack'], { sorter: ['sovsack'], egenskap: ['komfort_temp_c', TEMPERATURER(-40, -6)] }],
+  [['sommarsovsack'], { sorter: ['sovsack', 'quilt'], egenskap: ['komfort_temp_c', TEMPERATURER(5, 25)] }],
+  [['skumunderlag', 'skummatt'], { sorter: ['liggunderlag'], egenskap: ['typ', ['skum']] }],
+  [['madrass', 'sovmatt', 'luftunderlag'], { sorter: ['liggunderlag'] }],
+  [['uppblasbar'], { sorter: ['liggunderlag', 'kudde', 'sittunderlag'], egenskap: ['typ', ['luft', 'sjalvuppblasande', 'uppblasbar']] }],
+  [['reselakan', 'sovlakan', 'innerlakan'], { sorter: ['lakan'] }],
+  [['kupoltalt'], { sorter: ['talt'], egenskap: ['konstruktion', ['kupol', 'geodetiskt']] }],
+  [['tunneltalt'], { sorter: ['talt'], egenskap: ['konstruktion', ['tunnel']] }],
+  [['vandringstalt', 'fjalltalt', 'friluftstalt', 'talt$', 'talten$'], { sorter: ['talt'] }],
+  [['trangiakok'], { sorter: ['komplett_kok'], egenskap: ['typ', ['stormkok']] }],
+  [['stekpann'], { sorter: ['kastrull'], egenskap: ['typ', ['stekpanna']] }],
+  [['gas$'], { sorter: ['bransle'] }],
+  [['rodsprit', 'tsprit'], { sorter: ['bransle'], egenskap: ['typ', ['sprit']] }],
+  [['kopp$', 'koppar$'], { sorter: ['kasa'] }],
+  [['termos$', 'termosmugg', 'termosar'], { sorter: ['kasa', 'flaska'], egenskap: ['typ', ['termosmugg', 'termos']] }],
+  [['tandstal', 'tandstick'], { sorter: ['eld'] }],
+  [['vatskesystem', 'vattensack'], { sorter: ['dricksystem'] }],
+  [['ulltroj'], { sorter: ['trojor', 'mellanlager', 'understall'], egenskap: ['material', ['ull']] }],
+  [['ullunderstall', 'merinounderstall'], { sorter: ['understall'], egenskap: ['material', ['ull', 'blandat']] }],
+  [['ull$'], { sorter: AV_ULL, egenskap: ['material', ['ull']] }],
+  [['syntetjack', 'fiberjack'], { sorter: ['isolering'], egenskap: ['fyllning', ['syntet', 'blandat']] }],
+  [['langkalsong'], { sorter: ['understall'], egenskap: ['plagg', ['byxor']] }],
+  [['troja$', 'trojor$', 'trojan$'], { sorter: ['trojor', 'mellanlager', 'understall'], egenskap: ['plagg', ['langarmad', 'troja']] }],
+  [['tshirt', 'tshort'], { sorter: ['trojor', 'understall'], egenskap: ['plagg', ['tshirt', 'kortarmad']] }],
+  [['skjort'], { sorter: ['trojor'], egenskap: ['plagg', ['skjorta']] }],
+  [['linne$', 'linnen$'], { sorter: ['understall'], egenskap: ['plagg', ['linne']] }],
+  [['vast$', 'vastar$'], { sorter: ['mellanlager', 'vindklader'], egenskap: ['plagg', ['vast']] }],
+  [['shorts'], { sorter: ['byxor'], egenskap: ['plagg', ['shorts', 'zipoff']] }],
+  [['kjol'], { sorter: ['byxor'], egenskap: ['plagg', ['kjol']] }],
+  [['zipoff'], { sorter: ['byxor'], egenskap: ['plagg', ['zipoff']] }],
+  [['sock', 'vandringsstrump', 'ullstrump'], { sorter: ['strumpor'] }],
+  [['halsduk', 'halsvarm'], { sorter: ['buff'] }],
+  [['boxer'], { sorter: ['underklader'] }],
+  [['beha', 'sportbh'], { sorter: ['bh'] }],
+  [['trailsko', 'terrangsko', 'loparsko'], { sorter: ['kangor'], egenskap: ['typ', ['trailsko']] }],
+  [['lagsko', 'lagaskor'], { sorter: ['kangor'], egenskap: ['typ', ['vandringssko', 'trailsko']] }],
+  [['skor$', 'skorna$'], { sorter: ['kangor', 'lagerskor'] }],
+  [['sandal'], { sorter: ['lagerskor'], egenskap: ['typ', ['sandal']] }],
+  [['toffel', 'toffl'], { sorter: ['lagerskor'], egenskap: ['typ', ['toffel']] }],
+  [['campsko', 'campingsko'], { sorter: ['lagerskor'] }],
+  [['ficklamp', 'huvudlamp', 'lampa$', 'lampor$'], { sorter: ['pannlampa'] }],
+  [['solcell'], { sorter: ['solpanel'] }],
+  [['packpas', 'torrsack', 'drybag', 'tvattpas'], { sorter: ['packpasar'] }],
+  [['tandborst', 'tandkram'], { sorter: ['toalett'] }],
+  [['handduk'], { sorter: ['tvatt'] }],
+  [['plaster'], { sorter: ['forband', 'skavsar'] }],
   [['mygghatt', 'myggjack'], { sorter: ['myggklader'] }],
   [['vandringsryggsack', 'trekkingryggsack', 'storryggsack'], { sorter: ['ryggsack'] }],
   [['dagstursryggsack', 'dagstursack', 'dagpack'], { sorter: ['dagsryggsack'] }],
@@ -102,7 +153,8 @@ function namnmonster(ordet: string): string {
 /** Underkategorier vars namn, eller huvudkategorins namn, innehåller ordet. "tält" ger tält, och "sova" ger sovsäck och liggunderlag. */
 function sorterMedNamn(ordet: string): string[] {
   if (ordet.length < 3) return []
-  const finns = (etikett: string) => utanPrickar(etikett).includes(ordet)
+  // Tre bokstäver ska börja ett ord, annars är blå en del av något annat.
+  const finns = (etikett: string) => (ordet.length > 3 ? utanPrickar(etikett).includes(ordet) : ord(utanPrickar(etikett)).some((o) => o.startsWith(ordet)))
   return KATEGORIER.flatMap((k) => (finns(k.etikett) ? k.under : k.under.filter((u) => finns(u.etikett))).map((u) => u.nyckel))
 }
 
@@ -121,15 +173,19 @@ const JACKA: readonly Villkor[] = [
 ]
 
 export function villkorForOrd(ordet: string): Villkor[] {
-  const villkor: Villkor[] = [{ typ: 'namn', monster: namnmonster(FELSTAVNINGAR[ordet] ?? ordet) }]
-  const enkelt = utanPrickar(ordet)
+  const rattat = FELSTAVNINGAR[ordet] ?? ordet
+  const villkor: Villkor[] = [{ typ: 'namn', monster: namnmonster(rattat) }]
+  const enkelt = utanPrickar(rattat)
   if (/^jack(a|an|or|orna)$/.test(enkelt)) return [...villkor, ...JACKA]
   const kon = KON.find(([ord]) => ord.test(ordet))
   if (kon) return [{ typ: 'kon', kon: kon[1] }]
-  const vardag = VARDAGSORD.find(([borjan]) => borjan.some((b) => enkelt.startsWith(b)))
-  if (vardag) return [...villkor, { typ: 'sort', ...vardag[1] }]
+  const vardag = VARDAGSORD.find(([borjan]) => borjan.some((b) => (b.endsWith('$') ? enkelt === b.slice(0, -1) : enkelt.startsWith(b))))
   const sorter = sorterFor(enkelt)
-  return sorter.length > 0 ? [...villkor, { typ: 'sort', sorter }] : villkor
+  const sort: Villkor | null = vardag ? { typ: 'sort', ...vardag[1] } : sorter.length > 0 ? { typ: 'sort', sorter } : null
+  // Ett ord som säger vad saken är ska börja ett ord i namnet. Annars ger yxa byxor och linne Softline.
+  if (!sort) return villkor
+  const helt = vardag?.[0].includes(`${enkelt}$`)
+  return [{ typ: 'namn', monster: `(^|[ -])${helt ? `${[...rattat].map((b) => LIKA[b] ?? b).join('')}($|[ -])` : namnmonster(rattat)}` }, sort]
 }
 
 /** Ord som inte säger något om produkten: "min ryggsäck från osprey". De räknas bara när de står ensamma. */
@@ -156,9 +212,13 @@ export function soktVolym(text: string): number | null {
   return tal ? Number(tal.replace(',', '.')) : null
 }
 
-const ANTALSORD: Readonly<Record<string, number>> = { en: 1, två: 2, tre: 3, fyra: 4 }
+const ANTALSORD: Readonly<Record<string, number>> = { en: 1, två: 2, tre: 3, fyra: 4, fyr: 4 }
 /** "2 personer", "2-personstält", "2 pers" och "tvåmanstält". Det som står efter, som tält, söks för sig. */
-const PERSONER = /(?<![\p{L}\p{N}])(\d{1,2}|en|två|tre|fyra)[\s-]*(?:personers|personer|persons|person|pers|manna|mans)(?=tält|$|[^\p{L}\p{N}])/giu
+const PERSONER = /(?<![\p{L}\p{N}])(\d{1,2}|en|två|tre|fyra|fyr)[\s-]*(?:personers|personer|persons|person|pers|manna|mans|man)(?=tält|$|[^\p{L}\p{N}])/giu
+
+/** "-5", "minus 5" och "0 grader". Gäller bara när man söker en sovsäck, annars är det siffror i ett namn. */
+const TEMPERATUR = /(?:(?<=\s)(-|−|–|minus\s*)(\d{1,2})(?:\s*(?:grader|°c?|c(?!\p{L})))?|(?<=\s)(\d{1,2})\s*(?:grader|°c?))(?![\p{L}\p{N}])/giu
+const SOVER = /sovs|quilt/i
 
 const RYGGSACKAR: readonly string[] = ['ryggsack', 'dagsryggsack']
 const modelltal = (liter: readonly number[]) => `(^|[^0-9.,])(${liter.join('|').replaceAll('.', '[.]')})($|[^0-9])`
@@ -174,6 +234,12 @@ export function sokdelar(text: string): Sokdel[] {
   const matt: Sokdel[] = []
   const resten = text
     .toLowerCase()
+    .replace(TEMPERATUR, (hela, _minus: string | undefined, kallt: string | undefined, varmt: string | undefined) => {
+      if (!SOVER.test(text)) return hela
+      const grader = kallt ? -Number(kallt) : Number(varmt)
+      matt.push({ ord: null, villkor: [{ typ: 'sort', sorter: ['sovsack', 'quilt'], egenskap: ['komfort_temp_c', TEMPERATURER(grader - 5, grader + 2)] }] })
+      return ' '
+    })
     .replace(PERSONER, (_, antal: string) => {
       matt.push({ ord: null, villkor: [{ typ: 'personer', antal: ANTALSORD[antal] ?? Number(antal) }] })
       return ' '
@@ -185,6 +251,7 @@ export function sokdelar(text: string): Sokdel[] {
       matt.push({ ord: null, villkor: [{ typ: 'volym', liter }, { typ: 'modelltal', liter }, { typ: 'namn', monster: `(^|[^0-9.,])${ihop} ?l($|[^a-z])` }] })
       return ' '
     })
+    .replace(/(?<![\p{L}\p{N}])t-shirt/gu, 'tshirt')
     // "exos58" är Exos 58, och "damjacka" är en jacka för dam.
     .replace(/(\p{L}{3,})(\d{2,})/gu, '$1 $2')
     .replace(/(?<![\p{L}\p{N}])(dam|herr)(?=(?:ryggsäck|ryggsack|jack|byx|känga|kängor|kanga|kangor|sovsäck|skalj|regn|dunj))/gu, '$1 ')
@@ -247,7 +314,7 @@ export function sokfilter(text: string): string[] {
 /** Vardagsorden och sorternas namn utan prickar, som stavningen av ett sökord kan rättas till. */
 export function sortord(): string[] {
   const namn = KATEGORIER.flatMap((k) => k.under.flatMap((u) => ord(utanPrickar(u.etikett))))
-  return [...new Set([...namn, ...VARDAGSORD.flatMap(([borjan]) => borjan), 'jacka'])].filter((o) => o.length >= 4)
+  return [...new Set([...namn, ...VARDAGSORD.flatMap(([borjan]) => borjan.map((b) => b.replace('$', ''))), 'jacka'])].filter((o) => o.length >= 4)
 }
 
 export interface Sokforslag {
