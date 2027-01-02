@@ -251,6 +251,17 @@ const PROV = {
     await s.karta.getByText(/5 bäddar/).waitFor()
     return s
   },
+  async 'ritade dagar i Oviksfjällen och Muddus'() {
+    const muddus = '[[20.11378,66.77066],[20.14633,66.7634],[20.18501,66.75503],[20.19535,66.74984],[20.2337,66.75311]]'
+    for (const rita of ['[[13.5629,63.1638],[13.66,63.14],[13.7644,63.1306]]', muddus]) {
+      const s = await oppna(MOBIL, { rita })
+      await s.klar()
+      await vanta(1500)
+      assert.ok((await s.detaljer()) > 0.02, 'kartan är tom')
+      if (rita === muddus) return s
+      await s.sida.context().close()
+    }
+  },
   async 'Lapplandsleden på datorn'() {
     const s = await oppna(DATOR, { led: 'Lapplandsleden', dagar: '9' })
     await s.klar()

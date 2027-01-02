@@ -124,6 +124,10 @@ export const STUGFAKTA: readonly Stugfakta[] = [
   { stuga: 'Bergådalsstugan', text: `En enkel stuga med 5 bäddar och vedkamin. ${ALLTID}`, lank: FULUFJALLET },
   { stuga: 'Björnholmsstugan', text: `En enkel stuga med 8 bäddar och vedkamin. ${ALLTID}`, lank: FULUFJALLET },
 
+  // Sonfjället och Hotagen. Kontrollerat 2027-01-02.
+  { stuga: 'Sododalsstugan', text: 'En raststuga i nationalparken, olåst hela året. Man får bara sova här i en nödsituation.', lank: { namn: 'Sonfjällets nationalpark', adress: 'https://www.sverigesnationalparker.se/en/parks/sonfjallet-national-park/visit-the-park/services-in-the-park/' } },
+  { stuga: 'Almdalens Fjällgård', text: 'Fjällgård i väglöst land, 9 km från närmaste väg, med restaurang, gästkök och bastu. Hund får bo i vissa rum.', lank: stfEng('almdalensfjallgard') },
+
   // Treriksröset. Kontrollerat 2027-01-02.
   { stuga: 'Pältsa', text: 'STF:s stugor med 26 bäddar och bastu. Den gamla stugan har säkerhetsrum med nödtelefon, och där får hund bo. Kort eller kontanter.', lank: stfEng('paltsa') },
 
@@ -137,6 +141,8 @@ export const STUGFAKTA: readonly Stugfakta[] = [
   { stuga: 'Åtnikstugan', text: `Länsstyrelsens stuga med 4 bäddar. På övervåningen kan ungefär tio till sova på golvet, utan värme. ${OLAST}`, lank: natur('vasterbotten/atnikstugan-atnikken') },
   { stuga: 'Arevattnet', text: `Länsstyrelsens stuga med plats för 4 till 6 personer. ${OLAST}`, lank: natur('vasterbotten/stuga-arevattnet') },
   { stuga: 'Ljusliden', text: `Länsstyrelsens stuga med 15 bäddar i fyra rum. ${OLAST}`, lank: natur('vasterbotten/stuga-norra-ljusliden') },
+  { stuga: 'Dainanässtugan', text: `Länsstyrelsens stuga med plats för 4 till 6 personer. ${OLAST}`, lank: natur('vasterbotten/dainanasstugan-dainan') },
+  { stuga: 'Lakansjökojan', text: 'Länsstyrelsens koja med två rum och sovplats för tio. Den är olåst och gratis och går inte att boka. Hund får följa med.', lank: natur('vasterbotten/lakansjostugan-i-dainan') },
   { stuga: 'Skiblekojan', text: `Länsstyrelsens stuga med 4 bäddar. ${OLAST}`, lank: natur('vasterbotten/skible-stuga') },
 ]
 
