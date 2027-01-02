@@ -164,8 +164,8 @@ export function Etappkartvy({
   const zoomar = useRef<{ mitt: L.LatLng; zoom: number; t: number } | null>(null)
   const kor = useRef(0)
   const [valdDetaljerad, setDetaljerad] = useState(false)
+  const iHel = hel !== null
   const detaljerad = hel ? hel.detaljerad : valdDetaljerad
-  /** Har man själv zoomat medan Följ leden går ligger kartan kvar när dagen byts. */
   const styrning = useRef<Kartstyrning | null>(null)
   // Har man zoomat in i utsnittet går kartan att dra med ett finger, och Hela turen går tillbaka.
   const [inzoomad, setInzoomad] = useState(false)
@@ -408,11 +408,16 @@ export function Etappkartvy({
     grundzoom.current = b.zoom
   }
 
+  function flygTill(k: L.Map, r: L.LatLngBoundsExpression, dag: number | null) {
+    if (arLugn()) k.fitBounds(r, { ...luft(k, dag), animate: false })
+    else k.flyToBounds(r, { ...luft(k, dag), duration: FLYG_MS / 1000, easeLinearity: 0.35 })
+  }
+
   const valj = useEffectEvent((dag: number | null) => onVald(dag))
   const valjStuga = useEffectEvent((id: string) => onForslag?.(id))
   const foreslar = useEffectEvent(() => forslag !== null)
   const arLiten = useEffectEvent(() => liten)
-  const arHel = useEffectEvent(() => hel !== null)
+  const arHel = useEffectEvent(() => iHel)
   const lamnaUt = useEffectEvent((s: Kartstyrning | null) => {
     styrning.current = s
     hel?.onKarta(s)
@@ -440,10 +445,6 @@ export function Etappkartvy({
     if (r) k.fitBounds(r, { ...luft(k, bild.current.vald), animate: false })
     rita()
   })
-  function flygTill(k: L.Map, r: L.LatLngBoundsExpression, dag: number | null) {
-    if (arLugn()) k.fitBounds(r, { ...luft(k, dag), animate: false })
-    else k.flyToBounds(r, { ...luft(k, dag), duration: FLYG_MS / 1000, easeLinearity: 0.35 })
-  }
   const oppna = useEffectEvent((k: L.Map) => {
     const r = ram(vald)
     begransa(k, vald)
@@ -702,7 +703,7 @@ export function Etappkartvy({
       return ruta
     }
     markor.current = lista.map(({ dag, dagar, punkt, text }) => {
-      const delar = !hel && malet !== undefined && dagar === malet.dagar && dagar.some((d) => d !== forsta)
+      const delar = !iHel && malet !== undefined && dagar === malet.dagar && dagar.some((d) => d !== forsta)
       const siffra = document.createElement('i')
       if (dag > 0) siffra.textContent = perioder(dagar)
       const innehall = document.createElement('div')
@@ -720,7 +721,7 @@ export function Etappkartvy({
         zIndexOffset: dag === 0 ? -500 : dag * 10,
       })
         .on('click', () => {
-          if (hel) return valjMarke(punkt)
+          if (iHel) return valjMarke(punkt)
           if (delar) {
             const ruta = L.popup({ className: 'etappval', closeButton: false, autoPan: false }).setLatLng(latlng(punkt)).setContent(fraga(dagar))
             k.openPopup(ruta)
@@ -750,7 +751,7 @@ export function Etappkartvy({
       grupp.remove()
       markor.current = []
     }
-  }, [linjer, namn, start, andar, avLeden, liten, hel !== null])
+  }, [linjer, namn, start, andar, avLeden, liten, iHel])
 
   // Parkeringar, hållplatser och båtar nära turen. Medan man byter stuga, och i de små kartorna, visas de inte.
   const byter = forslag !== null

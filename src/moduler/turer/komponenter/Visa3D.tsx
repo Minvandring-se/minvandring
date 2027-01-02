@@ -119,7 +119,9 @@ export function Visa3D({
   const karta = useRef<Karta3D | null>(null)
   // Turen som den var när 3D öppnades.
   const [turen] = useState({ omrade, linjer })
-  const [lage, setLage] = useState<'laddar' | 'klar' | 'fel' | 'gar-inte'>('laddar')
+  const [kan3d] = useState(klarar3d)
+  const [hamtat, setLage] = useState<'laddar' | 'klar' | 'fel' | 'gar-inte'>('laddar')
+  const lage = platt || (omrade && kan3d) ? hamtat : 'gar-inte'
   const [forsok, setForsok] = useState(0)
   // En dag som inte finns på kartan visas som hela turen.
   const vald = linjer.some((l) => l.dag.dag === valdDag) ? valdDag : null
@@ -230,12 +232,12 @@ export function Visa3D({
     const bredvid = p.width < yta.width * 0.7
     return { vanster: bredvid ? p.right : 0, topp: bredvid ? 0 : r.bottom, hoger: v.left, nere: bredvid ? yta.height - 24 : p.top }
   }
-  const visaMarke = useEffectEvent((punkt: Punkt) => {
+  function visaMarke(punkt: Punkt) {
     const narmast = stallena.filter((s) => avstandKm(s.punkt, punkt) < SAMMA_KM).sort((a, b) => avstandKm(a.punkt, punkt) - avstandKm(b.punkt, punkt))[0]
     if (narmast) visaStallet(narmast)
-  })
+  }
   const fritt = useEffectEvent(friyta)
-  const hel: Helskarm = { detaljerad, friyta, onKarta: setStyrning, onMarke: (p) => visaMarke(p) }
+  const hel: Helskarm = { detaljerad, friyta, onKarta: setStyrning, onMarke: visaMarke }
   const till = useCallback((dag: number) => turen.linjer.find((l) => l.dag.dag === dag)?.dag.etapp?.till ?? null, [turen])
 
   // 2D: kartan syns direkt, och stugorna och topparna läggs på när de har hämtats.
@@ -282,7 +284,7 @@ export function Visa3D({
     const el = ruta.current
     const { omrade, linjer } = turen
     if (platt || !el) return
-    if (!omrade || !klarar3d()) return setLage('gar-inte')
+    if (!omrade || !kan3d) return
     const avbryt = new AbortController()
     const stor = Math.min(screen.width, screen.height) >= 700
     Promise.all([hamta3d(omrade, stor, avbryt.signal), hamtaPlatser().catch(() => []), platserIOmradet(omrade.ram).catch(() => []), anslutningarna(omrade.ram, linjer).catch(() => ({ vagar: [], ankomster: [] }))]).then(
@@ -340,7 +342,7 @@ export function Visa3D({
       karta.current?.stang()
       karta.current = null
     }
-  }, [turen, forsok, platt])
+  }, [turen, forsok, platt, kan3d])
 
   // Först när rutan om stället finns vet kartan hur mycket plats den tar.
   useEffect(() => {
