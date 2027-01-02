@@ -14,6 +14,7 @@ Vänner, vänlänken, grupper av vänner och notiserna i notisklockan. Härifrå
 ## Det viktigaste
 
 - `logik/vanner.ts`: texterna och felen (`vanfel`), `vanlankAdress` och `turerMedVanner`.
+- `logik/delaLank.ts`: att dela vänlänken med enhetens delningsmeny (`delaVanlank`).
 - `logik/grupper.ts`: att välja en grupp (`valjGrupp`).
 - `logik/notiser.ts`: vilka notiser som syns (`synligaNotiser`), `olastaSiffra` och `notistid`. Notistyperna (`NOTISTYPER`) ligger i `src/lib/typer.ts`, eftersom ramen använder dem.
 - `hookar/useVanner.ts`, `hookar/useGrupper.ts` och `hookar/useNotiser.ts`: hämtar och sparar. Notiserna lyssnar på Realtime.

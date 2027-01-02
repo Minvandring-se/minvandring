@@ -127,7 +127,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 |---|---|
 | Deltagare med roller, hund utan konto | Finns |
 | Notisklockan uppe till höger: när någon går med i turen via länken | Finns |
-| Vänner: förfrågan via mejladress, vänlänk, godkänn och neka i notisklockan (`/vanner`) | Finns |
+| Vänner: förfrågan via mejladress, vänlänk att dela eller kopiera, godkänn och neka i notisklockan (`/vanner`) | Finns |
 | Lägg till vänner i en tur, och vänner eller samma vänner som i en tidigare tur när en ny tur skapas | Finns |
 | Grupper: spara vänner som en grupp, ny tur med gruppen och gruppen i en tur | Finns |
 | Mejl och påminnelser | Nästa, i steg enligt planen för notiser |
