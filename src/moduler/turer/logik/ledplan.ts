@@ -242,6 +242,11 @@ function varvet(plan: Ledplan, s: Ledstalle, bortom: number): Ledstalle {
 /** Hela leden: från ena änden till den andra, eller ett varv runt från turens startpunkt eller där de flesta börjar. */
 export function helaLeden(plan: Ledplan, startpunkt: string | null = null): Stracka {
   const stallen = startstallen(plan)
+  // En runda utan namngivna ställen börjar där linjen börjar.
+  if (stallen.length === 0) {
+    const stalle = (pos: number): Ledstalle => ({ id: `fri:${pos}`, ort: '', namn: '', sort: 'fri', pos, km: plan.gangKm(pos) })
+    return { start: stalle(0), slut: stalle(plan.varv ?? plan.slut) }
+  }
   const vid = [startpunkt, BORJAR_I[plan.led]].flatMap((n) => stallen.filter((s) => !!n && s.ort.toLowerCase() === n.trim().toLowerCase()))
   return plan.varv ? varvetFran(plan, vid[0] ?? stallen.find((s) => s.sort === 'ande') ?? stallen[0], 1) : { start: stallen[0], slut: stallen[stallen.length - 1] }
 }

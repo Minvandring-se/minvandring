@@ -34,9 +34,13 @@ export { minaKvar } from './logik/uppgifter'
 export type { Turplats } from './logik/nytur'
 export { OrtSok } from './komponenter/OrtSok'
 export { Ledkurva } from './komponenter/Ledkurva'
-export { dagarFor, langdFor, LANDSKAP, LANGDER, LEDFORSLAG, tillPlats } from './logik/ledforslag'
+export { dagarFor, langdFor, LANDSKAP, LANGDER, LEDFORSLAG } from './logik/ledforslag'
 export type { Landskap, Langd, Ledforslag } from './logik/ledforslag'
-export { varLeden } from './logik/kartlager'
+// Används av ramen.
+export { LedPaKartan } from './komponenter/LedPaKartan'
+// Används av start.
+export { useLedlank } from './hookar/useLedlank'
+// Används av start.
 export { useHittaleder } from './hookar/useHittaleder'
 export { filtreraLeder, lanMedLeder } from './logik/hittaleder'
 export type { Hittaled, Hittaval } from './logik/hittaleder'

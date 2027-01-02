@@ -10,7 +10,7 @@ import { Laddfel } from '@/components/app/Laddfel'
 import { useSidtitel } from '@/hooks/useSidtitel'
 import { Landskapsfoto } from '@/moduler/start/komponenter/Landskapsbild'
 import { SokTillNyTur } from '@/moduler/start/komponenter/SokTillNyTur'
-import { dagarFor, filtreraLeder, LANDSKAP, lanMedLeder, LANGDER, Ledkurva, tillPlats, useHittaleder, useNyTur, type Hittaled, type Landskap, type Langd } from '@/moduler/turer'
+import { dagarFor, filtreraLeder, LANDSKAP, lanMedLeder, LANGDER, Ledkurva, useHittaleder, useLedlank, type Hittaled, type Landskap, type Langd } from '@/moduler/turer'
 import { cn } from '@/lib/utils'
 
 /** Skalan i höjdkurvorna är aldrig mindre än så här, så att en led vid havet inte ser ut som ett fjäll. */
@@ -24,7 +24,7 @@ const RUNDA = [{ nyckel: '1', namn: 'Börjar och slutar på samma ställe' }]
 /**
  * Hitta: alla leder i Sverige, förslagen först. Landskapet, längden, om man går runt och länet ligger i adressen
  * (?landskap=fjall&langd=dag&runda=1&lan=Hallands+län), så att de är kvar när man går tillbaka hit. Ett tryck på en led
- * öppnar Ny tur med leden ifylld.
+ * visar den på kartan över hela skärmen, och där går det att planera en tur på den.
  */
 export function HittaVandring() {
   const [parametrar, setParametrar] = useSearchParams()
@@ -43,7 +43,7 @@ export function HittaVandring() {
   const leder = filtreraLeder(alla, { landskap, langd, runda, lan })
   const synliga = leder.slice(0, antal)
   const topp = Math.max(MINSTA_TOPP, ...synliga.map((l) => l.hogst ?? 0))
-  const nyTur = useNyTur()
+  const ledlank = useLedlank()
 
   const med = (namn: string, varde: string) => {
     const ny = new URLSearchParams(parametrar)
@@ -99,7 +99,7 @@ export function HittaVandring() {
             {leder.length === 0 && lage === 'klar' && <p className="text-muted-foreground">Välj ett annat län eller en annan längd.</p>}
             <ul className="space-y-10 lg:space-y-13">
               {synliga.map((l) => (
-                <Led key={l.led} led={l} topp={topp} lank={nyTur.lankTill(tillPlats(l))} />
+                <Led key={l.led} led={l} topp={topp} lank={ledlank(l.led)} />
               ))}
             </ul>
             {leder.length > antal && (
@@ -121,7 +121,7 @@ export function HittaVandring() {
   )
 }
 
-function Led({ led, topp, lank }: { led: Hittaled; topp: number; lank: ReturnType<ReturnType<typeof useNyTur>['lankTill']> }) {
+function Led({ led, topp, lank }: { led: Hittaled; topp: number; lank: ReturnType<ReturnType<typeof useLedlank>> }) {
   const dagar = dagarFor(led)
   return (
     <li>

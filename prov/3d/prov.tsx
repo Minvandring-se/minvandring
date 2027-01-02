@@ -10,6 +10,8 @@ import type { Etapp, Tur } from '@/lib/typer'
 import { useLedplan } from '@/moduler/turer/hookar/useLedplan'
 import { useTurlinjer } from '@/moduler/turer/hookar/useTurrutt'
 import { Etappvy } from '@/moduler/turer/komponenter/Etappvy'
+import { LedPaKartan } from '@/moduler/turer/komponenter/LedPaKartan'
+import { useDetaljParam } from '@/hooks/useDetaljParam'
 import { ValdLed } from '@/moduler/turer/komponenter/ValdLed'
 import { etappdagar, etappsumma } from '@/moduler/turer/logik/etapper'
 import { etapprader, foreslaNatter, helaLeden, plandagar, startstallen } from '@/moduler/turer/logik/ledplan'
@@ -92,6 +94,13 @@ function Prov() {
   )
 }
 
+/** ?karta=Padjelantaleden visar leden som från Hitta. */
+// eslint-disable-next-line react/only-export-components
+function Hitta() {
+  const karta = useDetaljParam('karta')
+  return karta.id ? <LedPaKartan adress={karta.id} /> : <button onClick={() => karta.oppna(fragan.get('karta')!)}>Öppna leden</button>
+}
+
 /** Adressen i appen, för proven, och webbläsarens bakåtknapp. */
 // eslint-disable-next-line react/only-export-components
 function Adress() {
@@ -104,7 +113,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <MemoryRouter initialEntries={[`/${fragan.get('adress') ?? ''}`]}>
       <Adress />
-      {fragan.has('valj') ? <ValdLed led={fragan.get('valj')!} /> : <Prov />}
+      {fragan.has('karta') ? <Hitta /> : fragan.has('valj') ? <ValdLed led={fragan.get('valj')!} /> : <Prov />}
     </MemoryRouter>
   </StrictMode>,
 )

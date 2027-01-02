@@ -9,7 +9,7 @@ import { Ledetapper } from '@/moduler/turer/komponenter/Ledetapper'
 import { useHittaleder } from '@/moduler/turer/hookar/useHittaleder'
 import { useLedkarta } from '@/moduler/turer/hookar/useLedkarta'
 import { omLeden } from '@/moduler/turer/logik/etappvy'
-import { etapperForDel } from '@/moduler/turer/logik/ledetapper'
+import { etapperForDel, somDagar } from '@/moduler/turer/logik/ledetapper'
 import { kartaForDel } from '@/moduler/turer/logik/ledkarta'
 import { omradeForTuren } from '@/moduler/turer/logik/rutor3d'
 import { strackaMedNamn } from '@/moduler/turer/logik/strackor'
@@ -61,6 +61,7 @@ function Leden({ led, fran, till }: Props) {
   // I adressen, så att bakåtknappen stänger 3D och inte Ny tur.
   const vy3d = useDetaljParam('vy')
   const omrade3d = useMemo(() => (linjer ? omradeForTuren(linjer) : null), [linjer])
+  const leden = useMemo(() => (etapper && linjer ? somDagar(etapper, led) : null), [etapper, linjer, led])
   const namn = useCallback((dag: number) => etapper?.rader[dag - 1]?.till ?? null, [etapper])
   function visa(dag: number) {
     setVald(dag === vald ? null : dag)
@@ -121,9 +122,9 @@ function Leden({ led, fran, till }: Props) {
           </div>
         )}
       </section>
-      {etapper && linjer && (vy3d.id === '2d' || (vy3d.id === '3d' && omrade3d)) && (
+      {leden && (vy3d.id === '2d' || (vy3d.id === '3d' && omrade3d)) && (
         <Suspense fallback={null}>
-          <Led3D led={led} etapper={etapper} omrade={omrade3d} platt={vy3d.id === '2d'} onPlatt={(platt) => vy3d.byt(platt ? '2d' : '3d')} onStang={vy3d.stangOversta} />
+          <Led3D led={led} leden={leden} omrade={omrade3d} platt={vy3d.id === '2d'} onPlatt={(platt) => vy3d.byt(platt ? '2d' : '3d')} onStang={vy3d.stangOversta} />
         </Suspense>
       )}
       {etapper && <Ledetapper lista={etapper} vald={vald} onVald={linjer ? visa : null} />}

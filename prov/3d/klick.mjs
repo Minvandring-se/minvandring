@@ -175,6 +175,74 @@ const PROV = {
     assert.match(await s.karta.locator('.karta2d-skylt.natt').innerText(), /Natt \d/)
     return s
   },
+  async 'i 2D ligger zoomen kvar när man pausar, startar igen och byter dag och tillbaka'() {
+    const s = await oppna(MOBIL, { led: 'Padjelantaleden', adress: '?vy=2d' }, { direkt: false })
+    await s.klar()
+    // Hur långt det är mellan två siffror på kartan säger hur inzoomad den är.
+    const skala = () => s.sida.evaluate(() => {
+      const [a, b] = [...document.querySelectorAll('dialog .etappmarke')].map((e) => e.getBoundingClientRect())
+      return Math.hypot(a.x - b.x, a.y - b.y)
+    })
+    const samma = async (forut, nar) => assert.ok(Math.abs((await skala()) / forut - 1) < 0.1, `kartan zoomade ${nar}: ${Math.round(forut)} till ${Math.round(await skala())}`)
+    await s.knapp('Dag 2', true).click()
+    await vanta(1600)
+    const dagen = await skala()
+    // Två snabba tryck räknas båda.
+    await s.knapp('Zooma in').click()
+    await s.knapp('Zooma in').click()
+    await vanta(1200)
+    const inne = await skala()
+    assert.ok(inne > dagen * 2, 'två tryck på plus zoomade bara en gång')
+    await s.knapp('Följ leden').click()
+    await vanta(1600)
+    await samma(inne, 'när man började')
+    await s.knapp('Pausa').click()
+    await s.knapp('Fortsätt').click()
+    await vanta(1200)
+    await samma(inne, 'efter pausen')
+    await s.tryck(170, 230)
+    await s.knapp('Fortsätt').waitFor()
+    // Två snabba tryck zoomar in, som på andra kartor.
+    await vanta(500)
+    await s.tryck(170, 230)
+    await s.knapp('Pausa').waitFor()
+    await vanta(1200)
+    await samma(inne, 'när man tryckte på kartan efter pausen')
+    await s.knapp('Dag 3', true).click()
+    await s.knapp('Dag 2', true).click()
+    await vanta(1600)
+    await samma(dagen, 'fel när man bytte dag')
+    return s
+  },
+  async 'en led går att se på kartan utan att man har någon tur'() {
+    const s = await oppna(MOBIL, { karta: 'Jämtlandstriangeln' }, { direkt: false })
+    const oppen = s.sida.getByRole('button', { name: 'Öppna leden' })
+    await oppen.click()
+    await s.klar()
+    await s.karta.getByText('Från Storulvån och tillbaka').waitFor()
+    await s.knapp('Planera turen').waitFor()
+    // Hela leden syns ovanför panelen, också när höjdkurvan har kommit.
+    await s.karta.getByText(/över havet/).waitFor()
+    await vanta(1600)
+    const [nederst, panelen] = await s.sida.evaluate(() => [Math.max(...[...document.querySelectorAll('dialog .etappmarke')].map((e) => e.getBoundingClientRect().bottom)), document.querySelector('dialog section[aria-label="Hela leden"]').getBoundingClientRect().top])
+    assert.ok(nederst < panelen + 4, `leden hamnar bakom panelen: ${nederst} och ${panelen}`)
+    await s.knapp('Stäng 2D').click()
+    await s.karta.waitFor({ state: 'detached' })
+    await oppen.waitFor()
+    return s
+  },
+  async 'en runda utan namngivna ställen och en led med flera vägar går att öppna'() {
+    const s = await oppna([320, 568], { karta: 'Änglaleden' }, { direkt: false })
+    await s.sida.getByRole('button', { name: 'Öppna leden' }).click()
+    await s.knapp('Följ leden').click()
+    await s.knapp('Pausa').waitFor()
+    await s.karta.getByText('Hela leden').waitFor()
+    await s.sida.goto('http://localhost/?karta=S%C3%B6rmlandsleden')
+    await s.sida.getByRole('button', { name: 'Öppna leden' }).click()
+    await s.karta.getByText(/har flera vägar/).waitFor()
+    await s.knapp('Öppna Ny tur').waitFor()
+    return s
+  },
   async '2D i helskärm finns också där det inte finns någon karta i 3D'() {
     const s = await oppna(MOBIL, { rita: '[[13.1,57.7],[13.15,57.73],[13.2,57.74]]', adress: '?vy=2d' }, { direkt: false })
     await s.klar()
@@ -289,10 +357,10 @@ const PROV = {
     const s = await oppna(MOBIL, { valj: 'Jämtlandstriangeln' }, { direkt: false })
     await s.sida.getByRole('button', { name: 'Se leden i 3D' }).click()
     await s.klar()
-    await s.knapp('Etapp 2', true).click()
+    await s.knapp('Dag 2', true).click()
     await vanta(1500)
     await s.sok('Blåh', 'Blåhammaren')
-    await s.knapp(/^Följ etapp/).waitFor()
+    await s.knapp(/^Följ dag/).waitFor()
     await s.knapp('Stäng Blåhammaren').click()
     return s
   },

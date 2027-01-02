@@ -10,6 +10,8 @@ export interface ValdLedkarta extends Ledkarta {
   etapper: Etapplista | null
   /** Leden med platserna längs vägen, när den går att dela upp. */
   plan: Ledplan | null
+  /** Leden från början till slut, också när den inte går att dela upp. */
+  hela: Ledplan | null
   fil: Etappfil | null
 }
 
@@ -19,12 +21,12 @@ async function hamta(led: string): Promise<ValdLedkarta | null> {
   const [svar, fil] = await Promise.all([hamtaLedplan(led), hamtaLedetapper().catch(() => null)])
   if (svar.lage === 'klar') {
     const karta = kartaUrPlan(svar.plan)
-    return { ...karta, plan: svar.plan, fil, etapper: etapplista(led, svar.plan, fil, svar.plan.varv ? [] : karta.andar.map((a) => a.text)) }
+    return { ...karta, plan: svar.plan, hela: svar.plan, fil, etapper: etapplista(led, svar.plan, fil, svar.plan.varv ? [] : karta.andar.map((a) => a.text)) }
   }
   const post = (await hamtaLeder()).find((l) => l.namn === led)
   if (!post) return null
   const filer = await Promise.all(post.rutor.map(hamtaRuta))
-  return { plan: null, fil, ...kartaUrDelar(filer.flatMap((f) => delarAvLed(f, led))), etapper: etapplista(led, null, fil) }
+  return { plan: null, hela: svar.lage === 'delas-inte' ? svar.plan : null, fil, ...kartaUrDelar(filer.flatMap((f) => delarAvLed(f, led))), etapper: etapplista(led, null, fil) }
 }
 
 /** Hela leden på kartan, också de som har flera vägar. */
