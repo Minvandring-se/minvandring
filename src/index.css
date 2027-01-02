@@ -1179,6 +1179,19 @@ input::-ms-clear {
 .karta3d-skylt.passerar i {
   height: 12px;
 }
+/* Parkeringar och hållplatser är fyrkantiga, som på den vanliga kartan. */
+.karta3d-skylt.ankomst span {
+  color: var(--color-kartvag-kant);
+  background: var(--color-kartvag);
+  border-color: var(--color-kartvag-kant);
+  border-radius: 7px;
+}
+.karta3d-skylt.ankomst i {
+  background: var(--color-kartvag);
+}
+.karta3d-skylt.ankomst.flyttad i {
+  visibility: hidden;
+}
 /* På satellitbilden är namnen ljusa i båda lägena. */
 .karta3d-skyltar.satellit .topp,
 .karta3d-skyltar.satellit .sjo,

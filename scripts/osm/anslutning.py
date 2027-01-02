@@ -1,14 +1,14 @@
 """Hur man tar sig till lederna: bilvägar, parkeringar, hållplatser, stationer och båtar, ur Overture Maps
-(data från OpenStreetMap, ODbL).
+(data från OpenStreetMap, ODbL). Parkeringar som saknas där kommer från Naturvårdsverkets öppna data (CC0).
 
-    pip install pyarrow shapely numpy
+    pip install pyarrow shapely numpy pyproj
     python scripts/osm/anslutning.py <mapp> [2026-12-16.0]
 
 <mapp> ligger utanför repot. Det som hämtas sparas där, så att en ny körning bara räknar om. Skriver
 public/osm/anslutning/<ruta>.json och <ruta>-sma.json (små vägar), i samma rutor som lederna. Körs efter npm run kartlager och npm run slingor.
 Arbetsgången och vad som är med står i docs/kartlager.md.
 """
-import collections, glob, json, math, os, shutil, sys
+import collections, glob, json, math, os, shutil, sys, urllib.request
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from itertools import repeat
 import numpy as np
@@ -17,6 +17,7 @@ import pyarrow.dataset as ds
 import pyarrow.fs as fs
 import pyarrow.parquet as pq
 import shapely
+from pyproj import Transformer
 from shapely import STRtree
 
 MAPP = sys.argv[1]
@@ -50,6 +51,26 @@ def hamta(fil, tema, villkor, ram, kolumner):
         pq.write_table(t, fil + '.tmp')
         os.replace(fil + '.tmp', fil)
     return fil
+
+
+NATURVARD = 'https://geodata.naturvardsverket.se/nedladdning/friluftsliv/Anordningar.geojson'
+
+
+def naturvards():
+    """Parkeringarna vid naturreservat och nationalparker. De med sämre läge än 100 meter är inte med."""
+    fil = os.path.join(MAPP, 'naturvardsverket-anordningar.geojson')
+    if not os.path.exists(fil):
+        urllib.request.urlretrieve(NATURVARD, fil + '.tmp')
+        os.replace(fil + '.tmp', fil)
+    till = Transformer.from_crs(3006, 4326, always_xy=True).transform
+    ut = []
+    for f in json.load(open(fil, encoding='utf8'))['features']:
+        e = f['properties']
+        if e['TYP'] == 'Parkering' and e['GEOMETRIKVALITET'] not in ('>100-200 meter', '>200 meter'):
+            # Ett eget namn är sällsynt, och annars säger reservatet vilken parkering det är.
+            omrade = (e['SKYDDATOMRADE'] or '').split(' (')[0].strip()
+            ut.append({'klass': 'parking', 'namn': omrade or None, 'taggar': [('naturvard', 'yes')], 'form': shapely.Point(till(*f['geometry']['coordinates'][:2])).wkb})
+    return ut
 
 
 def packa_upp(tal):
@@ -102,8 +123,9 @@ def platserna(rader, linjer, andar):
             valda[sort].append((p, m, r['namn'], t))
     ut = []
     for sort, lista in valda.items():
-        # Den med namn och den som är märkt för vandrare väger tyngst när flera ligger intill varandra.
-        lista.sort(key=lambda x: (x[3].get('hiking') != 'yes', not x[2], x[0].y, x[0].x))
+        # Den med namn och den som är märkt för vandrare väger tyngst när flera ligger intill varandra. Naturvårdsverkets
+        # fyller bara på där OpenStreetMap saknar en.
+        lista.sort(key=lambda x: ('naturvard' in x[3], x[3].get('hiking') != 'yes', not x[2], x[0].y, x[0].x))
         rutor = collections.defaultdict(list)
         for p, m, namn, t in lista:
             cx, cy = int(m.x // ISAR[sort]), int(m.y // ISAR[sort])
@@ -182,7 +204,7 @@ def main():
         punkter = pq.read_table(punkter.result()).to_pylist()
     linjer = lederna()
     andar = andarna(linjer)
-    platser = platserna(punkter, linjer, andar)
+    platser = platserna(punkter + naturvards(), linjer, andar)
     finns = set(json.load(open(os.path.join(OSM, 'index.json'), encoding='utf8'))['rutor'])
     rutor = collections.defaultdict(lambda: {'vagar': collections.defaultdict(list), 'platser': []})
     for k, lista in vagarna(vagar, linjer, platser, finns).items():
@@ -203,7 +225,7 @@ def main():
     byte = []
 
     def skriv(namn, innehall):
-        text = json.dumps({'kalla': '© OpenStreetMap-bidragsgivarna', 'licens': 'ODbL 1.0, https://www.openstreetmap.org/copyright', 'utgava': UTGAVA, **innehall}, ensure_ascii=False, separators=(',', ':'))
+        text = json.dumps({'kalla': '© OpenStreetMap-bidragsgivarna. Några parkeringar: Naturvårdsverket (CC0)', 'licens': 'ODbL 1.0, https://www.openstreetmap.org/copyright', 'utgava': UTGAVA, **innehall}, ensure_ascii=False, separators=(',', ':'))
         open(os.path.join(UT, f'{namn}.json'), 'w', encoding='utf8').write(text)
         byte.append((len(text), namn))
 

@@ -3,11 +3,12 @@ import { ikonDom } from '@/components/ikoner/ikonDom'
 import type { Paket3D } from '@/moduler/turer/hookar/hamta3d'
 import { STUGA, TALT } from '@/moduler/turer/komponenter/karta3dModeller'
 import { HIMMEL, LED, MARK, MODELL, VATTEN } from '@/moduler/turer/komponenter/karta3dSkuggare'
+import type { Ankomst3D, Vagklass, Vaglinje } from '@/moduler/turer/logik/anslutning'
 import type { Passerar3D, Stalle3D } from '@/moduler/turer/logik/kart3d'
 import { mattKm, type Omrade3D } from '@/moduler/turer/logik/rutor3d'
 import { HOJNING } from '@/moduler/turer/logik/terrang3d'
 import { vattennamn } from '@/moduler/turer/logik/vattendrag3d'
-import type { Dagslinje, Punkt } from '@/moduler/turer/logik/karta'
+import { avstandKm, type Dagslinje, type Punkt } from '@/moduler/turer/logik/karta'
 
 // Kartan i Visa i 3D, ritad direkt i WebGL 2 utan bibliotek. Måtten är km, med x mot öster, y uppåt och z mot söder, och
 // mitten av området i origo. Den ritas bara om när något har ändrats, så att telefonen vilar när man bara tittar.
@@ -24,6 +25,8 @@ const ISAR = 6
 /** Så långt från stugan ligger rutan om den, och så långt når pratbubblans spets, i bildpunkter. */
 const SPETS = 46
 const MAX_SPETS = 260
+/** Pinnen under en parkering eller hållplats, i bildpunkter. */
+const PINNE = 12
 const FLYGTID_MS = 1300
 /** Så lång tid tar en km av leden när man följer den. */
 const MS_PER_KM = 1100
@@ -39,6 +42,15 @@ const BACK_VID_TUREN_KM = 12
 /** På satellitbilden är sjöarna mörka, och då behöver bäckarna vara ljusa. */
 const VATTEN_PA_SATELLIT: Trippel = [0.56, 0.8, 0.9]
 
+/** Bilvägarna efter klass, som vattendragen. 4 är båtlinjer. kant är den ljusa kanten, som skiljer vägen från bäckarna. */
+const VAGAR: Record<Vagklass, { bredd: number; racker: number; kant: number }> = { 1: { bredd: 2.4, racker: 4, kant: 4.6 }, 2: { bredd: 1.8, racker: 3, kant: 3.6 }, 3: { bredd: 1.3, racker: 1.5, kant: 0 }, 4: { bredd: 1.8, racker: 3, kant: 0 } }
+/** De små vägarna syns först så här nära, och bara så här långt från turen. */
+const SMAVAG_KM = 35
+const SMAVAG_VID_TUREN_KM = 4
+/** På satellitbilden är vägarna ljusa. */
+const VAG_PA_SATELLIT: Trippel = [0.96, 0.95, 0.9]
+const VAGKANT_PA_SATELLIT: Trippel = [0.2, 0.25, 0.28]
+
 type Trippel = [number, number, number]
 type Kamera = { x: number; y: number; z: number; vrid: number; lut: number; av: number; dx: number; dy: number }
 
@@ -53,6 +65,8 @@ const FARGER = {
   topp: '--color-karta3d-himmel',
   led: '--color-etapp-led',
   ledkant: '--color-etapp-kant',
+  vag: '--color-kartvag',
+  vagkant: '--color-kartvag-kant',
   forslag0: '--color-forslag-a',
   forslag1: '--color-forslag-b',
   forslag2: '--color-forslag-c',
@@ -80,6 +94,9 @@ interface Skylt {
   nr?: number
   /** Ställen på vägen där numret kan stå, de bästa först. */
   platser?: Trippel[]
+  /** Slaget av parkering eller hållplats, och om den ligger där turen börjar eller slutar. */
+  ankomst?: Ankomst3D['ikon']
+  vidAnde?: boolean
   /** Man sover här i något av förslagen. */
   iForslag?: boolean
 }
@@ -161,7 +178,7 @@ export function klarar3d(): boolean {
  */
 export function skapaKarta3d(
   ruta: HTMLElement,
-  { omrade, paket, linjer, stallen, passerar, hinder, bubbla, onAndel, onDag, onFoljer, onStalle, onForslag, onTom, onTappad }: { omrade: Omrade3D; paket: Paket3D; linjer: readonly Dagslinje[]; stallen: readonly Stalle3D[]; passerar: readonly Passerar3D[]; hinder: () => HTMLElement[]; bubbla: () => HTMLElement | null; onAndel: (andel: number | null, pausad: boolean) => void; onDag: (dag: number) => void; onFoljer: (dag: number) => void; onStalle: (stalle: Stalle3D) => void; onForslag: (nr: number) => void; onTom: () => void; onTappad: () => void },
+  { omrade, paket, linjer, stallen, passerar, vagar, ankomster, hinder, bubbla, onAndel, onDag, onFoljer, onStalle, onForslag, onTom, onTappad }: { omrade: Omrade3D; paket: Paket3D; linjer: readonly Dagslinje[]; stallen: readonly Stalle3D[]; passerar: readonly Passerar3D[]; vagar: readonly Vaglinje[]; ankomster: readonly Ankomst3D[]; hinder: () => HTMLElement[]; bubbla: () => HTMLElement | null; onAndel: (andel: number | null, pausad: boolean) => void; onDag: (dag: number) => void; onFoljer: (dag: number) => void; onStalle: (stalle: Stalle3D) => void; onForslag: (nr: number) => void; onTom: () => void; onTappad: () => void },
 ): Karta3D {
   const duk = document.createElement('canvas')
   duk.className = 'karta3d-duk'
@@ -352,6 +369,18 @@ export function skapaKarta3d(
     const r = remsan(l.linje)
     return { dag: l.dag.dag, ...r, vila: !!l.vila || r.langd === 0 }
   })
+  /** Punkterna som korta remsor efter varandra, för programmet VATTEN. */
+  function bitar(data: readonly number[]) {
+    const vao = gl.createVertexArray()
+    gl.bindVertexArray(vao)
+    buffert(gl.ARRAY_BUFFER, new Float32Array(data))
+    for (const i of [0, 1]) {
+      gl.enableVertexAttribArray(i)
+      gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 16, i * 16)
+      gl.vertexAttribDivisor(i, 1)
+    }
+    return { vao, antal: Math.max(0, data.length / 4 - 1) }
+  }
   /** Vattendragen av varje storlek, de största först. Ute i en sjö ritas de inte. */
   const vattnen = ([3, 2, 1] as const).map((storlek) => {
     const data: number[] = []
@@ -381,15 +410,30 @@ export function skapaKarta3d(
         for (let k = 1; k <= antal; k++) punkt(ax + ((bx - ax) * k) / antal, az + ((bz - az) * k) / antal)
       }
     }
-    const vao = gl.createVertexArray()
-    gl.bindVertexArray(vao)
-    buffert(gl.ARRAY_BUFFER, new Float32Array(data))
-    for (const i of [0, 1]) {
-      gl.enableVertexAttribArray(i)
-      gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 16, i * 16)
-      gl.vertexAttribDivisor(i, 1)
+    return { ...VATTENDRAG[storlek], storlek, ...bitar(data) }
+  })
+  /** Bilvägarna och båtlinjerna, de minsta först så att de stora ligger överst. */
+  const vaglagren = ([3, 4, 2, 1] as const).map((klass) => {
+    const data: number[] = []
+    const turen = klass === 3 ? linjer.flatMap((l) => l.linje.filter((_, i) => i % 8 === 0).map(plan)) : null
+    for (const del of vagar.filter((v) => v.klass === klass).flatMap((v) => v.delar)) {
+      const r = del.map(plan)
+      if (!r.some(([x, z]) => Math.abs(x) < BX / 2 && Math.abs(z) < BZ / 2)) continue
+      if (turen && !turen.some(([x, z]) => [r[0], r[r.length - 1]].some(([a, b]) => Math.hypot(x - a, z - b) < SMAVAG_VID_TUREN_KM))) continue
+      let nr = 0
+      // En båtlinje är streckad: varannan bit ritas inte.
+      const punkt = (x: number, z: number) => {
+        data.push(x, ledhojd(x, z), z, nr === 0 || (klass === 4 && nr % 4 > 1) ? 0 : 1)
+        nr++
+      }
+      punkt(...r[0])
+      for (let i = 1; i < r.length; i++) {
+        const [[ax, az], [bx, bz]] = [r[i - 1], r[i]]
+        const antal = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.09)
+        for (let k = 1; k <= antal; k++) punkt(ax + ((bx - ax) * k) / antal, az + ((bz - az) * k) / antal)
+      }
     }
-    return { ...VATTENDRAG[storlek], storlek, vao, antal: Math.max(0, data.length / 4 - 1) }
+    return { ...VAGAR[klass], klass, ...bitar(data) }
   })
   const stuga = { vao: hornlista(STUGA, [3, 3, 3]), antal: STUGA.length / 9 }
   const talt = { vao: hornlista(TALT, [3, 3, 3]), antal: TALT.length / 9 }
@@ -432,6 +476,12 @@ export function skapaKarta3d(
   for (const [namn, lng, lat, bredd] of paket.sjoar) skylt(namn, 'sjo', ...plan([lng, lat]), { matt: bredd })
   for (const v of vattennamn(paket.vattendrag)) skylt(v.namn, 'vatten', ...plan(v.punkt), { matt: v.storlek })
   for (const p of passerar) skylt(p.namn, 'passerar', ...plan(p.punkt), { dagar: p.dagar, vidLeden: true }, undefined, p.ikon)
+  for (const p of ankomster) {
+    // Båten som turen går förbi har redan en skylt.
+    if (p.ikon === 'bat' && passerar.some((b) => b.sort === 'bat' && avstandKm(b.punkt, p.punkt) < 3)) continue
+    skylt(p.namn, 'passerar', ...plan(p.punkt), { dagar: p.dagar, vidLeden: true, ankomst: p.ikon, vidAnde: p.vidAnde, matt: p.vidAnde ? 1 : 0 }, undefined, p.ikon)
+    skyltar[skyltar.length - 1].el.classList.add('ankomst', p.ikon)
+  }
   const prickEl = document.createElement('div')
   prickEl.className = 'karta3d-prick'
   prickEl.hidden = true
@@ -612,6 +662,16 @@ export function skapaKarta3d(
       gl.bindVertexArray(v.vao)
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, v.antal)
     }
+    for (const kant of [true, false]) {
+      gl.uniform3f(vatten.u('farg'), ...(kant ? (satellit ? VAGKANT_PA_SATELLIT : farger.vagkant) : satellit ? VAG_PA_SATELLIT : farger.vag))
+      for (const v of vaglagren) {
+        if (!v.antal || (kant && !v.kant) || (v.klass === 3 && kam.av > SMAVAG_KM)) continue
+        gl.uniform1f(vatten.u('bredd'), kant ? v.kant : v.bredd)
+        gl.uniform1f(vatten.u('racker'), Math.max(14, kam.av * v.racker))
+        gl.bindVertexArray(v.vao)
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, v.antal)
+      }
+    }
 
     gl.useProgram(led.p)
     gl.uniformMatrix4fv(led.u('vy'), false, vy)
@@ -679,7 +739,7 @@ export function skapaKarta3d(
   /** Stugorna en bit från turen syns först när man har zoomat in, så att hela turen inte blir plottrig. */
   const visarRunt = (bort: number) => kam.av < RUNT_KM && bort < granne()
   /** Broar och vadställen syns för dagen man har valt, eller när man har zoomat in. */
-  const visarPasserar = (s: Skylt) => kam.av < 30 || (arDagens(s) && kam.av < 70)
+  const visarPasserar = (s: Skylt) => kam.av < 30 || (s.vidAnde && vald === null) || (arDagens(s) && kam.av < 70)
   const arDagens = (s: Skylt) => vald !== null && s.dagar.includes(vald)
   const arViktig = (s: Skylt) => (s.stalle !== null && s.stalle === valtStalle) || (vald === null ? s === start || s === slut : arDagens(s))
   const arNamn = (s: Skylt) => s.sort === 'topp' || s.sort === 'sjo' || s.sort === 'vatten' || s.sort === 'passerar'
@@ -735,6 +795,8 @@ export function skapaKarta3d(
     })
     /** Vattendragen som redan har fått sitt namn på skärmen. */
     const namngivna = new Set<string>()
+    /** Slagen av parkeringar och hållplatser som har flyttats. */
+    const flyttade = new Set<string>()
     // På en liten skärm får kartan andas när man ser hela turen.
     let toppar = smal() && kam.av > 60 ? 6 : Infinity
     const ordning = (s: Skylt) => (s === soktTopp ? 0.2 : hogsta.has(s) ? 0.5 : vikt(s))
@@ -765,13 +827,26 @@ export function skapaKarta3d(
       const topp = s.y + (s.storlek ? s.storlek * 1.4 : 0.02)
       const [x, y, w] = paSkarmen(s.x, topp, s.z)
       const bort = Math.hypot(s.x - oga[0], s.z - oga[2])
-      const lage = (sid: number): [number, number, number, number] => [x + sid - s.bredd / 2 - 4, y - s.hojd - 3, x + sid + s.bredd / 2 + 4, y - 1]
-      const ledig = (q: [number, number, number, number]) => q[0] > 2 && q[2] < bredd - 2 && q[1] > 6 && y < hojd - 8 && ![upptaget, v > 3 ? hus : []].some((l) => l.some((u) => q[0] < u[2] && q[2] > u[0] && q[1] < u[3] && q[3] > u[1]))
+      const lage = (sid: number, ner = 0): [number, number, number, number] => [x + sid - s.bredd / 2 - 4, y + ner - s.hojd - 3, x + sid + s.bredd / 2 + 4, y + ner - (ner ? PINNE : 1)]
+      const ledig = (q: [number, number, number, number]) => q[0] > 2 && q[2] < bredd - 2 && q[1] > 6 && q[3] < hojd - 8 && ![upptaget, v > 3 || s.ankomst ? hus : []].some((l) => l.some((u) => q[0] < u[2] && q[2] > u[0] && q[1] < u[3] && q[3] > u[1]))
       let sid: number | undefined
+      let ner = 0
       if (w > 0 && !(v === 3 && !visarPasserar(s)) && !(v === 2 && !visarRunt(bort)) && !(v > 2 && bort > granne()) && !(s.sort === 'sjo' && bort > s.matt * 14)) {
         // Stugorna och topparna flyttas hellre lite i sidled än tappar namnet.
         sid = (v < 3 || v === 4 ? [0, -20, 20, -40, 40, -58, 58] : [0]).find((f) => (f === 0 || Math.abs(f) < s.bredd / 2 - 10) && ledig(lage(f)))
-        if (sid !== undefined && v > 0 && !syns(s.x, topp + (s.sort === 'passerar' ? 0.25 : 0.06), s.z)) sid = undefined
+        // Det som hamnar bakom stugan där dagen börjar eller slutar läggs på rad under den eller bredvid, ett av varje slag per stuga.
+        const ande = s.ankomst ? [start, slut].find((e) => e && Math.hypot(e.x - s.x, e.z - s.z) < 3) : null
+        const slag = `${s.ankomst} ${ande?.el.textContent}`
+        if (sid === undefined && ande && !flyttade.has(slag)) {
+          // Räknat från husets nederkant. Utan pinne är märket lägre.
+          const [hx, hy] = paSkarmen(ande.x, ande.y, ande.z)
+          const plats = [4 + s.hojd, PINNE].flatMap((n) => [0, 1, -1, 2, -2].map((f) => [hx - x + f * (s.bredd + 9), hy - y + n])).find(([f, n]) => ledig(lage(f, n)))
+          if (plats) {
+            ;[sid, ner] = plats
+            flyttade.add(slag)
+          }
+        }
+        if (sid !== undefined && v > 0 && !ner && !syns(s.x, topp + (s.sort === 'passerar' ? 0.25 : 0.06), s.z)) sid = undefined
       }
       s.el.style.visibility = sid === undefined ? 'hidden' : 'visible'
       if (sid !== undefined && v === 4 && --toppar < 0) {
@@ -779,10 +854,11 @@ export function skapaKarta3d(
         continue
       }
       if (sid === undefined) continue
-      upptaget.push(lage(sid))
+      upptaget.push(lage(sid, ner))
+      if (s.ankomst) s.el.classList.toggle('flyttad', ner !== 0)
       if (v === 6) namngivna.add(s.el.textContent)
       if (!naramn || v === 4) (s.el.lastChild as HTMLElement).style.transform = sid ? `translateX(${-sid}px)` : ''
-      s.el.style.transform = `translate(${(x - s.bredd / 2 + sid).toFixed(1)}px,${(y - s.hojd).toFixed(1)}px)`
+      s.el.style.transform = `translate(${(x - s.bredd / 2 + sid).toFixed(1)}px,${(y + ner - s.hojd).toFixed(1)}px)`
     }
     const prick = gang?.plats ?? pekad
     const [x, y, w] = prick ? paSkarmen(...prick) : [0, 0, 0]
@@ -938,10 +1014,11 @@ export function skapaKarta3d(
     const nu = { ...kam }
     Object.assign(kam, mal)
     const [vanster, topp, hoger, botten] = bubbelyta()
-    // Överst får skylten plats ovanför stugan.
+    // Överst får skylten plats ovanför stugan, och nederst parkeringen och hållplatsen under den.
+    const under = ankomster.length && botten - topp > 220 ? 56 : 10
     rym(
       p.filter((_, i) => i % 20 === 0 || i === p.length - 1).map(([x, y, z]): Trippel => [x, y, z]),
-      [vanster + 30, Math.min(topp + 70, botten - 110), hoger - 30, botten - 10],
+      [vanster + 30, Math.min(topp + 70, botten - 110), hoger - 30, botten - under],
       mal,
     )
     const klar = { ...kam }
