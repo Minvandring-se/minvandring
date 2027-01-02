@@ -168,6 +168,7 @@ const PROV = {
     await siffran.click()
     await s.sida.getByRole('button', { name: 'Start · dag 1' }).waitFor()
     await s.sida.keyboard.press('Escape')
+    await s.sida.getByRole('button', { name: 'Start · dag 1' }).waitFor({ state: 'detached' })
     await s.sida.keyboard.press('Enter')
     if (process.argv.includes('--bilder')) await s.sida.screenshot({ path: path.join(bilder, 'runda.png') })
     await s.sida.getByRole('button', { name: 'Mål · dag 4' }).click()
