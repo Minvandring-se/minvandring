@@ -2,7 +2,8 @@
 // hand från STF:s sida om varje stuga, kontrollerade 2026-12-30, Tjäktja, Kebnekaise,
 // Tarfala, Vistas, Nallo, Unna Allakas, Kårsavagge, Hukejaure, Vaimok, Pieskehaure, Helags, Fältjägaren, Stensdalen,
 // Vålåstugan, Akka, Vaisaluokta, Ritsem och Pårte,
-// Vakkotavare, Saltoluokta, Sitojaure, Aktse, Aigert, Serve, Tärnasjö, Syter och Viterskalet 2027-01-01. Bara år som står här ger en varning, och en stuga som
+// Vakkotavare, Saltoluokta, Sitojaure, Aktse, Aigert, Serve, Tärnasjö, Syter och Viterskalet 2027-01-01,
+// Grövelsjön, Storrödtjärn, Rogen, Skedbro, Lunndörren och Anaris 2027-01-02. Bara år som står här ger en varning, och en stuga som
 // saknas ger aldrig någon. Fyll på med nya år när STF har publicerat dem, aldrig med en gissning.
 import { arVila, kanBokas, type Etappdag } from '@/moduler/turer/logik/etapper'
 
@@ -20,6 +21,7 @@ const KUNGSLEDEN_NORRA: Stugtid['oppet'] = [['2027-02-19', '2027-04-18'], ['2027
 const TEUSAJAURE: Stugtid['oppet'] = [['2027-02-26', '2027-04-18'], ['2027-06-24', '2027-09-19']]
 const SIDODALARNA: Stugtid['oppet'] = [['2027-02-26', '2027-04-18'], ['2027-07-02', '2027-09-12']]
 const JAMTLANDS_STUGOR: Stugtid['oppet'] = [['2027-02-19', '2027-04-18'], ['2027-07-01', '2027-09-26']]
+const ROGEN: Stugtid['oppet'] = [['2027-02-19', '2027-04-18'], ['2027-06-21', '2027-09-19']]
 const VINDELFJALLEN: Stugtid['oppet'] = [['2027-02-26', '2027-05-02'], ['2027-06-18', '2027-09-26']]
 const TARRADALEN: Stugtid['oppet'] = [['2027-02-26', '2027-04-18'], ['2027-06-24', '2027-09-05']]
 
@@ -65,11 +67,17 @@ export const STUGTIDER: readonly Stugtid[] = [
   { stuga: 'Syter', oppet: VINDELFJALLEN, adress: 'https://www.svenskaturistforeningen.se/boende/stf-syter-fjallstuga/' },
   { stuga: 'Viterskalet', oppet: VINDELFJALLEN, adress: 'https://www.svenskaturistforeningen.se/boende/stf-viterskalet-fjallstuga/' },
   { stuga: 'Pårte', oppet: [['2027-02-26', '2027-04-18'], ['2027-06-24', '2027-09-19']], adress: `${STF}facilities/stf-parte-mountain-cabin/` },
+  { stuga: 'Grövelsjön', oppet: [['2027-01-14', '2027-04-18'], ['2027-06-24', '2027-10-03']], adress: `${STF}grovelsjon` },
+  { stuga: 'Storrödtjärn', oppet: ROGEN, adress: `${STF}storrodtjarn` },
+  { stuga: 'Rogen', borjar: 'Rogenstugan', oppet: ROGEN, adress: `${STF}rogen` },
+  { stuga: 'Skedbro', oppet: [['2027-02-19', '2027-04-18'], ['2027-06-24', '2027-09-19']], adress: `${STF}skedbro` },
+  { stuga: 'Lunndörren', oppet: JAMTLANDS_STUGOR, adress: `${STF}lunndorren` },
+  { stuga: 'Anaris', oppet: JAMTLANDS_STUGOR, adress: `${STF}anaris` },
 ]
 
 /** Stugans tider, oavsett om kartan säger Helags Fjällstation eller Fjällstuga Vaisaluokta. */
 export function stugtid(namn: string): Stugtid | null {
-  const kort = namn.trim().replace(/^(STF|Fjällstuga)\s+/i, '').toLowerCase()
+  const kort = namn.trim().replace(/^((STF|Fjällstuga)\s+)+/i, '').toLowerCase()
   return STUGTIDER.find((t) => kort.startsWith((t.borjar ?? t.stuga).toLowerCase())) ?? null
 }
 

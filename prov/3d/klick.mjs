@@ -81,7 +81,12 @@ async function leden([storlek, led, stuga]) {
   await vanta(1500)
   assert.match(await s.karta.innerText(), /km/)
   assert.ok(s.filer.some((f) => f.startsWith('3d/vatten/')), 'bäckarna hämtas inte')
-  const toppar = await s.karta.locator('.topp').evaluateAll((alla) => alla.filter((e) => e.style.visibility === 'visible').length)
+  // Kartan kan fortfarande flyga när datorn är långsam.
+  let toppar = 0
+  for (let i = 0; i < 20 && toppar < 2; i++) {
+    if (i) await vanta(500)
+    toppar = await s.karta.locator('.topp').evaluateAll((alla) => alla.filter((e) => e.style.visibility === 'visible').length)
+  }
   assert.ok(toppar >= 2, `bara ${toppar} toppar har namn`)
   await s.sok(stuga.slice(0, 5), stuga)
   await s.knapp(`Stäng ${stuga}`).click()
@@ -152,6 +157,7 @@ const PROV = {
     await s.karta.getByText(/Stugan är stängd när ni sover här/).waitFor()
     await s.knapp('Stäng Njunjes').click()
     await s.knapp('Dag 2', true).click()
+    await s.karta.getByText(/^Dag 2 av/).waitFor()
     await s.karta.getByRole('slider').focus()
     await s.sida.keyboard.press('ArrowRight')
     await s.karta.getByText(/km från start, .* högt/).waitFor()
@@ -172,7 +178,7 @@ const PROV = {
     await s.sida.keyboard.press('Enter')
     if (process.argv.includes('--bilder')) await s.sida.screenshot({ path: path.join(bilder, 'runda.png') })
     await s.sida.getByRole('button', { name: 'Mål · dag 4' }).click()
-    assert.equal(await s.sida.locator('[data-adress]').getAttribute('data-adress'), '?dag=4')
+    await s.sida.locator('[data-adress="?dag=4"]').waitFor({ state: 'attached' })
     return s
   },
   async 'en led i 3D innan turen finns'() {
@@ -224,6 +230,33 @@ const PROV = {
     assert.ok((await s.detaljer()) > 0.02, 'kartan är tom')
     await s.sok('pielj', 'Pieljekaisestugan')
     await s.karta.getByText(/fyra bäddar/).waitFor()
+    return s
+  },
+  async 'Södra Kungsleden från Grövelsjön till Helags på datorn'() {
+    const s = await oppna(DATOR, { led: 'Södra Kungsleden', fran: 'Grövelsjön', till: 'Helags', dagar: '6' })
+    await s.klar()
+    await vanta(1500)
+    assert.ok((await s.detaljer()) > 0.02, 'kartan är tom')
+    await s.sok('rogenst', 'Rogenstugan')
+    await s.karta.getByText(/18 bäddar/).waitFor()
+    return s
+  },
+  async 'Södra Kungsleden från Sälen till Grövelsjön i mobilen'() {
+    const s = await oppna(MOBIL, { led: 'Södra Kungsleden', fran: 'Sälen', till: 'Grövelsjön', dagar: '11' })
+    await s.klar()
+    await vanta(1500)
+    assert.ok((await s.detaljer()) > 0.02, 'kartan är tom')
+    await s.sok('bergåd', 'Bergådalsstugan')
+    await s.karta.getByText(/5 bäddar/).waitFor()
+    return s
+  },
+  async 'Lapplandsleden på datorn'() {
+    const s = await oppna(DATOR, { led: 'Lapplandsleden', dagar: '9' })
+    await s.klar()
+    await vanta(1500)
+    assert.ok((await s.detaljer()) > 0.02, 'kartan är tom')
+    await s.sok('slips', 'Slipsikstugan')
+    await s.karta.getByText(/4 till 6 personer/).waitFor()
     return s
   },
   async 'Ammarnäs till Hemavan på datorn'() {
