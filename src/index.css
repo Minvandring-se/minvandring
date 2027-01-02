@@ -25,6 +25,9 @@
   --color-kartlinje-kant: #ffffff;
   --color-kartled: #2f6a8c;
   --color-kartled-vald: #16415c;
+  /* Bilvägarna och märkena för parkering och hållplats på kartorna. */
+  --color-kartvag: #5b6b76;
+  --color-kartvag-kant: #ffffff;
   --color-kartdag-1: #b5461f;
   --color-kartdag-2: #7a2418;
   --color-kartdag-3: #d8692e;
@@ -234,6 +237,8 @@ html[data-tema='mork'] {
   --color-kartlinje-kant: #ffffff;
   --color-kartled: #2f6a8c;
   --color-kartled-vald: #16415c;
+  --color-kartvag: #a9b9c4;
+  --color-kartvag-kant: #14212b;
   --color-kartdag-1: #b5461f;
   --color-kartdag-2: #7a2418;
   --color-kartdag-3: #d8692e;
@@ -317,6 +322,8 @@ html[data-tema='mork'] {
     --color-kartlinje-kant: #ffffff;
     --color-kartled: #2f6a8c;
     --color-kartled-vald: #16415c;
+    --color-kartvag: #a9b9c4;
+    --color-kartvag-kant: #14212b;
     --color-kartdag-1: #b5461f;
     --color-kartdag-2: #7a2418;
     --color-kartdag-3: #d8692e;
@@ -581,6 +588,8 @@ input::-ms-clear {
   --color-terrang-mark: #dde7ee;
   --color-terrang-ljus: #fcfdfe;
   --color-etapp-prick: #13212c;
+  --color-kartvag: #5b6b76;
+  --color-kartvag-kant: #ffffff;
 }
 
 /*
@@ -665,6 +674,21 @@ input::-ms-clear {
   background: var(--color-kartled);
   border-color: var(--color-kartlinje-kant);
 }
+/* Parkeringar och hållplatser är små och fyrkantiga, som vägskyltar, så att de inte förväxlas med stugor och dagar. */
+.kartmarke-parkering .kartmarke-yta,
+.kartmarke-hallplats .kartmarke-yta {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  color: var(--color-kartvag-kant);
+  background: var(--color-kartvag);
+  border-color: var(--color-kartvag-kant);
+}
+.kartmarke-parkering svg,
+.kartmarke-hallplats svg {
+  width: 15px;
+  height: 15px;
+}
 .kartmarke:hover .kartmarke-yta {
   transform: scale(1.12);
 }
@@ -690,6 +714,7 @@ input::-ms-clear {
   overflow-wrap: anywhere;
 }
 /* Valen Start och Mål där en runda börjar och slutar. */
+.leaflet-container .utan-pil .leaflet-popup-tip-container,
 .leaflet-container .etappval .leaflet-popup-tip-container {
   display: none;
 }

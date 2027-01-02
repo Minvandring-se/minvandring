@@ -4,6 +4,8 @@ import { Layers } from 'lucide-react'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { IkonKnapp } from '@/components/ui/ikonKnapp'
+import { visaAnslutningar } from '@/moduler/turer/komponenter/anslutningsmarken'
+import { visaVagar } from '@/moduler/turer/komponenter/vaglager'
 import { visaKartnamn } from '@/moduler/turer/komponenter/kartnamn'
 import { visaTerrang } from '@/moduler/turer/komponenter/terranglager'
 import { bredvid, dagmarken, SAMMA_STALLE_KM, mercator, namnsidor, perioder } from '@/moduler/turer/logik/etappvy'
@@ -578,7 +580,7 @@ export function Etappkartvy({
     setFel(false)
     const medOsm = linjer.some((l) => l.efterLed)
     // Terrängkartans sjöar är också från OpenStreetMap, så källan står där även när ingen dag följer en led.
-    const osm = detaljerad ? (medOsm && !kalla.attribution.includes('openstreetmap.org') ? `Leden ${OSM}` : null) : `${medOsm ? 'Leden och sjöarna' : 'Sjöarna'} ${OSM}`
+    const osm = detaljerad ? (medOsm && !kalla.attribution.includes('openstreetmap.org') ? `Leden ${OSM}` : null) : `${medOsm ? 'Leden, vägarna och sjöarna' : 'Vägarna och sjöarna'} ${OSM}`
     const text = [osm, detaljerad ? kalla.attribution : COPERNICUS].filter((t) => t !== null)
     for (const t of text) k.attributionControl.addAttribution(t)
     let bort: () => void
@@ -594,7 +596,9 @@ export function Etappkartvy({
       bort = () => lager.remove()
     } else {
       const [terrang, namn] = [visaTerrang(k, () => setFel(true)), visaKartnamn(k, () => ({ punkter: linjer.flatMap((l) => l.linje), marken: [...markor.current, ...stugor.current].map((m) => m.punkt) }))]
+      const vagar = visaVagar(k)
       bort = () => {
+        vagar()
         terrang()
         namn()
       }
@@ -690,6 +694,14 @@ export function Etappkartvy({
       markor.current = []
     }
   }, [linjer, namn, start, andar, avLeden, liten])
+
+  // Parkeringar, hållplatser och båtar nära turen. Medan man byter stuga, och i de små kartorna, visas de inte.
+  const byter = forslag !== null
+  useEffect(() => {
+    const k = karta.current
+    if (!k || liten || byter) return
+    return visaAnslutningar(k, linjer.map((l) => l.linje), () => markor.current)
+  }, [linjer, liten, byter])
 
   // Stugorna man kan byta till.
   useEffect(() => {

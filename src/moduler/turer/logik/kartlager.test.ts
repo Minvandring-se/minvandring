@@ -89,6 +89,10 @@ describe('vad som visas', () => {
     expect(gallra(p, 11).map((x) => x.id)).toEqual(['b', 'c'])
     expect(gallra([plats('a', 'eld', [18.5, 68.25]), plats('b', 'eld', [18.502, 68.25])], 18)).toHaveLength(2)
   })
+
+  it('låter stationen vara kvar bredvid en busshållplats', () => {
+    expect(gallra([plats('a', 'buss', [18.5, 68.25]), plats('b', 'tag', [18.5, 68.25])], 11)).toHaveLength(2)
+  })
 })
 
 describe('rutan om en plats', () => {
@@ -115,6 +119,11 @@ describe('valet i webbläsaren', () => {
     expect([...lasLagerval(lagring)]).toEqual(['eld'])
     sparaLagerval(lagring, new Set())
     expect(lasLagerval(lagring).size).toBe(0)
+  })
+
+  it('visar parkeringar, hållplatser och vägar för den som valde lager innan de fanns', () => {
+    const lagring = () => ({ getItem: () => '["eld"]' })
+    expect([...lasLagerval(lagring)]).toEqual(['parkering', 'hallplats', 'vagar', 'eld'])
   })
 
   it('klarar en webbläsare utan lagring', () => {

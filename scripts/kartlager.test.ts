@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { anslutningsplatser, arAnslutningsfil } from '@/moduler/turer/logik/anslutning'
 import { arLagerfil, arLagerindex, arLedlista, kartplatser, ledlinjer } from '@/moduler/turer/logik/kartlager'
 
 const mapp = path.resolve(import.meta.dirname, '../public/osm')
@@ -16,6 +17,27 @@ describe('filerna i public/osm', () => {
       expect(arLagerfil(f), fil).toBe(true)
       expect(f, fil).toMatchObject({ kalla: '© OpenStreetMap-bidragsgivarna', licens: expect.stringContaining('ODbL') })
     }
+  })
+
+  it('har vägarna och parkeringarna för varje ruta, med källan och licensen', () => {
+    const { rutor } = las('index.json') as { rutor: string[] }
+    for (const r of rutor)
+      for (const fil of [`anslutning/${r}.json`, `anslutning/${r}-sma.json`]) {
+        const f = las(fil)
+        expect(arAnslutningsfil(f), fil).toBe(true)
+        expect(f, fil).toMatchObject({ kalla: '© OpenStreetMap-bidragsgivarna', licens: expect.stringContaining('ODbL') })
+      }
+  })
+
+  it('har det man behöver vid kända starter', () => {
+    const vid = (ruta: string) => {
+      const f = las(`anslutning/${ruta}.json`)
+      if (!arAnslutningsfil(f)) throw new Error('fel form')
+      return anslutningsplatser(ruta, f).map((p) => `${p.sort} ${p.namn ?? ''}`.trim())
+    }
+    expect(vid('19_135')).toEqual(expect.arrayContaining(['parkering', 'buss Nikkaluokta']))
+    expect(vid('18_136')).toEqual(expect.arrayContaining(['tag Abisko Turiststation', 'parkering']))
+    expect(vid('17_135')).toEqual(expect.arrayContaining(['bat Ritsem', 'bat Änonjálmme', 'bat Vaisaluokta']))
   })
 
   it('har Kungsleden och Alesjaure i rutan norr om Kebnekaise', () => {

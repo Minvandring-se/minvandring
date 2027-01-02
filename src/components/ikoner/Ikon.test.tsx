@@ -12,8 +12,8 @@ describe('MinVandrings ikoner i linosnitt', () => {
     expect(namn).not.toContain('oversikt')
     expect(namn).toContain('sovsack')
     expect(namn).toContain('hygien')
-    expect(namn).toEqual(expect.arrayContaining(['talt', 'droppe', 'rastplats', 'utsikt', 'toalett', 'bro', 'bat']))
-    expect(namn).toHaveLength(59)
+    expect(namn).toEqual(expect.arrayContaining(['talt', 'droppe', 'rastplats', 'utsikt', 'toalett', 'bro', 'bat', 'parkering', 'buss', 'tag', 'bilvag']))
+    expect(namn).toHaveLength(63)
   })
 
   it('ritas inline i 24 px som standard, dold för skärmläsare utan etikett', () => {
