@@ -67,6 +67,23 @@ Stugor som saknas i OpenStreetMap, eller som står där utan namn, ligger i `src
 
 Kör `npm run hitta` också efter `npm run kartlager`, annars stämmer inte längderna i Hitta.
 
+## Vägar, parkeringar, hållplatser och båtar
+
+Kartan visar hur man tar sig till leden. Filerna ligger i `public/osm/anslutning`, en `<ruta>.json` med de större vägarna, båtlinjerna och platserna, och en `<ruta>-sma.json` med de små vägarna, som bara hämtas från zoom 11,5. Källan är OpenStreetMap via Overture Maps (ODbL). Gör om dem efter `npm run kartlager` och `npm run slingor` (ungefär en minut, och första gången några minuter för nedladdningen, 700 MB):
+
+```
+pip install pyarrow shapely numpy
+python scripts/osm/anslutning.py <mapp>
+```
+
+- **Parkeringar och busshållplatser** är med inom 400 m från en led, och inom 1,5 km från en leds ände. **Stationer och båtar** är med inom 1,5 km, och 3 km från en ände. Privata parkeringar, kundparkeringar, garage och gatuparkering är borta. Ligger flera inom 250 till 300 m blir de ett märke.
+- **Vägarna:** större vägar överallt i rutorna. Små vägar inom 4 km från en led, och gator och infarter bara vid en parkering som är med. Vägar som är stängda för bilar är borta. Skogsbilvägar som är märkta som traktorväg är inte med.
+- **På etappkartan** (`anslutningsmarken.ts`) visas bara det som ligger nära turens egen linje, och utzoomat bara där turen börjar och slutar. Det som skulle hamna bakom en siffra läggs på rad under den (`placeraMarken` i `logik/anslutning.ts`). De små kartorna i översikten och Ny tur har bara vägarna.
+- **På kartan där man söker och ritar** går Parkeringar, Tåg, buss och båt och Bilvägar att slå av under Leder och platser. Den detaljerade kartan har egna vägar.
+- **Vi vet inte** vad det kostar, om vägen är öppen på vintern eller vilka tider bussen och båten går. Rutan säger åt en att kolla det. Skriv aldrig ut avgiften ur kartdatan.
+
+2 januari 2027: 12 958 parkeringar, 11 542 busshållplatser, 660 stationer och 560 båtplatser. 24 MB, och ungefär 10 till 200 kB per ruta med gzip.
+
 ## Filerna
 
 - `index.json`: dagen datan hämtades och vilka rutor som finns.

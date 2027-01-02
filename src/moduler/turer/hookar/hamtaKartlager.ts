@@ -1,3 +1,4 @@
+import { arAnslutningsfil, type Anslutningsfil } from '@/moduler/turer/logik/anslutning'
 import { arHojdfil, hojdfil, type Hojdfil } from '@/moduler/turer/logik/ledhojd'
 import { arHundparker, type Hundpark } from '@/moduler/turer/logik/hundregler'
 import { arNatfil, type Natfil } from '@/moduler/turer/logik/lednat'
@@ -71,6 +72,13 @@ export async function hamtaRuta(namn: string): Promise<Lagerfil> {
   const fil = await hamta(rutfil(namn))
   if (!arLagerfil(fil)) throw new Error('Kartlagret har fel form')
   return rutaMedEgnaStugor(namn, fil)
+}
+
+/** Vägarna, parkeringarna och hållplatserna i en ruta. De små vägarna ligger i <ruta>-sma. */
+export async function hamtaAnslutning(namn: string): Promise<Anslutningsfil> {
+  const fil = await hamta(`anslutning/${namn}.json`)
+  if (!arAnslutningsfil(fil)) throw new Error('Vägarna har fel form')
+  return fil
 }
 
 /** Höjderna och båtarna för lederna i en ruta. */

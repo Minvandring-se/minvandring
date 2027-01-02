@@ -1,6 +1,8 @@
 import L from 'leaflet'
 import { ikonDom } from '@/components/ikoner/ikonDom'
-import { hamtaRuta, hamtaRutor } from '@/moduler/turer/hookar/hamtaKartlager'
+import { hamtaAnslutning, hamtaRuta, hamtaRutor } from '@/moduler/turer/hookar/hamtaKartlager'
+import { visaVagar } from '@/moduler/turer/komponenter/vaglager'
+import { anslutningsplatser } from '@/moduler/turer/logik/anslutning'
 import type { Punkt } from '@/moduler/turer/logik/karta'
 import {
   delarAvLed,
@@ -20,7 +22,7 @@ import {
   type Ledlinje,
   type Ledpost,
 } from '@/moduler/turer/logik/kartlager'
-import { LAGERIKONER } from '@/moduler/turer/komponenter/lagerikoner'
+import { platsikon } from '@/moduler/turer/komponenter/lagerikoner'
 
 /** Kartan flyttas så att rutan syns, och aldrig hamnar under zoomknapparna. */
 const RUTA: L.PopupOptions = { maxWidth: 240, autoPanPaddingTopLeft: [8, 8], autoPanPaddingBottomRight: [64, 8] }
@@ -35,11 +37,13 @@ function text(tagg: 'p' | 'span', klass: string, innehall: string): HTMLElement 
 }
 
 /** Rutan om en plats. Texterna kommer från OpenStreetMap och sätts alltid som text, aldrig som HTML. */
-function platsruta(p: Kartplats): HTMLElement {
+export function platsruta(p: Kartplats): HTMLElement {
   const ruta = document.createElement('div')
   ruta.append(text('p', 'kartruta-namn', p.namn ?? PLATSSORTER[p.sort].namn))
   for (const rad of platsrader(p)) ruta.append(text('p', 'kartruta-rad', rad))
   if (p.sort === 'vatten') ruta.append(text('p', 'kartruta-rad', 'Kontrollera att vattnet går att dricka.'))
+  if (p.sort === 'parkering') ruta.append(text('p', 'kartruta-rad', 'Kolla avgiften och att vägen är öppen innan ni åker.'))
+  if (['tag', 'buss', 'bat'].includes(p.sort)) ruta.append(text('p', 'kartruta-rad', 'Kolla tidtabellen. En del går bara på sommaren.'))
   const hemsida = sakerHemsida(p.fakta.hemsida)
   if (hemsida) {
     const a = document.createElement('a')
@@ -65,15 +69,19 @@ function ledruta(leder: Ledlinje['leder']): HTMLElement {
   return ruta
 }
 
-function marke(p: Kartplats, onTryck: (e: L.LeafletMouseEvent) => void, onOppna: () => void): L.Marker {
+/** Märket för en plats. flytt är hur långt från stället det ritas, i px. */
+export function platsmarke(p: Kartplats, onTryck: (e: L.LeafletMouseEvent) => void, onOppna: () => void, { pane = 'markerPane', flytt = [0, 0] }: { pane?: string; flytt?: readonly [number, number] } = {}): L.Marker {
   const lager = PLATSSORTER[p.sort].lager
   const cirkel = document.createElement('span')
   cirkel.className = 'kartmarke-yta'
-  cirkel.append(ikonDom(LAGERIKONER[lager], 18))
+  cirkel.append(ikonDom(platsikon(p.sort), 18))
   const namn = PLATSSORTER[p.sort].namn
   return L.marker(latlng(p.punkt), {
     // Tryckytan är 44 px, och cirkeln i mitten är mindre så att kartan syns.
-    icon: L.divIcon({ className: `kartmarke kartmarke-${lager}`, html: cirkel, iconSize: [44, 44] }),
+    icon: L.divIcon({ className: `kartmarke kartmarke-${lager}`, html: cirkel, iconSize: [44, 44], iconAnchor: [22 - flytt[0], 22 - flytt[1]] }),
+    pane,
+    // Stugorna ligger överst när de hamnar på samma ställe.
+    zIndexOffset: lager === 'parkering' || lager === 'hallplats' ? -500 : 0,
     title: p.namn ? `${p.namn}, ${namn.toLowerCase()}` : namn,
     alt: p.namn ? `${p.namn}, ${namn.toLowerCase()}` : namn,
   })
@@ -123,10 +131,12 @@ export function skapaKartlager(karta: L.Map, onFel: (fel: boolean) => void, onLe
   let omgang = 0
   let markerad: string | null = null
   let markering: L.LayerGroup | null = null
+  let taBortVagar: (() => void) | null = null
 
   async function lasIn(namn: string): Promise<void> {
     if (ledlager.has(namn)) return
-    const fil = await hamtaRuta(namn)
+    // Utan parkeringarna och hållplatserna fungerar resten ändå.
+    const [fil, anslutning] = await Promise.all([hamtaRuta(namn), hamtaAnslutning(namn).catch(() => null)])
     if (stangd || ledlager.has(namn)) return
     const linjer = ledlinjer(fil)
     const lager = L.layerGroup([
@@ -150,7 +160,7 @@ export function skapaKartlager(karta: L.Map, onFel: (fel: boolean) => void, onLe
       lager.addLayer(linje)
     }
     ledlager.set(namn, lager)
-    platser.set(namn, kartplatser(namn, fil))
+    platser.set(namn, [...kartplatser(namn, fil), ...(anslutning ? anslutningsplatser(namn, anslutning) : [])])
   }
 
   function ritaOm(namn: readonly string[], omrade: Kartomrade, zoom: number) {
@@ -173,7 +183,7 @@ export function skapaKartlager(karta: L.Map, onFel: (fel: boolean) => void, onLe
     for (const p of synliga) {
       if (marken.has(p.id)) continue
       const oppna = () => L.popup({ ...RUTA, offset: [0, -5] }).setLatLng(latlng(p.punkt)).setContent(platsruta(p)).openOn(karta)
-      const m = marke(
+      const m = platsmarke(
         p,
         (e) => {
           // Punkten hamnar där man trycker, inte på platsen i OpenStreetMap (se licensen i docs/kartlager.md).
@@ -228,6 +238,11 @@ export function skapaKartlager(karta: L.Map, onFel: (fel: boolean) => void, onLe
   return {
     val: (nytt) => {
       val = nytt
+      if (val.has('vagar')) taBortVagar ??= visaVagar(karta)
+      else {
+        taBortVagar?.()
+        taBortVagar = null
+      }
       void uppdatera()
     },
     ritar: (nytt) => {
@@ -236,6 +251,7 @@ export function skapaKartlager(karta: L.Map, onFel: (fel: boolean) => void, onLe
     markera: (led) => void markera(led),
     stang: () => {
       stangd = true
+      taBortVagar?.()
       karta.off('moveend', uppdatera)
     },
   }

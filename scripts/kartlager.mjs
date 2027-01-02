@@ -32,7 +32,7 @@ try {
 
   const kalla = { kalla: '© OpenStreetMap-bidragsgivarna', licens: 'ODbL 1.0, https://www.openstreetmap.org/copyright' }
   // Höjderna (hojd och nat, npm run ledhojder) namnen (namn, npm run kartnamn) och de lokala lederna (slingor, npm run slingor) görs för sig och ligger kvar.
-  for (const namn of fs.existsSync(ut) ? fs.readdirSync(ut) : []) if (!['hojd', 'nat', 'namn', 'slingor', 'slingor.json', 'hitta.json', 'hundparker.json'].includes(namn)) fs.rmSync(path.join(ut, namn), { recursive: true, force: true })
+  for (const namn of fs.existsSync(ut) ? fs.readdirSync(ut) : []) if (!['hojd', 'nat', 'namn', 'slingor', 'slingor.json', 'hitta.json', 'hundparker.json', 'anslutning'].includes(namn)) fs.rmSync(path.join(ut, namn), { recursive: true, force: true })
   fs.mkdirSync(path.join(ut, 'rutor'), { recursive: true })
   const storlekar = []
   const skriv = (fil, innehall) => {

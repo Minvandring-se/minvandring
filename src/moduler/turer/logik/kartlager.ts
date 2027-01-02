@@ -8,6 +8,9 @@ import { sokniva } from '@/lib/sok'
 export const LAGERTYPER = [
   { nyckel: 'leder', namn: 'Leder' },
   { nyckel: 'stugor', namn: 'Stugor' },
+  { nyckel: 'parkering', namn: 'Parkeringar' },
+  { nyckel: 'hallplats', namn: 'Tåg, buss och båt' },
+  { nyckel: 'vagar', namn: 'Bilvägar' },
   { nyckel: 'vindskydd', namn: 'Vindskydd' },
   { nyckel: 'talt', namn: 'Tältplatser' },
   { nyckel: 'vatten', namn: 'Vatten' },
@@ -20,10 +23,10 @@ export const LAGERTYPER = [
 ] as const
 
 export type Lagertyp = (typeof LAGERTYPER)[number]['nyckel']
-export type Platslager = Exclude<Lagertyp, 'leder'>
+export type Platslager = Exclude<Lagertyp, 'leder' | 'vagar'>
 
 /** Det som visas från början: det man planerar dagarna efter. */
-export const FORVALDA_LAGER: readonly Lagertyp[] = ['leder', 'stugor', 'vindskydd', 'talt', 'vatten', 'eld']
+export const FORVALDA_LAGER: readonly Lagertyp[] = ['leder', 'stugor', 'parkering', 'hallplats', 'vagar', 'vindskydd', 'talt', 'vatten', 'eld']
 
 /** Sorterna av platser i filerna: vilket lager de hör till och vad de heter. */
 export const PLATSSORTER = {
@@ -40,6 +43,10 @@ export const PLATSSORTER = {
   utsikt: { lager: 'utsikt', namn: 'Utsiktsplats' },
   vad: { lager: 'vad', namn: 'Vadställe' },
   toalett: { lager: 'toalett', namn: 'Toalett' },
+  parkering: { lager: 'parkering', namn: 'Parkering' },
+  tag: { lager: 'hallplats', namn: 'Tågstation' },
+  buss: { lager: 'hallplats', namn: 'Busshållplats' },
+  bat: { lager: 'hallplats', namn: 'Båt' },
 } as const satisfies Record<string, { lager: Platslager; namn: string }>
 
 export type Platssort = keyof typeof PLATSSORTER
@@ -121,7 +128,7 @@ export const MAX_PLATSER = 300
 /** Lagren som visas på kartan vid zoomen. */
 export function lagerVidZoom(val: ReadonlySet<Lagertyp>, zoom: number): ReadonlySet<Lagertyp> {
   if (zoom >= ZOOM_PLATSER) return val
-  return new Set(zoom >= ZOOM_RUTOR ? [...val].filter((l) => l === 'leder' || l === 'stugor') : [])
+  return new Set(zoom >= ZOOM_RUTOR ? [...val].filter((l) => l === 'leder' || l === 'stugor' || l === 'vagar') : [])
 }
 
 /** Rutans namn för en punkt, till exempel 18_136: longituden och latituden delade med rutans storlek, avrundade nedåt. */
@@ -268,12 +275,15 @@ export function synligaPlatser(platser: readonly Kartplats[], o: Kartomrade, lag
  * in. Rutnätet ligger still på kartan, så att märkena inte byter plats när man flyttar den.
  */
 export function gallra(platser: readonly Kartplats[], zoom: number, avstandPx = 28): Kartplats[] {
-  const steg = (avstandPx * 360) / (256 * 2 ** zoom)
   const valda = new Map<string, Kartplats>()
   for (const p of platser) {
     const [lng, lat] = p.punkt
+    const { lager } = PLATSSORTER[p.sort]
+    // Parkeringar och hållplatser är många nära städer och glesas ut mer. En station försvinner aldrig bakom en busshållplats.
+    const gles = lager === 'parkering' || lager === 'hallplats'
+    const steg = ((gles ? 2 : 1) * avstandPx * 360) / (256 * 2 ** zoom)
     const y = Math.floor(lat / (steg * Math.cos((lat * Math.PI) / 180)))
-    const k = `${PLATSSORTER[p.sort].lager}/${Math.floor(lng / steg)}/${y}`
+    const k = `${gles ? p.sort : lager}/${Math.floor(lng / steg)}/${y}`
     const finns = valda.get(k)
     if (!finns || (!finns.namn && p.namn)) valda.set(k, p)
   }
@@ -304,12 +314,16 @@ export function sakerHemsida(adress: string | undefined): string | null {
 }
 
 const VALDA = 'minvandring.kartlager'
+/** Lagren som har kommit till efter att valen började sparas. */
+const NYARE: readonly Lagertyp[] = ['parkering', 'hallplats', 'vagar']
 
 /** Valen som sparades i webbläsaren, eller de förvalda. */
 export function lasLagerval(lagring: () => Pick<Storage, 'getItem'>): ReadonlySet<Lagertyp> {
   try {
     const varde: unknown = JSON.parse(lagring().getItem(VALDA) ?? 'null')
-    if (Array.isArray(varde)) return new Set(LAGERTYPER.map((t) => t.nyckel).filter((n) => varde.includes(n)))
+    // Ett val från före de nya lagren är en lista. Då har man inte valt bort dem, så de visas.
+    const val = Array.isArray(varde) ? [...varde, ...NYARE] : (varde as { val?: unknown } | null)?.val
+    if (Array.isArray(val)) return new Set(LAGERTYPER.map((t) => t.nyckel).filter((n) => val.includes(n)))
   } catch {
     // Utan lagring, eller med något oläsligt i den, gäller de förvalda.
   }
@@ -318,7 +332,7 @@ export function lasLagerval(lagring: () => Pick<Storage, 'getItem'>): ReadonlySe
 
 export function sparaLagerval(lagring: () => Pick<Storage, 'setItem'>, val: ReadonlySet<Lagertyp>) {
   try {
-    lagring().setItem(VALDA, JSON.stringify([...val]))
+    lagring().setItem(VALDA, JSON.stringify({ val: [...val] }))
   } catch {
     // Privat läge eller full lagring. Då gäller valet tills sidan laddas om.
   }
