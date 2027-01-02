@@ -32,11 +32,13 @@ export function RullaUpp() {
     // En detaljvy som öppnas, byts eller stängs på samma sida (?pase=, ?produkt=, ?recept=). Sidan bakom ligger kvar.
     const panel = (state as { panel?: unknown } | null)?.panel === true
     const kvar = sammaSidaKvar(pathname === forraSokvag.current, panel, forraPanel.current)
+    // Ett val på sidan som själv sköter rullningen, till exempel ett tryck i bilden i Mitt förråd.
+    const rorInte = typ === 'REPLACE' && pathname === forraSokvag.current && (state as { kvar?: unknown } | null)?.kvar === true
     const sammaTur = turId(pathname) !== undefined && turId(pathname) === turId(forraSokvag.current)
     aktuell.current = key
     forraSokvag.current = pathname
     forraPanel.current = panel
-    if (kvar) return
+    if (kvar || rorInte) return
 
     const mal = rullmal(typ, hash !== '', lagen.get(key), sammaTur)
     if (mal === null) return

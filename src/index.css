@@ -64,6 +64,22 @@
   --color-sand: #f3e3db;
   /* Fyllda ytor i illustrationerna. Ljusare än primary så att detaljerna syns mot de mörka konturerna. */
   --color-illustration: #2f6a8c;
+  /*
+   * Rummet i Mitt förråd (Forradsbild): golvet, trähyllorna och stolparna, tygerna och prylarna i tre blå toner,
+   * jackan i dov rost, huden, metallen och de tunna linjerna på tygerna. I mörkt läge är rummet mörkt men sakerna ljusa nog att känna igen.
+   */
+  --color-rum-golv: #e6ddd5;
+  --color-rum-tra: #c9ab92;
+  --color-rum-metall: #123449;
+  --color-rum-stolpe: #6c7d89;
+  --color-rum-jacka: #c05a33;
+  --color-rum-jacka-mork: #98401f;
+  --color-rum-jacka-som: #f0c4ae;
+  --color-rum-tyg: #3b7ba0;
+  --color-rum-tyg-mork: #1d4a67;
+  --color-rum-tyg-ljus: #a5c6d8;
+  --color-rum-hud: #e2b394;
+  --color-rum-linje: #123449;
   /* Ledkrysset vid början av leden på startsidan. Dov roströd. */
   --color-trail-marker: #b5461f;
   --color-destructive: #8f1147;
@@ -264,6 +280,18 @@ html[data-tema='mork'] {
   --color-hjortron-strong: #f7b48c;
   --color-sand: #4a4038;
   --color-illustration: #6f9db8;
+  --color-rum-golv: #2e2c2c;
+  --color-rum-tra: #86705f;
+  --color-rum-metall: #93a8b5;
+  --color-rum-stolpe: #5d7180;
+  --color-rum-jacka: #c9683f;
+  --color-rum-jacka-mork: #9d4a2a;
+  --color-rum-jacka-som: #f3cdb9;
+  --color-rum-tyg: #6f9db8;
+  --color-rum-tyg-mork: #426a86;
+  --color-rum-tyg-ljus: #c2d9e5;
+  --color-rum-hud: #c89c80;
+  --color-rum-linje: #14212b;
   --color-trail-marker: #f39a66;
   --color-destructive: #ff9fc0;
   --color-border: #3b4e5c;
@@ -347,6 +375,18 @@ html[data-tema='mork'] {
     --color-hjortron-strong: #f7b48c;
     --color-sand: #4a4038;
     --color-illustration: #6f9db8;
+    --color-rum-golv: #2e2c2c;
+    --color-rum-tra: #86705f;
+    --color-rum-metall: #93a8b5;
+    --color-rum-stolpe: #5d7180;
+    --color-rum-jacka: #c9683f;
+    --color-rum-jacka-mork: #9d4a2a;
+    --color-rum-jacka-som: #f3cdb9;
+    --color-rum-tyg: #6f9db8;
+    --color-rum-tyg-mork: #426a86;
+    --color-rum-tyg-ljus: #c2d9e5;
+    --color-rum-hud: #c89c80;
+    --color-rum-linje: #14212b;
     --color-trail-marker: #f39a66;
     --color-destructive: #ff9fc0;
     --color-border: #3b4e5c;

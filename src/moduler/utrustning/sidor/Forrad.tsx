@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, ListChecks, Scale, Pencil, RotateCcw, X } from 'lucide-react'
+import { ChevronDown, ChevronRight, ListChecks, Plus, Scale, Pencil, RotateCcw, X } from 'lucide-react'
 import { Kategoriikon } from '@/moduler/utrustning/komponenter/Kategoriikon'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
@@ -21,6 +21,8 @@ import { Forradssok } from '@/moduler/utrustning/komponenter/Forradssok'
 import { Forradstopp } from '@/moduler/utrustning/komponenter/Forradstopp'
 import { FyllIVikter } from '@/moduler/utrustning/komponenter/FyllIVikter'
 import { Forradsval } from '@/moduler/utrustning/komponenter/Forradsval'
+import { Forradsbild } from '@/moduler/utrustning/komponenter/Forradsbild'
+import { Fininval } from '@/moduler/utrustning/komponenter/Fininval'
 import { Kategorival } from '@/moduler/utrustning/komponenter/Kategorival'
 import { SakPanel } from '@/moduler/utrustning/komponenter/SakPanel'
 import { Jamforforslag, JamforKnapp, Jamforlist, produktTillSak, type Jamforsak } from '@/moduler/jamfor'
@@ -61,18 +63,23 @@ import {
 } from '@/moduler/utrustning/logik/forrad'
 import {
   adressFranVal,
+  antalIBilden,
   doljsAvFiltret,
   filtrera,
-  kategoriknappar,
+  fininval,
+  menyval,
   harFilter,
   lasOppna,
+  medSok,
   sparaOppna,
   underkategorivalIForradet,
   utanFilter,
   valFranAdress,
   valjKategori,
+  valjZon,
   type Listval,
 } from '@/moduler/utrustning/logik/forradslista'
+import { markeradePlatser, scenFor, zonFor, type Bildval, type Scen, type ZonNyckel } from '@/moduler/utrustning/logik/zoner'
 import { anvandsIText, kokssaker, type Kok } from '@/moduler/utrustning/logik/egnaKok'
 import { useEgnaKok } from '@/moduler/utrustning/hookar/useEgnaKok'
 import { EgnaKokDel } from '@/moduler/utrustning/komponenter/EgnaKokDel'
@@ -112,6 +119,9 @@ type Oppet =
   /** Bygg ett kök, eller ändra köket med id. */
   | { kok: 'ny' | string }
   | null
+
+/** Ett nytt val skriver om adressen utan ett nytt steg i historiken, och sidan rullar inte till toppen. */
+const BYT = { replace: true, state: { kvar: true } }
 
 /** Kategorins plats i listan. */
 const plats = (nyckel: string) => KATEGORIER.findIndex((k) => k.nyckel === nyckel)
@@ -214,10 +224,10 @@ export function Forrad() {
   // Sök, kategori och sortering sparas i adressen, så att de finns kvar vid omladdning.
   const [parametrar, setParametrar] = useSearchParams()
   const val = valFranAdress(parametrar)
-  const setVal = (nytt: Listval) => setParametrar(adressFranVal(nytt), { replace: true })
+  const setVal = (nytt: Listval) => setParametrar(adressFranVal(nytt), BYT)
   // Söktexten läses från den senaste adressen, inte från den som gällde vid förra renderingen, så att inga tecken
   // försvinner när man skriver snabbt.
-  const setSok = (sok: string) => setParametrar((forra) => adressFranVal({ ...valFranAdress(forra), sok }), { replace: true })
+  const setSok = (sok: string) => setParametrar((forra) => adressFranVal(medSok(valFranAdress(forra), sok)), BYT)
   const visade = filtrera(alla, val)
   const oppenSak = oppet !== null && 'sakId' in oppet ? alla.find((s) => s.id === oppet.sakId) : undefined
   const kopplas = oppet !== null && 'koppla' in oppet ? alla.find((s) => s.id === oppet.koppla) : undefined
@@ -277,8 +287,11 @@ export function Forrad() {
   }
   // Anpassade kök är den första underkategorin i Kök, när hela förrådet eller Kök visas och man har köksutrustning eller
   // kök. Har alla delar tagits bort finns ingen sak i Kök, och då visas kortet ändå så att köken går att nå.
-  const medEgnaKok = (heltForrad || val.kategori === 'kok') && (kokLista.length > 0 || alla.some((s) => s.kategori === 'kok'))
-  const delar: Kategorigrupp[] = summeraForrad(visade).grupper.toSorted((a, b) => plats(a.kategori.nyckel) - plats(b.kategori.nyckel))
+  const medEgnaKok = (heltForrad || (val.kategori === 'kok' && !val.underkategori)) && (kokLista.length > 0 || alla.some((s) => s.kategori === 'kok'))
+  // En zon ur bilden är en enda del, också när den har saker ur två kategorier (Fötter).
+  const delar: Kategorigrupp[] = val.zon
+    ? visade.length > 0 ? [{ kategori: { ...kategoriFor(val.kategori), etikett: zonFor(val.zon).etikett }, saker: visade, antal: visade.length, viktG: 0, utanVikt: 0 }] : []
+    : summeraForrad(visade).grupper.toSorted((a, b) => plats(a.kategori.nyckel) - plats(b.kategori.nyckel))
   if (medEgnaKok && !delar.some((d) => d.kategori.nyckel === 'kok')) {
     const kok = delar.findIndex((d) => plats(d.kategori.nyckel) > plats('kok'))
     delar.splice(kok < 0 ? delar.length : kok, 0, { kategori: kategoriFor('kok'), saker: [], antal: 0, viktG: 0, utanVikt: 0 })
@@ -295,14 +308,44 @@ export function Forrad() {
     setOppna(visasOppna)
     sparaOppna(() => window.localStorage, visasOppna)
   }
-  const valjKat = (kategori: KategoriNyckel | '') => setParametrar((forra) => adressFranVal(valjKategori(valFranAdress(forra), kategori, '')), { replace: true })
-  // Byter man kategori långt ner i listan börjar den nya överst.
-  const visadKategori = useRef(val.kategori)
+  const valjKat = (kategori: KategoriNyckel | '') => setParametrar((forra) => adressFranVal(valjKategori(valFranAdress(forra), kategori, '')), BYT)
+  const valjZ = (zon: ZonNyckel) => setParametrar((forra) => adressFranVal(valjZon(valFranAdress(forra), zon)), BYT)
+  // Bilden. I mobil visas en i taget: den man har bytt till, eller den där det valda finns.
+  const bild = useRef<HTMLDivElement>(null)
+  const sokrad = useRef<HTMLDivElement>(null)
+  const [scen, setScen] = useState<Scen>(scenFor(val) ?? 'klader')
+  const valNyckel = val.zon ?? val.kategori
+  const [scenensVal, setScenensVal] = useState<string>(valNyckel)
+  if (scenensVal !== valNyckel) {
+    setScenensVal(valNyckel)
+    setScen(scenFor(val) ?? scen)
+  }
+  // Efter ett tryck i bilden rullar sidan så att sakerna syns direkt under: till bilden i mobil och till sökfältet på dator.
+  const [franBilden, setFranBilden] = useState(0)
   useEffect(() => {
-    if (visadKategori.current === val.kategori) return
-    visadKategori.current = val.kategori
+    if (franBilden === 0) return
+    const mal = window.matchMedia('(min-width: 64rem)').matches ? sokrad.current : bild.current?.querySelector('[data-rum]')
+    mal?.scrollIntoView({ block: 'start' })
+  }, [franBilden])
+  const soker = val.sok.trim() !== ''
+  const forfina = fininval(alla, val)
+  /** Lägg till utrustning med zonens första sort vald, till exempel handskar. */
+  function laggTillHar({ kategori, zon, underkategori }: Listval) {
+    const under = underkategori || (zon ? zonFor(zon).sorter[0].under : undefined)
+    oppnaSok(((under && kategoriForUnder(under)?.nyckel) || kategori || undefined) as KategoriNyckel | undefined, under as UnderkategoriNyckel | undefined)
+  }
+  function valjIBilden(nytt: Bildval) {
+    if ('zon' in nytt) valjZ(nytt.zon)
+    else valjKat(nytt.kategori)
+    setFranBilden((n) => n + 1)
+  }
+  // Byter man kategori långt ner i listan börjar den nya överst.
+  const visadKategori = useRef<string>(valNyckel)
+  useEffect(() => {
+    if (visadKategori.current === valNyckel) return
+    visadKategori.current = valNyckel
     if ((lista.current?.getBoundingClientRect().top ?? 0) < 0) lista.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
-  }, [val.kategori])
+  }, [valNyckel])
 
   return (
     // Plats längst ner för den fasta raden, så att den sista saken går att se och trycka på.
@@ -510,18 +553,37 @@ export function Forrad() {
         <div className={cn('pt-1 pb-8 lg:pt-5', BANDLUFT)}>
           {/* I mobil ligger allt under varandra. På dator står kategorierna och det valda i en egen spalt som följer med. */}
           <div className="mx-auto max-w-[75rem] lg:grid lg:grid-cols-[14.5rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-10 xl:gap-x-12">
-            <div className="lg:col-start-2">
+            <div ref={sokrad} className="scroll-mt-5 lg:col-start-2">
               <div className="flex gap-2">
                 <Forradssok sok={val.sok} onSok={setSok} />
                 <Forradsval val={val} onVal={setVal} saker={alla} onOversikt={() => setOppet({ oversikt: true })} />
               </div>
-              {(val.sok.trim() !== '' || val.underkategori !== '' || !!val.granska) && <Filterrad val={val} onVal={setVal} saker={alla} visas={visade.length} />}
+              {(soker || (val.underkategori !== '' && !forfina.some((f) => f.nyckel === val.underkategori)) || !!val.granska) && <Filterrad val={val} onVal={setVal} saker={alla} visas={visade.length} />}
+              {/* En sökning går direkt till träffarna. */}
+              {!soker && (
+                <div ref={bild} className="pt-3 max-lg:pb-1 print:hidden">
+                  <Forradsbild
+                    scen={scen}
+                    onScen={setScen}
+                    markerade={markeradePlatser(val)}
+                    antal={{ ...antalIBilden(alla, 'klader'), ...antalIBilden(alla, 'utrustning') }}
+                    liten={val.kategori !== ''}
+                    onValj={valjIBilden}
+                  />
+                </div>
+              )}
             </div>
             <div className="sticky top-0 z-20 -mx-4 border-b border-border bg-background max-lg:mt-1 sm:-mx-6 lg:top-5 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:mx-0 lg:flex lg:max-h-[calc(100dvh-2.5rem)] lg:flex-col lg:self-start lg:border-b-0 print:hidden">
-              <Kategorival val={kategoriknappar(alla, val, tomma)} vald={val.kategori} onValj={valjKat} onLaggTill={(k) => oppnaSok(k)} />
+              <Kategorival
+                grupper={menyval(alla, val, tomma)}
+                antal={filtrera(alla, { sok: val.sok, granska: val.granska, kategori: '' }).length}
+                vald={valNyckel}
+                scen={soker ? null : scen}
+                onValj={(nytt) => (nytt === null ? valjKat('') : 'zon' in nytt ? valjZ(nytt.zon) : valjKat(nytt.kategori))}
+              />
               <TaMedRuta saker={markerade} onTom={tomValet} onTaBort={taBortValda} onPacklista={packaValda} />
             </div>
-            <div ref={lista} tabIndex={-1} role="group" aria-label="Dina saker" className="@container min-w-0 scroll-mt-20 space-y-2 pt-5 outline-none lg:space-y-3 lg:col-start-2 lg:scroll-mt-5">
+            <div ref={lista} tabIndex={-1} role="group" aria-label="Dina saker" className={cn('@container min-w-0 scroll-mt-20 space-y-2 pt-5 outline-none lg:space-y-3 lg:col-start-2 lg:scroll-mt-5', val.kategori !== '' && 'max-lg:min-h-[70dvh]')}>
               {heltForrad && delar.length > 1 && (
                 <div className="-mt-4 mb-1 flex justify-end">
                   <button type="button" onClick={() => sattHopfallda(new Set(allaOppna ? delnycklar : []))} className={cn(textlankStil, 'text-sm')}>
@@ -534,15 +596,35 @@ export function Forrad() {
                   kompakt
                   text={(val.underkategori || val.kategori) && !val.sok.trim() ? 'Här finns inga saker än.' : 'Inga saker i förrådet matchar.'}
                   knapp={
-                    <Button variant="outline" onClick={() => setVal(utanFilter(val))}>
-                      Visa hela förrådet
-                    </Button>
+                    <div className="flex flex-wrap gap-3">
+                      {val.kategori && !soker && !val.granska && (
+                        <Button aria-haspopup="dialog" onClick={() => laggTillHar(val)}>
+                          <Plus className="size-4" aria-hidden />
+                          Lägg till
+                        </Button>
+                      )}
+                      <Button variant="outline" onClick={() => setVal(utanFilter(val))}>
+                        Visa hela förrådet
+                      </Button>
+                    </div>
                   }
                 />
               ) : (
                 delar.map((del) => (
                   <Kategoridel
-                    key={del.kategori.nyckel}
+                    key={val.zon ?? del.kategori.nyckel}
+                    zon={val.zon}
+                    enSort={val.underkategori !== ''}
+                    flikar={
+                      forfina.length > 0 && (
+                        <Fininval
+                          val={forfina}
+                          vald={val.underkategori}
+                          etikett={del.kategori.etikett}
+                          onValj={(f) => setVal(f?.zon ? valjZon(val, f.zon) : val.zon ? valjZon(val, val.zon, f?.nyckel) : valjKategori(val, val.kategori, f?.nyckel ?? ''))}
+                        />
+                      )
+                    }
                     grupp={del}
                     sortering={val.sortering}
                     oppen={!hopfallda.has(del.kategori.nyckel)}
