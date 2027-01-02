@@ -5,7 +5,8 @@ import { arKlader } from './produktegenskaper'
 import { konEtikett, utanKon } from './kladstorlek'
 import type { Modellval, Produkt } from '@/lib/typer'
 import { uppraknade } from '@/lib/texter'
-import { sokord } from './katalogsokning'
+import { sokord, soktVolym } from './katalogsokning'
+import { avstand } from './narmast'
 
 /** "Hilleberg Akto". Versionen visas för sig i träfflistan. */
 export function produktnamn(p: Pick<Produkt, 'marke' | 'modell'>): string {
@@ -21,12 +22,14 @@ function rang(p: Produkt, text: string, ord: string[]): number {
   return ord.length > 0 && ord.every((o) => namnord.some((n) => n.startsWith(o))) ? 1 : 2
 }
 
-/** Träffarna i den ordning de visas: bäst träff först, sedan i bokstavsordning på namn och version. */
+/** Träffarna i den ordning de visas: bäst träff först, sedan närmast volymen man skrev och i bokstavsordning på namn och version. */
 export function sorteraTraffar<P extends Produkt>(produkter: P[], text: string): P[] {
   const ord = sokord(text)
+  const volym = soktVolym(text)
   return [...produkter].sort(
     (a, b) =>
       rang(a, text, ord) - rang(b, text, ord) ||
+      (volym === null ? 0 : avstand(a, volym) - avstand(b, volym) || 0) ||
       produktnamn(a).localeCompare(produktnamn(b), 'sv', { numeric: true }) ||
       (a.version ?? '').localeCompare(b.version ?? '', 'sv', { numeric: true }),
   )

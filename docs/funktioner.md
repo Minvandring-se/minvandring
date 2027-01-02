@@ -44,7 +44,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Sök i förrådet och katalogen på samma ställe när man lägger till utrustning i en packlista, också med tomt förråd: ens egna saker först, sedan katalogen, flera saker på en gång och storlek på kläder. Det man väljer ur katalogen sparas också i Mitt förråd, om man inte kryssar ur det | Finns |
 | Skapa egen produkt i förrådet: namn, sort (föreslås från namnet), vikt och de egenskaper som hör till sorten, till exempel mAh för en powerbank. Allt utom namn och kategori är frivilligt. Bara man själv ser den | Finns |
 | Anpassade kök, en underkategori i Kök i förrådet: kök med eget namn av saker ur förrådet (samma sak i flera kök), vikten för hela köket och vad som är gas och hel patron. Ta med på tur lägger delarna i en tur eller packlista med samma förhandsvisning som andra saker, och en del som redan är med räknas inte en gång till. Köket går också att välja från turens packlista | Finns |
-| Lägg till utrustning i förrådet: träffarna direkt under sökfältet medan man skriver, filtren bakom Filter, Skapa egen produkt som sista rad och Ångra på raden tills man stänger rutan | Finns |
+| Lägg till utrustning i förrådet: sökningen förstår felstavning, liter, dam och herr och visar det närmaste när inget stämmer helt, sort, märke, storlek på ryggsäcken och Lättast först ovanför träffarna, Skapa egen produkt som sista rad och Ångra på raden tills man stänger rutan | Finns |
 | Önskelista, utlånat och pensionerat i förrådet | Senare |
 | Köpt, skick, turer och pris per natt för en sak | Senare |
 | Utrustningskatalog: sök (även på vardagsord som regnjacka), kategorifilter och sortering med lättast först (`/utrustning`) | Finns |

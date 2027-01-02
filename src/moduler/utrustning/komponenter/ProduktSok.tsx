@@ -1,5 +1,5 @@
-import { Check, ChevronDown, ClipboardList, History, Plus, SlidersHorizontal, Undo2 } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { Check, ChevronDown, ClipboardList, History, Plus, Undo2 } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { TomtLage } from '@/components/app/TomtLage'
@@ -15,21 +15,25 @@ import { granskning } from '@/moduler/utrustning/logik/granskning'
 import { arKlader, viktstorlekText } from '@/moduler/utrustning/logik/produktegenskaper'
 import { SokFalt } from '@/components/ui/sokfalt'
 import { Select } from '@/components/ui/select'
-import { KATEGORIER, arKategori, arUnderkategori, katalogvikt, kategoriFor, underkategoriFor, underkategorierFor, type KategoriNyckel, type SaknadGrundsak, type UnderkategoriNyckel } from '@/moduler/utrustning/logik/forrad'
+import { Valchips } from '@/components/ui/valchips'
+import { KATEGORIER, arKategori, arUnderkategori, katalogvikt, kategoriFor, kategoriForUnder, underkategoriFor, underkategorierFor, type KategoriNyckel, type SaknadGrundsak, type UnderkategoriNyckel } from '@/moduler/utrustning/logik/forrad'
 import {
   antalText,
   grupperaModeller,
   markenMedAntal,
   produktnamn,
   sakFranProdukt,
+  sorteraModeller,
   variantnamn,
   varianterEfterModellval,
   varianterText,
   type Marke,
   type Modell,
+  type Sortering,
 } from '@/moduler/utrustning/logik/produktsok'
+import { INGA_VAL, MANGA_TRAFFAR, valjBlandTraffar, type Traffval } from '@/moduler/utrustning/logik/traffval'
 import { useKatalogsok, type Katalogsvar } from '@/moduler/utrustning/hookar/useKatalogsok'
-import type { Sokforslag } from '@/moduler/utrustning/logik/katalogsokning'
+import { gArAttSoka, type Sokforslag } from '@/moduler/utrustning/logik/katalogsokning'
 import { KOKVARMARE } from '@/moduler/utrustning/logik/kokkarl'
 import { allaSidor } from '@/lib/allaSidor'
 import { supabase } from '@/lib/supabase'
@@ -71,6 +75,9 @@ interface Props {
   onListaAndrad?: (andrad: boolean) => void
 }
 
+/** Så många modeller visas innan man trycker på Visa fler. */
+const MODELLER_AT_GANGEN = 40
+
 /** En produkt som lades till sedan rutan öppnades, och saken den blev i förrådet. */
 type Nyss = { produktId: string; sakId: string }
 
@@ -80,13 +87,12 @@ const radKlass =
 /**
  * Första steget i Lägg till: välj kategori och märke och sök i produktkatalogen.
  * Varje modell är en rad. Har den flera storlekar väljer man en av dem, annars läggs saken till direkt.
- * När man skriver står träffarna direkt under fältet, så att de syns ovanför tangentbordet. Filtren ligger då bakom
- * Filter, och Skapa egen produkt är den sista raden, som följer med längst ner när listan är lång.
+ * När man skriver väljer man sort, märke och storlek bland träffarna (traffval.ts). Passar inget visas det som ligger
+ * närmast. Skapa egen produkt är den sista raden, som följer med längst ner när listan är lång.
  */
 export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, startUnderkategori, onTillagd, onAngrad, onEgen, onValjBefintlig, borjaMed = 'sok', onListaAndrad, onValjProdukt, startText = '', startMarke = '' }: Props) {
   const id = useId()
   const rot = useRef<HTMLDivElement>(null)
-  const filter = useRef<HTMLDivElement>(null)
   const [text, setText] = useState(startText)
   const [kategori, setKategori] = useState<KategoriNyckel | ''>(startKategori ?? '')
   const [underkategori, setUnderkategori] = useState<UnderkategoriNyckel | ''>(startKategori && startUnderkategori ? startUnderkategori : '')
@@ -102,8 +108,9 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
   const [storlekFor, setStorlekFor] = useState<Produkt | null>(null)
   // Sökningen, saker från en tur eller en lista man klistrar in.
   const [vy, setVy] = useState(borjaMed)
-  // Filtren är hopfällda medan man skriver, så att träffarna får plats.
-  const [filterOppet, setFilterOppet] = useState(false)
+  // Det man har valt bland träffarna när man har skrivit något, och ordningen på dem.
+  const [traffval, setTraffval] = useState<Traffval>({ ...INGA_VAL, marke: startMarke })
+  const [sortering, setSortering] = useState<Sortering>('traff')
   // Det som har lagts till sedan rutan öppnades, och det senaste som hände. Rutan med texten syns bara när raden inte
   // själv visar det, så att träffarna inte flyttar sig när man trycker på en av dem.
   const [nyss, setNyss] = useState<readonly Nyss[]>([])
@@ -148,18 +155,12 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
     }
   }, [kategori, underkategori])
 
-  const { sokbar, harText, svar: aktuellt } = useKatalogsok({ text, kategori, underkategori, marke })
+  const { sokbar, harText, svar: aktuellt } = useKatalogsok({ text, kategori, underkategori, marke: gArAttSoka(text) ? '' : marke })
 
   /** En ny sökning börjar högst upp, så att fältet och de första träffarna syns även när man har skrollat i den förra. */
   function skriv(nyText: string) {
     setText(nyText)
     if (!onValjProdukt) rot.current?.scrollIntoView({ block: 'start' })
-  }
-
-  /** Filtren öppnas ovanför knappen, så fokus går till det första av dem. */
-  function vaxlaFilter() {
-    setFilterOppet(!filterOppet)
-    if (!filterOppet) window.requestAnimationFrame(() => filter.current?.querySelector('select')?.focus())
   }
 
   function bytKategori(varde: string) {
@@ -202,18 +203,24 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
     if (tillKok) setKokSteg({ sakId, namn: sak.namn, produktId: p.id })
   }
 
-  const modeller = aktuellt && 'modeller' in aktuellt ? aktuellt.modeller : null
+  const urval = aktuellt && 'modeller' in aktuellt ? valjBlandTraffar(aktuellt.modeller, harText ? traffval : { ...INGA_VAL, volym: traffval.volym }) : null
+  const narmast = !!aktuellt && 'narmast' in aktuellt && aktuellt.narmast
+  const modeller = urval && sorteraModeller(urval.modeller, sortering)
+  // Sorten man har valt bland träffarna följer med till Skapa egen produkt.
+  const traffsort = harText && urval?.val.sort ? urval.val.sort : ''
   const markeslista = kategori && marken?.for === valt ? marken.lista : []
   const underkategorier = kategori ? underkategorierFor(kategori) : []
   const valdEtikett = (kategori && underkategoriFor(kategori, underkategori)?.etikett) || (kategori ? kategoriFor(kategori).etikett : '')
   const upptagen = laggerTill !== null
-  const antalFilter = [!onValjBefintlig && kategori, underkategori, marke].filter(Boolean).length
-  const harFilterfalt = !onValjBefintlig || underkategorier.length > 1 || markeslista.length > 0
 
   const egenKnapp = onEgen && (
     <button
       type="button"
-      onClick={() => onEgen(text.trim(), kategori || undefined, (kategori && underkategori) || undefined)}
+      onClick={() => {
+        const sortens = kategoriForUnder(traffsort)
+        if (sortens) onEgen(text.trim(), sortens.nyckel as KategoriNyckel, traffsort as UnderkategoriNyckel)
+        else onEgen(text.trim(), kategori || undefined, (kategori && underkategori) || undefined)
+      }}
       className="flex min-h-14 w-full items-center gap-3 rounded-md border border-dashed border-muted-foreground/70 bg-card px-4 py-2 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <Plus className="size-5 shrink-0" aria-hidden />
@@ -268,7 +275,7 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
         {senast?.text}
       </p>
       {/* Katalogsöket överst. Fältet får fokus först när man trycker i det, så att tangentbordet inte täcker alternativen. */}
-      <SokFalt etikett="Sök i katalogen på märke, modell eller version" varde={text} onAndra={skriv} hjalp={harText ? undefined : 'Välj en träff, så fylls vikt och uppgifter i åt dig.'} />
+      <SokFalt etikett="Vad vill du lägga till?" varde={text} onAndra={skriv} hjalp={harText ? undefined : 'Skriv märket, namnet eller vad det är, till exempel Osprey eller ryggsäck. Vikten fylls i åt dig.'} />
       {/* Följer med överst, så att felet syns även när raden man tryckte på ligger långt ner. */}
       {fel && (
         <p role="alert" className="sticky -top-4 z-10 bg-card py-2 text-sm text-destructive">
@@ -279,10 +286,12 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
         När rutan är bred nog står kategori och märke i en smal kolumn bredvid sökningen och träffarna.
         Annars ligger allt i en kolumn. Det är samma fält i båda lägena, så söktext och val finns kvar när bredden ändras.
       */}
-      <div className="grid gap-4 @2xl:grid-cols-[220px_minmax(0,1fr)] @2xl:gap-6">
-      <div ref={filter} id={`${id}-filter`} className={cn('grid content-start gap-4 @md:grid-cols-2 @2xl:grid-cols-1', harText && !filterOppet && 'hidden @2xl:grid')}>
+      <div className={cn('grid gap-4', !harText && '@2xl:grid-cols-[220px_minmax(0,1fr)] @2xl:gap-6')}>
+      {/* Har man skrivit något står valen ovanför träffarna i stället. Innan man har valt är kategorierna knappar i mobilen. */}
+      {!harText && (
+      <div className={cn('grid grid-cols-2 content-start gap-3 @2xl:grid-cols-1 @2xl:gap-4', !sokbar && 'hidden @2xl:grid')}>
         {!onValjBefintlig && (
-        <div className="space-y-1">
+        <div className="col-span-full space-y-1">
           <label htmlFor={`${id}-kategori`} className="block text-sm font-medium">
             Kategori
           </label>
@@ -298,7 +307,7 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
         )}
 
         {underkategorier.length > 1 && (
-          <div className="space-y-1">
+          <div className="min-w-0 space-y-1">
             <label htmlFor={`${id}-underkategori`} className="block text-sm font-medium">
               Sort
             </label>
@@ -324,7 +333,7 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
 
         {/* Visas bara när kategorin har produkter i katalogen. */}
         {markeslista.length > 0 && (
-          <div className="space-y-1">
+          <div className="min-w-0 space-y-1">
             <label htmlFor={`${id}-marke`} className="block text-sm font-medium">
               Märke
             </label>
@@ -346,13 +355,17 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
           </div>
         )}
       </div>
+      )}
 
       <div className="min-w-0 space-y-4">
-      {!sokbar && (
-        <div className="space-y-3">
-          {egenKnapp}
-          {hamtaLankar}
-        </div>
+      {/* Sökningen gäller bara den valda kategorin. Det ska synas, annars ser det ut som att saken inte finns. */}
+      {harText && kategori && !onValjBefintlig && (
+        <p className="flex flex-wrap items-center gap-x-3 text-sm">
+          <span className="text-muted-foreground">Söker bara i {valdEtikett}</span>
+          <button type="button" onClick={() => bytKategori('')} className={lank}>
+            Sök i allt
+          </button>
+        </p>
       )}
 
       {/* Innan man har sökt: det som saknas och kategorierna som snabbval, i stället för en tom lista. */}
@@ -364,6 +377,31 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
             setUnderkategori(s.underkategori)
           }}
           onKategori={bytKategori}
+        />
+      )}
+      {!sokbar && (
+        <div className="space-y-3">
+          {egenKnapp}
+          {hamtaLankar}
+        </div>
+      )}
+
+      <p role="status" className={cn('text-sm break-words', !narmast && 'sr-only')}>
+        {narmast && (
+          <>
+            Vi hittade inget som stämmer helt med ”{text.trim()}”. <strong className="font-semibold">Det här ligger närmast.</strong>
+          </>
+        )}
+      </p>
+
+      {urval && (
+        <Traffvalen
+          urval={urval}
+          medSortOchMarke={harText}
+          onAndra={(v) => {
+            setTraffval({ ...urval.val, ...v })
+            setUtfalld(null)
+          }}
         />
       )}
 
@@ -391,15 +429,10 @@ export function ProduktSok({ finnsRedan, forrad, saknade = [], startKategori, st
         upptagen={upptagen}
         onValj={valj}
         onAngra={onAngrad && angra}
-        filterknapp={
-          harText &&
-          harFilterfalt && (
-            <Button variant="ghost" className="-mr-3 shrink-0 px-3 @2xl:hidden" aria-expanded={filterOppet} aria-controls={`${id}-filter`} onClick={vaxlaFilter}>
-              <SlidersHorizontal className="size-4" aria-hidden />
-              {filterOppet ? 'Dölj filter' : antalFilter > 0 ? `Filter (${antalFilter})` : 'Filter'}
-            </Button>
-          )
-        }
+        // En ny sökning eller ett nytt val börjar om med de första träffarna.
+        key={`${kategori}|${underkategori}|${marke}|${text}|${Object.values(traffval).join('|')}`}
+        sortering={sortering}
+        onSortering={setSortering}
       />
 
       {/* Sista raden. Den följer med längst ner, så att man når den utan att skrolla förbi en lång lista. */}
@@ -431,7 +464,8 @@ function Traffar({
   upptagen,
   onValj,
   onAngra,
-  filterknapp,
+  sortering,
+  onSortering,
 }: {
   id: string
   sokbar: boolean
@@ -449,13 +483,14 @@ function Traffar({
   upptagen: boolean
   onValj: (p: Produkt) => void
   onAngra?: (produktId: string) => Promise<boolean>
-  /** Visar och döljer filtren, till höger om antalet. */
-  filterknapp?: ReactNode
+  sortering: Sortering
+  onSortering: (s: Sortering) => void
 }) {
+  const [antalVisade, setAntalVisade] = useState(MODELLER_AT_GANGEN)
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-x-3">
-      <div aria-live="polite" className={cn('min-w-0 text-sm text-muted-foreground', modeller?.length ? 'flex-1' : 'order-last w-full')}>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+      <div aria-live="polite" className={cn('min-w-0 text-sm text-muted-foreground', modeller?.length ? 'flex-1' : 'w-full')}>
         {sokbar && !aktuellt && (
           <Laddar text="Hämtar produkterna" className="space-y-2">
             <Skelett className="h-14 rounded-lg" />
@@ -472,7 +507,12 @@ function Traffar({
           </p>
         )}
       </div>
-      {filterknapp && <div className="ml-auto">{filterknapp}</div>}
+      {modeller && modeller.length > 1 && (
+        <Select aria-label="Sortera" className="ml-auto w-auto" value={sortering} onChange={(e) => onSortering(e.target.value === 'lattast' ? 'lattast' : 'traff')}>
+          <option value="traff">Bäst träff först</option>
+          <option value="lattast">Lättast först</option>
+        </Select>
+      )}
       </div>
 
       {modeller && modeller.length > 0 && (
@@ -483,7 +523,7 @@ function Traffar({
           className="rounded-lg border border-border bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring @2xl:max-h-96 @2xl:overflow-y-auto @2xl:overscroll-contain"
         >
           <ul className="divide-y divide-border">
-            {modeller.map((m) => (
+            {modeller.slice(0, antalVisade).map((m) => (
               <li key={m.nyckel}>
                 {m.varianter.length === 1 ? (
                   <Produktrad
@@ -511,6 +551,62 @@ function Traffar({
               </li>
             ))}
           </ul>
+          {modeller.length > antalVisade && (
+            <Button variant="ghost" className="w-full text-primary" onClick={() => setAntalVisade((n) => n + MODELLER_AT_GANGEN)}>
+              Visa fler
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Valen ovanför träffarna: vad det är som knappar, och märke och storlek på ryggsäcken som listor. Står bara där när
+ * de gör listan kortare. I en vald kategori finns sort och märke redan bland filtren.
+ */
+function Traffvalen({ urval, medSortOchMarke, onAndra }: { urval: ReturnType<typeof valjBlandTraffar>; medSortOchMarke: boolean; onAndra: (v: Partial<Traffval>) => void }) {
+  const id = useId()
+  const { val, sorter, marken, volymer, modeller } = urval
+  const valt = val.sort || val.marke || val.volym
+  if (modeller.length <= MANGA_TRAFFAR && !valt) return null
+  const visaMarken = medSortOchMarke && marken.length > 0
+  return (
+    <div className="space-y-3">
+      {medSortOchMarke && sorter.length > 0 && <Valchips etikett="Vad är det?" alla="Alla" val={sorter} vald={val.sort} onValj={(sort) => onAndra({ sort })} />}
+      {(visaMarken || volymer.length > 0) && (
+        <div className="grid grid-cols-2 gap-3">
+          {visaMarken && (
+            <div className="min-w-0 space-y-1">
+              <label htmlFor={`${id}-marke`} className="block text-sm font-medium">
+                Märke
+              </label>
+              <Select id={`${id}-marke`} value={val.marke} onChange={(e) => onAndra({ marke: e.target.value })}>
+                <option value="">Alla märken</option>
+                {marken.map((m) => (
+                  <option key={m.marke} value={m.marke}>
+                    {m.marke} ({m.antal})
+                  </option>
+                ))}
+              </Select>
+            </div>
+          )}
+          {volymer.length > 0 && (
+            <div className="min-w-0 space-y-1">
+              <label htmlFor={`${id}-volym`} className="block text-sm font-medium">
+                Hur stor?
+              </label>
+              <Select id={`${id}-volym`} value={val.volym} onChange={(e) => onAndra({ volym: e.target.value })}>
+                <option value="">Alla storlekar</option>
+                {volymer.map((v) => (
+                  <option key={v.nyckel} value={v.nyckel}>
+                    {v.namn}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          )}
         </div>
       )}
     </div>

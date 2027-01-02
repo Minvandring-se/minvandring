@@ -1,31 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { KATEGORIER } from './forrad'
-import { gArAttSoka, sokfilter, sokforslag, sokord, sokvillkor } from './katalogsokning'
+import { godkanda, importera } from './katalogimport'
+import { gArAttSoka, passarSokning, sokdelar, sokfilter, sokforslag, sokord, sokvillkor } from './katalogsokning'
 
-type Rad = Record<string, string>
+type Rad = ReturnType<typeof godkanda>[number]
 
-/** Raderna i CSV-filerna, som är huvudlistan för katalogen. Ett citerat fält har aldrig semikolon i kolumnerna som söks. */
+/** Raderna i CSV-filerna, som är huvudlistan för katalogen. */
 const filer = import.meta.glob<string>('../../../../supabase/katalog/*.csv', { query: '?raw', import: 'default', eager: true })
-const katalog: Rad[] = Object.values(filer).flatMap((fil) => {
-  const [huvud, ...rader] = fil
-    .replace(/^\uFEFF/, '')
-    .trim()
-    .split(/\r?\n/)
-    .map((r) => r.split(';'))
-  return rader.map((r) => Object.fromEntries(huvud.map((k, i) => [k, r[i] ?? ''])))
-})
+const katalog: Rad[] = Object.values(filer).flatMap((fil) => godkanda(importera(fil)))
 
 /** Samma urval som databasen gör med sokfilter. */
 function sok(text: string): Rad[] {
-  const ord = sokvillkor(text).map((villkor) =>
-    villkor.map((v): ((r: Rad) => boolean) => {
-      if (v.typ === 'personer') return (r) => r.personer === String(v.antal)
-      if (v.typ === 'sort') return (r) => v.sorter.includes(r.underkategori) && (!v.egenskap || v.egenskap[1].includes(r[v.egenskap[0]]))
-      const monster = new RegExp(v.monster, 'i')
-      return (r) => [r.marke, r.modell, r.version].some((t) => monster.test(t))
-    }),
-  )
-  return katalog.filter((r) => ord.every((villkor) => villkor.some((passar) => passar(r))))
+  const delar = sokdelar(text)
+  return katalog.filter((r) => passarSokning(delar, r))
 }
 const sorter = (rader: Rad[]) => [...new Set(rader.map((r) => r.underkategori))].sort()
 const marken = (rader: Rad[]) => [...new Set(rader.map((r) => r.marke))].sort()
@@ -33,7 +20,7 @@ const marken = (rader: Rad[]) => [...new Set(rader.map((r) => r.marke))].sort()
 it('jacka ger alla sorters jackor men inga byxor och tröjor', () => {
   const rader = sok('jacka')
   expect(sorter(rader)).toEqual(expect.arrayContaining(['isolering', 'mellanlager', 'regnklader', 'vindklader']))
-  expect(rader.filter((r) => ['byxor', 'poncho', 'vast'].includes(r.plagg) && !/jacket/i.test(r.modell))).toEqual([])
+  expect(rader.filter((r) => ['byxor', 'poncho', 'vast'].includes(String(r.egenskaper.plagg)) && !/jacket/i.test(r.modell))).toEqual([])
   expect(sorter(rader)).not.toContain('byxor')
 })
 
@@ -132,7 +119,7 @@ describe('sökningar mot katalogens rader', () => {
     for (const text of ['tält 2 personer', '2-personstält', 'tvåmanstält', 'tält 2 pers']) {
       const traffar = sok(text)
       expect(traffar.length, text).toBeGreaterThan(50)
-      expect(traffar.every((r) => r.personer === '2'), text).toBe(true)
+      expect(traffar.every((r) => r.egenskaper.personer === 2), text).toBe(true)
     }
   })
 
@@ -153,10 +140,43 @@ describe('sökningar mot katalogens rader', () => {
   it('tappar aldrig en träff där varje ord står i namnet', () => {
     for (const text of ['hilleberg nallo', 'trangia 25-1', 'fjällräven keb', 'therm-a-rest', 'msr pocketrocket', 'pocket rocket', 'spork', 'sawyer', 'kåsa', 'tarp', 'z lite', 'x-mid 1', "arc'teryx beta", 'exos', 'osprey 58']) {
       const traffar = new Set(sok(text))
-      const iNamnet = katalog.filter((r) => sokord(text).every((o) => [r.marke, r.modell, r.version].some((t) => t.toLowerCase().includes(o))))
+      const iNamnet = katalog.filter((r) => sokord(text).every((o) => [r.marke, r.modell, r.version].some((t) => t?.toLowerCase().includes(o))))
       expect(iNamnet.length, text).toBeGreaterThan(0)
       expect(iNamnet.filter((r) => !traffar.has(r)), text).toEqual([])
     }
+  })
+})
+
+describe('ryggsäcken som en ny användare söker den', () => {
+  const volym = (r: Rad) => Number(r.egenskaper.volym_l)
+
+  it('förstår liter, ungefär', () => {
+    for (const text of ['ryggsäck 60 liter', 'ryggsäck 60l', 'ryggsäck 60 l', '60 liters ryggsäck']) {
+      const traffar = sok(text)
+      expect(traffar.length, text).toBeGreaterThan(20)
+      expect(traffar.every((r) => volym(r) >= 48 && volym(r) <= 72), text).toBe(true)
+      // Alla storlekar av en modell är med, också när den minsta rymmer mindre.
+      expect(traffar.filter((r) => r.marke === 'Osprey' && r.modell === 'Ariel 55'), text).toHaveLength(2)
+    }
+    expect(sokfilter('1,5 l')[0]).toContain('egenskaper->>volym_l.in.("1.5")')
+  })
+
+  it('förstår dam och herr', () => {
+    for (const text of ['ryggsäck dam', 'damryggsäck', 'osprey ryggsäck dam']) {
+      const traffar = sok(text)
+      expect(traffar.length, text).toBeGreaterThan(5)
+      expect(traffar.every((r) => r.egenskaper.passform === 'dam'), text).toBe(true)
+    }
+  })
+
+  it('bryr sig inte om småord, och delar modell och siffra', () => {
+    expect(sok('min ryggsäck från osprey')).toEqual(sok('osprey ryggsäck'))
+    expect(sok('exos58')).toEqual(sok('exos 58'))
+    expect(sok('exos 58').length).toBeGreaterThan(0)
+  })
+
+  it.each(['vandringsryggsäck', 'väska', 'backpack'])('%s ger ryggsäckar', (text) => {
+    expect(sorter(sok(text))).toContain('ryggsack')
   })
 })
 
