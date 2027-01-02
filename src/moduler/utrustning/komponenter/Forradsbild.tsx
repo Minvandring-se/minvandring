@@ -1,7 +1,8 @@
 import { useState, type CSSProperties } from 'react'
 import { Delval } from '@/components/ui/delval'
-import { KONTURER } from '@/moduler/utrustning/komponenter/forradskonturer'
+import { KONTURER, KONTURER_MOBIL } from '@/moduler/utrustning/komponenter/forradskonturer'
 import { sakerText } from '@/moduler/packning'
+import type { Hundval } from '@/moduler/utrustning/logik/forradshund'
 import { BILDPLATSER, bildnyckel, SCENNAMN, type Bildval, type Scen } from '@/moduler/utrustning/logik/zoner'
 import { cn } from '@/lib/utils'
 
@@ -18,11 +19,12 @@ type Punkt = readonly [number, number]
 
 /** Mitten av namnlappen, och punkten på vandraren som strecket går till. I mobil står kläderna i en spalt till höger. */
 const LAPPAR: Record<string, { lapp: Punkt; mobil?: Punkt; punkt?: Punkt }> = {
-  huvud: { lapp: [248, 40], mobil: [556, 48], punkt: [344, 17] },
-  overkropp: { lapp: [226, 116], mobil: [556, 144], punkt: [326, 134] },
-  hander: { lapp: [226, 226], mobil: [556, 240], punkt: [310, 211] },
-  ben: { lapp: [440, 306], mobil: [556, 336], punkt: [378, 314] },
-  fotter: { lapp: [440, 410], mobil: [556, 432], punkt: [362, 430] },
+  huvud: { lapp: [248, 40], mobil: [502, 48], punkt: [344, 17] },
+  overkropp: { lapp: [226, 116], mobil: [502, 144], punkt: [326, 134] },
+  hander: { lapp: [226, 226], mobil: [502, 240], punkt: [310, 211] },
+  ben: { lapp: [440, 306], mobil: [502, 336], punkt: [378, 314] },
+  fotter: { lapp: [440, 410], mobil: [502, 424], punkt: [362, 430] },
+  hund: { lapp: [72, 440], mobil: [72, 440], punkt: [156, 408] },
   // På hyllan sitter lapparna på hyllkanterna, så att sakerna syns.
   ryggsackar: { lapp: [555, 235] },
   packpasar: { lapp: [905, 154] },
@@ -56,6 +58,7 @@ export function Forradsbild({
   markerade,
   antal,
   liten,
+  hund,
   onValj,
 }: {
   /** Halvan som visas i mobil. */
@@ -64,10 +67,12 @@ export function Forradsbild({
   markerade: ReadonlySet<string>
   antal: Record<string, number>
   liten: boolean
+  /** Vad hunden har på sig, eller null när den inte är med i bilden. */
+  hund: Hundval | null
   onValj: (val: Bildval) => void
 }) {
   const [pekad, setPekad] = useState<string | null>(null)
-  const platser = SCENER.flatMap(({ nyckel }) => BILDPLATSER[nyckel].map((p) => ({ ...p, scen: nyckel, plats: bildnyckel(p.val) })))
+  const platser = SCENER.flatMap(({ nyckel }) => BILDPLATSER[nyckel].map((p) => ({ ...p, scen: nyckel, plats: bildnyckel(p.val) }))).filter((p) => p.plats !== 'hund' || hund !== null)
   const skuggad = 'mork:brightness-[0.68] mork:saturate-[0.85]'
   return (
     <div className="@container">
@@ -93,11 +98,13 @@ export function Forradsbild({
           <img src="/illustrationer/forrad-rum.webp" alt="" draggable={false} className={cn('absolute inset-0 size-full', skuggad, scen === 'klader' && 'max-lg:hidden')} />
           {/* Väggen är tom bakom namnlapparna i mobil. */}
           {scen === 'klader' && <img src="/illustrationer/forrad-vandrare.webp" alt="" draggable={false} className={cn('absolute inset-y-0 left-0 h-full w-[66.33%] max-w-none lg:hidden', skuggad)} />}
+          {hund && <img src={`/illustrationer/forrad-hund-${hund}.webp`} alt="" draggable={false} className={cn('absolute top-[58.8%] left-[13.43%] w-[13.73%] max-w-none', skuggad, scen !== 'klader' && 'max-lg:hidden')} />}
           <svg viewBox={`0 0 ${BREDD} ${HOJD}`} aria-hidden focusable="false" className="absolute inset-0 size-full">
             {platser.map(({ plats, val, scen: del }) => (
               <g key={plats} className={cn('group cursor-pointer', del !== scen && 'max-lg:hidden')} onClick={() => onValj(val)} onPointerEnter={(e) => e.pointerType === 'mouse' && setPekad(plats)} onPointerLeave={() => setPekad(null)}>
                 {/* En osynlig kant gör det lättare att träffa med fingret. */}
                 <path d={KONTURER[plats]} className="fill-transparent stroke-transparent stroke-[14]" />
+                {KONTURER_MOBIL[plats] && <path d={KONTURER_MOBIL[plats]} className="fill-transparent lg:hidden" />}
                 {markerade.has(plats) && <path d={KONTURER[plats]} className="fill-none stroke-accent-strong stroke-[6.5] mork:stroke-accent" strokeLinejoin="round" />}
                 {(markerade.has(plats) || pekad === plats) && <path d={KONTURER[plats]} className="fill-none stroke-pa-bild stroke-[3]" strokeLinejoin="round" />}
               </g>
@@ -116,8 +123,7 @@ export function Forradsbild({
           </svg>
           {SCENER.map(({ nyckel, namn }) => (
             <div key={nyckel} role="group" aria-label={namn} data-scen={nyckel} className={cn(nyckel !== scen && 'max-lg:hidden')}>
-              {BILDPLATSER[nyckel].map(({ val, etikett }) => {
-                const plats = bildnyckel(val)
+              {platser.filter((p) => p.scen === nyckel).map(({ val, etikett, plats }) => {
                 const { lapp, mobil = lapp } = LAPPAR[plats]
                 const vald = markerade.has(plats)
                 return (
@@ -137,7 +143,7 @@ export function Forradsbild({
                     <span
                       className={cn(
                         // Lapparna är små och genomskinliga, så att bilden syns. Tryckytan runt dem är 44 px.
-                        'rounded-lg px-1.5 py-px text-[0.6875rem] leading-snug whitespace-nowrap transition-colors lg:px-2 lg:py-0.5 lg:text-[0.8125rem]',
+                        'rounded-lg px-1.5 py-px text-[0.625rem] leading-snug whitespace-nowrap transition-colors lg:px-1.5 lg:text-xs',
                         vald ? 'bg-accent-strong font-semibold text-background ring-2 ring-pa-bild' : 'bg-background/65 font-medium group-hover:bg-primary-soft group-focus-visible:bg-background',
                       )}
                     >
@@ -157,7 +163,7 @@ export function Forradsbild({
 /** Strecket från namnlappens kant till plagget, med en punkt i änden. Lappen är genomskinlig, så strecket får inte gå in under den. */
 function Streck({ namn, fran, till, className }: { namn: string; fran: Punkt; till: Punkt; className: string }) {
   const [x, y] = fran
-  const halva = 14 + namn.length * 4.5
+  const halva = 12 + namn.length * 4
   const del = Math.min(1, halva / Math.abs(till[0] - x))
   return (
     <g className={className}>

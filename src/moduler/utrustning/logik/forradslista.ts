@@ -1,6 +1,6 @@
 // Sök, sortering och filtrering i Mitt förråd, och hur valen sparas i adressen. Rena funktioner utan databas.
 import { KATEGORIER, arKategori, behoverGranskas, kategoriFor, underkategoriFor, underkategorierFor, type Filterval, type KategoriNyckel } from './forrad'
-import { arZon, BILDPLATSER, bildnyckel, iZon, ZONER, zonerFor, zonFor, type Bildval, type Scen, type ZonNyckel } from './zoner'
+import { arZon, BILDPLATSER, bildnyckel, iZon, scenFor, ZONER, zonerFor, zonFor, type Bildval, type Scen, type ZonNyckel } from './zoner'
 import type { Forradssak } from '@/lib/typer'
 import { sokorden } from '@/lib/sok'
 
@@ -287,9 +287,11 @@ export function menyval(saker: readonly Forradssak[], val: Filter, saknas: reado
       .map((z) => knapp(z.nyckel, { zon: z.nyckel }, z.etikett, traffar.filter((s) => iZon(s, z.nyckel)).length, saker.some((s) => iZon(s, z.nyckel))))
       .filter((k) => !k.saknas || k.nyckel === val.zon || !['packpasar', 'ovriga_klader'].includes(k.nyckel))
   const kategorier = KATEGORIER.filter((k) => !DELADE.includes(k.nyckel) && (har[k.nyckel] || k.nyckel === val.kategori || saknas.includes(k.nyckel)))
+  // Hunden står bland kläderna, eftersom den står bredvid vandraren i bilden.
+  const hela = (scen: Scen) => kategorier.filter((k) => scenFor({ kategori: k.nyckel }) === scen).map((k) => knapp(k.nyckel, { kategori: k.nyckel }, k.etikett, antal[k.nyckel] ?? 0, !!har[k.nyckel]))
   return {
-    klader: zoner('klader'),
-    utrustning: [...zoner('utrustning'), ...kategorier.map((k) => knapp(k.nyckel, { kategori: k.nyckel }, k.etikett, antal[k.nyckel] ?? 0, !!har[k.nyckel]))],
+    klader: [...zoner('klader'), ...hela('klader')],
+    utrustning: [...zoner('utrustning'), ...hela('utrustning')],
   }
 }
 

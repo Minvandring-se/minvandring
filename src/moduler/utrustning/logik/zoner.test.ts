@@ -40,6 +40,7 @@ describe('bilden', () => {
     expect([...markeradePlatser({ kategori: 'skor' })]).toEqual(['fotter'])
     expect(markeradePlatser({ kategori: '' }).size).toBe(0)
     expect(scenFor({ kategori: 'skor' })).toBe('klader')
+    expect(scenFor({ kategori: 'hund' })).toBe('klader')
     expect(scenFor({ kategori: 'hygien' })).toBe('utrustning')
     expect(scenFor({ kategori: '' })).toBeNull()
   })

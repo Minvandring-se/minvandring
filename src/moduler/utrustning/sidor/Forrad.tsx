@@ -22,6 +22,8 @@ import { Forradstopp } from '@/moduler/utrustning/komponenter/Forradstopp'
 import { FyllIVikter } from '@/moduler/utrustning/komponenter/FyllIVikter'
 import { Forradsval } from '@/moduler/utrustning/komponenter/Forradsval'
 import { Forradsbild } from '@/moduler/utrustning/komponenter/Forradsbild'
+import { Hundrad } from '@/moduler/utrustning/komponenter/Hundrad'
+import { hundIBilden, lasHund, sparaHund, type Hundval } from '@/moduler/utrustning/logik/forradshund'
 import { Fininval } from '@/moduler/utrustning/komponenter/Fininval'
 import { Kategorival } from '@/moduler/utrustning/komponenter/Kategorival'
 import { SakPanel } from '@/moduler/utrustning/komponenter/SakPanel'
@@ -153,6 +155,8 @@ export function Forrad() {
   const [valda, setValda] = useState<ReadonlySet<string>>(new Set())
   const lista = useRef<HTMLDivElement>(null)
   // Kategorierna som är öppna i hela förrådet. Sparas på enheten.
+  // Hunden i bilden, sparad på enheten.
+  const [sparadHund, setSparadHund] = useState(() => lasHund(() => window.localStorage))
   const [oppna, setOppna] = useState(() => lasOppna(() => window.localStorage))
   // De man har fällt ihop bland träffarna i en viss kategori, sökning eller ett filter. Ett nytt val visar alla igen.
   const [bland, setBland] = useState<{ for: string; stangda: ReadonlySet<string> }>({ for: '', stangda: new Set() })
@@ -310,6 +314,11 @@ export function Forrad() {
   }
   const valjKat = (kategori: KategoriNyckel | '') => setParametrar((forra) => adressFranVal(valjKategori(valFranAdress(forra), kategori, '')), BYT)
   const valjZ = (zon: ZonNyckel) => setParametrar((forra) => adressFranVal(valjZon(valFranAdress(forra), zon)), BYT)
+  const hund = hundIBilden(sparadHund, alla.some((s) => s.kategori === 'hund'))
+  const valjHund = (nytt: Hundval | 'utan') => {
+    setSparadHund(nytt)
+    sparaHund(() => window.localStorage, nytt)
+  }
   // Bilden. I mobil visas en i taget: den man har bytt till, eller den där det valda finns.
   const bild = useRef<HTMLDivElement>(null)
   const sokrad = useRef<HTMLDivElement>(null)
@@ -568,14 +577,16 @@ export function Forrad() {
                     markerade={markeradePlatser(val)}
                     antal={{ ...antalIBilden(alla, 'klader'), ...antalIBilden(alla, 'utrustning') }}
                     liten={val.kategori !== ''}
+                    hund={hund}
                     onValj={valjIBilden}
                   />
+                  {(heltForrad || val.kategori === 'hund') && <Hundrad hund={hund} onValj={valjHund} className={cn(scen !== 'klader' && 'max-lg:hidden')} />}
                 </div>
               )}
             </div>
             <div className="sticky top-0 z-20 -mx-4 border-b border-border bg-background max-lg:mt-1 sm:-mx-6 lg:top-5 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:mx-0 lg:flex lg:max-h-[calc(100dvh-2.5rem)] lg:flex-col lg:self-start lg:border-b-0 print:hidden">
               <Kategorival
-                grupper={menyval(alla, val, tomma)}
+                grupper={menyval(alla, val, hund ? [...tomma, 'hund'] : tomma)}
                 antal={filtrera(alla, { sok: val.sok, granska: val.granska, kategori: '' }).length}
                 vald={valNyckel}
                 scen={soker ? null : scen}

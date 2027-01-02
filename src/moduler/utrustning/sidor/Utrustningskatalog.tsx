@@ -246,7 +246,8 @@ export function Utrustningskatalog() {
         <Valchips
           etikett="Kategori"
           alla="Alla"
-          val={KATEGORIER.map((k) => ({ nyckel: k.nyckel, namn: k.etikett, ikon: <Kategoriikon kategori={k.nyckel} storlek={18} className="size-4" /> }))}
+          // Katalogen har inga hundsaker än.
+          val={KATEGORIER.filter((k) => k.nyckel !== 'hund').map((k) => ({ nyckel: k.nyckel, namn: k.etikett, ikon: <Kategoriikon kategori={k.nyckel} storlek={18} className="size-4" /> }))}
           vald={kategori}
           onValj={(k) => valjKategori(k, '')}
         />

@@ -77,7 +77,7 @@ export type Valen = ReadonlyMap<string, Val>
  */
 export const BLANDADE_SORTER: readonly string[] = [
   'packpasar', 'ryggsackstillbehor', 'talttillbehor', 'kaffe', 'disk', 'matforvaring', 'laddning', 'kommunikation', 'ljud', 'kamera', 'eld',
-  'nodutrustning', 'mediciner', 'salvor', 'skidor', 'pulka', 'lavin', 'toalett', 'tvatt', 'personlig', 'fiske', 'bocker', 'ovrigt',
+  'nodutrustning', 'mediciner', 'salvor', 'skidor', 'pulka', 'lavin', 'toalett', 'tvatt', 'personlig', 'hundsele', 'tassvard', 'hundmat', 'fiske', 'bocker', 'ovrigt',
 ]
 
 /** Räknas ut första gången den behövs, eftersom utrustning och packning använder varandra och kategorierna laddas sist. */
