@@ -27,11 +27,13 @@ export function Forradsval({
   const [oppen, setOppen] = useState(false)
   const granskbara = saker.filter(behoverGranskas).length
   const filtrerat = val.kategori !== '' || !!val.granska
+  // Kategorin syns redan bland ringarna.
+  const filterPa = val.underkategori !== '' || !!val.granska
   return (
     <>
-      <Button variant="outline" aria-haspopup="dialog" aria-label={filtrerat ? 'Visa och sortera, filter är på' : 'Visa och sortera'} onClick={() => setOppen(true)} className="relative h-14 w-12 shrink-0 px-0 sm:w-14">
+      <Button variant="outline" aria-haspopup="dialog" aria-label={filterPa ? 'Visa och sortera, filter är på' : 'Visa och sortera'} onClick={() => setOppen(true)} className="relative h-14 w-12 shrink-0 px-0 sm:w-14">
         <SlidersHorizontal className="size-5" aria-hidden />
-        {filtrerat && <span aria-hidden className="absolute top-2 right-2 size-2.5 rounded-full bg-primary" />}
+        {filterPa && <span aria-hidden className="absolute top-2 right-2 size-2.5 rounded-full bg-primary" />}
       </Button>
       {oppen && (
         <Filterpanel visa="Visa sakerna" rubrik="Visa och sortera" onStang={() => setOppen(false)} harFilter={filtrerat} onRensaAllt={() => onVal({ ...utanFilter(val), sok: val.sok })}>

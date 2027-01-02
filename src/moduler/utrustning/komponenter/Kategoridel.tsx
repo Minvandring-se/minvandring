@@ -1,32 +1,17 @@
+import { ChevronDown } from 'lucide-react'
 import { useId, type ReactNode } from 'react'
-import { underrubrik } from '@/moduler/utrustning/komponenter/kategorihuvud'
-import { Listkort } from '@/moduler/utrustning/komponenter/Listkort'
-import { radkolumner } from '@/moduler/utrustning/komponenter/Listrad'
+import { underrubrik } from '@/moduler/utrustning/komponenter/Listrad'
 import { Sakrader, type Radhjalp } from '@/moduler/utrustning/komponenter/Sakrader'
 import { Viktsumma } from '@/moduler/utrustning/komponenter/Viktsumma'
-import type { Kategorigrupp, KategoriNyckel } from '@/moduler/utrustning/logik/forrad'
-import { visaSummering, sortera, type Listval } from '@/moduler/utrustning/logik/forradslista'
+import type { Kategorigrupp } from '@/moduler/utrustning/logik/forrad'
+import { sortera, type Listval } from '@/moduler/utrustning/logik/forradslista'
 import { grupperaKategori } from '@/moduler/utrustning/logik/plaggtyp'
 import { cn } from '@/lib/utils'
 
-/** Kolumnrubrikerna en gång ovanför listan, när den är så bred att allt har en egen kolumn. Raderna läser upp sina egna etiketter. */
-export function Kolumnrubriker() {
-  return (
-    <div aria-hidden className={cn(radkolumner, 'hidden border-x border-transparent text-sm text-muted-foreground @4xl:grid')}>
-      <span>Utrustning</span>
-      <span>Variant</span>
-      <span className="text-right">Antal</span>
-      <span className="text-right">Vikt</span>
-    </div>
-  )
-}
-
 /**
- * En kategori i listan: ett kort med ikonen, namnet, antalet och vikten, som fäller ihop och ut sakerna under. Vikten
- * syns också när den är stängd. Sakerna grupperas efter sort (kläderna efter plaggtyp, annat efter underkategori), och
- * varje grupp har en underrubrik i mörkblått med en tunn grå linje under. Alla underrubriker ser likadana
- * ut. En grupp med flera saker visar antal och vikt, en med en enda sak bara namnet. forst är en egen del före grupperna,
- * som Anpassade kök i Kök.
+ * En kategori i listan: namnet och vikten över en blå linje. Hela rubriken är en knapp som fäller ihop och öppnar
+ * kategorin. Hopfälld visar den antalet och hur många som är valda. Under står sakerna under, grupperade efter sort (kläderna
+ * efter plaggtyp, annat efter underkategori) med en mellanrubrik. Ordningen gäller inom varje sort. forst är en egen del före sakerna, som Anpassade kök i Kök.
  */
 export function Kategoridel({
   grupp,
@@ -43,45 +28,47 @@ export function Kategoridel({
   forst?: ReactNode
 } & Radhjalp) {
   const id = useId()
-  const { kategori } = grupp
-  const lista = sortera(grupp.saker, sortering)
-  const grupper = grupperaKategori(kategori.nyckel, lista)
   const valda = grupp.saker.filter((s) => radhjalp.valda.has(s.id)).length
-  // Valda räknas bara upp i en stängd kategori. I en öppen syns bockarna, och då ändrar huvudet inte höjd.
-  const antal = valda > 0 && !oppen ? `(${lista.length}, ${valda}\u00a0valda)` : `(${lista.length})`
   return (
-    <Listkort
-      nyckel={kategori.nyckel}
-      ikon={kategori.nyckel as KategoriNyckel}
-      etikett={kategori.etikett}
-      antal={antal}
-      vikt={grupp.saker.length > 0 && <Viktsumma saker={grupp.saker} />}
-      oppen={oppen}
-      onVaxla={onVaxlaOppen}
-    >
-      {forst}
-      {grupper.map((g) => {
-        const summering = visaSummering(g.saker.length)
-        return (
-          <div key={g.nyckel}>
-            <h3
-              id={`${id}-${g.nyckel}`}
-              className={cn(radkolumner, underrubrik)}
-            >
-              <span className="col-[1/-3] min-w-0">
-                {g.etikett}
-                {summering && <span className="text-sm font-normal whitespace-nowrap text-muted-foreground tabular-nums"> ({g.saker.length})</span>}
+    // Hopfällda kategorier står tätare.
+    <section aria-labelledby={id} className={cn(!oppen && 'mb-2')}>
+      <h2 id={id} className="text-2xl leading-tight tracking-[-0.03em] lg:text-[1.75rem]">
+        <button
+          type="button"
+          aria-expanded={oppen}
+          aria-controls={`${id}-saker`}
+          onClick={onVaxlaOppen}
+          className="flex min-h-12 w-full cursor-pointer items-center gap-3 border-b-2 border-primary py-1.5 text-left transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          <span className="min-w-0 flex-1">
+            {grupp.kategori.etikett}
+            {!oppen && grupp.saker.length > 0 && (
+              <span className="text-[0.9375rem] font-normal tracking-normal whitespace-nowrap text-muted-foreground tabular-nums">
+                {' '}
+                ({grupp.saker.length}
+                {valda > 0 && `, ${valda} ${valda === 1 ? 'vald' : 'valda'}`})
               </span>
-              {summering && (
-                <span className="col-[-3/-2] text-right text-sm font-normal whitespace-nowrap text-muted-foreground tabular-nums">
-                  <Viktsumma saker={g.saker} enRad utanAntal />
-                </span>
-              )}
+            )}
+          </span>
+          {grupp.saker.length > 0 && (
+            <span className="shrink-0 text-[0.9375rem] font-normal tracking-normal text-muted-foreground tabular-nums">
+              <Viktsumma saker={grupp.saker} enRad utanAntal />
+            </span>
+          )}
+          <ChevronDown className={cn('size-5 shrink-0 text-primary transition-transform', oppen && 'rotate-180')} aria-hidden />
+        </button>
+      </h2>
+      <div id={`${id}-saker`} hidden={!oppen}>
+        {forst}
+        {grupperaKategori(grupp.kategori.nyckel, sortera(grupp.saker, sortering)).map((g) => (
+          <div key={g.nyckel}>
+            <h3 id={`${id}-${g.nyckel}`} className={underrubrik}>
+              {g.etikett}
             </h3>
             <Sakrader saker={g.saker} etikett={`${id}-${g.nyckel}`} {...radhjalp} />
           </div>
-        )
-      })}
-    </Listkort>
+        ))}
+      </div>
+    </section>
   )
 }

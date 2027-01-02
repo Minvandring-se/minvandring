@@ -1,4 +1,3 @@
-import { radlinje } from '@/moduler/utrustning/komponenter/Listrad'
 import { Sakrad } from '@/moduler/utrustning/komponenter/Sakrad'
 import type { Forradssak } from '@/lib/typer'
 
@@ -6,20 +5,18 @@ import type { Forradssak } from '@/lib/typer'
 export interface Radhjalp {
   /** Öppnar saken i detaljvyn. */
   onVisa: (sakId: string) => void
-  /** Markeringsläget: raderna är kryssrutor i stället för knappar. */
-  markerar: boolean
-  /** De markerade sakerna och att markera eller avmarkera några. Startar också markeringsläget. */
+  /** Sakerna man tar med på tur, och att välja eller välja bort några. */
   valda: ReadonlySet<string>
   onVaxla: (ids: string[]) => void
 }
 
-/** Sakerna i en kategori eller en grupp i den, som rader. */
-export function Sakrader({ saker, etikett, onVisa, markerar, valda, onVaxla }: { saker: Forradssak[]; etikett?: string } & Radhjalp) {
+/** Sakerna i en kategori, som rader. */
+export function Sakrader({ saker, etikett, onVisa, valda, onVaxla }: { saker: Forradssak[]; etikett?: string } & Radhjalp) {
   return (
     <ul aria-labelledby={etikett}>
       {saker.map((sak) => (
-        <li key={sak.id} className={radlinje}>
-          <Sakrad sak={sak} markerar={markerar} vald={valda.has(sak.id)} onVaxla={() => onVaxla([sak.id])} onVisa={() => onVisa(sak.id)} />
+        <li key={sak.id}>
+          <Sakrad sak={sak} vald={valda.has(sak.id)} onVaxla={() => onVaxla([sak.id])} onVisa={() => onVisa(sak.id)} />
         </li>
       ))}
     </ul>
