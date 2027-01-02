@@ -31,17 +31,17 @@ export function Forradstopp({
   const uppskattade = saker.filter((s) => viktstatus(s) === 'uppskattad').length
   const tomt = saker.length === 0
   return (
-    <div className={cn('pt-4 lg:pt-7', !tomt && 'flex flex-wrap items-center justify-between gap-x-3 lg:items-end')}>
-      <h1 className="text-[2.1875rem] leading-tight tracking-[-0.035em] max-[359px]:text-3xl lg:text-5xl">Mitt förråd</h1>
+    <div className={cn('pt-3 lg:pt-7', !tomt && 'flex flex-wrap items-center justify-between gap-x-3 lg:items-end')}>
+      <h1 className="text-[1.75rem] leading-tight tracking-[-0.03em] lg:text-5xl">Mitt förråd</h1>
       {tomt && hamtat && <p className="mt-2 max-w-prose text-muted-foreground">Lägg in dina saker en gång, så väljer du bland dem när du packar för nästa tur.</p>}
-      <Button variant={tomt ? 'default' : 'outline'} aria-haspopup="dialog" aria-label="Lägg till utrustning" onClick={onLaggTill} className={cn('h-12', tomt ? 'mt-4 max-sm:w-full' : 'pr-4.5 pl-3.5')}>
+      <Button variant={tomt ? 'default' : 'outline'} aria-haspopup="dialog" aria-label="Lägg till utrustning" onClick={onLaggTill} className={cn('h-12', tomt ? 'mt-4 max-sm:w-full' : 'pr-4.5 pl-3.5 max-lg:h-11')}>
         <Plus className="size-5 shrink-0" aria-hidden />
         <span>
           Lägg till<span className={cn(!tomt && 'max-sm:hidden')}> utrustning</span>
         </span>
       </Button>
       {!tomt && (
-        <p className="flex min-h-11 w-full flex-wrap items-center gap-x-3 text-muted-foreground tabular-nums">
+        <p className="flex min-h-11 w-full flex-wrap items-center gap-x-3 text-muted-foreground tabular-nums max-lg:text-[0.9375rem]">
           <strong className="text-foreground">{sakerText(saker.length)}</strong>
           {!allaSaknas && (
             <span className={delare}>

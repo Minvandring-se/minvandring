@@ -29,7 +29,7 @@ export function Kategorival({
   }, [vald])
   return (
     <nav aria-label="Kategorier i förrådet" className="min-h-0 lg:overflow-y-auto">
-      <ul ref={rad} className="relative flex gap-0.5 overflow-x-auto px-1 py-2 [scrollbar-width:none] sm:px-3 lg:flex-col lg:p-0">
+      <ul ref={rad} className="relative flex gap-0.5 overflow-x-auto px-1 py-1 [scrollbar-width:none] sm:px-3 lg:flex-col lg:p-0">
         {val.map(({ nyckel, etikett, kort, antal, saknas }) => {
           const ar = nyckel === vald
           return (
@@ -41,20 +41,20 @@ export function Kategorival({
                 aria-pressed={saknas ? undefined : ar}
                 onClick={() => (saknas && nyckel ? onLaggTill(nyckel) : onValj(nyckel))}
                 className={cn(
-                  'group flex w-18 cursor-pointer flex-col items-center gap-1 rounded-knapp py-1 text-[0.8125rem] leading-tight font-medium transition-colors hover:text-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring lg:w-full lg:flex-row lg:gap-3 lg:px-1.5 lg:py-0.5 lg:text-left lg:text-base',
+                  'group flex w-16 cursor-pointer flex-col items-center gap-1 rounded-knapp py-1 text-xs leading-tight font-medium transition-colors hover:text-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring lg:w-full lg:flex-row lg:gap-3 lg:px-1.5 lg:py-0.5 lg:text-left lg:text-base',
                   ar && 'font-bold lg:bg-primary-soft',
                 )}
               >
                 <span
                   className={cn(
-                    'flex size-12 shrink-0 items-center justify-center rounded-full border-2 transition-colors lg:size-10',
+                    'flex size-10 shrink-0 items-center justify-center rounded-full border-2 transition-colors',
                     saknas ? 'border-dashed border-accent group-hover:bg-accent-soft' : ar ? 'border-primary bg-primary text-primary-foreground' : 'border-primary group-hover:bg-primary-soft',
                   )}
                 >
                   {nyckel ? (
-                    <Kategoriikon kategori={nyckel} storlek={22} className={saknas ? 'text-accent' : ar ? 'text-primary-foreground' : undefined} />
+                    <Kategoriikon kategori={nyckel} storlek={20} className={saknas ? 'text-accent' : ar ? 'text-primary-foreground' : undefined} />
                   ) : (
-                    <span className="text-[1.0625rem] font-bold tabular-nums">{antal}</span>
+                    <span className="text-base font-bold tabular-nums">{antal}</span>
                   )}
                 </span>
                 <span className={cn('lg:flex-1', saknas && 'text-accent-strong')}>

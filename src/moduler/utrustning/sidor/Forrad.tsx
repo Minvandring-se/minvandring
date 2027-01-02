@@ -521,9 +521,9 @@ export function Forrad() {
               <Kategorival val={kategoriknappar(alla, val, tomma)} vald={val.kategori} onValj={valjKat} onLaggTill={(k) => oppnaSok(k)} />
               <TaMedRuta saker={markerade} onTom={tomValet} onTaBort={taBortValda} onPacklista={packaValda} />
             </div>
-            <div ref={lista} tabIndex={-1} role="group" aria-label="Dina saker" className="@container min-w-0 scroll-mt-20 space-y-8 pt-6 outline-none lg:col-start-2 lg:scroll-mt-5">
+            <div ref={lista} tabIndex={-1} role="group" aria-label="Dina saker" className="@container min-w-0 scroll-mt-20 space-y-2 pt-5 outline-none lg:space-y-3 lg:col-start-2 lg:scroll-mt-5">
               {heltForrad && delar.length > 1 && (
-                <div className="-mt-4 mb-0 flex justify-end">
+                <div className="-mt-4 mb-1 flex justify-end">
                   <button type="button" onClick={() => sattHopfallda(new Set(allaOppna ? delnycklar : []))} className={cn(textlankStil, 'text-sm')}>
                     {allaOppna ? 'Stäng alla' : 'Öppna alla'}
                   </button>
@@ -557,8 +557,10 @@ export function Forrad() {
                   />
                 ))
               )}
-              <SaknadeSaker rubrik="Det här saknas" saknade={saknade} onValj={(s) => oppnaSok(s.kategori, s.underkategori)} />
-              {heltForrad && <TillViktoversikt onOppna={() => setOppet({ oversikt: true })} />}
+              <div className="space-y-8 not-empty:pt-6">
+                <SaknadeSaker rubrik="Det här saknas" saknade={saknade} onValj={(s) => oppnaSok(s.kategori, s.underkategori)} />
+                {heltForrad && <TillViktoversikt onOppna={() => setOppet({ oversikt: true })} />}
+              </div>
             </div>
           </div>
         </div>

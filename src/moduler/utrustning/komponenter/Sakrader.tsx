@@ -13,7 +13,7 @@ export interface Radhjalp {
 /** Sakerna i en kategori, som rader. */
 export function Sakrader({ saker, etikett, onVisa, valda, onVaxla }: { saker: Forradssak[]; etikett?: string } & Radhjalp) {
   return (
-    <ul aria-labelledby={etikett}>
+    <ul aria-labelledby={etikett} className="divide-y divide-border">
       {saker.map((sak) => (
         <li key={sak.id}>
           <Sakrad sak={sak} vald={valda.has(sak.id)} onVaxla={() => onVaxla([sak.id])} onVisa={() => onVisa(sak.id)} />

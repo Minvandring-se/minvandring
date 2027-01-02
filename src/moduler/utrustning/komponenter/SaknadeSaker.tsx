@@ -8,12 +8,12 @@ export function SaknadeSaker({ rubrik, saknade, onValj }: { rubrik: string; sakn
   if (saknade.length === 0) return null
   return (
     <section aria-labelledby={id} className="max-w-3xl">
-      <h2 id={id} className="border-b-2 border-primary pb-2 text-2xl leading-tight tracking-[-0.03em] lg:text-[1.75rem]">
+      <h2 id={id} className="pb-1 text-xl leading-tight tracking-[-0.02em] lg:text-2xl">
         {rubrik}
       </h2>
-      <ul>
+      <ul className="divide-y divide-border">
         {saknade.map((s) => (
-          <li key={s.grupp} className="border-b border-border">
+          <li key={s.grupp}>
             <button
               type="button"
               aria-haspopup="dialog"
