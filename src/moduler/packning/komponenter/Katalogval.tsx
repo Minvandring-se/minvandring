@@ -34,6 +34,7 @@ interface Val {
 export function Katalogtraffar({
   modeller,
   avkortad,
+  narmast,
   sok,
   kategoriVald,
   harEgna,
@@ -43,6 +44,8 @@ export function Katalogtraffar({
 }: Val & {
   modeller: readonly Modell[] | null | 'fel'
   avkortad: boolean
+  /** Inget stämmer helt med sökningen, och det här är det som ligger närmast. */
+  narmast: boolean
   /** Söktexten, eller tom när man bara har valt en kategori. */
   sok: string
   kategoriVald: boolean
@@ -82,6 +85,11 @@ export function Katalogtraffar({
               <TomtLage kompakt text="Katalogen har inga produkter i kategorin än." />
             )}
           </div>
+        )}
+        {narmast && lista.length > 0 && (
+          <p className="pt-3 pb-1 text-sm break-words">
+            Vi hittade inget som stämmer helt med ”{sok.trim()}”. <strong className="font-semibold">Det här ligger närmast.</strong>
+          </p>
         )}
       </div>
       <ul className="divide-y divide-border">

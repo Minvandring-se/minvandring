@@ -2,6 +2,7 @@
 // engelska, så vardagsord ("regnjacka"), stavning utan prickar ("haglofs") och små felstavningar ("nalo") översätts här.
 import { KATEGORIER } from './forrad'
 import { ord } from '@/lib/sok'
+import type { Produkt } from '@/lib/typer'
 
 /** Kortaste söktexten som ger en sökning. */
 export const MIN_SOKLANGD = 2
@@ -15,6 +16,12 @@ export type Villkor =
   | { typ: 'sort'; sorter: readonly string[]; egenskap?: readonly [nyckel: string, varden: readonly string[]] }
   /** Egenskapen Personer är antalet. */
   | { typ: 'personer'; antal: number }
+  /** Plagget eller ryggsäcken är gjord för herr eller dam. */
+  | { typ: 'kon'; kon: 'herr' | 'dam' }
+  /** Egenskapen Volym är något av talen, i hela liter när det är en ryggsäck. */
+  | { typ: 'volym'; liter: readonly number[] }
+  /** Ryggsäckens modell har något av talen i namnet. Ariel 55 rymmer 52 liter i S/M, och alla storlekar ska vara med. */
+  | { typ: 'modelltal'; liter: readonly number[] }
 
 /**
  * Orden i söktexten, med små bokstäver. Allt som inte är bokstäver eller siffror delar upp texten,
@@ -62,6 +69,9 @@ const VARDAGSORD: readonly (readonly [borjan: readonly string[], villkor: Sortvi
   [['liggmatta', 'liggmattor', 'luftmadrass'], { sorter: ['liggunderlag'] }],
   [['gastav', 'trekkingstav'], { sorter: ['stavar'] }],
   [['mygghatt', 'myggjack'], { sorter: ['myggklader'] }],
+  [['vandringsryggsack', 'trekkingryggsack', 'storryggsack'], { sorter: ['ryggsack'] }],
+  [['dagstursryggsack', 'dagstursack', 'dagpack'], { sorter: ['dagsryggsack'] }],
+  [['backpack', 'vaska', 'vaskor'], { sorter: ['ryggsack', 'dagsryggsack'] }],
   [['inreach', 'nodsandar', 'plb', 'satellit'], { sorter: ['kommunikation'] }],
 ]
 
@@ -110,33 +120,121 @@ const JACKA: readonly Villkor[] = [
   { typ: 'sort', sorter: ['regnklader', 'vindklader', 'mellanlager'], egenskap: ['plagg', ['jacka', 'anorak']] },
 ]
 
-function villkorForOrd(ordet: string): Villkor[] {
+export function villkorForOrd(ordet: string): Villkor[] {
   const villkor: Villkor[] = [{ typ: 'namn', monster: namnmonster(FELSTAVNINGAR[ordet] ?? ordet) }]
   const enkelt = utanPrickar(ordet)
   if (/^jack(a|an|or|orna)$/.test(enkelt)) return [...villkor, ...JACKA]
+  const kon = KON.find(([ord]) => ord.test(ordet))
+  if (kon) return [{ typ: 'kon', kon: kon[1] }]
   const vardag = VARDAGSORD.find(([borjan]) => borjan.some((b) => enkelt.startsWith(b)))
   if (vardag) return [...villkor, { typ: 'sort', ...vardag[1] }]
   const sorter = sorterFor(enkelt)
   return sorter.length > 0 ? [...villkor, { typ: 'sort', sorter }] : villkor
 }
 
+/** Ord som inte säger något om produkten: "min ryggsäck från osprey". De räknas bara när de står ensamma. */
+const SMAORD = new Set(['från', 'med', 'till', 'för', 'och', 'av', 'en', 'ett', 'min', 'mitt', 'mina', 'modell', 'modellen', 'märke', 'märket', 'storlek', 'liter'])
+
+const KON: readonly (readonly [RegExp, 'herr' | 'dam'])[] = [
+  [/^(dam|dame|damer|damen|dammodell|kvinna|kvinnor|tjej)$/, 'dam'],
+  [/^(herr|herre|herrar|herrmodell|man|män|kille)$/, 'herr'],
+]
+
+/** "60 liter", "60l", "1,5 l" och "60-liters". */
+const VOLYM = /(?<![\p{L}\p{N}])(\d{1,3}(?:[.,]\d{1,2})?)[\s-]*(?:l|liter|liters)(?![\p{L}\p{N}])/giu
+
+/** Den som skriver 60 liter minns ofta bara ungefär, så volymer från 10 liter får skilja en tiondel. Mindre är exakta. */
+function volymer(liter: number): number[] {
+  const marginal = liter < 10 ? 0 : Math.floor(liter / 10)
+  const fran = Math.ceil(liter - marginal)
+  return marginal === 0 ? [liter] : Array.from({ length: Math.floor(liter + marginal) - fran + 1 }, (_, i) => fran + i)
+}
+
+/** Volymen man skrev, eller null. "osprey 60" är inte en volym, men "osprey 60 l" är det. */
+export function soktVolym(text: string): number | null {
+  const tal = [...text.toLowerCase().matchAll(VOLYM)][0]?.[1]
+  return tal ? Number(tal.replace(',', '.')) : null
+}
+
 const ANTALSORD: Readonly<Record<string, number>> = { en: 1, två: 2, tre: 3, fyra: 4 }
 /** "2 personer", "2-personstält", "2 pers" och "tvåmanstält". Det som står efter, som tält, söks för sig. */
 const PERSONER = /(?<![\p{L}\p{N}])(\d{1,2}|en|två|tre|fyra)[\s-]*(?:personers|personer|persons|person|pers|manna|mans)(?=tält|$|[^\p{L}\p{N}])/giu
 
+const RYGGSACKAR: readonly string[] = ['ryggsack', 'dagsryggsack']
+const modelltal = (liter: readonly number[]) => `(^|[^0-9.,])(${liter.join('|').replaceAll('.', '[.]')})($|[^0-9])`
+
+/** En del av söktexten och villkoren för den: minst ett av dem ska stämma. Antal personer och volymer har inget ord. */
+export interface Sokdel {
+  ord: string | null
+  villkor: Villkor[]
+}
+
+/** Söktexten i delar. Alla delar ska stämma för en träff. */
+export function sokdelar(text: string): Sokdel[] {
+  const matt: Sokdel[] = []
+  const resten = text
+    .toLowerCase()
+    .replace(PERSONER, (_, antal: string) => {
+      matt.push({ ord: null, villkor: [{ typ: 'personer', antal: ANTALSORD[antal] ?? Number(antal) }] })
+      return ' '
+    })
+    .replace(VOLYM, (_, tal: string) => {
+      // Volymen står ofta också i namnet, som Nalgene 1L, och då har produkten inte alltid egenskapen.
+      const ihop = tal.replace(/[.,]/, '[.,]')
+      const liter = volymer(Number(tal.replace(',', '.')))
+      matt.push({ ord: null, villkor: [{ typ: 'volym', liter }, { typ: 'modelltal', liter }, { typ: 'namn', monster: `(^|[^0-9.,])${ihop} ?l($|[^a-z])` }] })
+      return ' '
+    })
+    // "exos58" är Exos 58, och "damjacka" är en jacka för dam.
+    .replace(/(\p{L}{3,})(\d{2,})/gu, '$1 $2')
+    .replace(/(?<![\p{L}\p{N}])(dam|herr)(?=(?:ryggsäck|ryggsack|jack|byx|känga|kängor|kanga|kangor|sovsäck|skalj|regn|dunj))/gu, '$1 ')
+  const alla = resten.match(/[\p{L}\p{N}]+/gu) ?? []
+  const viktiga = alla.filter((o) => !SMAORD.has(o))
+  const orden = viktiga.length > 0 || matt.length > 0 ? viktiga : alla
+  return [...orden.slice(0, MAX_ORD).map((o) => ({ ord: o, villkor: villkorForOrd(o) })), ...matt]
+}
+
 /** Söktexten som villkor: för varje sökord ska minst ett av ordets villkor stämma. */
 export function sokvillkor(text: string): Villkor[][] {
-  const personer: Villkor[][] = []
-  const resten = text.toLowerCase().replace(PERSONER, (_, antal: string) => {
-    personer.push([{ typ: 'personer', antal: ANTALSORD[antal] ?? Number(antal) }])
-    return ' '
-  })
-  return [...sokord(resten).map(villkorForOrd), ...personer]
+  return sokdelar(text).map((d) => d.villkor)
+}
+
+/** Det som behövs av en produkt för att se om den passar en sökning. */
+export type Sokbar = Pick<Produkt, 'marke' | 'modell' | 'version' | 'underkategori' | 'egenskaper'>
+
+/** Samma urval som filtret till databasen (somFilter), för produkter som redan är hämtade. */
+export function passar(v: Villkor, p: Sokbar): boolean {
+  const e = p.egenskaper ?? {}
+  const arNagot = (nyckel: string, varden: readonly string[]) => e[nyckel] !== undefined && e[nyckel] !== null && varden.includes(String(e[nyckel]))
+  switch (v.typ) {
+    case 'namn': {
+      const monster = new RegExp(v.monster, 'i')
+      return [p.marke, p.modell, p.version].some((t) => !!t && monster.test(t))
+    }
+    case 'personer':
+      return arNagot('personer', [String(v.antal)])
+    case 'kon':
+      return arNagot('kon', [v.kon]) || arNagot('passform', [v.kon])
+    case 'volym':
+      return arNagot('volym_l', v.liter.map(String))
+    case 'modelltal':
+      return RYGGSACKAR.includes(p.underkategori) && new RegExp(modelltal(v.liter), 'i').test(p.modell)
+    case 'sort':
+      return v.sorter.includes(p.underkategori) && (!v.egenskap || arNagot(v.egenskap[0], v.egenskap[1]))
+  }
+}
+
+/** Passar produkten hela söktexten? */
+export function passarSokning(delar: readonly Sokdel[], p: Sokbar): boolean {
+  return delar.every((d) => d.villkor.some((v) => passar(v, p)))
 }
 
 function somFilter(v: Villkor): string {
   if (v.typ === 'namn') return ['marke', 'modell', 'version'].map((k) => `${k}.imatch."${v.monster}"`).join(',')
   if (v.typ === 'personer') return `egenskaper->>personer.eq.${v.antal}`
+  if (v.typ === 'kon') return `egenskaper->>kon.eq.${v.kon},egenskaper->>passform.eq.${v.kon}`
+  if (v.typ === 'volym') return `egenskaper->>volym_l.in.(${v.liter.map((l) => `"${l}"`).join(',')})`
+  if (v.typ === 'modelltal') return `and(underkategori.in.(${RYGGSACKAR.join(',')}),modell.imatch."${modelltal(v.liter)}")`
   const sort = `underkategori.in.(${v.sorter.join(',')})`
   return v.egenskap ? `and(${sort},egenskaper->>${v.egenskap[0]}.in.(${v.egenskap[1].join(',')}))` : sort
 }
@@ -144,6 +242,12 @@ function somFilter(v: Villkor): string {
 /** Filtren för en söktext, i PostgREST:s or-format. Lägg till varje filter med .or(), så att alla sökord ska stämma. */
 export function sokfilter(text: string): string[] {
   return sokvillkor(text).map((villkor) => villkor.map(somFilter).join(','))
+}
+
+/** Vardagsorden och sorternas namn utan prickar, som stavningen av ett sökord kan rättas till. */
+export function sortord(): string[] {
+  const namn = KATEGORIER.flatMap((k) => k.under.flatMap((u) => ord(utanPrickar(u.etikett))))
+  return [...new Set([...namn, ...VARDAGSORD.flatMap(([borjan]) => borjan), 'jacka'])].filter((o) => o.length >= 4)
 }
 
 export interface Sokforslag {
