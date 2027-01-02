@@ -8,6 +8,7 @@ Hela fjällen har ett gemensamt rutnät i fyra skärpor (NIVAER). Ett område ä
 den, omlandet runt om och de grövre rutorna, och skriver vad som finns i src/moduler/turer/logik/rutor3d.json. Appen hämtar
 rutorna runt turen, så turer kan gå mellan områden. Rutor som redan finns rörs inte. Lägg till --om för att göra om dem.
 --vatten byter bara vattnet i rutorna som finns, efter vatten.py. --prova kontrollerar alla rutor och hämtar inget.
+--skarpt gör bara bilderna i full skärpa (public/3d/skarp) för områden som redan finns.
 
 Mappen ska ligga utanför repot och behåller det som har hämtats. Källorna är Copernicus höjdmodell och Sentinel-2 i de öppna
 arkiven på AWS, ESA WorldCover (omlandets bild och vatten) och Overture Maps (OpenStreetMap, topparna, vattendragen, broarna och båtarna).
@@ -247,11 +248,13 @@ def ljusare(bild, ljus):
     return (np.minimum(1, bild / 255 * ljus) ** 0.6 * 255).astype(np.float32)
 
 
-def satellit(ram, w, h, om, grund):
+def satellit(ram, w, h, om, grund, hur=Resampling.average):
     """Bilden av området. grund är det som redan finns, med svart där det saknas, och nya bilder får samma färgton."""
     def hamta(p):
-        bild = las(p + 'TCI.tif', ram, w, h, Resampling.average)
+        bild = las(p + 'TCI.tif', ram, w, h, hur)
         klass = las(p + 'SCL.tif', ram, w // 4, h // 4, Resampling.nearest)[0]
+        # Mörka sjöar har noll i någon färg, och är inte hål i bilden.
+        bild = np.maximum(bild, Image.fromarray((klass > 0).astype(np.uint8)).resize((w, h), Image.NEAREST))
         moln = Image.fromarray(np.isin(klass, (3, 8, 9, 10)).astype(np.uint8) * 255)
         # Bara större moln, inte enstaka ljusa klippor.
         moln = moln.filter(ImageFilter.MedianFilter(7)).filter(ImageFilter.MaxFilter(9)).resize((w, h))
@@ -543,6 +546,32 @@ def skarpa(mapp, nyckel, om_igen):
         skriv(0, r, z[y : y + ph, x : x + pw], v[y : y + ph, x : x + pw], Image.fromarray(bild[y * 2 : (y + ph) * 2, x * 2 : (x + pw) * 2]))
 
 
+def skarpbild(nyckel, om_igen):
+    """Bilderna i full skärpa, tio meter per bildpunkt. De hämtas när kartan redan visas, fyra filer per ruta på nivå 0."""
+    (UT / 'skarp').mkdir(exist_ok=True)
+    b, h_, pw, ph = NIVAER[0]
+    w, h = pw * 6, ph * 6
+
+    def gor(ruta):
+        k, r = ruta
+        filer = [UT / 'skarp' / f'{k * 2 + i}_{r * 2 + j}.webp' for j in (0, 1) for i in (0, 1)]
+        if not fil(0, (k, r), 'webp').exists() or (not om_igen and all(f.exists() for f in filer)):
+            return
+        print('skarp', k, r, flush=True)
+        bild = satellit(rutram(0, k, r), w, h, OMRADEN[nyckel], np.zeros((3, h, w), np.float32), Resampling.cubic)
+        # Färgerna följer bilden som redan visas, så att det bara är skärpan som ändras när den skarpa kommer.
+        grov = np.asarray(Image.open(fil(0, (k, r), 'webp')).convert('RGB').resize((w, h), Image.BICUBIC), np.float32).transpose(2, 0, 1)
+        skillnad = Image.fromarray((np.clip(grov - bild, -127, 127) + 127.5).astype(np.uint8).transpose(1, 2, 0)).resize((w // 8, h // 8), Image.BOX)
+        skillnad = np.asarray(skillnad.filter(ImageFilter.GaussianBlur(4)).resize((w, h), Image.BICUBIC), np.float32).transpose(2, 0, 1) - 127
+        bild = np.clip(bild + skillnad, 0, 255).round().astype(np.uint8).transpose(1, 2, 0)
+        for n, f in enumerate(filer):
+            x, y = n % 2 * w // 2, (1 - n // 2) * h // 2
+            Image.fromarray(bild[y : y + h // 2, x : x + w // 2]).save(f, 'webp', quality=50, method=6)
+
+    with ThreadPoolExecutor(3) as e:
+        list(e.map(gor, rutor_i(0, OMRADEN[nyckel]['ram'])))
+
+
 def grova(n, ruta):
     """En ruta på nivå 1 eller 2, med bilden ur de finare rutorna och omlandet där de saknas."""
     _, _, w, h = NIVAER[n]
@@ -608,6 +637,8 @@ def index():
     marke = lambda filer: hashlib.sha1(b''.join(f.read_bytes() for f in filer)).hexdigest()[:6]
     for n in range(len(NIVAER)):
         ut[str(n)] = {p.stem: marke([p, p.with_suffix('.webp')]) for p in sorted((UT / str(n)).glob('*.bin'))}
+    skarpa_rutor = {tuple(int(d) // 2 for d in p.stem.split('_')) for p in (UT / 'skarp').glob('*.webp')}
+    ut['skarp'] = {f'{k}_{r}': marke([UT / 'skarp' / f'{k * 2 + i}_{r * 2 + j}.webp' for j in (0, 1) for i in (0, 1)]) for k, r in sorted(skarpa_rutor)}
     for mapp in ('namn', 'vatten'):
         ut[mapp] = {p.stem: marke([p]) for p in sorted((UT / mapp).glob('*.json'))}
     INDEX.write_text(json.dumps(ut, indent=1) + '\n', 'utf8')
@@ -631,6 +662,11 @@ def main():
     mapp, *nycklar = [a for a in sys.argv[1:] if a[0] != '-']
     mapp = Path(mapp)
     mapp.mkdir(parents=True, exist_ok=True)
+    if '--skarpt' in sys.argv:
+        for nyckel in nycklar:
+            skarpbild(nyckel, om_igen)
+        index()
+        return
     for nyckel in nycklar:
         print(nyckel, flush=True)
         skarpa(mapp, nyckel, om_igen)

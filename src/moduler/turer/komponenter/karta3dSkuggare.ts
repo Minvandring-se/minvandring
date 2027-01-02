@@ -13,12 +13,15 @@ export const MARK = {
   horn: `layout(location=0) in vec3 a;uniform mat4 vy;uniform float hojning;out vec3 pos;${HOJD}
 void main(){pos=vec3(a.x,hojd(a.xy)/1000.*hojning-a.z*.12,a.y);gl_Position=vy*vec4(pos,1.);}`,
   // ljus: rött är ljuset från nordväst och grönt är vattnet.
-  punkt: `in vec3 pos;out vec4 ut;uniform sampler2D ljus,foto,utljus,utfoto;uniform bool satellit;uniform float dagsljus,dimma,styrka;uniform vec3 skog,hed,berg,is,sjo,kurva,himmel,oga;${HOJD}
+  punkt: `in vec3 pos;out vec4 ut;uniform sampler2D ljus,foto,utljus,utfoto,skarp;uniform vec2 skarpantal;uniform vec4 skarpnat;uniform vec3 skarpa[20];uniform bool satellit;uniform float dagsljus,dimma,styrka;uniform vec3 skog,hed,berg,is,sjo,kurva,himmel,oga;${HOJD}
 float linje(float h,float steg,float bredd){float v=h/steg,f=fwidth(v);float d=abs(fract(v-.5)-.5)/max(f,1e-5);return (1.-smoothstep(bredd-.5,bredd+.5,d))*(1.-smoothstep(.12,.38,f));}
+// Bilden i full skärpa där den har hämtats. Varje ruta har en plats i skarp, och skarpa säger vilken ruta som ligger där och hur mycket den syns.
+vec3 skarpt(vec3 b,vec2 uv){vec2 t=skarpnat.xy+uv*skarpnat.zw,i=floor(t),p=mod(i,skarpantal);vec4 s=texture(skarp,t/skarpantal);vec3 r=skarpa[int(p.x+p.y*skarpantal.x)];
+return r.xy==i?b+(s.rgb-b*s.a)*r.z:b;}
 void main(){
 vec2 uv=pos.xz/matt+.5,uu=(pos.xz-utmitt)/utmatt+.5;float bort=distance(pos,oga),inne=smoothstep(0.,3.,inat(pos.xz));
 vec4 n=mix(texture(utljus,uu),texture(ljus,uv),inne);float h=hojd(pos.xz),s=n.r,v=smoothstep(.35,.6,n.g);
-vec3 b=mix(texture(utfoto,uu).rgb,texture(foto,uv).rgb,inne);float gl=dot(b,vec3(.333));
+vec3 b=texture(foto,uv).rgb;if(satellit)b=skarpt(b,uv);b=mix(texture(utfoto,uu).rgb,b,inne);float gl=dot(b,vec3(.333));
 // Längst bort försvinner landet i diset.
 vec2 k=abs(pos.xz)/utmatt*2.;float slut=smoothstep(.62,.97,max(k.x,k.y));
 if(satellit){

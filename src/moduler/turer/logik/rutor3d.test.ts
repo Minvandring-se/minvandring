@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Etapp } from '@/lib/typer'
 import type { Dagslinje, Punkt } from '@/moduler/turer/logik/karta'
-import { bildfiler, fonster, hojdfiler, mattKm, namnfiler, omradeForTuren, rutorI, type Rutlista } from '@/moduler/turer/logik/rutor3d'
+import { bildfiler, fonster, hojdfiler, mattKm, namnfiler, omradeForTuren, orkarSkarpt, rutorI, SKARPRUTA, skarpaRutor, skarpnat, type Rutlista } from '@/moduler/turer/logik/rutor3d'
 
 const dag = (nr: number, linje: Punkt[], vila = false): Dagslinje => ({ dag: { dag: nr, efterTuren: false, etapp: {} as Etapp } as Dagslinje['dag'], linje, ...(vila && { vila: true as const }) })
 const KVIKKJOKK: Punkt = [17.7196, 66.9537]
@@ -77,5 +77,44 @@ describe('filerna', () => {
     const vast = stor.filer.find((r) => r.adress.includes('34_268'))!
     expect(vast.x).toBe(liten.filer[0].x * 2)
     expect(namnfiler(f, finnsHar)).toEqual(['/3d/namn/8_67.json?v=n'])
+  })
+})
+
+describe('bilden i full skärpa', () => {
+  const ram: [number, number, number, number] = [16.1, 66.9, 17.9, 67.8]
+  const f = fonster(0, ram)
+  const allt: Rutlista = { skarp: Object.fromEntries(rutorI(0, ram).map(([k, r]) => [`${k}_${r}`, 'm'])) }
+
+  it('tar rutorna runt punkten, den närmaste först, med var sin plats', () => {
+    const rutor = skarpaRutor(f, [0.5, 0.5], [3, 3], allt)
+    expect(rutor).toHaveLength(9)
+    expect(new Set(rutor.map((r) => `${r.x % 3} ${r.y % 3}`)).size).toBe(9)
+    // Mitten av området är 17,0 öster och 67,35 norr.
+    const [k, r] = rutor[0].adress.match(/skarp\/(\d+)_(\d+)\.webp\?v=m/)!.slice(1).map(Number)
+    expect(Math.abs((k + 0.5) * SKARPRUTA.lng - 17)).toBeLessThanOrEqual(SKARPRUTA.lng)
+    expect(r).toBe(Math.floor(67.35 / SKARPRUTA.lat))
+  })
+
+  it('räknar platsen på kartan från samma hörn som filen', () => {
+    const { kolumn, rad, start, matt } = skarpnat(f)
+    for (const { x, y, adress } of skarpaRutor(f, [0.2, 0.8], [5, 4], allt)) {
+      expect(adress).toContain(`/${kolumn + x}_${rad - y}.`)
+      // Rutans nordvästra hörn, räknat som i skuggaren.
+      expect(f.ram[0] + ((x - start[0]) / matt[0]) * (f.ram[2] - f.ram[0])).toBeCloseTo((kolumn + x) * SKARPRUTA.lng, 6)
+      expect(f.ram[3] - ((y - start[1]) / matt[1]) * (f.ram[3] - f.ram[1])).toBeCloseTo((rad - y + 1) * SKARPRUTA.lat, 6)
+    }
+  })
+
+  it('håller sig i området och hoppar över rutor som inte finns', () => {
+    for (const { x, y } of skarpaRutor(f, [0, 0], [5, 4], allt)) expect(Math.min(x, y)).toBeGreaterThanOrEqual(0)
+    expect(skarpaRutor(f, [0.5, 0.5], [3, 3], {})).toEqual([])
+  })
+
+  it('används inte i äldre telefoner, på långsamma nät eller när man sparar data', () => {
+    expect(orkarSkarpt({ textur: 16384 })).toBe(true)
+    expect(orkarSkarpt({ textur: 4096 })).toBe(false)
+    expect(orkarSkarpt({ textur: 16384, minne: 2 })).toBe(false)
+    expect(orkarSkarpt({ textur: 16384, sparar: true })).toBe(false)
+    expect(orkarSkarpt({ textur: 16384, nat: '3g' })).toBe(false)
   })
 })

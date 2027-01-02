@@ -181,3 +181,48 @@ export function mattKm(f: Fonster, { ram }: Fonster): { bredd: number; hojd: num
     mitt: [((f.ram[0] + f.ram[2] - ram[0] - ram[2]) / 2) * perLng, ((ram[1] + ram[3] - f.ram[1] - f.ram[3]) / 2) * KM_PER_GRAD],
   }
 }
+
+/** Bilderna i full skärpa, tio meter per bildpunkt. Fyra per ruta på nivå 0, och de hämtas först när man tittar nära. */
+export const SKARPRUTA = { lng: 0.25, lat: 0.125, bredd: 1152, hojd: 1344 } as const
+
+/** En av dem. x och y räknas från den nordvästra rutan i området. */
+export interface Skarpruta {
+  x: number
+  y: number
+  adress: string
+}
+
+/**
+ * Ett steg i de skarpa rutornas nät, från områdets nordvästra hörn: start är hörnets läge i den första rutan och matt är
+ * hur många rutor området är brett och högt.
+ */
+export function skarpnat({ ram: [v, s, o, n] }: Fonster): { kolumn: number; rad: number; start: [number, number]; matt: [number, number] } {
+  const { lng, lat } = SKARPRUTA
+  // Raden räknas söderifrån, som i de andra rutorna.
+  const [kolumn, rad] = [Math.floor(v / lng + 1e-6), Math.ceil(n / lat - 1e-6) - 1]
+  return { kolumn, rad, start: [v / lng - kolumn, rad + 1 - n / lat], matt: [(o - v) / lng, (n - s) / lat] }
+}
+
+/**
+ * De skarpa rutorna närmast en punkt, den närmaste först. u och v är punkten på kartan, 0 till 1 från nordväst. Det är högst
+ * bredd gånger hojd rutor intill varandra, så att de får var sin plats på grafikkortet.
+ */
+export function skarpaRutor(f: Fonster, [u, v]: readonly [number, number], [bredd, hojd]: readonly [number, number], lista: Rutlista = finns): Skarpruta[] {
+  const { kolumn, rad, start, matt } = skarpnat(f)
+  const [cx, cy] = [start[0] + u * matt[0], start[1] + v * matt[1]]
+  const [x0, y0] = [Math.round(cx - bredd / 2), Math.round(cy - hojd / 2)]
+  const ut: (Skarpruta & { bort: number })[] = []
+  for (let y = Math.max(0, y0); y < Math.min(y0 + hojd, start[1] + matt[1] - 1e-6); y++) {
+    for (let x = Math.max(0, x0); x < Math.min(x0 + bredd, start[0] + matt[0] - 1e-6); x++) {
+      const [k, r] = [kolumn + x, rad - y]
+      const marke = lista.skarp?.[`${Math.floor(k / 2)}_${Math.floor(r / 2)}`]
+      if (marke) ut.push({ x, y, adress: adress('skarp', `${k}_${r}`, marke, 'webp'), bort: Math.hypot(x + 0.5 - cx, y + 0.5 - cy) })
+    }
+  }
+  return ut.sort((a, b) => a.bort - b.bort).map(({ x, y, adress }) => ({ x, y, adress }))
+}
+
+/** Om telefonen och nätet orkar med den skarpa bilden. Det som webbläsaren inte berättar räknas som att det går bra. */
+export function orkarSkarpt({ textur, minne, sparar, nat }: { textur: number; minne?: number; sparar?: boolean; nat?: string }): boolean {
+  return textur >= 8192 && (minne ?? 8) >= 4 && !sparar && !['slow-2g', '2g', '3g'].includes(nat ?? '4g')
+}

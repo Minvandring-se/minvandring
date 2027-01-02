@@ -2,6 +2,7 @@ import type { IkonNamn } from '@/components/ikoner/Ikon'
 import { ikonDom } from '@/components/ikoner/ikonDom'
 import type { Paket3D } from '@/moduler/turer/hookar/hamta3d'
 import { STUGA, TALT } from '@/moduler/turer/komponenter/karta3dModeller'
+import { skapaSkarpbild, stangAvSkarpt } from '@/moduler/turer/komponenter/skarpbild3d'
 import { HIMMEL, LED, MARK, MODELL, VATTEN } from '@/moduler/turer/komponenter/karta3dSkuggare'
 import type { Ankomst3D, Vagklass, Vaglinje } from '@/moduler/turer/logik/anslutning'
 import type { Passerar3D, Stalle3D } from '@/moduler/turer/logik/kart3d'
@@ -269,6 +270,7 @@ export function skapaKarta3d(
   bild(4, true, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, omrade.omland.bredd, omrade.omland.hojd, 0, gl.RGBA, gl.UNSIGNED_BYTE, omland.ljus))
   bild(5, true, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, omland.foto))
   omland.foto.close()
+  const skarpbild = skapaSkarpbild(gl, 6, omrade, { liten, lugn, skarphet, begar })
 
   function buffert(mal: number, data: Float32Array | Uint32Array) {
     gl.bindBuffer(mal, gl.createBuffer())
@@ -640,6 +642,9 @@ export function skapaKarta3d(
     gl.uniform1f(mark.u('dimma'), Math.max(30, kam.av * 1.9))
     gl.uniform3f(mark.u('oga'), ...oga)
     for (const k of ['skog', 'hed', 'berg', 'is', 'sjo', 'kurva', 'himmel'] as const) gl.uniform3f(mark.u(k), ...farger[k])
+    // I våra färger blir kartan lugnare med den vanliga bilden.
+    if (satellit) skarpbild.titta(klam(kam.x / BX + 0.5, 0, 1), klam(kam.z / BZ + 0.5, 0, 1), kam.av)
+    if (skarpbild.satt(mark.u)) begar()
     gl.bindVertexArray(markhorn)
     gl.drawElements(gl.TRIANGLES, index.length, gl.UNSIGNED_INT, 0)
 
@@ -1389,7 +1394,10 @@ export function skapaKarta3d(
   const ingenMeny = (e: Event) => e.preventDefault()
   const tappad = (e: Event) => {
     e.preventDefault()
-    if (!stangd) onTappad()
+    if (stangd) return
+    skarpbild.stang()
+    stangAvSkarpt()
+    onTappad()
   }
   duk.addEventListener('pointerdown', ner)
   duk.addEventListener('pointermove', dra)
@@ -1450,6 +1458,7 @@ export function skapaKarta3d(
     matt,
     stang() {
       stangd = true
+      skarpbild.stang()
       cancelAnimationFrame(begard)
       storlek.disconnect()
       // Telefoner har ont om minne för grafik, så det lämnas tillbaka direkt.
