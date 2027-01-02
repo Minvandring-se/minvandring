@@ -1,13 +1,14 @@
-import { Copy, RefreshCw } from 'lucide-react'
+import { Copy, RefreshCw, Share2 } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Hojdkurvor } from '@/components/ui/hojdkurvor'
 import { nyVanlank, skickaVanforfragan } from '@/moduler/vanner/hookar/useVanner'
+import { delaVanlank, kanDela } from '@/moduler/vanner/logik/delaLank'
 import { giltigTillText, kontrolleraVanadress, vanfel, vanlankAdress, type Vanlank } from '@/moduler/vanner/logik/vanner'
 
 /**
  * Lägg till en vän: sidans enda mörkblå yta. En förfrågan via mejladress får alltid samma svar, vare sig adressen
- * har ett konto eller inte. Vänlänken kopieras, och Ny länk gör den gamla ogiltig.
+ * har ett konto eller inte. Vänlänken delas med enhetens delningsmeny när den finns, eller kopieras, och Ny länk gör den gamla ogiltig.
  */
 export function LaggTillVan({ lank, onAndrad }: { lank: Vanlank | null; onAndrad: () => void }) {
   const id = useId()
@@ -17,6 +18,7 @@ export function LaggTillVan({ lank, onAndrad }: { lank: Vanlank | null; onAndrad
   const [minLank, setMinLank] = useState<Vanlank | null>(null)
   const [lankstatus, setLankstatus] = useState('')
   const visadLank = minLank ?? lank
+  const delbar = kanDela(navigator)
 
   async function skicka(e: FormEvent) {
     e.preventDefault()
@@ -32,13 +34,19 @@ export function LaggTillVan({ lank, onAndrad }: { lank: Vanlank | null; onAndrad
     onAndrad()
   }
 
+  async function dela() {
+    if (!visadLank) return
+    setLankstatus('')
+    if (!(await delaVanlank(navigator, visadLank.kod))) setLankstatus('Det gick inte att dela. Kopiera länken i stället.')
+  }
+
   async function kopiera() {
     if (!visadLank) return
     try {
       await navigator.clipboard.writeText(vanlankAdress(visadLank.kod))
       setLankstatus('Länken är kopierad.')
     } catch {
-      setLankstatus('Det gick inte att kopiera. Markera länken och kopiera den själv.')
+      setLankstatus(`Det gick inte att kopiera. Markera länken och kopiera den själv: ${vanlankAdress(visadLank.kod)}`)
     }
   }
 
@@ -90,9 +98,15 @@ export function LaggTillVan({ lank, onAndrad }: { lank: Vanlank | null; onAndrad
         {visadLank && (
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
+              {delbar && (
+                <Button variant="kant-stark" onClick={() => void dela()}>
+                  <Share2 className="size-4" aria-hidden />
+                  Dela min vänlänk
+                </Button>
+              )}
               <Button variant="kant-stark" onClick={() => void kopiera()}>
                 <Copy className="size-4" aria-hidden />
-                Kopiera min vänlänk
+                {delbar ? 'Kopiera länken' : 'Kopiera min vänlänk'}
               </Button>
               <Button variant="kant-stark" onClick={() => void bytLank()}>
                 <RefreshCw className="size-4" aria-hidden />
@@ -102,7 +116,7 @@ export function LaggTillVan({ lank, onAndrad }: { lank: Vanlank | null; onAndrad
             <p className="text-sm text-yta-stark-muted">
               {giltigTillText(visadLank.giltig_till)} Den som öppnar den och trycker Bli vänner blir din vän direkt.
             </p>
-            <p role="status" className="min-h-5 text-sm">
+            <p role="status" className="min-h-5 text-sm wrap-anywhere">
               {lankstatus}
             </p>
           </div>
