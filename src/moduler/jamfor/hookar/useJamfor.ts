@@ -90,6 +90,10 @@ export function useJamfor() {
     taBort(id: string) {
       satt({ saker: taBort(hamta().saker, id), meddelande: null })
     },
+    /** Tar bort alla val, så att listen försvinner. */
+    rensa() {
+      satt({ saker: [], meddelande: null, vantar: null })
+    },
     /** Ersätter en vald sak med en ny, eller med den som väntar. */
     ersatt(gammal: string, ny?: Jamforsak) {
       const sak = ny ?? hamta().vantar

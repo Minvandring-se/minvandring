@@ -11,9 +11,15 @@ import { MAX_JAMFOR } from '@/moduler/jamfor/logik/jamfor'
 import { ikonKnappStil } from '@/components/ui/knappStil'
 import { cn } from '@/lib/utils'
 
+/** Knappen man tryckte på försvinner: fokus går till knappen som öppnar jämförelsen, eller till sidan när listen är tom. */
+function fokusEfterBorttagning() {
+  requestAnimationFrame(() => (document.getElementById(LISTKNAPP) ?? document.querySelector('main'))?.focus({ preventScroll: true }))
+}
+
 /**
  * Jämförelselisten: fast längst ner i mobil, ovanför menyn, och nere till höger på dator. Den visar de valda sakerna med
- * ett kryss på var och en, Välj en till när bara en är vald och knappen Jämför. Den syns i Utrustningskatalogen, Mitt
+ * ett kryss på var och en, Välj en till när bara en är vald, knappen Jämför och Rensa, som tar bort
+ * alla val och stänger listen med ett tryck. Den syns i Utrustningskatalogen, Mitt
  * förråd och Matkatalogen, och valet följer med mellan dem. Här finns också frågan om vilken som ska ersättas när man
  * väljer en fjärde, och själva jämförelsen, som står i adressen (?jamfor=1) så att bakåtknappen stänger den.
  */
@@ -69,6 +75,22 @@ export function Jamforlist({ dold = false }: { dold?: boolean }) {
             // Samma höjd som fastRad i mobil, så att listen går fri från plusset (Ny tur).
             className="fixed inset-x-3 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-30 mx-auto max-w-xl space-y-2 rounded-lg border border-border bg-card p-2 shadow-lyft lg:inset-x-auto lg:right-6 lg:bottom-6 lg:w-[32rem]"
           >
+            <div className="flex items-center gap-2 pl-1">
+              <p role="status" className={cn('min-w-0 flex-1 text-sm', j.meddelande ? 'text-accent-strong' : 'text-muted-foreground')}>
+                {j.meddelande ?? `${j.saker.length} av ${MAX_JAMFOR} valda att jämföra`}
+              </p>
+              <Button
+                variant="ghost"
+                className="shrink-0 px-3 text-sm text-primary"
+                aria-label="Rensa jämförelsen"
+                onClick={() => {
+                  j.rensa()
+                  fokusEfterBorttagning()
+                }}
+              >
+                Rensa
+              </Button>
+            </div>
             <ul className="grid grid-cols-2 gap-2">
               {Array.from({ length: Math.max(2, j.saker.length) }, (_, i) => j.saker[i]).map((sak, i) =>
                 sak ? (
@@ -82,8 +104,7 @@ export function Jamforlist({ dold = false }: { dold?: boolean }) {
                       aria-label={`Ta bort ${sak.namn} ur jämförelsen`}
                       onClick={() => {
                         j.taBort(sak.id)
-                        // Krysset försvinner med saken, så fokus går till knappen som öppnar jämförelsen.
-                        requestAnimationFrame(() => document.getElementById(LISTKNAPP)?.focus())
+                        fokusEfterBorttagning()
                       }}
                       className={ikonKnappStil()}
                     >
@@ -108,9 +129,6 @@ export function Jamforlist({ dold = false }: { dold?: boolean }) {
               {/* Med tre valda är knappen den fjärde rutan, så att listen inte blir högre. */}
               {j.saker.length === MAX_JAMFOR && <li>{jamforknapp}</li>}
             </ul>
-            <p role="status" className={cn('text-sm', j.meddelande ? 'px-1 text-accent-strong' : 'sr-only')}>
-              {j.meddelande ?? `${j.saker.length} av ${MAX_JAMFOR} valda att jämföra.`}
-            </p>
             {j.saker.length === 2 && jamforknapp}
           </section>
         </>
