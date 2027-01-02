@@ -1,28 +1,17 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback } from 'react'
+import { type Hamtad, useHamtad } from '@/hooks/useHamtad'
 import { supabase } from '@/lib/supabase'
 import type { AlltidMedSak } from '@/moduler/packning/logik/alltidMed'
 
-type Lage<T> = { lage: 'laddar' } | { lage: 'fel' } | { lage: 'klar'; data: T }
-
-async function hamtaSaker(): Promise<Lage<AlltidMedSak[]>> {
-  if (!supabase) return { lage: 'fel' }
+async function hamtaSaker(): Promise<AlltidMedSak[] | null> {
+  if (!supabase) return null
   const { data, error } = await supabase.from('alltid_med').select('id, namn, typ, vikt_g').order('skapad')
-  return error ? { lage: 'fel' } : { lage: 'klar', data: data as AlltidMedSak[] }
+  return error ? null : (data as AlltidMedSak[])
 }
 
 /** Ens egna saker i Alltid med. Bara ägaren når dem (RLS). */
-export function useAlltidMed(): { lage: Lage<AlltidMedSak[]>; laddaOm: () => Promise<void> } {
-  const [lage, setLage] = useState<Lage<AlltidMedSak[]>>({ lage: 'laddar' })
-  const laddaOm = useCallback(async () => setLage(await hamtaSaker()), [])
-  useEffect(() => {
-    let aktuell = true
-    hamtaSaker().then((nytt) => {
-      if (aktuell) setLage(nytt)
-    })
-    return () => {
-      aktuell = false
-    }
-  }, [])
+export function useAlltidMed(): { lage: Hamtad<AlltidMedSak[]>; laddaOm: () => Promise<void> } {
+  const { lage, laddaOm } = useHamtad(hamtaSaker, 'alltid-med')
   return { lage, laddaOm }
 }
 
@@ -49,36 +38,23 @@ export interface AlltidMedITur {
   hamtad: number
 }
 
-async function hamtaITur(turId: string, mittId: string | null): Promise<Lage<AlltidMedITur>> {
-  if (!supabase) return { lage: 'fel' }
+async function hamtaITur(turId: string, mittId: string | null): Promise<AlltidMedITur | null> {
+  if (!supabase) return null
   const hamtad = performance.now()
   const [summor, bockar] = await Promise.all([
     supabase.rpc('privat_vikt_i_tur', { tur: turId }),
     mittId ? supabase.from('alltid_med_packad').select('sak_id').eq('deltagare_id', mittId) : Promise.resolve({ data: [], error: null }),
   ])
-  if (summor.error || bockar.error) return { lage: 'fel' }
+  if (summor.error || bockar.error) return null
   return {
-    lage: 'klar',
-    data: {
-      summor: new Map((summor.data as { deltagare_id: string; vikt_g: number | string }[]).map((r) => [r.deltagare_id, Number(r.vikt_g)])),
-      packade: new Set((bockar.data as { sak_id: string }[]).map((r) => r.sak_id)),
-      hamtad,
-    },
+    summor: new Map((summor.data as { deltagare_id: string; vikt_g: number | string }[]).map((r) => [r.deltagare_id, Number(r.vikt_g)])),
+    packade: new Set((bockar.data as { sak_id: string }[]).map((r) => r.sak_id)),
+    hamtad,
   }
 }
 
 /** Den privata vikten per deltagare i turen och ens egna bockar för Alltid med. */
-export function useAlltidMedITur(turId: string, mittId: string | null): { lage: Lage<AlltidMedITur>; laddaOm: () => Promise<void> } {
-  const [lage, setLage] = useState<Lage<AlltidMedITur>>({ lage: 'laddar' })
-  const laddaOm = useCallback(async () => setLage(await hamtaITur(turId, mittId)), [turId, mittId])
-  useEffect(() => {
-    let aktuell = true
-    hamtaITur(turId, mittId).then((nytt) => {
-      if (aktuell) setLage(nytt)
-    })
-    return () => {
-      aktuell = false
-    }
-  }, [turId, mittId])
+export function useAlltidMedITur(turId: string, mittId: string | null): { lage: Hamtad<AlltidMedITur>; laddaOm: () => Promise<void> } {
+  const { lage, laddaOm } = useHamtad(useCallback(() => hamtaITur(turId, mittId), [turId, mittId]), `alltid-med-tur:${turId}:${mittId ?? ''}`)
   return { lage, laddaOm }
 }

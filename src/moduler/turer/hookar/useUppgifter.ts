@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useMemo } from 'react'
+import { useHamtad } from '@/hooks/useHamtad'
 import { supabase } from '@/lib/supabase'
 import type { Uppgift } from '@/moduler/turer/logik/uppgifter'
 
@@ -14,24 +15,8 @@ async function hamta(turId: string): Promise<Uppgift[] | null> {
 
 /** Turens uppgifter. Alla i turen kan läsa dem. */
 export function useUppgifter(turId: string): { lage: Uppgiftslage; laddaOm: () => Promise<void> } {
-  const [lage, setLage] = useState<Uppgiftslage>({ lage: 'laddar' })
-
-  const laddaOm = useCallback(async () => {
-    const uppgifter = await hamta(turId)
-    setLage(uppgifter ? { lage: 'klar', uppgifter } : { lage: 'fel' })
-  }, [turId])
-
-  useEffect(() => {
-    let aktuell = true
-    hamta(turId).then((uppgifter) => {
-      if (aktuell) setLage(uppgifter ? { lage: 'klar', uppgifter } : { lage: 'fel' })
-    })
-    return () => {
-      aktuell = false
-    }
-  }, [turId])
-
-  return { lage, laddaOm }
+  const { lage, laddaOm } = useHamtad(useCallback(() => hamta(turId), [turId]), `uppgifter:${turId}`)
+  return { lage: useMemo(() => (lage.lage === 'klar' ? { lage: 'klar', uppgifter: lage.data } : lage), [lage]), laddaOm }
 }
 
 export type NyUppgift = Pick<Uppgift, 'text' | 'ansvarig' | 'klart_till'>

@@ -9,6 +9,7 @@ import type { Radandring, Sakandring } from '@/moduler/packning/logik/radandring
 import { useHamtaIgen, useProvaIgen } from '@/hooks/useUppkopplad'
 import { RESERV_MS } from '@/lib/hamtaMedReserv'
 import { samla } from '@/lib/samla'
+import { hamtaOchMinns, senastSett } from '@/lib/senastSett'
 import { lyssnaPaTuren } from '@/lib/turkanal'
 import { lasTur, sparaDel, telefonen } from '@/lib/utanNat'
 import { supabase } from '@/lib/supabase'
@@ -63,7 +64,12 @@ function sparat(anvandarId: string, turId: string): Packlage | null {
  * den når databasen. Visar turens ram redan sin kopia (turenSparad) väntar listan inte på nätet en gång till.
  */
 export function usePacklista(turId: string, anvandarId: string, turenSparad = false): { lage: Packlage; laddaOm: () => Promise<void> } {
-  const [lage, setLage] = useState<Packlage>({ lage: 'laddar' })
+  // Det man såg senast visas direkt, medan listan hämtas igen.
+  const minnesnyckel = `packlista:${turId}`
+  const [lage, setLage] = useState<Packlage>(() => {
+    const sett = senastSett<{ lista: Packlista; hamtad: number }>(minnesnyckel)
+    return sett ? { lage: 'klar', ...sett, sparad: null } : { lage: 'laddar' }
+  })
 
   // Hämtningarna numreras i den ordning de började. De kan bli klara i en annan ordning, och en äldre får aldrig skriva
   // över en nyare som redan visas.
@@ -76,18 +82,22 @@ export function usePacklista(turId: string, anvandarId: string, turenSparad = fa
       const n = nummer.current
       const min = ++n.senaste
       const hamtad = performance.now()
-      const lista = await hamtaPacklista(turId)
+      const svar = await hamtaOchMinns(minnesnyckel, async () => {
+        const nyLista = await hamtaPacklista(turId)
+        return nyLista && { lista: nyLista, hamtad }
+      })
       if (min <= n.visad) return
       n.visad = min
       // Går en hämtning i bakgrunden inte fram står listan kvar som den är.
-      if (lista) {
+      if (svar) {
+        const { lista } = svar
         sparaDel(telefonen(), anvandarId, turId, { lista: { ...lista, hamtad: new Date().toISOString() } })
         setLage({ lage: 'klar', lista, hamtad, sparad: null })
         return
       }
       setLage((forut) => (forut.lage === 'klar' && (bakgrund || forut.sparad) ? forut : (sparat(anvandarId, turId) ?? { lage: 'fel' })))
     },
-    [turId, anvandarId],
+    [turId, anvandarId, minnesnyckel],
   )
   const laddaOm = useCallback(() => hamta(false), [hamta])
   const iBakgrunden = useCallback(() => void hamta(true), [hamta])
