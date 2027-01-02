@@ -66,12 +66,12 @@ export const ZONER = [
     scen: 'klader',
     kategori: 'klader',
     sorter: [
-      { under: 'regnklader', etikett: 'Skaljackor' },
-      { under: 'vindklader', etikett: 'Vindjackor' },
-      { under: 'isolering', etikett: 'Dun- och syntetjackor' },
-      { under: 'mellanlager', etikett: 'Mellanlager' },
-      { under: 'trojor', etikett: 'Tröjor' },
       { under: 'understall', etikett: 'Underställ' },
+      { under: 'trojor', etikett: 'Tröjor' },
+      { under: 'mellanlager', etikett: 'Mellanlager' },
+      { under: 'vindklader', etikett: 'Vindjackor' },
+      { under: 'regnklader', etikett: 'Skaljackor' },
+      { under: 'isolering', etikett: 'Förstärkning' },
       { under: 'bh', etikett: 'Bh och sport-bh' },
     ],
   },
@@ -193,7 +193,6 @@ export const BILDPLATSER: Record<Scen, readonly Bildplats[]> = {
     kategoriplats('talt', 'Tält'),
     kategoriplats('sova', 'Sova'),
     kategoriplats('kok', 'Kök'),
-    kategoriplats('vatten', 'Vatten'),
   ],
 }
 

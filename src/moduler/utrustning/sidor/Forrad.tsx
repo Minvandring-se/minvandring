@@ -614,6 +614,7 @@ export function Forrad() {
                   <Kategoridel
                     key={val.zon ?? del.kategori.nyckel}
                     zon={val.zon}
+                    rubrikrad={!soker && val.kategori !== ''}
                     enSort={val.underkategori !== ''}
                     flikar={
                       forfina.length > 0 && (

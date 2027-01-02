@@ -421,8 +421,8 @@ describe('zoner i valen', () => {
 
   it('går att förfina med sorterna som finns, men inte när det bara finns en', () => {
     expect(fininval(garderob, overkropp).map((v) => [v.etikett, v.antal])).toEqual([
-      ['Skaljackor', 1],
       ['Underställ', 1],
+      ['Skaljackor', 1],
     ])
     expect(fininval(garderob, valjZon(FORVALDA_VAL, 'ryggsackar'))).toEqual([])
     expect(fininval(garderob, FORVALDA_VAL)).toEqual([])
