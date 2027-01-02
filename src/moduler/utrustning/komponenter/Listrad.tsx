@@ -6,6 +6,9 @@ import { cn } from '@/lib/utils'
 /** Mellanrubriken för en sort i en kategori: liten och dämpad, så att sakernas namn syns mest. */
 export const underrubrik = 'pt-2.5 text-[0.8125rem] leading-snug font-normal tracking-normal text-muted-foreground @xl:pt-4 @xl:text-sm'
 
+/** Den vita ytan runt raderna i en sort. Rubrikerna ligger utanför, på kategorins ljusblå yta. */
+export const radyta = '-mx-2 mt-1.5 divide-y divide-border rounded-lg bg-background px-2 @xl:-mx-3 @xl:mt-2 @xl:px-3'
+
 /** Raden under namnet. */
 export const dampad = 'text-[0.8125rem] leading-snug font-normal text-muted-foreground @xl:text-[0.9375rem]'
 
