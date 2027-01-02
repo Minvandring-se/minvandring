@@ -1,4 +1,5 @@
 import L from 'leaflet'
+import { ritduk } from '@/moduler/turer/komponenter/ritduk'
 import { hamtaAnslutning, hamtaRutor } from '@/moduler/turer/hookar/hamtaKartlager'
 import { vagbredd, vaglinjer, visarVag, ZOOM_VAGAR, type Vaglinje } from '@/moduler/turer/logik/anslutning'
 import { rutorIOmradet } from '@/moduler/turer/logik/kartlager'
@@ -12,7 +13,7 @@ export function visaVagar(karta: L.Map): () => void {
   pane.style.zIndex = '300'
   pane.style.pointerEvents = 'none'
   const ruta = karta.getContainer()
-  const canvas = L.canvas({ pane: 'vagar', padding: 0.3 })
+  const canvas = ritduk({ pane: 'vagar', padding: 0.3 })
   const grupp = L.layerGroup().addTo(karta)
   const hamtade = new Map<string, Vaglinje[]>()
   let nr = 0

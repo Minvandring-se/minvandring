@@ -801,6 +801,98 @@ input::-ms-clear {
 .etappkarta.inzoomad.leaflet-container {
   touch-action: none;
 }
+/* Över hela skärmen (Visa i 2D) flyttar ett finger kartan. */
+.etappkarta.hel.leaflet-container {
+  touch-action: none;
+}
+.etappkarta.hel .leaflet-bottom {
+  bottom: env(safe-area-inset-bottom);
+}
+.karta2d-stuga,
+.karta2d-nummer {
+  display: grid;
+  place-items: center;
+}
+.karta2d-stuga i {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  color: var(--color-primary);
+  background: var(--color-card);
+  border-radius: 9999px;
+  box-shadow: 0 0 0 2px var(--color-primary);
+}
+.karta2d-stuga:hover i {
+  background: var(--color-primary-soft);
+}
+.karta2d-stuga:focus-visible,
+.karta2d-nummer:focus-visible {
+  outline: 3px solid var(--color-ring);
+  outline-offset: -2px;
+  border-radius: 9999px;
+}
+/* På håll ligger stugorna tätt, så där är de små prickar. */
+.etappkarta.langt-bort .karta2d-stuga i {
+  width: 10px;
+  height: 10px;
+}
+.etappkarta.langt-bort .karta2d-stuga i svg {
+  display: none;
+}
+.karta2d-kant {
+  stroke: var(--color-etapp-kant);
+}
+.karta2d-vag.nr0 {
+  stroke: var(--color-forslag-a);
+}
+.karta2d-vag.nr1 {
+  stroke: var(--color-forslag-b);
+}
+.karta2d-vag.nr2 {
+  stroke: var(--color-forslag-c);
+}
+.karta2d-nummer i {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  font-style: normal;
+  font-weight: 700;
+  color: var(--color-background);
+  border-radius: 9999px;
+  box-shadow: 0 0 0 3px var(--color-etapp-kant);
+}
+.karta2d-nummer.nr0 i {
+  background: var(--color-forslag-a);
+}
+.karta2d-nummer.nr1 i {
+  background: var(--color-forslag-b);
+}
+.karta2d-nummer.nr2 i {
+  background: var(--color-forslag-c);
+}
+.leaflet-tooltip.karta2d-skylt {
+  padding: 6px 12px;
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  line-height: 1.3;
+  color: var(--color-foreground);
+  text-align: center;
+  background: var(--color-card);
+  border: 0;
+  border-radius: var(--radius-knapp);
+  box-shadow: var(--shadow-soft);
+}
+.leaflet-tooltip.karta2d-skylt::before {
+  border-top-color: var(--color-card);
+}
+.karta2d-skylt b,
+.karta2d-skylt span {
+  display: block;
+}
 .etappkarta.over-led {
   cursor: pointer;
 }
@@ -835,9 +927,12 @@ input::-ms-clear {
   width: 257px !important;
   height: 257px !important;
 }
-/* Leaflet lägger ihop färgerna där rutorna möts, och då blir pixeln de delar till en vit linje. */
+/*
+ * Leaflet lägger ihop färgerna där rutorna möts, och då blir pixeln de delar till en vit linje. Leaflets egen stilmall
+ * hämtas efter den här, så utan !important vinner den.
+ */
 .leaflet-container img.leaflet-tile {
-  mix-blend-mode: normal;
+  mix-blend-mode: normal !important;
 }
 /* Sjöar och toppar, när man har zoomat in på en dag. */
 /* I översikten finns ingen panel under kartan. */

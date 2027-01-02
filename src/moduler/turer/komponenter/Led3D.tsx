@@ -6,7 +6,7 @@ import type { Omrade3D } from '@/moduler/turer/logik/rutor3d'
 import type { Tur } from '@/lib/typer'
 
 /** En led i 3D innan turen finns. Man tittar bara, och inget sparas. Hämtas först när man öppnar den. */
-export function Led3D({ led, etapper, omrade, platt, onPlatt, onStang }: { led: string; etapper: Etapplista; omrade: Omrade3D; platt: boolean; onPlatt: (platt: boolean) => void; onStang: () => void }) {
+export function Led3D({ led, etapper, omrade, platt, onPlatt, onStang }: { led: string; etapper: Etapplista; omrade: Omrade3D | null; platt: boolean; onPlatt: (platt: boolean) => void; onStang: () => void }) {
   const { dagar, linjer } = useMemo(() => somDagar(etapper, led), [etapper, led])
   const profiler = useHojdprofiler(linjer)
   const [vald, setVald] = useState<number | null>(null)

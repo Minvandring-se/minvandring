@@ -1,4 +1,4 @@
-import { Box, ExternalLink } from 'lucide-react'
+import { Box, ExternalLink, Map as MapIcon } from 'lucide-react'
 import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react'
 import { Laddfel } from '@/components/app/Laddfel'
 import { Skelett } from '@/components/app/Laddar'
@@ -97,11 +97,19 @@ function Leden({ led, fran, till }: Props) {
             )}
             {fakta.length > 0 && <p className="text-muted-foreground">{fakta.join(' ')}</p>}
             {text && <p>{text}</p>}
-            {omrade3d && (
-              <Button type="button" variant="outline" onClick={() => vy3d.oppna('3d')}>
-                <Box className="size-4" aria-hidden />
-                Se leden i 3D
-              </Button>
+            {linjer?.some((l) => !l.vila) && (
+              <div className="flex flex-wrap gap-2">
+                {omrade3d && (
+                  <Button type="button" variant="outline" onClick={() => vy3d.oppna('3d')}>
+                    <Box className="size-4" aria-hidden />
+                    Se leden i 3D
+                  </Button>
+                )}
+                <Button type="button" variant="outline" onClick={() => vy3d.oppna('2d')}>
+                  <MapIcon className="size-4" aria-hidden />
+                  {omrade3d ? 'Se i 2D' : 'Se leden i 2D'}
+                </Button>
+              </div>
             )}
             {lasMer && (
               <a href={lasMer.adress} target="_blank" rel="noopener noreferrer" className={textlankStil}>
@@ -113,7 +121,7 @@ function Leden({ led, fran, till }: Props) {
           </div>
         )}
       </section>
-      {etapper && omrade3d && (vy3d.id === '3d' || vy3d.id === '2d') && (
+      {etapper && linjer && (vy3d.id === '2d' || (vy3d.id === '3d' && omrade3d)) && (
         <Suspense fallback={null}>
           <Led3D led={led} etapper={etapper} omrade={omrade3d} platt={vy3d.id === '2d'} onPlatt={(platt) => vy3d.byt(platt ? '2d' : '3d')} onStang={vy3d.stangOversta} />
         </Suspense>

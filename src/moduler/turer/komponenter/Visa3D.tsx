@@ -1,5 +1,5 @@
-import { ArrowLeft, ChevronDown, ChevronUp, Compass, Minus, Pause, Play, Plus, RotateCcw, RotateCw, Satellite, Search, Undo2, X } from 'lucide-react'
-import { useEffect, useEffectEvent, useId, useRef, useState, type KeyboardEvent as Tangenttryck } from 'react'
+import { ArrowLeft, ChevronDown, ChevronUp, Compass, Layers, Minus, Pause, Play, Plus, RotateCcw, RotateCw, Satellite, Search, Undo2, X } from 'lucide-react'
+import { useCallback, useEffect, useEffectEvent, useId, useRef, useState, type KeyboardEvent as Tangenttryck } from 'react'
 import { Laddfel } from '@/components/app/Laddfel'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
@@ -10,14 +10,16 @@ import type { Tur } from '@/lib/typer'
 import { useMinBredd } from '@/hooks/useMinBredd'
 import { uppraknade } from '@/lib/texter'
 import { cn } from '@/lib/utils'
-import { hamta3d } from '@/moduler/turer/hookar/hamta3d'
+import { hamta3d, hamtaNamn3d } from '@/moduler/turer/hookar/hamta3d'
 import { hamtaAnslutning, hamtaPlatser, hamtaRuta, hamtaRutor } from '@/moduler/turer/hookar/hamtaKartlager'
 import type { Egenvag } from '@/moduler/turer/hookar/useStugforslag'
+import { Etappkartvy, type Helskarm } from '@/moduler/turer/komponenter/Etappkartvy'
 import { TAL } from '@/moduler/turer/komponenter/etappstil'
 import { Hojdmeter } from '@/moduler/turer/komponenter/Hojdmeter'
 import { Hundvarning } from '@/moduler/turer/komponenter/Hundvarning'
 import { Kurva3D, type Kurva3DRef } from '@/moduler/turer/komponenter/Kurva3D'
 import { Langs3D } from '@/moduler/turer/komponenter/Langs3D'
+import { skapaKarta2d, type Kartstyrning } from '@/moduler/turer/komponenter/karta2d'
 import { klarar3d, skapaKarta3d, type Karta3D } from '@/moduler/turer/komponenter/karta3d'
 import { BytKnapp, GaHit, Oppettid, Stuginfo } from '@/moduler/turer/komponenter/Stugruta3D'
 import type { SparaTurandring } from '@/moduler/turer/komponenter/Vistelse'
@@ -25,10 +27,10 @@ import { etapprubrik, etappsumma, kmFran, kmText, type Etappdag } from '@/module
 import { helaTuren, turrubrik, turstracka } from '@/moduler/turer/logik/etappvy'
 import { allaStugor } from '@/moduler/turer/logik/egnastugor'
 import { ankomster3D, anslutningsplatser, vaglinjer } from '@/moduler/turer/logik/anslutning'
-import { dagarFran, lagetext, passerar3D, passerarPaDagen, sokStugor, sokToppar, stallen3D, stalletext, type Passerar3D, type Stalle3D, type Topp3D } from '@/moduler/turer/logik/kart3d'
+import { dagarFran, lagetext, passerar3D, passerarPaDagen, sokStugor, sokToppar, SAMMA_KM, stallen3D, stalletext, type Passerar3D, type Stalle3D, type Topp3D } from '@/moduler/turer/logik/kart3d'
 import type { Omrade3D } from '@/moduler/turer/logik/rutor3d'
 import { gangarna, hundstopp, type Hundpark } from '@/moduler/turer/logik/hundregler'
-import { avstandKm, type Dagslinje } from '@/moduler/turer/logik/karta'
+import { avstandKm, omrade as ramen, type Dagslinje, type Punkt } from '@/moduler/turer/logik/karta'
 import { kartplatser, rutnyckel, rutorIOmradet, type Kartplats } from '@/moduler/turer/logik/kartlager'
 import type { Hojdprofil } from '@/moduler/turer/logik/ledhojd'
 import { tolkaPlats } from '@/moduler/turer/logik/platsnamn'
@@ -62,7 +64,7 @@ async function anslutningarna([vast, syd, ost, nord]: Omrade3D['ram'], linjer: r
 }
 
 /**
- * Turen i 3D eller rakt uppifrån (2D) över hela skärmen. Man vrider och zoomar, väljer dag och åker längs leden. Det enda man ändrar här är att
+ * Turen över hela skärmen, i 3D eller på den vanliga kartan (2D). Man zoomar, väljer dag och åker längs leden. Det enda man ändrar här är att
  * lägga in en stuga som turen inte stannar vid eller byta en den stannar vid, resten gör man på den vanliga kartan. Etappvyn börjar om med en ny karta
  * när turens vägar har ändrats. Dagen man väljer är densamma som på den vanliga kartan. Stängs med krysset, Esc och
  * bakåtknappen. Med avLeden visas en led innan turen finns, och då går bara att titta.
@@ -84,7 +86,8 @@ export function Visa3D({
   onPlatt,
   onStang,
 }: {
-  omrade: Omrade3D
+  /** null där det inte finns någon karta i 3D. Då går bara 2D att visa. */
+  omrade: Omrade3D | null
   tur: Tur
   dagar: readonly Etappdag[]
   linjer: readonly Dagslinje[]
@@ -102,7 +105,7 @@ export function Visa3D({
   onSpara: SparaTurandring | null
   /** Öppnar den vanliga kartan där man ritar vägen till en stuga utan led. */
   onRita: ((egen: Egenvag) => void) | null
-  /** Kartan rakt uppifrån (2D) i stället för i 3D. Allt annat är detsamma. */
+  /** Den vanliga kartan (2D) i stället för den i 3D. Allt annat är detsamma. */
   platt: boolean
   onPlatt: (platt: boolean) => void
   onStang: () => void
@@ -116,7 +119,7 @@ export function Visa3D({
   const karta = useRef<Karta3D | null>(null)
   // Turen som den var när 3D öppnades.
   const [turen] = useState({ omrade, linjer })
-  const [lage, setLage] = useState<'laddar' | 'klar' | 'fel' | 'gar-inte'>(() => (klarar3d() ? 'laddar' : 'gar-inte'))
+  const [lage, setLage] = useState<'laddar' | 'klar' | 'fel' | 'gar-inte'>('laddar')
   const [forsok, setForsok] = useState(0)
   // En dag som inte finns på kartan visas som hela turen.
   const vald = linjer.some((l) => l.dag.dag === valdDag) ? valdDag : null
@@ -125,7 +128,9 @@ export function Visa3D({
   const [hopfalld, setHopfalld] = useState(false)
   const [satellit, setSatellit] = useState(false)
   const satellitNu = useRef(satellit)
-  const plattNu = useEffectEvent(() => platt)
+  /** Den detaljerade kartan i 2D, och annars terrängkartan. */
+  const [detaljerad, setDetaljerad] = useState(true)
+  const [styrning, setStyrning] = useState<Kartstyrning | null>(null)
   const [hjalp, setHjalp] = useState(true)
   const [passerar, setPasserar] = useState<readonly Passerar3D[]>([])
   /** Platserna ur kartlagret, med det som står om stugorna där. */
@@ -205,26 +210,95 @@ export function Visa3D({
   const tom = useEffectEvent(() => {
     if (stalle && forslag === null && byter === null) stangStalle()
   })
+  /** Dagen är densamma när man byter mellan 2D och 3D, och resten börjar om. */
+  function bytVy() {
+    setStalle(null)
+    setForslag(null)
+    setByter(null)
+    setSok(null)
+    setFoljer('nej')
+    setHjalp(true)
+    setLage('laddar')
+    onPlatt(!platt)
+  }
+
+  /** Det som inte täcks av panelen, rubriken eller knapparna. */
+  function friyta() {
+    const [yta, p, r, v] = [ruta, panel, rubrik, verktyg].map((e) => e.current?.getBoundingClientRect())
+    // Medan kartan byts eller stängs finns inte alla delar.
+    if (!yta || !p || !r || !v) return { vanster: 0, topp: 0, hoger: window.innerWidth, nere: window.innerHeight }
+    const bredvid = p.width < yta.width * 0.7
+    return { vanster: bredvid ? p.right : 0, topp: bredvid ? 0 : r.bottom, hoger: v.left, nere: bredvid ? yta.height - 24 : p.top }
+  }
+  const visaMarke = useEffectEvent((punkt: Punkt) => {
+    const narmast = stallena.filter((s) => avstandKm(s.punkt, punkt) < SAMMA_KM).sort((a, b) => avstandKm(a.punkt, punkt) - avstandKm(b.punkt, punkt))[0]
+    if (narmast) visaStallet(narmast)
+  })
+  const fritt = useEffectEvent(friyta)
+  const hel: Helskarm = { detaljerad, friyta, onKarta: setStyrning, onMarke: (p) => visaMarke(p) }
+  const till = useCallback((dag: number) => turen.linjer.find((l) => l.dag.dag === dag)?.dag.etapp?.till ?? null, [turen])
+
+  // 2D: kartan syns direkt, och stugorna och topparna läggs på när de har hämtats.
+  useEffect(() => {
+    if (!platt || !styrning) return
+    const avbryt = new AbortController()
+    const { omrade, linjer } = turen
+    const runt = ramen(linjer.map((l) => l.linje))
+    const ram: Omrade3D['ram'] = omrade?.ram ?? (runt ? [runt[0][1] - 0.3, runt[0][0] - 0.15, runt[1][1] + 0.3, runt[1][0] + 0.15] : [0, 0, 0, 0])
+    Promise.all([omrade ? hamtaNamn3d(omrade, avbryt.signal).catch(() => null) : null, hamtaPlatser().catch(() => []), platserIOmradet(ram).catch(() => [])]).then(([namn, platser, lagret]) => {
+      if (avbryt.signal.aborted) return
+      const stallen = stallen3D(linjer, allaStugor(platser).map(tolkaPlats), ram)
+      const toppar = (namn?.toppar ?? []).map(([namn, lng, lat, hojd]): Topp3D => ({ namn, punkt: [lng, lat], hojd }))
+      setPasserar(passerar3D(linjer, lagret, namn ?? { broar: [], batar: [] }, stallen))
+      setLagret(lagret)
+      setStallena(stallen)
+      setTopparna(toppar)
+      karta.current = skapaKarta2d(styrning, {
+        linjer,
+        stallen,
+        toppar,
+        friyta: () => fritt(),
+        bubbla: () => bubbla.current,
+        onAndel: (andel, pausad) => {
+          setFoljer(andel === null ? 'nej' : pausad ? 'pausad' : 'aker')
+          kurva.current?.visa(andel)
+        },
+        onFoljer: (d) => bytDag(d, false),
+        onDag: (d) => bytDag(d, true),
+        onStalle: visaStallet,
+        onForslag: setForslag,
+        onTom: () => tom(),
+      })
+      setLage('klar')
+    })
+    return () => {
+      avbryt.abort()
+      karta.current?.stang()
+      karta.current = null
+    }
+  }, [turen, platt, styrning])
 
   useEffect(() => {
     const el = ruta.current
-    if (!el || !klarar3d()) return
+    const { omrade, linjer } = turen
+    if (platt || !el) return
+    if (!omrade || !klarar3d()) return setLage('gar-inte')
     const avbryt = new AbortController()
     const stor = Math.min(screen.width, screen.height) >= 700
-    Promise.all([hamta3d(turen.omrade, stor, avbryt.signal), hamtaPlatser().catch(() => []), platserIOmradet(turen.omrade.ram).catch(() => []), anslutningarna(turen.omrade.ram, turen.linjer).catch(() => ({ vagar: [], ankomster: [] }))]).then(
+    Promise.all([hamta3d(omrade, stor, avbryt.signal), hamtaPlatser().catch(() => []), platserIOmradet(omrade.ram).catch(() => []), anslutningarna(omrade.ram, linjer).catch(() => ({ vagar: [], ankomster: [] }))]).then(
       ([paket, platser, lagret, anslutning]) => {
         if (avbryt.signal.aborted) return
         const stugor = allaStugor(platser).map(tolkaPlats)
-        const stallen = stallen3D(turen.linjer, stugor, turen.omrade.ram)
-        const langs = passerar3D(turen.linjer, lagret, paket, stallen)
+        const stallen = stallen3D(linjer, stugor, omrade.ram)
+        const langs = passerar3D(linjer, lagret, paket, stallen)
         setPasserar(langs)
         setLagret(lagret)
         setStallena(stallen)
         setTopparna(paket.toppar.map(([namn, lng, lat, hojd]) => ({ namn, punkt: [lng, lat], hojd })))
         try {
           karta.current = skapaKarta3d(el, {
-            ...turen,
-            platt: plattNu(),
+            omrade,
+            linjer,
             paket,
             stallen,
             passerar: langs,
@@ -266,11 +340,7 @@ export function Visa3D({
       karta.current?.stang()
       karta.current = null
     }
-  }, [turen, forsok])
-
-  useEffect(() => {
-    karta.current?.platt(platt)
-  }, [platt])
+  }, [turen, forsok, platt])
 
   // Först när rutan om stället finns vet kartan hur mycket plats den tar.
   useEffect(() => {
@@ -456,15 +526,18 @@ export function Visa3D({
   return (
     <Dialog etikett={`${avLeden ? 'Leden' : 'Turen'} i ${platt ? '2D' : '3D'}`} fokusPaDialogen onStang={onStang} className="m-0 h-dvh max-h-none w-full max-w-none overflow-hidden rounded-none bg-background">
       <div className="relative h-dvh overflow-hidden select-none">
-        <div ref={ruta} className="absolute inset-0" onPointerDown={() => setHjalp(false)} />
+        {/* Kartan i 3D lägger sina egna element i rutan, så den i 2D har en egen. */}
+        <div key={platt ? '2d' : '3d'} ref={ruta} className="absolute inset-0" onPointerDown={() => setHjalp(false)}>
+          {platt && <Etappkartvy hel={hel} linjer={turen.linjer} vald={vald} onVald={() => {}} namn={till} start={turen.linjer[0]?.dag.etapp?.fran ?? null} avLeden={avLeden} className="h-full" />}
+        </div>
         <div ref={rubrik} className="pointer-events-none absolute top-[max(0.75rem,env(safe-area-inset-top))] left-4 max-w-[calc(100%-6rem)] rounded-ruta bg-background/85 px-3 py-2 lg:left-6">
           <h2 className="text-lg leading-tight text-balance sm:text-xl lg:text-3xl">{avLeden ? (dagar[0]?.etapp?.led ?? 'Leden') : turrubrik(dagar)}</h2>
           {klar && hjalp && (
             <p className="mt-0.5 text-sm text-muted-foreground">
               {foljer === 'aker' ? (
                 <>
-                  <span className="pointer-fine:hidden">{platt ? 'Nyp för att zooma' : 'Dra för att se dig om och nyp för att zooma'}. Tryck för att pausa.</span>
-                  <span className="hidden pointer-fine:inline">{platt ? 'Rulla för att zooma' : 'Dra för att se dig om och rulla för att zooma'}. Klicka för att pausa.</span>
+                  <span className="pointer-fine:hidden">{platt ? 'Dra för att flytta' : 'Dra för att se dig om'} och nyp för att zooma. Tryck för att pausa.</span>
+                  <span className="hidden pointer-fine:inline">{platt ? 'Dra för att flytta' : 'Dra för att se dig om'} och rulla för att zooma. Klicka för att pausa.</span>
                 </>
               ) : (
                 <>
@@ -487,9 +560,11 @@ export function Visa3D({
               <IkonKnapp etikett="Zooma ut" onClick={() => karta.current?.zooma(1 / 0.65)}>
                 <Minus className="size-5" aria-hidden />
               </IkonKnapp>
-              <IkonKnapp etikett={platt ? 'Byt till 3D' : 'Byt till 2D'} className="font-bold" onClick={() => onPlatt(!platt)}>
-                <span aria-hidden>{platt ? '3D' : '2D'}</span>
-              </IkonKnapp>
+              {omrade && (
+                <IkonKnapp etikett={platt ? 'Byt till 3D' : 'Byt till 2D'} className="font-bold" onClick={bytVy}>
+                  <span aria-hidden>{platt ? '3D' : '2D'}</span>
+                </IkonKnapp>
+              )}
               {!platt && (
                 <>
                   <IkonKnapp etikett="Vrid kartan" onClick={() => karta.current?.vrid()}>
@@ -500,7 +575,12 @@ export function Visa3D({
                   </IkonKnapp>
                 </>
               )}
-              <IkonKnapp
+              {platt && (
+                <IkonKnapp etikett={detaljerad ? 'Visa terrängkartan' : 'Visa den detaljerade kartan'} title={detaljerad ? 'Terrängkartan' : 'Detaljerad karta'} onClick={() => setDetaljerad(!detaljerad)}>
+                  <Layers className="size-5" aria-hidden />
+                </IkonKnapp>
+              )}
+              {!platt && <IkonKnapp
                 etikett="Satellitbild"
                 aria-pressed={satellit}
                 className={cn(satellit && 'bg-primary-soft text-primary')}
@@ -511,12 +591,12 @@ export function Visa3D({
                 }}
               >
                 <Satellite className="size-5" aria-hidden />
-              </IkonKnapp>
+              </IkonKnapp>}
             </>
           )}
         </div>
 
-        {!klar && (
+        {!klar && !platt && (
           <div className="absolute inset-0 grid place-content-center px-6 text-center" style={{ pointerEvents: lage === 'laddar' ? 'none' : undefined }}>
             {lage === 'laddar' && (
               <p role="status" className="text-lg text-muted-foreground">
@@ -525,7 +605,7 @@ export function Visa3D({
             )}
             {lage === 'fel' && (
               <Laddfel
-                vad={platt ? 'kartan' : 'kartan i 3D'}
+                vad="kartan i 3D"
                 onForsokIgen={() => {
                   setLage('laddar')
                   setForsok((n) => n + 1)
@@ -702,19 +782,15 @@ export function Visa3D({
             {omStallet}
           </section>
         )}
-        <p className="absolute inset-x-0 bottom-0 truncate bg-background/85 px-4 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] text-sm text-muted-foreground lg:px-6">
+        {!platt && <p className="absolute inset-x-0 bottom-0 truncate bg-background/85 px-4 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] text-sm text-muted-foreground lg:px-6">
           Copernicus, <span className="hidden sm:inline">ESA WorldCover, </span>©{' '}
           <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline">
             OpenStreetMap
           </a>
           .{' '}
-          {!platt && (
-            <>
-              <span className="sm:hidden">Höjderna gånger 1,5.</span>
-              <span className="hidden sm:inline">Bergen är 1,5 gånger så höga som på riktigt.</span>
-            </>
-          )}
-        </p>
+          <span className="sm:hidden">Höjderna gånger 1,5.</span>
+          <span className="hidden sm:inline">Bergen är 1,5 gånger så höga som på riktigt.</span>
+        </p>}
       </div>
     </Dialog>
   )

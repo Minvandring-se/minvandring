@@ -26,6 +26,13 @@ function bygg(delar: Parameters<typeof byggKartan>[0], signal: AbortSignal): Pro
   }).finally(() => arbetare.terminate())
 }
 
+/** Topparna, broarna och båtarna runt en tur, till kartan i 2D. */
+export async function hamtaNamn3d(omrade: Omrade3D, signal: AbortSignal): Promise<Namn3D> {
+  const namn = await Promise.all(namnfiler(omrade).map((adress) => hamtaFil(adress, signal).then((r) => r.json() as Promise<unknown>)))
+  if (!namn.every(arNamn3D)) throw new Error('Namnen på kartan har fel form')
+  return slaIhopNamn(namn, omrade.ram)
+}
+
 /** Hämtar rutorna och namnen runt en tur. skarp ger den skarpare bilden, för stora skärmar. */
 export async function hamta3d(omrade: Omrade3D, skarp: boolean, signal: AbortSignal): Promise<Paket3D> {
   const bestall = (f: Fonster): Bestallning => {
@@ -34,10 +41,9 @@ export async function hamta3d(omrade: Omrade3D, skarp: boolean, signal: AbortSig
   }
   const [kartan, namn, vatten] = await Promise.all([
     bygg({ omrade: bestall(omrade), omland: bestall(omrade.omland) }, signal),
-    Promise.all(namnfiler(omrade).map((adress) => hamtaFil(adress, signal).then((r) => r.json() as Promise<unknown>))),
+    hamtaNamn3d(omrade, signal),
     // Utan vattendragen går kartan fortfarande att använda.
     Promise.all(vattenfiler(omrade).map((adress) => hamtaFil(adress, signal).then(async (r) => tolkaVattendrag(await r.json())))).catch(() => []),
   ])
-  if (!namn.every(arNamn3D)) throw new Error('Namnen på kartan har fel form')
-  return { ...kartan.omrade, omland: kartan.omland, vattendrag: vatten.flat(), ...slaIhopNamn(namn, omrade.ram) }
+  return { ...kartan.omrade, omland: kartan.omland, vattendrag: vatten.flat(), ...namn }
 }
