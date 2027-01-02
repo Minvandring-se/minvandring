@@ -60,6 +60,15 @@ describe('Hem', () => {
     expect(html).toContain('border-dashed border-accent bg-background')
   })
 
+  it('frågar hur turen gick direkt under rutan med nästa tur', () => {
+    expect(rita()).not.toContain('Hur gick det på')
+    const html = rita({ turer: [tur], senast: tur, efterTuren: { id: 't1', namn: 'Halvön', inteNu: () => {} } })
+    expect(html).toContain('Hur gick det på Halvön?')
+    expect(html).toContain('efterat=1')
+    expect(html.indexOf('Vart går du nästa gång?')).toBeLessThan(html.indexOf('Hur gick det på'))
+    expect(html.indexOf('Hur gick det på')).toBeLessThan(html.indexOf('Hitta din nästa vandring'))
+  })
+
   it('säger till när turerna inte går att hämta', () => {
     expect(rita({ turer: 'fel' })).toContain('Det gick inte att hämta dina turer')
   })

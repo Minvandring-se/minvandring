@@ -80,6 +80,7 @@ Skandinavisk, lugn och naturnära, med egna foton från fjäll, kust och skog. A
 - Sidans yttersta element har `data-hel-bredd`, så att ramen släpper sin egen luft. Ligger ett foto överst har det `data-toppfoto`, och då ligger sidhuvudet genomskinligt på fotot.
 - Varje band handlar om en sak, har en rubrik (`Bandrubrik`) och högst en fylld knapp.
 - Bara det viktigaste på sidan får en egen ruta, `Rostruta`. Den finns högst en gång per sida.
+- Frågan om turen som nyss tog slut (`EfterTurenKort`) är ljusblå (`primary-soft`), aldrig rost. På Hem står den direkt under `Rostruta` och är lika hög.
 - Innehållet ligger direkt på bandet: foton, cirklar, höjdkurvor och text. Lägg inte kort i band.
 - Kort med kant (`Sektion`, `Bildkort`) finns kvar på sidorna som inte är gjorda om än, och i listor där varje sak öppnas för sig.
 
