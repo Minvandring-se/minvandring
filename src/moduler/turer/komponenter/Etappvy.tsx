@@ -108,6 +108,18 @@ export function Etappvy({
   // Kartan i 3D visar turen, och där går det att lägga in en stuga till. Den finns bara runt några leder.
   const vy3d = useDetaljParam('vy')
   const omrade3d = useMemo(() => omradeForTuren(linjer), [linjer])
+  const i3d = !!omrade3d && vy3d.id === '3d'
+  // Byter man dag i 3D byts den i adressen utan ett nytt steg. Steget bakåt är därför kvar på dagen man kom ifrån, och när
+  // 3D stängs, med krysset eller bakåtknappen, får det dagen man valde senast.
+  const dagI3D = useRef<number | null | undefined>(undefined)
+  const efter3D = useEffectEvent(() => {
+    const dag = dagI3D.current
+    dagI3D.current = undefined
+    if (dag !== undefined && dag !== vald) param.byt(dag === null ? null : String(dag))
+  })
+  useEffect(() => {
+    if (!i3d) efter3D()
+  }, [i3d])
   const visaI3D = omrade3d && (
     <Button variant="outline" onClick={() => vy3d.oppna('3d')}>
       <Box className="size-4" aria-hidden />
@@ -211,7 +223,7 @@ export function Etappvy({
 
   return (
     <div ref={topp} className="scroll-mt-20 space-y-8 lg:space-y-10">
-      {omrade3d && vy3d.id === '3d' && (
+      {omrade3d && i3d && (
         <Suspense fallback={null}>
           <Visa3D
             // Ändras turens vägar börjar kartan om med de nya.
@@ -221,12 +233,19 @@ export function Etappvy({
             dagar={dagar}
             linjer={linjer}
             profiler={profiler}
-            forst={vald}
+            valdDag={vald}
+            onVald={(dag) => {
+              setAndel(null)
+              setAndrar(null)
+              setByter(null)
+              dagI3D.current = dag
+              param.byt(dag === null ? null : String(dag))
+            }}
             hundparker={hundparker}
             angra={angra}
             onSpara={kanAndra ? onSparaAndring : null}
             onRita={kanAndra ? ({ dag, fran, val, rader }) => onRitaDag(dag, { ort: val.plats.ort, fokus: [fran.punkt, val.plats.punkt], rader, dagar }) : null}
-            onStang={vy3d.stang}
+            onStang={vy3d.stangOversta}
           />
         </Suspense>
       )}
@@ -245,6 +264,7 @@ export function Etappvy({
             }}
             namn={namn}
             start={linjer[0]?.dag.etapp?.fran ?? null}
+            on3D={omrade3d && (() => vy3d.oppna('3d'))}
             className="-mx-4 h-110 sm:mx-0 sm:rounded-yta lg:h-160"
           />
         </Suspense>

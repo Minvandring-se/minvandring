@@ -4,6 +4,7 @@ import { Laddar } from '@/components/app/Laddar'
 import { Bricka } from '@/components/ui/bricka'
 import { Button } from '@/components/ui/button'
 import { textknappStil, textlankStil } from '@/components/ui/knappStil'
+import { datumText } from '@/lib/datum'
 import { cn } from '@/lib/utils'
 import type { Tur } from '@/lib/typer'
 import { useStugforslag, type Egenvag } from '@/moduler/turer/hookar/useStugforslag'
@@ -14,22 +15,42 @@ import { Hundvarning } from '@/moduler/turer/komponenter/Hundvarning'
 import { Ledtriangel } from '@/moduler/turer/komponenter/UtanforLed'
 import { Foljder, type SparaTurandring } from '@/moduler/turer/komponenter/Vistelse'
 import { LANG_DAG_KM } from '@/moduler/turer/logik/bytstuga'
-import { kmText, type Etappdag } from '@/moduler/turer/logik/etapper'
+import { kanBokas, kmText, type Etappdag } from '@/moduler/turer/logik/etapper'
 import { kurvskala } from '@/moduler/turer/logik/etappvy'
 import { hundstopp, type Hundpark } from '@/moduler/turer/logik/hundregler'
-import type { Stalle3D } from '@/moduler/turer/logik/kart3d'
-import type { Dagslinje } from '@/moduler/turer/logik/karta'
+import { SAMMA_KM, type Stalle3D } from '@/moduler/turer/logik/kart3d'
+import { avstandKm, type Dagslinje } from '@/moduler/turer/logik/karta'
 import type { Kartplats } from '@/moduler/turer/logik/kartlager'
 import { hojdText } from '@/moduler/turer/logik/ledhojd'
 import { dagskillnad, forslagsnamn, forslagsprofil, forslagsvia, svart, type Stugforslag } from '@/moduler/turer/logik/stugaitur'
 import { oppettider, stugfakta } from '@/moduler/turer/logik/stugfakta'
+import { harStugtid, stangdStuga } from '@/moduler/turer/logik/stugtider'
 
 const avrundad = (km: number) => kmText(Math.round(km * 10) / 10).replace(' ', '\u00a0')
 
-/** När stugan är öppen. Det står först, eftersom det avgör om man kan gå dit. */
-export function Oppettid({ stalle, avresa }: { stalle: Stalle3D; avresa: string | null }) {
-  const oppet = stalle.sort === 'stuga' && oppettider(stalle.namn, avresa?.slice(0, 4) ?? null)
-  return oppet ? <p className="mt-1.5 font-semibold text-pretty">{oppet}</p> : null
+/** När stugan är öppen. Det står först, eftersom det avgör om man kan gå dit. Är den stängd när man sover där sägs det överst. */
+export function Oppettid({ stalle, avresa, linjer }: { stalle: Stalle3D; avresa: string | null; linjer: readonly Dagslinje[] }) {
+  if (stalle.sort !== 'stuga') return null
+  const oppet = oppettider(stalle.namn, avresa?.slice(0, 4) ?? null)
+  // Nätterna turen har här. Dagen före natten är den som slutar i stugan.
+  const natter = linjer.flatMap(({ dag, linje }) => (stalle.dagar.includes(dag.dag) && avstandKm(linje[linje.length - 1], stalle.punkt) < SAMMA_KM && kanBokas(dag.etapp?.boende ?? null) ? [dag] : []))
+  const stangt = natter.flatMap((d) => stangdStuga(avresa, d) ?? [])
+  const okant = avresa !== null && natter.some((d) => !harStugtid(avresa, d))
+  return (
+    <>
+      {stangt.length > 0 && (
+        <p className="mt-1.5 font-semibold text-pretty text-accent-strong">
+          Stugan är stängd när ni sover här{stangt[0].oppnar && `, och öppnar ${datumText(stangt[0].oppnar)}`}.{' '}
+          <a href={stangt[0].adress} target="_blank" rel="noopener noreferrer" className={textlankStil}>
+            Kolla tiderna
+            <ExternalLink className="size-4 shrink-0" aria-hidden />
+          </a>
+        </p>
+      )}
+      {oppet && <p className="mt-1.5 font-semibold text-pretty">{oppet}</p>}
+      {stangt.length === 0 && okant && <p className="mt-1.5 text-pretty">Vi vet inte om stugan är öppen då. Kolla innan ni går.</p>}
+    </>
+  )
 }
 
 /** Det som gäller för stugan: vad som finns där och en länk till dess egen sida. rubrik när det står under vägarna dit. */

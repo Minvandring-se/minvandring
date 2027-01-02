@@ -1,6 +1,6 @@
 // Visa i 3D: vad som står på kartan. Rena funktioner utan WebGL och nät. Rutorna som kartan sätts ihop av står i rutor3d.ts.
 import type { IkonNamn } from '@/components/ikoner/Ikon'
-import { avstandKm, type Dagslinje, type Punkt } from '@/moduler/turer/logik/karta'
+import { avstandKm, kmLangs, type Dagslinje, type Punkt } from '@/moduler/turer/logik/karta'
 import { dagmarken } from '@/moduler/turer/logik/etappvy'
 import type { Omrade3D } from '@/moduler/turer/logik/rutor3d'
 import type { Kartplats, Platssort } from '@/moduler/turer/logik/kartlager'
@@ -54,7 +54,7 @@ export interface Stalle3D {
 }
 
 /** Närmare än så här är en stuga på kartan samma ställe som där dagen slutar, i km. */
-const SAMMA_KM = 0.8
+export const SAMMA_KM = 0.8
 
 /**
  * Ställena på kartan: först där dagarna börjar och slutar, sedan de andra stugorna i området. Sover man i tält står
@@ -116,17 +116,21 @@ export interface Passerar3D {
   dagar: number[]
 }
 
-/** Närmaste avståndet från en punkt till linjen, i km. */
-function tillLinjen(p: Punkt, linje: readonly Punkt[]): number {
+/** Går igenom linjen bit för bit: hur långt bort punkten ligger i km, och hur långt in på biten det är närmast (0 till 1). */
+function varjeBit(p: Punkt, linje: readonly Punkt[], gor: (i: number, bort: number, t: number) => void) {
   const k = Math.cos((p[1] * Math.PI) / 180)
-  let bast = Infinity
   for (let i = 1; i < linje.length; i++) {
     const [ax, ay] = [(linje[i - 1][0] - p[0]) * k, linje[i - 1][1] - p[1]]
     const [dx, dy] = [(linje[i][0] - p[0]) * k - ax, linje[i][1] - p[1] - ay]
     const t = Math.min(1, Math.max(0, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)))
-    bast = Math.min(bast, Math.hypot(ax + dx * t, ay + dy * t))
+    gor(i - 1, Math.hypot(ax + dx * t, ay + dy * t) * 111.32, t)
   }
-  return bast * 111.32
+}
+/** Närmaste avståndet från en punkt till linjen, i km. */
+function tillLinjen(p: Punkt, linje: readonly Punkt[]): number {
+  let bast = Infinity
+  varjeBit(p, linje, (_, bort) => (bast = Math.min(bast, bort)))
+  return bast
 }
 
 /** Broarna, vadställena, båtarna och platserna som turen går förbi. Det som ligger vid en stuga där man stannar är inte med. */
@@ -156,12 +160,39 @@ export function passerar3D(linjer: readonly Dagslinje[], platser: readonly Kartp
   return ut
 }
 
-/** Det en dag går förbi, till exempel "3 broar" och "1 vadställe", i samma ordning som i listan ovan. */
-export function passerarPaDagen(platser: readonly Passerar3D[], dag: number): { ikon: IkonNamn; text: string }[] {
+/** Något man passerar en dag, och hur långt från dagens start det ligger. */
+export interface Passage {
+  km: number
+  /** Samma plats som andel av dagen, 0 till 1. */
+  andel: number
+}
+/** Går vägen förbi samma plats igen efter så här långt är det en gång till, i km. */
+const IGEN_KM = 0.5
+
+/** Gångerna dagen går förbi en plats, i den ordning man går. Går man ut och tillbaka samma väg är det två. */
+function passager(punkt: Punkt, { linje, lage, vag }: Dagslinje, inom: number): Passage[] {
+  const km = lage?.km ?? vag?.km ?? kmLangs(linje)
+  const langd = km[km.length - 1]
+  const ut: (Passage & { bort: number; sist: number })[] = []
+  varjeBit(punkt, linje, (i, bort, t) => {
+    if (bort >= inom) return
+    const har = km[i] + (km[i + 1] - km[i]) * t
+    const forra = ut.at(-1)
+    if (forra && har - forra.sist < IGEN_KM) {
+      forra.sist = har
+      if (bort < forra.bort) Object.assign(forra, { km: har, andel: har / (langd || 1), bort })
+    } else ut.push({ km: har, andel: har / (langd || 1), bort, sist: har })
+  })
+  return ut.map(({ km, andel }) => ({ km, andel }))
+}
+
+/** Det en dag går förbi, till exempel "3 broar" och "1 vadställe", med var längs dagen de ligger i den ordning man går. */
+export function passerarPaDagen(platser: readonly Passerar3D[], dagslinje: Dagslinje): { sort: Passersort; ikon: IkonNamn; namn: string; text: string; passager: Passage[] }[] {
   return (Object.keys(PASSERAR) as Passersort[]).flatMap((sort) => {
-    const antal = platser.filter((p) => p.sort === sort && p.dagar.includes(dag)).length
-    const { ikon, namn, flera } = PASSERAR[sort]
-    return antal ? [{ ikon, text: `${antal} ${antal === 1 ? namn.toLowerCase() : flera}` }] : []
+    const har = platser.filter((p) => p.sort === sort && p.dagar.includes(dagslinje.dag.dag))
+    const { ikon, namn, flera, inom } = PASSERAR[sort]
+    const alla = har.flatMap((p) => passager(p.punkt, dagslinje, inom)).sort((a, b) => a.km - b.km)
+    return har.length ? [{ sort, ikon, namn, text: `${har.length} ${har.length === 1 ? namn.toLowerCase() : flera}`, passager: alla }] : []
   })
 }
 
@@ -202,23 +233,35 @@ export function lagetext({ dagar, fran }: Pick<Stalle3D, 'dagar' | 'fran'>): str
   return fran < 1 ? 'Vid leden' : `${fran.toLocaleString('sv-SE', { maximumFractionDigits: 0 })} km från leden`
 }
 
-/** Dagen som går vidare från ett ställe, den första när man kommer dit flera gånger, och null där turen slutar. */
-export function dagFran(linjer: readonly Dagslinje[], { punkt }: Pick<Stalle3D, 'punkt'>): number | null {
-  return linjer.find((l) => !l.vila && avstandKm(l.linje[0], punkt) < SAMMA_KM)?.dag.dag ?? null
+/**
+ * Dagarna som man kan gå från ett ställe, utifrån dagen man har valt: dagen som börjar här, eller nästa dag när den valda
+ * slutar här. Är hela turen vald och man kommer hit flera gånger är det flera, och då väljer man själv. Tom där turen
+ * eller den valda delen av den slutar.
+ */
+export function dagarFran(linjer: readonly Dagslinje[], { punkt }: Pick<Stalle3D, 'punkt'>, vald: number | null): number[] {
+  const vid = (p: Punkt) => avstandKm(p, punkt) < SAMMA_KM
+  const borjar = linjer.filter((l) => !l.vila && vid(l.linje[0])).map((l) => l.dag.dag)
+  const i = linjer.findIndex((l) => l.dag.dag === vald)
+  if (i < 0 || borjar.includes(vald!)) return i < 0 ? borjar : [vald!]
+  const { linje } = linjer[i]
+  if (!vid(linje[linje.length - 1])) return borjar
+  const nasta = linjer.slice(i + 1).find((l) => !l.vila)?.dag.dag
+  return nasta !== undefined && borjar.includes(nasta) ? [nasta] : []
 }
 
-const uppraknade = (dagar: readonly number[]) => `${dagar.length > 1 ? 'dagarna' : 'dag'} ${new Intl.ListFormat('sv').format(dagar.map(String))}`
+const uppraknade = (dagar: readonly number[], avLeden: boolean) => `${avLeden ? (dagar.length > 1 ? 'etapperna' : 'etapp') : dagar.length > 1 ? 'dagarna' : 'dag'} ${new Intl.ListFormat('sv').format(dagar.map(String))}`
 
-/** Vad turen gör vid ett ställe, till exempel "Dag 4 slutar här, och dag 5 börjar här.". */
-export function stalletext(linjer: readonly Dagslinje[], stalle: Stalle3D): string {
-  if (!stalle.dagar.length) return stalle.fran < 1 ? 'Turen går förbi här.' : `Ligger ${stalle.fran.toLocaleString('sv-SE', { maximumFractionDigits: 0 })} km från leden. Turen går inte hit.`
+/** Vad turen gör vid ett ställe, till exempel "Dag 4 slutar här, och dag 5 börjar här.". avLeden gäller en led innan turen finns. */
+export function stalletext(linjer: readonly Dagslinje[], stalle: Stalle3D, avLeden = false): string {
+  const turen = avLeden ? 'Leden' : 'Turen'
+  if (!stalle.dagar.length) return stalle.fran < 1 ? `${turen} går förbi här.` : `Ligger ${stalle.fran.toLocaleString('sv-SE', { maximumFractionDigits: 0 })} km från leden. ${turen} går inte hit.`
   const vid = (p: Punkt) => avstandKm(p, stalle.punkt) < SAMMA_KM
   const gar = linjer.filter((l) => !l.vila)
   const nr = (l: Dagslinje) => l.dag.dag
   const slutar = gar.filter((l) => vid(l.linje[l.linje.length - 1])).map(nr)
   const borjar = gar.filter((l) => vid(l.linje[0])).map(nr)
-  if (gar.length && borjar.includes(nr(gar[0])) && slutar.includes(nr(gar[gar.length - 1]))) return 'Turen börjar och slutar här.'
-  const verb = (dagar: number[], ord: string) => `${uppraknade(dagar)} ${ord} här`
+  if (gar.length && borjar.includes(nr(gar[0])) && slutar.includes(nr(gar[gar.length - 1]))) return `${turen} börjar och slutar här.`
+  const verb = (dagar: number[], ord: string) => `${uppraknade(dagar, avLeden)} ${ord} här`
   const text = [...(slutar.length ? [verb(slutar, 'slutar')] : []), ...(borjar.length ? [verb(borjar, 'börjar')] : [])].join(', och ')
   return text ? `${text[0].toUpperCase()}${text.slice(1)}.` : 'Ni stannar här.'
 }

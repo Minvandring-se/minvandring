@@ -81,7 +81,7 @@ export interface Dagmarke {
 }
 
 /** Närmare än så räknas två dagars slut som samma ställe, i km. */
-const SAMMA_STALLE_KM = 0.3
+export const SAMMA_STALLE_KM = 0.3
 
 /**
  * Siffrorna där dagarna slutar, och starten först. Slutar flera dagar på samma ställe, för att man stannar kvar eller
