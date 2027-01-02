@@ -1,9 +1,13 @@
+import { Plus } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router'
+import { Button } from '@/components/ui/button'
 import { textlankStil } from '@/components/ui/knappStil'
 import { Nyckeltal } from '@/components/ui/nyckeltal'
 import { Panel } from '@/components/ui/panel'
 import { type Arstid, formateraPatroner, gasbehov, patronforslag, PRIMUS_G } from '@/moduler/mat'
-import { type Gasrad, gasdom, onodigGas } from '@/moduler/packning/logik/gaslage'
+import { type Gasrad, gasAttLaggaTill, gasdom, onodigGas } from '@/moduler/packning/logik/gaslage'
+import { type Forslag as Packforslag, gasforslag } from '@/moduler/packning/logik/packlista'
 import { listnamn, versionstext } from '@/moduler/utrustning'
 import { hallIhop } from '@/lib/texter'
 import type { PackradRad } from '@/lib/typer'
@@ -54,6 +58,7 @@ function IPacklistan({ gas, annat, behov, jag, vinter, onOppnaRad }: { gas: read
                 <span className="min-w-0 break-words">
                   {rad.antal > 1 && `${rad.antal} × `}
                   {hallIhop([listnamn(rad), versionstext(rad)].filter(Boolean).join(', '))}
+                  {rad.gemensam && !rad.bars_av && <span className="block text-sm text-accent-strong">Ingen bär den än</span>}
                 </span>
                 <span className={cn('shrink-0 text-sm tabular-nums', g === null && 'text-muted-foreground')}>{g === null ? 'Storlek saknas' : `${formateraVikt(g)} gas`}</span>
               </button>
@@ -68,16 +73,59 @@ function IPacklistan({ gas, annat, behov, jag, vinter, onOppnaRad }: { gas: read
 /**
  * Patronerna som räcker till turen enligt Primus riktlinje för en person med eget kök, på sommaren och med
  * snösmältning, räknat på personer och dagar med reservdagarna. En vintertur visar snösmältningen först.
- * Under dem står gasen som ligger i packlistan och om den räcker.
+ * Under dem står gasen som ligger i packlistan och om den räcker, och knappen som lägger till det som fattas.
  */
-export function Gasbehov({ personer, dagar, vinter = false, gas, annat, onOppnaRad, onStang }: { personer: number; dagar: number; vinter?: boolean; gas: readonly Gasrad[]; annat: boolean; onOppnaRad: (rad: PackradRad) => void; onStang: () => void }) {
+export function Gasbehov({
+  personer,
+  dagar,
+  vinter = false,
+  gas,
+  annat,
+  kanAndra,
+  fel,
+  onLaggTill,
+  onOppnaRad,
+  onStang,
+}: {
+  personer: number
+  dagar: number
+  vinter?: boolean
+  gas: readonly Gasrad[]
+  annat: boolean
+  kanAndra: boolean
+  /** Felet när gasen inte gick att lägga till. Står i panelen, eftersom den ligger ovanpå sidan. */
+  fel: string | null
+  /** Klar när packlistan är hämtad igen, så att knappen inte lägger till samma gas två gånger. */
+  onLaggTill: (forslag: Packforslag) => Promise<unknown>
+  onOppnaRad: (rad: PackradRad) => void
+  onStang: () => void
+}) {
+  const [laggerTill, setLaggerTill] = useState(false)
+  const behov = gasbehov(personer, dagar, vinter ? 'vinter' : 'sommar')
+  const forslag = kanAndra ? gasforslag(gasAttLaggaTill(gas, annat, behov)) : null
+  async function laggTill(f: Packforslag) {
+    setLaggerTill(true)
+    await onLaggTill(f)
+    setLaggerTill(false)
+  }
   const sommar = { etikett: 'Sommar', varde: <Forslag personer={personer} dagar={dagar} arstid="sommar" /> }
   const sno = { etikett: 'Med snösmältning', varde: <Forslag personer={personer} dagar={dagar} arstid="vinter" /> }
   return (
     <Panel etikett="Gas till köket" mitten liten onStang={onStang} rubrik={<h2 className="text-2xl">Gas till köket</h2>}>
       <div className="space-y-4 pb-2">
         <Nyckeltal varden={vinter ? [sno, sommar] : [sommar, sno]} />
-        <IPacklistan gas={gas} annat={annat} behov={gasbehov(personer, dagar, vinter ? 'vinter' : 'sommar')} jag={personer === 1} vinter={vinter} onOppnaRad={onOppnaRad} />
+        <IPacklistan gas={gas} annat={annat} behov={behov} jag={personer === 1} vinter={vinter} onOppnaRad={onOppnaRad} />
+        {forslag && (
+          <Button className="w-full" disabled={laggerTill} onClick={() => void laggTill(forslag)}>
+            <Plus className="size-4" aria-hidden />
+            <span>Lägg till {hallIhop(forslag.namn.replace('Gas, ', ''))} gas</span>
+          </Button>
+        )}
+        {fel && (
+          <p role="alert" className="text-sm text-destructive">
+            {fel}
+          </p>
+        )}
         <p className="text-sm text-muted-foreground">
           {personer === 1 ? '1 person' : `${personer} personer`} i {dagar === 1 ? '1 dag' : `${dagar} dagar`} med reservdagarna. Förslaget
           följer Primus riktlinje för en person med eget kök: {primusText('sommar')} på sommaren, och {primusText('vinter')} när man

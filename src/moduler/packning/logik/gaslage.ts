@@ -90,6 +90,12 @@ export function gaslage(personer: number, dagar: number, vinter: boolean, gas: r
   return { text: patroner ? `${formateraPatroner(patroner)} räcker ${nar}` : 'Fler än åtta patroner', varning: false }
 }
 
+/** Gasen som fattas i packlistan. 0 när den räcker, när en patron saknar storlek eller när ett annat bränsle kan täcka resten. */
+export function gasAttLaggaTill(gas: readonly Gasrad[], annat: boolean, behovG: number): number {
+  const { dom, gram } = gasdom(gas, behovG)
+  return annat || dom === 'racker' || dom === 'okand' ? 0 : behovG - gram
+}
+
 /** Hur mycket mer gas än förslaget, när det är minst en patron på 230 g för mycket. Annars null. */
 export function onodigGas(gram: number, behovG: number): number | null {
   const over = gram - behovG

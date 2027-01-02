@@ -92,6 +92,15 @@ export function medGas(forslag: readonly Forslag[], personer: number, dagar: num
   return forslag.map((f) => (f.underkategori === 'bransle' ? { ...f, namn, hjalp, ...(vikt === null ? {} : { vikt_g: vikt }) } : f))
 }
 
+/** Patronerna som täcker så mycket gas, som en rad att lägga till. null när inget behövs eller det blir fler än åtta. */
+export function gasforslag(behovG: number): Forslag | null {
+  const patroner = patronforslag(behovG)
+  const gas = FORSLAG_GEMENSAMT.find((f) => f.underkategori === 'bransle')
+  if (!gas || !patroner || patroner.length === 0) return null
+  const vikt = patronvikt(patroner)
+  return { ...gas, namn: `Gas, ${formateraPatroner(patroner)}`, ...(vikt === null ? {} : { vikt_g: vikt }) }
+}
+
 /** Underkategorier som går att byta mot varandra utan att vara dubbletter: raden Underkläder gäller båda. */
 const BYTS_MOT: Record<string, string> = { trosor: 'underklader' }
 
@@ -351,8 +360,8 @@ export function packradFranVarden(v: SakVarden, turId: string, bars: Bars): NyPa
   return { tur_id: turId, produkt_id: null, ...v, ...barsKolumner(bars) }
 }
 
-/** Ett förslag på det gruppen behöver, som en gemensam rad som ingen bär ännu. */
-export function packradFranForslag(f: Forslag, turId: string): NyPackrad {
+/** Ett förslag på det gruppen behöver, som en gemensam rad som ingen bär ännu om inget annat sägs. */
+export function packradFranForslag(f: Forslag, turId: string, bars: Bars = { som: 'gemensam', id: null }): NyPackrad {
   return {
     tur_id: turId,
     namn: f.namn,
@@ -363,7 +372,7 @@ export function packradFranForslag(f: Forslag, turId: string): NyPackrad {
     vikt_g: f.vikt_g ?? null,
     typ: f.typ,
     notering: null,
-    ...barsKolumner({ som: 'gemensam', id: null }),
+    ...barsKolumner(bars),
   }
 }
 

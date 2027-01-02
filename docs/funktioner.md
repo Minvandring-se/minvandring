@@ -118,7 +118,7 @@ Turens översikt visar bara turens egna uppgifter. Det som inte är byggt i ture
 | Tips om mat med källor: energi, vatten och bränsle, packning, kcal per 100 g | Finns som artiklar (`/matplanering/tips/<namn>`) med lästid, viktiga siffror och delar som fälls ut. Bilderna är platshållare |
 | MinVandrings recept: 29 recept med ingredienser, steg hemma och på turen och källa, kostfilter, Lägg i turen och Spara som eget recept | Finns (`/matplanering/recept?recept=<id>`, i detaljvyn, och den gamla adressen leder dit), migreringen `receptkatalog` behöver köras. Bilderna är platshållare |
 | Gas till köket: patroner som räcker på sommaren och med snösmältning, enligt Primus veckosiffror | Finns, i raden under packlistan på fliken Packning och som förslaget Gas |
-| Räcker gasen: gasen i packlistan jämförs med förslaget. Storleken kommer från katalogen eller namnet, och saknas den säger appen det | Finns, i raden Gas till köket |
+| Räcker gasen: gasen i packlistan jämförs med förslaget. Storleken kommer från katalogen eller namnet, och saknas den säger appen det | Finns, i raden Gas till köket. Ett tryck lägger till gasen som fattas |
 | Dela recept med andra användare | Senare |
 | Proviantering i STF-stugor | Senare |
 

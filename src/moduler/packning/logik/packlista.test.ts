@@ -5,6 +5,7 @@ import { antalstext,
   tolkaPackordning,
   tyngstForst,
   visadRadvikt,
+  gasforslag,
   medGas,
   bandvikt,
   behovstext,
@@ -306,6 +307,18 @@ describe('frågan om dubbletter', () => {
   it('svarar med samma antal som frågan', () => {
     expect(dubblettSvar(forsta([rad({ underkategori: 'talt', antal: 2 })]))).toBe('Ja, båda behövs')
     expect(dubblettSvar(forsta([rad({ underkategori: 'talt', antal: 2 }), rad({ underkategori: 'talt' })]))).toBe('Ja, alla behövs')
+  })
+})
+
+describe('gasforslag', () => {
+  it('är patronerna med vikten, och raden bärs av mig när jag är ensam', () => {
+    const f = gasforslag(470)!
+    expect([f.namn, f.vikt_g, f.typ]).toEqual(['Gas, 450 g + 100 g', 843, 'forbrukas'])
+    expect(packradFranForslag(f, 't')).toMatchObject({ gemensam: true, bars_av: null })
+    expect(packradFranForslag(f, 't', { som: 'jag', id: 'anna' })).toMatchObject({ gemensam: false, alla: false, bars_av: 'anna' })
+  })
+  it('finns inte när inget fattas eller det blir för många patroner', () => {
+    expect([gasforslag(0), gasforslag(5000)]).toEqual([null, null])
   })
 })
 
