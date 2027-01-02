@@ -187,7 +187,8 @@ const zonplats = (zon: ZonNyckel): Bildplats => ({ val: { zon }, etikett: zonFor
 
 /** Platserna i varje bild, i den ordning tangentbordet går igenom dem. */
 export const BILDPLATSER: Record<Scen, readonly Bildplats[]> = {
-  klader: (['huvud', 'overkropp', 'hander', 'ben', 'fotter'] as const).map(zonplats),
+  // Hunden står bredvid vandraren, men bara när man har valt det.
+  klader: [...(['huvud', 'overkropp', 'hander', 'ben', 'fotter'] as const).map(zonplats), kategoriplats('hund', 'Hund')],
   utrustning: [
     zonplats('ryggsackar'),
     { val: { zon: 'packpasar' }, etikett: 'Packpåsar' },
@@ -216,5 +217,5 @@ export function markeradePlatser(val: { kategori: string; zon?: ZonNyckel }): Re
 /** Bilden där valet syns, eller null när inget är valt. */
 export function scenFor(val: { kategori: string; zon?: ZonNyckel }): Scen | null {
   if (!val.kategori) return null
-  return val.kategori === 'klader' || val.kategori === 'skor' ? 'klader' : 'utrustning'
+  return ['klader', 'skor', 'hund'].includes(val.kategori) ? 'klader' : 'utrustning'
 }

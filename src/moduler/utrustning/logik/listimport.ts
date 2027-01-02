@@ -77,6 +77,8 @@ const KATEGORIORD: Record<string, KategoriNyckel> = {
   toiletries: 'hygien',
   vinter: 'vinter',
   winter: 'vinter',
+  hund: 'hund',
+  dog: 'hund',
   övrigt: 'ovrigt',
   misc: 'ovrigt',
   miscellaneous: 'ovrigt',

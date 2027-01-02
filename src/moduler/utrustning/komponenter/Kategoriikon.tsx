@@ -17,6 +17,7 @@ const EGEN: Partial<Record<KategoriNyckel, IkonNamn>> = {
   vinter: 'sno',
   sova: 'sovsack',
   hygien: 'hygien',
+  hund: 'hund',
 }
 
 /** Ikonen för en kategori i förrådet och utrustningskatalogen, 28 px som i listor. Dekor, eftersom kategorins namn står bredvid. */

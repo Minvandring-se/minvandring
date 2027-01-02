@@ -40,11 +40,11 @@ function sak(delar: Partial<Forradssak>): Forradssak {
 describe('kategorier', () => {
   const under = KATEGORIER.flatMap((k) => k.under.map((u) => ({ ...u, kategori: k.nyckel })))
 
-  it('har fjorton huvudkategorier med unika nycklar, Vinter mellan medicin och hygien, och Övrigt sist', () => {
+  it('har femton huvudkategorier med unika nycklar, Vinter mellan medicin och hygien, och Övrigt sist', () => {
     const nycklar = KATEGORIER.map((k) => k.nyckel)
-    expect(nycklar).toHaveLength(14)
-    expect(new Set(nycklar).size).toBe(14)
-    expect(nycklar.slice(-4)).toEqual(['medicin', 'vinter', 'hygien', 'ovrigt'])
+    expect(nycklar).toHaveLength(15)
+    expect(new Set(nycklar).size).toBe(15)
+    expect(nycklar.slice(-5)).toEqual(['medicin', 'vinter', 'hygien', 'hund', 'ovrigt'])
   })
 
   it('snöskor ligger under Vinter, och broddar är kvar under Skor med samma nyckel', () => {
@@ -55,7 +55,7 @@ describe('kategorier', () => {
 
   it('har inga dubbletter bland underkategorierna, så varje underkategori hör till exakt en huvudkategori', () => {
     const nycklar = under.map((u) => u.nyckel)
-    expect(nycklar).toHaveLength(84)
+    expect(nycklar).toHaveLength(91)
     expect(new Set(nycklar).size).toBe(nycklar.length)
     for (const u of under) expect(kategoriForUnder(u.nyckel)?.nyckel, u.nyckel).toBe(u.kategori)
     expect(kategoriForUnder('finns-inte')).toBeNull()
@@ -115,9 +115,9 @@ describe('forvaldTyp', () => {
     expect(forvaldTyp('skor', 'lagerskor')).toBe('ryggsack')
   })
 
-  it('det som går åt under turen är bränsle, reningstabletter, skavsår, mediciner och solkräm', () => {
+  it('det som går åt under turen är bränsle, reningstabletter, skavsår, mediciner, solkräm och hundmat', () => {
     const under = KATEGORIER.flatMap((k) => k.under.map((u) => ({ nyckel: u.nyckel, typ: forvaldTyp(k.nyckel, u.nyckel) })))
-    expect(under.filter((u) => u.typ === 'forbrukas').map((u) => u.nyckel)).toEqual(['bransle', 'rening', 'skavsar', 'mediciner', 'sol_mygg'])
+    expect(under.filter((u) => u.typ === 'forbrukas').map((u) => u.nyckel)).toEqual(['bransle', 'rening', 'skavsar', 'mediciner', 'sol_mygg', 'hundmat'])
   })
 
   it('bara solglasögon och kängor har man på sig, övriga skor ligger i ryggsäcken', () => {
@@ -128,7 +128,7 @@ describe('forvaldTyp', () => {
 
   it('alla andra underkategorier ligger i ryggsäcken', () => {
     const under = KATEGORIER.flatMap((k) => k.under.map((u) => forvaldTyp(k.nyckel, u.nyckel)))
-    expect(under.filter((t) => t === 'ryggsack')).toHaveLength(84 - 7)
+    expect(under.filter((t) => t === 'ryggsack')).toHaveLength(91 - 8)
   })
 
   it('en underkategori från en annan huvudkategori påverkar inte typen', () => {

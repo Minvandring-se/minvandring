@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils'
 
 /**
  * En kategori i listan: en egen yta i bandets färg, med kategorins symbol, namnet och vikten överst. Hela rubriken är en
- * knapp som fäller ihop och öppnar kategorin. Hopfälld visar den antalet och hur många som är valda. Under står sakerna, grupperade efter sort (kläderna
+ * knapp som fäller ihop och öppnar kategorin. Hopfälld visar den antalet och hur många som är valda. Under står sakerna på vita ytor, grupperade efter sort (kläderna
  * efter plaggtyp, annat efter underkategori) med en mellanrubrik. Ordningen gäller inom varje sort. forst är en egen del före sakerna, som Anpassade kök i Kök. Med zon är det en zon ur bilden, till exempel Överkropp,
  * och sakerna grupperas efter zonens sorter. Med rubrikrad går den inte att fälla ihop, och sorterna står efter rubriken.
  */

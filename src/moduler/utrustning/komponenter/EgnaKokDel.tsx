@@ -2,7 +2,7 @@ import { Plus } from 'lucide-react'
 import { useId } from 'react'
 import { Forklaring } from '@/components/ui/forklaring'
 import { textlankStil } from '@/components/ui/knappStil'
-import { dampad, Listrad, underrubrik } from '@/moduler/utrustning/komponenter/Listrad'
+import { dampad, Listrad, radyta, underrubrik } from '@/moduler/utrustning/komponenter/Listrad'
 import type { Radhjalp } from '@/moduler/utrustning/komponenter/Sakrader'
 import { Viktsumma } from '@/moduler/utrustning/komponenter/Viktsumma'
 import { antalDelar, kokssaker, markeradeDelar, type Kok } from '@/moduler/utrustning/logik/egnaKok'
@@ -43,7 +43,7 @@ export function EgnaKokDel({
       {kok.length === 0 ? (
         <p className={dampad}>Du har inte byggt något kök än.</p>
       ) : (
-        <ul aria-labelledby={id} className="divide-y divide-border">
+        <ul aria-labelledby={id} className={radyta}>
           {kok.map((k) => {
             const delar = kokssaker(k, saker)
             return (
