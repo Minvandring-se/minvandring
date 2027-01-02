@@ -60,6 +60,37 @@ OMRADEN = {
     'abisko': {'ram': (17.5, 67.5, 19.5, 68.75)},
     'saltoluokta': {'ram': (18, 66.75, 19, 67.5)},
     'hemavan': {'ram': (14.5, 65.5, 16.5, 66.25)},
+    'arjeplog': {'ram': (15.5, 66, 18.5, 66.75)},
+    'rogen': {'ram': (11.5, 61.75, 13.5, 62.75)},
+    'salen': {'ram': (12, 61, 13.5, 61.75)},
+    'valadalen': {'ram': (13, 62.75, 13.5, 63.5)},
+    'borgafjall': {'ram': (14, 64.5, 16, 65.5)},
+    'arevattnet': {'ram': (14, 65.5, 14.5, 65.75)},
+    'gransleden': {'ram': (16, 68, 17.5, 68.25)},
+    'treriksroset': {'ram': (19.5, 68.5, 21, 69.25)},
+    'oviken': {'ram': (13.5, 62.75, 14.5, 63.5)},
+    'vemdalen': {'ram': (13.5, 62, 14.5, 62.75)},
+    'skacker': {'ram': (12, 63.5, 13.5, 64.25)},
+    'hotagen': {'ram': (13.5, 63.5, 15, 64.5)},
+    'frostviken': {'ram': (15, 64.25, 15.5, 64.5)},
+    'vilhelmina': {'ram': (16, 64.5, 17, 65.5)},
+    'sorsele': {'ram': (16.5, 65.5, 17, 66)},
+    'nasafjall': {'ram': (15, 66.25, 15.5, 66.75)},
+    'ultevis': {'ram': (19, 66.75, 19.5, 67.5)},
+    'kalix': {'ram': (19.5, 67.5, 20, 68)},
+    'tornetrask': {'ram': (19.5, 68, 20.5, 68.5)},
+    'transtrand': {'ram': (12, 60.75, 13.5, 61)},
+    'gaddede': {'ram': (13.5, 64.5, 14, 65)},
+    'grane': {'ram': (14, 65.75, 14.5, 66)},
+    'laxsjo': {'ram': (15, 63.75, 15.5, 64.25)},
+    'sulitelma': {'ram': (15.5, 66.75, 16, 67.25)},
+    'uddjaure': {'ram': (17, 65.75, 19, 66)},
+    'karats': {'ram': (18.5, 66, 19.5, 66.75)},
+    'kiruna': {'ram': (19.5, 67.25, 21, 67.5)},
+    'vittangi': {'ram': (20, 67.5, 21, 68)},
+    'soppero': {'ram': (20.5, 68, 21.5, 68.5)},
+    'karesuando': {'ram': (21, 68.5, 21.5, 69.25)},
+    'muddus': {'ram': (19.5, 66.5, 20.5, 67.25)},
 }
 # Somrarna som skriptet letar i, och månaderna när fjällen är barmark och gröna.
 AR, MANADER = range(2018, 2027), (7, 8)
@@ -153,7 +184,7 @@ def brickor(ram):
     m, (v, s, o, n) = mgrs.MGRS(), ram
     lng = list(np.linspace(v + 0.01, o - 0.01, 24))
     # Brickorna närmast öster om en zongräns finns inte alltid i arkivet. Då täcker grannen väster om gränsen dem.
-    lng += [g - 0.01 for g in range(math.ceil(v / 6) * 6, math.ceil(o), 6) if g <= o]
+    lng += [g - 0.01 for g in range(math.ceil((v - 0.7) / 6) * 6, math.ceil(o), 6) if g <= o]
     return sorted({m.toMGRS(float(b), float(a), MGRSPrecision=0) for a in lng for b in np.linspace(s + 0.01, n - 0.01, 24)})
 
 
@@ -225,6 +256,8 @@ def satellit(ram, w, h, om, grund):
             kvar &= ~vilka
             print(' ', p.split('/')[-2], f'{vilka.mean():.1%}', np.round(lika, 2))
     print('  saknas', f'{kvar.mean():.2%}')
+    if kvar.mean() > 0.005:
+        sys.exit('Satellitbilden täcker inte hela området, så inget sparas.')
     return ut
 
 

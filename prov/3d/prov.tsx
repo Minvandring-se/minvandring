@@ -1,14 +1,16 @@
 // Provsidan för Visa i 3D: Etapper med en påhittad tur, utan inloggning och databas. Den följer aldrig med i appen.
+// ?valj=Jämtlandstriangeln visar leden som i Ny tur, ?adress=?dag=3 börjar på en dag och ?avresa=2027-01-10 sätter datum.
 // ?led=Kungsleden&dagar=5 väljer led, och ?rita=[[17.1,67.2],[17.2,67.3]] visar en egen ritad dag i stället.
 import { StrictMode, useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, useLocation, useNavigate } from 'react-router'
 import '@fontsource-variable/familjen-grotesk/wght.css'
 import '@/index.css'
 import type { Etapp, Tur } from '@/lib/typer'
 import { useLedplan } from '@/moduler/turer/hookar/useLedplan'
 import { useTurlinjer } from '@/moduler/turer/hookar/useTurrutt'
 import { Etappvy } from '@/moduler/turer/komponenter/Etappvy'
+import { ValdLed } from '@/moduler/turer/komponenter/ValdLed'
 import { etappdagar, etappsumma } from '@/moduler/turer/logik/etapper'
 import { etapprader, foreslaNatter, helaLeden, plandagar, startstallen } from '@/moduler/turer/logik/ledplan'
 
@@ -39,7 +41,7 @@ function Prov() {
   }, [plan, led])
   const dagar = useMemo(() => etappdagar(etapper.length, etapper), [etapper])
   const { linjer } = useTurlinjer(dagar)
-  const tur = { id: 't', namn: 'Prov', dagar: dagar.length, avresa: null, hemkomst: null } as unknown as Tur
+  const tur = { id: 't', namn: 'Prov', dagar: dagar.length, avresa: fragan.get('avresa'), hemkomst: null } as unknown as Tur
   const spara = async (a: { rader: readonly Partial<Etapp>[]; dagar?: number; taBort?: readonly number[] }, text: string) => {
     const nya = new Map(etapper.map((e) => [e.dag, e]))
     for (const r of a.rader) nya.set(r.dag!, { ...nya.get(r.dag!), ...r, id: String(r.dag), tur_id: 't' } as Etapp)
@@ -90,10 +92,19 @@ function Prov() {
   )
 }
 
+/** Adressen i appen, för proven, och webbläsarens bakåtknapp. */
+// eslint-disable-next-line react/only-export-components
+function Adress() {
+  const { search } = useLocation()
+  const navigate = useNavigate()
+  return <button hidden data-adress={search} data-bakat onClick={() => navigate(-1)} />
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <MemoryRouter>
-      <Prov />
+    <MemoryRouter initialEntries={[`/${fragan.get('adress') ?? ''}`]}>
+      <Adress />
+      {fragan.has('valj') ? <ValdLed led={fragan.get('valj')!} /> : <Prov />}
     </MemoryRouter>
   </StrictMode>,
 )

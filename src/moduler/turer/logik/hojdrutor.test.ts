@@ -1,21 +1,27 @@
 import { describe, expect, it } from 'vitest'
-import { HOJDZOOM, hojdrutorFor, hojdUrFarg, profilForLinje } from '@/moduler/turer/logik/hojdrutor'
+import { HOJDZOOM, hojderUrFarger, hojderUrRuta, hojdrutorFor, profilForLinje } from '@/moduler/turer/logik/hojdrutor'
 import type { Punkt } from '@/moduler/turer/logik/karta'
 
 /** En ruta där höjden bara beror på bildpunktens x: 4 meter högre för varje steg åt öster. */
 function sluttning(): number[] {
-  const ut: number[] = []
-  for (let i = 0; i < 256 * 256; i++) {
-    const h = 32768 + 400 + (i % 256) * 4
-    ut.push(Math.floor(h / 256), h % 256, 0, 255)
-  }
-  return ut
+  return Array.from({ length: 256 * 256 }, (_, i) => 400 + (i % 256) * 4)
 }
 
 describe('höjder utanför lederna', () => {
   it('läser höjden ur färgen', () => {
-    expect(hojdUrFarg(128, 0, 0)).toBe(0)
-    expect(hojdUrFarg(131, 232, 128)).toBe(1000.5)
+    // Den sista är under havets yta.
+    expect([...hojderUrFarger([128, 0, 0, 255, 131, 232, 128, 255, 127, 0, 0, 255])]).toEqual([0, 1000.5, 0])
+  })
+
+  it('läser höjden ur våra egna rutor', () => {
+    // Skillnaden mot grannen, där 2 är ett upp: första punkten är 500 och varje kolumn åt öster 1 meter högre.
+    const bytes = new Uint8Array(256 * 256 * 2)
+    bytes[0] = 1000 & 255
+    bytes[256 * 256] = 1000 >> 8
+    for (let x = 1; x < 256; x++) bytes[x] = 2
+    const h = hojderUrRuta(bytes)
+    expect([h[0], h[1], h[255], h[256 * 200 + 3]]).toEqual([500, 501, 755, 503])
+    expect(() => hojderUrRuta(new Uint8Array(10))).toThrow()
   })
 
   it('följer en sluttning upp och ner', () => {

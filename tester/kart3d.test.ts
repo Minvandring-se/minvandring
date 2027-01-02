@@ -41,7 +41,7 @@ describe('kartrutorna i public/3d', () => {
   it('har älvar och bäckar som går att läsa, och Rapaälven är stor', () => {
     const drag = readdirSync('public/3d/vatten').flatMap((fil) => tolkaVattendrag(JSON.parse(readFileSync(`public/3d/vatten/${fil}`, 'utf8'))))
     expect(drag.length).toBeGreaterThan(10_000)
-    expect(drag.find((d) => /^Ráhpaädno|^Rapa/.test(d.namn))?.storlek).toBe(3)
+    expect(drag.find((d) => /^Ráhpaädno|^Rapaälven/.test(d.namn))?.storlek).toBe(3)
   })
 
   it('har namn som går att läsa', () => {

@@ -16,6 +16,7 @@ export function SokFalt({
   placeholder,
   hjalp,
   autofokus = false,
+  traffar,
   className,
 }: {
   etikett: string
@@ -29,6 +30,8 @@ export function SokFalt({
   hjalp?: ReactNode
   /** Fältet får fokus när det visas, också i en dialog (data-autofokus). */
   autofokus?: boolean
+  /** Listan med träffar under fältet och den som är markerad med pilarna (id), så att skärmläsare följer med. */
+  traffar?: { lista: string; markerad?: string }
   className?: string
 }) {
   const id = useId()
@@ -59,6 +62,8 @@ export function SokFalt({
           placeholder={placeholder}
           value={varde}
           data-autofokus={autofokus || undefined}
+          aria-controls={traffar?.lista}
+          aria-activedescendant={traffar?.markerad}
           aria-describedby={hjalp ? `${id}-hjalp` : undefined}
           onChange={(e) => onAndra(e.target.value)}
           onKeyDown={tangent}

@@ -10,12 +10,15 @@ class Terranglager extends L.GridLayer {
   private rutor: ReadonlySet<string>
   private farger: Uint8Array
   private el: Element
+  private avbrott = new WeakMap<HTMLElement, () => void>()
 
   constructor(rutor: ReadonlySet<string>, el: Element) {
-    super({ tileSize: 256, minZoom: 0, maxNativeZoom: FINAST, minNativeZoom: LAGST, maxZoom: 18, keepBuffer: 3 })
+    super({ tileSize: 256, minZoom: 0, maxNativeZoom: FINAST, minNativeZoom: LAGST, maxZoom: 18, keepBuffer: 3, updateWhenZooming: false })
     this.rutor = rutor
     this.el = el
     this.farger = palett(el)
+    // Rutor som har glidit ur bild innan de hann räknas hoppas över.
+    this.on('tileunload', (e: L.TileEvent) => this.avbrott.get(e.tile)?.())
   }
 
   farga() {
@@ -24,7 +27,8 @@ class Terranglager extends L.GridLayer {
   }
 
   createTile(plats: L.Coords, klar: L.DoneCallback): HTMLElement {
-    const { duk, klar: ritad } = ritaTerrangruta(this.rutor, this.farger, plats.z, plats.x, plats.y)
+    const { duk, klar: ritad, avbryt } = ritaTerrangruta(this.rutor, this.farger, plats.z, plats.x, plats.y)
+    this.avbrott.set(duk, avbryt)
     // Leaflet räknar med att svaret kommer efter att rutan har skapats.
     ritad.then(
       () => klar(undefined, duk),

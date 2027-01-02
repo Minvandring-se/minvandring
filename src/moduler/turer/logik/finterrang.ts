@@ -1,11 +1,10 @@
 // Terrängkartan när man har zoomat in längre än rutorna i public/terrang räcker. Den räknas då ut ur höjdrutorna, på samma
 // sätt som gra i scripts/terrang/terrang.py, med tätare höjdkurvor ju närmare man kommer. Rena funktioner utan nät och canvas.
-import { HOJDZOOM, hojdUrFarg } from '@/moduler/turer/logik/hojdrutor'
+import { HOJDZOOM, RUTA_PX as KALLA_PX } from '@/moduler/turer/logik/hojdrutor'
 
 /** Härifrån räknas rutorna ut. Närmare än FINAST förstoras de. */
 export const FIN_FRAN = 12
 export const FINAST = 14
-const KALLA_PX = 256
 
 /** Bildpunkterna i höjdrutorna som en kartruta behöver: från och med x och y, så många åt varje håll. */
 function omradet(z: number, x: number, y: number) {
@@ -54,21 +53,22 @@ function kurvor(z: number): { ekv: number; bredd: number; styrka: number }[] {
 }
 
 /**
- * En kartruta i gråskala (land 100 till 255), storlek × storlek bildpunkter, eller null när någon höjdruta saknas.
- * rutor är höjdrutornas bildpunkter (rött, grönt, blått, alfa).
+ * En kartruta i gråskala (land 100 till 255), storlek × storlek bildpunkter, eller null när höjdrutan den ligger i saknas.
+ * rutor är höjderna i meter. Saknas en granne räknas kanten som platt utåt, så att rutan ändå blir skarp.
  */
 export function finTerrang(z: number, x: number, y: number, storlek: number, rutor: ReadonlyMap<string, ArrayLike<number>>): Uint8ClampedArray | null {
   const o = omradet(z, x, y)
   const n = o.antal
   const hojd = new Float32Array(n * n)
+  const [hx, hy] = [x, y].map((v) => v >> (z - HOJDZOOM))
+  const egen = rutor.get(`${hx}/${hy}`)
+  if (!egen) return null
   for (let j = 0; j < n; j++) {
     const ky = o.y + j
     for (let i = 0; i < n; i++) {
       const kx = o.x + i
       const d = rutor.get(`${Math.floor(kx / KALLA_PX)}/${Math.floor(ky / KALLA_PX)}`)
-      if (!d) return null
-      const p = ((ky % KALLA_PX) * KALLA_PX + (kx % KALLA_PX)) * 4
-      hojd[j * n + i] = Math.max(0, hojdUrFarg(d[p], d[p + 1], d[p + 2]))
+      hojd[j * n + i] = d ? d[(ky % KALLA_PX) * KALLA_PX + (kx % KALLA_PX)] : egen[mellan(ky - hy * KALLA_PX, 0, KALLA_PX - 1) * KALLA_PX + mellan(kx - hx * KALLA_PX, 0, KALLA_PX - 1)]
     }
   }
 

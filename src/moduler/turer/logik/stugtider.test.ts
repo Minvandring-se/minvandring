@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Etappdag } from '@/moduler/turer/logik/etapper'
-import { stangdaNatter, stangdStuga, STUGTIDER } from '@/moduler/turer/logik/stugtider'
+import { harStugtid, stangdaNatter, stangdStuga, STUGTIDER } from '@/moduler/turer/logik/stugtider'
 import type { Etapp } from '@/lib/typer'
 
 const natt = (n: string, v: Partial<Etapp> = {}): Etappdag => ({
@@ -13,6 +13,7 @@ describe('stängda stugor', () => {
   it('säger till när Sylarna inte har öppnat, och när den gör det', () => {
     expect(stangdStuga('2027-07-05', natt('Sylarnas Fjällstation'))).toMatchObject({ stuga: 'Sylarna', oppnar: '2027-07-15' })
     expect(stangdStuga('2027-07-14', natt('Sylarnas Fjällstation'))).toBeNull()
+    expect([harStugtid('2027-07-14', natt('Sylarna')), harStugtid('2031-07-14', natt('Sylarna')), harStugtid('2027-07-14', natt('Okänd'))]).toEqual([true, false, false])
     expect(stangdStuga('2027-10-05', natt('STF Sylarna'))).toMatchObject({ oppnar: null })
     expect(stangdaNatter('2027-07-05', [natt('Sylarna')])).toEqual([2])
   })

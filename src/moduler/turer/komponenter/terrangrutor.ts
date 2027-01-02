@@ -1,11 +1,9 @@
-import { hamtaHojdruta } from '@/moduler/turer/hookar/hamtaHojdrutor'
-import { FIN_FRAN, finrutor, finTerrang } from '@/moduler/turer/logik/finterrang'
+import { raknaIBakgrunden } from '@/moduler/turer/hookar/terrangko'
+import { RUTA_PX } from '@/moduler/turer/hookar/raknaTerrang'
 import { terrangpalett, terrangruta, type Rgb } from '@/moduler/turer/logik/etappvy'
 
 export const LAGST = 4
 export const HOGST = 10
-/** En ruta i public/terrang, i bildpunkter. */
-export const RUTA_PX = 512
 
 let index: Promise<ReadonlySet<string>> | null = null
 
@@ -47,59 +45,25 @@ export function palett(el: Element): Uint8Array {
   })
 }
 
-/** Rutan i gråskala ur public/terrang, eller en förstorad förälder. */
-function hamtaGra(nyckel: string, g: CanvasRenderingContext2D, delar: number, dx: number, dy: number): Promise<ImageData> {
-  return new Promise((klar, fel) => {
-    const bild = new Image()
-    bild.onload = () => {
-      const del = RUTA_PX / delar
-      g.drawImage(bild, dx * del, dy * del, del, del, 0, 0, RUTA_PX, RUTA_PX)
-      klar(g.getImageData(0, 0, RUTA_PX, RUTA_PX))
-    }
-    bild.onerror = () => fel(new Error('Rutan gick inte att hämta'))
-    bild.src = `/terrang/${nyckel}.webp`
-  })
-}
-
 /**
  * En färgad ruta, 512 px. Finns rutan inte förstoras en förälder, och utan den är den vatten. klar säger när den är ritad.
- * Från FIN_FRAN ritas den sedan om skarpare ur höjdrutorna. Går de inte att hämta står den förstorade kvar.
+ * Från FIN_FRAN ritas den skarpare ur höjdrutorna. Går de inte att hämta visas den förstorade. Räknas i bakgrunden, så
+ * att kartan inte hackar. avbryt säger att rutan inte behövs längre.
  */
-export function ritaTerrangruta(rutor: ReadonlySet<string>, farger: Uint8Array, z: number, x: number, y: number): { duk: HTMLCanvasElement; klar: Promise<void> } {
+export function ritaTerrangruta(rutor: ReadonlySet<string>, farger: Uint8Array, z: number, x: number, y: number): { duk: HTMLCanvasElement; klar: Promise<void>; avbryt: () => void } {
   const duk = document.createElement('canvas')
   duk.width = duk.height = RUTA_PX
-  const g = duk.getContext('2d', { willReadFrequently: true })
-  if (!g) return { duk, klar: Promise.resolve() }
-  g.fillStyle = `rgb(${farger[0]} ${farger[1]} ${farger[2]})`
-  g.fillRect(0, 0, RUTA_PX, RUTA_PX)
+  const g = duk.getContext('2d')
   const ruta = terrangruta(rutor, z, x, y, LAGST)
-  if (!ruta) return { duk, klar: Promise.resolve() }
-
-  const farga = (bild: ImageData, ton: (i: number) => number) => {
-    const d = bild.data
-    for (let i = 0; i < d.length; i += 4) {
-      const v = ton(i / 4) * 3
-      d[i] = farger[v]
-      d[i + 1] = farger[v + 1]
-      d[i + 2] = farger[v + 2]
+  if (!g || !ruta) {
+    if (g) {
+      g.fillStyle = `rgb(${farger[0]} ${farger[1]} ${farger[2]})`
+      g.fillRect(0, 0, RUTA_PX, RUTA_PX)
     }
-    g.putImageData(bild, 0, 0)
+    return { duk, klar: Promise.resolve(), avbryt: () => {} }
   }
-  const klar = hamtaGra(ruta.nyckel, g, ruta.delar, ruta.dx, ruta.dy).then((bild) => {
-    const gra = Uint8ClampedArray.from({ length: RUTA_PX * RUTA_PX }, (_, i) => bild.data[i * 4])
-    farga(bild, (i) => gra[i])
-    if (z < FIN_FRAN) return
-    const behovs = finrutor(z, x, y)
-    void Promise.all(behovs.map(hamtaHojdruta)).then(
-      (data) => {
-        // Har man redan zoomat vidare behövs rutan inte.
-        if (!duk.isConnected) return
-        const fin = finTerrang(z, x, y, RUTA_PX, new Map(behovs.map((r, i) => [r, data[i]])))
-        // Sjöarna står bara i den förstorade rutan, där vatten är 0 och land minst 100.
-        if (fin) farga(bild, (i) => Math.round(fin[i] * Math.min(1, Math.max(0, (gra[i] - 40) / 30))))
-      },
-      () => {},
-    )
-  })
-  return { duk, klar }
+  const { bild, avbryt } = raknaIBakgrunden({ z, x, y, ruta, farger })
+  return { duk, klar: bild.then((b) => {
+      if (b) g.putImageData(b, 0, 0)
+    }), avbryt }
 }

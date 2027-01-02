@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { IkonKnapp } from '@/components/ui/ikonKnapp'
 import { visaKartnamn } from '@/moduler/turer/komponenter/kartnamn'
 import { visaTerrang } from '@/moduler/turer/komponenter/terranglager'
-import { bredvid, dagmarken, namnsidor, perioder } from '@/moduler/turer/logik/etappvy'
+import { bredvid, dagmarken, SAMMA_STALLE_KM, mercator, namnsidor, perioder } from '@/moduler/turer/logik/etappvy'
 import { avstandKm, forvaldKalla, kartkallor, omrade, type Dagslinje, type Punkt } from '@/moduler/turer/logik/karta'
 import { ikonDom } from '@/components/ikoner/ikonDom'
 import { LAGERIKONER } from '@/moduler/turer/komponenter/lagerikoner'
@@ -44,6 +44,30 @@ function zoomkurva(x: number): number {
     else b = s
   }
   return 3 * a * a * (1 - a) + a ** 3
+}
+
+/** Linjernas punkter i web mercator, två tal per punkt. De räknas en gång, så att kartan kan ritas om i varje bild. */
+const raknade = new WeakMap<readonly Punkt[], Float64Array>()
+function merc(linje: readonly Punkt[]): Float64Array {
+  const finns = raknade.get(linje)
+  if (finns) return finns
+  const ny = new Float64Array(linje.length * 2)
+  linje.forEach((p, i) => {
+    const { x, y } = mercator(p)
+    ny[i * 2] = x
+    ny[i * 2 + 1] = y
+  })
+  raknade.set(linje, ny)
+  return ny
+}
+
+/** Leaflet ger markörerna fokus men inget tryck från tangentbordet. */
+function medTangenter(el: HTMLElement, m: L.Marker) {
+  el.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return
+    e.preventDefault()
+    m.fire('click')
+  })
 }
 
 const arLugn = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -87,6 +111,7 @@ export function Etappkartvy({
   liten = false,
   andar = null,
   avLeden = false,
+  on3D = null,
   className,
 }: {
   linjer: readonly Dagslinje[]
@@ -109,6 +134,8 @@ export function Etappkartvy({
   andar?: readonly { punkt: Punkt; text: string | null }[] | null
   /** Linjerna är ledens etapper och inte en turs dagar, så texterna säger leden och etapp. Ritas utan rörelse. */
   avLeden?: boolean
+  /** Öppnar kartan i 3D, när den finns här. */
+  on3D?: (() => void) | null
   className?: string
 }) {
   const behallare = useRef<HTMLDivElement>(null)
@@ -127,13 +154,16 @@ export function Etappkartvy({
   const [fel, setFel] = useState(false)
   const [kalla] = useState(() => forvaldKalla(kartkallor(import.meta.env.VITE_THUNDERFOREST_KEY), linjer.map((l) => l.linje)))
 
-  /** Var en punkt syns i rutan, också mitt i en zoom. */
-  function plats(k: L.Map, p: Punkt): L.Point {
-    const nu = k.latLngToContainerPoint(latlng(p))
+  /** Var web mercator ligger i rutan, också mitt i en zoom: en punkt syns i x * skala + vanster och y * skala + topp. */
+  function laget(k: L.Map): { skala: number; vanster: number; topp: number } {
+    const varld = (zoom: number) => 256 * 2 ** zoom
+    const hornet = k.getPixelOrigin().add(k.containerPointToLayerPoint([0, 0]))
+    const nu = { skala: varld(k.getZoom()), vanster: -hornet.x, topp: -hornet.y }
     const z = zoomar.current
     if (!z) return nu
-    const sen = k.project(latlng(p), z.zoom).subtract(k.project(z.mitt, z.zoom)).add(k.getSize().divideBy(2))
-    return nu.add(sen.subtract(nu).multiplyBy(z.t))
+    const sen = k.getSize().divideBy(2).subtract(k.project(z.mitt, z.zoom))
+    const mot = (a: number, b: number) => a + (b - a) * z.t
+    return { skala: mot(nu.skala, varld(z.zoom)), vanster: mot(nu.vanster, sen.x), topp: mot(nu.topp, sen.y) }
   }
 
   function rita() {
@@ -158,23 +188,30 @@ export function Etappkartvy({
     const [led, kant, dagfarg, bla, nastafarg] = ['--color-etapp-led', '--color-etapp-kant', '--color-hjortron', '--color-etapp-prick', '--color-primary'].map((n) => stil.getPropertyValue(n))
     const { linjer, vald, prick, forhand, ritat, dag } = bild.current
     const antal = linjer.reduce((s, l) => s + l.linje.length, 0)
+    const { skala, vanster, topp } = laget(k)
+    const plats = (p: Punkt) => {
+      const m = mercator(p)
+      return { x: m.x * skala + vanster, y: m.y * skala + topp }
+    }
     const drag = (linje: readonly Punkt[], andel: number, bredd: number, farg: string, styrka = 1, streck: number[] = []) => {
       const slut = andel * (linje.length - 1)
       if (slut <= 0) return
       g.beginPath()
-      let forra: L.Point | null = null
-      for (let i = 0; i <= Math.floor(slut); i++) {
-        const p = plats(k, linje[i])
+      const m = merc(linje)
+      const hela = Math.floor(slut)
+      let [fx, fy] = [0, 0]
+      for (let i = 0; i <= hela; i++) {
+        const [x, y] = [m[i * 2] * skala + vanster, m[i * 2 + 1] * skala + topp]
+        if (i === 0) g.moveTo(x, y)
         // Punkter som ligger tätare än en pixel syns inte, och en lång led har tusentals.
-        if (forra && i < Math.floor(slut) && Math.abs(p.x - forra.x) + Math.abs(p.y - forra.y) < 1.2) continue
-        if (forra) g.lineTo(p.x, p.y)
-        else g.moveTo(p.x, p.y)
-        forra = p
+        else if (i < hela && Math.abs(x - fx) + Math.abs(y - fy) < 1.2) continue
+        else g.lineTo(x, y)
+        fx = x
+        fy = y
       }
-      const i = Math.floor(slut)
-      if (slut > i) {
-        const [p, q] = [plats(k, linje[i]), plats(k, linje[i + 1])]
-        g.lineTo(p.x + (q.x - p.x) * (slut - i), p.y + (q.y - p.y) * (slut - i))
+      if (slut > hela) {
+        const [p, q] = [plats(linje[hela]), plats(linje[hela + 1])]
+        g.lineTo(p.x + (q.x - p.x) * (slut - hela), p.y + (q.y - p.y) * (slut - hela))
       }
       g.setLineDash(streck)
       g.lineWidth = bredd
@@ -188,7 +225,7 @@ export function Etappkartvy({
     const dragBredvid = (linje: readonly Punkt[], sida: readonly number[], andel: number, lager: readonly (readonly [bredd: number, farg: string])[]) => {
       const punkter: { x: number; y: number; s: number }[] = []
       for (let i = 0; i <= Math.floor(andel * (linje.length - 1)); i++) {
-        const p = plats(k, linje[i])
+        const p = plats(linje[i])
         const forra = punkter.at(-1)
         // Glesare punkter ger en jämn linje i stället för en som hackar i varje krök.
         if (forra && i < linje.length - 1 && Math.hypot(p.x - forra.x, p.y - forra.y) < 5) continue
@@ -233,7 +270,7 @@ export function Etappkartvy({
       drag(valdLinje.linje, dag, 8, dagfarg)
     }
     if (prick) {
-      const p = plats(k, prick)
+      const p = plats(prick)
       for (const [r, f] of [
         [12, kant],
         [9, bla],
@@ -281,7 +318,7 @@ export function Etappkartvy({
         // Slutar en dag vid en stuga man kan byta till står namnet bara en gång.
         ...alla.map(({ punkt }, i) => ({ ...xy(px(punkt)), bredd: i < markor.current.length && stugor.current.some((s) => avstandKm(s.punkt, punkt) < 1) ? 0 : (namnen[i]?.offsetWidth ?? 0) })),
         // Knapparna uppe till höger är också upptagna.
-        ...(liten ? [25, 60] : [25, 60, 95, 130]).map((y) => ({ x: b - 34, y, bredd: 0 })),
+        ...(liten ? [25, 60] : on3D ? [25, 60, 95, 130, 180] : [25, 60, 95, 130]).map((y) => ({ x: b - 34, y, bredd: 0 })),
       ],
       bild.current.linjer.flatMap((l) => l.linje.map(px)),
       b,
@@ -428,7 +465,8 @@ export function Etappkartvy({
     )
     syns.observe(el)
 
-    k.on('move zoom viewreset resize', () => ritaOm())
+    // Leaflet skickar move också för varje steg i en zoom.
+    k.on('move viewreset resize', () => ritaOm())
     k.on('moveend', () => placeraOm())
     k.on('zoomanim', (e: L.ZoomAnimEvent) => {
       const z = { mitt: e.center, zoom: e.zoom, t: 0 }
@@ -460,11 +498,17 @@ export function Etappkartvy({
       if (arLeden()) return null
       let bast: number | null = null
       let kort = TRAFF_PX
-      for (const l of bild.current.linjer)
-        for (const punkt of l.linje) {
-          const d = k.latLngToContainerPoint(latlng(punkt)).distanceTo(p)
-          if (d < kort) [kort, bast] = [d, l.dag.dag]
+      const { skala, vanster, topp } = laget(k)
+      for (const l of bild.current.linjer) {
+        const m = merc(l.linje)
+        for (let i = 0; i < m.length; i += 2) {
+          const d = Math.hypot(m[i] * skala + vanster - p.x, m[i + 1] * skala + topp - p.y)
+          if (d < kort) {
+            kort = d
+            bast = l.dag.dag
+          }
         }
+      }
       return bast
     }
     k.on('click', (e: L.LeafletMouseEvent) => {
@@ -568,7 +612,37 @@ export function Etappkartvy({
     bild.current.linjer = linjer
     const lista = andar ? andar.map((a) => ({ dag: 0, dagar: [0], ...a })) : dagmarken(linjer, start, namn)
     const grupp = L.layerGroup().addTo(k)
+    const ord = avLeden ? 'etapp' : 'dag'
+    // Börjar och slutar turen på samma ställe ligger starten under siffran, och då frågar siffran vad man menar.
+    const malet = andar || liten ? undefined : lista.find((m) => m.dag > 0 && avstandKm(m.punkt, lista[0].punkt) < SAMMA_STALLE_KM)
+    const [forsta, sista] = [linjer[0].dag.dag, linjer[linjer.length - 1].dag.dag]
+    /** Valen där turen börjar och slutar: "Start · dag 1" och "Mål · dag 4", och dagar som slutar här på vägen. */
+    const fraga = (dagar: readonly number[]) => {
+      const ruta = document.createElement('div')
+      ruta.setAttribute('role', 'group')
+      ruta.setAttribute('aria-label', avLeden ? 'Leden börjar och slutar här' : 'Turen börjar och slutar här')
+      const val = [{ dag: forsta, text: `Start · ${ord} ${forsta}` }, ...dagar.filter((d) => d !== forsta).map((d) => ({ dag: d, text: d === sista ? `Mål · ${ord} ${d}` : `${avLeden ? 'Etapp' : 'Dag'} ${d} slutar här` }))]
+      for (const v of val) {
+        const knapp = document.createElement('button')
+        knapp.type = 'button'
+        knapp.textContent = v.text
+        knapp.addEventListener('click', () => {
+          k.closePopup()
+          valj(v.dag)
+        })
+        ruta.append(knapp)
+      }
+      // Esc stänger bara valen, och fokus går tillbaka till siffran.
+      ruta.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return
+        e.stopPropagation()
+        k.closePopup()
+        markor.current.find((m) => m.dagar === dagar)?.el.focus()
+      })
+      return ruta
+    }
     markor.current = lista.map(({ dag, dagar, punkt, text }) => {
+      const delar = malet !== undefined && dagar === malet.dagar && dagar.some((d) => d !== forsta)
       const siffra = document.createElement('i')
       if (dag > 0) siffra.textContent = perioder(dagar)
       const innehall = document.createElement('div')
@@ -580,19 +654,33 @@ export function Etappkartvy({
       }
       const m = L.marker(latlng(punkt), {
         icon: L.divIcon({ className: cn('etappmarke', dag === 0 && 'start', dagar.length > 1 && 'flera'), html: innehall, iconSize: [44, 44] }),
-        keyboard: !andar,
-        interactive: !andar,
+        keyboard: !andar && !(malet && dag === 0),
+        interactive: !andar && !(malet && dag === 0),
         riseOnHover: true,
         zIndexOffset: dag === 0 ? -500 : dag * 10,
       })
         .on('click', () => {
+          if (delar) {
+            const ruta = L.popup({ className: 'etappval', closeButton: false, autoPan: false }).setLatLng(latlng(punkt)).setContent(fraga(dagar))
+            k.openPopup(ruta)
+            // Ovanför siffran, eller under den när den ligger högt upp, och aldrig utanför kartan eller på knapparna.
+            const el = ruta.getElement()!
+            const [{ x, y }, bredd, hojd] = [k.latLngToContainerPoint(latlng(punkt)), el.offsetWidth, el.offsetHeight]
+            const mitt = Math.min(Math.max(x, 12 + bredd / 2), k.getSize().x - 64 - bredd / 2)
+            ruta.options.offset = [mitt - x, y - hojd > 24 ? -4 : hojd + 36]
+            ruta.update()
+            el.querySelector('button')?.focus({ preventScroll: true })
+            return
+          }
           // Ett tryck till visar nästa dag på samma ställe.
           const nu = bild.current.vald === null ? -1 : dagar.indexOf(bild.current.vald)
           valj(dag === 0 ? linjer[0].dag.dag : dagar[(nu + 1) % dagar.length])
         })
         .addTo(grupp)
       const el = m.getElement()!
-      if (!andar) el.setAttribute('aria-label', dag === 0 ? `Start${text ? ` i ${text}` : ''}. Visa ${avLeden ? 'etapp' : 'dag'} ${linjer[0].dag.dag}` : `Visa ${avLeden ? 'etapp' : 'dag'} ${perioder(dagar)}${text ? `, till ${text}` : ''}`)
+      medTangenter(el, m)
+      if (delar) el.setAttribute('aria-haspopup', 'true')
+      if (!andar) el.setAttribute('aria-label', delar ? `${avLeden ? 'Leden' : 'Turen'} börjar och slutar här${text ? `, i ${text}` : ''}. Välj ${ord} ${forsta} eller ${sista}` : dag === 0 ? `Start${text ? ` i ${text}` : ''}. Visa ${avLeden ? 'etapp' : 'dag'} ${linjer[0].dag.dag}` : `Visa ${avLeden ? 'etapp' : 'dag'} ${perioder(dagar)}${text ? `, till ${text}` : ''}`)
       return { dag, dagar, el, punkt }
     })
     placeraOm()
@@ -601,7 +689,7 @@ export function Etappkartvy({
       grupp.remove()
       markor.current = []
     }
-  }, [linjer, namn, start, andar, avLeden])
+  }, [linjer, namn, start, andar, avLeden, liten])
 
   // Stugorna man kan byta till.
   useEffect(() => {
@@ -619,6 +707,7 @@ export function Etappkartvy({
         .on('click', () => valjStuga(id))
         .addTo(grupp)
       const el = m.getElement()!
+      medTangenter(el, m)
       el.setAttribute('aria-label', `Visa vägen till ${ort}`)
       return { id, el, punkt }
     })
@@ -693,6 +782,11 @@ export function Etappkartvy({
           >
             <Layers className="size-5" aria-hidden />
           </IkonKnapp>
+      )}
+      {on3D && (
+        <IkonKnapp yta="paBild" etikett="Visa i 3D" title="Visa i 3D" className={cn('absolute right-2.5 z-[1000] rounded-knapp font-bold', liten ? 'top-[6.75rem]' : 'top-[10rem]')} onClick={on3D}>
+          <span aria-hidden>3D</span>
+        </IkonKnapp>
       )}
       {fel && (
         <p role="status" className="absolute inset-x-3 bottom-12 z-[1000] rounded-knapp bg-card p-3 text-sm font-semibold text-accent-strong shadow-soft">
