@@ -69,10 +69,10 @@ Kör `npm run hitta` också efter `npm run kartlager`, annars stämmer inte län
 
 ## Vägar, parkeringar, hållplatser och båtar
 
-Kartan visar hur man tar sig till leden. Filerna ligger i `public/osm/anslutning`, en `<ruta>.json` med de större vägarna, båtlinjerna och platserna, och en `<ruta>-sma.json` med de små vägarna, som bara hämtas från zoom 11,5. Källan är OpenStreetMap via Overture Maps (ODbL). Gör om dem efter `npm run kartlager` och `npm run slingor` (ungefär en minut, och första gången några minuter för nedladdningen, 700 MB):
+Kartan visar hur man tar sig till leden. Filerna ligger i `public/osm/anslutning`, en `<ruta>.json` med de större vägarna, båtlinjerna och platserna, och en `<ruta>-sma.json` med de små vägarna, som bara hämtas från zoom 11,5. Källan är OpenStreetMap via Overture Maps (ODbL). Parkeringar vid naturreservat och nationalparker som saknas där läggs till ur Naturvårdsverkets öppna data (Anordningar, CC0), 341 stycken i januari 2027. Gör om dem efter `npm run kartlager` och `npm run slingor` (ungefär en minut, och första gången några minuter för nedladdningen, 700 MB):
 
 ```
-pip install pyarrow shapely numpy
+pip install pyarrow shapely numpy pyproj
 python scripts/osm/anslutning.py <mapp>
 ```
 
@@ -219,6 +219,7 @@ Knappen Visa i 3D på Etapper visar turen på en karta i 3D (`komponenter/Visa3D
 - Stannar turen inte vid stugan visas högst tre sätt att gå dit (`stugforslag` i `logik/stugaitur.ts`): var man lämnar turen, stugorna på vägen och var man är tillbaka. Vägen räknas i nätet av leder, högst 35 km per dag. Turen kan också börja eller sluta på ett annat ställe som båten går till (`ANDRA_ANDAR`), så att man kan gå via Kutjaure till Vaisaluokta i stället för till Änonjálmme. Alla förslag ritas samtidigt, med var sitt nummer och sin färg (`--color-forslag-a` till `-c`), och bredvid varandra där de går samma väg. Man väljer ett i listan eller på kartan och ser då längd, höjdmeter, höjdkurva och varje dag. Förslaget läggs in med en knapp av den som får ändra turen, och det går att ångra. Dagar man har ritat själv och vilodagar ersätts aldrig. Finns ingen led dit får man rita egen väg på den vanliga kartan.
 - Broar, vadställen, båtar, vindskydd, tältplatser, vatten, eldplatser, rastplatser och utsiktsplatser nära turen visas för dagen man har valt (`passerar3D`), med en ikon på håll och namnet när man har zoomat in. Broarna och båtarna ligger i `namn.json` och kommer från Overture Maps (OpenStreetMap), och resten från `public/osm/rutor`. Alla broar och vadställen finns inte i OpenStreetMap, så texten säger vad kartan visar. Ett vadställe som i själva verket är en bro tas bort i `BRO_INTE_VAD` (`logik/kartlager.ts`), med källan bredvid. Ta inte bort ett vad bara för att det ligger en bro i närheten.
 - Alla toppar som har ett namn i OpenStreetMap finns med (ur Overture Maps). Kartan visar de som får plats, de högsta först, och fler när man zoomar in. Saknas höjden där står bara namnet.
+- Bilvägarna, parkeringarna, hållplatserna, stationerna och båtarna kommer ur samma filer som på den vanliga kartan (`public/osm/anslutning`), så inget behöver göras om för 3D. Små vägar hämtas bara i rutorna där turen går. Märkena är det som ligger nära turen (`ankomster3D` i `logik/anslutning.ts`), och det som skulle hamna bakom stugan där turen börjar eller slutar läggs under eller bredvid den, ett av varje slag.
 - Älvarna, jokkarna och bäckarna är linjer ur samma källa (`logik/vattendrag3d.ts`). De har tre storlekar: 3 för det som är älv eller jokk i kartdatan, 2 för bäckar som samlar mer än ungefär en mil vattendrag, och 1 för resten, som syns när man har zoomat in. Namnen syns på nära håll. Alla bäckar finns inte i OpenStreetMap, och en del torkar ut på sommaren.
 - Områdets höjder är från Copernicus, sjöarna från terrängkartan, sjönamnen ur `public/osm/namn/karta` och bilden från Sentinel-2. Färgerna är `--color-karta3d-*` i `src/index.css`.
 

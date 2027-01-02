@@ -1,7 +1,8 @@
 // Hur man tar sig till leden: bilvägar, parkeringar, hållplatser, stationer och båtar ur OpenStreetMap. Filerna ligger i
 // public/osm/anslutning och görs av scripts/osm/anslutning.py (se docs/kartlager.md). Rena funktioner utan karta och nät.
-import { avstandKm, type Punkt } from '@/moduler/turer/logik/karta'
-import { kartplatser, packaUppLinje, type Filplats, type Kartplats } from '@/moduler/turer/logik/kartlager'
+import type { IkonNamn } from '@/components/ikoner/Ikon'
+import { avstandKm, type Dagslinje, type Punkt } from '@/moduler/turer/logik/karta'
+import { kartplatser, packaUppLinje, PLATSSORTER, type Filplats, type Kartplats } from '@/moduler/turer/logik/kartlager'
 
 /** 1 är stora vägar, 2 mellanstora, 3 små och 4 båtlinjer. */
 export type Vagklass = 1 | 2 | 3 | 4
@@ -59,6 +60,27 @@ export function naraTuren(platser: readonly Kartplats[], linjer: readonly (reado
     const lng = lat / Math.cos((p.punkt[1] * Math.PI) / 180)
     return linjer.some((l) => l.some((q) => Math.abs(q[1] - p.punkt[1]) < lat && Math.abs(q[0] - p.punkt[0]) < lng && avstandKm(q, p.punkt) <= max))
   })
+}
+
+export interface Ankomst3D {
+  punkt: Punkt
+  ikon: IkonNamn
+  namn: string
+  /** Dagarna som går förbi. */
+  dagar: number[]
+  /** Ligger där turen börjar eller slutar. */
+  vidAnde: boolean
+}
+
+/** Parkeringarna, hållplatserna, stationerna och båtarna nära turen i Visa i 3D. De närmast turens början och slut först. */
+export function ankomster3D(linjer: readonly Dagslinje[], platser: readonly Kartplats[]): Ankomst3D[] {
+  const gar = linjer.filter((l) => !l.vila)
+  const vidAnde = new Set(naraTuren(platser, turensAndar(gar.map((l) => l.linje))).map((p) => p.id))
+  const perDag = gar.map((l) => ({ dag: l.dag.dag, nara: new Set(naraTuren(platser, [l.linje]).map((p) => p.id)) }))
+  return platser
+    .map((p) => ({ punkt: p.punkt, ikon: p.sort as 'parkering' | 'tag' | 'buss' | 'bat', namn: p.namn ?? PLATSSORTER[p.sort].namn, dagar: perDag.filter((d) => d.nara.has(p.id)).map((d) => d.dag), vidAnde: vidAnde.has(p.id) }))
+    .filter((p) => p.dagar.length > 0)
+    .sort((a, b) => Number(b.vidAnde) - Number(a.vidAnde) || ORDNING.indexOf(a.ikon) - ORDNING.indexOf(b.ikon))
 }
 
 const ORDNING = ['parkering', 'tag', 'bat', 'buss']
