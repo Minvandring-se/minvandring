@@ -14,10 +14,10 @@ const FORDROJNING_MS = 250
 export type Katalogsvar = { modeller: Modell[]; avkortad: boolean; narmast: boolean } | { fel: true }
 
 /**
- * Söker i produktkatalogen på text, kategori, underkategori och märke. Det går att söka (sokbar) när en kategori är vald
+ * Söker i produktkatalogen på text, kategori och underkategori. Det går att söka (sokbar) när en kategori är vald
  * eller när texten är lång nog (harText). svar är null medan produkterna hämtas, och gäller alltid det som är valt nu.
  */
-export function useKatalogsok({ text, kategori, underkategori = '', marke = '' }: { text: string; kategori: string; underkategori?: string; marke?: string }): {
+export function useKatalogsok({ text, kategori, underkategori = '' }: { text: string; kategori: string; underkategori?: string }): {
   sokbar: boolean
   harText: boolean
   svar: Katalogsvar | null
@@ -27,7 +27,7 @@ export function useKatalogsok({ text, kategori, underkategori = '', marke = '' }
   const [senaste, setSenaste] = useState<{ nyckel: string; svar: Katalogsvar } | null>(null)
   const harText = gArAttSoka(text)
   const sokbar = harText || kategori !== ''
-  const nyckel = `${kategori}|${underkategori}|${marke}|${text}|${omgang}`
+  const nyckel = `${kategori}|${underkategori}|${text}|${omgang}`
 
   useEffect(() => {
     if (!supabase || !sokbar) return
@@ -37,7 +37,6 @@ export function useKatalogsok({ text, kategori, underkategori = '', marke = '' }
       let fraga = klient.from('produkter').select(PRODUKTKOLUMNER).limit(MAX_PRODUKTER)
       if (kategori) fraga = fraga.eq('kategori', kategori)
       if (kategori && underkategori) fraga = fraga.eq('underkategori', underkategori)
-      if (marke) fraga = fraga.eq('marke', marke)
       if (harText) for (const filter of sokfilter(text)) fraga = fraga.or(filter)
       const { data, error } = await fraga.order('marke').order('modell')
       if (avbruten) return
@@ -53,7 +52,7 @@ export function useKatalogsok({ text, kategori, underkategori = '', marke = '' }
       avbruten = true
       window.clearTimeout(timer)
     }
-  }, [text, kategori, underkategori, marke, harText, sokbar, nyckel])
+  }, [text, kategori, underkategori, harText, sokbar, nyckel])
 
   return { sokbar, harText, svar: sokbar && senaste?.nyckel === nyckel ? senaste.svar : null, forsokIgen: () => setOmgang((n) => n + 1) }
 }

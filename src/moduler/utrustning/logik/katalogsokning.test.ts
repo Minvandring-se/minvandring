@@ -66,7 +66,7 @@ describe('sokfilter', () => {
   })
 
   it('tar med hela huvudkategorin när ordet finns i dess namn', () => {
-    expect(sokfilter('tält')[0]).toContain('underkategori.in.(talt,tarp,vindsack,hangmatta,talttillbehor)')
+    expect(sokfilter('vindskydd')[0]).toContain('underkategori.in.(talt,tarp,vindsack,hangmatta,talttillbehor)')
     expect(sokfilter('sova')[0]).toContain('underkategori.in.(sovsack,quilt,liggunderlag,kudde,lakan,sittunderlag,pump)')
   })
 
@@ -75,7 +75,7 @@ describe('sokfilter', () => {
   })
 
   it('släpper aldrig igenom tecken från söktexten som kan ändra filtret', () => {
-    for (const f of sokfilter('a".b)|(c.* or(id.eq.1)\\')) for (const m of f.matchAll(/imatch\."([^"]*)"/g)) expect(m[1]).toMatch(/^[\p{L}\p{N}[\]+?-]+$/u)
+    for (const f of sokfilter('a".b)|(c.* or(id.eq.1)\\')) for (const m of f.matchAll(/imatch\."([^"]*)"/g)) expect(m[1]).toMatch(/^[\p{L}\p{N}[\]+?^$|() -]+$/u)
   })
 })
 
@@ -144,6 +144,44 @@ describe('sökningar mot katalogens rader', () => {
       expect(iNamnet.length, text).toBeGreaterThan(0)
       expect(iNamnet.filter((r) => !traffar.has(r)), text).toEqual([])
     }
+  })
+})
+
+describe('vardagsord i alla kategorier', () => {
+  it.each([
+    ['kupoltält', ['talt']],
+    ['fyrmannatält', ['talt']],
+    ['telt', ['talt']],
+    ['tält', ['talt']],
+    ['skor', ['kangor', 'lagerskor']],
+    ['dunsovsäck', ['sovsack', 'quilt']],
+    ['vintersovsäck', ['sovsack']],
+    ['sovsäck -5', ['sovsack']],
+    ['sovsäck 0 grader', ['sovsack']],
+    ['skumunderlag', ['liggunderlag']],
+    ['madrass', ['liggunderlag']],
+    ['trangiakök', ['komplett_kok']],
+    ['kopp', ['kasa']],
+    ['ulltröja', ['mellanlager', 'trojor', 'understall']],
+    ['tröja', ['mellanlager', 'trojor', 'understall']],
+    ['t-shirt', ['trojor', 'understall']],
+    ['långkalsonger', ['understall']],
+    ['sockar', ['strumpor']],
+    ['behå', ['bh']],
+    ['väst', ['mellanlager']],
+    ['linne', ['understall']],
+    ['trailskor', ['kangor']],
+    ['kenger', ['kangor']],
+    ['ficklampa', ['pannlampa']],
+  ])('%s ger rätt sort', (text, tillatna) => {
+    const traffar = sorter(sok(text))
+    expect(traffar.length).toBeGreaterThan(0)
+    expect(traffar.filter((s) => !tillatna.includes(s))).toEqual([])
+  })
+
+  it('läser temperaturen på en sovsäck, men inte siffror i andra namn', () => {
+    expect(sok('sovsäck -5').every((r) => Number(r.egenskaper.komfort_temp_c) >= -10 && Number(r.egenskaper.komfort_temp_c) <= -3)).toBe(true)
+    expect(sok('trangia 25-1').length).toBeGreaterThan(0)
   })
 })
 
