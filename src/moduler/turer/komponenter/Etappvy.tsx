@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, ArrowUpDown, Box, ExternalLink, House, Pencil, PencilLine, Plus, Route } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowUpDown, Box, ExternalLink, House, Map as MapIcon, Pencil, PencilLine, Plus, Route } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react'
 import { Ikon } from '@/components/ikoner/Ikon'
 import { Skelett } from '@/components/app/Laddar'
@@ -105,10 +105,11 @@ export function Etappvy({
   const vald = dagar.find((d) => String(d.dag) === param.id)?.dag ?? null
   const profiler = useHojdprofiler(linjer)
   const hundparker = useHundparker(harHund)
-  // Kartan i 3D visar turen, och där går det att lägga in en stuga till. Den finns bara runt några leder.
+  // Kartan i 3D visar turen, och där går det att lägga in en stuga till. Den i 2D finns överallt, och den i 3D bara i fjällen.
   const vy3d = useDetaljParam('vy')
   const omrade3d = useMemo(() => omradeForTuren(linjer), [linjer])
-  const i3d = !!omrade3d && vy3d.id === '3d'
+  const gar = linjer.some((l) => !l.vila)
+  const i3d = gar && (vy3d.id === '2d' || (vy3d.id === '3d' && !!omrade3d))
   // Byter man dag i 3D byts den i adressen utan ett nytt steg. Steget bakåt är därför kvar på dagen man kom ifrån, och när
   // 3D stängs, med krysset eller bakåtknappen, får det dagen man valde senast.
   const dagI3D = useRef<number | null | undefined>(undefined)
@@ -120,11 +121,19 @@ export function Etappvy({
   useEffect(() => {
     if (!i3d) efter3D()
   }, [i3d])
-  const visaI3D = omrade3d && (
-    <Button variant="outline" onClick={() => vy3d.oppna('3d')}>
-      <Box className="size-4" aria-hidden />
-      Visa i 3D
-    </Button>
+  const visaI3D = gar && (
+    <div className="flex flex-wrap gap-2">
+      {omrade3d && (
+        <Button variant="outline" onClick={() => vy3d.oppna('3d')}>
+          <Box className="size-4" aria-hidden />
+          Visa i 3D
+        </Button>
+      )}
+      <Button variant="outline" onClick={() => vy3d.oppna('2d')}>
+        <MapIcon className="size-4" aria-hidden />
+        Visa i 2D
+      </Button>
+    </div>
   )
   const [andel, setAndel] = useState<number | null>(null)
   // Dagen i formuläret. Byter man dag stängs det.
@@ -223,7 +232,7 @@ export function Etappvy({
 
   return (
     <div ref={topp} className="scroll-mt-20 space-y-8 lg:space-y-10">
-      {omrade3d && i3d && (
+      {i3d && (
         <Suspense fallback={null}>
           <Visa3D
             // Ändras turens vägar börjar kartan om med de nya.
@@ -245,6 +254,8 @@ export function Etappvy({
             angra={angra}
             onSpara={kanAndra ? onSparaAndring : null}
             onRita={kanAndra ? ({ dag, fran, val, rader }) => onRitaDag(dag, { ort: val.plats.ort, fokus: [fran.punkt, val.plats.punkt], rader, dagar }) : null}
+            platt={vy3d.id === '2d'}
+            onPlatt={(platt) => vy3d.byt(platt ? '2d' : '3d')}
             onStang={vy3d.stangOversta}
           />
         </Suspense>
@@ -264,7 +275,8 @@ export function Etappvy({
             }}
             namn={namn}
             start={linjer[0]?.dag.etapp?.fran ?? null}
-            on3D={omrade3d && (() => vy3d.oppna('3d'))}
+            on3D={gar ? vy3d.oppna : null}
+            med3D={!!omrade3d}
             className="-mx-4 h-110 sm:mx-0 sm:rounded-yta lg:h-160"
           />
         </Suspense>
@@ -520,7 +532,7 @@ function Dagpanel({
   linje: Dagslinje | undefined
   profil: Hojdprofil | null
   lank: ReactNode
-  /** Knappen Visa i 3D, när turen går i ett område som har det. */
+  /** Knapparna Visa i 3D och 2D, när turen går i ett område som har det. */
   visaI3D: ReactNode
   pilar: ReactNode
   kanAndra: boolean

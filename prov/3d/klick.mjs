@@ -9,6 +9,7 @@ const rot = path.resolve(import.meta.dirname, '../..')
 const [bygget, publikt] = [path.join(rot, 'node_modules/.prov3d'), path.join(rot, 'public')]
 const bilder = path.join(bygget, 'bilder')
 const TYPER = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', svg: 'image/svg+xml' }
+const GRA_RUTA = '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#808080"/></svg>'
 const MOBIL = [390, 844]
 const DATOR = [1280, 800]
 
@@ -27,10 +28,12 @@ async function oppna([bredd, hojd], fraga, { trasig, utan3d, direkt = true } = {
   if (utan3d) await sida.addInitScript(() => { delete window.WebGL2RenderingContext })
   const fel = []
   const filer = []
-  sida.on('pageerror', (e) => fel.push(e.message))
+  sida.on('pageerror', (e) => fel.push(e.stack ?? e.message))
   // Filer som saknas räknas nedan, med namn.
   sida.on('console', (m) => m.type() === 'error' && !/Failed to load/.test(m.text()) && fel.push(m.text().slice(0, 300)))
   await kontext.route('**/*', (r) => {
+    // Den detaljerade kartan kommer från en karttjänst. Här är varje ruta grå.
+    if (new URL(r.request().url()).hostname !== 'localhost') return r.fulfill({ body: GRA_RUTA, contentType: 'image/svg+xml' })
     const fil = decodeURIComponent(new URL(r.request().url()).pathname).slice(1) || 'prov/3d/index.html'
     if (fil.startsWith('3d/')) filer.push(fil)
     if (trasig?.(fil)) return r.fulfill({ status: 500, body: '' })
@@ -104,6 +107,83 @@ async function leden([storlek, led, stuga]) {
 const PROV = {
   'Padjelantaleden i mobilen': () => leden([MOBIL, 'Padjelantaleden', 'Kisuris']),
   'Jämtlandstriangeln på datorn': () => leden([DATOR, 'Jämtlandstriangeln', 'Sylarna']),
+  async 'Följ leden stannar vid natten, och man zoomar och vrider utan att den pausar'() {
+    const s = await oppna(DATOR, { led: 'Jämtlandstriangeln' })
+    await s.klar()
+    await s.knapp('Dag 1', true).click()
+    await s.knapp('Följ leden').click()
+    await s.sida.mouse.move(900, 400)
+    for (let i = 0; i < 5; i++) await s.sida.mouse.wheel(0, -60)
+    await s.sida.mouse.down()
+    await s.sida.mouse.move(700, 380, { steps: 4 })
+    await s.sida.mouse.up()
+    await vanta(600)
+    await s.knapp('Pausa').waitFor()
+    if (process.argv.includes('--bilder')) await s.sida.screenshot({ path: path.join(bilder, 'folj-inzoomad.png') })
+    // Ett tryck pausar, och med kurvan går man nästan fram till natten.
+    await s.sida.mouse.click(900, 400)
+    await s.knapp('Fortsätt').waitFor()
+    await s.karta.getByRole('slider').focus()
+    await s.sida.keyboard.press('End')
+    await s.knapp('Fortsätt').click()
+    await s.karta.locator('.karta3d-skylt.natt').filter({ hasText: 'Natt 1 i stuga', visible: true }).waitFor()
+    await vanta(700)
+    return s
+  },
+  async '2D i helskärm är den vanliga kartan med samma dagar, Följ leden och Sök, och går att byta till 3D och tillbaka'() {
+    const s = await oppna(MOBIL, { led: 'Jämtlandstriangeln' }, { direkt: false })
+    const adress = (vill) => s.sida.waitForFunction((v) => document.querySelector('[data-adress]').dataset.adress === v, vill)
+    await s.sida.getByRole('button', { name: 'Visa i 2D' }).first().click()
+    await s.klar()
+    await s.karta.locator('.leaflet-tile-loaded').first().waitFor()
+    assert.equal(s.filer.filter((f) => !f.startsWith('3d/namn/')).length, 0, 'kartan i 2D hämtar landskapet till 3D')
+    // Rutorna möts utan vita linjer.
+    const blandning = await s.karta.locator('img.leaflet-tile').first().evaluate((e) => getComputedStyle(e).mixBlendMode)
+    assert.equal(blandning, 'normal')
+    await s.knapp('Dag 2', true).click()
+    await adress('?vy=2d&dag=2')
+    assert.equal(await s.knapp('Vrid kartan').count(), 0)
+    await s.knapp('Följ leden').click()
+    await vanta(1500)
+    await s.knapp('Zooma in').click()
+    await vanta(600)
+    await s.knapp('Pausa').click()
+    await s.knapp('Byt till 3D').click()
+    await adress('?vy=3d&dag=2')
+    await s.knapp('Vrid kartan').waitFor({ timeout: 45_000 })
+    await s.knapp('Byt till 2D').click()
+    await s.klar()
+    await s.sok('Hel', 'Helags')
+    await s.knapp('Stäng Helags').click()
+    await s.knapp('Visa terrängkartan').click()
+    await s.knapp('Visa den detaljerade kartan').waitFor()
+    await s.knapp('Stäng 2D').click()
+    await s.karta.waitFor({ state: 'detached' })
+    await adress('?dag=2')
+    return s
+  },
+  async '2D i helskärm visar förslagen på väg till en stuga och natten när man följer leden'() {
+    const s = await oppna(DATOR, { led: 'Jämtlandstriangeln', adress: '?vy=2d' }, { direkt: false })
+    await s.klar()
+    await s.sok('Hel', 'Helags')
+    await s.karta.locator('.karta2d-nummer').first().waitFor()
+    await s.knapp('Stäng Helags').click()
+    assert.equal(await s.karta.locator('.karta2d-nummer').count(), 0)
+    await s.karta.locator('.etappmarke:not(.start)').first().click()
+    await s.knapp(/^Följ dag/).first().click()
+    await s.karta.locator('.karta2d-skylt.natt').waitFor({ timeout: 45_000 })
+    assert.match(await s.karta.locator('.karta2d-skylt.natt').innerText(), /Natt \d/)
+    return s
+  },
+  async '2D i helskärm finns också där det inte finns någon karta i 3D'() {
+    const s = await oppna(MOBIL, { rita: '[[13.1,57.7],[13.15,57.73],[13.2,57.74]]', adress: '?vy=2d' }, { direkt: false })
+    await s.klar()
+    await s.karta.locator('.leaflet-tile-loaded').first().waitFor()
+    assert.equal(await s.knapp('Byt till 3D').count(), 0)
+    await s.knapp('Följ leden').click()
+    await s.knapp('Pausa').waitFor()
+    return s
+  },
   async 'satellitbilden blir skarpare när man zoomar in, och bara då'() {
     const s = await oppna(MOBIL, { led: 'Padjelantaleden' })
     const skarpa = () => s.filer.filter((f) => f.startsWith('3d/skarp/')).length

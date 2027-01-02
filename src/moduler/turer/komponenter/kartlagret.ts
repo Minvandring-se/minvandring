@@ -1,4 +1,5 @@
 import L from 'leaflet'
+import { ritduk } from '@/moduler/turer/komponenter/ritduk'
 import { ikonDom } from '@/components/ikoner/ikonDom'
 import { hamtaAnslutning, hamtaRuta, hamtaRutor } from '@/moduler/turer/hookar/hamtaKartlager'
 import { visaVagar } from '@/moduler/turer/komponenter/vaglager'
@@ -113,8 +114,8 @@ export function skapaKartlager(karta: L.Map, onFel: (fel: boolean) => void, onLe
   const valdPane = karta.createPane('vald-led')
   valdPane.style.zIndex = '360'
   valdPane.style.pointerEvents = 'none'
-  const valdCanvas = L.canvas({ pane: 'vald-led', padding: 0.3 })
-  const canvas = L.canvas({ pane: 'leder', tolerance: 8, padding: 0.3 })
+  const valdCanvas = ritduk({ pane: 'vald-led', padding: 0.3 })
+  const canvas = ritduk({ pane: 'leder', tolerance: 8, padding: 0.3 })
   const ledgrupp = L.layerGroup().addTo(karta)
   const platsgrupp = L.layerGroup().addTo(karta)
   const stil = getComputedStyle(karta.getContainer())
