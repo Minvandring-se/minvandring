@@ -65,6 +65,8 @@ import {
   filtrera,
   kategoriknappar,
   harFilter,
+  lasStangda,
+  sparaStangda,
   underkategorivalIForradet,
   utanFilter,
   valFranAdress,
@@ -140,6 +142,10 @@ export function Forrad() {
   const kvittolank = useRef<HTMLAnchorElement>(null)
   const [valda, setValda] = useState<ReadonlySet<string>>(new Set())
   const lista = useRef<HTMLDivElement>(null)
+  // Kategorierna som är hopfällda i hela förrådet. Sparas på enheten.
+  const [stangda, setStangda] = useState(() => lasStangda(() => window.localStorage))
+  // De man har fällt ihop bland träffarna i en viss kategori, sökning eller ett filter. Ett nytt val visar alla igen.
+  const [bland, setBland] = useState<{ for: string; stangda: ReadonlySet<string> }>({ for: '', stangda: new Set() })
 
   // Räknas upp när något har sparats eller tagits bort, så att listan hämtas igen.
   const [omgang, setOmgang] = useState(0)
@@ -276,6 +282,16 @@ export function Forrad() {
   if (medEgnaKok && !delar.some((d) => d.kategori.nyckel === 'kok')) {
     const kok = delar.findIndex((d) => plats(d.kategori.nyckel) > plats('kok'))
     delar.splice(kok < 0 ? delar.length : kok, 0, { kategori: kategoriFor('kok'), saker: [], antal: 0, viktG: 0, utanVikt: 0 })
+  }
+  // En vald kategori, en sökning eller ett filter visar alltid träffarna, också i en kategori som annars är hopfälld.
+  const delnycklar: string[] = delar.map((d) => d.kategori.nyckel)
+  const urval = JSON.stringify(adressFranVal(val))
+  const hopfallda: ReadonlySet<string> = heltForrad ? stangda : bland.for === urval ? bland.stangda : new Set()
+  const allaStangda = delnycklar.every((n) => hopfallda.has(n))
+  const sattHopfallda = (nya: ReadonlySet<string>) => {
+    if (!heltForrad) return setBland({ for: urval, stangda: nya })
+    setStangda(nya)
+    sparaStangda(() => window.localStorage, nya)
   }
   const valjKat = (kategori: KategoriNyckel | '') => setParametrar((forra) => adressFranVal(valjKategori(valFranAdress(forra), kategori, '')), { replace: true })
   // Byter man kategori långt ner i listan börjar den nya överst.
@@ -504,6 +520,13 @@ export function Forrad() {
               <TaMedRuta saker={markerade} onTom={tomValet} onTaBort={taBortValda} onPacklista={packaValda} />
             </div>
             <div ref={lista} tabIndex={-1} role="group" aria-label="Dina saker" className="@container min-w-0 scroll-mt-20 space-y-8 pt-6 outline-none lg:col-start-2 lg:scroll-mt-5">
+              {heltForrad && delar.length > 1 && (
+                <div className="-mt-4 mb-0 flex justify-end">
+                  <button type="button" onClick={() => sattHopfallda(new Set(allaStangda ? [] : delnycklar))} className={cn(textlankStil, 'text-sm')}>
+                    {allaStangda ? 'Öppna alla' : 'Stäng alla'}
+                  </button>
+                </div>
+              )}
               {visade.length === 0 && delar.length === 0 ? (
                 <TomtLage
                   kompakt
@@ -520,6 +543,8 @@ export function Forrad() {
                     key={del.kategori.nyckel}
                     grupp={del}
                     sortering={val.sortering}
+                    oppen={!hopfallda.has(del.kategori.nyckel)}
+                    onVaxlaOppen={() => sattHopfallda(vaxlaAlla(hopfallda, [del.kategori.nyckel]))}
                     {...radhjalp}
                     forst={
                       medEgnaKok &&

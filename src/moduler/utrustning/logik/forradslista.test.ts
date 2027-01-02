@@ -15,7 +15,7 @@ import {
   sortera,
   underkategorivalIForradet,
   valFranAdress,
-  valjKategori, kategoriknappar } from './forradslista'
+  valjKategori, kategoriknappar, lasStangda, sparaStangda } from './forradslista'
 import type { Forradssak } from '@/lib/typer'
 
 function sak(delar: Partial<Forradssak>): Forradssak {
@@ -372,5 +372,25 @@ describe('kategoriknappar', () => {
 
   it('behåller den valda kategorin när den är tom', () => {
     expect(rader([akto], { ...FORVALDA_VAL, kategori: 'skor' }, ['kok']).map(([kort]) => kort)).toEqual(['Allt', 'Tält', 'Kök', 'Skor'])
+  })
+})
+
+describe('hopfällda kategorier', () => {
+  it('är inga från start, och valet sparas på enheten', () => {
+    let sparat: string | null = null
+    const l = { getItem: () => sparat, setItem: (_: string, v: string) => void (sparat = v) }
+    expect(lasStangda(() => l).size).toBe(0)
+    sparaStangda(() => l, new Set(['kok', 'sova']))
+    expect([...lasStangda(() => l)]).toEqual(['kok', 'sova'])
+    sparat = 'trasigt'
+    expect(lasStangda(() => l).size).toBe(0)
+  })
+
+  it('fungerar också när lagringen är spärrad', () => {
+    const sparrad = () => {
+      throw new Error('blockerad')
+    }
+    expect(lasStangda(sparrad).size).toBe(0)
+    expect(() => sparaStangda(sparrad, new Set(['kok']))).not.toThrow()
   })
 })
