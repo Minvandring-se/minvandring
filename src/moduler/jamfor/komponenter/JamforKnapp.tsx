@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 
 /**
  * Knappen Jämför: lägger saken i jämförelsen, eller tar bort den om den redan är vald. Med kant i detaljvyns fot, och
- * liten på korten i listan. Är två redan valda frågar listen vilken som ska ersättas.
+ * liten på korten i listan. Är tre redan valda frågar listen vilken som ska ersättas.
  *
  * I en saks vy (vy är vyns adressparameter) stänger knappen vyn och öppnar jämförelsen direkt, där man väljer den andra
  * saken. rad är kortets data-detalj när det är ett annat än vyns parameter. Saknar sidan Jämför-listen, som en påse

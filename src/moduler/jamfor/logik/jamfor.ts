@@ -1,5 +1,5 @@
 /**
- * Jämför två saker av samma sort: produkter ur katalogen (i Utrustningskatalogen och Mitt förråd) eller påsar ur
+ * Jämför två eller tre saker av samma sort: produkter ur katalogen (i Utrustningskatalogen och Mitt förråd) eller påsar ur
  * matkatalogen. Här står vilka saker som får jämföras, hur ett val ändras, hur det sparas i sessionStorage, vilka rader
  * jämförelsen visar och vilket värde som är bäst på en rad. Komponenterna i src/components/jamfor bara visar.
  */
@@ -9,7 +9,7 @@ import { allaOrdFinns } from '@/lib/sok'
 import type { Katalogprodukt, Matprodukt } from '@/lib/typer'
 
 /** Högst så många saker jämförs åt gången. */
-export const MAX_JAMFOR = 2
+export const MAX_JAMFOR = 3
 /** Nyckeln i sessionStorage. */
 export const LAGRING = 'minvandring.jamfor'
 export const INTE_ANGETT = 'Inte angett'
@@ -62,7 +62,7 @@ export type Tillagg =
   | { typ: 'tillagd'; val: Jamforsak[] }
   | { typ: 'finns' }
   | { typ: 'annan_sort'; text: string }
-  /** Två är redan valda. Appen frågar vilken som ska ersättas, med ersatt. */
+  /** Alla platser är tagna. Appen frågar vilken som ska ersättas, med ersatt. */
   | { typ: 'fullt' }
 
 /** Lägger till en sak i valet, om den får plats och är av samma sort. Ingenting försvinner när det inte går. */
@@ -121,32 +121,34 @@ export function lasVal(text: string | null): Jamforsak[] {
     if (typeof s.id !== 'string' || typeof s.namn !== 'string' || !arSort(s.sort)) return []
     val.push({ id: s.id.slice(0, 100), namn: s.namn.slice(0, 200), sort: s.sort })
   }
-  if (val.length === 2 && (val[0].id === val[1].id || !sammaSort(val[0].sort, val[1].sort))) return []
+  if (new Set(val.map((s) => s.id)).size < val.length || val.some((s) => !sammaSort(s.sort, val[0].sort))) return []
   return val
 }
 
 export interface Jamforrad {
   etikett: string
-  varden: [string, string]
-  /** Samma värde i båda kolumnerna. Raden visas då svagare. */
+  /** Ett värde per kolumn. */
+  varden: string[]
+  /** Samma värde i alla kolumner. Raden visas då svagare. */
   lika: boolean
-  /** Kolumnen som är bäst på raden och märket den får, till exempel "Lättast". */
-  basta: { kolumn: 0 | 1; marke: string } | null
+  /** Kolumnerna som är bäst på raden och märket de får, till exempel "Lättast". Flera när de delar det bästa värdet. */
+  basta: { kolumner: number[]; marke: string } | null
 }
 
 type Riktning = 'lagst' | 'hogst'
 
-/** Vilken kolumn som är bäst: lägst eller högst värde. null när ett värde saknas eller värdena är lika. */
-export function bastaKolumn(a: number | null, b: number | null, riktning: Riktning): 0 | 1 | null {
-  if (a === null || b === null || a === b) return null
-  const forstaBast = riktning === 'lagst' ? a < b : a > b
-  return forstaBast ? 0 : 1
+/** Kolumnerna som är bäst: lägst eller högst värde. Ingen när ett värde saknas eller alla är lika. */
+export function bastaKolumner(varden: readonly (number | null)[], riktning: Riktning): number[] {
+  const kanda = varden.filter((v) => v !== null)
+  if (kanda.length < varden.length || new Set(kanda).size < 2) return []
+  const bast = riktning === 'lagst' ? Math.min(...kanda) : Math.max(...kanda)
+  return varden.flatMap((v, i) => (v === bast ? [i] : []))
 }
 
-function rad(etikett: string, a: string | null, b: string | null, basta?: { a: number | null; b: number | null; riktning: Riktning; marke: string }): Jamforrad {
-  const varden: [string, string] = [a ?? INTE_ANGETT, b ?? INTE_ANGETT]
-  const kolumn = basta ? bastaKolumn(basta.a, basta.b, basta.riktning) : null
-  return { etikett, varden, lika: varden[0] === varden[1], basta: kolumn === null || !basta ? null : { kolumn, marke: basta.marke } }
+function rad(etikett: string, texter: readonly (string | null)[], basta?: { varden: (number | null)[]; riktning: Riktning; marke: string }): Jamforrad {
+  const varden = texter.map((t) => t ?? INTE_ANGETT)
+  const kolumner = basta ? bastaKolumner(basta.varden, basta.riktning) : []
+  return { etikett, varden, lika: new Set(varden).size === 1, basta: basta && kolumner.length > 0 ? { kolumner, marke: basta.marke } : null }
 }
 
 const pris = (kr: number | null) => (kr ? `${kr.toLocaleString('sv-SE')} kr` : null)
@@ -168,6 +170,23 @@ export function egnaAvSorten(rader: readonly { vikt_g: number | null; produkter:
   return [...egna.values()].sort((a, b) => produktTillSak(a.produkt).namn.localeCompare(produktTillSak(b.produkt).namn, 'sv'))
 }
 
+/** Ett förslag ur förrådet att jämföra med, och vad det väger. */
+export interface Jamforforslag {
+  sak: Jamforsak
+  vikt_g: number | null
+}
+
+/**
+ * Förslagen i en saks vy: de av ens andra saker av samma sort som ligger närmast i vikt, så många som får plats i
+ * jämförelsen. Varje produkt en gång, och de utan vikt sist.
+ */
+export function forslagAttJamfora(sak: Jamforsak, vikt_g: number | null, egna: readonly Jamforforslag[]): Jamforforslag[] {
+  const andra = new Map<string, Jamforforslag>()
+  for (const e of egna) if (e.sak.id !== sak.id && !andra.has(e.sak.id) && sammaSort(e.sak.sort, sak.sort)) andra.set(e.sak.id, e)
+  const avstand = (e: Jamforforslag) => (e.vikt_g === null ? Infinity : Math.abs(e.vikt_g - (vikt_g ?? 0)))
+  return [...andra.values()].sort((a, b) => (avstand(a) === avstand(b) ? a.sak.namn.localeCompare(b.sak.namn, 'sv') : avstand(a) - avstand(b))).slice(0, MAX_JAMFOR - 1)
+}
+
 /**
  * Ens egna vikter per produkt, för sakerna i förrådet där vikten skiljer sig från katalogens. Har man produkten flera
  * gånger med olika egna vikter går det inte att veta vilken som jämförs, och då gäller katalogens.
@@ -183,24 +202,22 @@ export function egnaVikter(saker: readonly { produkt_id: string; vikt_g: number 
 }
 
 /**
- * Raderna för två produkter: vikt först, sedan pris om någon av dem har ett, och sedan egenskaperna för underkategorin
+ * Raderna för produkterna: vikt först, sedan pris om någon av dem har ett, och sedan egenskaperna för underkategorin
  * i den ordning de står där. En egenskap som ingen av dem har visas inte. Ens egen vikt går före katalogens.
  */
-export function produktrader(a: Katalogprodukt, b: Katalogprodukt, egna: ReadonlyMap<string, number> = new Map()): Jamforrad[] {
+export function produktrader(produkter: readonly Katalogprodukt[], egna: ReadonlyMap<string, number> = new Map()): Jamforrad[] {
   const vikt = (p: Katalogprodukt) => egna.get(p.id) ?? p.packvikt_g
   const vikttext = (p: Katalogprodukt) => {
     const g = vikt(p)
     return g === null ? null : `${formateraVikt(g)}${egna.has(p.id) ? ', din vikt' : ''}`
   }
-  const rader = [rad('Vikt', vikttext(a), vikttext(b), { a: vikt(a), b: vikt(b), riktning: 'lagst', marke: 'Lättast' })]
-  if (a.pris_sek_ca || b.pris_sek_ca) rader.push(rad('Pris', pris(a.pris_sek_ca), pris(b.pris_sek_ca)))
-  const ea = new Map(visaEgenskaper(a.underkategori, a.egenskaper).map((e) => [e.nyckel, e]))
-  const eb = new Map(visaEgenskaper(b.underkategori, b.egenskaper).map((e) => [e.nyckel, e]))
-  for (const e of egenskaperFor(a.underkategori)) {
-    const va = ea.get(e.nyckel)
-    const vb = eb.get(e.nyckel)
-    if (!va && !vb) continue
-    rader.push(rad(va?.etikett ?? vb?.etikett ?? e.etikett, va?.varde ?? null, vb?.varde ?? null))
+  const rader = [rad('Vikt', produkter.map(vikttext), { varden: produkter.map(vikt), riktning: 'lagst', marke: 'Lättast' })]
+  if (produkter.some((p) => p.pris_sek_ca)) rader.push(rad('Pris', produkter.map((p) => pris(p.pris_sek_ca))))
+  const egenskaper = produkter.map((p) => new Map(visaEgenskaper(p.underkategori, p.egenskaper).map((e) => [e.nyckel, e])))
+  for (const e of egenskaperFor(produkter[0]?.underkategori ?? '')) {
+    const varden = egenskaper.map((m) => m.get(e.nyckel))
+    const forsta = varden.find((v) => v)
+    if (forsta) rader.push(rad(forsta.etikett, varden.map((v) => v?.varde ?? null)))
   }
   return rader
 }
@@ -208,17 +225,16 @@ export function produktrader(a: Katalogprodukt, b: Katalogprodukt, egna: Readonl
 const vatten = (p: Matprodukt) => (p.tillagning_vatten === 'inget' ? 'Inget' : p.vatten_ml ? `${p.vatten_ml} ml` : null)
 const protein = (p: Matprodukt) => (p.protein_g === null ? null : `${p.protein_g.toLocaleString('sv-SE')} g`)
 
-/** Raderna för två påsar: vikt, energi, kcal per 100 g, protein, vatten och allergener. */
-export function pasrader(a: Matprodukt, b: Matprodukt): Jamforrad[] {
-  const per100a = kcalPer100g(a.kcal, a.vikt_torr_g)
-  const per100b = kcalPer100g(b.kcal, b.vikt_torr_g)
+/** Raderna för påsarna: vikt, energi, kcal per 100 g, protein, vatten och allergener. */
+export function pasrader(pasar: readonly Matprodukt[]): Jamforrad[] {
+  const per100 = pasar.map((p) => kcalPer100g(p.kcal, p.vikt_torr_g))
   return [
-    rad('Vikt', formateraVikt(a.vikt_torr_g), formateraVikt(b.vikt_torr_g), { a: a.vikt_torr_g, b: b.vikt_torr_g, riktning: 'lagst', marke: 'Lättast' }),
-    rad('Energi', formateraKcal(a.kcal), formateraKcal(b.kcal)),
-    rad('Kcal per 100 g', per100a === null ? null : `${per100a} kcal`, per100b === null ? null : `${per100b} kcal`, { a: per100a, b: per100b, riktning: 'hogst', marke: 'Mest energi' }),
-    rad('Protein', protein(a), protein(b)),
-    rad('Vatten', vatten(a), vatten(b)),
-    rad('Allergener', a.allergener === null ? null : allergentext(a), b.allergener === null ? null : allergentext(b)),
+    rad('Vikt', pasar.map((p) => formateraVikt(p.vikt_torr_g)), { varden: pasar.map((p) => p.vikt_torr_g), riktning: 'lagst', marke: 'Lättast' }),
+    rad('Energi', pasar.map((p) => formateraKcal(p.kcal))),
+    rad('Kcal per 100 g', per100.map((k) => (k === null ? null : `${k} kcal`)), { varden: per100, riktning: 'hogst', marke: 'Mest energi' }),
+    rad('Protein', pasar.map(protein)),
+    rad('Vatten', pasar.map(vatten)),
+    rad('Allergener', pasar.map((p) => (p.allergener === null ? null : allergentext(p)))),
   ]
 }
 
@@ -230,23 +246,22 @@ export interface Naringsdata {
 }
 
 /**
- * Raderna för två butiksvaror eller två livsmedel: näringen per 100 g i ordningen energi, protein, fett, kolhydrater,
+ * Raderna för butiksvaror eller livsmedel: näringen per 100 g i ordningen energi, protein, fett, kolhydrater,
  * fiber, socker, salt och vatten, och sist allergenerna. Ett värde som ingen av dem har visas inte. Den med mest energi
  * och den med mest protein får var sitt märke.
  */
-export function naringsjamforelse(a: Naringsdata, b: Naringsdata): Jamforrad[] {
+export function naringsjamforelse(varor: readonly Naringsdata[]): Jamforrad[] {
   const marke: Partial<Record<keyof Naring100, string>> = { kcal: 'Mest energi', protein: 'Mest protein' }
   const allergener = (n: Naringsdata) =>
     n.allergener === null ? null : allergentext({ allergener: [...n.allergener], fler_allergener: n.fler_allergener && [...n.fler_allergener] })
   const rader: Jamforrad[] = []
   for (const k of NARINGSORDNING) {
-    const va = a.naring[k]
-    const vb = b.naring[k]
-    if (va === null && vb === null) continue
+    const varden = varor.map((v) => v.naring[k])
+    if (varden.every((v) => v === null)) continue
     const etikett = k === 'kcal' ? 'Energi per 100 g' : `${NARINGSETIKETT[k]} per 100 g`
     const m = marke[k]
-    rader.push(rad(etikett, va === null ? null : formateraNaring(k, va), vb === null ? null : formateraNaring(k, vb), m ? { a: va, b: vb, riktning: 'hogst', marke: m } : undefined))
+    rader.push(rad(etikett, varden.map((v) => (v === null ? null : formateraNaring(k, v))), m ? { varden, riktning: 'hogst', marke: m } : undefined))
   }
-  rader.push(rad('Allergener', allergener(a), allergener(b)))
+  rader.push(rad('Allergener', varor.map(allergener)))
   return rader
 }

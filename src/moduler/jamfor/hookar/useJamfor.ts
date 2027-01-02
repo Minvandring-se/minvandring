@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { borjaMed, ersatt, LAGRING, lasVal, laggTill, taBort, type Jamforsak } from '@/moduler/jamfor/logik/jamfor'
+import { borjaMed, ersatt, LAGRING, lasVal, laggTill, MAX_JAMFOR, taBort, type Jamforsak } from '@/moduler/jamfor/logik/jamfor'
 
 /**
  * Valet att jämföra, gemensamt för alla sidor. Det sparas i sessionStorage, så att det följer med mellan sidorna men
@@ -9,7 +9,7 @@ interface Lage {
   saker: Jamforsak[]
   /** En kort text när man har valt en annan sort. Ingenting försvinner då. */
   meddelande: string | null
-  /** En tredje sak som väntar på att appen får veta vilken av de två den ska ersätta. */
+  /** En fjärde sak som väntar på att appen får veta vilken av de tre den ska ersätta. */
   vantar: Jamforsak | null
   /** Sidan har Jämför-listen, och kan alltså visa jämförelsen. */
   lista: boolean
@@ -73,6 +73,10 @@ export function useJamfor() {
     /** Börjar jämföra med saken, när jämförelsen öppnas direkt från dess vy. */
     borja(sak: Jamforsak) {
       satt({ saker: borjaMed(hamta().saker, sak), meddelande: null, vantar: null })
+    },
+    /** Jämför precis de här sakerna, i stället för det som var valt. */
+    jamforBara(saker: Jamforsak[]) {
+      satt({ saker: saker.slice(0, MAX_JAMFOR), meddelande: null, vantar: null })
     },
     /** Lägger till saken, eller tar bort den om den redan är vald. */
     vaxla(sak: Jamforsak) {

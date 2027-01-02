@@ -281,6 +281,8 @@ Det som är öppet och det som är filtrerat står i adressen, så att bakåtkna
 
 - Jämför finns för det som har en katalog: produkter i Utrustningskatalogen, påsar, varor och livsmedel i Matkatalogen. I Mitt förråd jämförs saker från katalogen.
 - Knappen (`JamforKnapp`) står på korten i katalogerna och i detaljvyns fot, men inte på raderna i förrådets lista.
+- Högst tre saker jämförs åt gången (`MAX_JAMFOR`), på alla skärmar. Jämförelsen visas när två är valda, och Lägg till en till öppnar valet av den tredje. Märket (Lättast) får alla som delar det bästa värdet, och ingen när ett värde saknas.
+- I Mitt förråd föreslår sakens vy ens andra saker av samma sort, högst två och närmast i vikt först (`Jamforforslag`). Finns inga visas ingenting.
 - I en saks vy öppnar Jämför jämförelsen direkt, med valet av den andra: i Utrustningskatalogen och Mitt förråd först ens egna av samma sort (I ditt förråd), sedan katalogen. Man ska aldrig behöva stänga en vy för att välja nästa sak. Knappen får vyns parameter i `vy`. På korten läggs saken bara till i listen, och listens tomma plats (Välj en till) öppnar samma val.
 - Egna saker och egna rätter har ingen Jämför, eftersom de saknar uppgifterna som jämförs.
 

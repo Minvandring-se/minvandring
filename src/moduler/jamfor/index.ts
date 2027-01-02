@@ -3,6 +3,8 @@
 
 // Används av mat, utrustning.
 export { JamforKnapp } from './komponenter/JamforKnapp'
+// Används av utrustning.
+export { Jamforforslag } from './komponenter/Jamforforslag'
 // Används av mat, utrustning.
 export { Jamforlist } from './komponenter/Jamforlist'
 // Används av mat, utrustning.

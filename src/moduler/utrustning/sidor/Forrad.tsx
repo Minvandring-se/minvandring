@@ -23,7 +23,7 @@ import { FyllIVikter } from '@/moduler/utrustning/komponenter/FyllIVikter'
 import { Forradsval } from '@/moduler/utrustning/komponenter/Forradsval'
 import { Kategorival } from '@/moduler/utrustning/komponenter/Kategorival'
 import { SakPanel } from '@/moduler/utrustning/komponenter/SakPanel'
-import { JamforKnapp, Jamforlist, produktTillSak, type Jamforsak } from '@/moduler/jamfor'
+import { Jamforforslag, JamforKnapp, Jamforlist, produktTillSak, type Jamforsak } from '@/moduler/jamfor'
 import { DETALJ_ATTRIBUT, DetaljVy, FinnsHos } from '@/components/ui/detaljvy'
 import { textlankStil } from '@/components/ui/knappStil'
 import { Button } from '@/components/ui/button'
@@ -567,6 +567,7 @@ export function Forrad() {
       {visad && (
         <Sakvy
           sak={visad}
+          alla={alla}
           kokLista={kokLista}
           onVisaKok={(kokId) => {
             detalj.stang()
@@ -752,6 +753,7 @@ function jamforsak(sak: Forradssak): Jamforsak | null {
  */
 function Sakvy({
   sak,
+  alla,
   kokLista,
   onVisaKok,
   turer,
@@ -765,6 +767,8 @@ function Sakvy({
   onStang,
 }: {
   sak: Forradssak
+  /** Allt i förrådet, för förslagen att jämföra med. */
+  alla: readonly Forradssak[]
   /** Turerna som ens saker ligger i. */
   turer: readonly SakITur[]
   kokLista: Kok[]
@@ -783,6 +787,11 @@ function Sakvy({
   onStang: () => void
 }) {
   const produkt = sak.produkter
+  const somJamfors = jamforsak(sak)
+  const egna = alla.flatMap((s) => {
+    const som = jamforsak(s)
+    return som ? [{ sak: som, vikt_g: s.vikt_g }] : []
+  })
   const bild = utrustningsbild(sak.underkategori)
   const nyckeltal = [
     { etikett: sak.antal === 1 && arPar(sak.underkategori) ? 'Vikt per par' : 'Vikt', varde: sak.vikt_g === null ? 'Ingen vikt' : formateraVikt(sak.antal * sak.vikt_g) },
@@ -820,10 +829,11 @@ function Sakvy({
             <Pencil className="size-4" aria-hidden />
             Ändra
           </Button>
-          {jamforsak(sak) && <JamforKnapp vy="sak" sak={jamforsak(sak)!} />}
+          {somJamfors && <JamforKnapp vy="sak" sak={somJamfors} />}
         </div>
       }
     >
+      {somJamfors && <Jamforforslag vy="sak" sak={somJamfors} vikt_g={sak.vikt_g} egna={egna} />}
       <Sakinnehall key={sak.id} sak={sak} turer={turer} kokLista={kokLista} onAndrad={onAndrad} onViktAndrad={onViktAndrad} onUppdateraTurer={onUppdateraTurer} onKoppla={onKoppla} onVikt={() => onAndra('vikt')} onVisaKok={onVisaKok} />
       {produkt && <FinnsHos lankar={finnsHos([{ url: produkt.kalla, typ: produkt.kalla_typ === 'butik' ? 'butik' : 'tillverkare' }])} />}
     </DetaljVy>
