@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { KATEGORIER } from './forrad'
 import { BILDPLATSER, bildnyckel, grupperaZon, markeradePlatser, sakensZoner, scenFor, ZONER } from './zoner'
+import { KONTURER } from '@/moduler/utrustning/komponenter/forradskonturer'
 import type { Forradssak } from '@/lib/typer'
 
 const sak = (delar: Partial<Forradssak>): Forradssak => ({ id: 'x', produkt_id: null, namn: 'Sak', kategori: 'klader', underkategori: null, antal: 1, vikt_g: null, typ: 'ryggsack', notering: null, ...delar })
@@ -47,5 +48,12 @@ describe('bilden', () => {
     const platser = [...BILDPLATSER.klader, ...BILDPLATSER.utrustning].map((p) => bildnyckel(p.val))
     expect(new Set(platser).size).toBe(platser.length)
     for (const z of ZONER) expect(KATEGORIER.some((k) => (k.nyckel as string) === z.nyckel)).toBe(false)
+  })
+
+  it('har en plats i bilden för varje kategori och zon, med en kontur', () => {
+    const platser = [...BILDPLATSER.klader, ...BILDPLATSER.utrustning].map((p) => bildnyckel(p.val))
+    for (const z of ZONER) if (z.nyckel !== 'ovriga_klader') expect(platser).toContain(z.nyckel)
+    for (const k of KATEGORIER) if (!['klader', 'skor', 'packning'].includes(k.nyckel)) expect(platser).toContain(k.nyckel)
+    for (const p of platser) expect(KONTURER[p], p).toMatch(/^M/)
   })
 })

@@ -23,10 +23,20 @@ const LAPPAR: Record<string, { lapp: Punkt; mobil?: Punkt; punkt?: Punkt }> = {
   hander: { lapp: [226, 226], mobil: [556, 240], punkt: [310, 211] },
   ben: { lapp: [440, 306], mobil: [556, 336], punkt: [378, 314] },
   fotter: { lapp: [440, 410], mobil: [556, 432], punkt: [362, 430] },
-  ryggsackar: { lapp: [626, 110] },
-  talt: { lapp: [898, 98] },
-  sova: { lapp: [898, 216] },
-  kok: { lapp: [898, 308] },
+  // På hyllan sitter lapparna på hyllkanterna, så att sakerna syns.
+  ryggsackar: { lapp: [555, 235] },
+  packpasar: { lapp: [905, 154] },
+  talt: { lapp: [775, 154] },
+  sova: { lapp: [770, 269] },
+  kok: { lapp: [775, 372] },
+  vatten: { lapp: [908, 372] },
+  prylar: { lapp: [632, 142] },
+  sakerhet: { lapp: [905, 269] },
+  verktyg: { lapp: [745, 458] },
+  medicin: { lapp: [878, 458] },
+  vinter: { lapp: [655, 330] },
+  hygien: { lapp: [508, 138] },
+  ovrigt: { lapp: [545, 444] },
 }
 
 /** Punkterna som ligger på andra sidan kroppen när lapparna står till höger. */
@@ -35,7 +45,7 @@ const PUNKT_MOBIL: Record<string, Punkt> = { huvud: [358, 19], overkropp: [392, 
 const procent = (del: number, av: number) => `${(del / av) * 100}%`
 
 /**
- * Bilden överst i Mitt förråd: en klädd vandrare, en ryggsäck på en krok och en hylla. Ett tryck på jackan visar
+ * Bilden överst i Mitt förråd: en klädd vandrare, krokar och en hylla, med en sak för varje kategori i menyn. Ett tryck på jackan visar
  * överdelarna och ett tryck på ryggsäcken ryggsäckarna, precis som i kategorimenyn. Det väljer bara vad man tittar på, och
  * det man tittar på får en kontur. På dator syns hela rummet, i mobil ena halvan i taget. liten är läget på dator när man
  * har valt något, så att sakerna får plats. Namnlapparna är knapparna, och sakerna i bilden är en genväg för mus och finger.
@@ -126,7 +136,9 @@ export function Forradsbild({
                   >
                     <span
                       className={cn(
-                        'rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold whitespace-nowrap shadow-sm transition-colors lg:text-[0.9375rem]',
+                        'rounded-lg leading-snug font-semibold whitespace-nowrap shadow-sm transition-colors',
+                        // På hyllan är det trångt i mobil, så lapparna är mindre än tryckytan.
+                        nyckel === 'klader' ? 'px-2.5 py-1 text-[0.8125rem] lg:text-[0.9375rem]' : 'px-2 py-0.5 text-xs lg:px-2.5 lg:text-sm',
                         vald ? 'bg-accent-strong text-background ring-2 ring-pa-bild' : 'bg-background group-hover:bg-primary-soft',
                       )}
                     >

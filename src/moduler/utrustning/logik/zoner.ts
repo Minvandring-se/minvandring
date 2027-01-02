@@ -190,9 +190,18 @@ export const BILDPLATSER: Record<Scen, readonly Bildplats[]> = {
   klader: (['huvud', 'overkropp', 'hander', 'ben', 'fotter'] as const).map(zonplats),
   utrustning: [
     zonplats('ryggsackar'),
+    { val: { zon: 'packpasar' }, etikett: 'Packpåsar' },
     kategoriplats('talt', 'Tält'),
     kategoriplats('sova', 'Sova'),
     kategoriplats('kok', 'Kök'),
+    kategoriplats('vatten', 'Vatten'),
+    kategoriplats('prylar', 'Prylar'),
+    kategoriplats('sakerhet', 'Säkerhet'),
+    kategoriplats('verktyg', 'Verktyg'),
+    kategoriplats('medicin', 'Medicin'),
+    kategoriplats('vinter', 'Vinter'),
+    kategoriplats('hygien', 'Hygien'),
+    kategoriplats('ovrigt', 'Övrigt'),
   ],
 }
 
