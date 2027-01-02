@@ -104,6 +104,22 @@ async function leden([storlek, led, stuga]) {
 const PROV = {
   'Padjelantaleden i mobilen': () => leden([MOBIL, 'Padjelantaleden', 'Kisuris']),
   'Jämtlandstriangeln på datorn': () => leden([DATOR, 'Jämtlandstriangeln', 'Sylarna']),
+  async 'satellitbilden blir skarpare när man zoomar in, och bara då'() {
+    const s = await oppna(MOBIL, { led: 'Padjelantaleden' })
+    const skarpa = () => s.filer.filter((f) => f.startsWith('3d/skarp/')).length
+    await s.klar()
+    await s.knapp('Dag 3', true).click()
+    await vanta(2500)
+    await s.knapp('Hela turen', true).click()
+    await vanta(2500)
+    await s.knapp(/satellit/i).click()
+    await vanta(1000)
+    assert.equal(skarpa(), 0, 'den skarpa bilden hämtas innan den syns')
+    await s.knapp('Dag 3', true).click()
+    for (let i = 0; i < 40 && skarpa() < 4; i++) await vanta(250)
+    assert.ok(skarpa() >= 4 && skarpa() <= 18, `${skarpa()} skarpa bilder hämtades`)
+    return s
+  },
   async 'parkeringen, hållplatsen och vägarna syns där turen börjar'() {
     const s = await oppna(MOBIL, { led: 'Dag Hammarskjöldsleden' })
     await s.klar()

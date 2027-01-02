@@ -54,7 +54,14 @@ describe('kartrutorna i public/3d', () => {
 
 it('har en fil för varje ruta i listan och de grövre rutorna runt varje skarp', () => {
   const alla = JSON.parse(readFileSync('src/moduler/turer/logik/rutor3d.json', 'utf8')) as Rutlista
+  for (const ruta of Object.keys(alla.skarp)) {
+    const [k, r] = ruta.split('_').map(Number)
+    for (const i of [0, 1]) for (const j of [0, 1]) expect(existsSync(`public/3d/skarp/${k * 2 + i}_${r * 2 + j}.webp`), `skarp/${ruta}`).toBe(true)
+    expect(alla[0][ruta], `skarp/${ruta}`).toBeTruthy()
+  }
+  expect(readdirSync('public/3d/skarp').length).toBe(Object.keys(alla.skarp).length * 4)
   for (const [mapp, rutor] of Object.entries(alla)) {
+    if (mapp === 'skarp') continue
     for (const ruta of Object.keys(rutor)) for (const typ of mapp === 'namn' || mapp === 'vatten' ? ['json'] : ['bin', 'webp']) expect(existsSync(`public/3d/${mapp}/${ruta}.${typ}`), `${mapp}/${ruta}`).toBe(true)
     expect(readdirSync(`public/3d/${mapp}`).length).toBe(Object.keys(rutor).length * (mapp === 'namn' || mapp === 'vatten' ? 1 : 2))
   }
