@@ -25,7 +25,7 @@ describe('filerna i public/osm', () => {
       for (const fil of [`anslutning/${r}.json`, `anslutning/${r}-sma.json`]) {
         const f = las(fil)
         expect(arAnslutningsfil(f), fil).toBe(true)
-        expect(f, fil).toMatchObject({ kalla: '© OpenStreetMap-bidragsgivarna', licens: expect.stringContaining('ODbL') })
+        expect(f, fil).toMatchObject({ kalla: expect.stringMatching(/^© OpenStreetMap-bidragsgivarna.*Naturvårdsverket/), licens: expect.stringContaining('ODbL') })
       }
   })
 

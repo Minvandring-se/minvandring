@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { anslutningsplatser, arAnslutningsfil, naraTuren, placeraMarken, turensAndar, vaglinjer, visarVag } from '@/moduler/turer/logik/anslutning'
+import { ankomster3D, anslutningsplatser, arAnslutningsfil, naraTuren, placeraMarken, turensAndar, vaglinjer, visarVag } from '@/moduler/turer/logik/anslutning'
 import type { Kartplats, Platssort } from '@/moduler/turer/logik/kartlager'
-import type { Punkt } from '@/moduler/turer/logik/karta'
+import type { Dagslinje, Punkt } from '@/moduler/turer/logik/karta'
 
 const plats = (sort: Platssort, punkt: Punkt): Kartplats => ({ id: `${sort}${punkt}`, sort, punkt, namn: null, fakta: {} })
 /** En karta där en grad är 1000 px. */
@@ -38,6 +38,15 @@ describe('det som ligger nära turen', () => {
     const [borjan, mitten] = [plats('parkering', [18, 68]), plats('parkering', [18, 68.1])]
     expect(naraTuren([borjan, mitten], turensAndar(linjer))).toEqual([borjan])
     expect(turensAndar([])).toEqual([])
+  })
+})
+
+describe('i 3D', () => {
+  it('visar det nära turen med dagarna det hör till, och det vid turens ändar först', () => {
+    const dag = (nr: number, linje: Punkt[]) => ({ dag: { dag: nr }, linje }) as unknown as Dagslinje
+    const linjer = [dag(1, [[18, 68], [18, 68.1]]), dag(2, [[18, 68.1], [18, 68.2]])]
+    const ut = ankomster3D(linjer, [plats('buss', [18, 68.1]), plats('buss', [18, 68.2]), plats('parkering', [18, 68]), plats('parkering', [19, 68])])
+    expect(ut.map((p) => [p.namn, p.dagar, p.vidAnde])).toEqual([['Parkering', [1], true], ['Busshållplats', [2], true], ['Busshållplats', [1, 2], false]])
   })
 })
 

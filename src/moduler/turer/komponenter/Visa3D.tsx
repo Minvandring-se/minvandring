@@ -11,7 +11,7 @@ import { useMinBredd } from '@/hooks/useMinBredd'
 import { uppraknade } from '@/lib/texter'
 import { cn } from '@/lib/utils'
 import { hamta3d } from '@/moduler/turer/hookar/hamta3d'
-import { hamtaPlatser, hamtaRuta, hamtaRutor } from '@/moduler/turer/hookar/hamtaKartlager'
+import { hamtaAnslutning, hamtaPlatser, hamtaRuta, hamtaRutor } from '@/moduler/turer/hookar/hamtaKartlager'
 import type { Egenvag } from '@/moduler/turer/hookar/useStugforslag'
 import { TAL } from '@/moduler/turer/komponenter/etappstil'
 import { Hojdmeter } from '@/moduler/turer/komponenter/Hojdmeter'
@@ -24,11 +24,12 @@ import type { SparaTurandring } from '@/moduler/turer/komponenter/Vistelse'
 import { etapprubrik, etappsumma, kmFran, kmText, type Etappdag } from '@/moduler/turer/logik/etapper'
 import { helaTuren, turrubrik, turstracka } from '@/moduler/turer/logik/etappvy'
 import { allaStugor } from '@/moduler/turer/logik/egnastugor'
+import { ankomster3D, anslutningsplatser, vaglinjer } from '@/moduler/turer/logik/anslutning'
 import { dagarFran, lagetext, passerar3D, passerarPaDagen, sokStugor, sokToppar, stallen3D, stalletext, type Passerar3D, type Stalle3D, type Topp3D } from '@/moduler/turer/logik/kart3d'
 import type { Omrade3D } from '@/moduler/turer/logik/rutor3d'
 import { gangarna, hundstopp, type Hundpark } from '@/moduler/turer/logik/hundregler'
 import { avstandKm, type Dagslinje } from '@/moduler/turer/logik/karta'
-import { kartplatser, rutorIOmradet, type Kartplats } from '@/moduler/turer/logik/kartlager'
+import { kartplatser, rutnyckel, rutorIOmradet, type Kartplats } from '@/moduler/turer/logik/kartlager'
 import type { Hojdprofil } from '@/moduler/turer/logik/ledhojd'
 import { tolkaPlats } from '@/moduler/turer/logik/platsnamn'
 import { utanVandring } from '@/moduler/turer/logik/stugfakta'
@@ -48,6 +49,16 @@ const TRAFF = 'flex min-h-12 w-full items-baseline justify-between gap-3 px-1 py
 async function platserIOmradet([vast, syd, ost, nord]: Omrade3D['ram']): Promise<Kartplats[]> {
   const rutor = rutorIOmradet({ vast, syd, ost, nord }, await hamtaRutor())
   return (await Promise.all(rutor.map(async (r) => kartplatser(r, await hamtaRuta(r))))).flat()
+}
+
+/** Vägarna, parkeringarna och hållplatserna i området. De små vägarna bara där turen går. Det som inte går att hämta är inte med. */
+async function anslutningarna([vast, syd, ost, nord]: Omrade3D['ram'], linjer: readonly Dagslinje[]) {
+  const rutor = rutorIOmradet({ vast, syd, ost, nord }, await hamtaRutor())
+  const turens = new Set(linjer.flatMap((l) => l.linje.map(rutnyckel)))
+  const hamta = (namn: string) => hamtaAnslutning(namn).catch(() => null)
+  const filer = await Promise.all(rutor.flatMap((r) => [r, ...(turens.has(r) ? [`${r}-sma`] : [])]).map(async (r) => ({ r, fil: await hamta(r) })))
+  const finns = filer.flatMap(({ r, fil }) => (fil ? [{ r, fil }] : []))
+  return { vagar: finns.flatMap(({ fil }) => vaglinjer(fil)), ankomster: ankomster3D(linjer, finns.flatMap(({ r, fil }) => anslutningsplatser(r, fil))) }
 }
 
 /**
@@ -194,8 +205,8 @@ export function Visa3D({
     if (!el || !klarar3d()) return
     const avbryt = new AbortController()
     const stor = Math.min(screen.width, screen.height) >= 700
-    Promise.all([hamta3d(turen.omrade, stor, avbryt.signal), hamtaPlatser().catch(() => []), platserIOmradet(turen.omrade.ram).catch(() => [])]).then(
-      ([paket, platser, lagret]) => {
+    Promise.all([hamta3d(turen.omrade, stor, avbryt.signal), hamtaPlatser().catch(() => []), platserIOmradet(turen.omrade.ram).catch(() => []), anslutningarna(turen.omrade.ram, turen.linjer).catch(() => ({ vagar: [], ankomster: [] }))]).then(
+      ([paket, platser, lagret, anslutning]) => {
         if (avbryt.signal.aborted) return
         const stugor = allaStugor(platser).map(tolkaPlats)
         const stallen = stallen3D(turen.linjer, stugor, turen.omrade.ram)
@@ -210,6 +221,7 @@ export function Visa3D({
             paket,
             stallen,
             passerar: langs,
+            ...anslutning,
             hinder: () => [panel.current, verktyg.current, rubrik.current].filter((e) => e !== null),
             bubbla: () => bubbla.current,
             onAndel: (andel, pausad) => {

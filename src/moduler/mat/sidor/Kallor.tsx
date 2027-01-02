@@ -46,7 +46,7 @@ export function Kallor() {
           ODbL. De lokala lederna är hämtade via Overture Maps. Vem som helst kan bidra till OpenStreetMap, så uppgifterna kan vara fel eller gamla.
         </p>
         <p>
-          Några leder och stugor som saknades har vi lagt till ur Naturvårdsverkets öppna data, som får användas fritt (CC0). Andra stugor har vi placerat efter uppgifter från
+          Några leder, stugor och parkeringar som saknades har vi lagt till ur Naturvårdsverkets öppna data, som får användas fritt (CC0). Andra stugor har vi placerat efter uppgifter från
           dem som sköter stugorna. Där finns en länk till deras sida på kartan.
         </p>
         <ul className="space-y-0.5">

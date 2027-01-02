@@ -104,6 +104,13 @@ async function leden([storlek, led, stuga]) {
 const PROV = {
   'Padjelantaleden i mobilen': () => leden([MOBIL, 'Padjelantaleden', 'Kisuris']),
   'Jämtlandstriangeln på datorn': () => leden([DATOR, 'Jämtlandstriangeln', 'Sylarna']),
+  async 'parkeringen, hållplatsen och vägarna syns där turen börjar'() {
+    const s = await oppna(MOBIL, { led: 'Dag Hammarskjöldsleden' })
+    await s.klar()
+    await s.knapp('Dag 1', true).click()
+    for (const ikon of ['parkering', 'tag']) await s.karta.locator(`.ankomst.${ikon}`).filter({ visible: true }).first().waitFor()
+    return s
+  },
   'Abisko till Nikkaluokta i mobilen': () => leden([MOBIL, 'Dag Hammarskjöldsleden', 'Alesjaure']),
   async 'dagen är densamma i 3D och på kartan, och krysset, Esc och bakåt går dit man var'() {
     const s = await oppna(MOBIL, { led: 'Jämtlandstriangeln' }, { direkt: false })
