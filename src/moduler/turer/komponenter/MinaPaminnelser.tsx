@@ -1,16 +1,23 @@
 import { Trash2 } from 'lucide-react'
-import { useEffect, useId, useState, type FormEvent } from 'react'
+import { useCallback, useId, useState, type FormEvent } from 'react'
 import { Skelett } from '@/components/app/Laddar'
 import { Button } from '@/components/ui/button'
 import { Datumfalt } from '@/components/ui/datumfalt'
 import { Input } from '@/components/ui/input'
 import { Sektion } from '@/components/ui/sektion'
 import { PAMINNELSE_MAX, sorteraPaminnelser, tolkaPaminnelse, type Paminnelse } from '../logik/paminnelser'
+import { useHamtad } from '@/hooks/useHamtad'
 import { supabase } from '@/lib/supabase'
 import { lokaltDatum } from '@/moduler/turer/logik/turlista'
 import { cn } from '@/lib/utils'
 
 const FEL = 'Det gick inte att uppdatera påminnelserna. Kontrollera uppkopplingen och försök igen.'
+
+async function hamta(turId: string): Promise<Paminnelse[] | null> {
+  if (!supabase) return null
+  const { data, error } = await supabase.from('paminnelser').select('id, tur_id, text, datum, klar, skickad').eq('tur_id', turId)
+  return error ? null : (data as Paminnelse[])
+}
 
 /** "12 juni" eller "12 juni 2028" när det inte är i år. */
 function dagText(datum: string, idag: string): string {
@@ -25,28 +32,12 @@ function dagText(datum: string, idag: string): string {
 export function MinaPaminnelser({ turId, className }: { turId: string; className?: string }) {
   const id = useId()
   const idag = lokaltDatum()
-  const [lista, setLista] = useState<Paminnelse[] | null | 'fel'>(null)
-  const [omgang, setOmgang] = useState(0)
+  const { lage, laddaOm } = useHamtad(useCallback(() => hamta(turId), [turId]), `paminnelser:${turId}`)
   const [text, setText] = useState('')
   const [datum, setDatum] = useState('')
   const [falt, setFalt] = useState('')
   const [fel, setFel] = useState('')
   const [sparar, setSparar] = useState(false)
-
-  useEffect(() => {
-    if (!supabase) return
-    let aktuell = true
-    supabase
-      .from('paminnelser')
-      .select('id, tur_id, text, datum, klar, skickad')
-      .eq('tur_id', turId)
-      .then(({ data, error }) => {
-        if (aktuell) setLista(error ? 'fel' : (data as Paminnelse[]))
-      })
-    return () => {
-      aktuell = false
-    }
-  }, [turId, omgang])
 
   async function gor(atgard: PromiseLike<{ error: unknown }>) {
     setFel('')
@@ -54,7 +45,7 @@ export function MinaPaminnelser({ turId, className }: { turId: string; className
     const { error } = await atgard
     setSparar(false)
     if (error) return setFel(FEL)
-    setOmgang((n) => n + 1)
+    void laddaOm()
   }
 
   async function laggTill(e: FormEvent) {
@@ -71,11 +62,11 @@ export function MinaPaminnelser({ turId, className }: { turId: string; className
   return (
     <Sektion rubrik="Mina påminnelser" className={className}>
       <p className="text-sm text-muted-foreground">Bara du ser dem. På morgonen den dagen får du en notis.</p>
-      {lista === null && <Skelett className="h-11 w-full" />}
-      {lista === 'fel' && <p className="text-sm text-destructive">Det gick inte att hämta dina påminnelser.</p>}
-      {Array.isArray(lista) && lista.length > 0 && (
+      {lage.lage === 'laddar' && <Skelett className="h-11 w-full" />}
+      {lage.lage === 'fel' && <p className="text-sm text-destructive">Det gick inte att hämta dina påminnelser.</p>}
+      {lage.lage === 'klar' && lage.data.length > 0 && (
         <ul className="divide-y divide-border rounded-lg border border-border">
-          {sorteraPaminnelser(lista).map((p) => (
+          {sorteraPaminnelser(lage.data).map((p) => (
             <li key={p.id} className="flex items-center gap-3 px-3 py-1.5">
               <input
                 id={`${id}-${p.id}`}

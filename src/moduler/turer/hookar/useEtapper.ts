@@ -22,7 +22,7 @@ export async function hamtaEtapper(turId: string): Promise<Etapp[] | null> {
  * laddaOm hämtar igen efter en egen ändring.
  */
 export function useEtapper(turId: string): { lage: Etapplage; laddaOm: () => Promise<void> } {
-  const { lage, laddaOm, iBakgrunden } = useHamtad(useCallback(() => hamtaEtapper(turId), [turId]))
+  const { lage, laddaOm, iBakgrunden } = useHamtad(useCallback(() => hamtaEtapper(turId), [turId]), `etapper:${turId}`)
   const visade = useRef<readonly Etapp[]>([])
   useEffect(() => {
     visade.current = lage.lage === 'klar' ? lage.data : []

@@ -3,6 +3,7 @@
 // när man inte längre är med och när turen är slut. Alltid med sparas aldrig, bara antalet och summan av vikten.
 //
 // Bockarna som väntar på nät ligger för sig (…:bockar), så att de inte försvinner när turen är slut innan de är sparade.
+import { glomAlltSett } from '@/lib/senastSett'
 import { glomMinnet, UTKAST_PREFIX } from '@/lib/utkast'
 import type { DeltagareRad, PackradRad, PackstatusRad, Tur } from '@/lib/typer'
 
@@ -125,9 +126,10 @@ function taBort(l: Lagring | null, k: string) {
   }
 }
 
-/** Raderar allt sparat och alla utkast (utkast.ts), för alla konton. Vid utloggning. */
+/** Raderar allt sparat, alla utkast (utkast.ts) och det man nyss såg (senastSett.ts), för alla konton. Vid utloggning. */
 export function glomAllt(l: Lagring | null) {
   glomMinnet()
+  glomAlltSett()
   glomDar(l, () => true)
 }
 

@@ -110,7 +110,7 @@ async function hamtaMatplan(turId: string): Promise<Matplan | null> {
 
 /** Turens matplan. Hämtas igen när man kommer tillbaka till appen. laddaOm hämtar allt igen efter en egen ändring. */
 export function useMatplan(turId: string): { lage: Matlage; laddaOm: () => Promise<void> } {
-  const { lage, laddaOm } = useHamtad(useCallback(() => hamtaMatplan(turId), [turId]))
+  const { lage, laddaOm } = useHamtad(useCallback(() => hamtaMatplan(turId), [turId]), `matplan:${turId}`)
   return { lage: useMemo(() => (lage.lage === 'klar' ? { lage: 'klar', plan: lage.data } : lage), [lage]), laddaOm }
 }
 
