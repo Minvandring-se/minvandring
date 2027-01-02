@@ -27,8 +27,8 @@ describe('omradeForTuren', () => {
   })
 
   it('är null där det inte finns rutor och utan vandring', () => {
-    expect(omradeForTuren([dag(1, [KVIKKJOKK, AKKA]), dag(2, [KVIKKJOKK, [17.21, 66.48]])])).toBeNull()
-    expect(omradeForTuren([dag(1, [[13.1, 61.9], [13.2, 62]])])).toBeNull()
+    expect(omradeForTuren([dag(1, [KVIKKJOKK, AKKA]), dag(2, [[18.3, 57.5], [18.4, 57.6]])])).toBeNull()
+    expect(omradeForTuren([dag(1, [[14.1, 55.6], [14.2, 55.7]])])).toBeNull()
     expect(omradeForTuren([dag(1, [AKKA, AKKA], true)])).toBeNull()
     expect(omradeForTuren([])).toBeNull()
   })

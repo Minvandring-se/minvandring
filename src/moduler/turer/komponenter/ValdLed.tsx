@@ -1,20 +1,26 @@
-import { ExternalLink } from 'lucide-react'
+import { Box, ExternalLink } from 'lucide-react'
 import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react'
 import { Laddfel } from '@/components/app/Laddfel'
 import { Skelett } from '@/components/app/Laddar'
+import { Button } from '@/components/ui/button'
 import { textlankStil } from '@/components/ui/knappStil'
+import { useDetaljParam } from '@/hooks/useDetaljParam'
 import { Ledetapper } from '@/moduler/turer/komponenter/Ledetapper'
 import { useHittaleder } from '@/moduler/turer/hookar/useHittaleder'
 import { useLedkarta } from '@/moduler/turer/hookar/useLedkarta'
 import { omLeden } from '@/moduler/turer/logik/etappvy'
 import { etapperForDel } from '@/moduler/turer/logik/ledetapper'
 import { kartaForDel } from '@/moduler/turer/logik/ledkarta'
+import { omradeForTuren } from '@/moduler/turer/logik/rutor3d'
 import { strackaMedNamn } from '@/moduler/turer/logik/strackor'
 import { dagarFor } from '@/moduler/turer/logik/ledforslag'
 import { cn } from '@/lib/utils'
 
 // Leaflet laddas bara när en led är vald.
 const Etappkartvy = lazy(() => import('@/moduler/turer/komponenter/Etappkartvy').then((m) => ({ default: m.Etappkartvy })))
+
+// Kartan i 3D hämtas först när man öppnar den.
+const Led3D = lazy(() => import('@/moduler/turer/komponenter/Led3D').then((m) => ({ default: m.Led3D })))
 
 const KARTA = 'h-64 rounded-ruta @2xl:h-80'
 /** Fler etapper än så ligger på varandra på den lilla kartan, och då visas bara ledens ändar. */
@@ -52,6 +58,9 @@ function Leden({ led, fran, till }: Props) {
   const etapper = karta?.etapper ?? null
   const dagar = post || km ? dagarFor(post ?? { km }) : null
   const linjer = etapper?.linjer.length ? etapper.linjer : null
+  // I adressen, så att bakåtknappen stänger 3D och inte Ny tur.
+  const vy3d = useDetaljParam('vy')
+  const omrade3d = useMemo(() => (linjer ? omradeForTuren(linjer) : null), [linjer])
   const namn = useCallback((dag: number) => etapper?.rader[dag - 1]?.till ?? null, [etapper])
   function visa(dag: number) {
     setVald(dag === vald ? null : dag)
@@ -88,6 +97,12 @@ function Leden({ led, fran, till }: Props) {
             )}
             {fakta.length > 0 && <p className="text-muted-foreground">{fakta.join(' ')}</p>}
             {text && <p>{text}</p>}
+            {omrade3d && (
+              <Button type="button" variant="outline" onClick={() => vy3d.oppna('3d')}>
+                <Box className="size-4" aria-hidden />
+                Se leden i 3D
+              </Button>
+            )}
             {lasMer && (
               <a href={lasMer.adress} target="_blank" rel="noopener noreferrer" className={textlankStil}>
                 Läs mer hos {lasMer.namn}
@@ -98,6 +113,11 @@ function Leden({ led, fran, till }: Props) {
           </div>
         )}
       </section>
+      {etapper && omrade3d && vy3d.id === '3d' && (
+        <Suspense fallback={null}>
+          <Led3D led={led} etapper={etapper} omrade={omrade3d} onStang={vy3d.stangOversta} />
+        </Suspense>
+      )}
       {etapper && <Ledetapper lista={etapper} vald={vald} onVald={linjer ? visa : null} />}
     </div>
   )

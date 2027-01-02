@@ -16,6 +16,7 @@ export interface Detaljlage {
  * stänger vyn och en länk kan öppna den direkt.
  * - oppna lägger ett nytt steg i historiken.
  * - byt byter det som visas utan ett nytt steg, för att bläddra till ett annat kort eller välja en annan storlek.
+ *   Med null tas parametern bort, också utan ett nytt steg.
  * - bytTill stänger vyn och öppnar en annan i samma steg, till exempel Jämför från en sak.
  * - stang går tillbaka om vyn öppnades här, annars tas parametern bort ur adressen.
  */
@@ -46,7 +47,7 @@ export function useDetaljParam(namn: string) {
     lank(varde: string): { to: string; state: Detaljlage } {
       return { to: `${location.pathname}?${med(varde)}`, state: { panel: true, djup: (lage?.panel ? (lage.djup ?? 1) : 0) + 1 } }
     },
-    byt(varde: string) {
+    byt(varde: string | null) {
       setParametrar(med(varde), { replace: true, state: location.state })
     },
     bytTill(annan: string, varde: string, rad = parametrar.get(namn) ?? undefined) {
@@ -60,6 +61,11 @@ export function useDetaljParam(namn: string) {
         return
       }
       setParametrar(med(null), { replace: true })
+    },
+    /** Stänger bara den här vyn och går ett steg bakåt, när den öppnades ovanpå en annan vy som ska vara kvar. */
+    stangOversta() {
+      if (lage?.panel) navigate(-1)
+      else setParametrar(med(null), { replace: true })
     },
   }
 }

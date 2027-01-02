@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Dagslinje, Punkt } from '@/moduler/turer/logik/karta'
-import { dagFran, lagetext, passerar3D, passerarPaDagen, slaIhopNamn, sokStugor, sokToppar, stallen3D, stalletext, type Stalle3D } from '@/moduler/turer/logik/kart3d'
+import { dagarFran, lagetext, passerar3D, passerarPaDagen, slaIhopNamn, sokStugor, sokToppar, stallen3D, stalletext, type Stalle3D } from '@/moduler/turer/logik/kart3d'
 import type { Kartplats } from '@/moduler/turer/logik/kartlager'
 import type { Platsnamn } from '@/moduler/turer/logik/platsnamn'
 import type { Etapp } from '@/lib/typer'
@@ -65,14 +65,33 @@ describe('passerar3D', () => {
   })
 
   it('skriver ut vad man passerar', () => {
-    expect(passerarPaDagen(ut, 1).map((p) => p.text)).toEqual(['1 bro', '1 vadställe', '1 båt', '1 vindskydd'])
-    expect(passerarPaDagen([...ut, { ...ut[0] }], 1)[0]).toEqual({ ikon: 'bro', text: '2 broar' })
-    expect(passerarPaDagen(ut, 2)).toEqual([])
+    expect(passerarPaDagen(ut, linjer[0]).map((p) => p.text)).toEqual(['1 bro', '1 vadställe', '1 båt', '1 vindskydd'])
+    expect(passerarPaDagen([...ut, { ...ut[0] }], linjer[0])[0]).toMatchObject({ ikon: 'bro', text: '2 broar' })
+    expect(passerarPaDagen(ut, linjer[1])).toEqual([])
+  })
+
+  it('säger var längs dagen det ligger, också när man går förbi två gånger', () => {
+    const fram = [KVIKKJOKK, mitt, NJUNJES]
+    const [bro] = passerarPaDagen(ut, dag(1, fram))
+    expect(bro.passager).toHaveLength(1)
+    expect(bro.passager[0].andel).toBeCloseTo(0.5, 2)
+    const [igen] = passerarPaDagen(ut, dag(1, [...fram, mitt, KVIKKJOKK]))
+    expect(igen.text).toBe('1 bro')
+    expect(igen.passager.map((p) => Math.round(p.andel * 100))).toEqual([25, 75])
+  })
+
+  it('följer dagen man har valt när man kommer till samma stuga flera gånger', () => {
+    // Ut till Njunjes, vidare till Tarrekaise och samma väg hem.
+    const fram = [dag(1, [KVIKKJOKK, NJUNJES]), dag(2, [NJUNJES, TARREKAISE]), dag(3, [TARREKAISE, TARREKAISE], {}, true), dag(4, [TARREKAISE, NJUNJES]), dag(5, [NJUNJES, KVIKKJOKK])]
+    const fran = (punkt: Punkt, vald: number | null) => dagarFran(fram, { punkt }, vald)
+    expect([1, 2, 4, 5, null].map((d) => fran(NJUNJES, d))).toEqual([[2], [2], [5], [5], [2, 5]])
+    expect([1, 2, 3, 4].map((d) => fran(TARREKAISE, d))).toEqual([[4], [4], [4], [4]])
+    expect([1, 5, null].map((d) => fran(KVIKKJOKK, d))).toEqual([[1], [], [1]])
   })
 
   it('vet var turen går vidare från en stuga, och vad som händer där', () => {
     const [kvikkjokk, njunjes, tarrekaise] = stallen
-    expect([kvikkjokk, njunjes, tarrekaise].map((s) => dagFran(linjer, s))).toEqual([1, 2, null])
+    expect([kvikkjokk, njunjes, tarrekaise].map((s) => dagarFran(linjer, s, null))).toEqual([[1], [2], []])
     expect(stalletext(linjer, njunjes)).toBe('Dag 1 slutar här, och dag 2 börjar här.')
     expect(stalletext(linjer, tarrekaise)).toBe('Dag 2 slutar här.')
     expect(stalletext([...linjer, dag(3, [TARREKAISE, KVIKKJOKK])], kvikkjokk)).toBe('Turen börjar och slutar här.')
