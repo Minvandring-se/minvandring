@@ -102,13 +102,13 @@ export function Forradsbild({
                 {(markerade.has(plats) || pekad === plats) && <path d={KONTURER[plats]} className="fill-none stroke-pa-bild stroke-[3]" strokeLinejoin="round" />}
               </g>
             ))}
-            {platser.map(({ plats, scen: del }) => {
+            {platser.map(({ plats, etikett, scen: del }) => {
               const { lapp, mobil, punkt } = LAPPAR[plats]
               return (
                 punkt && (
-                  <g key={plats} className={cn('pointer-events-none fill-pa-bild stroke-pa-bild', del !== scen && 'max-lg:hidden')}>
-                    <Streck fran={lapp} till={punkt} className="max-lg:hidden" />
-                    {mobil && <Streck fran={mobil} till={PUNKT_MOBIL[plats] ?? punkt} className="lg:hidden" />}
+                  <g key={plats} className={cn('pointer-events-none fill-pa-bild stroke-pa-bild opacity-60', del !== scen && 'max-lg:hidden')}>
+                    <Streck namn={etikett} fran={lapp} till={punkt} className="max-lg:hidden" />
+                    {mobil && <Streck namn={etikett} fran={mobil} till={PUNKT_MOBIL[plats] ?? punkt} className="lg:hidden" />}
                   </g>
                 )
               )
@@ -136,10 +136,9 @@ export function Forradsbild({
                   >
                     <span
                       className={cn(
-                        'rounded-lg leading-snug font-semibold whitespace-nowrap shadow-sm transition-colors',
-                        // På hyllan är det trångt i mobil, så lapparna är mindre än tryckytan.
-                        nyckel === 'klader' ? 'px-2.5 py-1 text-[0.8125rem] lg:text-[0.9375rem]' : 'px-2 py-0.5 text-xs lg:px-2.5 lg:text-sm',
-                        vald ? 'bg-accent-strong text-background ring-2 ring-pa-bild' : 'bg-background group-hover:bg-primary-soft',
+                        // Lapparna är små och genomskinliga, så att bilden syns. Tryckytan runt dem är 44 px.
+                        'rounded-lg px-1.5 py-px text-[0.6875rem] leading-snug whitespace-nowrap transition-colors lg:px-2 lg:py-0.5 lg:text-[0.8125rem]',
+                        vald ? 'bg-accent-strong font-semibold text-background ring-2 ring-pa-bild' : 'bg-background/65 font-medium group-hover:bg-primary-soft group-focus-visible:bg-background',
                       )}
                     >
                       {etikett}
@@ -155,11 +154,14 @@ export function Forradsbild({
   )
 }
 
-/** Strecket från namnlappen till plagget, med en punkt i änden. */
-function Streck({ fran, till, className }: { fran: Punkt; till: Punkt; className: string }) {
+/** Strecket från namnlappens kant till plagget, med en punkt i änden. Lappen är genomskinlig, så strecket får inte gå in under den. */
+function Streck({ namn, fran, till, className }: { namn: string; fran: Punkt; till: Punkt; className: string }) {
+  const [x, y] = fran
+  const halva = 14 + namn.length * 4.5
+  const del = Math.min(1, halva / Math.abs(till[0] - x))
   return (
     <g className={className}>
-      <line x1={fran[0]} y1={fran[1]} x2={till[0]} y2={till[1]} strokeWidth={2.5} />
+      <line x1={x + (till[0] - x) * del} y1={y + (till[1] - y) * del} x2={till[0]} y2={till[1]} strokeWidth={2.5} />
       <circle cx={till[0]} cy={till[1]} r={5} stroke="none" />
     </g>
   )
