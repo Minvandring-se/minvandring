@@ -258,22 +258,22 @@ export function kategoriknappar(saker: readonly Forradssak[], val: Filter, sakna
   ]
 }
 
-const STANGDA = 'minvandring-forrad-stangda'
+const OPPNA = 'minvandring-forrad-oppna'
 
-/** Kategorierna som är hopfällda på den här enheten. Alla är öppna från start, eller när lagringen inte går att nå. */
-export function lasStangda(lagring: () => Pick<Storage, 'getItem'>): ReadonlySet<string> {
+/** Kategorierna som är öppna på den här enheten. Alla är hopfällda från start, eller när lagringen inte går att nå. */
+export function lasOppna(lagring: () => Pick<Storage, 'getItem'>): ReadonlySet<string> {
   try {
-    const sparat: unknown = JSON.parse(lagring().getItem(STANGDA) ?? '[]')
+    const sparat: unknown = JSON.parse(lagring().getItem(OPPNA) ?? '[]')
     return new Set(Array.isArray(sparat) ? sparat.filter((n) => typeof n === 'string') : [])
   } catch {
     return new Set()
   }
 }
 
-/** Sparar vilka som är hopfällda. Går det inte, till exempel i privat läge, gäller valet tills man laddar om. */
-export function sparaStangda(lagring: () => Pick<Storage, 'setItem'>, stangda: ReadonlySet<string>): void {
+/** Sparar vilka som är öppna. Går det inte, till exempel i privat läge, gäller valet tills man laddar om. */
+export function sparaOppna(lagring: () => Pick<Storage, 'setItem'>, oppna: ReadonlySet<string>): void {
   try {
-    lagring().setItem(STANGDA, JSON.stringify([...stangda]))
+    lagring().setItem(OPPNA, JSON.stringify([...oppna]))
   } catch {
     // Valet gäller ändå på sidan.
   }

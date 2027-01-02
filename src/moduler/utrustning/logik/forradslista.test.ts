@@ -15,7 +15,7 @@ import {
   sortera,
   underkategorivalIForradet,
   valFranAdress,
-  valjKategori, kategoriknappar, lasStangda, sparaStangda } from './forradslista'
+  valjKategori, kategoriknappar, lasOppna, sparaOppna } from './forradslista'
 import type { Forradssak } from '@/lib/typer'
 
 function sak(delar: Partial<Forradssak>): Forradssak {
@@ -375,22 +375,22 @@ describe('kategoriknappar', () => {
   })
 })
 
-describe('hopfällda kategorier', () => {
+describe('öppna kategorier', () => {
   it('är inga från start, och valet sparas på enheten', () => {
     let sparat: string | null = null
     const l = { getItem: () => sparat, setItem: (_: string, v: string) => void (sparat = v) }
-    expect(lasStangda(() => l).size).toBe(0)
-    sparaStangda(() => l, new Set(['kok', 'sova']))
-    expect([...lasStangda(() => l)]).toEqual(['kok', 'sova'])
+    expect(lasOppna(() => l).size).toBe(0)
+    sparaOppna(() => l, new Set(['kok', 'sova']))
+    expect([...lasOppna(() => l)]).toEqual(['kok', 'sova'])
     sparat = 'trasigt'
-    expect(lasStangda(() => l).size).toBe(0)
+    expect(lasOppna(() => l).size).toBe(0)
   })
 
   it('fungerar också när lagringen är spärrad', () => {
     const sparrad = () => {
       throw new Error('blockerad')
     }
-    expect(lasStangda(sparrad).size).toBe(0)
-    expect(() => sparaStangda(sparrad, new Set(['kok']))).not.toThrow()
+    expect(lasOppna(sparrad).size).toBe(0)
+    expect(() => sparaOppna(sparrad, new Set(['kok']))).not.toThrow()
   })
 })
