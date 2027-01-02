@@ -352,10 +352,15 @@ export function skapaKarta3d(
     const r = remsan(l.linje)
     return { dag: l.dag.dag, ...r, vila: !!l.vila || r.langd === 0 }
   })
-  /** Vattendragen av varje storlek, de största först. Där de rinner genom en sjö ritas de inte. */
+  /** Vattendragen av varje storlek, de största först. Ute i en sjö ritas de inte. */
   const vattnen = ([3, 2, 1] as const).map((storlek) => {
     const data: number[] = []
-    const iSjo = (x: number, z: number) => paket.ljus[(Math.round(klam((z / BZ + 0.5) * H - 0.5, 0, H - 1)) * W + Math.round(klam((x / BX + 0.5) * W - 0.5, 0, W - 1))) * 4 + 1] > 128
+    const blott = (kol: number, rad: number) => paket.ljus[(Math.round(klam(rad, 0, H - 1)) * W + Math.round(klam(kol, 0, W - 1))) * 4 + 1] > 128
+    // En smal älv är bara en eller ett par bildpunkter bred och blir hackig, så där behövs linjen också.
+    const iSjo = (x: number, z: number) => {
+      const [kol, rad] = [(x / BX + 0.5) * W - 0.5, (z / BZ + 0.5) * H - 0.5]
+      return [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].every(([a, b]) => blott(kol + a, rad + b))
+    }
     const turen = omrade.niva === 0 || storlek > 1 ? null : linjer.flatMap((l) => l.linje.filter((_, i) => i % 8 === 0).map(plan))
     for (const { linje } of paket.vattendrag.filter((v) => v.storlek === storlek)) {
       const r = linje.map(plan)

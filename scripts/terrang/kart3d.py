@@ -7,7 +7,7 @@
 Hela fjällen har ett gemensamt rutnät i fyra skärpor (NIVAER). Ett område är bara en ram: skriptet gör rutorna som saknas i
 den, omlandet runt om och de grövre rutorna, och skriver vad som finns i src/moduler/turer/logik/rutor3d.json. Appen hämtar
 rutorna runt turen, så turer kan gå mellan områden. Rutor som redan finns rörs inte. Lägg till --om för att göra om dem.
---prova kontrollerar alla rutor och hämtar inget.
+--vatten byter bara vattnet i rutorna som finns, efter vatten.py. --prova kontrollerar alla rutor och hämtar inget.
 
 Mappen ska ligga utanför repot och behåller det som har hämtats. Källorna är Copernicus höjdmodell och Sentinel-2 i de öppna
 arkiven på AWS, ESA WorldCover (omlandets bild och vatten) och Overture Maps (OpenStreetMap, topparna, vattendragen, broarna och båtarna).
@@ -32,7 +32,7 @@ import numpy as np
 # Läs bara det som behövs av varje fil, och försök igen när en förbindelse stannar.
 os.environ |= {'GDAL_DISABLE_READDIR_ON_OPEN': 'EMPTY_DIR', 'GDAL_HTTP_TIMEOUT': '30', 'GDAL_HTTP_LOW_SPEED_TIME': '8', 'GDAL_HTTP_LOW_SPEED_LIMIT': '2000', 'GDAL_HTTP_MAX_RETRY': '4', 'GDAL_HTTP_RETRY_DELAY': '1', 'GDAL_INGESTED_BYTES_AT_OPEN': '65536'}
 import rasterio
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 from rasterio.enums import Resampling
 from rasterio.merge import merge
 from rasterio.transform import from_bounds
@@ -149,12 +149,35 @@ def skriv(n, ruta, z, v, bild):
 
 
 def vatten(ram, w, h):
-    """Sjöarna ur appens egna terrängrutor, den finaste som finns."""
+    """Sjöarna, havet och de breda älvarna ur public/vatten, och längre bort ur appens terrängrutor."""
     v, s, o, n = ram
     lng = v + (np.arange(w) + 0.5) / w * (o - v)
     lat = np.radians(n - (np.arange(h) + 0.5) / h * (n - s))
     mx, my = np.meshgrid((lng + 180) / 360, (1 - np.log(np.tan(lat) + 1 / np.cos(lat)) / math.pi) / 2)
     ut, kvar = np.zeros((h, w), np.uint8), np.ones((h, w), bool)
+    f = 4  # så många delar räknas varje bildpunkt i, så att stränderna blir mjuka
+    for a in range(int(mx.min() * 1024), int(mx.max() * 1024) + 1):
+        for b in range(int(my.min() * 1024), int(my.max() * 1024) + 1):
+            fil = REPO / f'public/vatten/{a}_{b}.bin'
+            i, j = np.nonzero((mx[0] * 1024).astype(int) == a)[0], np.nonzero((my[:, 0] * 1024).astype(int) == b)[0]
+            if not fil.exists() or not len(i) or not len(j):
+                continue
+            mask = np.zeros((len(j) * f, len(i) * f), bool)
+            for ring in json.loads(gzip.decompress(fil.read_bytes()))['ytor']:
+                p = np.cumsum(np.array(ring).reshape(-1, 2), axis=0) / 4096
+                px = ((((p[:, 0] + a) / 1024 * 360 - 180) - v) / (o - v) * w - i[0]) * f - 0.5
+                py = ((n - np.degrees(np.arctan(np.sinh(math.pi * (1 - 2 * (p[:, 1] + b) / 1024))))) / (n - s) * h - j[0]) * f - 0.5
+                x0, y0 = max(0, int(px.min())), max(0, int(py.min()))
+                x1, y1 = min(mask.shape[1], int(px.max()) + 2), min(mask.shape[0], int(py.max()) + 2)
+                if x1 <= x0 or y1 <= y0:
+                    continue
+                # Varannan-regeln: en ö är en ring inne i en annan.
+                bild = Image.new('1', (x1 - x0, y1 - y0))
+                ImageDraw.Draw(bild).polygon(list(zip(px - x0, py - y0)), fill=1)
+                mask[y0:y1, x0:x1] ^= np.asarray(bild)
+            yta = np.ix_(j, i)
+            ut[yta] = (mask.reshape(len(j), f, len(i), f).mean((1, 3)) * 255).round()
+            kvar[yta] = False
     for z in (10, 9, 8):
         x, y = mx * 2**z, my * 2**z
         tx, ty = x.astype(int), y.astype(int)
@@ -261,6 +284,11 @@ def satellit(ram, w, h, om, grund):
     return ut
 
 
+def i_bytes(v):
+    """Vattnet i sexton steg, så att filerna blir mindre."""
+    return (v >> 4) * 17
+
+
 def packa(z, v):
     x = np.round(z * 2).astype(np.int32)
     gissning = np.zeros_like(x)
@@ -268,7 +296,7 @@ def packa(z, v):
     gissning[0, 1:], gissning[1:, 0] = x[0, :-1], x[:-1, 0]
     d = x - gissning
     d = ((d << 1) ^ (d >> 31)).astype(np.uint16)
-    lager = [(d & 255).astype(np.uint8), (d >> 8).astype(np.uint8), (v >> 4) * 17]
+    lager = [(d & 255).astype(np.uint8), (d >> 8).astype(np.uint8), i_bytes(v)]
     return gzip.compress(b''.join(a.tobytes() for a in lager), 9, mtime=0)
 
 
@@ -530,6 +558,15 @@ def grova(n, ruta):
     skriv(n, ruta, hojder(ram, w, h), vatten(ram, w, h), bild)
 
 
+def nytt_vatten(n, ruta):
+    """Byter bara vattnet i en ruta som finns, och låter höjderna och bilden vara."""
+    w, h = NIVAER[n][2:]
+    gammal = gzip.decompress(fil(n, ruta, 'bin').read_bytes())
+    ny = gammal[: 2 * w * h] + i_bytes(vatten(rutram(n, *ruta), w, h)).tobytes()
+    if ny != gammal:
+        fil(n, ruta, 'bin').write_bytes(gzip.compress(ny, 9, mtime=0))
+
+
 def packa_upp(data, w, h):
     lager = np.frombuffer(gzip.decompress(data), np.uint8).reshape(3, h, w).astype(np.int64)
     d = lager[0] | lager[1] << 8
@@ -583,6 +620,12 @@ def skriv_json(mapp, ruta, innehall):
 
 def main():
     if '--prova' in sys.argv:
+        sys.exit(0 if prova() else 1)
+    if '--vatten' in sys.argv:
+        for n in range(OMLAND):
+            for f in sorted((UT / str(n)).glob('*.bin')):
+                nytt_vatten(n, tuple(map(int, f.stem.split('_'))))
+        index()
         sys.exit(0 if prova() else 1)
     om_igen = '--om' in sys.argv
     mapp, *nycklar = [a for a in sys.argv[1:] if a[0] != '-']

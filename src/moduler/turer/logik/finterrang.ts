@@ -3,7 +3,7 @@
 import { HOJDZOOM, RUTA_PX as KALLA_PX } from '@/moduler/turer/logik/hojdrutor'
 
 /** Härifrån räknas rutorna ut. Närmare än FINAST förstoras de. */
-export const FIN_FRAN = 12
+export const FIN_FRAN = 11
 export const FINAST = 14
 
 /** Bildpunkterna i höjdrutorna som en kartruta behöver: från och med x och y, så många åt varje håll. */
@@ -46,7 +46,8 @@ function hojdton(h: number): number {
 /** Meter mellan höjdkurvorna, och hur starka de är. Var 100:e meter är alltid tydligast. */
 function kurvor(z: number): { ekv: number; bredd: number; styrka: number }[] {
   return [
-    { ekv: z >= 14 ? 10 : z === 13 ? 20 : 50, bredd: 1, styrka: 0.13 },
+    // Längre ut än så ligger kurvorna för tätt.
+    { ekv: z < 12 ? 100 : z >= 14 ? 10 : z === 13 ? 20 : 50, bredd: 1, styrka: z < 12 ? 0 : 0.13 },
     { ekv: 100, bredd: 1.2, styrka: 0.17 },
     { ekv: 500, bredd: 1.5, styrka: 0.17 },
   ]
