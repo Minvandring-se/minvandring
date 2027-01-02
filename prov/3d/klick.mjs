@@ -42,7 +42,8 @@ async function oppna([bredd, hojd], fraga, { trasig, utan3d, direkt = true } = {
   await sida.goto(`http://localhost/?${new URLSearchParams(fraga)}`)
   const karta = sida.locator('dialog')
   if (direkt) await sida.getByRole('button', { name: 'Visa i 3D' }).first().click()
-  const klar = () => karta.getByRole('group', { name: 'Välj dag' }).waitFor()
+  // Datorn i GitHub ritar kartan utan grafikkort, så den får ta tid på sig.
+  const klar = () => karta.getByRole('group', { name: 'Välj dag' }).waitFor({ timeout: 45_000 })
   const knapp = (namn, exakt = false) => karta.getByRole('button', { name: namn, exact: exakt })
   return {
     sida, karta, fel, filer, klar, knapp, kontext,

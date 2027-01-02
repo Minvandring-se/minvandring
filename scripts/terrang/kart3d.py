@@ -67,6 +67,7 @@ OMRADEN = {
     'borgafjall': {'ram': (14, 64.5, 16, 65.5)},
     'arevattnet': {'ram': (14, 65.5, 14.5, 65.75)},
     'gransleden': {'ram': (16, 68, 17.5, 68.25)},
+    'treriksroset': {'ram': (19.5, 68.5, 21, 69.25)},
 }
 # Somrarna som skriptet letar i, och månaderna när fjällen är barmark och gröna.
 AR, MANADER = range(2018, 2027), (7, 8)

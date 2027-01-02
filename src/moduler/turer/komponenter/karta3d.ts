@@ -443,6 +443,7 @@ export function skapaKarta3d(
   let gang: { dag: Dagsled; vidare: boolean; start: number; kamerastart: number; km: number; paus: boolean; igang: boolean; fran: Kamera; plats: Trippel } | null = null
   /** Punkten man pekar på i höjdkurvan. */
   let pekad: Trippel | null = null
+  let pekadDag: number | null = null
   let vald: number | null = null
   let valtStalle: Stalle3D | null = null
   /** Toppen man har sökt fram. */
@@ -962,7 +963,10 @@ export function skapaKarta3d(
     flygTill({ x: soktTopp.x, y: soktTopp.y, z: soktTopp.z, av: 16, lut: 1.05, ...mitten() })
   }
   function visa(dag: number | null) {
+    // På en långsam telefon hinner man peka i dagens kurva innan kartan har bytt till dagen.
+    const kvar = pekadDag === dag ? pekad : null
     slutaFolja()
+    pekad = kvar
     taBortForslag()
     vald = dag
     valtStalle = null
@@ -1026,6 +1030,7 @@ export function skapaKarta3d(
       return begar()
     }
     pekad = d && andel !== null ? punktPa(d, andel * d.langd) : null
+    pekadDag = dag
     if (pekad && flytta) {
       const [x, y, z] = pekad
       // Panelen har kanske ändrat höjd.

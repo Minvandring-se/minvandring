@@ -3,7 +3,7 @@
 // Tarfala, Vistas, Nallo, Unna Allakas, Kårsavagge, Hukejaure, Vaimok, Pieskehaure, Helags, Fältjägaren, Stensdalen,
 // Vålåstugan, Akka, Vaisaluokta, Ritsem och Pårte,
 // Vakkotavare, Saltoluokta, Sitojaure, Aktse, Aigert, Serve, Tärnasjö, Syter och Viterskalet 2027-01-01,
-// Grövelsjön, Storrödtjärn, Rogen, Skedbro, Lunndörren och Anaris 2027-01-02. Bara år som står här ger en varning, och en stuga som
+// Grövelsjön, Storrödtjärn, Rogen, Skedbro, Lunndörren, Anaris och Pältsa 2027-01-02. Bara år som står här ger en varning, och en stuga som
 // saknas ger aldrig någon. Fyll på med nya år när STF har publicerat dem, aldrig med en gissning.
 import { arVila, kanBokas, type Etappdag } from '@/moduler/turer/logik/etapper'
 
@@ -73,6 +73,7 @@ export const STUGTIDER: readonly Stugtid[] = [
   { stuga: 'Skedbro', oppet: [['2027-02-19', '2027-04-18'], ['2027-06-24', '2027-09-19']], adress: `${STF}skedbro` },
   { stuga: 'Lunndörren', oppet: JAMTLANDS_STUGOR, adress: `${STF}lunndorren` },
   { stuga: 'Anaris', oppet: JAMTLANDS_STUGOR, adress: `${STF}anaris` },
+  { stuga: 'Pältsa', oppet: [['2027-03-19', '2027-04-18'], ['2027-07-02', '2027-09-12']], adress: `${STF}paltsa` },
 ]
 
 /** Stugans tider, oavsett om kartan säger Helags Fjällstation eller Fjällstuga Vaisaluokta. */

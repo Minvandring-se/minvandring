@@ -124,6 +124,9 @@ export const STUGFAKTA: readonly Stugfakta[] = [
   { stuga: 'Bergådalsstugan', text: `En enkel stuga med 5 bäddar och vedkamin. ${ALLTID}`, lank: FULUFJALLET },
   { stuga: 'Björnholmsstugan', text: `En enkel stuga med 8 bäddar och vedkamin. ${ALLTID}`, lank: FULUFJALLET },
 
+  // Treriksröset. Kontrollerat 2027-01-02.
+  { stuga: 'Pältsa', text: 'STF:s stugor med 26 bäddar och bastu. Den gamla stugan har säkerhetsrum med nödtelefon, och där får hund bo. Kort eller kontanter.', lank: stfEng('paltsa') },
+
   // Vålådalen. Kontrollerat 2027-01-02.
   { stuga: 'STF Fjällstuga Lunndörren', text: 'STF:s stuga med 26 bäddar, en liten butik och vedeldad bastu vid tjärnen. Den mindre stugan är nödrum och har plats för hund. Kort, kontanter eller Swish.', lank: stfEng('lunndorren') },
   { stuga: 'Anarisstugan', text: 'STF:s stuga med tio bäddar i två rum. Rummet med fyra bäddar är säkerhetsrum med nödtelefon, och där får hund bo. Kort eller kontanter.', lank: stfEng('anaris') },
