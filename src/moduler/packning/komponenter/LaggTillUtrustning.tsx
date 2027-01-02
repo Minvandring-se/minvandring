@@ -327,6 +327,7 @@ export function LaggTillUtrustning({
                 key={`${kategori}|${sok}`}
                 modeller={katalog.svar && 'fel' in katalog.svar ? 'fel' : modeller}
                 avkortad={traffar?.avkortad ?? false}
+                narmast={traffar?.narmast ?? false}
                 sok={katalog.harText ? sok : ''}
                 kategoriVald={kategori !== ''}
                 harEgna={(traffar?.modeller.length ?? 0) > 0}

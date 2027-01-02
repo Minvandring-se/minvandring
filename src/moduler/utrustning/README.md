@@ -15,7 +15,9 @@ Mitt förråd, ens egna saker med vikt, och Utrustningskatalogen med MinVandring
 
 - `logik/forrad.ts`: kategorierna (`KATEGORIER`, samma nycklar som i databasen), `tolkaSak` och `formateraVikt`.
 - `logik/egnaKok.ts` och `hookar/useEgnaKok.ts`: egna kök med namn och delar ur förrådet (`kok` och `kokdelar`). `komponenter/EgnaKokDel.tsx` visar köken i förrådets lista och `komponenter/EgnaKok.tsx` köket i detaljvyn, Bygg ett kök och Dina kök i en saks detaljvy. Ta med på tur öppnar `LaggIPacklista` med kökets delar. Köket är aldrig en egen rad i turen, så bara delarnas vikt räknas.
-- `logik/katalogsokning.ts`: vad en söktext betyder i katalogen (vardagsord, stavning utan prickar, antal personer) och filtret till databasen. Ett nytt vardagsord läggs i `VARDAGSORD`, och testet kör sökningarna mot CSV-filerna.
+- `logik/katalogsokning.ts`: vad en söktext betyder i katalogen (vardagsord, stavning utan prickar, antal personer) och filtret till databasen. Förstår också liter (`60 l`, ungefär), dam och herr, och hoppar över småord. Ett nytt vardagsord läggs i `VARDAGSORD`, och testet kör sökningarna mot CSV-filerna.
+- `logik/narmast.ts` och `hookar/hamtaNarmaste.ts`: det som ligger närmast när en sökning inte ger något, med rättad stavning och närmaste litertal. Katalogen hämtas då en gång och jämförs i webbläsaren.
+- `logik/traffval.ts`: valen ovanför träffarna (sort, märke och ryggsäckens storlek), räknade ur träffarna.
 - `logik/produktsok.ts`: ordningen på träffarna och `grupperaModeller` för herr och dam.
 - `komponenter/ProduktSok.tsx`: katalogsöket i Lägg till utrustning, som också används för att välja en produkt till något annat. Ångra på raden visas bara när `onAngrad` finns. Själva sökningen är `hookar/useKatalogsok.ts`, som också Lägg till utrustning i packlistan använder.
 - `logik/kladstorlek.ts`: ens storlek mot produktens viktstorlek.
