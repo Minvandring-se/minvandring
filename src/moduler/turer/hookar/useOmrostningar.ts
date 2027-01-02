@@ -16,7 +16,7 @@ async function hamta(turId: string): Promise<Omrostning[] | null> {
 
 /** Turens omröstningar med alternativ och svar. Hämtas igen när någon i turen skapar, svarar eller avslutar. */
 export function useOmrostningar(turId: string) {
-  const { lage, laddaOm, iBakgrunden } = useHamtad(useCallback(() => hamta(turId), [turId]))
+  const { lage, laddaOm, iBakgrunden } = useHamtad(useCallback(() => hamta(turId), [turId]), `omrostningar:${turId}`)
   const visade = useRef<readonly Omrostning[]>([])
   useEffect(() => {
     visade.current = lage.lage === 'klar' ? lage.data : []

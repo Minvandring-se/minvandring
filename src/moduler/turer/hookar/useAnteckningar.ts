@@ -19,7 +19,7 @@ async function hamta(turId: string): Promise<Anteckning[] | null> {
  * tillbaka till appen.
  */
 export function useAnteckningar(turId: string): { lage: Anteckningslage; laddaOm: () => Promise<void> } {
-  const { lage, laddaOm, iBakgrunden } = useHamtad(useCallback(() => hamta(turId), [turId]))
+  const { lage, laddaOm, iBakgrunden } = useHamtad(useCallback(() => hamta(turId), [turId]), `anteckningar:${turId}`)
   const visade = useRef<readonly Anteckning[]>([])
   useEffect(() => {
     visade.current = lage.lage === 'klar' ? lage.data : []

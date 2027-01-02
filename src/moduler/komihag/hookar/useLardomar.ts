@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useMemo } from 'react'
+import { useHamtad } from '@/hooks/useHamtad'
 import type { Amne, Lardom } from '@/moduler/komihag/logik/lardomar'
 import { utanSak, type Turssak } from '@/moduler/komihag/logik/svar'
 import { supabase } from '@/lib/supabase'
@@ -15,24 +16,8 @@ async function hamta(): Promise<Lardom[] | null> {
 
 /** Den inloggades lärdomar från alla turer. Bara de egna går att läsa. */
 export function useLardomar(): { lage: Lardomslage; laddaOm: () => Promise<void> } {
-  const [lage, setLage] = useState<Lardomslage>({ lage: 'laddar' })
-
-  const laddaOm = useCallback(async () => {
-    const lardomar = await hamta()
-    setLage(lardomar ? { lage: 'klar', lardomar } : { lage: 'fel' })
-  }, [])
-
-  useEffect(() => {
-    let aktuell = true
-    hamta().then((lardomar) => {
-      if (aktuell) setLage(lardomar ? { lage: 'klar', lardomar } : { lage: 'fel' })
-    })
-    return () => {
-      aktuell = false
-    }
-  }, [])
-
-  return { lage, laddaOm }
+  const { lage, laddaOm } = useHamtad(hamta, 'lardomar')
+  return { lage: useMemo(() => (lage.lage === 'klar' ? { lage: 'klar', lardomar: lage.data } : lage), [lage]), laddaOm }
 }
 
 /** Sparar en lärdom, med eller utan tur. Ger true när det gick. */
