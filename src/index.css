@@ -454,7 +454,7 @@ html[data-tema='mork'] {
   }
   /* Plats under sidfoten när Jämför-listen syns (Jamforlist.tsx), så att den aldrig täcker det sista på sidan. */
   html[data-jamforlist] body {
-    @apply pb-52 lg:pb-36;
+    @apply pb-64 lg:pb-52;
   }
   /* Rubrikerna är feta och täta, tätare ju större de är. */
   h1,
@@ -1260,10 +1260,10 @@ html:has(.fast-rad) {
 }
 /* Likadant när Jämför-listen syns, som är högre. */
 html[data-jamforlist] {
-  scroll-padding-bottom: calc(15rem + env(safe-area-inset-bottom));
+  scroll-padding-bottom: calc(19.5rem + env(safe-area-inset-bottom));
 }
 @media (min-width: 64rem) {
   html[data-jamforlist] {
-    scroll-padding-bottom: 11rem;
+    scroll-padding-bottom: 14rem;
   }
 }
