@@ -1,5 +1,5 @@
 import { Star } from 'lucide-react'
-import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { Laddar, Skelett } from '@/components/app/Laddar'
 import { Laddfel } from '@/components/app/Laddfel'
@@ -64,6 +64,11 @@ import { cn } from '@/lib/utils'
 import { uppraknade } from '@/lib/texter'
 
 const fokus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
+/** Ett val i filtret byter adressen utan ett nytt steg i historiken, och sidan visas från toppen. */
+const BYT: { replace: true; state?: { kvar: true } } = { replace: true }
+/** Ett tryck på en ruta: sidan ligger kvar, och useRullaTillTraffar rullar till träffarna. */
+const BYT_KVAR: typeof BYT = { replace: true, state: { kvar: true } }
+
 const tal = (n: number) => n.toLocaleString('sv-SE')
 
 /** De aktiva filtren som etiketter: kostvalen, allergenerna och märket (bara för påsar). */
@@ -104,8 +109,9 @@ export function Matkatalog() {
   // tillstånd, eftersom adressen uppdateras efter att man har skrivit nästa bokstav, och skrivs till adressen efteråt.
   const [sok, setSok] = useState(() => sokFranAdress(parametrar))
   useEffect(() => {
-    setParametrar((p) => (sokFranAdress(p) === sok.slice(0, MAX_SOK) ? p : sokTillAdress(sok, p)), { replace: true })
-  }, [sok, setParametrar])
+    if (sokFranAdress(parametrar) === sok.slice(0, MAX_SOK)) return
+    setParametrar((p) => sokTillAdress(sok, p), { replace: true })
+  }, [sok, parametrar, setParametrar])
   const del = delFranAdress(parametrar)
   const filter = useMemo(() => filterFranAdress(parametrar), [parametrar])
   const naring = useMemo(() => naringsfilterFranAdress(parametrar, del === 'pasar' || del === 'torka' ? [] : naringsrutor(del).map((r) => r.nyckel)), [parametrar, del])
@@ -114,12 +120,12 @@ export function Matkatalog() {
   const arNaring = del === 'varor' || del === 'livsmedel'
   const aktivaFilter = arNaring ? antalNaringsfilter(naring, kost) : filter.val.length + filter.utan.length + (del === 'pasar' && filter.marke ? 1 : 0)
 
-  function andraFilter(andring: Partial<Katalogfilter>) {
-    setParametrar(filterTillAdress({ ...filter, ...andring }, parametrar), { replace: true })
+  function andraFilter(andring: Partial<Katalogfilter>, byt: typeof BYT = BYT) {
+    setParametrar(filterTillAdress({ ...filter, ...andring }, parametrar), byt)
   }
 
-  function andraNaring(andring: Partial<Naringsfilter>) {
-    setParametrar(naringsfilterTillAdress({ ...naring, ...andring }, parametrar), { replace: true })
+  function andraNaring(andring: Partial<Naringsfilter>, byt: typeof BYT = BYT) {
+    setParametrar(naringsfilterTillAdress({ ...naring, ...andring }, parametrar), byt)
   }
 
   /** Tar bort alla filter på en gång, i ett steg i adressen. */
@@ -232,6 +238,24 @@ function Rutor({ rubrik, children }: { rubrik: string; children: ReactNode }) {
   )
 }
 
+/**
+ * Rullar till träffarna när man har tryckt på en ruta, som annars kan hamna nedanför skärmen. Väntar tills träffarna är
+ * hämtade, och låter sidan ligga när de redan syns. rot sätts runt träffarna, och rulla anropas när en ruta väljs.
+ */
+function useRullaTillTraffar(klar: boolean) {
+  const rot = useRef<HTMLDivElement>(null)
+  const [begart, setBegart] = useState(0)
+  const gjort = useRef(0)
+  useEffect(() => {
+    if (!klar || begart === gjort.current) return
+    gjort.current = begart
+    const topp = rot.current?.getBoundingClientRect().top
+    if (topp === undefined || topp < window.innerHeight / 2) return
+    rot.current?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  }, [klar, begart])
+  return { rot, rulla: () => setBegart((n) => n + 1) }
+}
+
 const antalText = (n: number | undefined, en: string, flera: string) => (n === undefined ? null : `${n.toLocaleString('sv-SE')} ${n === 1 ? en : flera}`)
 
 /** Påsarna ur matkatalogen. Hela katalogen hämtas en gång och söks i appen. */
@@ -244,7 +268,7 @@ function Pasdel({
 }: {
   sok: string
   filter: Katalogfilter
-  andraFilter: (f: Partial<Katalogfilter>) => void
+  andraFilter: (f: Partial<Katalogfilter>, byt?: typeof BYT) => void
   filterOppet: boolean
   onStangFilter: () => void
 }) {
@@ -260,6 +284,7 @@ function Pasdel({
   const basta = mestEnergi(traffar)
   const oppen = paseId ? lista.find((p) => p.id === paseId) : undefined
   const visa = visaPasar(sok, filter)
+  const { rot, rulla } = useRullaTillTraffar(visa)
   const egna = skafferi && skafferi !== 'fel' ? skafferi : null
 
   const harFilter = filter.val.length > 0 || filter.utan.length > 0 || filter.marke !== ''
@@ -307,44 +332,49 @@ function Pasdel({
             namn={m.etikett}
             antal={antalText(perMaltid[m.nyckel], 'påse', 'påsar')}
             vald={filter.maltid === m.nyckel}
-            onValj={() => andraFilter({ maltid: filter.maltid === m.nyckel ? '' : m.nyckel })}
+            onValj={() => {
+              andraFilter({ maltid: filter.maltid === m.nyckel ? '' : m.nyckel }, BYT_KVAR)
+              if (filter.maltid !== m.nyckel) rulla()
+            }}
           />
         ))}
       </Rutor>
 
       {!visa && <TomtLage kompakt text="Sök, välj en måltid eller filtrera, så visas påsarna här." />}
 
-      {visa && (
-        <section aria-labelledby={`${id}-traffar`} className="space-y-4">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <h2 id={`${id}-traffar`} aria-live="polite" className="text-base font-medium">
-              {traffar.length === 0 ? 'Inga påsar' : traffar.length === 1 ? 'En påse' : `${traffar.length} påsar`}
-            </h2>
-            {traffar.length > 1 && (
-              <div className="w-full space-y-1 sm:w-64">
-                <label htmlFor={`${id}-sortering`} className="block text-sm font-medium">
-                  Sortera
-                </label>
-                <Select id={`${id}-sortering`} value={filter.sortering} onChange={(e) => andraFilter({ sortering: e.target.value as Katalogfilter['sortering'] })}>
-                  {SORTERINGAR.map((s) => (
-                    <option key={s.nyckel} value={s.nyckel}>
-                      {s.etikett}
-                    </option>
-                  ))}
-                </Select>
-              </div>
+      <div ref={rot} className="empty:hidden">
+        {visa && (
+          <section aria-labelledby={`${id}-traffar`} className="space-y-4">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <h2 id={`${id}-traffar`} aria-live="polite" className="text-base font-medium">
+                {traffar.length === 0 ? 'Inga påsar' : traffar.length === 1 ? 'En påse' : `${traffar.length} påsar`}
+              </h2>
+              {traffar.length > 1 && (
+                <div className="w-full space-y-1 sm:w-64">
+                  <label htmlFor={`${id}-sortering`} className="block text-sm font-medium">
+                    Sortera
+                  </label>
+                  <Select id={`${id}-sortering`} value={filter.sortering} onChange={(e) => andraFilter({ sortering: e.target.value as Katalogfilter['sortering'] })}>
+                    {SORTERINGAR.map((s) => (
+                      <option key={s.nyckel} value={s.nyckel}>
+                        {s.etikett}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+              )}
+            </div>
+            {traffar.length === 0 && <TomtLage kompakt text="Inga påsar passar sökningen och filtret." />}
+            {traffar.length > 0 && (
+              <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                {traffar.map((p) => (
+                  <Paskort key={p.id} pase={p} mestEnergi={p.id === basta} favorit={!!egna?.favoriter.has(p.id)} visaPris={filter.sortering === 'pris'} utan={filter.utan} onOppna={() => detalj.oppna(p.id)} />
+                ))}
+              </ul>
             )}
-          </div>
-          {traffar.length === 0 && <TomtLage kompakt text="Inga påsar passar sökningen och filtret." />}
-          {traffar.length > 0 && (
-            <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-              {traffar.map((p) => (
-                <Paskort key={p.id} pase={p} mestEnergi={p.id === basta} favorit={!!egna?.favoriter.has(p.id)} visaPris={filter.sortering === 'pris'} utan={filter.utan} onOppna={() => detalj.oppna(p.id)} />
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
+          </section>
+        )}
+      </div>
 
       {filterpanel}
       {oppen && <Pasvy pase={oppen} skafferi={skafferi} laddaOm={laddaOm} onByt={detalj.byt} onStang={detalj.stang} />}
@@ -413,7 +443,7 @@ function Naringsdel({
   del: 'varor' | 'livsmedel'
   sok: string
   filter: Naringsfilter
-  andraFilter: (a: Partial<Naringsfilter>) => void
+  andraFilter: (a: Partial<Naringsfilter>, byt?: typeof BYT) => void
   kost: Kostfilter
   andraKost: (k: Kostfilter) => void
   filterOppet: boolean
@@ -433,6 +463,7 @@ function Naringsdel({
   const sokta = useNaringskatalog(del, filter.favoriter ? '' : sok, filter.favoriter ? [] : filter.grupper, visa && !filter.favoriter && !harSok && filter.grupper.length === 0)
   const favoritkort = useFavoritkort(del, favoriter.idn(del), filter.favoriter)
   const kort = filter.favoriter ? favoritkort : sokta
+  const { rot, rulla } = useRullaTillTraffar(visa && kort !== null)
   const ord = sok.trim().toLocaleLowerCase('sv-SE')
   const bas = useMemo(
     () =>
@@ -462,58 +493,64 @@ function Naringsdel({
             namn={r.etikett}
             antal={antalText(antal[r.nyckel], text.en, text.flera)}
             vald={filter.grupper.includes(r.nyckel)}
-            onValj={() => andraFilter({ grupper: vaxla(filter.grupper, r.nyckel) })}
+            onValj={() => {
+              andraFilter({ grupper: vaxla(filter.grupper, r.nyckel) }, BYT_KVAR)
+              // Bara för den första gruppen, så att det går att välja flera i rad.
+              if (filter.grupper.length === 0) rulla()
+            }}
           />
         ))}
       </Rutor>
 
       {!visa && <TomtLage kompakt text={text.tom} />}
-      {visa && kort === null && (
-        <Laddar text="Söker" className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          <Skelett className="h-28 rounded-lg" />
-          <Skelett className="h-28 rounded-lg" />
-        </Laddar>
-      )}
-      {visa && kort === 'fel' && (
-        <p role="alert" className="text-destructive">
-          Det gick inte att söka. Kontrollera uppkopplingen och försök igen.
-        </p>
-      )}
+      <div ref={rot} className="empty:hidden">
+        {visa && kort === null && (
+          <Laddar text="Söker" className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <Skelett className="h-28 rounded-lg" />
+            <Skelett className="h-28 rounded-lg" />
+          </Laddar>
+        )}
+        {visa && kort === 'fel' && (
+          <p role="alert" className="text-destructive">
+            Det gick inte att söka. Kontrollera uppkopplingen och försök igen.
+          </p>
+        )}
 
-      {visa && Array.isArray(kort) && (
-        <section aria-labelledby={`${id}-traffar`} className="space-y-4">
-          <h2 id={`${id}-traffar`} aria-live="polite" className="text-base font-medium">
-            {traffar.length === 0 ? text.ingen : antalText(traffar.length, text.en, text.flera)}
-          </h2>
-          {traffar.length === 0 && (
-            <TomtLage
-              kompakt
-              text={filter.favoriter && kort.length === 0 ? `Du har inga favoriter bland ${del === 'varor' ? 'butiksvarorna' : 'livsmedlen'} än. Tryck på stjärnan på ett kort för att spara det.` : 'Inget passar sökningen och filtret.'}
-            />
-          )}
-          {traffar.length > 0 && (
-            <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-              {traffar.slice(0, visade).map((k) => (
-                <Naringskortet
-                  key={k.id}
-                  del={del}
-                  kort={k}
-                  utan={kost.utan}
-                  favorit={favoriter.ar(del, k.id)}
-                  kanSpara={favoriter.laddad}
-                  onFavorit={() => void favoriter.vaxla(del, k.id)}
-                  onOppna={() => detalj.oppna(k.id)}
-                />
-              ))}
-            </ul>
-          )}
-          {traffar.length > visade && (
-            <Button variant="outline" onClick={() => setSidor({ nyckel, antal: visade / SIDSTORLEK + 1 })}>
-              Visa fler
-            </Button>
-          )}
-        </section>
-      )}
+        {visa && Array.isArray(kort) && (
+          <section aria-labelledby={`${id}-traffar`} className="space-y-4">
+            <h2 id={`${id}-traffar`} aria-live="polite" className="text-base font-medium">
+              {traffar.length === 0 ? text.ingen : antalText(traffar.length, text.en, text.flera)}
+            </h2>
+            {traffar.length === 0 && (
+              <TomtLage
+                kompakt
+                text={filter.favoriter && kort.length === 0 ? `Du har inga favoriter bland ${del === 'varor' ? 'butiksvarorna' : 'livsmedlen'} än. Tryck på stjärnan på ett kort för att spara det.` : 'Inget passar sökningen och filtret.'}
+              />
+            )}
+            {traffar.length > 0 && (
+              <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                {traffar.slice(0, visade).map((k) => (
+                  <Naringskortet
+                    key={k.id}
+                    del={del}
+                    kort={k}
+                    utan={kost.utan}
+                    favorit={favoriter.ar(del, k.id)}
+                    kanSpara={favoriter.laddad}
+                    onFavorit={() => void favoriter.vaxla(del, k.id)}
+                    onOppna={() => detalj.oppna(k.id)}
+                  />
+                ))}
+              </ul>
+            )}
+            {traffar.length > visade && (
+              <Button variant="outline" onClick={() => setSidor({ nyckel, antal: visade / SIDSTORLEK + 1 })}>
+                Visa fler
+              </Button>
+            )}
+          </section>
+        )}
+      </div>
 
       {filterOppet && (
         <Filterpanel visa={visaText} onStang={onStangFilter} harFilter={antalNaringsfilter(filter, kost) > 0 || filter.ordning !== 'namn'} onRensaAllt={onRensaAllt}>

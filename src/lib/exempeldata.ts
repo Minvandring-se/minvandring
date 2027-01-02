@@ -1,7 +1,6 @@
 // Exempelinnehåll för de planerade sidorna (Statistik och Dagbok) och Mitt förråds översikt. De visas med etiketten
 // "Kommer snart", så att vi ser hur de kommer att se ut. Inget av det här ligger i databasen. Turens översikt visar
-// inga exempel, bara Det här kommer (KOMMANDE i src/moduler/turer/logik/turdelar.ts). När en del byggs på riktigt tas
-// dess exempel bort härifrån. När filen är tom kan den tas bort.
+// inga exempel. När en del byggs på riktigt tas dess exempel bort härifrån. När filen är tom kan den tas bort.
 
 export const STATISTIK = {
   ar: ['2025', '2026', 'Alla år'],

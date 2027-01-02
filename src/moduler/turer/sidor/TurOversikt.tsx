@@ -10,7 +10,6 @@ import { EfterTuren } from '@/moduler/turer/komponenter/EfterTuren'
 import { EtapperIOversikten } from '@/moduler/turer/komponenter/EtapperIOversikten'
 import { OversiktKarta } from '@/moduler/turer/komponenter/OversiktKarta'
 import { MinaPaminnelser } from '@/moduler/turer/komponenter/MinaPaminnelser'
-import { DetHarKommer } from '@/moduler/turer/komponenter/DetHarKommer'
 import { Omrostningar } from '@/moduler/turer/komponenter/Omrostningar'
 import { NastaSteg } from '@/moduler/turer/komponenter/NastaSteg'
 import { useEtapper } from '@/moduler/turer/hookar/useEtapper'
@@ -46,8 +45,7 @@ function Del({ ordning, children }: { ordning: string; children: ReactNode }) {
 
 /**
  * Turens översikt: frågorna när turen är slut, Nästa steg, sedan kartan och maten i korthet, deltagarna, Kom ihåg, omröstningarna, Att göra, etapperna (när de inte syns på kartan), och vikten (din, per
- * person och den gemensamma utrustningen). Bara turens egna uppgifter, inga exempel. Det som kommer
- * står samlat längst ner under Det här kommer. En kolumn upp till xl, sedan två staplar.
+ * person och den gemensamma utrustningen). Bara turens egna uppgifter, inga exempel. En kolumn upp till xl, sedan två staplar.
  */
 export function TurOversikt() {
   const navigate = useNavigate()
@@ -134,7 +132,6 @@ export function TurOversikt() {
             <ViktPerPerson lage={siffror.perPerson} matnot={siffror.matnot} />
           </Del>
         </div>
-        <DetHarKommer className="order-10 xl:order-none xl:col-span-3" />
       </div>
 
       <div className="space-y-2 border-t border-border pt-4">

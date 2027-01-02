@@ -109,13 +109,13 @@ export function MinaPaminnelser({ turId, className }: { turId: string; className
             <label htmlFor={`${id}-text`} className="block text-sm font-medium">
               Påminn mig om
             </label>
-            <Input id={`${id}-text`} value={text} maxLength={PAMINNELSE_MAX} placeholder="Till exempel boka tåget" onChange={(e) => setText(e.target.value)} aria-invalid={!!falt} />
+            <Input id={`${id}-text`} value={text} maxLength={PAMINNELSE_MAX} placeholder="Till exempel boka tåget" onChange={(e) => setText(e.target.value)} aria-invalid={!!falt && !text.trim()} />
           </div>
           <div className="space-y-1">
             <label htmlFor={`${id}-datum`} className="block text-sm font-medium">
               Dag
             </label>
-            <Datumfalt id={`${id}-datum`} min={idag} value={datum} onChange={(e) => setDatum(e.target.value)} aria-invalid={!!falt} />
+            <Datumfalt id={`${id}-datum`} min={idag} value={datum} onChange={(e) => setDatum(e.target.value)} aria-invalid={!!falt && !!text.trim()} />
           </div>
           <Button type="submit" variant="outline" disabled={sparar}>
             Lägg till

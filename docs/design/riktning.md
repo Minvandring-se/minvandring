@@ -31,6 +31,7 @@ Läs den här listan innan du bygger en ny sida eller funktion. Skriv inga egna 
 | Ett formulär eller ett val som öppnas | `Panel` med rubrik och huvudknappen i `fot`, till exempel `SakPanel` |
 | En kort fråga | `Dialog` mitt på skärmen |
 | Ett formulär som öppnas i sidan i stället för knappen (Ändra uppgifter, en etapp, en uppgift) | `useFokusTillbaka`, så att fokus går tillbaka till knappen, och `avbrytMedEscape` på formuläret. Första fältet har `autoFocus` |
+| Ett fält som saknas eller är fel när man sparar | `aria-invalid` på just det fältet. Fokus hoppar dit av sig självt (`useFokusPaFel` i `src/app/App.tsx`), utan egen kod i formuläret |
 | Ett datum | `Datumfalt`, aldrig `Input type="date"`. Den har alltid `min` och `max` (`DATUM_MIN` och `DATUM_MAX` i `datum.ts`), annars tar Chrome upp till sex siffror i året och hoppar aldrig till månaden. Ett eget `min` eller `max` går före, till exempel hemkomst efter avresa |
 | Avresa och hemkomst | `NarFalt` i turer, med en kalender för båda datumen (`Turdatum`): efter avresan väljer man hemkomsten direkt, utan att kalendern stängs |
 | Välj från och till längs en led | `FranTill` (i `VarSok`, tillsammans med sökningen efter en led) |

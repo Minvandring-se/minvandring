@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aktivTurdel, delFranSokvag, turdel, turdelAdress, TURDELAR, BYGGDA_TURDELAR, KOMMANDE, malForGammalAdress } from './turdelar'
+import { aktivTurdel, delFranSokvag, turdel, turdelAdress, TURDELAR, BYGGDA_TURDELAR, malForGammalAdress } from './turdelar'
 
 describe('turens delar', () => {
   it('har flikarna i skissens ordning', () => {
@@ -27,9 +27,8 @@ describe('turens delar', () => {
     for (const sokvag of ['packa', 'rutt', 'karta', 'okand']) expect(aktivTurdel(`/tur/abc/${sokvag}`)).toBe(delFranSokvag(sokvag))
   })
 
-  it('visar översikten, etapperna, packningen, maten och anteckningarna som byggda, och varje planerad del säger vad den blir', () => {
+  it('visar översikten, etapperna, packningen, maten och anteckningarna som byggda', () => {
     expect(TURDELAR.filter((d) => d.byggd).map((d) => d.del)).toEqual(['oversikt', 'etapper', 'packning', 'mat', 'anteckningar'])
-    for (const d of TURDELAR.filter((d) => !d.byggd)) expect(d.blir.length).toBeGreaterThan(20)
   })
 
   it('hittar delen från sökvägen, och leder gamla adresser till de nya flikarna', () => {
@@ -42,16 +41,9 @@ describe('turens delar', () => {
   })
 })
 
-describe('flikarna och det som kommer', () => {
-  it('visar bara byggda delar som flikar och resten under Det här kommer', () => {
+describe('flikarna', () => {
+  it('visar bara byggda delar som flikar', () => {
     expect(BYGGDA_TURDELAR.map((d) => d.namn)).toEqual(['Översikt', 'Etapper', 'Packning', 'Mat', 'Anteckningar'])
-    const kommande = KOMMANDE.map((k) => k.namn)
-    expect(kommande).not.toContain('Höjdprofil')
-    expect(kommande).not.toContain('Gruppen')
-    expect(kommande).not.toContain('Omröstning')
-    // Kartan med GPX, färdplanen och Kopiera turen finns redan och ska inte lovas igen.
-    expect(KOMMANDE.map((k) => `${k.namn} ${k.text}`).join(' ')).not.toMatch(/GPX|En färdplan|kopiera/i)
-    expect(kommande.some((n) => BYGGDA_TURDELAR.some((d) => d.namn === n))).toBe(false)
   })
 })
 

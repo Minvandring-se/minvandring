@@ -297,3 +297,14 @@ Byggd för Padjelantaleden, Jämtlandstriangeln och Kungsleden mellan Abisko, Ni
 Kan komma senare:
 - Fler områden. Varje område är en rad i skriptet, och resten av fjällen tas efter lanseringen.
 - Hela Sverige i 3D, i etapper: fjällen först. Rutnätet finns redan. Kräver satellitbilder utan moln för hela landet, kanske 150 MB filer (uppskattat från Padjelanta) och någonstans att lägga dem utanför koden.
+
+## Det som kan komma i turen
+
+Stod till januari 2027 i rutan Det här kommer längst ner på turens översikt. Rutan togs bort, eftersom den fick varje tur att se ofärdig ut.
+
+- **Kostnader:** delade kostnader och vem som ska betala vem när turen är slut.
+- **Säkerhet:** sparad kontaktperson och nödinformation till färdplanen.
+- **Resan dit och hem:** tåg, bussar och biljetter till och från leden.
+- **Senaste i gruppen:** det senaste som hänt i turen, till exempel vem som bockat av något.
+- **Dela packlistan:** dela packlistan med en länk. Import av en lista finns i Mitt förråd.
+- **Efter turen:** dagbok och bilder. Frågorna efter turen finns.
