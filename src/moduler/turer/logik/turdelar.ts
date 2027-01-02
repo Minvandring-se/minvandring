@@ -1,5 +1,5 @@
 // Delsidorna i en tur och deras adresser: /tur/:id (Översikt) och /tur/:id/<del> för de andra flikarna.
-// Alla flikar visas. De som inte är byggda än visar en sida med etiketten "Kommer snart" och vad delen blir.
+// Bara byggda delar visas som flikar. Adresser till de andra leder till översikten.
 
 export type Turdel = 'oversikt' | 'etapper' | 'packning' | 'mat' | 'gruppen' | 'kostnader' | 'sakerhet' | 'anteckningar'
 
@@ -8,27 +8,19 @@ export interface TurdelInfo {
   namn: string
   /** Delen av adressen efter turens id. Tom för översikten. Utan å, ä och ö. */
   sokvag: string
-  /** false tills delen är byggd. Då visar fliken en sida med "Kommer snart". */
+  /** false tills delen är byggd. Då finns ingen flik. */
   byggd: boolean
-  /** En mening om vad delen blir, för sidan med "Kommer snart". */
-  blir: string
 }
 
 export const TURDELAR: readonly TurdelInfo[] = [
-  { del: 'oversikt', namn: 'Översikt', sokvag: '', byggd: true, blir: '' },
-  { del: 'etapper', namn: 'Etapper', sokvag: 'etapper', byggd: true, blir: 'Dagsetapperna längs leden med sträcka och var ni sover varje natt.' },
-  {
-    del: 'packning',
-    namn: 'Packning',
-    sokvag: 'packning',
-    byggd: true,
-    blir: 'Gruppens packlista: vem som bär vad, vikten per ryggsäck och bockar för det som är packat.',
-  },
-  { del: 'mat', namn: 'Mat', sokvag: 'mat', byggd: true, blir: 'Matplanen dag för dag och en inköpslista som går att bocka av.' },
-  { del: 'gruppen', namn: 'Gruppen', sokvag: 'gruppen', byggd: false, blir: 'Att göra i gruppen, omröstningar och det senaste som hänt i turen.' },
-  { del: 'kostnader', namn: 'Kostnader', sokvag: 'kostnader', byggd: false, blir: 'Delade kostnader och vem som ska betala vem när turen är slut.' },
-  { del: 'sakerhet', namn: 'Säkerhet', sokvag: 'sakerhet', byggd: false, blir: 'Sparad kontaktperson och nödinformation till färdplanen.' },
-  { del: 'anteckningar', namn: 'Anteckningar', sokvag: 'anteckningar', byggd: true, blir: 'Anteckningar under och efter turen, och det ni vill komma ihåg till nästa tur.' },
+  { del: 'oversikt', namn: 'Översikt', sokvag: '', byggd: true },
+  { del: 'etapper', namn: 'Etapper', sokvag: 'etapper', byggd: true },
+  { del: 'packning', namn: 'Packning', sokvag: 'packning', byggd: true },
+  { del: 'mat', namn: 'Mat', sokvag: 'mat', byggd: true },
+  { del: 'gruppen', namn: 'Gruppen', sokvag: 'gruppen', byggd: false },
+  { del: 'kostnader', namn: 'Kostnader', sokvag: 'kostnader', byggd: false },
+  { del: 'sakerhet', namn: 'Säkerhet', sokvag: 'sakerhet', byggd: false },
+  { del: 'anteckningar', namn: 'Anteckningar', sokvag: 'anteckningar', byggd: true },
 ]
 
 /** Informationen om en del. */
@@ -70,17 +62,7 @@ export function delFranSokvag(sokvag: string | undefined): Turdel {
   return TURDELAR.find((d) => d.sokvag !== '' && d.sokvag === sokvag)?.del ?? 'oversikt'
 }
 
-/** Det som kommer i turen men inte är byggt än, för delen Det här kommer längst ner på översikten. */
-export const KOMMANDE: readonly { namn: string; text: string }[] = [
-  // Gruppen är inte med: Att göra och omröstningarna finns redan på översikten, och det senaste står för sig nedan.
-  ...TURDELAR.filter((d) => !d.byggd && d.del !== 'gruppen').map((d) => ({ namn: d.namn, text: d.blir })),
-  { namn: 'Resan dit och hem', text: 'Tåg, bussar och biljetter till och från leden.' },
-  { namn: 'Senaste i gruppen', text: 'Det senaste som hänt i turen, till exempel vem som bockat av något.' },
-  { namn: 'Dela packlistan', text: 'Dela packlistan med en länk och importera från andra listor.' },
-  { namn: 'Efter turen', text: 'Dagbok, bilder och vad ni använde.' },
-]
-
-/** Flikarna som visas i turen: bara de delar som är byggda. Det andra står under Det här kommer på översikten. */
+/** Flikarna som visas i turen: bara de delar som är byggda. */
 export const BYGGDA_TURDELAR: readonly TurdelInfo[] = TURDELAR.filter((d) => d.byggd)
 
 /** Vart en adress under turen som inte är en flik leder: en byggd del till sin flik, allt annat till översikten. */

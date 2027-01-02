@@ -4,6 +4,7 @@ import { FinnsInte } from '@/app/FinnsInte'
 import { Felgrans } from '@/app/Felgrans'
 import { Layout } from '@/app/Layout'
 import { RullaUpp } from '@/app/RullaUpp'
+import { useFokusPaFel } from '@/hooks/useFokusPaFel'
 import { useSession } from '@/moduler/konto'
 import * as komihag from '@/moduler/komihag/rutter'
 import * as konto from '@/moduler/konto/rutter'
@@ -46,6 +47,7 @@ function Inloggad({ children }: { children: ReactNode }) {
 
 export default function App() {
   const { pathname } = useLocation()
+  useFokusPaFel()
   return (
     <Layout>
       <RullaUpp />

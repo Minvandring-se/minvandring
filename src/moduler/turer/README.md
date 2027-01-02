@@ -50,7 +50,7 @@ Turen själv: Mina turer, att skapa en tur, turens ram med flikarna, översikten
 - `logik/efterTuren.ts`, `hookar/useEfterTuren.ts` och `komponenter/EfterTuren.tsx`: de sex frågorna när turen är slut, med `OanvantVal.tsx` (sakerna per kategori och underkategori) och `Radfalt.tsx` (flera svar, ett per rad). Svaren blir egna lärdomar i `komihag`.
 - `logik/nastaSteg.ts`: `nastaSteg`, turens nästa steg överst på översikten. Packningen står först sista veckan före avresan (`arPackvecka`).
 - `logik/nytur.ts`: `tolkaNar` och `tolkaNyTur`, datum och vandringsdagar som kan stå samtidigt (Ny tur, där antalet dagar räcker utan datum, och `komponenter/AndraTurPanel.tsx`: Ändra i turens huvud med `?andra=1` och Välj datum i Nästa steg med `?datum=1`, båda visas av `TurRam`). Fälten är `komponenter/NarFalt.tsx`, med avresa och hemkomst i samma kalender (`komponenter/Turdatum.tsx` och `logik/kalender.ts`).
-- `logik/turdelar.ts`: turens delar, `BYGGDA_TURDELAR` för flikraden och `KOMMANDE` för Det här kommer längst ner på översikten.
+- `logik/turdelar.ts`: turens delar och `BYGGDA_TURDELAR` för flikraden.
 - `komponenter/turKontext.ts`: `useTur`, turen och deltagarna för flikarna i ramen, också i packning och mat.
 - `komponenter/Turtopp.tsx`: turens namn, datum och pilen tillbaka i mobilens sidhuvud, på alla flikar. Från sm visas i stället `TurHuvud` och `Turrad`.
 - `hookar/useDinaTurer.ts` och `hookar/useNyTur.ts`: turerna man är med i och att skapa en ny.
