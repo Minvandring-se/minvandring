@@ -362,6 +362,8 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
       ? [{ nyckel: 'packlistor', namn: 'Sparade listor', text: kanAndra ? 'Hämta en, eller spara turens packlista' : 'Spara turens packlista till nästa tur', onOppna: () => oppnaPanel({ typ: 'packlistor' }) }]
       : []),
   ]
+  /** Är man ensam bär man gasen själv. Annars är den gemensam, och ingen bär den än. */
+  const gasbarare = antalPersoner === 1 && mittId ? ({ som: 'jag', id: mittId } as const) : undefined
   async function listaInlagd() {
     setInlagda((n) => n + 1)
     await laddaOm()
@@ -452,7 +454,7 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
       )}
 
       {/* Felet syns längst ner på skärmen, nära det man just tryckte på, också långt ner i listan. */}
-      {feltext && !behov.id && !oppenRad && (
+      {feltext && !behov.id && !gas.id && !oppenRad && (
         <div role="alert" className="fixed inset-x-4 bottom-4 z-40 mx-auto flex max-w-lg items-start gap-3 rounded-lg border border-border bg-card p-3 shadow-soft">
           <p className="min-w-0 flex-1 text-sm text-destructive">{feltext}</p>
           <Button
@@ -519,7 +521,22 @@ function Packvy({ lista, hamtad, sparad, laddaOm }: { lista: Packlista; hamtad: 
         </Panel>
       )}
 
-      {gas.id && !oppenRad && lage === 'planera' && gasrad && <Gasbehov personer={antalPersoner} dagar={dagar.length} vinter={vinter} {...packadGas} onOppnaRad={oppnaRad} onStang={gas.stang} />}
+      {gas.id && !oppenRad && lage === 'planera' && gasrad && (
+        <Gasbehov
+          personer={antalPersoner}
+          dagar={dagar.length}
+          vinter={vinter}
+          {...packadGas}
+          kanAndra={kanAndra}
+          fel={fel}
+          onLaggTill={(f) => gor(() => laggTillPackrader([packradFranForslag(f, tur.id, gasbarare)]))}
+          onOppnaRad={oppnaRad}
+          onStang={() => {
+            setFel(null)
+            gas.stang()
+          }}
+        />
+      )}
 
       {oppenRad && valjer && Array.isArray(forrad.saker) && (
         <ValjSak

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PackradRad, PackstatusRad } from '@/lib/typer'
-import { gasdom, gasIPacklistan, gaslage, gasUrNamn, onodigGas } from './gaslage'
+import { gasAttLaggaTill, gasdom, gasIPacklistan, gaslage, gasUrNamn, onodigGas } from './gaslage'
 import { statusKarta } from './packlista'
 
 const rad = (namn: string, del: Partial<PackradRad> = {}) =>
@@ -20,6 +20,16 @@ describe('raden Gas till köket utan gas i packlistan', () => {
   it('finns inte utan personer eller dagar', () => {
     expect(gaslage(0, 5, false)).toBeNull()
     expect(gaslage(3, 0, false)).toBeNull()
+  })
+})
+
+describe('gasAttLaggaTill', () => {
+  const g = (gram: number | null) => [{ rad: rad('Gas'), gram }]
+  it('är hela behovet utan gas och annars det som fattas', () => {
+    expect([gasAttLaggaTill([], false, 920), gasAttLaggaTill(g(450), false, 920)]).toEqual([920, 470])
+  })
+  it('är inget när gasen räcker, storleken saknas eller det finns ett annat bränsle', () => {
+    expect([gasAttLaggaTill(g(900), false, 920), gasAttLaggaTill(g(null), false, 920), gasAttLaggaTill([], true, 920), gasAttLaggaTill([], false, 0)]).toEqual([0, 0, 0, 0])
   })
 })
 
