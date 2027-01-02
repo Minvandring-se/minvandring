@@ -169,13 +169,31 @@ export function etapperForDel(plan: Ledplan, stracka: Stracka, fil: Etappfil | n
   return { sort: ledens ? 'ledens' : 'forslag', ...dagslista(plan, plandagar(plan, stracka, natter)), stopp: [], kalla: ledens ? (egna?.kalla ?? null) : null, finns: null }
 }
 
-/** Etapperna som dagar i en tur, så att leden går att visa i 3D innan turen finns. */
-export function somDagar(lista: Etapplista, led: string): { dagar: Etappdag[]; linjer: Dagslinje[] } {
+/** Leden som dagarna i en tur. */
+export interface Leddagar {
+  /** Dagarna är vårt förslag och inte ledens egna etapper. */
+  forslag: boolean
+  dagar: Etappdag[]
+  linjer: Dagslinje[]
+}
+
+/** Etapperna som dagar i en tur, så att leden går att visa över hela skärmen innan turen finns. */
+export function somDagar(lista: Etapplista, led: string): Leddagar {
   const dagar = lista.rader.map(({ till, km }, i): Etappdag => {
     const etapp = { id: `etapp-${i + 1}`, tur_id: '', dag: i + 1, fran: i ? lista.rader[i - 1].till : lista.start, till, km, natt: null, boende: null, bokad: false, notering: null, linje: null, led }
     return { dag: i + 1, etapp, efterTuren: false }
   })
-  return { dagar, linjer: lista.linjer.map((l, i) => ({ ...l, dag: dagar[i] })) }
+  return { forslag: lista.sort !== 'ledens', dagar, linjer: lista.linjer.map((l, i) => ({ ...l, dag: dagar[i] })) }
+}
+
+/** Leden, eller en del av den, som dagar. En led utan etapper på kartan är en enda dag från början till slut. */
+export function dagarForLeden(plan: Ledplan, lista: Etapplista | null, del: Stracka | null, namn: readonly (string | null)[] = []): Leddagar {
+  if (lista && lista.linjer.length > 0 && lista.linjer.length === lista.rader.length) return somDagar(lista, plan.led)
+  const stracka = del ?? helaLeden(plan)
+  const [fran, till] = del ? [del.start.ort, del.slut.ort] : plan.varv ? [namn[0] ?? null, namn[0] ?? null] : [namn[0] ?? null, namn[1] ?? null]
+  const km = Math.round(strackKm(stracka) * 10) / 10
+  const dag: Etappdag = { dag: 1, etapp: { id: 'etapp-1', tur_id: '', dag: 1, fran, till, km, natt: null, boende: null, bokad: false, notering: null, linje: null, led: plan.led }, efterTuren: false }
+  return { forslag: true, dagar: [dag], linjer: [{ ...somLinje(plan, 0, stracka.start.pos, stracka.slut.pos), dag }] }
 }
 
 /** De viktigaste ställena när alla inte får plats: stugorna först och de namnlösa sist, i ledens ordning. En för mycket visas hellre än "1 till". */

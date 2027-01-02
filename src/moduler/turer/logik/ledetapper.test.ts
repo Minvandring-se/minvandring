@@ -3,7 +3,7 @@ import { rutaMedEgnaStugor } from '@/moduler/turer/logik/egnastugor'
 import type { Etappdag } from '@/moduler/turer/logik/etapper'
 import { kedja, tolkaEtappnamn } from '@/moduler/turer/logik/etappimport'
 import type { Ledpost } from '@/moduler/turer/logik/kartlager'
-import { arEtappfil, etapplista, natterUrEtapper, somDagar, vanligSovval, type Etappfil } from '@/moduler/turer/logik/ledetapper'
+import { arEtappfil, dagarForLeden, etapplista, natterUrEtapper, somDagar, vanligSovval, type Etappfil } from '@/moduler/turer/logik/ledetapper'
 import { etapprader, helaLeden, ledlinjerForDagar, plandagar, skapaLedplan, type Ledplan } from '@/moduler/turer/logik/ledplan'
 import { ledvag, rutfil } from '@/moduler/turer/logik/ledvag'
 
@@ -134,5 +134,27 @@ describe('somDagar', () => {
       expect(Math.abs(Math.abs(l.lage!.till - l.lage!.fran) - l.lage!.km.at(-1)!)).toBeLessThan(0.3)
       if (i) expect(dagar[i].etapp!.fran).toBe(dagar[i - 1].etapp!.till)
     }
+  })
+})
+
+describe('dagarForLeden', () => {
+  it('ger varje led på kartan minst en dag med en linje och en längd', () => {
+    for (const led of leder.keys()) {
+      const p = plan(led)
+      if (!p) continue
+      
+      const { dagar, linjer } = dagarForLeden(p, etapplista(led, p, fil), null)
+      expect(linjer.length, led).toBe(dagar.length)
+      for (const l of linjer) expect(l.linje.length, led).toBeGreaterThan(1)
+      expect(dagar.reduce((s, d) => s + Number(d.etapp!.km), 0), led).toBeGreaterThan(0)
+    }
+  }, 30_000)
+
+  it('gör en kort runda till en dag som börjar och slutar på samma ställe', () => {
+    const led = [...leder.keys()].find((l) => plan(l)?.varv)!
+    const { dagar, forslag } = dagarForLeden(plan(led)!, null, null, ['Parkeringen'])
+    expect(forslag).toBe(true)
+    expect(dagar).toHaveLength(1)
+    expect([dagar[0].etapp!.fran, dagar[0].etapp!.till]).toEqual(['Parkeringen', 'Parkeringen'])
   })
 })

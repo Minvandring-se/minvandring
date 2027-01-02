@@ -267,7 +267,7 @@ export function dagarFran(linjer: readonly Dagslinje[], { punkt }: Pick<Stalle3D
 const uppraknade = (dagar: readonly number[], avLeden: boolean) => `${avLeden ? (dagar.length > 1 ? 'etapperna' : 'etapp') : dagar.length > 1 ? 'dagarna' : 'dag'} ${new Intl.ListFormat('sv').format(dagar.map(String))}`
 
 /** Vad turen gör vid ett ställe, till exempel "Dag 4 slutar här, och dag 5 börjar här.". avLeden gäller en led innan turen finns. */
-export function stalletext(linjer: readonly Dagslinje[], stalle: Stalle3D, avLeden = false): string {
+export function stalletext(linjer: readonly Dagslinje[], stalle: Stalle3D, avLeden: 'etapper' | 'dagar' | null = null): string {
   const turen = avLeden ? 'Leden' : 'Turen'
   if (!stalle.dagar.length) return stalle.fran < 1 ? `${turen} går förbi här.` : `Ligger ${stalle.fran.toLocaleString('sv-SE', { maximumFractionDigits: 0 })} km från leden. ${turen} går inte hit.`
   const vid = (p: Punkt) => avstandKm(p, stalle.punkt) < SAMMA_KM
@@ -276,7 +276,7 @@ export function stalletext(linjer: readonly Dagslinje[], stalle: Stalle3D, avLed
   const slutar = gar.filter((l) => vid(l.linje[l.linje.length - 1])).map(nr)
   const borjar = gar.filter((l) => vid(l.linje[0])).map(nr)
   if (gar.length && borjar.includes(nr(gar[0])) && slutar.includes(nr(gar[gar.length - 1]))) return `${turen} börjar och slutar här.`
-  const verb = (dagar: number[], ord: string) => `${uppraknade(dagar, avLeden)} ${ord} här`
+  const verb = (dagar: number[], ord: string) => `${uppraknade(dagar, avLeden === 'etapper')} ${ord} här`
   const text = [...(slutar.length ? [verb(slutar, 'slutar')] : []), ...(borjar.length ? [verb(borjar, 'börjar')] : [])].join(', och ')
   return text ? `${text[0].toUpperCase()}${text.slice(1)}.` : 'Ni stannar här.'
 }

@@ -50,10 +50,12 @@ function punktPa({ linje, km }: Dag, vid: number): Punkt {
 
 export function skapaKarta2d(
   styrning: Kartstyrning,
-  { linjer, stallen, toppar, friyta, bubbla, onAndel, onFoljer, onDag, onStalle, onForslag, onTom }: {
+  { linjer, stallen, toppar, vald, friyta, bubbla, onAndel, onFoljer, onDag, onStalle, onForslag, onTom }: {
     linjer: readonly Dagslinje[]
     stallen: readonly Stalle3D[]
     toppar: readonly Topp3D[]
+    /** Dagen som visas när kartan öppnas, eller null för hela turen. */
+    vald: () => number | null
     friyta: () => Friyta
     bubbla: () => HTMLElement | null
     onAndel: (andel: number | null, pausad: boolean) => void
@@ -64,7 +66,18 @@ export function skapaKarta2d(
     onTom: () => void
   },
 ): Karta3D {
-  const { karta: k, prick, visa: visaDag } = styrning
+  const { karta: k, prick } = styrning
+  /** Man har själv zoomat sedan kartan senast flög till en dag eller ett ställe. */
+  let egenZoom = false
+  /** Dagen som kartan visar, eller undefined när man själv har flyttat den. */
+  let visad: number | null | undefined = undefined
+  let panelhojd = -Infinity
+  const visaDag = (dag: number | null) => {
+    egenZoom = false
+    visad = dag
+    panelhojd = friyta().nere
+    styrning.visa(dag)
+  }
   const lugn = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const dagar = linjer.filter((l) => !l.vila && l.linje.length > 1).map(mattDag)
   const natter = natter3D(linjer)
@@ -177,18 +190,19 @@ export function skapaKarta2d(
   function folj(nr: number, vidare: boolean) {
     const dag = dagar.find((d) => d.dag === nr)
     if (!dag) return
-    // Ett nytt varv visar hela dagen igen.
-    if (!gang) styrning.ligger = false
+    // Har man zoomat själv ligger zoomen kvar, annars visas hela dagen.
+    if (!gang) styrning.ligger = egenZoom
     cancelAnimationFrame(bild)
     satSkylt(null)
     taBortForslag()
     valt = null
     const nu = performance.now()
     // Kartan flyger till dagen först.
-    gang = { dag, vidare, start: nu + (lugn || styrning.ligger ? 0 : FLYG_S * 1000), km: 0, paus: false, natt: false }
+    gang = { dag, vidare, start: nu + (lugn ? 0 : FLYG_S * 1000), km: 0, paus: false, natt: false }
     glider = nu
     forra = nu
-    if (!styrning.ligger) visaDag(nr)
+    if (styrning.ligger) flyg(dag.linje[0])
+    else visaDag(nr)
     onAndel(0, false)
     onFoljer(nr)
     bild = requestAnimationFrame(steg)
@@ -216,11 +230,21 @@ export function skapaKarta2d(
   }
 
   const flyttad = () => placeraBubbla()
+  /** Blir panelen högre, till exempel när höjdkurvan har hämtats, flyttas dagen så att den inte hamnar bakom. */
+  let vantar = 0
+  const panelen = () => {
+    clearTimeout(vantar)
+    vantar = window.setTimeout(() => {
+      if (visad !== undefined && !gang && !valt && Math.abs(friyta().nere - panelhojd) > 8) visaDag(visad)
+    }, 120)
+  }
   const drar = () => {
+    visad = undefined
     drog = performance.now()
   }
   const tryck = (e: L.LeafletMouseEvent) => {
-    if (gang && !gang.paus) return pausa()
+    // Ett tryck pausar, och ett till fortsätter. Annars skulle det välja dagen, och kartan zoomade ut till hela den.
+    if (gang) return gang.paus ? fortsatt() : pausa()
     const dag = styrning.narmast(e.containerPoint)
     if (dag === null) onTom()
     else onDag(dag)
@@ -228,7 +252,21 @@ export function skapaKarta2d(
   /** Man har zoomat själv medan man följer leden. Då ligger kartan kvar i den zoomen. */
   const zoomade = () => {
     drog = performance.now()
+    egenZoom = true
+    visad = undefined
     if (gang) styrning.ligger = true
+  }
+  /** Leaflet hoppar över ett tryck på plus medan kartan zoomar, så trycken samlas och görs efteråt. */
+  let zoomKvar = 0
+  let zoomar = false
+  const zoomaVidare = () => {
+    zoomar = false
+    if (!zoomKvar) return
+    const mal = klam(k.getZoom() + zoomKvar, k.getMinZoom(), k.getMaxZoom())
+    zoomKvar = 0
+    if (Math.abs(mal - k.getZoom()) < 0.01) return
+    zoomar = !lugn
+    k.setZoom(mal, { animate: !lugn })
   }
   const nyp = (e: TouchEvent) => {
     if (e.touches.length > 1) zoomade()
@@ -238,13 +276,18 @@ export function skapaKarta2d(
   k.on('move', flyttad)
   k.on('dragstart drag', drar)
   k.on('click', tryck)
+  k.on('dblclick', zoomade)
   k.on('zoomend', glesa)
+  k.on('zoomend', zoomaVidare)
   const el = k.getContainer()
   el.addEventListener('wheel', zoomade, { passive: true })
   el.addEventListener('touchmove', nyp, { passive: true })
   glesa()
+  visad = vald()
+  panelen()
 
   return {
+    panelen,
     visa(dag) {
       slutaFolja()
       prick(null)
@@ -257,6 +300,8 @@ export function skapaKarta2d(
       slutaFolja()
       taBortForslag()
       valt = s
+      egenZoom = false
+      visad = undefined
       satSkylt(s.punkt, [s.namn])
       flyg(s.punkt, Math.max(k.getZoom(), 11))
       placeraBubbla()
@@ -267,6 +312,8 @@ export function skapaKarta2d(
       valt = null
       const topp = toppar.find((t) => t.punkt[0] === punkt[0] && t.punkt[1] === punkt[1])
       satSkylt(punkt, [topp?.namn ?? '', topp?.hojd ? `${topp.hojd.toLocaleString('sv-SE')} m` : ''].filter(Boolean), 'topp')
+      egenZoom = false
+      visad = undefined
       flyg(punkt, Math.max(k.getZoom(), 12))
     },
     slappStalle() {
@@ -332,7 +379,8 @@ export function skapaKarta2d(
     },
     zooma(faktor) {
       zoomade()
-      k.setZoom(k.getZoom() - Math.log2(faktor) * 1.3, { animate: !lugn })
+      zoomKvar -= Math.log2(faktor) * 1.3
+      if (!zoomar) zoomaVidare()
     },
     norr() {},
     vrid() {},
@@ -340,6 +388,7 @@ export function skapaKarta2d(
     farga() {},
     matt: placeraBubbla,
     stang() {
+      clearTimeout(vantar)
       cancelAnimationFrame(bild)
       gang = null
       el.removeEventListener('wheel', zoomade)
@@ -347,7 +396,9 @@ export function skapaKarta2d(
       k.off('move', flyttad)
       k.off('dragstart drag', drar)
       k.off('click', tryck)
+      k.off('dblclick', zoomade)
       k.off('zoomend', glesa)
+      k.off('zoomend', zoomaVidare)
       // Kartan kan redan vara borttagen när sidan stängs.
       if (k.getPane('mapPane')) for (const l of [grupp, forslagen, ...(skylt ? [skylt] : [])]) l.remove()
     },

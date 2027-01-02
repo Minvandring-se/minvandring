@@ -1,6 +1,7 @@
 import { UserPlus } from 'lucide-react'
 import { Suspense, useEffect, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
+import { useDetaljParam } from '@/hooks/useDetaljParam'
 import type { AppKontext } from '@/hooks/useApp'
 import { Bottenmeny } from '@/app/Bottenmeny'
 import { DetaljerDarManStar } from '@/app/DetaljerDarManStar'
@@ -14,7 +15,7 @@ import { behallBara, glomAndras, telefonen } from '@/lib/utanNat'
 import { ikonKnappStil } from '@/components/ui/knappStil'
 import { Logotyp } from '@/components/Logotyp'
 import { Sidfot } from '@/app/Sidfot'
-import { lokaltDatum, NyTurRuta, useDinaTurer, useNyTur } from '@/moduler/turer'
+import { LedPaKartan, lokaltDatum, NyTurRuta, useDinaTurer, useNyTur } from '@/moduler/turer'
 import { useBockarIBakgrunden } from '@/moduler/packning'
 import { useNotiser } from '@/moduler/vanner'
 import { arProfilbildHamtad, tillampaKontotsTema, useProfilbilder, useSession } from '@/moduler/konto'
@@ -78,6 +79,7 @@ export function AppSkal() {
 
   // Ny tur öppnas där man står, med ?ny=1 i adressen (Ny tur på Hem, i menyn, på Mina turer och med en grupp på Vänner).
   const nyTur = useNyTur()
+  const karta = useDetaljParam('karta').id
 
   const kontext: AppKontext = { anvandarId, epost: session?.user.email ?? '', namn, profilHamtad, setNamn, bildUppdaterad, setBildUppdaterad, modellval, setModellval, notiser, sidhuvud }
 
@@ -165,6 +167,7 @@ export function AppSkal() {
             >
               <Outlet context={kontext} />
               <DetaljerDarManStar />
+              {karta && <LedPaKartan adress={karta} />}
               {nyTur.oppen && <NyTurRuta anvandarId={anvandarId} grupp={nyTur.grupp} plats={nyTur.plats} onStang={nyTur.stang} />}
             </Suspense>
             </Felgrans>

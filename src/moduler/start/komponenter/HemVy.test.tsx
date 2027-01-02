@@ -31,10 +31,10 @@ describe('Hem', () => {
     expect(html).toContain('Hitta din nästa vandring')
   })
 
-  it('leder till landskapen, och till Ny tur med veckans led ifylld', () => {
+  it('leder till landskapen, och till veckans led på kartan', () => {
     const html = rita({ led: LEDFORSLAG.find((l) => l.led === 'Kungsleden')! })
     for (const l of ['fjall', 'kust', 'skog']) expect(html).toContain(`href="/hitta-vandring?landskap=${l}"`)
-    expect(html).toContain('href="/?ny=1&amp;led=Kungsleden&amp;var=Sverige"')
+    expect(html).toContain('href="/?karta=Kungsleden"')
     expect(html).toContain('471 km.')
   })
 

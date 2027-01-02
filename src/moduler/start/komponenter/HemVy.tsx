@@ -15,7 +15,7 @@ import { Rostruta } from '@/moduler/start/komponenter/Rostruta'
 import { SokTillNyTur } from '@/moduler/start/komponenter/SokTillNyTur'
 import type { HemTur } from '@/moduler/start/hookar/useHem'
 import { fornamn, hemruta } from '@/moduler/start/logik/hem'
-import { efteratAdress, EfterTurenKort, Ledkurva, tillPlats, turdelAdress, useNyTur, type Ledforslag } from '@/moduler/turer'
+import { efteratAdress, EfterTurenKort, Ledkurva, turdelAdress, useLedlank, useNyTur, type Ledforslag } from '@/moduler/turer'
 import { grundAdress, type Grunddel } from '@/moduler/utrustning'
 import { initialer, uppraknade } from '@/lib/texter'
 import { cn } from '@/lib/utils'
@@ -124,10 +124,10 @@ function Topp({ namn, idag, turer, nasta, senast, efterTuren }: Pick<Parameters<
   )
 }
 
-/** Sökningen, fotona till de tre landskapen och veckans led. Det man väljer i sökningen öppnar Ny tur med det ifyllt. */
+/** Sökningen, fotona till de tre landskapen och veckans led. En led visas på kartan, och en stuga eller plats öppnar Ny tur med den ifylld. */
 function Hitta({ rubrik, led }: { rubrik: string; led: Ledforslag | null }) {
-  const nyTur = useNyTur()
-  const ledlank = led && nyTur.lankTill(tillPlats(led))
+  const tillLed = useLedlank()
+  const ledlank = led && tillLed(led.led)
   return (
     <Band tonad rubrikId="hitta">
       <div className="space-y-5.5">

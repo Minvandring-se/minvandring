@@ -144,7 +144,7 @@ export function turrubrik(dagar: readonly Etappdag[]): string {
 export function turstracka(dagar: readonly Etappdag[]): string | null {
   const med = dagar.filter((d) => !d.efterTuren && arPlanerad(d.etapp))
   const [fran, till] = [med[0]?.etapp?.fran, med.at(-1)?.etapp?.till]
-  return fran && till ? (fran === till && med.length > 1 ? `Från ${fran} och tillbaka` : `${fran} till ${till}`) : null
+  return fran && till ? (fran === till && (med.length > 1 || !arVila(med[0].etapp)) ? `Från ${fran} och tillbaka` : `${fran} till ${till}`) : null
 }
 
 /** Meningarna om hela turen: om leden när turen går längs det mesta av den, den längsta dagen och den högsta. */

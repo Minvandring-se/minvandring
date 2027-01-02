@@ -7,7 +7,7 @@ Det man ser först: startsidan för den som inte är inloggad, Hem efter inloggn
 - `/`: startsidan (`Start`) med bildspelet och stigen.
 - `/hem`: Hem (`Hem`), med nästa tur, Hitta din nästa vandring, grunden i förrådet, veckans recept och vännerna.
 - `/integritet`: integritetspolicyn (`Integritet`).
-- `/hitta-vandring`: leder i fjäll, kust och skog (`HittaVandring`). Ett tryck öppnar Ny tur med leden ifylld. Lederna står i `src/moduler/turer/logik/ledforslag.ts`. Planerade sidor visas med exempel (`PlaneradSida`, innehållet i `src/lib/exempeldata.ts`).
+- `/hitta-vandring`: leder i fjäll, kust och skog (`HittaVandring`). Ett tryck visar leden på kartan (`?karta=`, `LedPaKartan` i turer). Lederna står i `src/moduler/turer/logik/ledforslag.ts`. Planerade sidor visas med exempel (`PlaneradSida`, innehållet i `src/lib/exempeldata.ts`).
 
 ## Tabeller i databasen
 

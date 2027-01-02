@@ -8,8 +8,11 @@ import { ledlinjerForDagar, skapaLedplan, startstallen, type Ledplan } from '@/m
 import { platsSomHeter } from '@/moduler/turer/logik/platsnamn'
 import { ledvag } from '@/moduler/turer/logik/ledvag'
 
-/** saknas: ingen led heter så. delas-inte: leden går i en runda eller har flera vägar, så den går inte att dela på dagar. */
-export type Ledplanlage = { lage: 'laddar' } | { lage: 'fel' } | { lage: 'saknas' } | { lage: 'delas-inte' } | { lage: 'klar'; plan: Ledplan }
+/**
+ * saknas: ingen led heter så. delas-inte: leden har flera vägar, eller är en runda utan namngivna ställen, så den går inte
+ * att dela på dagar. Rundan har ändå en plan, så att den går att visa på kartan.
+ */
+export type Ledplanlage = { lage: 'laddar' } | { lage: 'fel' } | { lage: 'saknas' } | { lage: 'delas-inte'; plan: Ledplan | null } | { lage: 'klar'; plan: Ledplan }
 
 // En led räknas fram en gång per sidladdning. Ett fel sparas inte, så att det går att försöka igen.
 const rakna = new Map<string, Promise<Ledplanlage>>()
@@ -22,7 +25,7 @@ async function hamta(namn: string): Promise<Ledplanlage> {
   const vag = ledvag(filer, namn)
   const plan = vag && skapaLedplan(namn, vag, andar)
   // En runda utan ett enda namngivet ställe har ingenstans att börja.
-  return plan && startstallen(plan).length > 0 ? { lage: 'klar', plan } : { lage: 'delas-inte' }
+  return plan && startstallen(plan).length > 0 ? { lage: 'klar', plan } : { lage: 'delas-inte', plan }
 }
 
 /** Leden med platserna längs vägen, en gång per sidladdning. */

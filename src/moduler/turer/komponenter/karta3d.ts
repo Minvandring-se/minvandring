@@ -140,6 +140,8 @@ export interface Karta3D {
   /** Visar en punkt på dagens väg, 0 till 1, och med null ingen. flyg flyttar kartan dit. Medan man åker flyttas man dit i stället. */
   peka: (dag: number, andel: number | null, flyg?: boolean) => void
   zooma: (faktor: number) => void
+  /** Panelen har ändrat höjd. Bara 2D behöver veta det, för 3D mäter panelen själv. */
+  panelen?: () => void
   norr: () => void
   /** Vrider kartan ett åttondels varv. */
   vrid: () => void
@@ -1139,6 +1141,8 @@ export function skapaKarta3d(
   }
   function fortsatt() {
     if (!gang?.paus) return
+    // Ett tryck på plus hinner inte alltid fram innan man fortsätter.
+    if (flyg) kam.av = flyg.till.av
     flyg = null
     const nu = ogonblicket()
     // Har man vridit eller zoomat under pausen fortsätter det så.
@@ -1182,6 +1186,8 @@ export function skapaKarta3d(
     pekad = null
     visaNatt(null)
     const nu = ogonblicket()
+    // Har man redan zoomat in närmare ligger den zoomen kvar.
+    if (!gang && kam.av < foljavstand() * sikt.zoom) satSikt({ zoom: kam.av / foljavstand() })
     gang = { dag: d, vidare, start: nu, kamerastart: nu, km: 0, paus: false, igang: false, fran: { ...kam }, plats: punktPa(d, 0), riktning: kam.vrid - hunnen.vrid }
     onAndel(0, false)
     onFoljer(dag)
@@ -1398,6 +1404,8 @@ export function skapaKarta3d(
     if (aker()) return pausa()
     const [x, y] = iRutan(e.clientX, e.clientY)
     const stalle = stalleVid(x, y)
+    // Ett tryck pausar, och ett till fortsätter.
+    if (gang && !stalle) return fortsatt()
     const vag = stalle ? null : forslagVid(x, y)
     // Medan man jämför förslag byter ett tryck på turen inte dag, för då försvinner de.
     const dag = stalle || vag !== null || forslagen.length ? null : dagVid(x, y)
